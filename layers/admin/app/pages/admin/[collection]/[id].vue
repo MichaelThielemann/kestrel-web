@@ -335,18 +335,13 @@ async function confirmDeleteTranslation() {
       gap: var(--k-space-6) var(--k-space-12);
 
       > .admin-bar__head {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         flex-wrap: nowrap;
         min-width: min-content;
       }
 
       > .admin-bar__actions {
         flex: 0 0 auto;
-      }
-
-      > .admin-bar__actions {
-        flex-shrink: 100000;
-        min-width: min-content;
       }
     }
 

@@ -26,6 +26,7 @@ test("an editor sees who else has the page open, until that person leaves the ed
   const other = await adminSession(browser, baseURL, csp);
   try {
     await openRecord(page, "pages", id);
+    await other.setViewportSize({ width: 1680, height: 1000 });
     await openRecord(other, "pages", id);
     const line = other.locator(".presence-status");
     await expect(line.locator(".presence-status__line")).toHaveText("editor");
@@ -45,6 +46,8 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await expect(line).toHaveCount(0, { timeout: 45_000 });
     await expect(other.locator(".presence-slot")).toHaveCount(1);
     expect((await deleteButton.boundingBox())?.x).toBe(before?.x);
+    await other.setViewportSize({ width: 1440, height: 900 });
+    await expect(other.locator(".presence-slot")).toBeHidden();
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/pages/${id}`);
