@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parse } from "@babel/parser";
+import { parse as parseSfc } from "vue/compiler-sfc";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import * as factories from "../../app/utils/field-factories";
 import { KESTREL_FIELD } from "../../app/utils/field-factories";
@@ -84,10 +85,22 @@ export function blockNameFromFile(fileBase: string): string {
     .toLowerCase();
 }
 
-function scriptSetup(sfc: string, where: string): string {
-  const match = sfc.match(/<script\b[^>]*\bsetup\b[^>]*>([\s\S]*?)<\/script>/);
-  if (!match) throw new Error(`${where}: a block SFC must have a <script setup> block`);
-  return match[1] ?? "";
+interface ScriptSetup {
+  content: string;
+  line: number;
+  column: number;
+}
+
+function scriptSetup(sfc: string, where: string): ScriptSetup {
+  const { descriptor, errors } = parseSfc(sfc, { filename: where });
+  const [problem] = errors;
+  if (problem) {
+    const position = "loc" in problem && problem.loc ? ` (${problem.loc.start.line}:${problem.loc.start.column})` : "";
+    throw new Error(`${where}: ${problem.message}${position}`);
+  }
+  const block = descriptor.scriptSetup;
+  if (!block) throw new Error(`${where}: a block SFC must have a <script setup> block`);
+  return { content: block.content, line: block.loc.start.line, column: block.loc.start.column - 1 };
 }
 
 interface Node {
@@ -178,11 +191,11 @@ export function extractBlockDef(
   onLayoutGap?: (message: string) => void,
 ): SerializedBlock {
   const name = blockNameFromFile(fileBase);
-  const source = scriptSetup(sfcSource, fileBase);
+  const { content: source, line, column } = scriptSetup(sfcSource, fileBase);
 
   let ast: ReturnType<typeof parse>;
   try {
-    ast = parse(source, { sourceType: "module", plugins: ["typescript"] });
+    ast = parse(source, { sourceType: "module", plugins: ["typescript"], startIndex: 0, startLine: line, startColumn: column });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     throw new Error(`${fileBase}: could not parse <script setup> — ${message}`, { cause });

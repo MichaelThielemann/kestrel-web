@@ -133,6 +133,45 @@ defineBlock({ label: 'Hero', slots: ['default'], icon: 'image' })`),
     expect(() => extractBlockDef(sfc("const = )("), "Hero.vue")).toThrow(/Hero\.vue: could not parse/);
   });
 
+  it("reports the line of a parse error within the whole file", () => {
+    const file = "<template>\n  <div />\n</template>\n\n<script setup lang=\"ts\">\nconst ok = 1;\nconst = )(\n</script>\n";
+    expect(() => extractBlockDef(file, "Hero.vue")).toThrow(/Hero\.vue: could not parse <script setup> — .*\(7:/);
+  });
+
+  it("ignores a comment or string holding a script tag before the block", () => {
+    const file = [
+      "<!-- <script setup>const decoy = 1</script> -->",
+      "<template><div title=\"<script setup>\" /></template>",
+      "<script setup lang=\"ts\">",
+      "defineProps({ heading: textField() })",
+      "</script>",
+      "",
+    ].join("\n");
+    expect(Object.keys(extractBlockDef(file, "Hero.vue").fields)).toEqual(["heading"]);
+  });
+
+  it("reads <script setup> next to a plain <script>", () => {
+    const file = "<script lang=\"ts\">\nexport default { inheritAttrs: false };\n</script>\n<script setup lang=\"ts\">\ndefineProps({ heading: textField() })\n</script>\n<template><div /></template>\n";
+    expect(Object.keys(extractBlockDef(file, "Hero.vue").fields)).toEqual(["heading"]);
+    const reversed = "<script setup lang=\"ts\">\ndefineProps({ heading: textField() })\n</script>\n<script lang=\"ts\">\nexport default { inheritAttrs: false };\n</script>\n";
+    expect(Object.keys(extractBlockDef(reversed, "Hero.vue").fields)).toEqual(["heading"]);
+  });
+
+  it("reads typescript syntax in <script setup lang=\"ts\">", () => {
+    const block = extractBlockDef(sfc("interface Local { a: string }\nconst label: string = \"x\"\ndefineProps({ heading: textField() })"), "Hero.vue");
+    expect(Object.keys(block.fields)).toEqual(["heading"]);
+  });
+
+  it("fails with the parser's message on a malformed script block", () => {
+    expect(() => extractBlockDef("<script setup>\nconst a = 1\n</script>\n<script setup>\nconst b = 2\n</script>\n", "Hero.vue")).toThrow(/^Hero\.vue: Single file component can contain only one <script setup> element \(4:/);
+    expect(() => extractBlockDef("\n<script setup>\nconst a = 1\n", "Hero.vue")).toThrow(/^Hero\.vue: Element is missing end tag\. \(2:1\)/);
+    expect(() => extractBlockDef("<script setup src=\"./x.ts\"></script>\n", "Hero.vue")).toThrow(/^Hero\.vue: <script setup> cannot use the "src" attribute/);
+  });
+
+  it("rejects an SFC with only a plain <script>", () => {
+    expect(() => extractBlockDef("<script>\nexport default {};\n</script>\n", "Hero.vue")).toThrow("Hero.vue: a block SFC must have a <script setup> block");
+  });
+
   it("normalizes defineBlock's imageSizes onto the block", () => {
     const block = extractBlockDef(sfc("defineProps({ image: mediaField({ accept: 'image' }) })\ndefineBlock({ imageSizes: [{ name: 'content', width: 1200 }] })"), "Image.vue");
     expect(block.imageSizes).toEqual([{ name: "content", width: 1200, fit: "inside", format: "webp", quality: 82 }]);
