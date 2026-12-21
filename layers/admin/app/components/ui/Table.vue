@@ -78,7 +78,7 @@ onUpdated(labelCells)
       outline-offset: calc(-1 * var(--k-focus-width));
     }
 
-    tbody tr:last-child td {
+    tbody tr:last-child > * {
       border-bottom: 0;
     }
 
@@ -190,6 +190,16 @@ onUpdated(labelCells)
         border: var(--k-line) solid var(--k-border-strong);
         border-radius: var(--k-radius-md);
         background: var(--k-bg-surface);
+      }
+
+      tbody th {
+        display: block;
+        padding: var(--k-space-4) 0;
+        overflow-wrap: anywhere;
+      }
+
+      &.ui-table tbody tr > :is(th, td:not(:last-child)) {
+        border-bottom: var(--k-line) solid var(--k-border);
       }
 
       tbody td {
