@@ -44,6 +44,12 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
 
     await select(page, ["Sammel Alpha", "Sammel Beta"]);
     await page.getByRole("button", { name: "Veröffentlichen" }).click();
+    const confirm = page.getByRole("dialog", { name: "2 Einträge veröffentlichen?" });
+    await expect(confirm.getByRole("link", { name: /Sammel Alpha/ })).toBeVisible();
+    await expect(confirm.getByRole("link", { name: /Sammel Beta/ })).toBeVisible();
+    expect(await status("sammel-alpha")).toBe(404);
+    await confirm.getByRole("button", { name: "Veröffentlichen" }).click();
+    await expect(confirm).toBeHidden();
     await expect.poll(() => status("sammel-alpha")).toBe(200);
     await expect.poll(() => status("sammel-beta")).toBe(200);
     await expect(page.getByRole("row", { name: /Sammel Beta/ })).toContainText("Veröffentlicht");

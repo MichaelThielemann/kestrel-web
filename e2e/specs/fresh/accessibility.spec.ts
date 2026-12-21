@@ -10,6 +10,17 @@ test("the page list has no WCAG 2.2 AA violation", async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
+test("the confirmation before a bulk publish has no WCAG 2.2 AA violation", async ({ page }) => {
+  await page.goto("/admin/blog?locale=de");
+  await page.getByRole("checkbox", { name: "Hallo auswählen" }).check();
+  await page.getByRole("toolbar").getByRole("button", { name: "Veröffentlichen" }).click();
+  const dialog = page.getByRole("dialog", { name: "„Hallo“ veröffentlichen?" });
+  await expect(dialog.getByRole("link", { name: /Hallo/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test("the page editor has no WCAG 2.2 AA violation", async ({ page, seed }) => {
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Über uns");
