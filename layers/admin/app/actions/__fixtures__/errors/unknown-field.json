@@ -16,6 +16,12 @@
           "path": "$.subtitle",
           "message": "is not allowed by additionalProperties: false"
         }
+      ],
+      "unknownProperties": [
+        {
+          "path": "$",
+          "property": "subtitle"
+        }
       ]
     }
   }

@@ -1190,6 +1190,9 @@
 - The restore dialog and the editor word a path conflict from the structured values of the answer (`details.conflicts`
   and the `reason` of a field error, on any field), never from the backend's message text; the title of the holder shows
   only to a caller who may read its collection.
+- The admin recognises "a field the backend does not know was sent" from `details.unknownProperties` of a
+  `VALIDATION` answer, which `kestrel` lists for `validate.check` and for a step's declared input, and no longer from
+  the wording of the problem text. `ApiErrorDetails` gains `unknownProperties`.
 - The server no longer rewrites the text of a path conflict answer. `kestrel-site-default` 6.1 names no document title
   in its messages, so hiding the title of a document the caller cannot read now only empties `label` in
   `details.conflicts` and in the path preview's `conflict`, `shadows` and `exposesParentSlug`. A backend older than
@@ -2346,6 +2349,9 @@
 
 ### Upgrading
 
+- The notice "The form sent a field the server does not know" needs `kestrel` 7: the admin reads `details.unknownProperties`
+  of the `VALIDATION` answer, which earlier backends do not send. Against one, the form shows the plain problem text
+  without the notice.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them

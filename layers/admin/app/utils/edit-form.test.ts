@@ -340,16 +340,18 @@ describe('buildBody', () => {
 })
 
 describe('hasAdditionalPropertiesProblem', () => {
-  it('recognizes the custom backend wording for a disallowed field', () => {
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }] })).toBe(true)
+  it('is true when the answer lists a refused property', () => {
+    expect(hasAdditionalPropertiesProblem({ unknownProperties: [{ path: '$', property: 'locale' }] })).toBe(true)
+    expect(hasAdditionalPropertiesProblem({ unknownProperties: [{ path: '/0/props', property: 'colour' }] })).toBe(true)
   })
 
-  it('recognizes the ajv-style wording too', () => {
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '', message: 'must NOT have additional properties' }] })).toBe(true)
+  it('does not read the wording of a problem', () => {
+    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }] })).toBe(false)
+    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '/', message: 'unexpected property "locale"' }] })).toBe(false)
   })
 
-  it('stays false without a matching problem', () => {
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.title', message: "must have required property 'title'" }] })).toBe(false)
+  it('stays false without a refused property', () => {
+    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.title', message: "must have required property 'title'" }], unknownProperties: [] })).toBe(false)
     expect(hasAdditionalPropertiesProblem({})).toBe(false)
     expect(hasAdditionalPropertiesProblem(undefined)).toBe(false)
   })

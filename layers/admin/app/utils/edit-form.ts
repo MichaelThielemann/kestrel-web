@@ -117,7 +117,7 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
 }
 
 export function hasAdditionalPropertiesProblem(details: ApiErrorDetails | undefined): boolean {
-  return (details?.problems ?? []).some((problem) => /additional\s*propert|^unexpected property "/i.test(problem.message))
+  return (details?.unknownProperties ?? []).length > 0
 }
 
 export interface BodyError { pointer: string; message: string }

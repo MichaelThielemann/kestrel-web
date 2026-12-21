@@ -60,6 +60,8 @@ export interface ApiErrorDetails {
   conflicts?: ApiPathConflict[]
   refs?: ApiRefProblem[]
   problems?: ApiSchemaProblem[]
+  /** The properties a closed schema refused, beside `problems`: `path` is the object that carries the property. */
+  unknownProperties?: Array<{ path: string, property: string }>
   referrers?: ReferenceTo[]
   referenced?: string[]
   retryAfterSeconds?: number

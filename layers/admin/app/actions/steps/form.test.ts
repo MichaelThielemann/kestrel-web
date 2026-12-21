@@ -30,8 +30,7 @@ function fakeApiClient(): ApiClient {
 interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
-  const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false }
-  let tone: 'error' | 'warning' = 'error'
+  const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     id: 'p1',
@@ -48,13 +47,13 @@ function fakeForm(options: FakeFormOptions = {}) {
     blocks: () => options.blocks ?? [],
     repeaterField: () => options.repeater ?? null,
     formError: () => state.formError,
-    formErrorTone: () => tone,
+    formErrorTone: () => state.tone,
     setField: () => {},
-    clearErrors: () => { state.formError = ''; state.fieldErrors = {}; state.rowErrors = {}; state.sessionExpired = false },
+    clearErrors: () => { state.formError = ''; state.tone = 'error'; state.fieldErrors = {}; state.rowErrors = {}; state.sessionExpired = false },
     setFieldError: (name: string, message: string) => { state.fieldErrors[name] = message },
     setRowErrors: (field: string, errors: RowErrorMap) => { state.rowErrors[field] = errors },
     setBlockErrors: (errors: BlockErrors) => { state.blockErrors = errors },
-    setFormError: (message: DisplayText, next = 'error') => { state.formError = message; tone = next },
+    setFormError: (message: DisplayText, next = 'error') => { state.formError = message; state.tone = next },
     setSessionExpired: (on: boolean) => { state.sessionExpired = on },
     sessionExpired: () => state.sessionExpired,
     setSaving: () => {},
@@ -206,16 +205,17 @@ describe('formMapErrors', () => {
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'slug is already taken'), 400))
   })
 
-  it('prefixes an additionalProperties schema problem with a plain-language sentence, keeping the backend text', () => {
+  it('names the property of an additionalProperties schema problem in a plain-language sentence, without the backend text', () => {
     const message = 'redirects.validate: payload does not match schema ($.locale is not allowed by additionalProperties: false)'
     const state = runMapErrors({
       status: 400,
       code: 'VALIDATION',
       retryable: false,
       message,
-      details: { problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }] },
+      details: { problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }], unknownProperties: [{ path: '$', property: 'locale' }] },
     })
-    expect(state.formError).toBe(referencedFailure(`editor.unknownFieldSent ${message}`, 400))
+    expect(state.formError).toBe(referencedFailure('editor.unknownFieldSent_one:{"fields":"locale","n":1}', 400))
+    expect(JSON.stringify(state.formError)).not.toContain('additionalProperties')
   })
 
   it('names the next step of a server error and gives its error id as a technical segment', () => {
@@ -365,7 +365,7 @@ describe('formMapErrors', () => {
   })
 
   it('does nothing without a failure', () => {
-    expect(runMapErrors(null)).toEqual({ formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false })
+    expect(runMapErrors(null)).toEqual({ formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' })
   })
 })
 
@@ -514,9 +514,15 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(Object.keys(state.rowErrors.rules ?? {})).toEqual(['1'])
   })
 
-  it('recognises an unknown property in the wording of the block schema check and of the content model check', () => {
+  it('recognises an unknown property of the block schema check and of the content model check from the answer', () => {
     expect(hasAdditionalPropertiesProblem(answeredFailure('blockUnknownProperty').details)).toBe(true)
     expect(hasAdditionalPropertiesProblem(answeredFailure('unknownField').details)).toBe(true)
+  })
+
+  it('names the unknown property of a block in the admin text, without the backend wording', () => {
+    const state = runMapErrors(answeredFailure('blockUnknownProperty'), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'prose', props: {} }] })
+    expect(state.blockErrors?.get('b1')).toEqual([{ field: undefined, message: 'editor.unknownBlockProperty_one:{"fields":"colour","n":1}', path: undefined }])
+    expect(JSON.stringify([...(state.blockErrors ?? [])])).not.toContain('unexpected property')
   })
 
   it('words a slug that starts with a locale code in the admin language, from the answer as it is', () => {
@@ -539,6 +545,18 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(runMapErrors(answeredFailure('pathTaken')).fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
     expect(runMapErrors(answeredFailure('pathTakenHidden'), capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })).fieldErrors)
       .toEqual({ slug: 'editor.pathTaken:{"path":"/plan","locale":"DE"}' })
+  })
+
+  it('shows the banner of a path problem in the warning tone, and any other failure in the error tone', () => {
+    const taken = runMapErrors(answeredFailure('pathTaken'))
+    expect(taken.tone).toBe('warning')
+    expect(taken.fieldErrors.slug).toBeDefined()
+    expect(runMapErrors(answeredFailure('unknownField')).tone).toBe('error')
+  })
+
+  it('words several unknown properties in the plural', () => {
+    const failure: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { problems: [], unknownProperties: [{ path: '$', property: 'a' }, { path: '$', property: 'b' }] } }
+    expect(runMapErrors(failure).formError).toBe(referencedFailure('editor.unknownFieldSent_other:{"fields":"a, b","n":2}', 400))
   })
 
   it('finds the conflict of a taken path by the path and locale of the field error, whatever its message says', () => {

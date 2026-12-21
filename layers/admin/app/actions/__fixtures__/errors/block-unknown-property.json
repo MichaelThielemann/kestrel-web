@@ -16,6 +16,12 @@
           "path": "/0/props",
           "message": "unexpected property \"colour\""
         }
+      ],
+      "unknownProperties": [
+        {
+          "path": "/0/props",
+          "property": "colour"
+        }
       ]
     }
   }

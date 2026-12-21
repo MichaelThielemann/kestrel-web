@@ -34,8 +34,11 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
 
   const blocks = form.blocks()
   const map: BlockErrors = new Map()
+  const unknown = failure.details?.unknownProperties ?? []
   for (const bodyError of bodyErrors) {
-    const resolved = blockErrorFromPointer(t, lang, blocks, bodyError)
+    const refused = unknown.filter((entry) => entry.path === bodyError.pointer).map((entry) => entry.property)
+    const worded = refused.length ? { ...bodyError, message: t(`editor.unknownBlockProperty_${pluralRule(lang, refused.length)}`, { fields: refused.join(', '), n: refused.length }) } : bodyError
+    const resolved = blockErrorFromPointer(t, lang, blocks, worded)
     if (!resolved) continue
     const list = map.get(resolved.blockId) ?? []
     list.push({ field: resolved.field, message: resolved.message, path: resolved.path })
@@ -236,7 +239,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const failure = saveOutcome(ctx, 'form.mapErrors').failure
     form.setSessionExpired(failure?.code === 'UNAUTHENTICATED')
     if (!failure) return
-    const { code, retryable, message, details } = failure
+    const { code, retryable, details } = failure
     const { t } = deps
     const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(failureDisplay(t, text, failure, { save: true, idApart: true }), tone)
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
@@ -254,7 +257,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
         if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
           if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
           else setFormError(withDetail(t, t('editor.saveFailed'), rows.unmapped.join('; ')))
-        } else setFormError(shown)
+        } else setFormError(shown, problems.text ? 'warning' : undefined)
         return
       }
       if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
@@ -265,7 +268,10 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
         else setFormError(withDetail(t, t('editor.saveFailed'), unmapped.join('; ')))
         return
       }
-      setFormError(hasAdditionalPropertiesProblem(details) ? `${t('editor.unknownFieldSent')} ${message}` : shown)
+      if (hasAdditionalPropertiesProblem(details)) {
+        const fields = [...new Set((details?.unknownProperties ?? []).map((entry) => entry.property))]
+        setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
+      } else setFormError(shown, problems.text ? 'warning' : undefined)
       return
     }
 
@@ -282,7 +288,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (code === 'CONFLICT') {
       const problems = localizedPathProblems(deps, details)
       mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      setFormError(problems.text || answered('editor.saveConflict'))
+      setFormError(problems.text || answered('editor.saveConflict'), problems.text ? 'warning' : undefined)
       return
     }
 
