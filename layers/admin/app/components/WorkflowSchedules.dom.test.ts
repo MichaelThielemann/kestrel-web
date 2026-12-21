@@ -31,7 +31,7 @@ describe('WorkflowSchedules', () => {
 
   it('shows a schedule that was not carried out as a warning with its reason and a way to remove it', async () => {
     const wrapper = await mount([missed])
-    expect(wrapper.get('[role="alert"]').text()).toContain('Not carried out: “Unpublish”')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Not done: “Unpublish”')
     expect(wrapper.text()).toContain(en['workflow.blocked.state'])
     expect(wrapper.get('button').text()).toBe(en['workflow.missedRemove'])
   })

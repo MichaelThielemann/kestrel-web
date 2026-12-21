@@ -49,6 +49,15 @@ describe('runTransition', () => {
     expect(toast.error).toHaveBeenCalledWith('workflow.stale')
   })
 
+  it('ends the failure sentence with a full stop whatever detail the server gave', async () => {
+    const { deps, toast } = fakeDeps([apiError(422, 'Title is empty')])
+    await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published' })
+
+    const message = String(toast.error.mock.calls[0]?.[0])
+    expect(message).toContain('Title is empty')
+    expect(message.endsWith('.')).toBe(true)
+  })
+
   it('does not report success when the transition is refused', async () => {
     const { deps, toast } = fakeDeps([apiError(409, 'blocked', { reason: 'blocked', code: 'sameActor' })])
     const result = await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published' })

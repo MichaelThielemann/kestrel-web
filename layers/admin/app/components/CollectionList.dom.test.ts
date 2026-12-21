@@ -251,6 +251,8 @@ describe('CollectionList bulk bar', () => {
 
       await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishFailedSummary'].replace('{done}', '1').replace('{n}', '2')))
       expect(rowNames()).toEqual(['Two', 'Three'])
+      expect(dialog()?.textContent).not.toContain(en['list.publishIntro'])
+      expect(dialog()?.textContent).not.toContain(en['list.publishChangedLead'])
       expect(document.body.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(en['list.publishResultTitle'].replace('{n}', '2').replace('{total}', '3'))
       expect(dialog()?.querySelector('.collection-publish__heading')?.textContent).toBe(en['list.publishRefusedHeading'])
       expect([...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))).toEqual(['error', 'warning'])

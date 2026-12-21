@@ -13,7 +13,7 @@ const layout = computed(() => layoutTransitions(props.views, props.live))
 const reasonId = useId()
 
 const mainIcon = computed(() => (layout.value.main?.transition.to === props.live ? 'upload' : layout.value.main?.transition.from.includes(props.live ?? '') ? 'undo' : 'chevron-right'))
-const mainPrimary = computed(() => layout.value.main?.transition.to === props.live)
+const mainPrimary = computed(() => layout.value.main !== undefined && !layout.value.main.transition.from.includes(props.live ?? ''))
 </script>
 
 <template>

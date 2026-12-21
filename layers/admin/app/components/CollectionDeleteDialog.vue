@@ -85,6 +85,7 @@ const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.t
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
 const disabled = computed(() => props.busy || signedOut.value)
+const choicesInBody = computed(() => props.workflow === true && props.report !== null && canDeleteTranslationOnly.value && !closeOnly.value)
 
 const RECHECK_INTERVAL_MS = 5000
 let lastRecheck = 0
@@ -123,13 +124,7 @@ onUnmounted(() => {
         <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
-      <template v-if="workflow && report && !blocked">
-        <ul v-if="canDeleteTranslationOnly" class="collection-delete__choices">
-          <li>{{ t('list.deleteWorkflowTranslation', { locale: localeLabel }) }}</li>
-          <li v-if="canDeleteAll">{{ t('list.deleteWorkflowAll') }}</li>
-        </ul>
-        <p v-else>{{ t('list.deleteWorkflowNote') }}</p>
-      </template>
+      <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
           <p>{{ plainWarn }}</p>
@@ -140,6 +135,17 @@ onUnmounted(() => {
           <KestrelReferrerList :refs="mountRefs" />
         </template>
       </KestrelUiAlert>
+
+      <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
+        <li class="collection-delete__choice">
+          <KestrelUiButton variant="danger-primary" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
+          <p>{{ t('list.deleteWorkflowTranslation') }}</p>
+        </li>
+        <li v-if="canDeleteAll" class="collection-delete__choice">
+          <KestrelUiButton variant="danger-ghost" :disabled="disabled" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
+          <p>{{ t('list.deleteWorkflowAll') }}</p>
+        </li>
+      </ul>
 
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
       <template v-else>
@@ -153,10 +159,10 @@ onUnmounted(() => {
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">
+        <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
-        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :loading="busy" :disabled="disabled" @click="emit('confirm')">
+        <KestrelUiButton v-if="canDeleteAll && !choicesInBody" variant="danger-ghost" :loading="busy" :disabled="disabled" @click="emit('confirm')">
           {{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}
         </KestrelUiButton>
       </template>
@@ -167,8 +173,24 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .collection-delete__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-12);
   margin: 0;
-  padding-inline-start: var(--k-space-16);
+  padding: 0;
+  list-style: none;
+}
+
+.collection-delete__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--k-space-4);
+
+  p {
+    margin: 0;
+    color: var(--k-text-secondary);
+  }
 }
 
 .collection-delete__warn {

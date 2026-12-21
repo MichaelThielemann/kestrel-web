@@ -7,6 +7,7 @@ import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
 import { stateLabel, transitionLabel, transitionViews, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
+import { useToast } from './useToast'
 import { useT } from './useT'
 import { useWorkflowStatus } from './useWorkflowStatus'
 
@@ -20,6 +21,7 @@ export interface UseWorkflowControlsOptions {
 /** The workflow of the entry in the editor: the steps its state allows, running, planning and cancelling them. */
 export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const deps = useActionDeps()
+  const toasts = useToast()
   const { t, lang } = useT()
   const { formatMoment } = useAdminFormat()
   const state = useWorkflowStatus(opts.collection, opts.id, opts.locale)
@@ -29,6 +31,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const request = ref<WorkflowDialogRequest | null>(null)
   const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
   const dialogBusy = ref(false)
+  let failureToasts: number[] = []
   const busy = computed(() => running.value !== null || (request.value !== null && dialogBusy.value))
 
   const savedState = computed(() => opts.editor()?.savedStatus || state.status.value?.state)
@@ -51,17 +54,23 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     await Promise.all([opts.editor()?.reload(), state.reload()])
   }
 
-  async function execute(name: string, comment: string): Promise<boolean> {
+  async function execute(name: string, comment: string): Promise<'done' | 'stale' | 'failed'> {
     const transition = transitionOf(name)
     const collection = opts.collection.value
     const editor = opts.editor()
-    if (transition === undefined || collection === null || editor === null) return false
+    if (transition === undefined || collection === null || editor === null) return 'failed'
     const action = actionOf(name)
+    let stale = false
     running.value = name
+    const shown = new Set(toasts.items.map((toast) => toast.id))
+    const rememberFailure = (): void => {
+      failureToasts = toasts.items.filter((toast) => !shown.has(toast.id) && toast.type !== 'success').map((toast) => toast.id)
+    }
     try {
       if (editor.dirty && !(await editor.save())) {
         toastFailureText(deps, t('workflow.saveFailedLead', { action }), {})
-        return false
+        rememberFailure()
+        return 'failed'
       }
       const result = await runAction(runTransition, {
         deps,
@@ -73,11 +82,20 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
         expectedUpdatedAt: opts.editor()?.expectedUpdatedAt ?? null,
         stateAfter: stateLabel(collection, transition.to, t, lang.value),
         comment,
-        onStale: () => { void editor.checkFreshness() },
+        onStale: () => {
+          stale = true
+          void editor.checkFreshness()
+        },
       })
       toastUnexpected(deps, result)
-      if (result.ok) await refresh()
-      return result.ok
+      if (result.ok) {
+        for (const id of failureToasts) toasts.dismiss(id)
+        failureToasts = []
+        await refresh()
+        return 'done'
+      }
+      rememberFailure()
+      return stale ? 'stale' : 'failed'
     } finally {
       running.value = null
     }
@@ -105,7 +123,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     if (current === null) return
     dialogBusy.value = true
     try {
-      if (await execute(current.name, comment)) close()
+      if ((await execute(current.name, comment)) !== 'failed') close()
     } finally {
       dialogBusy.value = false
     }

@@ -1,5 +1,7 @@
 import type { Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { errorIdOf } from '../utils/api-failure'
 import { routeFrom } from '../utils/capabilities'
 import type { HistoryItem, WorkflowStatus } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
@@ -48,6 +50,7 @@ export function useWorkflowHistory(collection: Ref<AdminCollection | null>, id: 
   const total = ref(0)
   const loading = ref(false)
   const failed = ref(false)
+  const errorId = ref<string | undefined>(undefined)
   let request = 0
 
   const hasMore = computed(() => items.value.length < total.value)
@@ -58,6 +61,7 @@ export function useWorkflowHistory(collection: Ref<AdminCollection | null>, id: 
     const mine = ++request
     loading.value = true
     if (!more) failed.value = false
+    errorId.value = undefined
     try {
       const page = await deps.api<{ items: HistoryItem[], total: number }>(routeFrom(capability, { id }), {
         query: { locale: locale(), limit: WORKFLOW_HISTORY_PAGE, offset: more ? items.value.length : 0 },
@@ -66,12 +70,15 @@ export function useWorkflowHistory(collection: Ref<AdminCollection | null>, id: 
       if (mine !== request) return
       items.value = more ? [...items.value, ...page.items] : page.items
       total.value = page.total
-    } catch {
-      if (mine === request) failed.value = true
+    } catch (e) {
+      if (mine === request) {
+        failed.value = true
+        errorId.value = errorIdOf(toApiError(e))
+      }
     } finally {
       if (mine === request) loading.value = false
     }
   }
 
-  return { items, total, loading, failed, hasMore, reload: () => load(false), loadMore: () => load(true) }
+  return { items, total, loading, failed, errorId, hasMore, reload: () => load(false), loadMore: () => load(true) }
 }

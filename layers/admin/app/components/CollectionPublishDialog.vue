@@ -71,12 +71,12 @@ const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.va
 <template>
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <div class="ui-dialog__stack">
-      <p v-if="step === undefined || step.toLive">{{ t('list.publishIntro') }}</p>
+      <p v-if="!failures.length && (step === undefined || step.toLive)">{{ t('list.publishIntro') }}</p>
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
       <KestrelUiAlert v-if="step && step.already && !failures.length" variant="info">{{ step.already }}</KestrelUiAlert>
       <p v-if="entries.length === 0">{{ t('list.stepNone') }}</p>
       <div v-else>
-        <p class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
+        <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
           <template v-if="failures.length">
             <ul v-if="retryRows.length" class="collection-publish__rows" role="list">

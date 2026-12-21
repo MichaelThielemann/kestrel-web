@@ -43,6 +43,8 @@ export interface UnscheduleInput extends WithDeps {
   locale: string | undefined
 }
 
+const sentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`)
+
 function query(locale: string | undefined, expectedUpdatedAt?: number | null): Record<string, unknown> {
   return { ...(locale === undefined ? {} : { locale }), ...(expectedUpdatedAt === null || expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }
 }
@@ -67,7 +69,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
           ctx.input.onStale?.()
           ctx.fail(err.message)
         }
-        toastFailure(deps, answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), err)
+        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action }))), err)
         ctx.fail(err.message)
       },
     }),
@@ -88,7 +90,7 @@ export const scheduleTransition = defineAction<ScheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps, action } = ctx.input
-        toastFailure(deps, answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), err)
+        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action }))), err)
         ctx.fail(err.message)
       },
     }),
@@ -109,7 +111,7 @@ export const unscheduleTransition = defineAction<UnscheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps } = ctx.input
-        toastFailure(deps, answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), err)
+        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead'))), err)
         ctx.fail(err.message)
       },
     }),

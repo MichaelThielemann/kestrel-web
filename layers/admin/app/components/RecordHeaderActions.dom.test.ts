@@ -41,6 +41,7 @@ function stubMatchMedia(viewport: Viewport | boolean) {
   const answers: Record<string, boolean> = {
     '(max-width: 640px)': width === 'phone',
     '(max-width: 1399px)': width !== 'desktop',
+    '(max-width: 1599px)': width !== 'desktop',
   }
   window.matchMedia = (media: string) => ({
     matches: answers[media] ?? false,
@@ -355,6 +356,21 @@ describe('RecordHeaderActions', () => {
       await triggers[0]?.trigger('keydown', { key: 'ArrowDown' })
       await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
       expect(Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)).toEqual(['Mark as finished'])
+    })
+
+    it('makes the main forward step of every state the primary button, and the step that takes an entry offline a secondary one', async () => {
+      stubMatchMedia(false)
+      const mainOf = async (views: TransitionView[]) => {
+        const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, workflow: { field: 'status', live: 'live', draft: 'draft' }, transitions: views }, attachTo: document.body })
+        onTestFinished(() => wrapper.unmount())
+        await nextTick()
+        return wrapper.get('.record-transitions button').classes()
+      }
+      expect(await mainOf([view('submit', 'Submit', 'review')])).toContain('ui-button--primary')
+      expect(await mainOf([view('publish', 'Publish', 'live')])).toContain('ui-button--primary')
+      const unpublish = view('unpublish', 'Take offline', 'draft')
+      unpublish.transition.from = ['live']
+      expect(await mainOf([unpublish])).toContain('ui-button--secondary')
     })
 
     it('folds the other actions and the steps into the one menu on a narrow screen', async () => {

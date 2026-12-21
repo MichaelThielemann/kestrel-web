@@ -91,6 +91,27 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).not.toContain(en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'))
   })
 
+  it('states what each way of deleting a translation costs next to its own button when the collection has a workflow', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: {
+        open: true,
+        workflow: true,
+        report: reportOf({}),
+        translation: { locale: 'en', others: ['de'], defaultLocale: 'de' },
+        canDeleteAll: true,
+      },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const choices = [...document.body.querySelectorAll('.collection-delete__choice')]
+    expect(choices.map((choice) => [choice.querySelector('button')?.textContent?.trim(), choice.querySelector('p')?.textContent])).toEqual([
+      [en['list.deleteTranslationOnly'].replace('{locale}', 'EN'), en['list.deleteWorkflowTranslation']],
+      [en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'), en['list.deleteWorkflowAll']],
+    ])
+    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['common.cancel']])
+  })
+
   it.each([
     ['pages', en['list.deleteLastTranslationNote']],
     ['blog', en['list.deleteLastTranslationNoteEntry']],

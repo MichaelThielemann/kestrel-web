@@ -157,6 +157,6 @@ export function layoutTransitions(views: readonly TransitionView[], live: string
   return {
     main,
     more: views.filter((view) => view !== main),
-    schedulable: views.filter((view) => view.transition.schedule !== undefined && view.transition.comment !== 'required'),
+    schedulable: views.filter((view) => view.transition.schedule !== undefined),
   }
 }

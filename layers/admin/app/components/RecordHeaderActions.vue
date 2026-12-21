@@ -55,7 +55,9 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const isPhone = useIsPhone()
-const isCompact = useMediaQuery('(max-width: 1399px)')
+const narrow = useMediaQuery('(max-width: 1399px)')
+const narrowWithSteps = useMediaQuery('(max-width: 1599px)')
+const isCompact = computed(() => (props.transitions === undefined ? narrow.value : narrowWithSteps.value))
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'

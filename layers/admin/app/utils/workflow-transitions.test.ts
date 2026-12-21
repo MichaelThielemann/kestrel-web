@@ -91,6 +91,25 @@ describe('layoutTransitions', () => {
   })
 })
 
+describe('layoutTransitions schedule', () => {
+  const schedule = { method: 'PUT' as const, path: '/x/schedule' }
+
+  it('offers to plan exactly the steps whose schedule the server serves', () => {
+    const planned = {
+      workflow,
+      transitions: [
+        transition('publish', ['draft'], 'published', { schedule }),
+        transition('unpublish', ['published'], 'draft'),
+        transition('reopen', ['published'], 'draft', { comment: 'required', schedule }),
+      ],
+    }
+    const layout = layoutTransitions(transitionViews(planned, 'published', null, t, 'en'), 'published')
+    expect(layout.schedulable.map((view) => view.transition.name)).toEqual(['reopen'])
+    const open = layoutTransitions(transitionViews(planned, 'draft', null, t, 'en'), 'published')
+    expect(open.schedulable.map((view) => view.transition.name)).toEqual(['publish'])
+  })
+})
+
 describe('bulkSteps', () => {
   it('offers every step the caller may run and marks the ones that take entries live', () => {
     const steps = bulkSteps(collection, t, 'en')

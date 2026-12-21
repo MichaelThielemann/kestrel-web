@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import type { DisplayText } from '../utils/display-text'
 import { SCHEDULE_AUTHOR } from '../utils/revision-author'
 import { stateLabel, transitionLabel, type HistoryItem } from '../utils/workflow-transitions'
 import { useWorkflowHistory } from '../composables/useWorkflowStatus'
@@ -21,6 +22,12 @@ watch(() => [props.open, props.locale] as const, ([open]) => {
   if (open) void history.reload()
 }, { immediate: true })
 
+const failure = computed<DisplayText>(() => {
+  const id = history.errorId.value
+  const message = t('workflow.historyFailed')
+  return id === undefined ? message : { message, technical: [{ text: t('error.idSegment', { id }), errorId: id }] }
+})
+
 const state = (value: string) => stateLabel(props.collection, value, t, lang.value)
 
 function byline(item: HistoryItem): string {
@@ -34,10 +41,15 @@ function byline(item: HistoryItem): string {
 
 <template>
   <div class="workflow-history">
-    <p v-if="history.loading.value && history.items.value.length === 0" class="workflow-history__muted" role="status">{{ t('workflow.historyLoading') }}</p>
-    <KestrelUiAlert v-else-if="history.failed.value" variant="error">{{ t('workflow.historyFailed') }}</KestrelUiAlert>
-    <KestrelUiEmptyState v-else-if="history.items.value.length === 0" icon="history" :title="t('workflow.historyEmpty')" :description="t('workflow.historyEmptyHint')" />
-    <template v-else>
+    <p v-if="history.loading.value && history.items.value.length === 0 && !history.failed.value" class="workflow-history__muted" role="status">{{ t('workflow.historyLoading') }}</p>
+    <KestrelUiAlert v-if="history.failed.value" variant="error">
+      <div class="workflow-history__failed">
+        <KestrelUiMessageLines :text="failure" />
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="history.loading.value" @click="history.reload">{{ t('workflow.historyRetry') }}</KestrelUiButton>
+      </div>
+    </KestrelUiAlert>
+    <KestrelUiEmptyState v-else-if="history.items.value.length === 0 && !history.loading.value" icon="history" :title="t('workflow.historyEmpty')" :description="t('workflow.historyEmptyHint')" />
+    <template v-if="history.items.value.length > 0">
       <ol class="workflow-history__list" :aria-label="t('workflow.historyLabel')">
         <li v-for="item in history.items.value" :key="item.id" class="workflow-history__item">
           <p class="workflow-history__step">
@@ -64,6 +76,12 @@ function byline(item: HistoryItem): string {
 }
 .workflow-history > :where(.ui-alert, .ui-empty-state) {
   align-self: stretch;
+}
+.workflow-history__failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--k-space-8);
 }
 .workflow-history__list {
   align-self: stretch;
