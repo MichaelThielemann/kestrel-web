@@ -98,6 +98,7 @@ provide(editorFormContextKey, {
   markInvalid: f.markInvalid,
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
+  saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
 })
 
 defineExpose({

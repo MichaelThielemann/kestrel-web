@@ -23,3 +23,23 @@ export function hiddenFromRow(boxes: readonly RowBox[], frameWidth: number, more
 export function overflows(natural: number, available: number): boolean {
   return natural > available + EPSILON
 }
+
+/**
+ * Measures a rich text toolbar row: the ids of its strip items that no longer fit beside the block-type select
+ * and, when `reserveTrailing` is set, one more button at the row's end, and whether the select's shown label is cut off.
+ */
+export function measureToolbarRow(row: HTMLElement, strip: HTMLElement, blockBox: HTMLElement | null, reserveTrailing: boolean): { hidden: string[], blockCut: boolean } {
+  const style = getComputedStyle(row)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const unit = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--k-h-control-sm')) || 26
+  const reserved = reserveTrailing ? unit + gap : 0
+  const room = Math.max(0, row.clientWidth - (blockBox?.offsetWidth ?? 0) - (blockBox ? gap : 0) - reserved)
+  const rtl = style.direction === 'rtl'
+  const origin = strip.getBoundingClientRect()
+  const boxes = Array.from(strip.querySelectorAll<HTMLElement>('[data-item]'), (item) => {
+    const box = item.getBoundingClientRect()
+    return { id: item.dataset.item ?? '', right: rtl ? origin.right - box.left : box.right - origin.left }
+  })
+  const shown = blockBox?.querySelector<HTMLElement>('.ui-select__value')
+  return { hidden: hiddenFromRow(boxes, room, unit + gap), blockCut: shown ? shown.scrollWidth > shown.clientWidth : false }
+}

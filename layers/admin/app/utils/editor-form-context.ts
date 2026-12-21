@@ -44,6 +44,8 @@ export interface EditorFormContext {
   saving: Ref<boolean>
   /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
   baselineGeneration: Ref<number>
+  /** What the page toolbar's save-state chip shows, for editors that repeat it elsewhere. */
+  saveState?: ComputedRef<{ dirty: boolean, behind: boolean, savedAt: number | null }>
   /** Whether the signed-in role may change the record; the editor bodies stay read-only without it. */
   canWrite: Ref<boolean>
   mode: Ref<'multi' | 'single'>

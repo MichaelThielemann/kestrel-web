@@ -38,7 +38,11 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         :invalid="f['aria-invalid'] === 'true'"
         :required="!!f.required"
         @words="words = $event"
-      />
+      >
+        <template v-if="form?.saveState" #fullscreenStatus>
+          <KestrelEditorStatus steady compact :dirty="form.saveState.value.dirty" :behind="form.saveState.value.behind" :saving="form.saving.value" :saved-at="form.saveState.value.savedAt" />
+        </template>
+      </UiRichtext>
     </template>
   </UiField>
 </template>

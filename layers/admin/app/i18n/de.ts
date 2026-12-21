@@ -994,6 +994,8 @@ export const de: Record<CatalogKey, string> = {
   'richtext.alignRight': 'Rechtsbündig',
   'richtext.justify': 'Blocksatz',
   'richtext.clearFormatting': 'Formatierung löschen',
+  'richtext.fullscreen': 'Vollbild',
+  'richtext.fullscreenTitle': 'Text bearbeiten',
   'richtext.moreFormatting': 'Weitere Formatierungen',
   'richtext.words_one': '{n} Wort',
   'richtext.words_other': '{n} Wörter',

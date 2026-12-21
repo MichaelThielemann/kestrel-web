@@ -71,7 +71,7 @@ describe('ui/Richtext toolbar with a restricted set', () => {
   it('offers only the listed formats', async () => {
     const { wrapper } = await mountEditor('<p>x</p>', { formats: ['bold', 'bulletList'] })
     const labels = buttonLabels(wrapper)
-    expect(labels).toEqual(['Bold', 'Bullet list', 'Clear formatting'])
+    expect(labels).toEqual(['Bold', 'Bullet list', 'Clear formatting', 'Full screen'])
   })
 
   it('hides both link buttons unless link is listed', async () => {
@@ -160,5 +160,18 @@ describe('ui/Richtext link extension', () => {
     expect(editor.getHTML()).toBe('<p>words</p>')
     expect(editor.chain().setLink({ href: 'kestrel:pages:abc' }).run()).toBe(true)
     expect(editor.getHTML()).toContain('href="kestrel:pages:abc"')
+  })
+})
+
+describe('ui/Richtext toolbar block type select', () => {
+  it('names the full label once the shown one is cut off', async () => {
+    const { wrapper, editor } = await mountEditor('<p>x</p>')
+    const select = () => wrapper.get('.ui-rt-toolbar [role="combobox"]')
+    expect(select().attributes('aria-label')).toBe('Block type')
+    const value = wrapper.get('.ui-select__value').element
+    Object.defineProperty(value, 'scrollWidth', { configurable: true, value: 200 })
+    Object.defineProperty(value, 'clientWidth', { configurable: true, value: 50 })
+    editor.commands.toggleHeading({ level: 2 })
+    await vi.waitFor(() => expect(select().attributes('aria-label')).toBe('Block type: Heading 2'))
   })
 })

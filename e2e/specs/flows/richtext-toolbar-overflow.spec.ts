@@ -12,7 +12,7 @@ test("the toolbar is one row in the narrow inspector, keeps the common formats i
   await expect(toolbar).toBeVisible();
 
   const inline = toolbar.locator(".ui-rt-toolbar__strip > button:not([data-overflow])");
-  await expect(inline).toHaveCount(5);
+  await expect(inline).toHaveCount(4);
   const tops = await toolbar.locator(".ui-rt-toolbar__row > *:not([hidden])").evaluateAll((nodes) => nodes.map((node) => { const box = node.getBoundingClientRect(); return Math.round(box.top + box.height / 2); }));
   expect(new Set(tops).size).toBe(1);
   const row = await toolbar.locator(".ui-rt-toolbar__row").evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth }));

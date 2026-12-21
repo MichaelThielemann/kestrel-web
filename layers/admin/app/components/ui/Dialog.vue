@@ -93,6 +93,7 @@ function onKeydown(e: KeyboardEvent) {
       >
         <header class="ui-dialog__header">
           <DialogTitle class="ui-dialog__title">{{ title }}</DialogTitle>
+          <slot name="status" />
           <DialogClose data-test="dialog-close" class="ui-dialog__close" :disabled="locked" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
         </header>
         <DialogDescription v-if="description" class="ui-dialog__desc">{{ description }}</DialogDescription>

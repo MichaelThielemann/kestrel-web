@@ -992,6 +992,8 @@ export const en = {
   'richtext.alignRight': 'Align right',
   'richtext.justify': 'Justify',
   'richtext.clearFormatting': 'Clear formatting',
+  'richtext.fullscreen': 'Full screen',
+  'richtext.fullscreenTitle': 'Edit text',
   'richtext.moreFormatting': 'More formatting',
   'richtext.words_one': '{n} word',
   'richtext.words_other': '{n} words',

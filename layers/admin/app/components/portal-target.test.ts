@@ -10,6 +10,8 @@ const NESTED_PORTAL_TARGET = ':portal="{ to: portalTarget }"'
 
 const NESTED_PORTAL_COMPONENTS = ['DatePickerContent', 'DateRangePickerContent']
 const HOST_FILE = 'components/ui/PortalHost.vue'
+const RELOCATING_FILE = 'components/ui/Richtext.vue'
+const RELOCATING_TARGET = ':to="host"'
 
 function vueFiles(): string[] {
   return readdirSync(appDir, { recursive: true, encoding: 'utf8' })
@@ -61,6 +63,7 @@ describe('portal targets', () => {
       const name = relative(appDir, file)
       for (const opening of openingTags(source, 'Teleport')) {
         if (name === HOST_FILE ? opening.includes('to="body"') : opening.includes(PORTAL_TARGET)) continue
+        if (name === RELOCATING_FILE && opening.includes(RELOCATING_TARGET)) continue
         offenders.push(`${name}: <Teleport> ${opening}`)
       }
     }

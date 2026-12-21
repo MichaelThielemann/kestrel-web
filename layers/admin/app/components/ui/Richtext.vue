@@ -10,6 +10,7 @@ import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext
 import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
+import { useRichtextFullscreen, type PanelHandle } from '#kestrel-admin/composables/useRichtextFullscreen'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
@@ -37,6 +38,8 @@ let lastDoc: unknown = null
 const loss = ref<RichtextLoss | null>(null)
 const edited = ref(false)
 const lossId = useId()
+const root = ref<HTMLElement | null>(null)
+const toolbar = ref<PanelHandle | null>(null)
 
 const htmlOf = (e: { isEmpty: boolean; getHTML: () => string }): string => (e.isEmpty ? '' : e.getHTML())
 
@@ -108,6 +111,8 @@ const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId :
 
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
 
+const { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, onFullscreenEscape, onHostEscape } = useRichtextFullscreen(root, toolbar, editor)
+
 function setAttr(el: HTMLElement, name: string, value?: string) {
   if (value) el.setAttribute(name, value)
   else el.removeAttribute(name)
@@ -126,15 +131,32 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="ui-richtext">
-    <UiAlert v-if="loss" :id="lossId" variant="warning" live="off" class="ui-richtext__loss">
-      <template #title>{{ t(lossTitleKey) }}</template>
-      <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
-      <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
-      <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
-    </UiAlert>
-    <RichtextToolbar v-if="!readonly" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" />
-    <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
+  <div ref="root" class="ui-richtext" :class="{ 'ui-richtext--held': fullscreen }" :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined">
+    <Teleport :to="host" :disabled="!teleported">
+      <div class="ui-richtext__frame">
+        <UiAlert v-if="loss" :id="lossId" variant="warning" live="off" class="ui-richtext__loss">
+          <template #title>{{ t(lossTitleKey) }}</template>
+          <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
+          <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
+          <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
+        </UiAlert>
+        <RichtextToolbar v-if="!readonly" ref="toolbar" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" :fullscreen="fullscreen" @toggle-fullscreen="toggleFullscreen" />
+        <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
+      </div>
+    </Teleport>
+    <KestrelUiDialog
+      v-if="fullscreen"
+      :open="fullscreen"
+      :title="ariaLabel || t('richtext.fullscreenTitle')"
+      size="screen"
+      :nested="insideDialog"
+      @update:open="(open) => { fullscreen = open }"
+      @open-auto-focus="(event) => event.preventDefault()"
+      @escape-key-down="onFullscreenEscape"
+    >
+      <template v-if="$slots.fullscreenStatus" #status><slot name="fullscreenStatus" /></template>
+      <div ref="host" class="ui-richtext__host" @keydown.esc="onHostEscape" />
+    </KestrelUiDialog>
   </div>
 </template>
 
@@ -169,6 +191,49 @@ watchEffect(() => {
     &:has(.tiptap[contenteditable='false']) {
       border-color: var(--k-border);
       background: var(--k-bg-subtle);
+    }
+
+    &--held {
+      border-style: dashed;
+    }
+
+    &__frame {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    &__host {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+
+      > .ui-richtext__frame {
+        flex: 1 1 auto;
+        border: var(--k-line) solid var(--k-border-strong);
+        border-radius: var(--k-radius-md);
+        background: var(--k-bg-surface);
+      }
+
+      &:has(.tiptap:focus-visible) > .ui-richtext__frame {
+        border-color: var(--k-accent);
+        outline: var(--k-focus-width) solid var(--k-focus-ring);
+        outline-offset: var(--k-focus-offset);
+      }
+
+      .ui-richtext__content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+      }
+
+      .ui-richtext__content .tiptap {
+        min-height: 100%;
+        max-inline-size: 75ch;
+        margin-inline: auto;
+        box-sizing: content-box;
+      }
     }
 
     &__loss {

@@ -440,6 +440,13 @@
   `preset/audit-changes-unused`, a value that is not a boolean or another key under `audit` `preset/audit-option`.
   `kestrel upgrade` treats the new pipelines as idempotent when it switches a project
   to the event queue.
+- Every rich text field has a full screen button at the end of its toolbar (`richtext.fullscreen`, `aria-pressed`). The editor
+  moves into a screen-sized dialog and back without a remount, so content, selection and undo history stay; Escape closes
+  an open link panel first and leaves full screen with the next press, and the focus returns to the button. An open link
+  panel also stops its Escape from closing a dialog around the editor. In full screen the block type select shows its
+  full label (also as its accessible name once the shown one is cut off) and the text column is limited to 75 characters;
+  the dialog header repeats the page's save-state chip so an unsaved change stays visible. `KestrelUiDialog` has a `status`
+  slot in its header for such a chip.
 - Opt-in link style for the main content of the public site. `runtimeConfig.public.kestrelMainLinks`
   (`NUXT_PUBLIC_KESTREL_MAIN_LINKS`, default `false`) marks the default layout's `<main>` with `site__main--links`, and the
   class `site-links` does the same on any wrapper of a project's own layout. Inside, links take the accent colour and an
