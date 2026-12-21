@@ -165,9 +165,9 @@ describe('SystemReplication', () => {
 
     expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
     const text = wrapper.get('.replication__note').text()
-    expect(text).toContain(en['replication.noteTitle_one'])
-    expect(text.indexOf(en['replication.pendingRestore'])).toBeGreaterThan(-1)
-    expect(text.indexOf('a restore is prepared')).toBeGreaterThan(text.indexOf(en['replication.pendingRestore']))
+    expect(text).toContain(en['replication.noteTitle_other'].replace('{n}', '2'))
+    expect(text).toContain('A restore is staged: /data/kestrel.db.restore.')
+    expect(text.indexOf('a restore is prepared')).toBeGreaterThan(text.indexOf('A restore is staged'))
     wrapper.unmount()
   })
 
@@ -227,7 +227,8 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication)
 
     expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
-    expect(wrapper.get('.ui-alert--warning').text()).toBe(`${en['replication.pendingRestore']} /data/kestrel.db.restore`)
+    expect(wrapper.get('.ui-alert--warning').text()).toBe(`${en['replication.noteTitle_one']}${en['replication.pendingRestore'].replace('{file}', '/data/kestrel.db.restore').replace('{command}', 'kestrel restore --at <time>')}`)
+    expect(wrapper.get('.ui-alert--warning code.replication-command').text()).toBe('kestrel restore --at <time>')
     wrapper.unmount()
   })
 
@@ -262,8 +263,10 @@ describe('SystemReplication', () => {
 
     const hint = wrapper.find('.replication__restore-hint')
     expect(hint.exists()).toBe(true)
-    expect(hint.find('code').text()).toBe('kestrel restore')
+    expect(hint.find('code.replication-command').text()).toBe('kestrel restore --at <time>')
+    expect(hint.text()).toContain('leaves originals and the delivery prefix as they are')
     expect(hint.text()).toMatch(/ephemeral disk/i)
+    expect(hint.text()).toMatch(/restart the server to apply a staged restore on the same disk/i)
     expect(wrapper.get('.replication__restore-row').element.contains(hint.element)).toBe(false)
     wrapper.unmount()
   })
@@ -300,6 +303,31 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it('leaves the staged-restore line out while the result of the restore it came from is shown, and words the result without a time when there is none', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, pendingRestore: 'db.snap', note: null }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
+      method: 'POST',
+      handler: () => ({ generation: '3', at: null, file: 'db.snap', restartRequired: true }),
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+    expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
+    await enterTime(wrapper, '2026-09-19T09:00')
+    await wrapper.find('.replication__restore').trigger('click')
+    const confirm = await findDialogRestoreButton()
+    confirm.click()
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
+
+    expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(0)
+    const success = wrapper.get('.ui-alert--success').text()
+    expect(success).not.toContain('(—)')
+    expect(success).toContain('with the time you want: kestrel restore --at <time>')
+    wrapper.unmount()
+  })
+
   it('moves focus to the staged restore result so keyboard and screen reader users reach it', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
@@ -319,6 +347,10 @@ describe('SystemReplication', () => {
 
     const success = wrapper.find('.ui-alert--success')
     expect(success.attributes('tabindex')).toBe('-1')
+    expect(success.text()).toContain('On the same disk, restart the server to apply it')
+    expect(success.text()).toContain('On an ephemeral disk a restart does not apply it; run this instead: kestrel restore --at 2026-09-19T09:00:00Z')
+    expect(success.findAll('code.replication-code').map((code) => code.text())).toEqual(['3', 'db.snap'])
+    expect(success.get('code.replication-command').text()).toBe('kestrel restore --at 2026-09-19T09:00:00Z')
     await vi.waitFor(() => expect(document.activeElement).toBe(success.element))
     wrapper.unmount()
   })
@@ -354,6 +386,8 @@ describe('SystemReplication', () => {
     const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(new Date(2026, 8, 19, 9)).find((part) => part.type === 'timeZoneName')?.value
     expect(zone).toBeTruthy()
     expect(dialog.textContent).toContain(`9:00:00 AM ${zone}`)
+    expect(dialog.textContent).toContain('On the same disk, a restart of the server applies it; on an ephemeral disk a restart does not')
+    expect(dialog.textContent).toContain(`kestrel restore --at ${new Date(2026, 8, 19, 9).toISOString().replace('.000Z', 'Z')}`)
     wrapper.unmount()
   })
 
@@ -437,6 +471,25 @@ describe('SystemReplication', () => {
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
 
     expect(bodies).toEqual([{ generation: '3', at: snapshotAt }])
+    wrapper.unmount()
+  })
+
+  it('names the exact instant of a picked restore point in the dialog and the command, milliseconds included', async () => {
+    const at = Date.UTC(2026, 8, 19, 9, 0, 0, 5)
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [{ kind: 'snapshot', key: 's1', generation: '3', at }] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+    await wrapper.get(`button[aria-label="${en['replication.restoreToPoint']}"]`).trigger('click')
+    const dialog = await vi.waitFor(() => {
+      const el = document.querySelector('.ui-dialog__content')
+      if (!el) throw new Error('the confirmation is not open yet')
+      return el
+    })
+    expect(dialog.textContent).toContain('kestrel restore --at 2026-09-19T09:00:00.005Z')
+    expect(dialog.textContent).toMatch(/:00\.005/)
     wrapper.unmount()
   })
 })

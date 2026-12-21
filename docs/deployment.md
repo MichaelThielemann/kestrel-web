@@ -1335,7 +1335,8 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   `replicate` pipeline on a one-minute cron that streams the database into the blobstore, and
   **System → Replication** with the restore points, a manual snapshot and a restore, either to the time of a
   listed point or to a time you enter, each after a confirmation; the restored database takes effect on the next
-  start. A sync that keeps failing, a second writer on the replica or a prepared restore appears as a warning on the dashboard and on that
+  start of the same disk. On an ephemeral disk, where a new instance never sees the staged file, restore with
+  `kestrel restore --at <time>` instead (below). A sync that keeps failing, a second writer on the replica or a prepared restore appears as a warning on the dashboard and on that
   tab (§8), and as a log line for the failing sync, so a replica that has stopped following is noticed before an
   unplanned restart on a fresh disk restores it. Its prefix,
   `restoreOnStart` and `retentionSeconds` are set through
@@ -1596,9 +1597,10 @@ Replication (§8); the probes carry nothing. The replica keeps the older generat
 by default), so the shipped data stays in the bucket. On a persistent disk, `replication.prepareRestore` with the
 older `generation` stages a restore that the next start applies. The generation id is the `generation` field of the
 warning above, or a restore point listed under System → Replication. That restore drops every write the new
-instance made since the overlap. On an ephemeral disk that restore has no effect, and
-`kestrel restore --backup <id>` restores backups only, not an older replica generation: no command rebuilds the
-app from that generation, and the way back to an earlier state there is a backup (§9).
+instance made since the overlap. On an ephemeral disk that restore has no effect, since a new instance never sees
+the staged file. There `kestrel restore --generation <name> --env <env>` rebuilds the app from that generation
+and `kestrel restore --at <time> --env <env>` from the point the replica held at a time; `kestrel restore --backup <id>`
+restores a backup (§9).
 
 Point the platform's health check at `/api/health`, which restarts an instance that must be replaced and stays
 `200` while it boots or is merely degraded (§8). Never at `/api/ready`: it answers 503 through the whole boot,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { breakIdParts } from '../../utils/break-parts'
 
 const props = defineProps<{
   label: string
@@ -8,6 +9,7 @@ const props = defineProps<{
   hint?: string
   error?: string | null
   plain?: boolean
+  mono?: boolean
   loading?: boolean
 }>()
 
@@ -24,7 +26,7 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       <span v-if="loading" class="ui-stat__value ui-stat__value--loading">
         <span class="ui-stat__skeleton" aria-hidden="true" />
       </span>
-      <span v-else class="ui-stat__value" :class="{ 'ui-stat__value--number': numeric, 'ui-stat__value--plain': plain }">{{ value ?? '—' }}</span>
+      <span v-else class="ui-stat__value" :class="{ 'ui-stat__value--number': numeric, 'ui-stat__value--plain': plain, 'ui-stat__value--mono': mono }"><template v-if="mono && value !== null"><template v-for="(part, n) in breakIdParts(String(value))" :key="n">{{ part }}<wbr></template></template><template v-else>{{ value ?? '—' }}</template></span>
       <span v-if="hint" class="ui-stat__hint">{{ hint }}</span>
       <span v-if="error" class="ui-stat__error">
         <KestrelUiIcon name="circle-x" :size="14" />
@@ -93,6 +95,10 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       &--number {
         letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
+      }
+
+      &--mono {
+        font-family: var(--k-font-mono);
       }
 
       &--loading {

@@ -8,11 +8,11 @@ import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
-import { breakParts } from '#kestrel-admin/utils/break-parts'
 import { useT } from '#kestrel-admin/composables/useT'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationNoteGroups, replicationNotes, replicationNotesTitleKey } from '../utils/replication-notes'
 import { pluralRule } from '../utils/validation-text'
+import { CODE_SLOTS, messageParts, restoreCommand, restoreInstant } from '../utils/replication-restore'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
@@ -129,11 +129,31 @@ function confirmRestore() {
   if (confirmTime.value !== null) return restoreToTime(confirmTime.value)
 }
 
-const PLACE = '\u0000'
-const restoreText = computed(() => {
+const restoreParts = computed(() => {
   const result = restoreResult.value
-  const [before = '', after = ''] = result ? t('replication.restoreDone', { generation: PLACE, at: absoluteWithZone(result.at), file: result.file }).split(PLACE) : []
-  return [before, after] as const
+  if (!result) return []
+  const slots = { generation: CODE_SLOTS.first, file: CODE_SLOTS.second, command: CODE_SLOTS.third }
+  const text = result.at === null ? t('replication.restoreDoneUndated', slots) : t('replication.restoreDone', { ...slots, at: absoluteWithZone(result.at) })
+  const command = restoreCommand(result.at === null ? t('replication.restoreCommandTime') : restoreInstant(result.at))
+  return messageParts(text, { [CODE_SLOTS.first]: result.generation, [CODE_SLOTS.second]: result.file, [CODE_SLOTS.third]: command })
+})
+const pendingFile = computed(() => {
+  const file = status.value?.pendingRestore
+  return file && restoreResult.value?.file !== file ? file : null
+})
+const warningCount = computed(() => warningNotes.value.length + (pendingFile.value === null ? 0 : 1))
+const hintCommand = computed(() => restoreCommand(t('replication.restoreCommandTime')))
+const pendingParts = computed(() => {
+  const file = pendingFile.value
+  if (file === null) return []
+  const text = t('replication.pendingRestore', { file: CODE_SLOTS.first, command: CODE_SLOTS.second })
+  return messageParts(text, { [CODE_SLOTS.first]: file, [CODE_SLOTS.second]: hintCommand.value })
+})
+const confirmParts = computed(() => {
+  const at = confirmAt.value
+  if (at === null) return []
+  const text = t('replication.confirmRestoreHint', { at: absoluteWithZone(at), command: CODE_SLOTS.first })
+  return messageParts(text, { [CODE_SLOTS.first]: restoreCommand(restoreInstant(at)) })
 })
 
 const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
@@ -167,24 +187,34 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
           </KestrelUiButton>
         </template>
         <div v-if="restoreResult || status.pendingRestore || notes.length" class="replication__notes">
-          <KestrelUiAlert v-if="restoreResult" ref="resultAlert" variant="success" tabindex="-1">
+          <KestrelUiAlert v-if="restoreResult" ref="resultAlert" class="replication__result" variant="success" tabindex="-1">
             <template #title>{{ t('replication.restoreDoneTitle') }}</template>
-            {{ restoreText[0] }}<template v-for="(part, n) in breakParts(restoreResult.generation)" :key="n">{{ part }}<wbr></template>{{ restoreText[1] }}
+            <template v-for="(part, n) in restoreParts" :key="n">
+              <KestrelReplicationCommand v-if="part.text === CODE_SLOTS.third && part.code !== undefined" :command="part.code" />
+              <KestrelReplicationCode v-else-if="part.code !== undefined" :value="part.code" />
+              <template v-else>{{ part.text }}</template>
+            </template>
           </KestrelUiAlert>
 
           <KestrelUiAlert v-if="errorNotes.length" class="replication__note" variant="error">
             <template #title>{{ notesTitle('error', errorNotes.length) }}</template>
             <KestrelReplicationNote v-for="(n, i) in errorNotes" :key="i" :note="n.text" :summary="t(n.summaryKey)" :label="notes.length > 1 ? t(n.summaryKey) : undefined" />
           </KestrelUiAlert>
-          <KestrelUiAlert v-if="status.pendingRestore || warningNotes.length" class="replication__note" variant="warning">
-            <template v-if="warningNotes.length" #title>{{ notesTitle('warning', warningNotes.length) }}</template>
-            <p v-if="status.pendingRestore">{{ t('replication.pendingRestore') }} <code><template v-for="(part, n) in breakParts(status.pendingRestore)" :key="n">{{ part }}<wbr></template></code></p>
+          <KestrelUiAlert v-if="warningCount" class="replication__note" variant="warning">
+            <template #title>{{ notesTitle('warning', warningCount) }}</template>
+            <p v-if="pendingFile !== null">
+              <template v-for="(part, n) in pendingParts" :key="n">
+                <KestrelReplicationCommand v-if="part.text === CODE_SLOTS.second && part.code !== undefined" :command="part.code" />
+                <KestrelReplicationCode v-else-if="part.code !== undefined" :value="part.code" />
+                <template v-else>{{ part.text }}</template>
+              </template>
+            </p>
             <KestrelReplicationNote v-for="(n, i) in warningNotes" :key="i" :note="n.text" :summary="t(n.summaryKey)" :label="notes.length > 1 ? t(n.summaryKey) : undefined" />
           </KestrelUiAlert>
         </div>
 
         <KestrelUiStatStrip :label="t('replication.statusTitle')">
-          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain />
+          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain mono />
           <KestrelUiStat :label="t('replication.lastSync')" :value="relative(status.lastSyncAt)" :hint="absolute(status.lastSyncAt)" plain />
           <KestrelUiStat :label="t('replication.lastSnapshot')" :value="relative(status.lastSnapshotAt)" :hint="absolute(status.lastSnapshotAt)" plain />
           <KestrelUiStat :label="t('replication.lastCheckpoint')" :value="relative(status.lastCheckpointAt)" :hint="absolute(status.lastCheckpointAt)" plain />
@@ -214,7 +244,9 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
         </div>
         <KestrelUiAlert class="replication__restore-hint" variant="info">
           <p>{{ t('replication.restoreHint') }}</p>
-          <p>{{ t('replication.restoreHintCommand') }} <code class="replication__command">kestrel restore</code></p>
+          <p>{{ t('replication.restoreHintCommand') }}</p>
+          <KestrelReplicationCommand :command="hintCommand" />
+          <p>{{ t('replication.restoreHintScope') }}</p>
         </KestrelUiAlert>
       </KestrelUiPanel>
 
@@ -233,7 +265,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
                 <td><KestrelUiRelativeTime :at="p.at" /></td>
                 <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
-                <td>{{ p.generation }}</td>
+                <td><KestrelReplicationCode :value="p.generation" /></td>
                 <td class="ui-table__col--actions">
                   <div class="ui-table__actions">
                     <KestrelUiButton
@@ -260,7 +292,12 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
       @update:open="(v) => { if (!v) closeConfirm() }"
     >
       <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absoluteWithZone(confirmAt) }) }}</p>
-      <p class="replication__confirm-hint">{{ t('replication.confirmRestoreHint', { at: absoluteWithZone(confirmAt) }) }}</p>
+      <p class="replication__confirm-hint">
+        <template v-for="(part, n) in confirmParts" :key="n">
+          <KestrelReplicationCommand v-if="part.code !== undefined" :command="part.code" />
+          <template v-else>{{ part.text }}</template>
+        </template>
+      </p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="danger-primary" :loading="confirmBusy" @click="confirmRestore">
@@ -326,6 +363,10 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
       }
     }
 
+    &__result {
+      scroll-margin-block-start: var(--k-h-bar);
+    }
+
     &__note {
       overflow-wrap: anywhere;
 
@@ -345,11 +386,6 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
       p + p {
         margin-top: var(--k-space-4);
       }
-    }
-
-    &__command {
-      font-family: var(--k-font-mono);
-      white-space: nowrap;
     }
 
     &__effect {

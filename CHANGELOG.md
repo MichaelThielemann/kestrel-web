@@ -969,6 +969,17 @@
 
 ### Changed
 
+- System → Replication names both ways a staged restore takes effect. The confirmation, the hint beside "Restore to
+  time" and the text after a staged restore say that a restart applies it on the same disk, and that on an ephemeral
+  disk (Cloud Foundry and other container platforms) a restart does not, so `kestrel restore --at <time>` is the way
+  there. The text after a restore shows the command with the restored instant in the format `--at` takes, the
+  generation and the file name as code, and the hint adds that a restore from the command line leaves originals and
+  the delivery prefix as they are. The command stands on its own line and never breaks inside the time; the
+  generation in the status strip and the restore points table is shown as code. A restore point picked in the list is
+  rounded up to whole seconds in the confirmation and the command. The admin strings `replication.restoreHint`,
+  `replication.restoreHintCommand`, `replication.restoreDone`, `replication.pendingRestore` and
+  `replication.confirmRestoreHint` have new wording; `replication.restoreHintScope` and
+  `replication.restoreCommandTime` are new. `KestrelUiStat` takes `mono` to set its value in the monospace font.
 - The hint of a repeater sits behind the "Help for <field>" button, like the hint of every other field.
 - The Insights graph arranges modules in columns by dependency depth ("Level N" with an explanation behind an info
   button) and draws 148 by 40 px cards with curved edges on a dot grid. Event connections run from the module a sending

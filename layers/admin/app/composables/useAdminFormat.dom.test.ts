@@ -32,6 +32,14 @@ describe('useAdminFormat', () => {
     wrapper.unmount()
   })
 
+  it('adds the milliseconds to an instant with zone only when it has any', async () => {
+    document.cookie = 'kestrel-admin-lang=en; path=/'
+    const wrapper = await mountSuspended(Probe)
+    expect(api.formatDateTimeZone(at)).not.toMatch(/:03\.\d{3}/)
+    expect(api.formatDateTimeZone(at + 5)).toMatch(/:03\.005/)
+    wrapper.unmount()
+  })
+
   it('follows a language switch without a reload', async () => {
     document.cookie = 'kestrel-admin-lang=de; path=/'
     const wrapper = await mountSuspended(Probe)

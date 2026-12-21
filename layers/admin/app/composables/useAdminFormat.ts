@@ -15,11 +15,12 @@ export function useAdminFormat() {
   const { lang } = useT()
   const dateTime = computed(() => formatterFor(lang.value, ADMIN_DATE_TIME))
   const dateTimeZone = computed(() => formatterFor(lang.value, { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }))
+  const dateTimeZoneMs = computed(() => formatterFor(lang.value, { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, timeZoneName: 'short' }))
   const date = computed(() => formatterFor(lang.value, ADMIN_DATE))
   return {
     lang,
     formatDateTime: (ms: number) => dateTime.value.format(new Date(ms)),
-    formatDateTimeZone: (ms: number) => dateTimeZone.value.format(new Date(ms)),
+    formatDateTimeZone: (ms: number) => (ms % 1000 === 0 ? dateTimeZone : dateTimeZoneMs).value.format(new Date(ms)),
     formatDate: (ms: number) => date.value.format(new Date(ms)),
     formatSize: (bytes: number) => humanizeSize(bytes, lang.value),
   }
