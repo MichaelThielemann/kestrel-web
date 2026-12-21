@@ -701,9 +701,10 @@ Points that matter:
 - **Timeouts.** A media export walks the whole library in the request; a 60 s proxy timeout is too short
   for a library of any size. **Publish all** only queues the pages and answers at once.
 - **Almost nothing to cache by default.** Backend answers carry `cache-control: no-store`, except
-  `/media/…`: an original is `public, max-age=31536000, immutable` (its bytes never change at that URL);
-  a variant path is `no-store` on Node, since a placeholder there is replaced by the render at the same
-  URL — see `docs/consuming-kestrel-web.md` §8 for the equivalent static-host headers. Cache `/_nuxt/`
+  `/media/…`: an original is `public, max-age=31536000, immutable` (its bytes never change at that URL), or
+  `no-cache` with an `ETag` when `media.replaceOriginals` lets an editor replace it; a variant path is `no-store`
+  on Node, since a placeholder there is replaced by the render at the same URL — see
+  `docs/consuming-kestrel-web.md` §8 for the equivalent static-host headers. Cache `/_nuxt/`
   (hashed, immutable) and leave the rest to the origin, or take the load off it as §7.5 describes.
 
 `/api/health` and `/api/ready` are in the `site` allowlist scope, not the `admin` one, so a
@@ -911,6 +912,24 @@ otherwise serve a `.kestrel-tmp` file below `variants/`, and with `^~` on `/medi
 never apply below it. An original never changes its bytes at its URL and is cached for a year. A variant path
 holds the original's bytes until its render replaces them at the same URL, so the nested location makes
 browsers and CDNs revalidate it (`no-cache`); a year of `immutable` there would keep the placeholder.
+
+With `media.replaceOriginals`, an editor may replace an original's bytes at its URL, so an original must revalidate
+as well, as the Node server makes it (`no-cache` with an `ETag`). Make the `/media/` location answer `no-cache` for
+everything under it, which also makes the nested variants location unnecessary:
+
+```nginx
+  location /media/ {
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+    add_header Cache-Control "no-cache" always;
+
+    location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
+  }
+```
+
+Do this before the option is turned on: a browser or CDN that loaded an original as `immutable` keeps that copy for
+up to a year, so a replaced file keeps showing its old version there until the entry expires or is purged.
 `expires -1` sends `Cache-Control: no-cache` for a page, so a republished page shows at once, and an unknown
 path answers 404, never another page's HTML. The index files of §7 are already under `root`. The site
 allowlist (`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public
@@ -964,7 +983,7 @@ setting would leave them without script. The `@nuxt_build` and `@build` location
 that is also where the `public/` files of your project (favicon, fonts) are served from. Check the setup
 with `nginx -t`, then `curl -skI https://example.com/admin/login` and a `/_nuxt/` file the admin page
 names (200), `curl -skI https://example.com/media/<id>/variants/<file>` (`no-cache`) and the original
-(`immutable`), and `curl -sk -w '%{http_code}\n' https://example.com/no-such-page` (the text of your
+(`immutable`, or `no-cache` with `media.replaceOriginals`), and `curl -sk -w '%{http_code}\n' https://example.com/no-such-page` (the text of your
 `404.html` and 404).
 
 ### Serve the static export from an S3 bucket
@@ -1131,12 +1150,37 @@ What the block does, and why:
 - **Cache headers.** Pages and index files get `Cache-Control: no-cache` from `expires -1`, `/_nuxt/` a year, and
   `$kestrel_media_cache` gives an original a year and a variant `no-cache`, as in the previous example. The objects
   carry no cache header of their own. `add_header Cache-Control` has no `always`, so a 5xx of the bucket is never
-  marked immutable.
+  marked immutable. With `media.replaceOriginals`, replace the map by `add_header Cache-Control "no-cache";` in the
+  `/media/` location: an original then revalidates like a variant, as in the previous example, and the map is no
+  longer needed.
 - **`.meta.json` and `.kestrel-tmp`.** An S3 blobstore writes neither suffix. The location keeps a bucket that was
   filled from a filesystem blobstore from serving them, and answers 404 as the previous example does.
 
+With `media.replaceOriginals`, the `/media/` location of this server stands as follows, and the
+`$kestrel_media_cache` map is dropped. An original then revalidates against the bucket's own `ETag`, which the
+bucket changes with the bytes, so a replaced file shows at once once the entry is revalidated:
+
+```nginx
+  location /media/ {
+    limit_except GET HEAD { deny all; }
+    if ($kestrel_object = "") { return 404; }
+    proxy_pass $kestrel_bucket$kestrel_object;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_intercept_errors on;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+    add_header Cache-Control "no-cache";
+  }
+```
+
+Do this before the option is turned on: a browser or CDN that loaded an original as `immutable` keeps that copy for
+up to a year.
+
 Check the setup with `nginx -t`, then `curl -skI https://example.com/` and a page of the site (`text/html; charset=utf-8`,
-`no-cache`), an original under `/media/` (`immutable`), a variant (`no-cache`), a `.meta.json` next to an original
+`no-cache`), an original under `/media/` (`immutable`, or `no-cache` with `media.replaceOriginals`), a variant (`no-cache`), a `.meta.json` next to an original
 (404), a `/_nuxt/` file the admin page names that the bucket does not hold (200, from the process) and an unknown path
 (404). Where the bucket is private, pages and `/media/` files answer 404, and the process serves every `/_nuxt/` request.
 

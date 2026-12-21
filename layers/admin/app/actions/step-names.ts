@@ -51,6 +51,7 @@ export const uiStepNames = [
   'upload.begin',
   'upload.request',
   'upload.settle',
+  'replace.request',
   'user.validate',
   'user.patch',
   'user.active',

@@ -49,6 +49,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     features,
     collectionsUi,
     fieldTypes,
+    media: { replaceOriginals: true },
     roles,
     replication: { siteId: "test-site" },
     bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },

@@ -17,7 +17,7 @@ export const allModules = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
+  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } },
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
@@ -51,7 +51,7 @@ export const syntheticFeatures: readonly Feature[] = ["redirects", "migrations"]
 export const queuedModules: { use: string; config?: unknown }[] = allModules
   .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
   .map((entry): { use: string; config?: unknown } => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
-  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"] } } }]);
+  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"] } } }]);
 export const queuedFeatures: readonly Feature[] = [...allFeatures, "eventsQueue"];
 
 export type GoldenPreset = ReturnType<typeof definePreset>;

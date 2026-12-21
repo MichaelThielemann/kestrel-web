@@ -177,6 +177,11 @@ describe("the anonymous field grants presetModuleConfig derives", () => {
     expect(anonymousFieldGrants(contentModel, ["delivery"], [], { exclude: ["serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt"] })).not.toHaveProperty("indexFile");
   });
 
+  it("lets anonymous callers read the etag of a file once originals can be replaced", () => {
+    expect(anonymousFieldGrants(contentModel, [], PUBLIC_READS, {}, true).mediaFile).toEqual(["headers.cache-control", "headers.x-content-provenance", "headers.etag"]);
+    expect(anonymousFieldGrants(contentModel, ["images"], PUBLIC_READS, {}, true).mediaFile).toEqual(["headers.cache-control", "headers.x-content-provenance", "headers.etag", "headers.x-kestrel-variant"]);
+  });
+
   it("drops the variant fields and the variant header without images, and every redirect grant without redirects", () => {
     const grants = anonymousFieldGrants(contentModel, [], PUBLIC_READS);
     expect(grants.media).toEqual(MEDIA_FIELDS);

@@ -167,7 +167,6 @@ const UNREFERENCED = [
   'media.menu.pasteInto',
   'media.menu.trashN',
   'media.pasteHere',
-  'media.replace',
   'media.skip',
   'media.truncated',
   'media.upload.signInNewTab',

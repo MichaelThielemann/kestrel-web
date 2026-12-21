@@ -46,6 +46,7 @@ import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMoun
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
+import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 import { guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, unguardedWrites, withPreconditions } from "./precondition";
 
@@ -81,7 +82,7 @@ export const staticPipelineNames = [
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete",
   "serveMediaFile", "repairPublicMedia", "syncPublicMedia",
-  "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia",
+  "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia", "replaceMedia",
   "eventsDeliveryStatus", "probeDetails",
   "sweepRateLimits",
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences",
@@ -90,7 +91,7 @@ export const staticPipelineNames = [
   "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "pagesStaleStatus",
   "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt",
   "getRedirects", "setRedirects", "renderRedirects",
-  "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "resumeImages", "setMediaFraming",
+  "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "refreshImageVariants", "resumeImages", "setMediaFraming",
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
   "listMigrations", "applyMigrations",
   "auditAuth", "auditUsers", "auditUserRepairs", "anonymizeAuditUser", "setupSecondFactor", "secondFactorUsers", "secondFactorStates", "resetSecondFactor", "forgetSecondFactor", "retryAnonymizeAuditUser", "pruneAudit",
@@ -306,6 +307,8 @@ export const RELAY_CANDIDATE_PIPELINES = ["publishPage", "unpublishPage"] as con
 export interface QueueWiring {
   /** `true` moves `publishPage` out of the relay into a lane of its own; see `PresetEventsQueue.publishInLane`. */
   publishInLane?: boolean;
+  /** `true` (media-default's `replaceOriginals`) adds `refreshImageVariants` to the lane of `generateImageVariants`, since it renders as well. */
+  replaceOriginals?: boolean;
 }
 
 /**
@@ -323,7 +326,7 @@ export function relayPipelinesFor(features: readonly Feature[], wiring: QueueWir
 /**
  * The `lanes` that `presetModuleConfig()` gives the queue: with `eventsQueue`, `pages` (`republishOutput`,
  * `refreshLlms`) and `indexes` (`refreshIndexes`) when `features` includes `delivery`, and `variants`
- * (`generateImageVariants`) when it includes `images`; `{}` otherwise. With `publishInLane` and `delivery`, `publish`
+ * (`generateImageVariants`, and `refreshImageVariants` with `replaceOriginals`) when it includes `images`; `{}` otherwise. With `publishInLane` and `delivery`, `publish`
  * (`publishPage`) is added. Every pipeline it leaves out runs in the
  * queue's main lane. `definePreset()` checks the configured lanes against what it composes.
  */
@@ -335,7 +338,7 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
     lanes[INDEX_EXPORT_LANE] = [REFRESH_INDEXES_PIPELINE];
     if (wiring.publishInLane === true) lanes[PUBLISH_LANE] = [PUBLISH_PAGE_PIPELINE];
   }
-  if (features.includes("images")) lanes[IMAGE_VARIANT_LANE] = ["generateImageVariants"];
+  if (features.includes("images")) lanes[IMAGE_VARIANT_LANE] = wiring.replaceOriginals === true ? ["generateImageVariants", "refreshImageVariants"] : ["generateImageVariants"];
   return lanes;
 }
 
@@ -626,7 +629,7 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
     if (name === undefined || !COLLECTION_NAME_PATTERN.test(name) || COLLECTIONS_WITH_OWN_PIPELINES.has(name) || reasons.has(name)) return;
     reasons.set(name, reason);
   };
-  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true, idleSession: true };
+  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true, mediaReplace: true, idleSession: true };
   const own: Array<{ pipelines: Record<string, readonly PresetEntry[]>; triggers: readonly TriggerConfig[] }> = [
     { pipelines: basePipelines(context, DEFAULT_COLLECTIONS), triggers: canonicalTriggers.map((entry) => entry.trigger) },
     ...featureOrder.map((feature) => {
@@ -797,6 +800,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateReportVerb(options.modules, sink);
   validateReplicaSiteId(options.modules, sink);
   validateLiveWhen(options.modules, sink);
+  validateReplaceEtagGrant(options.modules, sink);
   const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
   for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
   for (const message of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}` });
@@ -826,6 +830,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.replicationEnabled = enabledFeatures.has("replication");
   context.migrationsEnabled = enabledFeatures.has("migrations");
   context.mediaTrash = mediaTrashEnabled(options.modules);
+  context.mediaReplace = mediaReplaceEnabled(options.modules);
   context.unlimitedLogin = options.unlimitedLogin === true;
   context.idleSession = idleSessionEnabled(options.modules);
 
@@ -1011,6 +1016,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     .filter((entry) => entry.pages !== true || "pages" in collections)
     .filter((entry) => entry.parent !== true || (collections.pages !== undefined && parentFieldOf("pages", collections.pages) !== undefined))
     .filter((entry) => entry.mediaTrash !== true || context.mediaTrash === true)
+    .filter((entry) => entry.mediaReplace !== true || context.mediaReplace === true)
     .filter((entry) => entry.idleSession !== true || context.idleSession === true)
     .map((entry) => entry.trigger);
   triggers = [...insertCollectionTriggers(triggers, collections, options.collectionsUi), ...featureTriggers];
@@ -1232,6 +1238,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         });
       }
     }
+    if (context.mediaReplace === true) validateReplaceVariantLane(lanes, new Set(Object.keys(pipelines)), sink);
     const renders = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE].filter((name) => Object.hasOwn(pipelines, name));
     const laneOf = (name: string): string | undefined => [...lanes].find(([, members]) => members.includes(name))?.[0];
     const renderLanes = new Set(renders.map(laneOf));

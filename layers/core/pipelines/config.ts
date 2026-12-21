@@ -12,6 +12,7 @@ import type { FieldTypes } from "../field-types";
 import { isGenericCollection } from "./collections";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { layerBucket } from "./ratelimit-buckets";
+import { MEDIA_REPLACE_KEY } from "./media-replace";
 import { MEDIA_TRASH_RETENTION_KEY } from "./media-trash";
 import { anonymousFieldGrants, withConsumerGrants } from "./field-grants";
 import { presetAuthzPipelines } from "./authz-pipelines";
@@ -63,6 +64,8 @@ export interface PresetMediaPolicy {
   deniedTypes?: string[];
   /** Days a deleted media item stays in the trash before the nightly run removes it for good; default 30. `0` turns the trash off: no trash pipelines are composed, and the admin deletes for good after a confirmation dialog. Restore or empty the trash before setting `0`: items left in it cannot be listed, restored or purged while the trash is off. */
   trashRetentionDays?: number;
+  /** Lets an editor replace a media file by a new version of the same type under the same URL: media-default's `replaceOriginals`, which also makes `/media/` originals revalidate (`no-cache` and an `ETag`) instead of `immutable`; default `false`. Turn it on only where every host that serves `/media/` revalidates originals, as the nginx template in the deployment docs does. */
+  replaceOriginals?: boolean;
 }
 
 export interface PresetMfa {
@@ -673,6 +676,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...publicCopy,
     storageMigrations,
     ...trashRetention(options.media),
+    ...(options.media?.replaceOriginals === true ? { [MEDIA_REPLACE_KEY]: true } : {}),
     ...(enabled.has("images") ? { maxPixels: imagePixelLimit(options.overrides) } : {}),
   }, { ...options.media }));
 
@@ -693,7 +697,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: transferred ? withTransferRights(withMediaListing(roles.roles), bootstrap.roles ?? ["admin"]) : withMediaListing(roles.roles),
     anonymous: roles.anonymous,
-    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines), roles.anonymousFields),
+    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines, options.media?.replaceOriginals === true), roles.anonymousFields),
     ...(roles.fields === undefined ? {} : { fields: roles.fields }),
     ...presetAuthzPipelines(features, options.pipelines),
   }));
@@ -770,7 +774,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ? preset("@michaelthielemann/kestrel-events-queue", {
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
-          lanes: { ...lanesFor(features, { publishInLane }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
+          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
           delayMs: delaysFor(features),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },

@@ -1534,7 +1534,8 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → The file itself → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["downloadMedia"];
-        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        put: operations["replaceMedia"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13589,6 +13590,239 @@ export interface operations {
                 };
             };
             /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @description origin (human|ai|mixed|unknown) or JSON of the provenance object describing the new file; omitted means unknown */
+                    provenance?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        _events: {
+                            pipelines: {
+                                attempts: number;
+                                dead: boolean;
+                                error: string | null;
+                                event: string;
+                                pipeline: string;
+                                /** @enum {string} */
+                                status: "done" | "error" | "pending" | "queued";
+                            }[];
+                            /** @enum {string} */
+                            status: "done" | "error" | "pending" | "queued";
+                        };
+                        alt: string | null;
+                        contentType: string;
+                        createdAt: number;
+                        description: string | null;
+                        filename: string;
+                        folder: string;
+                        height: number | null;
+                        id: string;
+                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+                        path: string;
+                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                        provenance: {
+                            at?: number;
+                            model?: string;
+                            /** @enum {string} */
+                            origin: "human" | "ai" | "mixed" | "unknown";
+                            tool?: string;
+                        };
+                        size: number;
+                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                        textOrigin: {
+                            alt: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            description: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            title: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                        };
+                        title: string | null;
+                        updatedAt: number;
+                        width: number | null;
+                    } | {
+                        alt: string | null;
+                        contentType: string;
+                        createdAt: number;
+                        description: string | null;
+                        filename: string;
+                        folder: string;
+                        height: number | null;
+                        id: string;
+                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+                        path: string;
+                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                        provenance: {
+                            at?: number;
+                            model?: string;
+                            /** @enum {string} */
+                            origin: "human" | "ai" | "mixed" | "unknown";
+                            tool?: string;
+                        };
+                        size: number;
+                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                        textOrigin: {
+                            alt: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            description: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                            title: {
+                                /**
+                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                                 * @enum {string}
+                                 */
+                                kind: "ai" | "mixed";
+                                model: string;
+                                tool: string;
+                            } | null;
+                        };
+                        title: string | null;
+                        updatedAt: number;
+                        width: number | null;
+                    };
+                };
+            };
+            /** @description not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission media.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not found or not ready */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description replaceOriginals is off (`details.reason` `replace-disabled`), the item is being replaced by another request (`details.reason` `replace-in-progress`), or the item changed while it was replaced */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description file exceeds maxBytes */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description type not allowed, an image whose metadata cannot be removed while stripImageMetadata is on and unstrippableImages is "reject", or a file that is not published as the type of the stored one (`details.reason` `type-mismatch`, `details.expected` the type) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */

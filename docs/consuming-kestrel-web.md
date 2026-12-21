@@ -402,7 +402,7 @@ calls them before it has read a schema at all.
 | `bootstrap` | yes | — `{ username, passwordHash, roles? }`, `roles` defaulting to `["admin"]` |
 | `collectionsUi` | no | — your `shared/collections-ui.ts` map; the `revisions` module's `statusField`/`liveStatuses` are derived from the workflows in it |
 | `fieldTypes` | no | — your `shared/field-types.ts` map of custom field types; it resolves each custom field of `model` to its storage type and adds the value schema of the field to the validated schemas. Pass the same map to `definePreset()` |
-| `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash") |
+| `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash"); `replaceOriginals: true` lets an editor replace a file by a new version of the same type under the same URL (§4, "Replacing a media file"), default `false` |
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
 | `sitemap` | no | `true` — `false` writes no `sitemap.xml` |
@@ -1836,6 +1836,37 @@ without the trash. Restore or empty the trash before setting `0`: items left in 
 restored or purged while the trash is off, keep using storage, and still count as existing media, so the
 pages that reference them render without them.
 
+#### Replacing a media file
+
+`media.replaceOriginals: true` (default `false`) composes one more media pipeline next to the trash:
+
+| pipeline | trigger | permission | does |
+|---|---|---|---|
+| `replaceMedia` | `PUT /media/:id/file` (multipart `file`) | `media.write` | puts the uploaded bytes under the item's id and URL, emits `media.replaced` |
+
+The id, public URL, name, folder, texts and framing stay; size, checksum, dimensions and `updatedAt` follow the new
+file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as
+the same type as the stored one (an image stays an image of that format; `415` with `details.reason:
+"type-mismatch"` otherwise), and the same bytes again change nothing. With `sanitizeSvg`, an SVG is sanitized
+before it replaces a file. With `images`, `media.replaced` reaches `refreshImageVariants`
+(`images.refresh`), which plans the item's variants again from the new dimensions and renders every one of them
+again at its path; with `delivery`, `mediaDependents` marks the pages that read the file, which render again.
+
+The option changes how originals are cached: `media.serve` answers `no-cache` with an `ETag` of the stored checksum
+instead of `immutable`, and a host in front must do the same (§8, the nginx location "with `media.replaceOriginals`";
+`docs/deployment.md` §7.5 has it for the full server block and for an S3 blobstore). A browser or CDN that loaded an original as `immutable`
+before keeps that copy for up to a year, so turn the option on before files are linked, or purge the CDN.
+
+A hand-written module list carries what `presetModuleConfig()` derives from the option: the `headers.etag` member in the
+anonymous `mediaFile` grant of `authz-roles` (`anonymousFieldGrants()` adds it with its `fileEtag` argument), which
+keeps the `ETag` in the answer for a visitor, and `refreshImageVariants` in the lane of `generateImageVariants`
+(`lanesFor()` adds it with `replaceOriginals`), since both render variants. `checkPreset()` reports a grant without
+the header (`preset/replace-etag-grant`) and a lane that splits the two (`preset/replace-variants-lane`).
+
+In the admin, the media viewer offers "Replace file" to roles that may reach `replaceMedia`: a dialog first states
+that the current version is overwritten for good, what happens to the old file, the variants and the pages that
+use it, and that the new file must be of the same type; only then does it ask for the file.
+
 ### Options
 
 `definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, audit?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug? })`:
@@ -3262,6 +3293,25 @@ path holds the original's bytes until its render replaces them at the same URL, 
 blobstore's temporary-file suffix during an atomic replace; it is never a real key and must never be
 served. The rule for both suffixes stands inside `/media/` too, because nginx tries the regex locations nested
 in a matched prefix before the top-level ones; the variants location would otherwise serve them.
+
+With `media.replaceOriginals`, an editor may replace an original's bytes at its URL, and the Node server then
+answers an original `no-cache` with an `ETag` instead of `immutable`. The host must agree: one `Cache-Control`
+for everything under `/media/`, with no nested variants location.
+
+```nginx
+location /media/ {
+    root <blobstore root>/site;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+    add_header Cache-Control "no-cache" always;
+    location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
+}
+```
+
+Set it before the option is turned on: a browser or CDN that loaded an original as `immutable` keeps that copy for up
+to a year, and a replaced file keeps showing its old version there until the entry expires or is purged. The host
+costs only a conditional request per original; `docs/deployment.md` §7.5 gives the same change for the full server
+block and for an S3 blobstore.
 
 **What a failed publish or unpublish means.** Publishing and unpublishing are event pipelines now
 (`publishPage`, `unpublishPage`), delivered by `events.relay` before the response — see the `delivery`

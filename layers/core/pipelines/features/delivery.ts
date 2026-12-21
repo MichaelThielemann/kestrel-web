@@ -51,7 +51,7 @@ export function restoreCheckSteps(modules: readonly PresetModuleEntry[] | undefi
 const MULTI_CHANGES = ["created", "updated", "deleted", "restored", "translationRemoved"] as const;
 const SINGLE_CHANGES = ["updated"] as const;
 /** The events that mark the pages reading a media item for a re-render; a trigger on one that no composed pipeline emits is left out. */
-export const MEDIA_DEPENDENT_EVENTS: readonly string[] = ["media.updated", "media.deleted", "images.variantsChanged", "media.trashed", "media.restored"];
+export const MEDIA_DEPENDENT_EVENTS: readonly string[] = ["media.updated", "media.replaced", "media.deleted", "images.variantsChanged", "media.trashed", "media.restored"];
 
 /** The pipeline that marks the pages which read a collection's documents: `pageDependents` for `pages`, `<name>Dependents` for any other collection. */
 export function dependentsPipelineName(collection: string): string {

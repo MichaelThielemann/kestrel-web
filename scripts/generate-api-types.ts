@@ -49,6 +49,7 @@ async function main(): Promise<void> {
         audit: { retentionDays: 365 },
         migrations: { migrations: [] },
         eventsQueue: {},
+        media: { replaceOriginals: true },
         roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read", "redirects.read"] },
         bootstrap: {
           username: "admin",

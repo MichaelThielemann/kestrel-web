@@ -1349,6 +1349,10 @@
       "method": "PATCH",
       "path": "/media/:id"
     },
+    "replaceMedia": {
+      "method": "PUT",
+      "path": "/media/:id/file"
+    },
     "setMediaFraming": {
       "method": "PUT",
       "path": "/media/:id/framing"

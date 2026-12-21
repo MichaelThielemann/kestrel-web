@@ -1,6 +1,7 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetContext } from "../base";
 import type { FeatureModule } from "../index";
+import { MEDIA_REPLACE_EVENT } from "../media-replace";
 import { MEDIA_PURGE_PIPELINES, MEDIA_TRASH_PIPELINES } from "../media-trash";
 
 function trashPatches(): FeatureModule["patches"] {
@@ -12,7 +13,7 @@ function trashPatches(): FeatureModule["patches"] {
   ];
 }
 
-export default function images({ exportDir, eventsQueued, mediaTrash }: PresetContext): FeatureModule {
+export default function images({ exportDir, eventsQueued, mediaTrash, mediaReplace }: PresetContext): FeatureModule {
   const pipelines: FeatureModule["pipelines"] = {
     serveImageVariant: ["authn.identifyUser", "authz.require:media.read", "images.serve"],
     registerImageSizes: ["authn.requireUser", "authz.require:images.write", "images.register"],
@@ -24,6 +25,7 @@ export default function images({ exportDir, eventsQueued, mediaTrash }: PresetCo
     imagesStatus: ["authn.requireUser", "authz.require:images.read", "images.readStatus"],
     generateImageVariants: ["images.generate"],
     resumeImages: ["images.resume"],
+    ...(mediaReplace === true ? { refreshImageVariants: ["images.refresh"] } : {}),
     setMediaFraming: ["authn.requireUser", "authz.require:media.write", "images.setFraming", "images.generate", "media.get", "images.attach"],
   };
   const triggers: TriggerConfig[] = [];
@@ -33,6 +35,7 @@ export default function images({ exportDir, eventsQueued, mediaTrash }: PresetCo
   } else {
     triggers.push({ event: "media.uploaded", pipeline: "generateImageVariants" });
   }
+  if (mediaReplace === true) triggers.push({ event: MEDIA_REPLACE_EVENT, pipeline: "refreshImageVariants" });
   return {
     modules: ["@michaelthielemann/kestrel-images-default"],
     pipelines,

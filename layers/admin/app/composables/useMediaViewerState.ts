@@ -77,5 +77,14 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     await opts.refresh()
   }
 
-  return { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed }
+  async function onReplaced(item: MediaItem) {
+    await opts.refresh()
+    await reread(item.id)
+  }
+
+  async function onGone() {
+    await opts.refresh()
+  }
+
+  return { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone }
 }

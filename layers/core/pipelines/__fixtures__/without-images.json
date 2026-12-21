@@ -691,6 +691,15 @@
       "authz.require:media.manage",
       "media.syncPublic"
     ],
+    "replaceMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "sanitize.svg",
+      "media.replace",
+      "events.emit:media.replaced",
+      "events.relay"
+    ],
     "replicate": [
       "replication.sync"
     ],
@@ -1310,6 +1319,10 @@
       "pipeline": "updateMedia"
     },
     {
+      "http": "PUT /media/:id/file",
+      "pipeline": "replaceMedia"
+    },
+    {
       "http": "DELETE /media/:id",
       "pipeline": "deleteMedia"
     },
@@ -1539,6 +1552,10 @@
     },
     {
       "event": "media.updated",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "media.replaced",
       "pipeline": "mediaDependents"
     },
     {

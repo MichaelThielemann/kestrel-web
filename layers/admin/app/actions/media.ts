@@ -337,11 +337,11 @@ function pixelDetails(e: ApiError): (ImageDimensions & { maxPixels: number }) | 
   return { width, height, maxPixels }
 }
 
-function failureCode(e: unknown): string {
+export function failureCode(e: unknown): string {
   return pixelDetails(toApiError(e)) ? 'TOO_MANY_PIXELS' : apiErrorCode(e)
 }
 
-function refusedByServer(e: unknown, code: string): boolean {
+export function refusedByServer(e: unknown, code: string): boolean {
   return !(e instanceof UploadTransportError) && toApiError(e).reached && REFUSAL_CODES.has(code)
 }
 
@@ -355,7 +355,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }
 
-function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): DisplayText {
+export function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): DisplayText {
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)

@@ -26,7 +26,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
+  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } },
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },

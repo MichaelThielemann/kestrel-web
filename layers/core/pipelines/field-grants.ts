@@ -20,6 +20,7 @@ export type FieldGrants = Record<string, string[]>;
 const MEDIA_FIELDS = ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance", "textOrigin"];
 const IMAGE_FIELDS = ["focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"];
 const FILE_HEADERS = ["headers.cache-control", "headers.x-content-provenance"];
+const FILE_ETAG = "headers.etag";
 const VARIANT_HEADER = "headers.x-kestrel-variant";
 const REDIRECT_RULE_FIELDS = ["from", "pattern", "target", "status"];
 const INDEX_FILE_RESOURCE = "indexFile";
@@ -125,10 +126,10 @@ export interface FieldGrantModel {
  * the public paths (`_paths`) on a routed collection, never the parent field of pages, never a `blockAliases`
  * field (the page builder's editor-only block aliases, on any collection that declares one);
  * the resolved links on settings; the public media fields, with the focus and the variant fields under `images`; the file
- * headers; the redirect rules' fields; the index files' `etag` and `cache-control` headers. Only members a read declares are named, so every path passes
+ * headers (with `fileEtag`, the `etag` that media-default sends once originals can be replaced); the redirect rules' fields; the index files' `etag` and `cache-control` headers. Only members a read declares are named, so every path passes
  * `authz-roles`' boot check.
  */
-export function anonymousFieldGrants(model: FieldGrantModel, features: readonly Feature[], anonymous: readonly string[], changes: PipelineChanges = {}): FieldGrants {
+export function anonymousFieldGrants(model: FieldGrantModel, features: readonly Feature[], anonymous: readonly string[], changes: PipelineChanges = {}, fileEtag = false): FieldGrants {
   const cut = presetCutResources(model.types, features, changes);
   const images = features.includes("images");
   const redirects = features.includes("redirects");
@@ -148,7 +149,7 @@ export function anonymousFieldGrants(model: FieldGrantModel, features: readonly 
     grants[name] = fields;
   }
   if (holds(anonymous, MEDIA_READ) && cut.has("media")) grants.media = [...MEDIA_FIELDS, ...(images ? IMAGE_FIELDS : [])];
-  if (holds(anonymous, MEDIA_READ) && cut.has("mediaFile")) grants.mediaFile = [...FILE_HEADERS, ...(images ? [VARIANT_HEADER] : [])];
+  if (holds(anonymous, MEDIA_READ) && cut.has("mediaFile")) grants.mediaFile = [...FILE_HEADERS, ...(fileEtag ? [FILE_ETAG] : []), ...(images ? [VARIANT_HEADER] : [])];
   if (cut.has("redirectRules")) grants.redirectRules = [...REDIRECT_RULE_FIELDS];
   if (cut.has(INDEX_FILE_RESOURCE)) grants[INDEX_FILE_RESOURCE] = [...INDEX_FILE_HEADERS];
   return grants;

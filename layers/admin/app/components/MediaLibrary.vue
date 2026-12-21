@@ -84,7 +84,7 @@ function focusLibrary() { void nextTick(() => mediaLibraryRef.value?.focus()) }
 function onDismissUpload(id: string) { dismissUpload(id); focusLibrary() }
 function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 
-const { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed } = useMediaViewerState({
+const { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone } = useMediaViewerState({
   deps, ops: opsPort, refresh: mediaRefresh, opError, saveFailed: () => t('mediaViewer.saveFailed'),
 })
 
@@ -271,7 +271,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
-      @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed"
+      @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed" @replaced="onReplaced" @gone="onGone"
     />
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog

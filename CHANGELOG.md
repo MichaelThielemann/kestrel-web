@@ -508,6 +508,23 @@
   optional `labels`, `stacked` (title above a status and detail line) and `activeFirst` props, an option of it the optional
   `detail` text, and the kit `Dialog` an `anchor="top"` option. The list search of a collection without a `title` field
   now matches its first text field. New keys `search.*` in both admin catalogs.
+- Replacing a media file. `media: { replaceOriginals: true }` of `presetModuleConfig()` (off by default; needs
+  `@michaelthielemann/kestrel-media-default` with `replaceOriginals` and, for the variants,
+  `@michaelthielemann/kestrel-images-default` with `images.refresh`) composes the pipeline `replaceMedia`
+  (`PUT /media/:id/file`, `media.write`, multipart `file`): the uploaded bytes replace the item's file under the same id
+  and URL, name, folder and texts stay, an SVG is sanitized first, the earlier bytes are deleted, and a file of another
+  published type is refused with `415` and `details.reason: "type-mismatch"`. It emits `media.replaced`, which
+  re-renders the item's variants (`refreshImageVariants`, only with the `images` feature) and the pages that read it
+  (`mediaDependents`, with `delivery`). Originals are then served `no-cache` with an `ETag`. The media viewer of the admin
+  offers "Datei ersetzen" / "Replace file" where `replaceMedia` is reachable; its dialog first states that the current
+  version is overwritten for good and what happens to the old file, the variants and the pages that use it. New
+  admin strings with the prefix `mediaReplace.`, step name `replace.request`; `docs/consuming-kestrel-web.md` §4
+  ("Replacing a media file"). A browser or CDN that loaded an original as `immutable` before the option was turned on
+  keeps that copy for up to a year. A hand-written module list carries what `presetModuleConfig()` derives from the
+  option: `anonymousFieldGrants()` has a fifth parameter, `fileEtag`, that adds `headers.etag` to the anonymous
+  `mediaFile` grant, and `lanesFor()` takes `replaceOriginals` in its wiring and then puts `refreshImageVariants` in the
+  lane of `generateImageVariants`. `checkPreset()` reports a grant without the header (`preset/replace-etag-grant`)
+  and a lane that splits the two pipelines (`preset/replace-variants-lane`).
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every
@@ -2430,6 +2447,13 @@
 - The notice "The form sent a field the server does not know" needs `kestrel` 7: the admin reads `details.unknownProperties`
   of the `VALIDATION` answer, which earlier backends do not send. Against one, the form shows the plain problem text
   without the notice.
+- Only if you set `media.replaceOriginals: true`: change the `/media/` location of your static host to `Cache-Control:
+  no-cache` for originals as well as variants (nginx: one `add_header Cache-Control "no-cache" always;` in
+  `location /media/`, the nested `variants/` location is no longer needed; with an S3 blobstore,
+  `add_header Cache-Control "no-cache";` in place of `$kestrel_media_cache`), before you turn the option on. The node
+  server then answers originals `no-cache` with an `ETag`, and the host has to agree. The samples in
+  `docs/consuming-kestrel-web.md` §8 and `docs/deployment.md` §7.5 show both variants; without the option nothing
+  changes and originals keep `immutable` on both.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them

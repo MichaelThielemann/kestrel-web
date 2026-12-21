@@ -741,6 +741,9 @@
       "authz.require:media.manage",
       "media.reconcile"
     ],
+    "refreshImageVariants": [
+      "images.refresh"
+    ],
     "refreshIndexes": [
       "delivery.exportIndexes"
     ],
@@ -779,6 +782,15 @@
       "authz.require:media.manage",
       "media.syncPublic",
       "images.syncPublic"
+    ],
+    "replaceMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "sanitize.svg",
+      "media.replace",
+      "events.emit:media.replaced",
+      "events.relay"
     ],
     "replicate": [
       "replication.sync"
@@ -1441,6 +1453,10 @@
       "pipeline": "updateMedia"
     },
     {
+      "http": "PUT /media/:id/file",
+      "pipeline": "replaceMedia"
+    },
+    {
       "http": "PUT /media/:id/framing",
       "pipeline": "setMediaFraming"
     },
@@ -1733,6 +1749,10 @@
       "pipeline": "mediaDependents"
     },
     {
+      "event": "media.replaced",
+      "pipeline": "mediaDependents"
+    },
+    {
       "event": "media.deleted",
       "pipeline": "mediaDependents"
     },
@@ -1795,6 +1815,10 @@
     {
       "event": "images.planned",
       "pipeline": "generateImageVariants"
+    },
+    {
+      "event": "media.replaced",
+      "pipeline": "refreshImageVariants"
     },
     {
       "http": "POST /admin/users/:id/audit/anonymize",

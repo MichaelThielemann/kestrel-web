@@ -35,7 +35,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
+  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } },
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi", config: { idleTimeoutSeconds: 900 } },
   { use: "@michaelthielemann/kestrel-authz-roles" },
@@ -48,7 +48,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-redirects-default" },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: { retentionDays: 365 } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
-  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"], ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } },
+  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"], ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } },
   { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-migrations-default" },
   { use: "@michaelthielemann/kestrel-insights" },
@@ -298,7 +298,29 @@ describe("docs/deployment.md", () => {
       const nested = media.indexOf(rule);
       expect(nested).toBeGreaterThan(-1);
       expect(nested).toBeLessThan(media.indexOf("variants/"));
+      expect(media).toContain('"public, max-age=31536000, immutable" always');
     }
+  });
+
+  it("gives the static host the headers of the Node server when originals can be replaced: no-cache for everything under /media/", () => {
+    const rule = "location ~ \\.(meta\\.json|kestrel-tmp)$ { return 404; }";
+    const consuming = readFileSync(fileURLToPath(new URL("../../../docs/consuming-kestrel-web.md", import.meta.url)), "utf-8");
+    const vm = nginxBlocks(subsection(scaling, "Serve the static export")).join("\n");
+    for (const [block, indent] of [[vm, "  "], [consuming, ""]] as const) {
+      const first = block.indexOf(`${indent}location /media/ {`);
+      const start = block.indexOf(`${indent}location /media/ {`, first + 1);
+      expect(start).toBeGreaterThan(first);
+      const media = block.slice(start, block.indexOf(`\n${indent}}\n`, start));
+      expect(media).toContain(rule);
+      expect(media).toContain('add_header Cache-Control "no-cache" always;');
+      expect(media).toContain("default-src 'none'; sandbox");
+      expect(media).toContain("add_header X-Content-Type-Options nosniff always;");
+      expect(media).not.toContain("immutable");
+      expect(media).not.toContain("variants/");
+    }
+    const s3 = subsection(scaling, s3Heading).replace(/\s+/g, " ");
+    expect(s3).toContain('replace the map by `add_header Cache-Control "no-cache";`');
+    expect(consuming.replace(/\s+/g, " ")).toContain("one `Cache-Control` for everything under `/media/`");
   });
 
   it("answers an unknown path with the project's own 404 page, from a file and never from the process", () => {
@@ -327,15 +349,16 @@ describe("docs/deployment.md", () => {
     expect(conf).toMatch(/~\^\/media\/\[\^\/\]\+\/variants\/ {2}"no-cache";/);
     expect(conf).toMatch(/default {19}"public, max-age=31536000, immutable";/);
     expect(conf).toContain("add_header Cache-Control $kestrel_media_cache;");
+    expect(conf).toContain('add_header Cache-Control "no-cache";');
     expect(conf).not.toMatch(/Cache-Control[^\n]*always/);
     expect(conf).not.toContain("try_files");
-    expect(conf.match(/proxy_pass \$kestrel_bucket\$kestrel_object;/g)).toHaveLength(3);
-    expect(conf.match(/proxy_set_header Cookie "";/g)).toHaveLength(3);
-    expect(conf.match(/proxy_set_header Authorization "";/g)).toHaveLength(3);
-    expect(conf.match(/proxy_set_header Host \$proxy_host;/g)).toHaveLength(3);
-    expect(conf.match(/proxy_intercept_errors on;/g)).toHaveLength(3);
-    expect(conf.match(/limit_except GET HEAD \{ deny all; \}/g)).toHaveLength(3);
-    expect(conf.match(/if \(\$kestrel_object = ""\) \{ return 404; \}/g)).toHaveLength(3);
+    expect(conf.match(/proxy_pass \$kestrel_bucket\$kestrel_object;/g)).toHaveLength(4);
+    expect(conf.match(/proxy_set_header Cookie "";/g)).toHaveLength(4);
+    expect(conf.match(/proxy_set_header Authorization "";/g)).toHaveLength(4);
+    expect(conf.match(/proxy_set_header Host \$proxy_host;/g)).toHaveLength(4);
+    expect(conf.match(/proxy_intercept_errors on;/g)).toHaveLength(4);
+    expect(conf.match(/limit_except GET HEAD \{ deny all; \}/g)).toHaveLength(4);
+    expect(conf.match(/if \(\$kestrel_object = ""\) \{ return 404; \}/g)).toHaveLength(4);
     expect(conf).toContain("error_page 403 404 =404 /404.html;");
     expect(conf).toMatch(/location = \/404\.html \{\s+root \/srv\/mysite\/errors;\s+internal;\s+\}/);
     expect(conf).not.toContain("@not_found");

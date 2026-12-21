@@ -11,6 +11,8 @@ export interface TriggerEntry {
   parent?: true;
   /** The trigger exists only when the preset composes the media trash pipelines. */
   mediaTrash?: true;
+  /** The trigger exists only when the preset composes the media replace pipeline. */
+  mediaReplace?: true;
   /** The trigger exists only when authn-multi has an idle limit. */
   idleSession?: true;
 }
@@ -73,6 +75,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: `GET ${MEDIA_PUBLIC_PATH}/:id/variants/:file`, pipeline: "serveImageVariant" }, feature: "images" },
   { trigger: { http: `GET ${MEDIA_PUBLIC_PATH}/:id/:name`, pipeline: "serveMediaFile" } },
   { trigger: { http: "PATCH /media/:id", pipeline: "updateMedia" } },
+  { trigger: { http: "PUT /media/:id/file", pipeline: "replaceMedia" }, mediaReplace: true },
   { trigger: { http: "PUT /media/:id/framing", pipeline: "setMediaFraming" }, feature: "images" },
   { trigger: { http: "DELETE /media/:id", pipeline: "deleteMedia" } },
   { trigger: { http: "PUT /admin/images/sizes", pipeline: "registerImageSizes" }, feature: "images" },
