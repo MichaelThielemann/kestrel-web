@@ -7,6 +7,7 @@ export const REQUEST_BOUND_READS: ReadonlySet<string> = new Set(["token", "heade
  * boots the playground preset with every feature and asserts this list matches the booted manifest exactly.
  */
 export const REQUEST_BOUND_STEPS: ReadonlyMap<string, string> = new Map<string, string>([
+  ["authn.changePassword", "token?"],
   ["authn.confirmPassword", "token"],
   ["authn.loadSession", "token"],
   ["authn.logout", "token"],
