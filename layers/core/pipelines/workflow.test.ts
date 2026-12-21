@@ -187,6 +187,25 @@ describe("a preset with the workflow feature", () => {
     expect(flat(stepsOf(result, "restorePageRevision"))).toContain("workflow.guard:pages");
   });
 
+  it("guards a restore from the trash as one that brings the entry back live only for a caller who may", () => {
+    const result = composed(["workflow", "trash"]);
+    for (const [name, write] of [["restorePageFromTrash", "content.createWithId:pages"], ["restorePageTranslationFromTrash", "content.update:pages"]] as const) {
+      const steps = flat(stepsOf(result, name));
+      const guard = steps.indexOf("workflow.guard:pages?origin=trash");
+      expect(guard, name).toBeGreaterThan(-1);
+      expect(guard, name).toBeLessThan(steps.findIndex((step) => step.startsWith(write)));
+      expect(steps, name).not.toContain("workflow.guard:pages");
+      expect(steps.some((step) => step.includes("origin=import")), name).toBe(false);
+    }
+    expect(flat(stepsOf(result, "updatePage"))).toContain("workflow.guard:pages");
+    expect(flat(stepsOf(result, "createPage"))).toContain("workflow.guard:pages");
+  });
+
+  it("leaves the restore from the trash without a guard of the workflow when the collection has no workflow", () => {
+    const result = composed(["workflow", "trash"], { workflow: { pages: false } });
+    expect(flat(stepsOf(result, "restorePageFromTrash")).some((step) => step.startsWith("workflow.guard"))).toBe(false);
+  });
+
   it("records the revision of a scheduled run under the schedule author and of a manual one without it", () => {
     const result = composed(["workflow", "revisions"]);
     expect(flat(stepsOf(result, "runScheduledPageTransition"))).toContain("revisions.record:pages?author=schedule");

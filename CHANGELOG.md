@@ -689,6 +689,10 @@
   `?expectedUpdatedAt=` is answered `400` and one with a stale value `409`, as for a save; a collection in
   `lastWriteWins` goes without it. A schedulable transition that requires a comment stops the boot, since a scheduled
   run carries no comment. Both need the `kestrel` release that adds `content.expect`.
+  With the `trash` feature, `restore<Name>FromTrash` and `restore<Name>TranslationFromTrash` run the workflow guard as
+  `workflow.guard:<name>?origin=trash` before the write: an entry that was live when it was deleted comes back live only
+  for a caller who holds the permission of a transition into the live state, and as a draft for any other, whatever the
+  restore's `confirmed=true` says. Needs the `kestrel` release whose `workflow-default` knows `origin=trash`.
 - With the feature on, the admin offers the transitions of the definition instead of Publish and Take offline: a button
   for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
   server blocks disabled with its reason (written under the entry in the menu), a comment dialog (required where the transition requires it) and the saving

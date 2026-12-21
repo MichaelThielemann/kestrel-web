@@ -1787,6 +1787,10 @@ A role that holds `pages.write` but not `pages.publish` can edit a draft and can
 permission to the roles that should publish; `preset/workflow-permission-unheld` warns when no role holds one.
 `emitDueTransitions` (cron, every minute) hands the schedules that are due to `runScheduled<Name>Transition`, which
 runs the transition with the revision author `schedule`.
+With the `trash` feature, a restore from the trash runs the guard as `workflow.guard:<c>?origin=trash`. An entry that was
+live when it was deleted comes back live for a caller who holds the permission of a transition into the live state, and
+as a draft for a caller who only holds `<c>.write`, even when the restore is confirmed: the confirmation says that the
+entry was live, it is not a permission to publish.
 
 The definition of a collection comes from the `workflow` option of `presetModuleConfig()`:
 

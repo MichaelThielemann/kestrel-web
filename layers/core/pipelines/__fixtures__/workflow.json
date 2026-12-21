@@ -344,16 +344,6 @@
         ]
       }
     ],
-    "endOtherSessions": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authn.endOtherSessions"
-    ],
-    "endOwnSession": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authn.endSession"
-    ],
     "eventsDeliveryStatus": [
       "authn.requireUser",
       "authz.requireRole",
@@ -542,11 +532,6 @@
       "authz.requireRole",
       "authz.require:media.write",
       "media.listTrash"
-    ],
-    "listOwnSessions": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authn.listSessions"
     ],
     "listPages": [
       "authn.identifyUser",
@@ -1021,7 +1006,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "workflow.guard:blog",
+          "workflow.guard:blog?origin=trash",
           "content.createWithId:blog",
           "content.dropTrash:blog",
           "revisions.record:blog",
@@ -1080,7 +1065,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "workflow.guard:blog",
+          "workflow.guard:blog?origin=trash",
           "content.update:blog?expectedUpdatedAt=required",
           "content.dropTrash:blog",
           "revisions.record:blog",
@@ -1117,7 +1102,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "workflow.guard:pages",
+          "workflow.guard:pages?origin=trash",
           "content.createWithId:pages",
           "content.dropTrash:pages",
           "revisions.record:pages",
@@ -1168,7 +1153,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "workflow.guard:pages",
+          "workflow.guard:pages?origin=trash",
           "content.update:pages?expectedUpdatedAt=required",
           "content.dropTrash:pages",
           "revisions.record:pages",
@@ -1694,18 +1679,6 @@
     {
       "http": "POST /me/confirm-password",
       "pipeline": "confirmPassword"
-    },
-    {
-      "http": "GET /me/sessions",
-      "pipeline": "listOwnSessions"
-    },
-    {
-      "http": "DELETE /me/sessions/:id",
-      "pipeline": "endOwnSession"
-    },
-    {
-      "http": "POST /me/sessions/end-others",
-      "pipeline": "endOtherSessions"
     },
     {
       "http": "GET /users",
