@@ -1529,6 +1529,8 @@
   500, `info` on stdout below) and lists the lines worth an alert with their fixed texts: server errors, boot failure,
   dead-letter, failed scheduled runs, replication teardown and backlog, an unusable store, and a step failure with
   a cause.
+- The consuming guide describes the `mixed-versions` warning of `kestrel check` for a partial update of the Kestrel
+  packages and states that the layer's ranges allow any release of the major line.
 
 ### Deprecated
 

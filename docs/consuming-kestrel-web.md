@@ -3585,7 +3585,12 @@ line (currently `^6.1.0`, which any 6.x from 6.1.0 on satisfies), so bump `@mich
 `@michaelthielemann/kestrel-*` package you list yourself, such as `kestrel-insights` — in the same step as
 `@michaelthielemann/kestrel-web`. The Kestrel packages are released together, but the ranges do not force
 them onto one version: a partial update, such as the core alone, boots without a message as long as no step
-or contract is missing. Only a missing step or contract fails the boot, naming it.
+or contract is missing. Only a missing step or contract fails the boot, naming it. `kestrel check` reports the
+partial update before it ships: a `mixed-versions` warning names each backend package whose installed version
+differs from the core's, with both versions, and `--fail-on warning` turns it into a failing exit. In a
+kestrel-web project it compares the copy that sits below the `kestrel-web` package, which is the one that
+loads. Update the packages together (`pnpm update` without a package name does) and install with
+`--frozen-lockfile`.
 
 1. Read `CHANGELOG.md` from your current version upwards. It is the only place that records behaviour
    changes; everything in `docs/` describes the current version only. `### Breaking` entries name what a
