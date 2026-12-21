@@ -1595,15 +1595,16 @@
 - `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
   kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
   warning about pipelines of your own.
-- `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`) are
-  deprecated and are removed in kestrel-web 4. The server never sent `blocks.allowed`, so `blocksAllowed` was always
-  `undefined` and the block picker has always offered every block; the editor no longer reads either of them.
 - `range` in the options of a datetime field (`FieldDef`, typed or set through `collectionsUi.fieldOverrides`) is
   deprecated and has no effect; `field.datetime.range_start` and `field.datetime.range_end` are removed in
   kestrel-web 4 together with it. A period is a `dateRange` field.
 
 ### Removed
 
+- `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`).
+  The server never sent `blocks.allowed`, so `blocksAllowed` was always `undefined` and the block picker has always
+  offered every block. Code that reads either member stops compiling: delete the read; the picker's behaviour does
+  not change.
 - The admin component `KestrelDashTile`; the dashboard uses `KestrelUiStatStrip` and `KestrelUiStat`.
 
 ### Fixed
@@ -2085,6 +2086,8 @@
 
 ### Upgrading
 
+- Delete reads of `blocks.allowed` and `useEditorFormContext().blocksAllowed`; both are removed and were always
+  `undefined`.
 - Replace every `v-html` and `innerHTML` in `app/blocks/`, `app/layouts/` and `app/components/global/` with
   `<KestrelRichtext :html="…" />`; the build refuses them (see Breaking).
 - Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an

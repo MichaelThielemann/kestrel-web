@@ -178,8 +178,6 @@ export interface SerializedCollection {
     hideable?: boolean
     /** Whether a read visitors get leaves this collection's hidden blocks out, so an editor who cannot load the full document must not edit it. Absent when not. */
     publicReadsOmitHidden?: boolean
-    /** @deprecated The server does not send it. */
-    allowed?: string[]
   }
   editor: string
   nav: boolean
