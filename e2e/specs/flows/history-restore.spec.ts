@@ -7,7 +7,7 @@ test.use({ storageState: ADMIN_STATE });
 test("restoring the oldest version from the history shows its content in the editor and serves it to visitors, and keeps the newer version in the history", async ({ page, adminApi, visitor }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "verlauf", title: "Erste Fassung", status: "published", body: [{ id: "r1", type: "prose", props: { body: "<p>Text der ersten Fassung.</p>" } }] }));
   try {
-    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", title: "Zweite Fassung", body: [{ id: "r1", type: "prose", props: { body: "<p>Text der zweiten Fassung.</p>" } }] });
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Zweite Fassung", body: [{ id: "r1", type: "prose", props: { body: "<p>Text der zweiten Fassung.</p>" } }] });
     expect(await (await visitor.get("/verlauf")).text()).toContain("Text der zweiten Fassung.");
 
     await page.goto(`/admin/pages/${id}?locale=de`);

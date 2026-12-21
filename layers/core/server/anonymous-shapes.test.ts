@@ -1,3 +1,4 @@
+import { versioned } from "./__fixtures__/versioned";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -156,7 +157,9 @@ function comparable(answer: Answer): unknown {
 }
 
 async function ok(base: string, method: string, path: string, options: Parameters<typeof request>[3]): Promise<Json> {
-  const answer = await request(base, method, path, options);
+  const token = options?.token;
+  const target = token === undefined ? path : await versioned(method, path, (read) => request(base, "GET", read, { token }));
+  const answer = await request(base, method, target, options);
   expect(answer.status, `${method} ${path}: ${answer.text.slice(0, 300)}`).toBe(200);
   return boundaryCast<Json>(answer.json, "json");
 }

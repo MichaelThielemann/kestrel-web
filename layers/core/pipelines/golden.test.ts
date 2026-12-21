@@ -204,7 +204,7 @@ describe("restorePageRevision inherits the group; the fold moves only the emit, 
     const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
     const restore = preset.pipelines.find((pipeline) => pipeline.name === "restorePageRevision");
     const group = restore?.steps.find(isAtomicGroup);
-    expect(group?.atomic).toContain("content.update:pages");
+    expect(group?.atomic).toContain("content.update:pages?expectedUpdatedAt=required");
     expect(group?.atomic).not.toContain("revisions.reportRestore");
     const flat = pipelineSteps(restore?.steps ?? []);
     expect(flat.slice(-3)).toEqual(["revisions.reportRestore", "events.emit:page.restored", "events.relay"]);

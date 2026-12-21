@@ -88,7 +88,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     expect(existsSync(pageFile(pair.path))).toBe(true);
     expect((await visitor.get(pair.path)).status()).toBe(200);
 
-    await adminApi.call("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
+    await adminApi.write("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Löschen" });

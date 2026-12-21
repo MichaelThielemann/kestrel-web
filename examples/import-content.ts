@@ -249,6 +249,10 @@ async function pagePaths(client: Client): Promise<Map<string, string>> {
   return byPath;
 }
 
+function versionOf(record: Json): string {
+  return `?expectedUpdatedAt=${typeof record.updatedAt === "number" ? record.updatedAt : 0}`;
+}
+
 async function translatedLocales(client: Client, id: string): Promise<Set<string>> {
   const page = await client.record("GET", `/admin/pages/${id}`);
   const translations = recordOf(page._translations, "page _translations");
@@ -291,7 +295,8 @@ async function importPages(client: Client, mediaIds: Record<string, string>, cou
     for (const locale of LOCALES) {
       const text = page.texts[locale];
       if (locale === DEFAULT_LOCALE || text === undefined || present.has(locale)) continue;
-      await client.call("PATCH", `/pages/${id}`, { locale, slug: text.slug, title: text.title, status: "published", body: bodyOf(page, locale, mediaIds, null) });
+      const current = await client.record("GET", `/admin/pages/${id}`);
+      await client.call("PATCH", `/pages/${id}${versionOf(current)}`, { locale, slug: text.slug, title: text.title, status: "published", body: bodyOf(page, locale, mediaIds, null) });
       counts.translations += 1;
     }
   }
@@ -311,7 +316,7 @@ async function writeLinkedBodies(client: Client, mediaIds: Record<string, string
       if (!written && !overwriteExisting) {
         throw new Error(`the page ${page.legacyId} (${locale}) at its path holds a body this import did not write; set overwriteExisting to replace it`);
       }
-      await client.call("PATCH", `/pages/${id}`, { locale, body: wanted });
+      await client.call("PATCH", `/pages/${id}${versionOf(stored)}`, { locale, body: wanted });
       counts.bodies += 1;
     }
   }
@@ -347,8 +352,7 @@ async function addNavigation(client: Client, pageIds: Record<string, string>, co
     }
     if (!changed) continue;
     if (fields.title === null || fields.title === undefined) fields.title = FALLBACK_SITE_TITLE[locale];
-    const query = typeof current.updatedAt === "number" ? `?expectedUpdatedAt=${current.updatedAt}` : "";
-    await client.call("PUT", `/settings${query}`, { ...fields, locale, navigation });
+    await client.call("PUT", `/settings${versionOf(current)}`, { ...fields, locale, navigation });
     counts.navigation += 1;
   }
 }

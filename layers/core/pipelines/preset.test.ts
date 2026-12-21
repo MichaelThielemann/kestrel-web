@@ -450,10 +450,10 @@ describe("definePreset option handling", () => {
       modules: baseModules,
       features: [],
       overrides: {
-        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", { atomic: ["content.set:pages"] }, "events.emit:page.created", "events.relay"],
+        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", { atomic: ["content.set:pages?expectedUpdatedAt=required"] }, "events.emit:page.created", "events.relay"],
       },
     });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "createPage")?.steps).toContainEqual({ atomic: ["content.set:pages"] });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "createPage")?.steps).toContainEqual({ atomic: ["content.set:pages?expectedUpdatedAt=required"] });
   });
 
   it("rejects an override that keeps the emit but drops events.relay", () => {
@@ -1146,7 +1146,7 @@ describe("definePreset revisions feature", () => {
 
   it("records a revision directly after the content step of create and update", () => {
     expect(stepsOf("createPage")[stepsOf("createPage").indexOf("content.create:pages") + 1]).toBe("revisions.record:pages");
-    expect(stepsOf("updatePage")[stepsOf("updatePage").indexOf("content.update:pages") + 1]).toBe("revisions.record:pages");
+    expect(stepsOf("updatePage")[stepsOf("updatePage").indexOf("content.update:pages?expectedUpdatedAt=required") + 1]).toBe("revisions.record:pages");
   });
 
   it("drops the revisions of a removed document and of a removed translation, inside the atomic group", () => {
@@ -1210,7 +1210,7 @@ describe("definePreset revisions feature", () => {
       collections,
     });
     const update = pipelineSteps(withDelivery.pipelines.find((pipeline) => pipeline.name === "updatePage")?.steps ?? []);
-    expect(update.indexOf("revisions.record:pages")).toBe(update.indexOf("content.update:pages") + 1);
+    expect(update.indexOf("revisions.record:pages")).toBe(update.indexOf("content.update:pages?expectedUpdatedAt=required") + 1);
     expect(update).not.toContain("delivery.publish:pages");
     expect(update[update.length - 1]).toBe("events.relay");
   });
@@ -1410,7 +1410,7 @@ describe("definePreset HTML fields outside body", () => {
     expect(steps).toContain("validate.sanitizeHtml:intro");
     const at = steps.indexOf("validate.sanitize:redirects.note");
     expect(steps.slice(at - 1, at + 2)).toEqual(["validate.check:redirects.note", "validate.sanitize:redirects.note", "validate.check:redirects.note"]);
-    expect(steps.indexOf("validate.sanitizeHtml:intro")).toBeLessThan(steps.indexOf("content.set:redirects"));
+    expect(steps.indexOf("validate.sanitizeHtml:intro")).toBeLessThan(steps.indexOf("content.set:redirects?expectedUpdatedAt=required"));
   });
 
   it("leaves body to its own checks and adds no sanitize step to a collection without HTML fields", () => {

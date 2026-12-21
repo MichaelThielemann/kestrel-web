@@ -1,3 +1,4 @@
+import { versionIn } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -34,7 +35,7 @@ describe("the revision routes accept the query the admin sends and refuse a body
     });
     expect(created.status).toBe(200);
     const id = boundaryCast<{ id: string }>(created.result, "host").id;
-    const updated = await booted.call("updatePage", "PATCH /pages/:id", { headers, params: { id }, query: { locale: "de" }, body: { locale: "de", title: "Second title" } });
+    const updated = await booted.call("updatePage", "PATCH /pages/:id", { headers, params: { id }, query: { locale: "de", expectedUpdatedAt: versionIn(await booted.call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id }, query: { locale: "de" } })) }, body: { locale: "de", title: "Second title" } });
     expect(updated.status).toBe(200);
     const listed = await booted.call("pageRevisions", "GET /admin/pages/:id/revisions", { headers, params: { id }, query: { locale: "de" } });
     expect(listed.status).toBe(200);
@@ -46,7 +47,7 @@ describe("the revision routes accept the query the admin sends and refuse a body
 
   it("restores a revision with the editor locale in the query", async () => {
     const { booted, headers, id, first } = await pageWithTwoRevisions();
-    const restored = await booted.call("restorePageRevision", "POST /admin/pages/:id/revisions/:revisionId/restore", { headers, params: { id, revisionId: first }, query: { locale: "de" } });
+    const restored = await booted.call("restorePageRevision", "POST /admin/pages/:id/revisions/:revisionId/restore", { headers, params: { id, revisionId: first }, query: { locale: "de", expectedUpdatedAt: versionIn(await booted.call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id }, query: { locale: "de" } })) } });
     expect(restored.status).toBe(200);
     expect(boundaryCast<{ title: string }>(restored.result, "host").title).toBe("First title");
   }, 60_000);

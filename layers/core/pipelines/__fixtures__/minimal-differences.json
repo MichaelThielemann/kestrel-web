@@ -99,12 +99,12 @@
     ]
   },
   "deletePageTranslation": {
-    "reason": "removing a translation deletes that language's content and version history for good, so the preset requires pages.delete",
+    "reason": "removing a translation deletes that language's content and version history for good, so the preset requires pages.delete; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
-      "content.removeTranslation:pages",
+      "content.removeTranslation:pages?expectedUpdatedAt=required",
       "revisions.removeTranslation:pages",
       "references.index:pages",
       "links.extract:pages",
@@ -129,9 +129,23 @@
           "events.relay"
         ],
         "until": "7.0.0"
+      },
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.delete",
+          "content.removeTranslation:pages",
+          "revisions.removeTranslation:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "events.emit:page.translationRemoved",
+          "events.relay"
+        ]
       }
-    ],
-    "converges": true
+    ]
   },
   "exportMedia": {
     "reason": "the preset's export directory is a placeholder the host fills",
@@ -328,7 +342,7 @@
     ]
   },
   "restorePageRevision": {
-    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade",
+    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -339,7 +353,7 @@
       "validate.check:pages.body",
       "validate.check:pages.accent",
       "references.check:pages",
-      "content.update:pages",
+      "content.update:pages?expectedUpdatedAt=required",
       "revisions.record:pages",
       "references.index:pages",
       "links.extract:pages",
@@ -398,14 +412,14 @@
     ]
   },
   "setRedirects": {
-    "reason": "the preset indexes the references of the redirect rules",
+    "reason": "the preset indexes the references of the redirect rules; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.write",
       "validate.check:redirects.rules",
       "redirects.validate",
-      "content.set:redirects",
+      "content.set:redirects?expectedUpdatedAt=required",
       "references.index:redirects",
       "redirects.export"
     ],
@@ -424,14 +438,14 @@
     ]
   },
   "setSettings": {
-    "reason": "the playground configures navigation mounts, which the preset indexes and announces",
+    "reason": "the playground configures navigation mounts, which the preset indexes and announces; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
-      "content.set:settings",
+      "content.set:settings?expectedUpdatedAt=required",
       "site.indexMounts",
       "site.announcePaths",
       "references.index:settings",
@@ -453,7 +467,7 @@
     ]
   },
   "updatePage": {
-    "reason": "the playground has the accent field and its validation",
+    "reason": "the playground has the accent field and its validation; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -463,7 +477,7 @@
       "validate.check:pages.body",
       "validate.check:pages.accent",
       "references.check:pages",
-      "content.update:pages",
+      "content.update:pages?expectedUpdatedAt=required",
       "revisions.record:pages",
       "references.index:pages",
       "links.extract:pages",

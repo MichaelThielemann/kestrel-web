@@ -3,8 +3,9 @@ import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/steps/notify'
-import type { EachReport } from '../actions/types'
+import type { EachItemResult, EachReport } from '../actions/types'
 import { isAnsweredRefusal } from '../utils/api-failure'
+import { isVersionUnknown } from '../utils/save-conflict'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -17,11 +18,15 @@ export interface DeleteConflict { id: string; refs: ReferenceTo[] }
 /** An entry the publish dialog could not publish: why, and whether that is an expected refusal such as a missing permission. */
 export interface PublishFailure { id: string; reason: DisplayText; refused: boolean }
 
+const isRefused = (item: EachItemResult<unknown>): boolean => isAnsweredRefusal(item) || isVersionUnknown(item)
+
 export function useListBatchActions(
   collection: ComputedRef<string>,
   refetch: () => void | Promise<void>,
   workflow: ComputedRef<Workflow | undefined>,
   names?: ItemNames,
+  updatedAtOf: (id: string) => number | null = () => null,
+  open?: (id: string) => void,
 ) {
   const deps = useActionDeps()
   const { schema } = useSchema()
@@ -70,11 +75,15 @@ export function useListBatchActions(
   const publishIds = ref<string[]>([])
   const publishLocale = ref<string | undefined>(undefined)
   const publishFailures = ref<PublishFailure[]>([])
+  const publishDone = ref(0)
+  const publishVersions = ref<Record<string, number | null>>({})
+  const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
 
   async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean): Promise<EachReport<unknown> | null> {
     const current = workflow.value
     if (!current) return null
-    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: live, locale, names, ops, refresh: refetch })
+    const versionOf = live ? publishUpdatedAt : updatedAtOf
+    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch })
     toastUnexpected(deps, r)
     return r.ok ? (r.result ?? null) : null
   }
@@ -86,34 +95,32 @@ export function useListBatchActions(
       return
     }
     publishIds.value = ids
+    publishVersions.value = Object.fromEntries(ids.map((id) => [id, updatedAtOf(id)]))
     publishLocale.value = locale
     publishFailures.value = []
+    publishDone.value = 0
     publishOpen.value = true
   }
 
   async function confirmPublish() {
-    const before = publishFailures.value
-    const refused = before.filter((failure) => failure.refused)
-    const ids = before.length ? before.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
+    const refused = publishFailures.value.filter((failure) => failure.refused)
+    const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
     if (!ids.length) return
-    publishFailures.value = refused
     const report = await runSetStatus(ids, true, publishLocale.value, true)
-    if (report === null) {
-      publishFailures.value = before
-      return
-    }
-    if (report.succeeded > 0) {
+    if (report === null) return
+    publishDone.value += report.succeeded
+    const failed = report.results
+      .filter((item) => !item.ok)
+      .map((item) => ({ id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isRefused(item) }))
+    if (!failed.length && !refused.length) {
       publishOpen.value = false
       return
     }
-    const failed = report.results
-      .filter((item) => !item.ok)
-      .map((item) => ({ id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isAnsweredRefusal(item) }))
     publishFailures.value = publishIds.value.flatMap((id) => [...refused, ...failed].filter((failure) => failure.id === id))
   }
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    setStatus, publishOpen, publishIds, publishLocale, publishFailures, confirmPublish,
+    setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
   }
 }

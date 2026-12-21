@@ -173,6 +173,19 @@ export function isStaleConflict(failure: { code?: string, details?: ApiErrorDeta
   return failure?.code === 'CONFLICT' && failure.details?.reason === 'stale'
 }
 
+const VERSION_UNKNOWN = 'VERSION_UNKNOWN'
+
+/** The failure of a write left unsent because the `updatedAt` its record was read with is unknown; without it, the write would replace what it never saw. */
+export const versionUnknown = { code: VERSION_UNKNOWN, reached: false } as const
+
+/** Whether a write was left unsent for want of the record's `updatedAt` (`versionUnknown`). */
+export function isVersionUnknown(failure: { code?: string, reached?: boolean } | null | undefined): boolean {
+  return failure?.code === VERSION_UNKNOWN && failure.reached === false
+}
+
+/** The `expectedUpdatedAt` of a write to a single document that was never stored: the server refuses it once the document exists. */
+export const NEVER_STORED = 0
+
 /** The query of a write that carries `expectedUpdatedAt` when the record was read with one; `undefined` when there is nothing to send. */
 export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined, expectedUpdatedAt: number | null): Record<string, unknown> | undefined {
   if (expectedUpdatedAt === null) return query

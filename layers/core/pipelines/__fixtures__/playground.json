@@ -191,7 +191,7 @@
       "authz.require:blog.delete",
       {
         "atomic": [
-          "content.removeTranslation:blog",
+          "content.removeTranslation:blog?expectedUpdatedAt=required",
           "revisions.removeTranslation:blog",
           "references.index:blog",
           "links.extract:blog",
@@ -247,7 +247,7 @@
       "authz.require:pages.delete",
       {
         "atomic": [
-          "content.removeTranslation:pages",
+          "content.removeTranslation:pages?expectedUpdatedAt=required",
           "revisions.removeTranslation:pages",
           "references.index:pages",
           "links.extract:pages",
@@ -798,7 +798,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.update:blog",
+          "content.update:blog?expectedUpdatedAt=required",
           "revisions.record:blog",
           "references.index:blog",
           "links.extract:blog",
@@ -831,7 +831,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.update:pages",
+          "content.update:pages?expectedUpdatedAt=required",
           "revisions.record:pages",
           "references.index:pages",
           "links.extract:pages",
@@ -947,7 +947,7 @@
       "authz.require:redirects.write",
       "validate.check:redirects.rules",
       "redirects.validate",
-      "content.set:redirects",
+      "content.set:redirects?expectedUpdatedAt=required",
       "references.index:redirects",
       "redirects.export"
     ],
@@ -959,7 +959,7 @@
       "validate.check:settings.mounts",
       {
         "atomic": [
-          "content.set:settings",
+          "content.set:settings?expectedUpdatedAt=required",
           "site.indexMounts"
         ]
       },
@@ -1053,7 +1053,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.update:blog",
+          "content.update:blog?expectedUpdatedAt=required",
           "revisions.record:blog",
           "references.index:blog",
           "links.extract:blog",
@@ -1083,7 +1083,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.update:pages",
+          "content.update:pages?expectedUpdatedAt=required",
           "revisions.record:pages",
           "references.index:pages",
           "links.extract:pages",

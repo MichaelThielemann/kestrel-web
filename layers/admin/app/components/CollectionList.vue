@@ -94,19 +94,24 @@ function setLocale(loc: string | string[] | null | undefined) {
   if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
 }
 
+function rowOf(id: string) {
+  return filteredRows.value.find((r) => String(r.id) === id) ?? rows.value.find((r) => String(r.id) === id)
+}
 function rowName(id: string): string | undefined {
-  const row = rows.value.find((r) => String(r.id) === id)
+  const row = rowOf(id)
   return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
+}
+function rowUpdatedAt(id: string): number | null {
+  const row = rowOf(id)
+  return row && typeof row.updatedAt === 'number' ? row.updatedAt : null
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-  setStatus, publishOpen, publishIds, publishLocale, publishFailures, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName)
+  setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`))
 const treeNames = ref<Record<string, string>>({})
 const publishEntries = computed(() => publishIds.value.map((id) => {
-  const row = filteredRows.value.find((r) => String(r.id) === id)
-  const updatedAt = row && typeof row.updatedAt === 'number' ? row.updatedAt : null
-  return { id, name: rowName(id) ?? t('common.untitled'), updatedAt, to: `/admin/${collection.value}/${id}${localeQuery.value}` }
+  return { id, name: rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), to: `/admin/${collection.value}/${id}${localeQuery.value}` }
 }))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
@@ -280,6 +285,7 @@ await fetchRows()
         :locale="publishLocale"
         :busy="opsBusy"
         :failures="publishFailures"
+        :done="publishDone"
         @update:open="publishOpen = $event"
         @confirm="confirmPublish"
       />

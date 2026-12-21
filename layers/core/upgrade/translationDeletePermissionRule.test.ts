@@ -24,7 +24,7 @@ function removeTranslation(collection: string, permission: string): PipelineDefi
   return { name: `delete${collection}Translation`, steps: ["authn.requireUser", `authz.require:${collection}.${permission}`, { atomic: [`content.removeTranslation:${collection}`] }] };
 }
 
-const GATED = [removeTranslation("pages", "delete"), removeTranslation("news", "delete")];
+const GATED = [removeTranslation("pages", "delete"), { ...removeTranslation("news", "delete"), steps: ["authn.requireUser", "authz.require:news.delete", { atomic: ["content.removeTranslation:news?expectedUpdatedAt=required"] }] }];
 
 describe("preset/translation-delete-permission", () => {
   it("is part of the layer's rules", () => {

@@ -1739,7 +1739,7 @@ pages that reference them render without them.
 
 ### Options
 
-`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, exclude?, schedules?, exportDir?, homeSlug? })`:
+`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug? })`:
 
 - `collections` — your `contentTypes` record (or a reduced one with just `kind` and field names per
   type). Omitted, it defaults to a single `pages` entry. Pass your real `contentTypes` so every
@@ -1833,6 +1833,15 @@ pages that reference them render without them.
   validation or storing an old shape (see `docs/migrations.md`, "Restoring an older revision"). `false` puts a
   revision back as it was recorded. `true` without both features makes `definePreset()` warn with
   `preset/migrate-on-restore-unused`.
+- `lastWriteWins` — the collections, single documents by their name and the base's `settings` and `redirects` among
+  them, whose writes may go without the stored version. Every other `content.set:`, `content.update:` and
+  `content.removeTranslation:` step of a pipeline served over HTTP, and run by no event or schedule, runs as
+  `<step>?expectedUpdatedAt=required`: a request without `?expectedUpdatedAt=` is refused with `400 VALIDATION` naming
+  `$.expectedUpdatedAt`, and one whose value is not the stored `updatedAt` with `409 CONFLICT` (`reason: "stale"`), so
+  a save never silently replaces what another editor saved meanwhile. The admin always sends it, `0` for a single
+  document never stored. A listed collection keeps the plain step, and the last write wins. An override written by
+  hand writes `requirePrecondition("content.update:news")` (from `#kestrel/pipelines`) for the same step; a name no
+  pipeline writes is reported as `preset/last-write-wins-unknown`.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
@@ -1882,6 +1891,10 @@ stay checked alongside your addition.
   `preset/override-drops-write-companion`, naming the pipeline and the step.
 - A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
   always adds it.
+- A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:` or
+  `content.removeTranslation:` without `?expectedUpdatedAt=required` for a collection not in `lastWriteWins` →
+  throws `preset/write-without-precondition`, naming the pipeline and the step. A `lastWriteWins` entry that names
+  a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a `console.warn`; no restore pipeline runs `migrations.upgrade`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
@@ -3711,7 +3724,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults` and `preset/translation-delete-permission`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`; `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -3725,7 +3738,9 @@ without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt b
 `preset/problem` carries three refusals that 3.x let through: an override that drops a guard step
 (`preset/override-drops-guard`) or a write companion (`preset/override-drops-write-companion`), and a hand-written
 module list without `kestrel-ratelimit-memory` (`preset/missing-ratelimit`), which every preset needs since the rate
-limits are part of the base (§4, "Features"). A project that set `unlimitedLogin: true` passes it to
+limits are part of the base (§4, "Features"). It also reports an override whose content write does not require the
+stored version (`preset/write-without-precondition`): every content write of the preset refuses a request without
+`?expectedUpdatedAt=` since 4.0, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
@@ -4054,6 +4069,19 @@ needs the same permission as deleting the entry; such a role still saves, but th
 translation, and the server answers 403. Grant `<collection>.delete` to a role whose accounts should keep removing
 translations, knowing that it also lets them delete whole entries; otherwise nothing is to be done. A role written as
 `<collection>.*` or `*` already holds the permission and is not named.
+
+#### preset-write-precondition
+
+`preset/write-precondition` (information, never fixed automatically) names the pipelines whose content write refuses
+a request without `expectedUpdatedAt`. Since 4.0 the preset writes `content.set:`, `content.update:` and
+`content.removeTranslation:` of every pipeline served over HTTP as `<step>?expectedUpdatedAt=required`, and a request
+without the parameter is answered `400 VALIDATION` naming `$.expectedUpdatedAt`. The admin sends it. A script or
+service of your own that writes content sends the `updatedAt` of the document as it read it, `0` for a single document
+never stored; a `409 CONFLICT` with `reason: "stale"` means someone saved in between. Where the last write may silently
+win, list the collection in `lastWriteWins` of `definePreset()`; an override written by hand wraps its write in
+`requirePrecondition()`, or `definePreset()` reports `preset/write-without-precondition`. A pipeline of your own that
+an HTTP trigger reaches and that writes content without requiring the parameter is a warning of the same rule: the
+preset cannot tell whether the last write may win there, so write its step with `requirePrecondition()` unless it may.
 
 ## Keeping your styles out of the admin
 

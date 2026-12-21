@@ -1,3 +1,4 @@
+import { versionIn } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -26,7 +27,8 @@ describe("the redirect editor refuses sources under the paths the server answers
   async function save(from: string, options?: BootOptions) {
     preset ??= await bootPlaygroundPreset(appRoot, undefined, options);
     const headers = await preset.login("admin", ADMIN_PASSWORD);
-    return preset.call("setRedirects", "PUT /redirects", { headers, body: { rules: [{ from, to: "/somewhere", status: "301" }] } });
+    const expectedUpdatedAt = versionIn(await preset.call("getRedirects", "GET /redirects", { headers }));
+    return preset.call("setRedirects", "PUT /redirects", { headers, query: { expectedUpdatedAt }, body: { rules: [{ from, to: "/somewhere", status: "301" }] } });
   }
 
   it.each(["/admin", "/admin/x", "/api", "/api/pages", "/media/a.png", "/_nuxt/entry.js", "/__nuxt_island/x", "/__nuxt_error", "/_ipx/w_100/a.png", "/_preview/key", "/*/login", "/**"])("answers 400 with the row for the source %s", async (from) => {

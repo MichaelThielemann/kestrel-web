@@ -66,7 +66,7 @@ describe("presetProblemsRule", () => {
 
 describe("overrideDriftRule", () => {
   it("names the steps of the preset's default an override lacks, as information", async () => {
-    const findings = await overrideDriftRule.check(contextFor({ updatePage: ["authn.requireUser", "authz.require:pages.write", "content.update:pages"] }));
+    const findings = await overrideDriftRule.check(contextFor({ updatePage: ["authn.requireUser", "authz.require:pages.write", "content.update:pages?expectedUpdatedAt=required"] }));
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ rule: "preset/override-drift", severity: "info", where: { pipeline: "updatePage" }, fix: { kind: "none" } });
     expect(findings[0]?.message).toContain("which the preset's default runs");
@@ -80,7 +80,7 @@ describe("overrideDriftRule", () => {
     const read = await overrideDriftRule.check(contextFor({ listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages"] }));
     expect(read).toHaveLength(1);
     expect(read[0]?.message).toContain('"site.attachPaths:pages');
-    const write = await overrideDriftRule.check(contextFor({ updatePage: ["authn.requireUser", "authz.require:pages.write", "content.update:pages"] }));
+    const write = await overrideDriftRule.check(contextFor({ updatePage: ["authn.requireUser", "authz.require:pages.write", "content.update:pages?expectedUpdatedAt=required"] }));
     expect(write[0]?.message).toContain('"site.announcePaths"');
   });
 
@@ -91,7 +91,7 @@ describe("overrideDriftRule", () => {
   });
 
   it("leaves the write companions an override drops to the preset's own warning and names only the others", async () => {
-    const ctx = contextFor({ setRedirects: ["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "validate.check:redirects.rules", "content.set:redirects"] });
+    const ctx = contextFor({ setRedirects: ["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "validate.check:redirects.rules", "content.set:redirects?expectedUpdatedAt=required"] });
     const data = boundaryCast<{ presetOptions: { modules: unknown[]; features: string[] } }>(ctx.project.data, "json");
     data.presetOptions = { ...data.presetOptions, modules: [...data.presetOptions.modules, { use: "@michaelthielemann/kestrel-redirects-default" }], features: [...data.presetOptions.features, "redirects"] };
     const findings = await overrideDriftRule.check(ctx);

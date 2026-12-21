@@ -60,11 +60,44 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   return t('editor.conflictValueOther')
 }
 
+/** One entry of a list field that differs between the two versions, which entry it is and both versions of it. */
+export interface ConflictItemPair {
+  label: string
+  stored: string
+  mine: string
+}
+
 /** Both versions of one field as the conflict dialog shows them, and, where the two would read alike, what tells them apart. */
 export interface ConflictValuePair {
   stored: string
   mine: string
   difference: string | null
+  /** The differing entries of a list field, at most `MAX_ITEMS`; empty for any other field. */
+  items: ConflictItemPair[]
+}
+
+const MAX_ITEMS = 5
+
+function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
+  const raw: unknown = field?.options?.fields
+  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isRecord(entry[1]) && typeof entry[1].type === 'string')) : {}
+}
+
+function itemText(t: Translate, lang: string, field: SerializedField | undefined, value: unknown): string {
+  if (value === undefined) return t('editor.conflictItemMissing')
+  const fields = subFields(field)
+  if (!isRecord(value) || !Object.keys(fields).length) return conflictValueText(t, lang, undefined, value)
+  const names = Object.keys(fields).filter((name) => value[name] !== undefined)
+  return shortened(names.map((name) => `${resolveLocalized(fields[name]?.label, lang) ?? humanizeFieldName(name)}: ${conflictValueText(t, lang, fields[name], value[name])}`).join('; '))
+}
+
+function differingItems(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown[], mine: unknown[]): ConflictItemPair[] {
+  const items: ConflictItemPair[] = []
+  for (let i = 0; i < Math.max(stored.length, mine.length) && items.length < MAX_ITEMS; i++) {
+    if (valuesEqual(stored[i], mine[i])) continue
+    items.push({ label: t('editor.conflictItem', { n: i + 1 }), stored: itemText(t, lang, field, stored[i]), mine: itemText(t, lang, field, mine[i]) })
+  }
+  return items
 }
 
 function textOf(field: SerializedField | undefined, value: unknown): string | null {
@@ -85,10 +118,10 @@ function differingEntries(stored: unknown[], mine: unknown[]): number {
 
 /**
  * Renders the stored and the own value of a field side by side. Long texts that share their beginning show the part
- * where they part; lists say how many entries differ, objects which of their parts.
+ * where they part; lists say how many entries differ and show both versions of each, objects say which of their parts.
  */
 export function conflictValuePair(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown, mine: unknown): ConflictValuePair {
-  const plain: ConflictValuePair = { stored: conflictValueText(t, lang, field, stored), mine: conflictValueText(t, lang, field, mine), difference: null }
+  const plain: ConflictValuePair = { stored: conflictValueText(t, lang, field, stored), mine: conflictValueText(t, lang, field, mine), difference: null, items: [] }
   const storedText = textOf(field, stored)
   const mineText = textOf(field, mine)
   if (storedText !== null && mineText !== null) {
@@ -96,12 +129,12 @@ export function conflictValuePair(t: Translate, lang: string, field: SerializedF
     let at = 0
     while (at < storedText.length && storedText[at] === mineText[at]) at++
     const start = Math.max(0, at - LEAD)
-    return { stored: windowAt(storedText, start), mine: windowAt(mineText, start), difference: null }
+    return { stored: windowAt(storedText, start), mine: windowAt(mineText, start), difference: null, items: [] }
   }
   if (Array.isArray(stored) && Array.isArray(mine) && field?.type !== 'choice') {
     const total = Math.max(stored.length, mine.length)
     const n = differingEntries(stored, mine)
-    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? 'editor.conflictDiffersEntries_one' : 'editor.conflictDiffersEntries', { n, total }) }
+    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? 'editor.conflictDiffersEntries_one' : 'editor.conflictDiffersEntries', { n, total }), items: differingItems(t, lang, field, stored, mine) }
   }
   if (isRecord(stored) && isRecord(mine) && field?.type !== 'dateRange') {
     const parts = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))

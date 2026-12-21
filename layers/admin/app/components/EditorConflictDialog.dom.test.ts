@@ -55,6 +55,24 @@ async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate
 }
 
 describe('EditorConflictDialog', () => {
+  it('shows a list field by its differing entries, both versions of each, and not only how many entries it holds', async () => {
+    const rules: SerializedField = { type: 'repeater', label: 'Rules', required: false, unique: false, options: { fields: { from: { type: 'text', label: 'From', required: true, unique: false }, to: { type: 'text', label: 'To', required: true, unique: false } } } }
+    const props = {
+      conflict: { kind: 'overlap', stored: { ...STORED, values: { rules: [{ from: '/a', to: '/theirs' }] } }, keep: {}, fields: ['rules'], blocks: false } satisfies SaveConflict,
+      fields: { rules },
+      values: { rules: [{ from: '/a', to: '/mine' }] },
+      blocksField: 'body', busy: false, canRecreate: true, hasRevisions: true,
+    }
+    const wrapper = await mountSuspended(EditorConflictDialog, { props, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const item = dialog().querySelector('.conflict__items li')
+    expect(item?.querySelector('.conflict__item-label')?.textContent).toBe(en['editor.conflictItem'].replace('{n}', '1'))
+    expect([...(item?.querySelectorAll('dd') ?? [])].map((dd) => dd.textContent)).toEqual(['From: /a; To: /theirs', 'From: /a; To: /mine'])
+    expect([...dialog().querySelectorAll('.conflict__field > .conflict__values > dt')].map((dt) => dt.textContent)).toEqual([en['editor.conflictDiffersLabel']])
+    expect(dialog().textContent).toContain(en['editor.conflictDiffersEntries_one'].replace('{n}', '1').replace('{total}', '1'))
+  })
+
   it('shows both versions of every overlapping field in readable form, marks the chosen one with a check and saves only after each field got a choice', async () => {
     const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title', 'intro'], blocks: false })
     const text = dialog().textContent ?? ''

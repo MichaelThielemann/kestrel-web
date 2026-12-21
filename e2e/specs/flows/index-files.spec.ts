@@ -35,7 +35,7 @@ async function saveSiteTitle(api: Api, title: string): Promise<void> {
   for (const [key, value] of Object.entries(current)) {
     if (!key.startsWith("_") && key !== "id" && key !== "createdAt" && key !== "updatedAt") fields[key] = withoutResolvedPaths(value);
   }
-  await api.call("PUT", "/settings", { ...fields, locale: "de", title });
+  await api.write("PUT", "/settings", { ...fields, locale: "de", title });
 }
 
 test("a published page reaches sitemap.xml, robots.txt and llms.txt within ten seconds, and leaves them when it is deleted", async ({ adminApi }) => {

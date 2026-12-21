@@ -163,7 +163,7 @@ describe('CollectionList bulk bar', () => {
       await vi.waitFor(() => expect(dialog()).not.toBeNull())
       ;[...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === en['list.bulkPublish'])?.click()
 
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishNoneDone'].replace('{n}', '1')))
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishFailedSummary'].replace('{done}', '0').replace('{n}', '1')))
       const row = dialog()?.querySelector('.collection-publish__row')
       expect(row?.textContent).toContain('One')
       expect(row?.querySelector('.collection-publish__reason')?.textContent?.trim()).toBe(en['error.status.403'])
@@ -171,6 +171,8 @@ describe('CollectionList bulk bar', () => {
       expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
       const footer = [...(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? [])].map((button) => button.textContent?.trim())
       expect(footer).toEqual([en['common.close']])
+      dialog()?.querySelector<HTMLButtonElement>('.ui-dialog__footer button')?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
       wrapper.unmount()
     })
 
@@ -208,11 +210,99 @@ describe('CollectionList bulk bar', () => {
       expect(dialogButton(en['list.bulkPublish'])).toBeUndefined()
       expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
 
-      dialogButton(en['common.retry'])?.click()
-      await vi.waitFor(() => expect(dialog()).toBeNull())
+      dialogButton(en['list.publishRetryCount'].replace('{n}', '1'))?.click()
+      await vi.waitFor(() => expect(dialog()?.querySelectorAll('.collection-publish__reason')).toHaveLength(1))
       expect(attempts).toBe(2)
       expect(refusals).toBe(1)
+      expect(dialog()?.querySelector('.collection-publish__reason')?.getAttribute('data-tone')).toBe('warning')
       expect(useToast().items.map((toast) => toast.message)).toContain(en['list.publishDone'].replace('{n}', '1'))
+      dialogButton(en['common.close'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      wrapper.unmount()
+    })
+
+    it('keeps the dialog open after a partial publish with only the failed entries, and toasts the number that went live', async () => {
+      useToast().clear()
+      let attempts = 0
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 1 }, { id: 'w2', title: 'Two', updatedAt: 1 }, { id: 'w3', title: 'Three', updatedAt: 1 }], total: 3 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: () => ({}) }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w2', {
+        method: 'PATCH',
+        handler: (event) => {
+          attempts += 1
+          if (attempts > 1) return {}
+          setResponseStatus(event, 503)
+          return { error: 'busy', code: 'TRANSIENT', retryable: true }
+        },
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w3', { method: 'PATCH', handler: (event) => { setResponseStatus(event, 403); return { error: 'forbidden', code: 'FORBIDDEN', retryable: false } } }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      const dialogButton = (name: string) => [...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === name)
+      const rowNames = () => [...(dialog()?.querySelectorAll('.collection-publish__row .ui-reference-list__label') ?? [])].map((label) => label.textContent?.trim())
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])?.trigger('click')
+      await vi.waitFor(() => expect(dialogButton(en['list.bulkPublish'])).toBeDefined())
+      dialogButton(en['list.bulkPublish'])?.click()
+
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishFailedSummary'].replace('{done}', '1').replace('{n}', '2')))
+      expect(rowNames()).toEqual(['Two', 'Three'])
+      expect(document.body.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(en['list.publishResultTitle'].replace('{n}', '2').replace('{total}', '3'))
+      expect(dialog()?.querySelector('.collection-publish__heading')?.textContent).toBe(en['list.publishRefusedHeading'])
+      expect([...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))).toEqual(['error', 'warning'])
+      expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['list.publishDone'].replace('{n}', '1')]])
+
+      dialogButton(en['list.publishRetryCount'].replace('{n}', '1'))?.click()
+      await vi.waitFor(() => expect(rowNames()).toEqual(['Three']))
+      expect(attempts).toBe(2)
+      expect(dialog()?.textContent).toContain(en['list.publishFailedSummary'].replace('{done}', '2').replace('{n}', '1'))
+      expect([...(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? [])].map((button) => button.textContent?.trim())).toEqual([en['common.close']])
+      expect(dialog()?.querySelector('.collection-publish__heading')?.textContent).toBe(en['list.publishRefusedHeading'])
+      dialogButton(en['common.close'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      wrapper.unmount()
+    })
+
+    it('retries with the updatedAt the entry had when the dialog opened, so a save elsewhere since reads as a refusal', async () => {
+      let stored = 1
+      const sent: unknown[] = []
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: stored }], total: 1 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          sent.push(getQuery(event).expectedUpdatedAt)
+          if (sent.length === 1) {
+            stored = 2
+            setResponseStatus(event, 503)
+            return { error: 'busy', code: 'TRANSIENT', retryable: true }
+          }
+          setResponseStatus(event, 409)
+          return { error: 'document was updated since it was read', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: stored } }
+        },
+      }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      const dialogButton = (name: string) => [...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === name)
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])?.trigger('click')
+      await vi.waitFor(() => expect(dialogButton(en['list.bulkPublish'])).toBeDefined())
+      dialogButton(en['list.bulkPublish'])?.click()
+      await vi.waitFor(() => expect(dialogButton(en['list.publishRetryCount'].replace('{n}', '1'))).toBeDefined())
+
+      dialogButton(en['list.publishRetryCount'].replace('{n}', '1'))?.click()
+      await vi.waitFor(() => expect(dialog()?.querySelector('.collection-publish__reason')?.textContent?.trim()).toBe(en['list.statusStale']))
+      expect(sent).toEqual(['1', '1'])
+      expect(dialog()?.querySelector('.collection-publish__reason')?.getAttribute('data-tone')).toBe('warning')
+      dialogButton(en['common.close'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
       wrapper.unmount()
     })
 
@@ -299,6 +389,27 @@ describe('CollectionList bulk bar', () => {
 
       await wrapper.get('input[type="search"]').setValue('sommerfest')
       await vi.waitFor(() => expect(asked.filter((query) => query.limit === '100')).toHaveLength(2))
+      wrapper.unmount()
+    })
+
+    it('publishes an entry found on another page with the updatedAt it was listed with', async () => {
+      const stamped = news.map((item, index) => ({ ...item, status: 'draft', updatedAt: 1000 + index }))
+      serve(() => stamped)
+      const sent: unknown[] = []
+      unregisterAll.push(registerEndpoint('/api/widgets/n61', { method: 'PATCH', handler: (event) => { sent.push(getQuery(event)); return {} } }))
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: { ...widgetsCollection, workflow: { field: 'status', live: 'published', draft: 'draft' } } }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      const dialogButton = (name: string) => [...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === name)
+
+      await wrapper.get('input[type="search"]').setValue('sommerfest')
+      await vi.waitFor(() => expect(titles(wrapper)).toHaveLength(1))
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])?.trigger('click')
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Sommerfest'))
+      expect(dialog()?.textContent).not.toContain(en['list.publishChangedUnknown'])
+      dialogButton(en['list.bulkPublish'])?.click()
+
+      await vi.waitFor(() => expect(sent).toEqual([{ expectedUpdatedAt: '1060' }]))
       wrapper.unmount()
     })
 

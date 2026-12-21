@@ -2,6 +2,7 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
 import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
+import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
@@ -94,8 +95,10 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
   return report !== undefined && report.results.some((item) => !item.ok && !skip?.(item))
 }
 
-/** Why `item` failed, as one sentence without its error id: the refusal, the request to try again, or the failed request. */
+/** Why `item` failed, as one sentence without its error id: a save elsewhere since the list was read, the refusal, the request to try again, or the failed request. */
 export function itemReason(t: Translate, item: EachItemResult<unknown>): string {
+  if (isStaleConflict(item)) return t('list.statusStale')
+  if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureText(t, answeredMessage(t, item, ''), item, { id: false })
 }

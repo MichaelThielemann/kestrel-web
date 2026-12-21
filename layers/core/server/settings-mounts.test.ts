@@ -1,3 +1,4 @@
+import { versioned } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +15,8 @@ describe("the playground's settings.mounts across locales", () => {
   let token = "";
 
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
-    const response = await fetch(`${base}${path}`, { method, headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const target = await versioned(method, path, (read) => call("GET", read));
+    const response = await fetch(`${base}${target}`, { method, headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     const json: unknown = text === "" ? {} : JSON.parse(text);
     return { status: response.status, json: typeof json === "object" && json !== null ? Object.fromEntries(Object.entries(json)) : {} };

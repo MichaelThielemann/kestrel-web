@@ -29,7 +29,7 @@ function collectionsGatedByDelete(pipelines: readonly { steps: Parameters<typeof
     const steps = pipelineSteps(pipeline.steps);
     for (const step of steps) {
       if (!step.startsWith(REMOVE_TRANSLATION)) continue;
-      const collection = step.slice(REMOVE_TRANSLATION.length);
+      const collection = step.slice(REMOVE_TRANSLATION.length).split("?")[0] ?? "";
       if (steps.includes(`${REQUIRE}${collection}.delete`)) collections.add(collection);
     }
   }

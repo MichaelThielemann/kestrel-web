@@ -1,3 +1,4 @@
+import { versionIn } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -45,16 +46,16 @@ describe("removing a translation needs the delete permission of its collection",
     const created = await booted.call("createPage", "POST /pages", { headers: writer, body: { locale: "de", slug: "zwei-sprachen", title: "Zwei Sprachen", status: "draft", body: [] } });
     expect(created.status).toBe(200);
     const id = boundaryCast<{ id: string }>(created.result, "host").id;
-    const translated = await booted.call("updatePage", "PATCH /pages/:id", { headers: writer, params: { id }, query: { locale: "en" }, body: { locale: "en", slug: "two-languages", title: "Two languages", status: "draft", body: [] } });
+    const translated = await booted.call("updatePage", "PATCH /pages/:id", { headers: writer, params: { id }, query: { locale: "en", expectedUpdatedAt: versionIn(await booted.call("readAnyPage", "GET /admin/pages/:id", { headers: writer, params: { id }, query: { locale: "de" } })) }, body: { locale: "en", slug: "two-languages", title: "Two languages", status: "draft", body: [] } });
     expect(translated.status).toBe(200);
 
     const trigger = "DELETE /pages/:id/translations/:locale";
-    const refused = await booted.call("deletePageTranslation", trigger, { headers: writer, params: { id, locale: "en" } });
+    const refused = await booted.call("deletePageTranslation", trigger, { headers: writer, params: { id, locale: "en" }, query: { expectedUpdatedAt: versionIn(await booted.call("readAnyPage", "GET /admin/pages/:id", { headers: writer, params: { id }, query: { locale: "de" } })) } });
     expect(refused.status).toBe(403);
     const kept = await booted.call("readAnyPage", "GET /admin/pages/:id", { headers: writer, params: { id }, query: { locale: "en" } });
     expect(boundaryCast<{ _translations?: Record<string, boolean> }>(kept.result, "host")._translations).toMatchObject({ de: true, en: true });
 
-    const removed = await booted.call("deletePageTranslation", trigger, { headers: remover, params: { id, locale: "en" } });
+    const removed = await booted.call("deletePageTranslation", trigger, { headers: remover, params: { id, locale: "en" }, query: { expectedUpdatedAt: versionIn(await booted.call("readAnyPage", "GET /admin/pages/:id", { headers: remover, params: { id }, query: { locale: "de" } })) } });
     expect(removed.status).toBe(200);
     const after = await booted.call("readAnyPage", "GET /admin/pages/:id", { headers: remover, params: { id }, query: { locale: "de" } });
     expect(boundaryCast<{ _translations?: Record<string, boolean> }>(after.result, "host")._translations?.en).not.toBe(true);

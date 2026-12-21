@@ -3563,8 +3563,8 @@ export interface operations {
     };
     restoreBlogRevision: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -6203,8 +6203,8 @@ export interface operations {
     };
     restorePageRevision: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -11257,8 +11257,8 @@ export interface operations {
     };
     updateBlog: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -11541,8 +11541,8 @@ export interface operations {
     };
     deleteBlogTranslation: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -14834,8 +14834,8 @@ export interface operations {
     };
     updatePage: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -15118,8 +15118,8 @@ export interface operations {
     };
     deletePageTranslation: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: string;
             };
             header?: never;
@@ -15313,8 +15313,8 @@ export interface operations {
     };
     setRedirects: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: "de" | "en";
             };
             header?: never;
@@ -15363,7 +15363,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description validation failed */
+            /** @description validation failed, missing expectedUpdatedAt */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15809,8 +15809,8 @@ export interface operations {
     };
     setSettings: {
         parameters: {
-            query?: {
-                expectedUpdatedAt?: number;
+            query: {
+                expectedUpdatedAt: number;
                 locale?: "de" | "en";
             };
             header?: never;

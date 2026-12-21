@@ -1809,7 +1809,7 @@ listed name is never registered.
 | `toast.summary` | `steps/notify.ts` | One success toast for a per-item loop, only when nothing failed. |
 | `ops.busy` | `steps/notify.ts` | `ops.busy:on` / `ops.busy:off`; the `:on` variant also clears the inline error, `:off` only fires while `busy()` is still true. |
 | `toast.partialFailure` | `steps/notify.ts` | After a delete that partly succeeded: one toast for the last failed record, named by its title and followed by how many of the records were deleted; records the refused view reports (`details.referrers`) are left out. |
-| `toast.statusOutcome` | `actions/list.ts` | One toast for the failed items of `bulkSetStatus`: how many changed and how many did not, then each reason (`itemReason`) after the titles of its entries, at most three named; a warning when every failure is a 4xx refusal, else an error with the error id. With `inline` and nothing changed it toasts nothing, since the dialog lists the reasons and error ids beside the entries. |
+| `toast.statusOutcome` | `actions/list.ts` | One toast for the failed items of `bulkSetStatus`: how many changed and how many did not, then each reason (`itemReason`) after the titles of its entries, at most three named; a warning when every failure is a 4xx refusal, else an error with the error id. With `inline` it toasts nothing, since the dialog lists the failed entries with their reasons and error ids. One stale entry (`list.statusStale`) among refusals only gets an "Open entry" button through `ToastPort.warningWithAction` and the input `open`. |
 | `route.navigate` | `steps/route.ts` | Awaits the `NavigatePort` with a path or a query destination. |
 | `list.refresh` | `steps/route.ts` | Awaits the `RefreshPort`. |
 | `data.reload` | `steps/route.ts` | The same factory under the name the media and system screens use. |
@@ -1830,7 +1830,9 @@ listed name is never registered.
 `POST /{collection}` for a new record, `PATCH /{collection}/{id}` for an existing one. Only the `PATCH`
 sends a partial body — the dirty keys; the other two send every field key. The `PUT` and the `PATCH`
 carry `?expectedUpdatedAt=` with the `updatedAt` of the record as the form last read or saved it
-(`form.expectedUpdatedAt()`); the `POST` and the `PUT` of a single type never stored carry none. The response **is** the saved
+(`form.expectedUpdatedAt()`), and the `PUT` of a single type never stored carries `0` (`NEVER_STORED`), so a second
+editor who opened it before the first save meets the conflict instead of replacing it; the `POST` carries none. The
+preset refuses a write without the parameter (`lastWriteWins` in `docs/consuming-kestrel-web.md`). The response **is** the saved
 document; `api.write` reads its `_events` member (added by `events.relay`, absent for a pipeline with no
 subscriber) into the outcome's `events` field and leaves everything else of the response on `record`
 untouched — a document with extra sibling members (`_locales`, `_translations`, or `PUT /redirects`'s
@@ -1840,7 +1842,10 @@ untouched — a document with extra sibling members (`_locales`, `_translations`
 
 Every write of an open record sends the record's `updatedAt` as `?expectedUpdatedAt=`
 (`withExpectedUpdatedAt` in `utils/save-conflict.ts`): `api.write`, `restoreRevision` and
-`deleteTranslation`. Kestrel answers a write whose token no longer matches with `409` and
+`deleteTranslation`; `bulkSetStatus` sends the `updatedAt` each entry was listed with (`updatedAtOf`, which
+`CollectionList.vue` reads from the search results across pages before the loaded page), and an entry saved
+elsewhere since reads `list.statusStale` as its reason. An entry whose listed `updatedAt` is unknown is never sent
+without it: `apiEach`'s `refuse` fails it as `versionUnknown` (`list.statusVersionUnknown`), as a refusal. Kestrel answers a write whose token no longer matches with `409` and
 `details: { reason: "stale", updatedAt }`, and an update of a deleted record with `404`. `updatedAt`
 belongs to the whole record, so a save in another language or of another field makes the token stale
 too; that is why the editor never stops at the `409` alone:
@@ -1855,7 +1860,8 @@ too; that is why the editor never stops at the `409` alone:
    the form did not change carries the stored value.
 3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
    stored and the own value of each such field (`conflictValuePair`: long texts from where they part, how
-   many entries of a list or which parts of an object differ) and saves only after a choice per field.
+   many entries of a list differ with both versions of each of the first five, by the labels of the sub-fields
+   the field serves, or which parts of an object differ) and saves only after a choice per field.
    The workflow status is never carried over unasked: it joins these fields when the stored status of the
    edited language changed meanwhile and the form holds another one, and when `setStatus` publishes while
    other fields of that language were stored meanwhile, which the person publishing has not seen
@@ -1927,7 +1933,7 @@ These writes carry no token:
 | `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}?expectedUpdatedAt=`; a stale 409 shows a warning in the dialog and asks the editor to check the record again; any other 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
 | `copyTranslation` | `actions/editor.ts` | `dialog.confirm` (only required when the form is dirty — the caller passes `confirmed`), `api.request` (`GET /admin/{collection}/{id}?locale={source}`; on success runs `translationSourceValues` and writes each entry through `form.setField`; toasts and fails on error), `toast.success` | `useEditForm.copyTranslation`, from `TranslationCopyBanner.vue`'s copy button |
 | `switchSystemTab` | `actions/editor.ts` | `guard.tab`, `guard.unsaved`, `route.navigate` | `pages/admin/system.vue::setTab` |
-| `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `dialog.confirm` (publishing passes only with `confirmed`; taking entries back needs none), `ops.busy:on`, `api.each`, `toast.statusOutcome`, `toast.summary`, `list.refresh`; always `ops.busy:off` | `useListBatchActions.setStatus` (taking back) and `confirmPublish`, after `CollectionPublishDialog.vue` listed the selected entries with their last change; the dialog stays open when none went live and shows `publishFailures` beside the entries, and a second `confirmPublish` retries only the entries that were not refused |
+| `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `dialog.confirm` (publishing passes only with `confirmed`; taking entries back needs none), `ops.busy:on`, `api.each` (`PATCH /{collection}/{id}?expectedUpdatedAt=` with the listed `updatedAt` of each entry; none sent without it), `toast.statusOutcome`, `toast.summary` (the number that changed; with failures only under `inline`), `list.refresh`; always `ops.busy:off` | `useListBatchActions.setStatus` (taking back) and `confirmPublish`, after `CollectionPublishDialog.vue` listed the selected entries with their last change; the dialog stays open when an entry did not go live and lists only those, with `publishFailures` beside them and `publishDone` counted, and a second `confirmPublish` retries only the entries that were not refused. A publish sends the `updatedAt` each entry had when the dialog opened (`publishUpdatedAt`), on a retry too, never one re-read after `list.refresh` |
 | `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck` | `useListBatchActions.askDelete` |
 | `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `guard.anySucceeded`, `toast.partialFailure`, `list.refresh`, `toast.success`; always `ops.busy:off` | `useListBatchActions.confirmDelete` |
 | `createFolder` | `actions/media.ts` | `ops.busy:on`, `api.request`, `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, new folder and drop |

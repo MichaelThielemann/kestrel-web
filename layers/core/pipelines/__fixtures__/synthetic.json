@@ -134,7 +134,7 @@
       "authz.require:news.delete",
       {
         "atomic": [
-          "content.removeTranslation:news"
+          "content.removeTranslation:news?expectedUpdatedAt=required"
         ]
       },
       "events.emit:news.translationRemoved",
@@ -160,7 +160,7 @@
       "authz.require:pages.delete",
       {
         "atomic": [
-          "content.removeTranslation:pages",
+          "content.removeTranslation:pages?expectedUpdatedAt=required",
           "site.indexPath:pages"
         ]
       },
@@ -436,7 +436,7 @@
       "authz.require:notifications.write",
       {
         "atomic": [
-          "content.set:notifications"
+          "content.set:notifications?expectedUpdatedAt=required"
         ]
       },
       "events.emit:notifications.updated",
@@ -457,7 +457,7 @@
       "authz.require:profile.write",
       {
         "atomic": [
-          "content.set:profile"
+          "content.set:profile?expectedUpdatedAt=required"
         ]
       },
       "events.emit:profile.updated",
@@ -469,7 +469,7 @@
       "authz.require:redirects.write",
       "validate.check:redirects.rules",
       "redirects.validate",
-      "content.set:redirects",
+      "content.set:redirects?expectedUpdatedAt=required",
       "redirects.export"
     ],
     "setSettings": [
@@ -479,7 +479,7 @@
       "validate.check:settings.navigation",
       {
         "atomic": [
-          "content.set:settings"
+          "content.set:settings?expectedUpdatedAt=required"
         ]
       },
       "events.emit:settings.updated",
@@ -505,7 +505,7 @@
       "validate.check:news.body",
       {
         "atomic": [
-          "content.update:news"
+          "content.update:news?expectedUpdatedAt=required"
         ]
       },
       "events.emit:news.updated",
@@ -520,7 +520,7 @@
       "validate.check:pages.body",
       {
         "atomic": [
-          "content.update:pages",
+          "content.update:pages?expectedUpdatedAt=required",
           "site.indexPath:pages"
         ]
       },

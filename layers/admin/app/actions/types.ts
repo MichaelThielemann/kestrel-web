@@ -32,6 +32,8 @@ export interface ToastPort {
   info: (message: DisplayText, timeout?: number) => unknown
   /** A refusal the editor can resolve; a port without it shows such a refusal as an error. */
   warning?: (message: DisplayText, timeout?: number) => unknown
+  /** `warning` with one button that runs `action`; a port without it shows the warning without the button. */
+  warningWithAction?: (message: DisplayText, action: { label: string, run: () => void }, timeout?: number) => unknown
   /** Takes down a toast by what `info` answered; a port without it leaves the toast to its timeout. */
   dismiss?: (id: number) => void
 }

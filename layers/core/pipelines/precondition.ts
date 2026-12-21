@@ -1,0 +1,76 @@
+import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
+import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
+import type { PresetEntry } from "./compose";
+
+/** The step argument that makes a content write refuse a request without `expectedUpdatedAt`. */
+export const PRECONDITION_REQUIRED = "expectedUpdatedAt=required";
+
+/** The content writes `content-default` can make refuse a request without `expectedUpdatedAt`. */
+export type GuardedWriteStep = `content.${"set" | "update" | "removeTranslation"}:${string}`;
+
+const GUARDED_WRITE = /^content\.(?:set|update|removeTranslation):([^?]+)(\?.*)?$/;
+
+/** The collection a `content.set:`, `content.update:` or `content.removeTranslation:` step writes, read by the part before `?`; `undefined` for any other step. */
+export function guardedWriteTarget(step: string): string | undefined {
+  return GUARDED_WRITE.exec(step)?.[1];
+}
+
+/** Whether `step` is a guarded content write that already requires `expectedUpdatedAt`. */
+export function requiresPrecondition(step: string): boolean {
+  const query = GUARDED_WRITE.exec(step)?.[2];
+  return query !== undefined && query.slice(1).split("&").includes(PRECONDITION_REQUIRED);
+}
+
+/**
+ * `step` refusing a write without `expectedUpdatedAt`, for a pipeline written by hand:
+ * `requirePrecondition("content.update:pages")` is `"content.update:pages?expectedUpdatedAt=required"`. A step that
+ * already requires it is returned unchanged.
+ */
+export function requirePrecondition<S extends GuardedWriteStep>(step: S): S | `${S}?${typeof PRECONDITION_REQUIRED}` {
+  return requiresPrecondition(step) ? step : `${step}?${PRECONDITION_REQUIRED}`;
+}
+
+/**
+ * The pipelines `triggers` serve over HTTP and nothing else runs: a pipeline also run by an event or a schedule never
+ * gets `expectedUpdatedAt`, so its writes cannot require it.
+ */
+export function servedPipelines(triggers: readonly TriggerConfig[]): Set<string> {
+  const runByHost = new Set(triggers.flatMap((trigger) => ("http" in trigger ? [] : [trigger.pipeline])));
+  return new Set(triggers.flatMap((trigger) => ("http" in trigger && !runByHost.has(trigger.pipeline) ? [trigger.pipeline] : [])));
+}
+
+/** The collections the guarded content writes of `pipelines` write. */
+export function guardedWriteTargets(pipelines: Partial<Record<string, readonly PresetEntry[]>>): Set<string> {
+  return new Set(Object.values(pipelines).flatMap((entries) => (entries ?? []).flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]))).flatMap((step) => {
+    const target = guardedWriteTarget(step);
+    return target === undefined ? [] : [target];
+  }));
+}
+
+function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
+  const target = guardedWriteTarget(step);
+  if (target === undefined || lastWriteWins.has(target) || step.includes("?")) return step;
+  return `${step}?${PRECONDITION_REQUIRED}`;
+}
+
+/**
+ * `pipelines` with every guarded content write of a collection not in `lastWriteWins`, in a pipeline of `served`,
+ * requiring `expectedUpdatedAt`. A pipeline run by an event or a schedule never carries the parameter, so its writes
+ * stay as they are.
+ */
+export function withPreconditions(pipelines: Record<string, PresetEntry[]>, lastWriteWins: ReadonlySet<string>, served: ReadonlySet<string>): Record<string, PresetEntry[]> {
+  return Object.fromEntries(Object.entries(pipelines).map(([name, entries]) => [
+    name,
+    served.has(name) ? entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map((step) => guarded(step, lastWriteWins)) } : guarded(entry, lastWriteWins))) : entries,
+  ]));
+}
+
+/** The guarded content writes of `entries` whose collection is not in `lastWriteWins` and that do not require `expectedUpdatedAt`. */
+export function unguardedWrites(entries: readonly PresetEntry[], lastWriteWins: ReadonlySet<string>): string[] {
+  return entries
+    .flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]))
+    .filter((step) => {
+      const target = guardedWriteTarget(step);
+      return target !== undefined && !lastWriteWins.has(target) && !requiresPrecondition(step);
+    });
+}

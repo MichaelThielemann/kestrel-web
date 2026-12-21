@@ -207,7 +207,7 @@ test("a block edited here and deleted elsewhere stays, marked in the dialog, and
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "block-geloescht", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>")] }));
   try {
     await openPage(page, id);
-    await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [prose("b1", "<p>Erster Absatz.</p>")] });
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", body: [prose("b1", "<p>Erster Absatz.</p>")] });
 
     await appendToBlock(page, 1, " Bearbeitet.");
     expect((await submitSave(page)).status()).toBe(409);
@@ -234,7 +234,7 @@ async function reorderedOnBothSides(page: Page, adminApi: Api, slug: string): Pr
   const blocks = [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>"), prose("b3", "<p>Dritter Absatz.</p>")];
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Ausgangstitel", status: "draft", body: blocks }));
   await openPage(page, id);
-  await adminApi.call("PATCH", `/pages/${id}`, { locale: "de", body: [blocks[2]!, blocks[0]!, blocks[1]!] });
+  await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", body: [blocks[2]!, blocks[0]!, blocks[1]!] });
   await treeBlock(page, "Fließtext").first().hover();
   await page.getByRole("button", { name: /^Weitere Aktionen für / }).first().click();
   await page.getByRole("menuitem", { name: "Nach unten" }).click();
@@ -303,7 +303,7 @@ test("two editors of the settings changing different fields both keep their chan
     expect(stored.description).toBe("Beschreibung aus Fenster B");
   } finally {
     await other.context().close();
-    await adminApi.call("PUT", "/settings", { locale: "de", ...before });
+    await adminApi.write("PUT", "/settings", { locale: "de", ...before });
   }
 });
 
@@ -324,6 +324,6 @@ test("the settings keep their save button in the System bar after switching to a
     await save(page);
     expect((await adminApi.call("GET", "/settings?locale=de")).description).toBe("Beschreibung nach dem Tabwechsel");
   } finally {
-    await adminApi.call("PUT", "/settings", { locale: "de", ...before });
+    await adminApi.write("PUT", "/settings", { locale: "de", ...before });
   }
 });

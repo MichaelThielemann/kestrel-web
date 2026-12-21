@@ -19,15 +19,20 @@ const props = withDefaults(defineProps<{
   locale?: string
   busy?: boolean
   failures?: readonly PublishFailure[]
-}>(), { busy: false, failures: () => [] })
+  done?: number
+}>(), { busy: false, failures: () => [], done: 0 })
 const emit = defineEmits<{ confirm: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
 const { formatDateTime } = useAdminFormat()
 
-const first = computed(() => props.entries[0])
-const title = computed(() => (props.entries.length === 1 && first.value ? t('list.publishTitle', { name: first.value.name }) : t('list.publishTitlePlural', { n: props.entries.length })))
-const items = computed(() => props.entries.map((entry) => ({
+const shown = computed(() => (props.failures.length ? props.entries.filter((entry) => props.failures.some((failure) => failure.id === entry.id)) : props.entries))
+const first = computed(() => shown.value[0])
+const title = computed(() => {
+  if (props.failures.length) return t('list.publishResultTitle', { n: props.failures.length, total: props.entries.length })
+  return shown.value.length === 1 && first.value ? t('list.publishTitle', { name: first.value.name }) : t('list.publishTitlePlural', { n: shown.value.length })
+})
+const items = computed(() => shown.value.map((entry) => ({
   key: entry.id,
   label: entry.name,
   to: entry.to,
@@ -38,11 +43,13 @@ const allRefused = computed(() => props.failures.length > 0 && props.failures.ev
 const tone = computed(() => (allRefused.value ? 'warning' : 'error'))
 const rows = computed(() => items.value.map((item) => {
   const failure = props.failures.find((f) => f.id === item.key)
-  return { item, reason: failure?.reason, tone: failure?.refused ? 'warning' as const : 'error' as const }
+  return { item, reason: failure?.reason, refused: failure?.refused === true, tone: failure?.refused ? 'warning' as const : 'error' as const }
 }))
+const retryRows = computed(() => rows.value.filter((row) => !row.refused))
+const refusedRows = computed(() => rows.value.filter((row) => row.refused))
 
 const listEl = ref<HTMLElement | null>(null)
-const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
+const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.value, props.failures])
 </script>
 
 <template>
@@ -53,23 +60,36 @@ const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.en
       <div>
         <p class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
-          <ul v-if="failures.length" class="collection-publish__rows" role="list">
-            <li v-for="row in rows" :key="row.item.key" class="collection-publish__row">
-              <KestrelUiReferenceList :items="[row.item]" />
-              <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
-                <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
-              </p>
-            </li>
-          </ul>
+          <template v-if="failures.length">
+            <ul v-if="retryRows.length" class="collection-publish__rows" role="list">
+              <li v-for="row in retryRows" :key="row.item.key" class="collection-publish__row">
+                <KestrelUiReferenceList :items="[row.item]" />
+                <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
+                  <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
+                </p>
+              </li>
+            </ul>
+            <template v-if="refusedRows.length">
+              <h3 class="collection-publish__heading" :class="{ 'collection-publish__heading--after': retryRows.length }">{{ t('list.publishRefusedHeading') }}</h3>
+              <ul class="collection-publish__rows" role="list">
+                <li v-for="row in refusedRows" :key="row.item.key" class="collection-publish__row">
+                  <KestrelUiReferenceList :items="[row.item]" />
+                  <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
+                    <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
+                  </p>
+                </li>
+              </ul>
+            </template>
+          </template>
           <KestrelUiReferenceList v-else :items="items" />
         </div>
         <p v-if="below > 0" class="collection-publish__more">{{ t('list.publishMore', { n: below }) }}</p>
       </div>
-      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ t('list.publishNoneDone', { n: failures.length }) }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ t('list.publishFailedSummary', { done, n: failures.length }) }}</KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t(allRefused ? 'common.close' : 'common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="emit('confirm')">{{ t('common.retry') }}</KestrelUiButton>
+      <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="emit('confirm')">{{ t('list.publishRetryCount', { n: retryRows.length }) }}</KestrelUiButton>
       <KestrelUiButton v-else-if="!failures.length" variant="primary" icon="upload" :loading="busy" @click="emit('confirm')">{{ t('list.bulkPublish') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
@@ -95,6 +115,16 @@ const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.en
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.collection-publish__heading {
+  margin: 0 0 var(--k-space-6);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-text-secondary);
+
+  &--after { margin-block-start: var(--k-space-12); }
 }
 
 .collection-publish__reason {

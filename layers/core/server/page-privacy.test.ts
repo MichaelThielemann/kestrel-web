@@ -1,3 +1,4 @@
+import { versioned } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -25,7 +26,8 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
 
   async function call(method: string, path: string, token: string | undefined, body?: unknown): Promise<{ status: number; text: string; json: unknown }> {
     const headers: Record<string, string> = { ...(token === undefined ? {} : { authorization: `Bearer ${token}` }), ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const target = await versioned(method, path, (read) => call("GET", read, token));
+    const response = await fetch(`${base}/api${target}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     return { status: response.status, text, json: text === "" ? undefined : JSON.parse(text) };
   }

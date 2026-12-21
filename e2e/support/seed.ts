@@ -58,7 +58,7 @@ export async function seedPlayground(api: Api): Promise<Seed> {
   for (const id of [photo, spare, fileUsed, fileUsedMany, fileUsedLong, fileFree, fileFreeToo, archived, archivedFree, sketch]) await waitForVariants(api, id);
 
   const create = async (body: Json): Promise<string> => idOf(await api.call("POST", "/pages", body));
-  const translate = (id: string, body: Json): Promise<Json> => api.call("PATCH", `/pages/${id}`, body);
+  const translate = (id: string, body: Json): Promise<Json> => api.write("PATCH", `/pages/${id}`, body);
 
   const home = await create({ locale: "de", slug: "home", title: "Startseite", status: "published", body: [prose("h1", "<h2>Willkommen</h2><p>Eine kleine Beispielseite.</p>"), image("h2", fileUsed, "Ein Titelbild"), image("h3", fileUsedMany, "Ein Gruppenfoto")] });
   await translate(home, { locale: "en", slug: "home", title: "Home", status: "published", body: [prose("h1", "<h2>Welcome</h2><p>A small example site.</p>")] });
@@ -78,13 +78,13 @@ export async function seedPlayground(api: Api): Promise<Seed> {
 
   const post = idOf(await api.call("POST", "/blog", { locale: "de", slug: "hallo", title: "Hallo", status: "published", body: [prose("b1", "<p>Ein erster Beitrag.</p>")] }));
 
-  await api.call("PUT", "/settings", {
+  await api.write("PUT", "/settings", {
     locale: "de",
     title: "Kestrel Beispiel",
     mounts: { blog: projects },
     navigation: [internal("Start", home), internal("Über uns", about), internal("Projekte", projects)],
   });
-  await api.call("PUT", "/settings", {
+  await api.write("PUT", "/settings", {
     locale: "en",
     title: "Kestrel Example",
     mounts: { blog: projects },

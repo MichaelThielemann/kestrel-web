@@ -64,7 +64,7 @@ describe("settings and single collections report their writes", () => {
         "authz.requireRole",
         "authz.require:settings.write",
         "validate.check:settings.navigation",
-        { atomic: ["content.set:settings"] },
+        { atomic: ["content.set:settings?expectedUpdatedAt=required"] },
         "events.emit:settings.updated",
         "events.relay",
       ]);
@@ -78,7 +78,7 @@ describe("settings and single collections report their writes", () => {
       "authz.requireRole",
       "authz.require:settings.write",
       "validate.check:settings.navigation",
-      { atomic: ["content.set:settings", "events.emit:settings.updated"] },
+      { atomic: ["content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] },
       "events.relay",
     ]);
   });
@@ -88,7 +88,7 @@ describe("settings and single collections report their writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:profile.write",
-      { atomic: ["content.set:profile"] },
+      { atomic: ["content.set:profile?expectedUpdatedAt=required"] },
       "events.emit:profile.updated",
       "events.relay",
     ]);
@@ -96,7 +96,7 @@ describe("settings and single collections report their writes", () => {
 
   it("rejects an override of setSettings that drops the group around content.set:settings", () => {
     expect(() =>
-      compose(["delivery"], { overrides: { setSettings: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", "content.set:settings", "events.emit:settings.updated", "events.relay"] } }),
+      compose(["delivery"], { overrides: { setSettings: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated", "events.relay"] } }),
     ).toThrow('preset: override for "setSettings" drops the atomic group around "content.set:settings"');
   });
 });
@@ -156,20 +156,20 @@ describe("dependents: marking the pages that read a change", () => {
 
   it("refuses an override that drops the emit a dependents pipeline listens to, naming the pipeline", () => {
     expect(() =>
-      compose(["delivery"], { overrides: { setSettings: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings"] }, "events.relay"] } }),
+      compose(["delivery"], { overrides: { setSettings: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, "events.relay"] } }),
     ).toThrow('preset: override for "setSettings" drops "events.emit:settings.updated" – the pages that show what it writes would never be re-rendered; keep the emit, or exclude the pipeline and define your own');
-    expect(() => compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.relay"] } })).toThrow(
+    expect(() => compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] } })).toThrow(
       'preset: override for "setProfile" drops "events.emit:profile.updated"',
     );
-    expect(() => compose(["delivery"], { overrides: { updateSpeakers: ["authn.requireUser", "authz.requireRole", "authz.require:speakers.write", { atomic: ["content.update:speakers"] }, "events.relay"] } })).toThrow(
+    expect(() => compose(["delivery"], { overrides: { updateSpeakers: ["authn.requireUser", "authz.requireRole", "authz.require:speakers.write", { atomic: ["content.update:speakers?expectedUpdatedAt=required"] }, "events.relay"] } })).toThrow(
       'preset: override for "updateSpeakers" drops "events.emit:speakers.updated"',
     );
   });
 
   it("accepts an override that keeps the emit, and one that drops it without delivery", () => {
-    const kept = compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile", "events.emit:profile.updated"] }, "events.relay"] } });
+    const kept = compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile?expectedUpdatedAt=required", "events.emit:profile.updated"] }, "events.relay"] } });
     expect(eventsTriggering(kept, "profileDependents")).toEqual(["profile.updated"]);
-    expect(() => compose([], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.relay"] } })).not.toThrow();
+    expect(() => compose([], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] } })).not.toThrow();
   });
 
   it("drops the triggers of an excluded dependents pipeline", () => {

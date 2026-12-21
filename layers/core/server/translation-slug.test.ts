@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { versioned } from "./__fixtures__/versioned";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, defineEventHandler, toNodeListener, use } from "h3";
 import { boot, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
@@ -19,7 +20,8 @@ describe("a translation needs a slug of its own to be published, over HTTP", () 
 
   async function call(method: string, path: string, body?: unknown, auth = true): Promise<{ status: number; json: unknown }> {
     const headers: Record<string, string> = { ...(auth ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const target = await versioned(method, path, (read) => call("GET", read));
+    const response = await fetch(`${base}/api${target}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     return { status: response.status, json: text === "" ? undefined : JSON.parse(text) };
   }

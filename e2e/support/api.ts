@@ -41,6 +41,24 @@ export class Api {
     return answer.body;
   }
 
+  /** The `updatedAt` a write to `path` must carry as `expectedUpdatedAt`: 0 for a single document never stored. */
+  async versionOf(path: string): Promise<number> {
+    const [route = "", search = ""] = path.split("?", 2);
+    const locale = new URLSearchParams(search).get("locale");
+    const multi = /^\/([^/]+)\/([^/]+)(?:\/translations\/[^/]+)?$/.exec(route);
+    const read = multi === null ? route : `/admin/${multi[1]}/${multi[2]}`;
+    const answer = await this.raw("GET", locale === null ? read : `${read}?locale=${locale}`);
+    if (answer.status === 404) return 0;
+    if (answer.status >= 400) throw new Error(`GET ${read} answered ${answer.status}: ${answer.text.slice(0, 400)}`);
+    return typeof answer.body.updatedAt === "number" ? answer.body.updatedAt : 0;
+  }
+
+  /** A content write that sends the stored version it read just before, as the admin does. */
+  async write(method: string, path: string, body?: unknown): Promise<Json> {
+    const version = await this.versionOf(path);
+    return this.call(method, `${path}${path.includes("?") ? "&" : "?"}expectedUpdatedAt=${version}`, body);
+  }
+
   async login(username: string, password: string): Promise<this> {
     const session = await this.call("POST", "/login", { username, password });
     if (typeof session.token !== "string") throw new Error(`login as ${username} returned no token`);

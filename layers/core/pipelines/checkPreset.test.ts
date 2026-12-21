@@ -297,7 +297,7 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
   });
 
   it("collects an override that drops an emit a dependents pipeline listens to, naming the pipeline, and still applies it", () => {
-    const override = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.relay"];
+    const override = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"];
     const testOptions = options({ modules: modules(["delivery"]), features: ["delivery"], collections, overrides: { setProfile: override } });
     expectParity(testOptions, "preset/override-drops-watched-emit", "setProfile");
     expect(checkPreset(testOptions).preset.pipelines.find((p) => p.name === "setProfile")?.steps).toEqual(override);
@@ -330,7 +330,7 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
       modules: modules(features, { render: "background" }),
       features,
       collections,
-      overrides: { setProfile: ["authn.requireUser", { atomic: ["content.set:profile"] }, "events.relay"] },
+      overrides: { setProfile: ["authn.requireUser", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] },
     }));
     expect(problems.map((p) => p.code).sort()).toEqual([
       "preset/generate-image-variants-lane",
@@ -534,7 +534,7 @@ describe("guard steps an override drops", () => {
   });
 
   it("reports once per dropped guard step, for the session, the permission and the input validation alike", () => {
-    const testOptions = options({ ...limited, overrides: { updatePage: ["authz.requireRole", { atomic: ["content.update:pages"] }, "events.emit:page.updated", "events.relay"] } });
+    const testOptions = options({ ...limited, overrides: { updatePage: ["authz.requireRole", { atomic: ["content.update:pages?expectedUpdatedAt=required"] }, "events.emit:page.updated", "events.relay"] } });
     expect(guardProblems(testOptions).map((problem) => problem.message.match(/drops guard step "([^"]+)"/)?.[1])).toEqual([
       "authn.requireUser",
       "authz.require:pages.write",
@@ -573,7 +573,7 @@ describe("guard steps an override drops", () => {
 
   it("keeps reporting when a dropped sanitize step is replaced by a step that sanitizes nothing", () => {
     const collections = { pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } }, talks: { kind: "multi", fields: { title: {}, description: { type: "richtext" } } } };
-    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:talks.write", "validate.check:talks.description", { atomic: ["content.update:talks"] }, "events.emit:talks.updated", "events.relay"];
+    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:talks.write", "validate.check:talks.description", { atomic: ["content.update:talks?expectedUpdatedAt=required"] }, "events.emit:talks.updated", "events.relay"];
     const testOptions = options({ ...limited, collections, overrides: { updateTalks: steps }, dropGuards: { updateTalks: { "validate.sanitizeHtml:description": "validate.check:talks.description" } } });
     expect(guardProblems(testOptions)).toEqual([
       {
@@ -686,7 +686,7 @@ describe("write companion steps an override drops", () => {
     pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } },
     news: { kind: "multi", fields: { title: {}, status: {} } },
   };
-  const updateNewsWithoutRevision = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.update:news"] }, "events.emit:news.updated", "events.relay"];
+  const updateNewsWithoutRevision = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.update:news?expectedUpdatedAt=required"] }, "events.emit:news.updated", "events.relay"];
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -719,7 +719,7 @@ describe("write companion steps an override drops", () => {
       collections,
       unlimitedLogin: true,
       overrides: {
-        updatePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body", { atomic: ["references.check:pages", "content.update:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"],
+        updatePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body", { atomic: ["references.check:pages", "content.update:pages?expectedUpdatedAt=required", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"],
         deletePage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.delete", { atomic: ["references.guard:pages", "content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay"],
       },
     });
@@ -730,7 +730,7 @@ describe("write companion steps an override drops", () => {
   });
 
   it("leaves a dropped validate.sanitize: step to the guard problem alone", () => {
-    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.update:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
+    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.update:pages?expectedUpdatedAt=required", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
     const testOptions = options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updatePage: steps } });
     expect(companionProblems(testOptions)).toEqual([]);
     expect(checkPreset(testOptions).problems.map((problem) => problem.code)).toEqual(["preset/override-drops-guard"]);

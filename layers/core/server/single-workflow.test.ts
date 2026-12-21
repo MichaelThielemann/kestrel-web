@@ -1,3 +1,4 @@
+import { versioned } from "./__fixtures__/versioned";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -25,7 +26,11 @@ describe("a single collection with a publish workflow, over HTTP", () => {
 
   async function call(method: string, path: string, auth: boolean, body?: unknown): Promise<{ status: number; text: string }> {
     const headers: Record<string, string> = { ...(auth ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const target = auth ? await versioned(method, path, async (read) => {
+      const answer = await call("GET", read, true);
+      return { status: answer.status, json: answer.text === "" ? undefined : JSON.parse(answer.text) };
+    }) : path;
+    const response = await fetch(`${base}/api${target}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return { status: response.status, text: await response.text() };
   }
 

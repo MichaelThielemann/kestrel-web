@@ -28,7 +28,7 @@ test("deleting a page a collection is mounted under previews the settings as ref
   const target = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "einbindung-ziel", title: "Einbindung Ziel", status: "published", body: [{ id: "e1", type: "prose", props: { body: "<p>Ziel</p>" } }] }));
   const before = await Promise.all(LOCALES.map((locale) => adminApi.call("GET", `/settings?locale=${locale}`)));
   const mount = async (pageId: string): Promise<void> => {
-    for (const [index, locale] of LOCALES.entries()) await adminApi.call("PUT", "/settings", { locale, title: before[index]?.title, navigation: withoutResolvedPaths(before[index]?.navigation), mounts: { blog: pageId } });
+    for (const [index, locale] of LOCALES.entries()) await adminApi.write("PUT", "/settings", { locale, title: before[index]?.title, navigation: withoutResolvedPaths(before[index]?.navigation), mounts: { blog: pageId } });
   };
   try {
     await mount(target);

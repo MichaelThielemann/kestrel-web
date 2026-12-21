@@ -57,7 +57,7 @@ const allRows = computed(() => {
       label: label(name),
       ...conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]),
     })),
-    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: null })),
+    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: null, items: [] })),
   ]
 })
 const statusInfo = computed(() => (props.conflict.kind === 'overlap' && props.workflow ? props.conflict.status : undefined))
@@ -138,15 +138,28 @@ function onOpen(open: boolean): void {
           <li v-for="row in rows" :key="row.name" class="conflict__field">
             <p class="conflict__label">{{ row.label }}</p>
             <dl class="conflict__values">
-              <dt>{{ t('editor.conflictStoredValue') }}</dt>
-              <dd>{{ row.stored }}</dd>
-              <dt>{{ t('editor.conflictMyValue') }}</dt>
-              <dd>{{ row.mine }}</dd>
+              <template v-if="!row.items.length">
+                <dt>{{ t('editor.conflictStoredValue') }}</dt>
+                <dd>{{ row.stored }}</dd>
+                <dt>{{ t('editor.conflictMyValue') }}</dt>
+                <dd>{{ row.mine }}</dd>
+              </template>
               <template v-if="row.difference">
                 <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
                 <dd>{{ row.difference }}</dd>
               </template>
             </dl>
+            <ul v-if="row.items.length" class="conflict__items" role="list">
+              <li v-for="item in row.items" :key="item.label">
+                <p class="conflict__item-label">{{ item.label }}</p>
+                <dl class="conflict__values">
+                  <dt>{{ t('editor.conflictStoredValue') }}</dt>
+                  <dd>{{ item.stored }}</dd>
+                  <dt>{{ t('editor.conflictMyValue') }}</dt>
+                  <dd>{{ item.mine }}</dd>
+                </dl>
+              </li>
+            </ul>
             <KestrelUiButtonGroup
               :model-value="choices[row.name] ?? null"
               :options="sideOptions"
@@ -231,6 +244,22 @@ function onOpen(open: boolean): void {
   display: flex;
   flex-direction: column;
   gap: var(--k-space-6);
+}
+.conflict__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-6);
+  margin: 0;
+  padding: 0 0 0 var(--k-space-10);
+  border-inline-start: var(--k-line) solid var(--k-border);
+  list-style: none;
+}
+.conflict__item-label {
+  margin: 0 0 var(--k-space-2);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-text-secondary);
 }
 .conflict__footer {
   display: flex;

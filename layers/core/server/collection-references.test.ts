@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { versioned } from "./__fixtures__/versioned";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, toNodeListener } from "h3";
 import { boot, defineConfig, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
@@ -29,7 +30,8 @@ describe("references of a collection that is not mounted, over HTTP", () => {
 
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
     const headers: Record<string, string> = { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const target = await versioned(method, path, (read) => call("GET", read));
+    const response = await fetch(`${base}/api${target}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     return { status: response.status, json: text === "" ? undefined : JSON.parse(text) };
   }

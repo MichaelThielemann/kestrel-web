@@ -784,7 +784,7 @@ describe("boot", () => {
         const created = await kestrel.run("createTalks", { trigger: { kind: "http", name: "POST /talks" }, headers, body: { title: "Opening", description: dirty } });
         expect(created.status).toBe(200);
         expect(created.result).toMatchObject({ description: "<p>Hello <strong>there</strong><img src=\"x\" /></p>" });
-        const set = await kestrel.run("setBanner", { trigger: { kind: "http", name: "PUT /banner" }, headers, body: { message: dirty } });
+        const set = await kestrel.run("setBanner", { trigger: { kind: "http", name: "PUT /banner" }, headers, query: { expectedUpdatedAt: "0" }, body: { message: dirty } });
         expect(set.status).toBe(200);
         expect(set.result).toMatchObject({ message: "<p>Hello <strong>there</strong><img src=\"x\" /></p>" });
       } finally {

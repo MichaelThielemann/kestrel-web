@@ -1185,7 +1185,7 @@ describe('saving a record changed or deleted meanwhile', () => {
     return { form, state, shown, rebased }
   }
 
-  it('sends the record\'s updatedAt with a patch and a put, and none with a create or a single type never stored', async () => {
+  it('sends the record\'s updatedAt with a patch and a put, none with a create, and 0 for a single type never stored', async () => {
     const patch = fakeDeps([doc()])
     await runAction(saveRecord, { deps: patch.deps, form: fakeForm().form })
     expect(patch.calls[0]?.query).toEqual({ expectedUpdatedAt: 2 })
@@ -1200,7 +1200,7 @@ describe('saving a record changed or deleted meanwhile', () => {
 
     const fresh = fakeDeps([doc()])
     await runAction(saveRecord, { deps: fresh.deps, form: fakeForm({ collection: 'settings', mode: 'single', deliveryEnabled: false, fieldKeys: () => ['title'], expectedUpdatedAt: () => null }).form })
-    expect(fresh.calls[0]?.query).toBeUndefined()
+    expect(fresh.calls[0]?.query).toEqual({ expectedUpdatedAt: 0 })
   })
 
   it('carries the own edits over onto the stored record and saves again with its updatedAt when no field overlaps', async () => {

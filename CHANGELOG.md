@@ -4,6 +4,23 @@
 
 ### Breaking
 
+- Every content write of the preset requires the stored version. `content.set:`, `content.update:` and
+  `content.removeTranslation:` of each pipeline served over HTTP (`update<Name>`, `set<Name>`, `restore<Name>Revision`,
+  `delete<Name>Translation`, `setSettings`, `setRedirects`) run as `<step>?expectedUpdatedAt=required`: a request
+  without `?expectedUpdatedAt=` is answered `400 VALIDATION` naming `$.expectedUpdatedAt`, one with a stale value
+  `409 CONFLICT`. Two editors who open a single document never stored no longer overwrite each other: the admin sends
+  `expectedUpdatedAt=0` for it, so the second save meets the conflict path. A bulk publish or take-back sends the
+  `updatedAt` each entry was listed with, found by a search on another page too, and an entry saved elsewhere
+  meanwhile is named with `list.statusStale` ("Saved elsewhere meanwhile – open the entry to see the changes."); a
+  toast that names one such entry offers "Open entry" (`list.openEntry`) on a row below the message, as every toast
+  action now sits. An entry whose listed `updatedAt` is
+  unknown is not sent and is named with `list.statusVersionUnknown`. New `definePreset()` option
+  `lastWriteWins`, the collections whose writes may go without it; new helper `requirePrecondition()` and constant
+  `PRECONDITION_REQUIRED` in `#kestrel/pipelines`; an override that writes without it for a collection not listed
+  throws `preset/write-without-precondition`, a name in `lastWriteWins` no pipeline writes `preset/last-write-wins-unknown`.
+  New upgrade rule `preset/write-precondition`; `preset/translation-delete-permission` reads the collection of a
+  step by the part before `?`. The admin action `bulkSetStatus` gains the required input `updatedAtOf` and the
+  input `open`; `apiEach` the option `refuse`, `ToastPort` the optional `warningWithAction`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or
@@ -60,18 +77,23 @@
 - Bulk publishing in a collection list asks first: a dialog lists every selected entry, in a list that scrolls,
   with the time each was last changed, and says that the saved version goes live with every change saved so far;
   only "Publish" in it sends the writes. Below a list longer than the dialog shows, "and N more" says how many
-  entries are still to scroll to. When none of the entries went live the dialog stays open and gives the reason
-  beside each entry, with its error id, marked as a warning for a refusal and as an error otherwise, and nothing is
-  toasted; "Retry" then sends again only the entries that were not refused, and when every entry was refused only
-  "Close" is left. A bulk publish or take-back that failed for some entries toasts both counts and the reasons by
-  entry ("3 published, 1 not published – "Directions": You do not have permission for this."), one toast instead
-  of one per reason; one that went through for every entry toasts the count ("3 published"). Taking entries back still runs at once. The admin action `bulkSetStatus` gains
+  entries are still to scroll to. When an entry did not go live the dialog stays open, its title states the result
+  ("2 of 3 not published"), and it lists only the entries that did not go live, each with its reason and error id,
+  marked as a warning for a refusal and as an error otherwise, the refused ones under "Not possible"; it says how
+  many went live ("1 published, 2 not published"), and only the number that went live is toasted. "Retry 1" then
+  sends again only the entries that were not refused, with the `updatedAt` each had when the dialog opened, so an
+  entry saved elsewhere meanwhile comes back as a refusal; when only refused entries are left only "Close" is
+  offered. A bulk take-back that failed for some entries toasts both counts
+  and the reasons by entry ("3 taken back, 1 not taken back – "Directions": You do not have permission for
+  this."), one toast instead of one per reason; one that went through for every entry toasts the count. Taking
+  entries back still runs at once. The admin action `bulkSetStatus` gains
   the required input `confirmed`, a `dialog.confirm` step that stops a publish without it, the input `inline` and
   the step `toast.statusOutcome` in place of `toast.failureSummary`; the helper `toastFailureSummary` is removed and
   `itemReason` and `itemReasonDisplay` added. `useListBatchActions().setStatus(ids, true)` opens the dialog (`publishOpen`, `publishIds`,
-  `publishLocale`, `publishFailures`) and `confirmPublish()` runs it. New admin composable `useHiddenBelow` and
+  `publishLocale`, `publishFailures`, `publishDone`, `publishUpdatedAt`) and `confirmPublish()` runs it. New admin composable `useHiddenBelow` and
   strings `list.publishTitle`, `list.publishTitlePlural`, `list.publishIntro`, `list.publishLocale`,
-  `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`, `list.publishNoneDone`,
+  `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`, `list.publishFailedSummary`,
+  `list.publishResultTitle`, `list.publishRetryCount`, `list.publishRefusedHeading`,
   `list.publishMore`, `list.publishDone`, `list.unpublishDone`, `list.publishOutcome`, `list.unpublishOutcome`,
   `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
   `list.statusFailedMany`, `list.statusFailedUnnamed`, `toast.published` and `toast.unpublished` are removed. Upgrade rule: none, by hand; code that runs `bulkSetStatus` itself passes
@@ -2248,6 +2270,12 @@
   `undefined`.
 - Replace every `v-html` and `innerHTML` in `app/blocks/`, `app/layouts/` and `app/components/global/` with
   `<KestrelRichtext :html="…" />`; the build refuses them (see Breaking).
+- A script, service or test of your own that writes content over HTTP (`PATCH /<collection>/:id`, `PUT /<single>`,
+  `DELETE /<collection>/:id/translations/:locale`, a revision restore) sends `?expectedUpdatedAt=` with the
+  `updatedAt` of the document as it read it, `0` for a single document never stored; without it the server answers
+  `400 VALIDATION`. Where the last write may silently win, list the collection in `lastWriteWins` of `definePreset()`.
+  An override in `overrides` writes its content step with `requirePrecondition()`. Code that runs the admin action
+  `bulkSetStatus` itself passes `updatedAtOf`, the `updatedAt` of each id as listed (`null` when unknown).
 - Code that runs the admin action `bulkSetStatus` itself passes `confirmed: true` once the person agreed to publish;
   without it a publish stops at `dialog.confirm`. A list screen of your own that called
   `useListBatchActions().setStatus(ids, true)` renders `CollectionPublishDialog` with `publishOpen` and

@@ -47,6 +47,7 @@ import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
+import { guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, unguardedWrites, withPreconditions } from "./precondition";
 
 export type { CollectionModel } from "./collections";
 
@@ -142,6 +143,15 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * features makes `definePreset()` warn with `preset/migrate-on-restore-unused`.
    */
   migrateOnRestore?: boolean;
+  /**
+   * The collections, single documents by their name and the base's `settings` and `redirects` among them, whose writes over HTTP may go without `expectedUpdatedAt`: the
+   * last write wins and silently replaces what another editor saved meanwhile. Every other `content.set:`,
+   * `content.update:` and `content.removeTranslation:` step of a pipeline served over HTTP requires it
+   * (`?expectedUpdatedAt=required`), and a request without it is refused with `400 VALIDATION`. A hand-written
+   * override that writes a collection not listed here without requiring it is reported as
+   * `preset/write-without-precondition`; `requirePrecondition()` writes the step for it.
+   */
+  lastWriteWins?: readonly (Extract<keyof C, string> | "settings" | "redirects")[];
   exclude?: readonly PresetPipelineName<C>[];
   schedules?: Partial<Record<CronPipelineName, string>>;
   exportDir?: string;
@@ -1006,6 +1016,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   );
   const emitsBefore = new Map(Object.entries(pipelines).map(([name, entries]) => [name, emitsOf(entries).filter((event) => watchedEvents.has(event))]));
 
+  const lastWriteWins = new Set<string>(options.lastWriteWins ?? []);
+  const servedPipelines = servedBy(triggers);
+  const written = guardedWriteTargets({ ...pipelines, ...options.overrides });
+  for (const name of lastWriteWins) {
+    if (!written.has(name)) sink.report({ code: "preset/last-write-wins-unknown", message: `preset: lastWriteWins names "${name}", which no pipeline writes – remove it, or check the name of the collection` });
+  }
+  pipelines = withPreconditions(pipelines, lastWriteWins, servedPipelines);
   const composedPipelines = pipelines;
   const overrides: Partial<Record<string, readonly PresetEntry[]>> = options.overrides ?? {};
   const nextPipelines: Record<string, PresetEntry[]> = { ...pipelines };
@@ -1282,6 +1299,18 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         code: "preset/override-drops-write-companion",
         pipeline: name,
         message: `preset: override for "${name}" drops "${step}" – ${WRITE_COMPANIONS[stepName(step)] ?? ""}; keep it, or exclude the pipeline and define your own`,
+      });
+    }
+  }
+
+  for (const [name, entries] of Object.entries(pipelines)) {
+    if (!servedPipelines.has(name)) continue;
+    for (const step of unguardedWrites(entries, lastWriteWins)) {
+      const target = guardedWriteTarget(step) ?? "";
+      sink.report({
+        code: "preset/write-without-precondition",
+        pipeline: name,
+        message: `preset: "${name}" runs "${step}" without requiring expectedUpdatedAt – a save would silently replace what another editor saved meanwhile; write "${step}?${PRECONDITION_REQUIRED}" (requirePrecondition()), or list "${target}" in lastWriteWins`,
       });
     }
   }

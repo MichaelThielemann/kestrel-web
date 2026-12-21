@@ -7,7 +7,7 @@ import { defineUiStep } from '../define'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
 import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
-import { withExpectedUpdatedAt } from '../../utils/save-conflict'
+import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
@@ -25,13 +25,13 @@ function toApiFailure(e: unknown): ApiFailure {
   }
 }
 
-/** Sends the form's write once, with the record's `expectedUpdatedAt` when it has one, and records the answer or the failure in `out`. */
+/** Sends the form's write once, with the record's `expectedUpdatedAt`, `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. */
 export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveOutcome): Promise<void> {
   const single = form.mode === 'single'
   const create = form.id === 'new'
   const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, 'update', { id: form.id })
   const body = single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
-  const query = create ? undefined : withExpectedUpdatedAt(undefined, form.expectedUpdatedAt())
+  const query = create ? undefined : withExpectedUpdatedAt(undefined, form.expectedUpdatedAt() ?? (single ? NEVER_STORED : null))
 
   try {
     const res = await deps.api<WriteResponse>(route, query === undefined ? { body } : { body, query })
@@ -73,6 +73,8 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
   call: (ctx: ActionContext<I, R>, id: string) => ApiCall
   policy: 'continue' | 'stop'
   onItemError?: (ctx: ActionContext<I, R>, item: EachItemResult<T>) => void
+  /** The failure an item gets without its request being sent, or `null` to send it. */
+  refuse?: (ctx: ActionContext<I, R>, id: string) => Omit<EachItemResult<T>, 'id' | 'ok'> | null
   onDone: (ctx: ActionContext<I, R>, report: EachReport<T>) => void
   /** Called after every item with the number handled so far and the total. */
   onProgress?: (ctx: ActionContext<I, R>, done: number, total: number) => void
@@ -89,28 +91,34 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
     const items = opts.items(ctx)
     const signal = opts.signal?.(ctx)
 
+    const attempt = async (id: string): Promise<EachItemResult<T>> => {
+      const refusal = opts.refuse?.(ctx, id) ?? null
+      if (refusal !== null) return { id, ok: false, ...refusal }
+      const call = opts.call(ctx, id)
+      try {
+        return { id, ok: true, value: await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query }) }
+      } catch (e) {
+        const { step: _step, ...failure } = toApiFailure(e)
+        return { id, ok: false, ...failure }
+      }
+    }
+
     for (const id of items) {
       if (signal?.aborted) {
         cancelled = true
         break
       }
-      const call = opts.call(ctx, id)
-      try {
-        const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query })
-        results.push({ id, ok: true, value })
-        succeeded++
-      } catch (e) {
-        const { step: _step, ...failure } = toApiFailure(e)
-        const item: EachItemResult<T> = { id, ok: false, ...failure }
-        results.push(item)
+      const item = await attempt(id)
+      results.push(item)
+      if (item.ok) succeeded++
+      else {
         failed++
         lastMessage = item.message ?? null
         firstFailure ??= item
         opts.onItemError?.(ctx, item)
-        if (opts.policy === 'stop') break
-      } finally {
-        opts.onProgress?.(ctx, results.length, items.length)
       }
+      opts.onProgress?.(ctx, results.length, items.length)
+      if (!item.ok && opts.policy === 'stop') break
     }
 
     opts.onDone(ctx, { results, succeeded, failed, lastMessage, firstFailure, ...(cancelled ? { cancelled } : {}) })

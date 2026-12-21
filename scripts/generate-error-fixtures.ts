@@ -59,9 +59,9 @@ async function serve(kestrel: Kestrel): Promise<{ server: Server; base: string }
 async function collect(base: string): Promise<Map<string, Fixture>> {
   const ids = new Map<string, string>();
   let token = "";
-  const call = async (method: string, path: string, body?: unknown): Promise<Fixture> => {
+  const call = async (method: string, path: string, body?: unknown, version?: number): Promise<Fixture> => {
     const headers: Record<string, string> = { ...(token === "" ? {} : { authorization: `Bearer ${token}` }), ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const response = await fetch(`${base}${path}${version === undefined ? "" : `?expectedUpdatedAt=${version}`}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text();
     return { request: { method, path }, status: response.status, body: text === "" ? null : JSON.parse(text) };
   };
@@ -118,7 +118,9 @@ async function collect(base: string): Promise<Map<string, Fixture>> {
   out.set("preview-parent-without-slug", await call("POST", "/admin/pages/path-preview", { locale: "en", slug: "kind", parent }));
   out.set("preview-parent-missing", await call("POST", "/admin/pages/path-preview", { locale: "de", slug: "kind", parent: "00000000-0000-4000-8000-000000000000" }));
   const child = await create("child", "/pages", { locale: "de", slug: "kind", title: "Kind", status: "published", parent });
-  out.set("path-parent-without-slug", await call("PATCH", `/pages/${child}`, { locale: "en", slug: "child", title: "Child", status: "published" }));
+  const stored = await call("GET", `/admin/pages/${child}`);
+  const version = isRecord(stored.body) && typeof stored.body.updatedAt === "number" ? stored.body.updatedAt : 0;
+  out.set("path-parent-without-slug", await call("PATCH", `/pages/${child}`, { locale: "en", slug: "child", title: "Child", status: "published" }, version));
 
   return new Map([...out].map(([name, fixture]) => [name, normalized(fixture, ids)]));
 }

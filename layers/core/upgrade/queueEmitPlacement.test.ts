@@ -81,8 +81,8 @@ function presetWith(steps: string): string {
 }
 
 const SWITCH_PART = "kestrel.config.ts's overrides, their emits inside the write's group";
-const WRITE_THEN_EMIT = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings"] }, "events.emit:settings.updated", "events.relay"]`;
-const EMIT_IN_GROUP = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings", "events.emit:settings.updated"] }, "events.relay"]`;
+const WRITE_THEN_EMIT = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, "events.emit:settings.updated", "events.relay"]`;
+const EMIT_IN_GROUP = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] }, "events.relay"]`;
 
 async function placement(source: string): Promise<Edit[]> {
   return (await layerSwitchEdits(contextFor(source, DIRECT, "setSettings"), [])).parts[SWITCH_PART] ?? [];
@@ -96,7 +96,7 @@ async function switched(source: string): Promise<string> {
 
 describe("the emit of an override on the switch to the queue", () => {
   it("goes inside the write's group when the override drops it", async () => {
-    const source = presetWith(`["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", "content.set:settings", "delivery.exportLlms"]`);
+    const source = presetWith(`["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", "content.set:settings?expectedUpdatedAt=required", "delivery.exportLlms"]`);
     const text = await switched(source);
     expect(text).toBe(presetWith(EMIT_IN_GROUP));
     expect(problemsOf(text, QUEUE, "setSettings")).toEqual([]);
@@ -113,7 +113,7 @@ describe("the emit of an override on the switch to the queue", () => {
     const source = presetWith(`[
       "authn.requireUser", // who may write
       "authz.require:settings.write",
-      { atomic: ["content.set:settings"] }, // the write
+      { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, // the write
       "events.emit:settings.updated",
       "events.relay",
     ]`);
@@ -121,14 +121,14 @@ describe("the emit of an override on the switch to the queue", () => {
       presetWith(`[
       "authn.requireUser", // who may write
       "authz.require:settings.write",
-      { atomic: ["content.set:settings", "events.emit:settings.updated"] }, // the write
+      { atomic: ["content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] }, // the write
       "events.relay",
     ]`),
     );
   });
 
   it("stays where it is when a step of the consumer sits between the group and the emit", async () => {
-    const source = presetWith(`["authn.requireUser", { atomic: ["content.set:settings"] }, "authn.identifyUser", "events.emit:settings.updated", "events.relay"]`);
+    const source = presetWith(`["authn.requireUser", { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, "authn.identifyUser", "events.emit:settings.updated", "events.relay"]`);
     expect(await placement(source)).toEqual([]);
   });
 

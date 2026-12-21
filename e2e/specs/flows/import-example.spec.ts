@@ -49,7 +49,7 @@ async function importedMediaIds(api: Api): Promise<string[]> {
 }
 
 async function removeImport(api: Api, settingsBefore: Record<string, Json>): Promise<void> {
-  for (const locale of LOCALES) await api.call("PUT", "/settings", { ...settingsBefore[locale], locale });
+  for (const locale of LOCALES) await api.write("PUT", "/settings", { ...settingsBefore[locale], locale });
   for (const id of await pageIdsAt(api, IMPORTED_PATHS)) await api.call("DELETE", `/pages/${id}`);
   for (const id of await importedMediaIds(api)) await api.call("DELETE", `/media/${id}`);
 }

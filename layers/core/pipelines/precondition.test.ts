@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
+import { checkPreset, definePreset, requirePrecondition } from "./index";
+import type { CollectionModel, PresetEntry, PresetStep } from "./index";
+import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
+import { EXPORT_DIR, syntheticFeatures, syntheticModules } from "./__fixtures__/golden-cases";
+import { guardedWriteTarget, requiresPrecondition, servedPipelines } from "./precondition";
+
+const modules = syntheticModules;
+const features = syntheticFeatures;
+const collections = syntheticContentTypes;
+const base = { modules, features, collections, exportDir: EXPORT_DIR };
+
+const WRITE = /^content\.(?:set|update|removeTranslation):/;
+
+function writes(preset: ReturnType<typeof definePreset>): Map<string, string[]> {
+  return new Map(preset.pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps).filter((step) => WRITE.test(step))]));
+}
+
+describe("content writes require the stored version", () => {
+  it("puts expectedUpdatedAt=required on every content write served over HTTP, inside atomic groups too", () => {
+    const preset = definePreset(base);
+    const found = [...writes(preset)].filter(([, steps]) => steps.length > 0);
+    expect(found.map(([name]) => name).sort()).toEqual(["deleteNewsTranslation", "deletePageTranslation", "setNotifications", "setProfile", "setRedirects", "setSettings", "updateNews", "updatePage"]);
+    for (const [name, steps] of found) for (const step of steps) expect(step, name).toMatch(/\?expectedUpdatedAt=required$/);
+    expect(writes(preset).get("updatePage")).toEqual(["content.update:pages?expectedUpdatedAt=required"]);
+    expect(writes(preset).get("setProfile")).toEqual(["content.set:profile?expectedUpdatedAt=required"]);
+    expect(writes(preset).get("deleteNewsTranslation")).toEqual(["content.removeTranslation:news?expectedUpdatedAt=required"]);
+  });
+
+  it("leaves the writes of the collections in lastWriteWins as they are, and only those", () => {
+    const preset = definePreset({ ...base, lastWriteWins: ["redirects", "profile"] });
+    expect(writes(preset).get("setRedirects")).toEqual(["content.set:redirects"]);
+    expect(writes(preset).get("setProfile")).toEqual(["content.set:profile"]);
+    expect(writes(preset).get("setSettings")).toEqual(["content.set:settings?expectedUpdatedAt=required"]);
+    expect(writes(preset).get("updateNews")).toEqual(["content.update:news?expectedUpdatedAt=required"]);
+  });
+
+  it("reports an override that writes without requiring it, naming both ways out, and accepts one written with requirePrecondition()", () => {
+    const steps: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.emit:profile.updated", "events.relay"];
+    const { problems } = checkPreset({ ...base, overrides: { setProfile: steps } });
+    const reported = problems.filter((problem) => problem.code === "preset/write-without-precondition");
+    expect(reported.map((problem) => problem.pipeline)).toEqual(["setProfile"]);
+    expect(reported[0]?.message).toContain('write "content.set:profile?expectedUpdatedAt=required" (requirePrecondition()), or list "profile" in lastWriteWins');
+    const fixed: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: [requirePrecondition("content.set:profile")] }, "events.emit:profile.updated", "events.relay"];
+    expect(checkPreset({ ...base, overrides: { setProfile: fixed } }).problems).toEqual([]);
+    expect(checkPreset({ ...base, overrides: { setProfile: steps }, lastWriteWins: ["profile"] }).problems).toEqual([]);
+  });
+
+  it("reports a lastWriteWins entry that no pipeline writes", () => {
+    const loose: Record<string, CollectionModel> = collections;
+    const { problems } = checkPreset({ ...base, collections: loose, lastWriteWins: ["profiles"] });
+    expect(problems.filter((problem) => problem.code === "preset/last-write-wins-unknown").map((problem) => problem.message)).toEqual([
+      'preset: lastWriteWins names "profiles", which no pipeline writes – remove it, or check the name of the collection',
+    ]);
+  });
+
+  it("accepts the singles the base composes in lastWriteWins without them in collections", () => {
+    const own = Object.fromEntries(Object.entries(collections).filter(([name]) => name !== "settings" && name !== "redirects"));
+    expect(Object.keys(own)).not.toContain("settings");
+    const { problems } = checkPreset({ ...base, collections: own, lastWriteWins: ["settings", "redirects"] });
+    expect(problems.filter((problem) => problem.code === "preset/last-write-wins-unknown")).toEqual([]);
+    const preset = definePreset({ ...base, collections: own, lastWriteWins: ["settings", "redirects"] });
+    expect(writes(preset).get("setSettings")).toEqual(["content.set:settings"]);
+    expect(writes(preset).get("setRedirects")).toEqual(["content.set:redirects"]);
+  });
+
+  it("serves only the pipelines no event or schedule runs", () => {
+    expect([...servedPipelines([
+      { http: "PUT /a", pipeline: "a" },
+      { http: "PUT /b", pipeline: "b" },
+      { event: "x.updated", pipeline: "b" },
+      { cron: "* * * * *", pipeline: "c" },
+    ])]).toEqual(["a"]);
+  });
+});
+
+describe("requirePrecondition", () => {
+  it("adds the parameter once", () => {
+    expect(requirePrecondition("content.update:pages")).toBe("content.update:pages?expectedUpdatedAt=required");
+    expect(requirePrecondition(requirePrecondition("content.set:settings"))).toBe("content.set:settings?expectedUpdatedAt=required");
+  });
+
+  it("reads the collection by the part before the query", () => {
+    expect(guardedWriteTarget("content.removeTranslation:pages?expectedUpdatedAt=required")).toBe("pages");
+    expect(guardedWriteTarget("content.get:pages")).toBeUndefined();
+    expect(requiresPrecondition("content.set:pages")).toBe(false);
+    expect(requiresPrecondition("content.set:pages?expectedUpdatedAt=required")).toBe(true);
+  });
+});
