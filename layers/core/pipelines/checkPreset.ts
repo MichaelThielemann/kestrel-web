@@ -100,7 +100,7 @@ export const staticPipelineNames = [
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
-  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers",
+  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];
@@ -1297,7 +1297,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const warning of hiddenBlocks.warnings) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
 
-  checkTransfer(enabledFeatures, options.modules, pipelines, sink);
+  checkTransfer(enabledFeatures, options.modules, pipelines, sink, overrideNames);
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

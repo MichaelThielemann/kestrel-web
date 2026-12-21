@@ -3,7 +3,7 @@ import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
-import { checkPreset, definePreset, presetModuleConfig, presetTransferConfig, transferQueueConfig, withTransferRights } from "./index";
+import { checkPreset, definePreset, hiddenBlockFields, presetModuleConfig, presetTransferConfig, transferQueueConfig, withTransferRights } from "./index";
 import type { CollectionModel, Feature, ModuleEntry, PresetEntry } from "./index";
 import type { PresetStep } from "../module-registry";
 
@@ -87,6 +87,12 @@ describe("presetTransferConfig", () => {
     expect(exports).toContainEqual({ pipeline: "exportPages", read: "listAllPages", area: "content", collection: "pages", blockFields: ["body"] });
   });
 
+  it("names the fields every public read leaves hidden blocks out of as block fields when the transfer option names none", () => {
+    const exports = configOf(modulesFor(FEATURES), TRANSFER).exports;
+    expect(exports).toContainEqual({ pipeline: "exportPages", read: "listAllPages", area: "content", collection: "pages", blockFields: ["body"] });
+    expect(exports).toContainEqual({ pipeline: "exportSettings", read: "getAnySettings", area: "content", collection: "settings" });
+  });
+
   it("names the block fields a collection is given, and none otherwise", () => {
     const { exports } = presetTransferConfig({ features: FEATURES, collections: contentTypes, blockFields: { pages: ["body"], blog: [] } });
     expect(exports.find((route) => route.collection === "pages")?.blockFields).toEqual(["body"]);
@@ -112,7 +118,7 @@ describe("withTransferRights", () => {
 describe("presetModuleConfig with the transfer feature", () => {
   it("configures the transfer module, its queue lane, the richtext links of the reference index and the administrators' rights", () => {
     const modules = modulesFor(FEATURES, { roles: { admin: ["pages.*", "users.*"], editor: ["pages.*"] } });
-    expect(configOf(modules, TRANSFER)).toEqual(presetTransferConfig({ features: FEATURES, collections: contentTypes }));
+    expect(configOf(modules, TRANSFER)).toEqual(presetTransferConfig({ features: FEATURES, collections: contentTypes, blockFields: hiddenBlockFields({ collections: contentTypes }) }));
     expect(configOf(modules, QUEUE).lanes).toMatchObject(transferQueueConfig(presetTransferConfig({ features: FEATURES, collections: contentTypes })).lanes);
     expect(configOf(modules, "@michaelthielemann/kestrel-references-default").richtextLinks).toBe(true);
     expect(configOf(modules, "@michaelthielemann/kestrel-authz-roles").roles).toEqual({ admin: ["pages.*", "users.*", "transfer.export", "transfer.import"], editor: ["pages.*"] });
@@ -182,6 +188,50 @@ describe("checkPreset with the transfer feature", () => {
       return entry;
     });
     expect(codes(FEATURES, modules).warnings).toEqual(["preset/transfer-no-role", "preset/transfer-no-role", "preset/transfer-richtext-links"]);
+  });
+
+  it("reads, reports and cancels import jobs through the import steps and exports through the export steps", () => {
+    const preset = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    const steps = (name: string): unknown[] => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? [];
+    expect(steps("readTransferJob")).toContain("transfer.readJob:import");
+    expect(steps("readTransferReport")).toContain("transfer.readReport:import");
+    expect(steps("cancelTransferJob")).toContain("transfer.cancelJob:import");
+    expect(steps("readTransferExport")).toContain("transfer.readJob:export");
+    expect(steps("cancelTransferExport")).toContain("transfer.cancelJob:export");
+    const unscoped = new Set(["transfer.job", "transfer.report", "transfer.cancel"]);
+    expect(preset.pipelines.filter((pipeline) => pipeline.steps.some((step) => typeof step === "string" && unscoped.has(step))).map((pipeline) => pipeline.name)).toEqual([]);
+  });
+
+  it("refuses an override of a transfer route that runs a step serving both kinds of job, and names the scoped one", () => {
+    const readTransferJob: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.import", "transfer.job"];
+    const cancelTransferExport: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.export", "transfer.cancel", "events.emit:transfer.cancelled"];
+    const { problems } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { readTransferJob, cancelTransferExport } });
+    const refused = problems.filter((problem) => problem.code === "preset/transfer-unscoped-step");
+    expect(refused.map((problem) => problem.pipeline)).toEqual(["readTransferJob", "cancelTransferExport"]);
+    expect(refused[0]?.message).toContain('"transfer.readJob:import"');
+    expect(refused[1]?.message).toContain('"transfer.cancelJob:export"');
+  });
+
+  it("accepts an override of a transfer route that keeps the scoped step", () => {
+    const readTransferReport: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.import", "transfer.readReport:import"];
+    const { problems } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { readTransferReport } });
+    expect(problems.map((problem) => problem.code)).not.toContain("preset/transfer-unscoped-step");
+  });
+
+  it("warns that an override of getAnySettings is replaced by the steps of getSettings", () => {
+    const getAnySettings: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"];
+    const { warnings } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { getAnySettings } });
+    expect(warnings.map((warning) => [warning.code, warning.pipeline])).toEqual([["preset/transfer-settings-read-override", "getAnySettings"]]);
+    expect(warnings[0]?.message).toContain('override "getSettings"');
+  });
+
+  it("records a finished transfer in the audit trail with the user the module names", () => {
+    const features: Feature[] = [...FEATURES, "audit"];
+    const preset = definePreset({ modules: modulesFor(features), features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "auditFinishedTransfers")?.steps).toEqual(["audit.recordModuleEvent:userId"]);
+    expect(preset.triggers).toContainEqual({ event: "transfer.finished", pipeline: "auditFinishedTransfers" });
+    const without = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    expect(without.pipelines.map((pipeline) => pipeline.name)).not.toContain("auditFinishedTransfers");
   });
 
   it("names a route whose save pipeline the preset excludes", () => {

@@ -106,7 +106,7 @@ export type PresetRobots =
 
 /** The settings of the `transfer` feature in {@link presetModuleConfig}. */
 export interface PresetTransfer {
-  /** Per collection, the `json` fields that hold a block tree; an export or an import check with `omitHiddenBlocks` leaves their hidden blocks out. */
+  /** Per collection, the `json` fields that hold a block tree; an export or an import check with `omitHiddenBlocks` leaves their hidden blocks out. Default: `hiddenBlockFields()` of the collections, the fields every public read leaves hidden blocks out of. */
   blockFields?: Readonly<Record<string, readonly string[]>>;
 }
 
@@ -627,7 +627,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
   }
   const transfer = transferred
-    ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), ...(options.transfer?.blockFields === undefined ? {} : { blockFields: options.transfer.blockFields }) })
+    ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), blockFields: options.transfer?.blockFields ?? hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }) })
     : undefined;
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };

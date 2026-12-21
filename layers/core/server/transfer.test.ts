@@ -91,17 +91,36 @@ describe("the transfer feature", () => {
     expect(JSON.stringify(checked.summary)).toContain("unchanged");
   }, 60_000);
 
-  it("passes the hidden-blocks choice of an export and a check on to the module", async () => {
+  it("lets an export leave the hidden blocks out of a block collection and refuses the choice for a collection without blocks", async () => {
     preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"] });
     const headers = await preset.login("admin", ADMIN_PASSWORD);
+    const refused = await preset.call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["settings"], omitHiddenBlocks: true } });
+    expect(refused.status).toBe(400);
+    expect(refused.error).toContain("blockFields");
     const started = await preset.call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["pages"], omitHiddenBlocks: true } });
-    expect(started.status).toBe(400);
-    expect(started.error).toContain("blockFields");
+    expect(started.status, started.error).toBe(200);
+  }, 60_000);
+
+  it("answers an import route for an export job and an export route for an import job as for an unknown id", async () => {
+    preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"] });
+    const { call } = preset;
+    const headers = await preset.login("admin", ADMIN_PASSWORD);
+    const exportId = job((await call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["pages"] } })).result).id;
+    const importId = job((await call("createTransferUpload", "POST /admin/transfer/uploads", { headers, body: { size: 10, sha256: "0".repeat(64) } })).result).id;
+
+    expect((await call("readTransferJob", "GET /admin/transfer/jobs/:id", { headers, params: { id: exportId } })).status).toBe(404);
+    expect((await call("readTransferReport", "GET /admin/transfer/jobs/:id/report", { headers, params: { id: exportId } })).status).toBe(404);
+    expect((await call("cancelTransferJob", "POST /admin/transfer/jobs/:id/cancel", { headers, params: { id: exportId } })).status).toBe(404);
+    expect((await call("readTransferExport", "GET /admin/transfer/exports/:id", { headers, params: { id: importId } })).status).toBe(404);
+    expect((await call("cancelTransferExport", "POST /admin/transfer/exports/:id/cancel", { headers, params: { id: importId } })).status).toBe(404);
+
+    expect(job((await call("readTransferExport", "GET /admin/transfer/exports/:id", { headers, params: { id: exportId } })).result).phase).not.toBe("cancelled");
+    expect(job((await call("readTransferJob", "GET /admin/transfer/jobs/:id", { headers, params: { id: importId } })).result).phase).toBe("uploading");
   }, 60_000);
 
   it("records who started, confirmed and cancelled a transfer in the audit trail", async () => {
     const audited: { event: unknown; identityId: unknown; params: unknown }[] = [];
-    const logger = { step: () => {}, warn: () => {}, error: () => {}, info: (message: string, data?: Record<string, unknown>) => {
+    const logger = { step: () => {}, warn: (m: string, d?: unknown) => { console.log("WARN", m, JSON.stringify(d)); }, error: (m: string, d?: unknown) => { console.log("ERR", m, JSON.stringify(d)); }, info: (message: string, data?: Record<string, unknown>) => {
       if (message === "audit" && data !== undefined) audited.push({ event: data.event, identityId: data.identityId, params: data.params });
     } };
     preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"], logger });

@@ -1,7 +1,7 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
-import type { PipelineDefinition, PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
+import { pipelineSteps, type PipelineDefinition, type PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPipelineOf, deriveTransferPipelines, type ExportRoute, type TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
@@ -30,8 +30,16 @@ export const TRANSFER_STARTED_EVENT = "transfer.started";
 export const TRANSFER_CONFIRMED_EVENT = "transfer.confirmed";
 /** Emitted by the routes that cancel an import or an export. */
 export const TRANSFER_CANCELLED_EVENT = "transfer.cancelled";
+/** Emitted by the transfer module once a job ends, with `jobId`, `userId`, `kind` and the counts. */
+export const TRANSFER_FINISHED_EVENT = "transfer.finished";
 /** The events of the transfer routes the `audit` feature records. */
 export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
+
+/** The routes of the `transfer` feature behind `transfer.import`; they read, report and cancel jobs through the `:import` steps. */
+export const TRANSFER_IMPORT_ROUTES = ["createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport"] as const;
+/** The routes of the `transfer` feature behind `transfer.export`; they read and cancel exports through the `:export` steps. */
+export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport"] as const;
+const UNSCOPED_STEPS: Readonly<Record<string, string>> = { "transfer.job": "transfer.readJob", "transfer.report": "transfer.readReport", "transfer.cancel": "transfer.cancelJob" };
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
@@ -262,15 +270,40 @@ function describeRequestBound(spec: string): { summary: string; reads: string[];
   return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
 }
 
+function kindOf(pipeline: string): "import" | "export" | undefined {
+  if ((TRANSFER_IMPORT_ROUTES as readonly string[]).includes(pipeline)) return "import";
+  if ((TRANSFER_EXPORT_ROUTES as readonly string[]).includes(pipeline)) return "export";
+  return undefined;
+}
+
+function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]>, overridden: ReadonlySet<string>, sink: PresetSink): void {
+  if (overridden.has(TRANSFER_SETTINGS_READ)) {
+    sink.warn({ code: "preset/transfer-settings-read-override", pipeline: TRANSFER_SETTINGS_READ, message: `preset: override for "${TRANSFER_SETTINGS_READ}" is replaced – feature "transfer" builds it from the steps of "${SETTINGS_READ}" without its link resolution, so the settings export reads what the editors read; override "${SETTINGS_READ}" to narrow both` });
+  }
+  for (const name of overridden) {
+    const entries = pipelines[name];
+    if (entries === undefined) continue;
+    const kind = kindOf(name);
+    for (const entry of pipelineSteps(entries)) {
+      const scoped = UNSCOPED_STEPS[entry];
+      if (scoped === undefined) continue;
+      const replacement = kind === undefined ? `"${scoped}:import" or "${scoped}:export"` : `"${scoped}:${kind}"`;
+      sink.report({ code: "preset/transfer-unscoped-step", pipeline: name, message: `preset: override for "${name}" runs "${entry}", which serves import and export jobs alike – a holder of one transfer permission would read or cancel the jobs of the other; run ${replacement} instead` });
+    }
+  }
+}
+
 /**
  * The `checkPreset()` rules of the `transfer` feature on the preset's part of the pipeline list: it needs
  * `eventsQueue`; every import, check and export pipeline derived from the preset's pipelines runs in a lane of the
  * queue, and the queue retries longer than the transfer module; a route whose save or read pipeline the preset
  * does not compose is named; some role holds each transfer permission; `references-default` indexes the links in
- * `richtext` fields, so an import can rewrite them.
+ * `richtext` fields, so an import can rewrite them; an override in `overridden` runs no step that serves both kinds
+ * of job, and an override of `getAnySettings`, which the feature builds anew, is named.
  */
-export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly { use: string; config?: unknown }[], pipelines: Record<string, readonly PresetEntry[]>, sink: PresetSink): void {
+export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly { use: string; config?: unknown }[], pipelines: Record<string, readonly PresetEntry[]>, sink: PresetSink, overridden: ReadonlySet<string> = new Set()): void {
   if (!features.has("transfer")) return;
+  checkTransferOverrides(pipelines, overridden, sink);
   if (!features.has("eventsQueue")) {
     sink.report({ code: "preset/transfer-needs-events-queue", message: 'preset: feature "transfer" needs the "eventsQueue" feature – every entry of an import or export runs as a queued event, retried and in a lane of its own' });
   }
