@@ -165,12 +165,15 @@ function clear() {
         :aria-required="required || undefined"
       >
         <span class="ui-datepicker__segments">
-          <DatePickerInput
-            v-for="item in segments"
-            :key="item.part"
-            :part="item.part"
-            class="ui-datepicker__segment"
-          >{{ segmentText(item.part, item.value) }}</DatePickerInput>
+          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty">—</span>
+          <template v-else>
+            <DatePickerInput
+              v-for="item in segments"
+              :key="item.part"
+              :part="item.part"
+              class="ui-datepicker__segment"
+            >{{ segmentText(item.part, item.value) }}</DatePickerInput>
+          </template>
         </span>
         <DatePickerTrigger class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>

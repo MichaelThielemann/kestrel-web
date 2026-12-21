@@ -33,6 +33,8 @@ describe('KestrelUiDatePicker warning', () => {
     const field = wrapper.get('.ui-datepicker__field')
     expect(field.attributes('data-readonly')).toBeDefined()
     expect(field.attributes('data-disabled')).toBeUndefined()
+    expect(field.find('.ui-datepicker__segment--empty').text()).toBe('—')
+    expect(field.find('[data-reka-date-field-segment="day"]').exists()).toBe(false)
   })
 })
 

@@ -30,10 +30,14 @@ const zoneName = computed(() => zone.name.value)
 const zoneBlocks = computed(() => zone.blocked.value && mode.value !== 'time')
 
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
+const showsUtc = computed(() => zoneBlocks.value && isDateRange(model.value, mode.value) && (model.value.from !== null || model.value.to !== null))
+const shownZone = computed(() => (showsUtc.value ? 'UTC' : zoneName.value))
+const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => {
-  if (zone.needsChoice.value) return t('field.zone.chooseFirst')
-  if (zoneBlocks.value) return t('field.datetime.zone_unavailable')
-  if (zone.unknown.value !== null) return t('field.zone.unknownFallback', { zone: zone.unknown.value, site: zone.name.value })
+  if (zoneBlocks.value) {
+    if (!zone.own.value) return t('field.datetime.zone_unavailable')
+    return showsUtc.value ? t('field.zone.keptUntilChosen') : t('field.zone.chooseFirst')
+  }
   return unreadable.value ? t('field.datetime.unreadable') : undefined
 })
 const typedInvalid = reactive({ from: false, to: false })
@@ -46,7 +50,7 @@ function onIncomplete(value: boolean) {
 const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
-  get: () => (zoneBlocks.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, zoneName.value)),
+  get: () => (zoneBlocks.value && !showsUtc.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, shownZone.value)),
   set: (next) => {
     if (!zoneBlocks.value) model.value = textToDateRange(next, mode.value, zoneName.value, model.value)
   },
@@ -74,18 +78,18 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
+  <UiField :id="id" :label="label" :hint="hint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
     <template #default="f">
       <UiDateRangePicker
         v-model="text"
         :precision="mode"
-        :disabled="(disabled && !viewOnly) || zoneBlocks"
-        :readonly="viewOnly"
-        :aria-label="name"
+        :disabled="(disabled && !viewOnly) || (zoneBlocks && !showsUtc)"
+        :readonly="viewOnly || showsUtc"
+        :aria-label="label"
         :from-label="labels.from"
         :to-label="labels.to"
         :locale="lang"
-        :time-zone="zoneName"
+        :time-zone="shownZone"
         :describedby="f['aria-describedby']"
         :invalid="invalidPart(f['aria-invalid'])"
         :required="!!f.required"

@@ -117,10 +117,24 @@ describe('a date field with a zoneField', () => {
     wrapper.unmount()
   })
 
+  it('keeps a stored time visible in UTC, read-only, until the required zone is chosen', async () => {
+    const wrapper = await mountLayout({ starts, zone: zone(true) }, { starts: NOON_UTC, zone: null })
+    const picker = wrapper.getComponent(UiDatePicker)
+    expect(picker.props('timeZone')).toBe('UTC')
+    expect(picker.props('readonly')).toBe(true)
+    expect(picker.props('disabled')).toBe(false)
+    expect(wrapper.findAll('.ui-field__label').map((label) => label.text()).some((text) => text.includes('(UTC)'))).toBe(true)
+    expect(wrapper.get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
+    wrapper.unmount()
+  })
+
   it('enters the date in the site zone and warns when the stored zone is unknown here', async () => {
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: NOON_UTC, zone: 'Mars/Olympus_Mons' })
     expect(wrapper.getComponent(UiDatePicker).props('timeZone')).toBe(SITE_ZONE)
-    expect(wrapper.get('.ui-field__warning').text()).toContain('Mars/Olympus_Mons')
+    const warnings = wrapper.findAll('.ui-field__warning')
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]!.text()).toContain('Mars/Olympus Mons')
+    expect(wrapper.findComponent(DateZone).find('.ui-field__warning').exists()).toBe(true)
     wrapper.unmount()
   })
 

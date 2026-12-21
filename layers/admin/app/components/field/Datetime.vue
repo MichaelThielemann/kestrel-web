@@ -23,10 +23,14 @@ const zone = useDateZone(() => props.zone)
 const zoneBlocks = computed(() => zone.blocked.value)
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
+const stored = computed(() => (typeof model.value === 'number' && Number.isFinite(model.value) ? model.value : null))
+const showsUtc = computed(() => zoneBlocks.value && stored.value !== null)
+const shownZone = computed(() => (showsUtc.value ? 'UTC' : zone.name.value))
+const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => {
-  if (zone.needsChoice.value) return t('field.zone.chooseFirst')
-  if (zoneBlocks.value) return t('field.datetime.zone_unavailable')
-  return zone.unknown.value === null ? undefined : t('field.zone.unknownFallback', { zone: zone.unknown.value, site: zone.name.value })
+  if (!zoneBlocks.value) return undefined
+  if (!zone.own.value) return t('field.datetime.zone_unavailable')
+  return stored.value === null ? t('field.zone.chooseFirst') : t('field.zone.keptUntilChosen')
 })
 const shownError = computed(() => (unreadable.value ? t('field.datetime.unreadable', { value: storedValueText(model.value) }) : typedInvalid.value || incomplete.value ? null : props.error))
 const root = ref<HTMLElement | null>(null)
@@ -43,23 +47,23 @@ function onIncomplete(value: boolean) {
 }
 
 const single = computed<string | null>({
-  get: () => (zoneBlocks.value ? null : storedToIso(model.value, precision.value, zone.name.value)),
+  get: () => (zoneBlocks.value && !showsUtc.value ? null : storedToIso(model.value, precision.value, shownZone.value)),
   set: (v) => { if (!zoneBlocks.value) model.value = isoToStored(v, precision.value, zone.name.value) },
 })
 </script>
 
 <template>
   <div ref="root" class="field-datetime">
-    <UiField class="field-datetime__field" :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required">
+    <UiField class="field-datetime__field" :id="id" :label="label" :hint="hint" :warning="notice" :error="shownError" :required="required">
       <template #default="f">
         <UiDatePicker
           v-model="single"
           :precision="precision"
-          :disabled="(disabled && !viewOnly) || zoneBlocks"
-          :readonly="viewOnly"
-          :aria-label="name"
+          :disabled="(disabled && !viewOnly) || (zoneBlocks && !showsUtc)"
+          :readonly="viewOnly || showsUtc"
+          :aria-label="label"
           :locale="lang"
-          :time-zone="zone.name.value"
+          :time-zone="shownZone"
           :describedby="f['aria-describedby']"
           :invalid="f['aria-invalid'] === 'true'"
           :required="!!f.required"

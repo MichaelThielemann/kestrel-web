@@ -1,7 +1,6 @@
 import { computed, type ComputedRef } from 'vue'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import type { FieldZone } from '../utils/field-component'
-import { isKnownZone } from '../utils/time-zones'
 import { dateZoneName } from '../utils/kestrel/zone-field'
 
 export interface DateZone {
@@ -13,8 +12,6 @@ export interface DateZone {
   blocked: ComputedRef<boolean>
   /** Whether the blocked state is that a required zone is not chosen yet. */
   needsChoice: ComputedRef<boolean>
-  /** The stored zone of the field when this runtime does not know it; dates then use the site time zone. */
-  unknown: ComputedRef<string | null>
   /** The site time zone's name, `null` when the site has none this runtime knows. */
   site: string | null
 }
@@ -24,7 +21,6 @@ export function useDateZone(zone: () => FieldZone | undefined): DateZone {
   const site = siteTimeZone()
   const siteName = site.state === 'set' ? site.name : null
   const stored = computed(() => zone()?.value ?? null)
-  const known = computed(() => (stored.value !== null && isKnownZone(stored.value) ? stored.value : null))
   const usable = computed(() => dateZoneName(stored.value, zone()?.required === true, siteName))
   const needsChoice = computed(() => zone()?.required === true && stored.value === null)
   return {
@@ -32,7 +28,6 @@ export function useDateZone(zone: () => FieldZone | undefined): DateZone {
     name: computed(() => usable.value ?? 'UTC'),
     blocked: computed(() => usable.value === null),
     needsChoice,
-    unknown: computed(() => (stored.value !== null && known.value === null ? stored.value : null)),
     site: siteName,
   }
 }
