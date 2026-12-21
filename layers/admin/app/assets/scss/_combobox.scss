@@ -309,6 +309,13 @@
       min-inline-size: 0;
       overflow-wrap: break-word;
     }
+    &__detail {
+      min-inline-size: 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-regular);
+    }
     &__check { color: var(--k-accent); }
   }
 }

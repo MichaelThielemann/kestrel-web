@@ -111,6 +111,11 @@ $bp-phone: 640px;
       background: var(--k-bg-surface);
     }
 
+    &__search {
+      flex: 0 0 auto;
+      padding: var(--k-space-6) var(--k-space-6) 0;
+    }
+
     &__navigation {
       flex: 1 1 auto;
       min-height: 0;

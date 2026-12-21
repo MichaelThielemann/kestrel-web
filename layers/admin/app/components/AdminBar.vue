@@ -89,6 +89,7 @@ onUnmounted(stopFit)
       <div v-else-if="$slots.default" class="admin-bar__actions">
         <slot />
       </div>
+      <KestrelAdminSearchTrigger v-if="isPhone" />
       <KestrelAdminAccount />
     </div>
   </header>
@@ -236,7 +237,7 @@ onUnmounted(stopFit)
   @media (max-width: 40rem) {
     .admin-bar {
       position: relative;
-      padding-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8));
+      padding-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
     }
 
     .admin-bar__end {
@@ -251,6 +252,12 @@ onUnmounted(stopFit)
       position: absolute;
       inset-block-start: calc((var(--k-h-bar) - 28px) / 2);
       inset-inline-end: var(--k-space-8);
+    }
+
+    .admin-bar .admin-search-trigger {
+      position: absolute;
+      inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
+      inset-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8));
     }
 
     .admin-bar__tabs {

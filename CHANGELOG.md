@@ -485,6 +485,13 @@
 - `textOrigin` is part of the derived visitor grant of `media`, so the public media item carries the origin of its
   texts. The upgrade rule `preset/media-text-origin-grant` (warning) reports a hand-written `roles.anonymousFields.media`
   that keeps `alt`, `title` or `description` without it.
+- The admin has a search: the Search button at the top of the sidebar (in the page header on a phone), or Ctrl+K (Cmd+K on macOS), opens a dialog
+  that finds entries by title or slug in every collection the role may list, media files by name, and admin
+  sections, and jumps to the one picked. It is built from the kit's `Dialog` and `ComboboxList` (a combobox with a
+  grouped listbox, arrow keys, Enter and Escape) and reads only what the role's capabilities allow; no new pipeline
+  or step is needed. The shortcut stays out of rich text editors and over other dialogs. `ComboboxList` takes the
+  optional `labels` prop, and an option of it the optional `detail` text, shown muted behind the label. New keys
+  `search.*` in both admin catalogs.
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every

@@ -18,6 +18,7 @@ const props = defineProps<{
   loadError?: DisplayText | null
   query: string
   count: number
+  labels?: { input?: string; placeholder?: string; list?: string; loading?: string; empty?: string }
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -30,7 +31,8 @@ const groups = computed(() => groupOptions(props.options))
 const flat = computed(() => groups.value.flatMap((g) => g.options))
 const ids = computed(() => new Map(flat.value.map((o, i) => [o.value, `${uid}-opt-${i}`])))
 const optionId = (value: string) => ids.value.get(value)
-const note = computed(() => (props.loading ? t('combobox.loading') : props.loadFailed ? null : !props.options.length ? t('combobox.no_results') : null))
+const note = computed(() => (props.loading ? (props.labels?.loading ?? t('combobox.loading')) : props.loadFailed ? null : !props.options.length ? (props.labels?.empty ?? t('combobox.no_results')) : null))
+const optionName = (o: FieldOption) => (o.hint ? [o.label, o.hint, o.detail].filter(Boolean).join(' ') : undefined)
 
 const activeValue = ref<string | null>(null)
 const viaKeyboard = ref(false)
@@ -84,14 +86,14 @@ defineExpose({ focus: () => search.value?.focus() })
         aria-autocomplete="list"
         :aria-controls="listId"
         :aria-activedescendant="activeValue !== null ? optionId(activeValue) : undefined"
-        :aria-label="t('combobox.search')"
-        :placeholder="t('combobox.search')"
+        :aria-label="labels?.input ?? t('combobox.search')"
+        :placeholder="labels?.placeholder ?? labels?.input ?? t('combobox.search')"
         :value="query"
         @input="onInput"
         @keydown="onKeydown"
       >
     </div>
-    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="t('combobox.options')">
+    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" :role="note === null ? 'listbox' : undefined" :aria-multiselectable="note === null && multiple ? true : undefined" :aria-label="note === null ? (labels?.list ?? t('combobox.options')) : undefined">
       <p v-if="note" class="ui-combobox__note" role="presentation">{{ note }}</p>
       <template v-else>
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
@@ -104,7 +106,7 @@ defineExpose({ focus: () => search.value?.focus() })
             :class="{ 'is-multiple': multiple }"
             role="option"
             :aria-selected="chosen.includes(o.value)"
-            :aria-label="o.hint ? `${o.label} ${o.hint}` : undefined"
+            :aria-label="optionName(o)"
             :data-active="activeValue === o.value || undefined"
             :data-state="chosen.includes(o.value) ? 'checked' : 'unchecked'"
             @pointermove="activeValue = o.value; viaKeyboard = false"
@@ -116,7 +118,8 @@ defineExpose({ focus: () => search.value?.focus() })
               <span>
                 <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </span>{{ ' ' }}
-              <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
+              <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>{{ ' ' }}
+              <span v-if="o.detail" class="ui-combobox__detail">{{ o.detail }}</span>
             </span>
             <UiIcon v-if="!multiple && chosen.includes(o.value)" name="check" :size="14" class="ui-combobox__check" aria-hidden="true" />
           </div>

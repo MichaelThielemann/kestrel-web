@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { useAdminSearch } from '#kestrel-admin/composables/useAdminSearch'
+import { useT } from '#kestrel-admin/composables/useT'
+import AdminRailTip from './AdminRailTip.vue'
+
+defineProps<{ rail?: boolean }>()
+const { t } = useT()
+const { open, show } = useAdminSearch()
+</script>
+
+<template>
+  <AdminRailTip v-if="rail" :label="`${t('search.label')} ${t('search.key')}`">
+    <KestrelUiButton
+      variant="bare"
+      class="rail__item admin-search-trigger"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      aria-keyshortcuts="Control+K Meta+K"
+      data-test="admin-search-trigger"
+      @click="show"
+    >
+      <KestrelUiIcon name="search" class="rail__icon" :size="20" />
+      <span class="rail__label">{{ t('search.label') }}</span>{{ ' ' }}
+      <span class="rail__label admin-search-trigger__keys"><KestrelUiKbd>{{ t('search.key') }}</KestrelUiKbd></span>
+    </KestrelUiButton>
+  </AdminRailTip>
+  <KestrelUiTooltip v-else side="bottom">
+    <KestrelUiButton
+      variant="secondary"
+      size="sm"
+      icon="search"
+      class="admin-search-trigger"
+      :aria-label="`${t('search.label')} ${t('search.key')}`"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      aria-keyshortcuts="Control+K Meta+K"
+      data-test="admin-search-trigger"
+      @click="show"
+    />
+    <template #content>{{ t('search.label') }} <KestrelUiKbd>{{ t('search.key') }}</KestrelUiKbd></template>
+  </KestrelUiTooltip>
+</template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .admin-search-trigger {
+    flex: none;
+
+    &__keys {
+      flex: none;
+      overflow: visible;
+      color: var(--k-text-muted);
+    }
+  }
+
+  .rail__item.admin-search-trigger {
+    flex: 0 0 auto;
+  }
+}
+</style>

@@ -81,3 +81,18 @@ test("the media picker dialog has no WCAG 2.2 AA violation", async ({ page, seed
   await expect(picker.getByRole("button", { name: /^landscape\.png/ })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test("the admin search has no WCAG 2.2 AA violation, empty, with results and with no match", async ({ page }) => {
+  await page.goto("/admin/pages");
+  await expect(page.getByRole("treegrid")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("combobox", { name: "Einträge, Mediendateien und Bereiche durchsuchen" });
+  await expect(search).toBeFocused();
+  expect(await violations(page)).toEqual([]);
+  await search.fill("e");
+  await expect(page.getByRole("option", { name: /Unveröffentlichter Entwurf/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await search.fill("qqqq");
+  await expect(page.getByText("Keine Treffer für „qqqq“")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});

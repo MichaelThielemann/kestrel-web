@@ -77,6 +77,10 @@ useHead(() => ({
           <span class="rail__brand-word rail__label">Kestrel</span>
         </NuxtLink>
 
+        <div v-if="!isPhone" class="rail__search">
+          <KestrelAdminSearchTrigger rail />
+        </div>
+
         <nav class="rail__navigation" :aria-label="t('nav.main')">
           <div class="rail__nav">
             <KestrelAdminRailLink to="/admin" exact class="rail__item--dashboard" icon="home" :label="t('nav.dashboard')" />
@@ -108,6 +112,7 @@ useHead(() => ({
 
     <KestrelAdminProgress />
     <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><KestrelIdleSessionEnded v-if="authenticated" /><KestrelTransferNotice v-if="framed && (capabilities.has('readRunningTransferJobs') || capabilities.has('readRunningTransferExports'))" /><slot /></main>
+    <KestrelAdminSearch v-if="framed" />
     <KestrelUiToasts />
   </div>
 </template>
