@@ -114,10 +114,11 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           message = t('revisions.skippedCannotRestore')
         } else {
           const paths = localizedPathProblems(deps, err.details)
-          const lines = [...paths.texts, ...restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels)]
+          const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels)
+          const lines = [...paths.texts, ...others]
           refused = conflict && lines.length > 0
-          if (conflict) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
-          else if (paths.texts.length > 0) message = withDetail(t, lead, lines.join(' — '))
+          if (paths.texts.length > 0) message = [`${lead.replace(/[.:]$/, '')}. ${paths.texts.join(' ')}`, ...others].join(' — ')
+          else if (conflict) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
           else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
         ctx.input.ops.setRefused(refused)

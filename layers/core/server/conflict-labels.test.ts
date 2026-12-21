@@ -102,17 +102,17 @@ describe("withoutHiddenLabels", () => {
   });
 
   it("leaves an answer alone when every holder is readable", () => {
-    const body = { error: '/a (de) is taken by pages "A"', details: { conflicts: [{ path: "/a", locale: "de", type: "pages", id: "p", label: "A" }] } };
+    const body = { error: "/a (de) is taken", details: { conflicts: [{ path: "/a", locale: "de", type: "pages", id: "p", label: "A" }] } };
     expect(withoutHiddenLabels(body, () => true)).toBeUndefined();
   });
 });
 
 describe("the structured reasons of a path conflict", () => {
   it("survive hiding the holder's title unchanged", () => {
-    const fields = [{ field: "slug", message: '/a (de) is taken by blog "Geheim"', reason: "taken", path: "/a", locale: "de" }];
-    const body = { error: '/a (de) is taken by blog "Geheim"', details: { fields, conflicts: [{ path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }] } };
+    const fields = [{ field: "slug", message: "/a (de) is taken", reason: "taken", path: "/a", locale: "de" }];
+    const body = { error: "/a (de) is taken", details: { fields, conflicts: [{ path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }] } };
     expect(withoutHiddenLabels(body, () => false)).toMatchObject({ details: { fields: [{ field: "slug", message: "/a (de) is taken", reason: "taken", path: "/a", locale: "de" }], conflicts: [{ label: "" }] } });
-    const preview = { path: "/a", reachable: false, reason: 'taken by blog "Geheim"', reasonDetail: { code: "taken" }, conflict: { path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }, shadows: [], exposesParentSlug: null };
+    const preview = { path: "/a", reachable: false, reason: "taken", reasonDetail: { code: "taken" }, conflict: { path: "/a", locale: "de", type: "blog", id: "p", label: "Geheim" }, shadows: [], exposesParentSlug: null };
     expect(withoutHiddenPreviewLabels(preview, () => false)).toEqual({ ...preview, reason: "taken", conflict: { ...preview.conflict, label: "" } });
   });
 });

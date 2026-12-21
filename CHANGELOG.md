@@ -1187,6 +1187,13 @@
 
 ### Changed
 
+- The restore dialog and the editor word a path conflict from the structured values of the answer (`details.conflicts`
+  and the `reason` of a field error, on any field), never from the backend's message text; the title of the holder shows
+  only to a caller who may read its collection.
+- The server no longer rewrites the text of a path conflict answer. `kestrel-site-default` 6.1 names no document title
+  in its messages, so hiding the title of a document the caller cannot read now only empties `label` in
+  `details.conflicts` and in the path preview's `conflict`, `shadows` and `exposesParentSlug`. A backend older than
+  `kestrel-site-default` 6.1 is no longer supported by this version.
 - System → Replication names both ways a staged restore takes effect. The confirmation, the hint beside "Restore to
   time" and the text after a staged restore say that a restart applies it on the same disk, and that on an ephemeral
   disk (Cloud Foundry and other container platforms) a restart does not, so `kestrel restore --at <time>` is the way

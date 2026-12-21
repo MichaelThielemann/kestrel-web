@@ -35,18 +35,16 @@ export function readPipelineOf(type: string): string {
 
 /**
  * A path conflict's answer without the title of each document holding a path whose collection the caller
- * cannot read: the conflict's `label` is emptied and "is taken by <type> "<label>"" becomes "is taken" in the
- * error text and in every field error. `undefined` when the answer names no such document.
+ * cannot read: the conflict's `label` is emptied. The backend's messages name no title. `undefined` when the
+ * answer names no such document.
  */
 export function withoutHiddenLabels(body: unknown, readable: (type: string) => boolean): unknown {
   if (!isRecord(body)) return undefined;
   const hidden = conflictsOf(body).filter((conflict) => conflict.label !== "" && !readable(conflict.type));
   if (hidden.length === 0) return undefined;
-  const scrub = (text: unknown): unknown => (typeof text === "string" ? hidden.reduce((out, conflict) => out.split(` is taken by ${conflict.type} "${conflict.label}"`).join(" is taken"), text) : text);
   const details = isRecord(body.details) ? body.details : {};
-  const fields = Array.isArray(details.fields) ? details.fields.map((field: unknown) => (isRecord(field) ? { ...field, message: scrub(field.message) } : field)) : details.fields;
   const conflicts = Array.isArray(details.conflicts) ? details.conflicts.map((entry: unknown) => (isRecord(entry) && hidden.some((conflict) => conflict.type === entry.type && conflict.path === entry.path) ? { ...entry, label: "" } : entry)) : details.conflicts;
-  return { ...body, error: scrub(body.error), details: { ...details, fields, conflicts } };
+  return { ...body, details: { ...details, conflicts } };
 }
 
 function namedDocument(value: unknown): value is { type: string; label: string } {
@@ -57,11 +55,8 @@ function namedDocument(value: unknown): value is { type: string; label: string }
 export function withoutHiddenPreviewLabels(body: unknown, readable: (type: string) => boolean): unknown {
   if (!isRecord(body)) return undefined;
   const hide = (value: unknown): unknown => (namedDocument(value) && value.label !== "" && !readable(value.type) ? { ...value, label: "" } : value);
-  const conflict = body.conflict;
-  const hiddenReason = namedDocument(conflict) && conflict.label !== "" && !readable(conflict.type) && typeof body.reason === "string" ? body.reason.split(` by ${conflict.type} "${conflict.label}"`).join("") : body.reason;
   const next = {
     ...body,
-    reason: hiddenReason,
     conflict: hide(body.conflict),
     exposesParentSlug: hide(body.exposesParentSlug),
     ...(Array.isArray(body.shadows) ? { shadows: body.shadows.map(hide) } : {}),

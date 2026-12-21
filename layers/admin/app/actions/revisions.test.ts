@@ -132,8 +132,8 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
 
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
-    expect(result).toEqual({ ok: false, error: ledFailure('revisions.restoreFailed', taken) })
-    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', taken))
+    expect(result).toEqual({ ok: false, error: `revisions.restoreFailed. ${taken}` })
+    expect(errors[1]).toBe(`revisions.restoreFailed. ${taken}`)
     expect(JSON.stringify(errors)).not.toContain('is taken by')
     expect(JSON.stringify(errors)).not.toContain('skippedCannotRestore')
   })
@@ -146,7 +146,7 @@ describe('restoreRevision', () => {
     const { ops, errors } = fakeOps()
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
 
-    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'editor.pathTaken:{"path":"/team","locale":"DE"}'))
+    expect(errors[1]).toBe('revisions.restoreFailed. editor.pathTaken:{"path":"/team","locale":"DE"}')
     expect(JSON.stringify(errors)).not.toContain('Unreleased')
   })
 
@@ -161,7 +161,20 @@ describe('restoreRevision', () => {
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, title: 'Title' }, ops, refresh: vi.fn() })
 
     const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Title: is too long'
-    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', text))
+    expect(errors[1]).toBe(`revisions.restoreFailed. ${text}`)
+  })
+
+  it('words a path conflict from its structured values when the field error carries another field name or none', async () => {
+    const message = '/ueber-uns (de) is taken'
+    const conflicts = [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }]
+    const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
+    for (const fields of [[{ field: 'path', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], []]) {
+      const { deps } = fakeDeps([apiError(409, message, { fields, conflicts })])
+      const { ops, errors } = fakeOps()
+      await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+      expect(errors[1]).toBe(`revisions.restoreFailed. ${taken}`)
+      expect(JSON.stringify(errors)).not.toContain('is taken')
+    }
   })
 
   it('shows the message of a conflict that carries no details, such as a path claimed in the meantime', async () => {

@@ -21,10 +21,13 @@ function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
     : deps.t('editor.pathTaken', { path: conflict.path, locale })
 }
 
+const PATH_REASONS: readonly string[] = ['taken', 'locale', 'reserved']
+
 function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
   const { reason, path, locale } = field
   const parentField = field.field === PARENT_FIELD
-  if (!parentField && field.field !== SLUG_FIELD) return undefined
+  const pathReason = reason !== undefined && PATH_REASONS.includes(reason)
+  if (!parentField && field.field !== SLUG_FIELD && !pathReason) return undefined
   const unknown = deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (reason === undefined) return parentField ? unknown : undefined
   if (reason === 'locale' && field.segment !== undefined) return deps.t('field.slug.locale', { slug: field.segment })
@@ -42,7 +45,9 @@ function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: read
  * that has no slug or does not exist) in the admin language. Only the slug and parent fields are read. A problem is
  * recognised by the field error's `reason` with its `path`, `locale`, `segment` or `reservedPath`; a reason this admin
  * does not know, or one without its values, and any error of the parent field without a reason read as a general
- * sentence, never as the server text. The page that holds a path is named only for a caller who may read its collection.
+ * sentence, never as the server text. A reason of a path problem is recognised on any field, and each conflict of
+ * `details.conflicts` is worded even when no field error names it. The page that holds a path is named only for a
+ * caller who may read its collection.
  */
 export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
   const conflicts = details?.conflicts ?? []
@@ -58,6 +63,10 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
     if (!texts.includes(text)) texts.push(text)
     return { ...field, message: text }
   })
+  for (const conflict of conflicts) {
+    const text = takenText(deps, conflict)
+    if (!texts.includes(text)) texts.push(text)
+  }
   if (texts.length === 0) return { details, text: '', texts, rest }
   const readable = (conflict: ApiPathConflict) => deps.capabilities.hasVerb(conflict.type, 'readAny')
   return {
