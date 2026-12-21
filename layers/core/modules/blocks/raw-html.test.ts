@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { rawHtmlFiles, rawHtmlSinks, rawHtmlWarnings } from "./raw-html";
+import { assertNoRawHtml, rawHtmlFiles, rawHtmlSinks, rawHtmlProblems } from "./raw-html";
 
 const REPO = fileURLToPath(new URL("../../../..", import.meta.url));
 
@@ -96,7 +96,7 @@ describe("rawHtmlFiles", () => {
   });
 });
 
-describe("rawHtmlWarnings", () => {
+describe("rawHtmlProblems", () => {
   const files: Record<string, string> = {
     "/root/app/blocks/Embed.vue": sfc('  <div v-html="code" />'),
     "/root/app/blocks/Prose.vue": sfc('  <KestrelRichtext :html="body" />'),
@@ -109,8 +109,8 @@ describe("rawHtmlWarnings", () => {
       .map((file) => file.slice(dir.length + 1));
   const read = (path: string) => files[path] ?? "";
 
-  it("warns once per file that renders HTML itself, names the file and the line, and points at KestrelRichtext", () => {
-    const warnings = rawHtmlWarnings(["/root"], "/root", read, list);
+  it("reports once per file that renders HTML itself, names the file and the line, and points at KestrelRichtext", () => {
+    const warnings = rawHtmlProblems(["/root"], "/root", read, list);
     expect(warnings).toHaveLength(2);
     expect(warnings[0]).toContain("app/blocks/Embed.vue");
     expect(warnings[0]).toContain("v-html at line 2");
@@ -119,7 +119,15 @@ describe("rawHtmlWarnings", () => {
     expect(warnings[1]).toContain(":innerHTML at line 2");
   });
 
+  it("fails the build with every file and line, and passes a project without raw HTML", () => {
+    expect(() => assertNoRawHtml(["/root"], "/root", undefined, read, list)).toThrow(/app\/blocks\/Embed\.vue.*v-html at line 2[\s\S]*app\/components\/global\/NewsList\.vue.*:innerHTML at line 2/);
+    expect(() => assertNoRawHtml(["/root"], "/root", undefined, () => sfc('  <KestrelRichtext :html="body" />'), list)).not.toThrow();
+    const reported: string[] = [];
+    expect(() => assertNoRawHtml(["/root"], "/root", (problem) => reported.push(problem), read, list)).not.toThrow();
+    expect(reported).toHaveLength(2);
+  });
+
   it("has nothing to say about the layer's own layers or the playground", () => {
-    expect(rawHtmlWarnings([`${REPO}/playground`, `${REPO}/layers/public`, `${REPO}/layers/admin`, `${REPO}/layers/core`, `${REPO}/packages/create-kestrel/template`], REPO)).toEqual([]);
+    expect(rawHtmlProblems([`${REPO}/playground`, `${REPO}/layers/public`, `${REPO}/layers/admin`, `${REPO}/layers/core`, `${REPO}/packages/create-kestrel/template`], REPO)).toEqual([]);
   });
 });

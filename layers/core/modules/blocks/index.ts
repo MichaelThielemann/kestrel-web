@@ -9,7 +9,7 @@ import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types
 import { registerKestrelAlias } from "../shared/alias";
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
-import { rawHtmlWarnings } from "./raw-html";
+import { assertNoRawHtml, rawHtmlProblems } from "./raw-html";
 import { IMAGE_SIZES_FILE, renderImageSizesJson } from "./image-sizes";
 import { BLOCKS_DIR, collectBlockSfcs, collectImageSizeCatalog, collectImageSizeFiles, extractBlocks, nestedBlockFiles, nestedBlockWarning, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
 import type { SerializedBlock } from "../../app/types/kestrel";
@@ -72,12 +72,13 @@ export default defineNuxtModule<ModuleOptions>({
       warned.add(warning);
       logger.warn(warning);
     };
+    assertNoRawHtml(roots, nuxt.options.rootDir, nuxt.options.dev || nuxt.options._prepare ? warnOnce : undefined);
     const scan = (): { paths: string[]; definitions: SerializedBlock[]; catalog: ImageSizeCatalog } => {
       const paths = collectBlockSfcs(roots);
       const definitions = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir, warnOnce), fieldTypes);
       const catalog = collectImageSizeCatalog(paths, definitions, collectImageSizeFiles(roots));
       const nested = nestedBlockFiles(roots).map((file) => nestedBlockWarning(file, nuxt.options.rootDir));
-      for (const warning of [...catalog.warnings, ...nested, ...rawHtmlWarnings(roots, nuxt.options.rootDir)]) warnOnce(warning);
+      for (const warning of [...catalog.warnings, ...nested, ...rawHtmlProblems(roots, nuxt.options.rootDir)]) warnOnce(warning);
       return { paths, definitions, catalog };
     };
 

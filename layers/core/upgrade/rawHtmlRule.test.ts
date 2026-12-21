@@ -38,11 +38,11 @@ const OLD_PROSE = readFileSync(fileURLToPath(new URL("./__fixtures__/site-3.0/ap
 const TEMPLATE_PROSE = readFileSync(fileURLToPath(new URL("../../../packages/create-kestrel/template/app/blocks/Prose.vue", import.meta.url)), "utf8");
 
 describe("rawHtmlRule", () => {
-  it("warns about the Prose block earlier projects were created with, naming the file and the line", async () => {
+  it("reports the Prose block earlier projects were created with, naming the file and the line", async () => {
     const ctx = projectWith({ "app/blocks/Prose.vue": OLD_PROSE });
     const findings = await rawHtmlRule.check(ctx);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.severity).toBe("warning");
+    expect(findings[0]?.severity).toBe("error");
     expect(findings[0]?.fix.kind).toBe("manual");
     expect(findings[0]?.message).toContain("app/blocks/Prose.vue renders HTML itself (v-html at line 13)");
     expect(findings[0]?.suggestion).toContain("<KestrelRichtext");
@@ -52,7 +52,7 @@ describe("rawHtmlRule", () => {
     expect(await rawHtmlRule.check(projectWith({ "app/blocks/Prose.vue": TEMPLATE_PROSE }))).toEqual([]);
   });
 
-  it("warns about innerHTML bound in a layout's template and assigned in a collection view's script", async () => {
+  it("reports innerHTML bound in a layout's template and assigned in a collection view's script", async () => {
     const ctx = projectWith({
       "app/layouts/default.vue": '<template>\n  <main :innerHTML="banner" />\n</template>\n',
       "app/components/global/NewsList.vue": '<script setup lang="ts">\nconst box = ref()\nonMounted(() => { box.value.innerHTML = props.teaser })\n</script>\n<template><div ref="box" /></template>\n',

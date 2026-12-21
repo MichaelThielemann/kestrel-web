@@ -169,16 +169,30 @@ export function rawHtmlFiles(layerRoots: readonly string[], list: Lister = listR
   return files.sort();
 }
 
-/** The build warning for a file that renders HTML itself. */
-export function rawHtmlWarning(file: string, rootDir: string, sinks: readonly RawHtmlSink[]): string {
+/** The build error line for a file that renders HTML itself. */
+export function rawHtmlProblem(file: string, rootDir: string, sinks: readonly RawHtmlSink[]): string {
   const places = sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ");
   return `${relativeSource(rootDir, file)} renders HTML itself (${places}). The build cannot tell whether that HTML was sanitized, and markup an editor enters would run as script on the site and in the admin preview. Render HTML through <KestrelRichtext :html="…" />, which sanitizes it`;
 }
 
-/** One build warning per file under the {@link RAW_HTML_DIRS} of each layer root that renders HTML itself. */
-export function rawHtmlWarnings(layerRoots: readonly string[], rootDir: string, read: (path: string) => string = (path) => readFileSync(path, "utf8"), list?: Lister): string[] {
+/** One build error line per file under the {@link RAW_HTML_DIRS} of each layer root that renders HTML itself. */
+export function rawHtmlProblems(layerRoots: readonly string[], rootDir: string, read: (path: string) => string = (path) => readFileSync(path, "utf8"), list?: Lister): string[] {
   return rawHtmlFiles(layerRoots, list).flatMap((file) => {
     const sinks = rawHtmlSinks(read(file));
-    return sinks.length === 0 ? [] : [rawHtmlWarning(file, rootDir, sinks)];
+    return sinks.length === 0 ? [] : [rawHtmlProblem(file, rootDir, sinks)];
   });
+}
+
+/**
+ * Fails the build, naming every file and line, when a `.vue` file under the {@link RAW_HTML_DIRS} of a layer root
+ * renders HTML itself. With `report` given, each problem goes there instead and nothing throws: `nuxt prepare` and
+ * the dev server still have to generate the block schema the rest of the project reads.
+ */
+export function assertNoRawHtml(layerRoots: readonly string[], rootDir: string, report?: (problem: string) => void, read?: (path: string) => string, list?: Lister): void {
+  const problems = rawHtmlProblems(layerRoots, rootDir, read, list);
+  if (report !== undefined) {
+    for (const problem of problems) report(problem);
+    return;
+  }
+  if (problems.length > 0) throw new Error(problems.join("\n"));
 }

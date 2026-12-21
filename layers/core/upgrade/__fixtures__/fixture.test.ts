@@ -91,9 +91,9 @@ describe("site-3.0 (create-kestrel 3.0.1 template shape, presetModuleConfig, no 
   it("check from kestrel 6.0.1 and layer 3.0.1 loads and boots the project and reports only what arrived in the layer after 3.0.1", async () => {
     const dir = await prepare("site-3.0");
     const { report, exitCode } = await checkWithExit(dir);
-    expect(exitCode).toBe(0);
+    expect(exitCode).toBe(1);
     expect(report.tiers).toMatchObject({ source: "done", load: "done", boot: "done" });
-    expect(report.findings.filter((f) => f.severity === "error")).toEqual([]);
+    expect(report.findings.filter((f) => f.severity === "error").map((f) => f.rule)).toEqual(["site/raw-html"]);
     expect(layerRuleIds(report)).toEqual([...LAYER_RULES_SINCE_3_0_1].sort());
 
     const entries = report.findings.find((f) => f.rule === "deps/workspace-entries");
@@ -114,7 +114,7 @@ describe("site-3.0 (create-kestrel 3.0.1 template shape, presetModuleConfig, no 
 
   it("fix --write --yes carries the workspace entries into pnpm-workspace.yaml; the project still boots and a second check no longer reports them", async () => {
     const dir = await prepare("site-3.0");
-    expect(await fixWriteYes(dir)).toBe(0);
+    expect(await fixWriteYes(dir)).toBe(1);
     const workspace = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
     expect(workspace).toContain("@mapbox/node-pre-gyp>tar");
 

@@ -15,6 +15,12 @@
   for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
   module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
   status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
+- A `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself (`v-html`, a
+  binding of `innerHTML`, an assignment to `innerHTML`, …) fails `nuxt build` with its path, the form and the line; it
+  was a warning. `nuxt prepare` and the dev server still start and print the same message as a warning, and
+  `kestrel upgrade check` reports the file as a `site/raw-html` error with a manual fix. A project created before the
+  `Prose.vue` of this layer stops building until it renders through `<KestrelRichtext :html="…" />`. There is no
+  marker to exempt a file. Upgrade rule: `site/raw-html` (error, manual).
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
@@ -758,12 +764,12 @@
   `<div>`, which takes the `class` you give it. The `Prose.vue` block of `create-kestrel` and of the playground
   render through it instead of a `v-html` of their own; new projects get that block from the next `create-kestrel`,
   which is released together with this kestrel-web minor.
-- The build warns about every `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that
+- The build fails on every `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that
   renders HTML itself: `v-html`, a template binding of `innerHTML` (`:innerHTML`, `v-bind:innerHTML`, `.innerHTML`)
   or an `innerHTML` key in a `v-bind` object, and in a `<script>` block (TSX and JSX included) an assignment to an
   element's `innerHTML` or `outerHTML`, a call of `insertAdjacentHTML`, an `innerHTML` key in the props of `h()` or
-  `createVNode()` or an `innerHTML` JSX attribute. An `innerHTML` key passed to `useHead()` does not count. The build
-  goes on; `kestrel upgrade check` reports the same files as `site/raw-html` warnings.
+  `createVNode()` or an `innerHTML` JSX attribute. An `innerHTML` key passed to `useHead()` does not count.
+  `kestrel upgrade check` reports the same files as `site/raw-html` errors.
 
 - `runtimeConfig.kestrel.siteCspReportOnly` (`NUXT_KESTREL_SITE_CSP_REPORT_ONLY`) takes a Content Security Policy that
   the site's pages rendered by the server and the editor's preview under `/_preview` send as
@@ -2079,6 +2085,8 @@
 
 ### Upgrading
 
+- Replace every `v-html` and `innerHTML` in `app/blocks/`, `app/layouts/` and `app/components/global/` with
+  `<KestrelRichtext :html="…" />`; the build refuses them (see Breaking).
 - Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
   override of it to those keys.
 - Admin string: `media.remove.trashHint` now applies to exactly one file; an override of it must also set

@@ -32,8 +32,7 @@ function consumerFiles(ctx: SourceRuleContext, dirs: readonly string[]): string[
 /**
  * A block, layout or collection view that renders HTML itself (the places `rawHtmlSinks` finds: `v-html`, a
  * template binding of `innerHTML`, an assignment to `innerHTML`, …) instead of through `<KestrelRichtext>`, including the `Prose.vue`
- * block earlier projects were created with. A warning: the file may sanitize the HTML first, which the tool
- * cannot tell.
+ * block earlier projects were created with. An error: the build refuses the same files.
  */
 export const rawHtmlRule: SourceRule = {
   id: "site/raw-html",
@@ -50,10 +49,10 @@ export const rawHtmlRule: SourceRule = {
       findings.push({
         id: `site/raw-html:${relativeFile}`,
         rule: "site/raw-html",
-        severity: "warning",
+        severity: "error",
         tier: "source",
         where: { file },
-        message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ")}); markup an editor enters would run as script on the site and in the admin preview unless it is sanitized first`,
+        message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ")}); markup an editor enters would run as script on the site and in the admin preview, and the build refuses the file`,
         suggestion: 'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() and stripBrokenPageLinks() return, as the Prose block does',
         fix: { kind: "manual" },
         docs: docsAnchor("block-authoring-rules"),
