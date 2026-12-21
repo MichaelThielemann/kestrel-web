@@ -394,7 +394,7 @@ calls them before it has read a schema at all.
 | `mfa` | no | `{}` — `{ secretKey?, previousSecretKeys?, issuer?, enforce? }`, used only with the `mfa` feature: `secretKey` seals every second factor's secret (32 bytes as 64 hex digits; default `mfaKey()` from `#kestrel/config`, which reads `KESTREL_MFA_KEY` and requires it in production), `previousSecretKeys` lists keys it replaced, whose factors keep working, `issuer` is the name an authenticator app shows, `enforce` (`"all"` default, `"none"`, `{ permissions }`) who must set a factor up |
 | `session` | no | `{ identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true }`; the minimum applies when a password is set (bootstrap excluded), so an account whose existing password is shorter still logs in and meets the minimum at its next change; `idleTimeoutSeconds` (no default, at least 120) also ends a session after that long without activity, see "Idle limit" in §4 |
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
-| `transfer` | no | — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
+| `transfer` | no | `{ blockFields: hiddenBlockFields(…) }` of the declared collections — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
 | `replication` | no | — `{ siteId? }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it the preset warns (`preset/replica-site-id-unset`); with it and without the feature the composition throws |
@@ -1251,7 +1251,7 @@ or a retry actually runs.
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
 | `migrations` | kestrel-migrations-default | `listMigrations`, `applyMigrations` (`GET /admin/migrations`, `POST /admin/migrations/apply`), and on `migrations.applied` `rebuildPathsAfterMigrations` (with a `pages` collection) and `rebuildIndexesAfterMigrations` (`references.rebuild` and `references.scan` with `references`, `links.rebuild` with `links`; composed only with one of the two) |
-| `audit` | kestrel-audit-persistence | `auditAuth` (on `auth.loggedIn`/`auth.loggedOut`), `auditUsers` (on `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`), the module's own security entries (`auth.failed` for a failed sign-in or password check with the attempted username, `access.denied` for a 403, `access.rateLimited` for a 429), every entry with the client address, `anonymizeAuditUser` (on `user.deleted`), `retryAnonymizeAuditUser` (`POST /admin/users/:id/audit/anonymize`, `users.manage`), `auditUserRepairs` (on `user.auditAnonymizeRetried`, and on `user.revisionsReassignRetried` with `revisions`; records the caller without the user the repair was about), and `pruneAudit` (cron `45 3 * * *`) as soon as `audit: { retentionDays }` is configured (the module's own default is 90 days, but without the key the preset adds no `pruneAudit`), and with `transfer` `auditTransfers` (on `transfer.started`, `transfer.confirmed`, `transfer.cancelled`) |
+| `audit` | kestrel-audit-persistence | `auditAuth` (on `auth.loggedIn`/`auth.loggedOut`), `auditUsers` (on `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`), the module's own security entries (`auth.failed` for a failed sign-in or password check with the attempted username, `access.denied` for a 403, `access.rateLimited` for a 429), every entry with the client address, `anonymizeAuditUser` (on `user.deleted`), `retryAnonymizeAuditUser` (`POST /admin/users/:id/audit/anonymize`, `users.manage`), `auditUserRepairs` (on `user.auditAnonymizeRetried`, and on `user.revisionsReassignRetried` with `revisions`; records the caller without the user the repair was about), and `pruneAudit` (cron `45 3 * * *`) as soon as `audit: { retentionDays }` is configured (the module's own default is 90 days, but without the key the preset adds no `pruneAudit`), and with `transfer` `auditTransfers` (on `transfer.started`, `transfer.confirmed`, `transfer.cancelled`) and `auditFinishedTransfers` (on `transfer.finished`, with the user who started the job) |
 | `mfa` | kestrel-mfa-totp | a second sign-in factor: `mfa.check` after `authn.login` in `login` (a time-based code from an authenticator app, or a recovery code, in the login body's `code`), `setupSecondFactor` (`POST /login/second-factor`, rate-limited like the login unless `unlimitedLogin: true`), `secondFactorUsers` (`GET /users/second-factor`, `users.manage`), `resetSecondFactor` (`DELETE /users/:id/second-factor`, `users.manage` and a recent password check; ends the account's sessions, emits `user.secondFactorReset` and answers a new enrollment code, also for an account that has no factor set up, whose earlier code it replaces) and `forgetSecondFactor` (on `user.deleted`). Needs `KESTREL_MFA_KEY` in production (§3, option `mfa`); every account sets up its factor at its next sign-in unless `enforce` says otherwise |
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
@@ -1289,9 +1289,32 @@ step that reads the request (the session token, the headers or the client addres
 does not have. The settings export reads `getAnySettings`, which is `getSettings` without its link resolution
 (`settingsExportSteps()`), so a step that narrows `getSettings` narrows the export too. `createTransferUpload` and
 `startTransferExport` emit `transfer.started`, `confirmTransferJob` emits `transfer.confirmed`, and the two cancel
-routes emit `transfer.cancelled`; with `audit` the pipeline `auditTransfers` records them. With `references` the preset turns on `richtextLinks`, so an
-import finds links inside rich text. `transfer: { blockFields }` names the block fields an export or an import
-check with `omitHiddenBlocks` strips; without it, `omitHiddenBlocks` is refused.
+routes emit `transfer.cancelled`; with `audit` the pipeline `auditTransfers` records them, and
+`auditFinishedTransfers` records `transfer.finished` with the user who started the job. With `references` the preset
+turns on `richtextLinks`, so an import finds links inside rich text. An export or an import check with
+`omitHiddenBlocks` strips the block fields `hiddenBlockFields()` names for the declared collections, or those
+`transfer: { blockFields }` sets instead; for a collection without block fields `omitHiddenBlocks` is refused.
+`definePreset()` warns with `preset/transfer-settings-read-override` when an override replaces `getAnySettings`, since
+the settings export then reads what that pipeline returns.
+
+Each job route reads only jobs of its own kind: `readTransferJob`, `cancelTransferJob` and `readTransferReport` run
+`transfer.readJob:import`, `transfer.cancelJob:import` and `transfer.readReport:import`, and `readTransferExport` and
+`cancelTransferExport` run `transfer.readJob:export` and `transfer.cancelJob:export`. An export id on an import route
+answers 404, and so does an import id on an export route. An override of one of these pipelines keeps the scoped
+step; `checkPreset()` refuses one that runs the unscoped step with `preset/transfer-unscoped-step`.
+
+Turning `transfer` on also turns on `richtextLinks` in the references module, so the first start after that rebuilds
+the reference index; on a large site that start takes longer. The module's limits keep their defaults unless an
+`overrides["@michaelthielemann/kestrel-transfer-default"]` entry sets them: a file of at most 1 GiB (`maxArchiveBytes`)
+and 4 GiB unpacked, 100,000 entries, 8 MiB per entry (`maxEntryBytes`; keep it at or below the server's JSON body
+limit, or a document imported above it can no longer be saved), two open uploads per user, uploads and finished exports
+kept for a day and jobs for 30 days. The admin sends a file in parts of at most 4 MiB, or of the media upload limit
+when that is smaller. An import never deletes anything: what the file does not contain stays as it is.
+
+The admin's System area shows an **Import and export** tab to an account with `transfer.import` or `transfer.export`.
+An import first checks the file and writes nothing; before an import that replaces stored entries it names each of
+them and asks the editor to confirm. Which import this admin follows is kept per browser, so the notice on every
+admin page that an import still runs appears in the browser that started it.
 
 **Event delivery status (every instance):** `GET /admin/events/delivery` (`system.manage`) answers
 `{ dead, scope, since, lastDeadAt }`, the deliveries the active delivery module gave up on — `scope:
@@ -2845,8 +2868,12 @@ cannot be loaded from a scratch copy.
 
 ## 7.5 Importing content
 
-kestrel-web has no import tool. Moving the content of an older site into a new one is a script that does what an
-editor's session does: it signs in, uploads files, saves pages and writes the settings through the HTTP API under
+Between two kestrel-web sites, content, settings, media and users move with the `transfer` feature (§3, Features):
+export the file from System → Import and export on one site and import it on the other. The rest of this section is
+for content from another source.
+
+kestrel-web has no import tool for other sources. Moving the content of an older site into a new one is a script
+that does what an editor's session does: it signs in, uploads files, saves pages and writes the settings through the HTTP API under
 `/api`. [`examples/import-content.ts`](https://github.com/MichaelThielemann/kestrel-web/blob/main/examples/import-content.ts) in the kestrel-web repository is such a script, small
 enough to copy and rewrite. It imports a made-up handbook (two images, a page with a subpage, an English
 translation of the parent, a link from the subpage back to the parent, a navigation entry) into the playground
