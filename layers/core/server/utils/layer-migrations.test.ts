@@ -61,6 +61,21 @@ describe("wiring the migrations of the layer", () => {
     expect(pipelines[1]).toBe(other);
   });
 
+  it("runs the upgrade after a restore step inside an atomic group as well", () => {
+    const grouped = { name: "restorePageRevision", steps: ["authn.requireUser", { atomic: ["revisions.restore:pages", "content.update:pages"] }, "revisions.reportRestore"] };
+    const { pipelines } = withLayerMigrations({ modules: [], definitions: {}, pipelines: [grouped] }, { migrations: [layer], mode: "check" });
+    expect(pipelines[0]?.steps).toEqual(["authn.requireUser", { atomic: ["revisions.restore:pages", "migrations.upgrade:pages", "content.update:pages"] }, "revisions.reportRestore"]);
+  });
+
+  it("refuses a migration of the project under the id prefix the layer keeps, with or without migrations of its own", () => {
+    const squatter = { use: MODULE, config: { migrations: [{ id: "kestrel-web.mine", collection: "pages", up: () => null }] } };
+    const message = 'the migration "kestrel-web.mine" uses the id prefix "kestrel-web."';
+    expect(() => withLayerMigrations({ modules: [squatter], definitions: {}, pipelines: [] }, { migrations: [layer], mode: "check" })).toThrow(message);
+    expect(() => withLayerMigrations({ modules: [squatter], definitions: {}, pipelines: [] }, undefined)).toThrow(message);
+    const preset = { use: MODULE, defaults: { from: "preset", values: { migrations: [{ id: "kestrel-web.mine", collection: "pages", up: () => null }] } } };
+    expect(() => withLayerMigrations({ modules: [preset], definitions: {}, pipelines: [] }, undefined)).toThrow(message);
+  });
+
   it("leaves a restore pipeline that already upgrades, and one of another collection, as they are", () => {
     const upgraded = { ...restore, steps: [...restore.steps.slice(0, 3), "migrations.upgrade:pages", ...restore.steps.slice(3)] };
     const blog = { name: "restoreBlogRevision", steps: ["revisions.restore:blog"] };
@@ -72,22 +87,30 @@ describe("wiring the migrations of the layer", () => {
 
 describe("the hint of a refused start", () => {
   const reason = 'migrations: 1 pending migration(s): kestrel-web.block-time-of-day-pages (pages) — set mode "apply" to run them';
+  const layerWithMigration = { migrations: [layer], mode: "check" } as const;
+  const pending = new KestrelBootError("migrations/default", reason, "pending-migrations");
 
-  it("names both ways out when a migration of the layer is pending", () => {
-    const hint = layerMigrationHint("migrations/default", reason) ?? "";
+  it("names both ways out when a content migration is pending and the layer brings its own", () => {
+    const hint = layerMigrationHint(pending, layerWithMigration) ?? "";
     expect(hint).toContain("kestrel update");
     expect(hint).toContain("KESTREL_MIGRATIONS=apply");
   });
 
-  it("is none for pending migrations of the project alone and for any other module", () => {
-    expect(layerMigrationHint("migrations/default", "migrations: 1 pending migration(s): 2026-01-01-own (pages) — set mode \"apply\" to run them")).toBeUndefined();
-    expect(layerMigrationHint("authz/roles", reason)).toBeUndefined();
+  it("follows the code of the boot error, not its text", () => {
+    expect(layerMigrationHint(new KestrelBootError("migrations/default", "something else", "pending-migrations"), layerWithMigration)).toBeDefined();
+    expect(layerMigrationHint(new KestrelBootError("migrations/default", reason, "setup-failed"), layerWithMigration)).toBeUndefined();
+  });
+
+  it("is none when the layer brings no migration of its own", () => {
+    expect(layerMigrationHint(pending, undefined)).toBeUndefined();
+    expect(layerMigrationHint(pending, { migrations: [], mode: "check" })).toBeUndefined();
   });
 
   it("is appended to the boot error and leaves any other error as it is", () => {
-    const hinted = withLayerMigrationHint(new KestrelBootError("migrations/default", reason, "setup-failed"));
+    const hinted = withLayerMigrationHint(pending, layerWithMigration);
     expect(hinted instanceof Error ? hinted.message : "").toContain("KESTREL_MIGRATIONS=apply");
+    expect(hinted instanceof KestrelBootError ? hinted.code : "").toBe("pending-migrations");
     const plain = new Error("x");
-    expect(withLayerMigrationHint(plain)).toBe(plain);
+    expect(withLayerMigrationHint(plain, layerWithMigration)).toBe(plain);
   });
 });

@@ -235,6 +235,7 @@ project without such a case sees no entry and no change. The first one is `kestr
 for each collection whose block body holds a `time` prop: it converts the milliseconds that the removed date precision
 `"time"` of 3.x stored there into the text `HH:mm`, in the site time zone (`public.kestrelTimeZone`), and leaves
 every text as it is. Without a site time zone it fails on the first number and names the setting.
+The prefix `kestrel-web.` is reserved: a migration of your own under an id that starts with it stops the start.
 
 The mode follows the project:
 

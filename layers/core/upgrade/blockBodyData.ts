@@ -10,6 +10,7 @@ import { timeOfDayProps } from "../block-time-props";
 import { blockTimeMigrationId } from "../layer-migrations";
 import { stampBlockFieldTypes } from "../field-types";
 import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
+import { nuxtLayerRoots } from "./layerRoots";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { kestrelAliases } from "./aliases";
 import { blockBodyColumns, checkStoredBodies, type BodyViolation } from "./blockBodies";
@@ -121,17 +122,17 @@ export function blockBodyViolationFindings(violations: readonly BodyViolation[],
   return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where, timeProps));
 }
 
-/** The page-body schema the project at `root` builds from its own `app/blocks/*.vue` and `shared/field-types.ts`, the way the blocks module does at build time; a `fieldLayout` gap, which `kestrel check` reports as `block-layout`, does not stop it. */
+/** The page-body schema the project at `root` builds from the `app/blocks/*.vue` of every Nuxt layer it extends and its `shared/field-types.ts`, the way the blocks module does at build time; a `fieldLayout` gap, which `kestrel check` reports as `block-layout`, does not stop it, a Nuxt config that does not load does. */
 export async function projectBlockSchema(root: string): Promise<Record<string, unknown>> {
   const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
   const fieldTypes = await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
-  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs([root]), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes);
+  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(root)), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes);
 }
 
 /**
  * The `data/block-body` warnings for a project's stored content: the body of `pages` and of every mounted collection
  * without its own `schemas/<name>.body.json`, in every locale, validated against the block schema built from the
- * project's own blocks. Blocks of further layers the project extends are not known here. When the schema cannot
+ * project's own blocks. When the schema cannot
  * be built or the check fails, a single `not-checked` warning names the reason; this never throws.
  */
 export async function blockBodyFindings(db: Persistence, root: string, model: unknown): Promise<Finding[]> {

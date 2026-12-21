@@ -2179,8 +2179,7 @@ anything that is not an `HH:mm` text. The stored text has no zone, so the format
 
 **Time zone of a date.** `timeZoneField()` (or `{ type: "timeZone" }` in the model) holds the IANA name of a zone
 (`"Europe/Berlin"`) as `text`; an unknown name, an offset such as `"+02:00"` and an empty text are refused, by the
-block schema and, for a collection field, by the `timezone` format of `kestrel-validate-jsonschema` (kestrel 7); on kestrel 6 the admin checks the
-name and the server does not. The editor picks the zone from a searchable list grouped by region, each entry with its current offset.
+block schema and, for a collection field, by the `timezone` format of `kestrel-validate-jsonschema`. The editor picks the zone from a searchable list grouped by region, each entry with its current offset.
 A `datetimeField` or `dateRangeField` (not mode `time`) names such a field of the same collection, block or
 repeater row with `zoneField`:
 

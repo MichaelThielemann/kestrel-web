@@ -8,7 +8,6 @@ import { revisionPipelineNames } from "../../pipelines/features/revisions";
 import type { ModuleEntry } from "./bundled-schemas";
 
 const MIGRATIONS_MODULE = "@michaelthielemann/kestrel-migrations-default";
-const MIGRATIONS_BOOT_MODULE = "migrations/default";
 const SWITCH = "KESTREL_MIGRATIONS";
 
 export type MigrationsMode = "apply" | "check" | "off";
@@ -50,10 +49,11 @@ function restoreStep(collection: string): string {
 
 function withUpgradeStep(pipeline: PipelineDefinition, collection: string): PipelineDefinition {
   const upgrade = `migrations.upgrade:${collection}`;
-  const steps = pipelineSteps(pipeline.steps);
-  if (steps.includes(upgrade)) return pipeline;
-  const next: PipelineEntry[] = pipeline.steps.flatMap((entry): PipelineEntry[] => (entry === restoreStep(collection) ? [entry, upgrade] : [entry]));
-  return { ...pipeline, steps: next };
+  const restore = restoreStep(collection);
+  if (pipelineSteps(pipeline.steps).includes(upgrade)) return pipeline;
+  const after = (steps: readonly string[]): string[] => steps.flatMap((step) => (step === restore ? [step, upgrade] : [step]));
+  const steps = pipeline.steps.flatMap((entry): PipelineEntry[] => (typeof entry === "string" ? after([entry]) : [{ ...entry, atomic: after(entry.atomic) }]));
+  return { ...pipeline, steps };
 }
 
 /** The content migrations of the layer and the mode of the migrations module the layer adds when the project has no entry of its own. */
@@ -74,6 +74,20 @@ interface NewMigrationsEntry {
   config: { migrations: Migration[]; mode: MigrationsMode };
 }
 
+function listedMigrationIds(entry: ModuleEntry): string[] {
+  const source = holdsMigrations(entry.config) ? entry.config : entry.defaults !== undefined && holdsMigrations(entry.defaults.values) ? entry.defaults.values : undefined;
+  return (source?.migrations ?? []).flatMap((candidate) => (isRecord(candidate) && typeof candidate.id === "string" ? [candidate.id] : []));
+}
+
+function assertNoReservedIds(modules: readonly ModuleEntry[], own: readonly Migration[]): void {
+  const ours = new Set(own.map((migration) => migration.id));
+  for (const entry of modules) {
+    if (entry.use !== MIGRATIONS_MODULE) continue;
+    const reserved = listedMigrationIds(entry).find((id) => id.startsWith(LAYER_MIGRATION_PREFIX) && !ours.has(id));
+    if (reserved !== undefined) throw new Error(`kestrel.config: the migration "${reserved}" uses the id prefix "${LAYER_MIGRATION_PREFIX}", which the layer keeps for its own migrations; give it an id of your own`);
+  }
+}
+
 /**
  * Adds the layer's content migrations to the migrations module: to the project's own entry, which keeps its mode, or
  * as an entry of its own in `mode` when the project has none. Where a migration is wired, the restore pipeline of its
@@ -82,6 +96,7 @@ interface NewMigrationsEntry {
  */
 export function withLayerMigrations<E extends ModuleEntry>(wiring: LayerMigrationWiring<E>, layer: LayerMigrations | undefined): LayerMigrationWiring<E | NewMigrationsEntry> {
   const { migrations = [], mode = "check" } = layer ?? {};
+  assertNoReservedIds(wiring.modules, migrations);
   if (migrations.length === 0) return wiring;
   const present = wiring.modules.some((entry) => entry.use === MIGRATIONS_MODULE);
   const modules = present
@@ -99,14 +114,14 @@ export function withLayerMigrations<E extends ModuleEntry>(wiring: LayerMigratio
 const HINT =
   "this release converts stored content; `kestrel update` applies it to a copy of the database first, or start once with KESTREL_MIGRATIONS=apply to apply it here (a project with the `migrations` feature sets the mode of its migrations module instead)";
 
-/** The fix for a start that refuses to run because a migration of this layer is pending, `undefined` for any other boot problem. */
-export function layerMigrationHint(module: string, reason: string): string | undefined {
-  return module === MIGRATIONS_BOOT_MODULE && reason.includes("pending migration") && reason.includes(LAYER_MIGRATION_PREFIX) ? HINT : undefined;
+/** The fix for a start that refuses to run because a content migration is pending while the layer brings its own, `undefined` for any other boot problem. */
+export function layerMigrationHint(err: KestrelBootError, layer: LayerMigrations | undefined): string | undefined {
+  return err.code === "pending-migrations" && (layer?.migrations.length ?? 0) > 0 ? HINT : undefined;
 }
 
 /** The boot error with `layerMigrationHint()` appended when it has one, any other error unchanged. */
-export function withLayerMigrationHint(err: unknown): unknown {
+export function withLayerMigrationHint(err: unknown, layer: LayerMigrations | undefined): unknown {
   if (!(err instanceof KestrelBootError)) return err;
-  const hint = layerMigrationHint(err.module, err.reason);
+  const hint = layerMigrationHint(err, layer);
   return hint === undefined ? err : new KestrelBootError(err.module, `${err.reason}\n${hint}`, err.code);
 }

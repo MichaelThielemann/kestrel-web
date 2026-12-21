@@ -447,15 +447,20 @@ async function loadSharedCollectionsUi(root: string): Promise<Record<string, Wor
   }
 }
 
-/** The `contentModel` export of `shared/model.ts` at `root`, loaded in place like `loadDataModel`; `undefined` when the file is missing or does not load. */
-export async function loadSharedContentModel(root: string): Promise<unknown> {
+/** The `contentModel` export of `shared/model.ts` at `root`, loaded in place; `undefined` when the file is missing, and the load error when it does not load. */
+export async function readSharedContentModel(root: string): Promise<unknown> {
   const file = sharedModelFile(root);
   if (!existsSync(file)) return undefined;
   const aliases = kestrelAliases(root, join(root, ".nuxt"));
   const jiti = createJiti(pathToFileURL(file).href, { alias: aliases, moduleCache: false, fsCache: false, interopDefault: true });
+  const mod = await jiti.import<{ contentModel?: unknown }>(pathToFileURL(file).href);
+  return mod.contentModel;
+}
+
+/** The `contentModel` export of `shared/model.ts` at `root`, loaded in place like `loadDataModel`; `undefined` when the file is missing or does not load. */
+export async function loadSharedContentModel(root: string): Promise<unknown> {
   try {
-    const mod = await jiti.import<{ contentModel?: unknown }>(pathToFileURL(file).href);
-    return mod.contentModel;
+    return await readSharedContentModel(root);
   } catch {
     return undefined;
   }

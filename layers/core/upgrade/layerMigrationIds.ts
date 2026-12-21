@@ -3,21 +3,18 @@ import { join } from "node:path";
 import type { OpsFacts } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerMigrationIds, layerMigrationPlan } from "../layer-migrations";
 import { projectBlockSchema } from "./blockBodyData";
-import { loadSharedContentModel } from "./load";
+import { readSharedContentModel } from "./load";
 
 /**
- * The ids of the content migrations the layer itself brings to the project at `root`, which its block schema and
- * content model call for, with or without the `migrations` feature; none when either cannot be loaded, in which case
- * a production start that checks its migrations refuses and names them.
+ * The ids of the content migrations the layer itself brings to the project at `root`, which the block schema of every
+ * Nuxt layer it extends and its content model call for, with or without the `migrations` feature; none for a root
+ * without `shared/model.ts`. A Nuxt config, block or model that does not load rejects with the reason, so that the
+ * ops report fails instead of leaving out ids a production start will refuse on.
  */
 export async function layerMigrationIdsOf(root: string): Promise<string[]> {
-  try {
-    const model = await loadSharedContentModel(root);
-    const plan = layerMigrationPlan(model, await projectBlockSchema(root), (collection) => collection !== "pages" && existsSync(join(root, "schemas", `${collection}.body.json`)));
-    return layerMigrationIds(plan);
-  } catch {
-    return [];
-  }
+  const model = await readSharedContentModel(root);
+  const plan = layerMigrationPlan(model, await projectBlockSchema(root), (collection) => collection !== "pages" && existsSync(join(root, "schemas", `${collection}.body.json`)));
+  return layerMigrationIds(plan);
 }
 
 /** `facts` with the ids of the layer's own migrations after those of the project's migration files. */

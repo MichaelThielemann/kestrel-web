@@ -556,7 +556,8 @@
   A production start with a pending migration refuses to run and names it with both ways out (`kestrel update`, or
   one start with `KESTREL_MIGRATIONS=apply`); a new project whose blocks hold a `time` prop sees it at its first
   production start. The restore pipeline of such a collection runs `migrations.upgrade:<collection>` also without the
-  feature, and the `ops` hook of the upgrade plugin reports the ids, so `kestrel update` applies them on the copy.
+  feature, and the `ops` hook of the upgrade plugin reports the ids, so `kestrel update` applies them on the copy. The
+  id prefix `kestrel-web.` is reserved: a migration of your own under it stops the start.
 - Field types `time` and `timeZone`, with the factories `timeField({ step? })` and `timeZoneField()`, usable as a block
   prop and as a collection field (`{ type: "time" }`, `{ type: "timeZone" }`, stored as `text`). `time` holds `HH:mm`
   and is checked by a pattern; `timeZone` holds an IANA name and is checked by the `timezone` format of
@@ -567,7 +568,8 @@
   unnecessary for it. Boot and build errors `zone-field-missing`, `zone-field-type`, `zone-field-localized-mismatch`
   and `zone-field-mode`; the block problems are also reported by the rule `blocks/condition`.
 - Upgrade rule `model/datetime-time-precision` for the removed precision `"time"`, and a `kestrel upgrade data`
-  finding with a migration recipe for stored block values.
+  notice for stored block values that names the content migration `kestrel-web.block-time-of-day-<collection>`, which
+  converts them.
 - `UiCombobox` takes `clearable` (default `true`).
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries

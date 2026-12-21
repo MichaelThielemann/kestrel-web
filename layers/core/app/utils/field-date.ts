@@ -1,3 +1,4 @@
+import { TIME_OF_DAY_PATTERN } from "../../field-type-names";
 import { isKnownTimeZone, timeZoneSetting } from "../../time-zone";
 import type { DatetimeFieldOptions } from "./field-factories";
 
@@ -53,7 +54,7 @@ export function formatFieldDate(ms: unknown, locale: string, precision: NonNulla
   return formatter(locale, { ...(options ?? FORMATS[precision]), timeZone: zone.state === "set" ? zone.name : "UTC" }).format(ms);
 }
 
-const TIME_OF_DAY = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+const TIME_OF_DAY = new RegExp(TIME_OF_DAY_PATTERN);
 
 /**
  * A `timeField` value written in `locale`: `13:30` as "13:30" or "1:30 PM". The time has no date and no time zone, so
@@ -61,16 +62,14 @@ const TIME_OF_DAY = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
  * that is not an `HH:mm` text gives an empty string.
  */
 export function formatFieldTime(value: unknown, locale: string, options?: Intl.DateTimeFormatOptions): string {
-  const match = typeof value === "string" ? TIME_OF_DAY.exec(value) : null;
-  if (match === null) return "";
-  return formatter(locale, { ...(options ?? FORMATS.time), timeZone: "UTC" }).format(Date.UTC(1970, 0, 1, Number(match[1]), Number(match[2])));
+  if (typeof value !== "string" || !TIME_OF_DAY.test(value)) return "";
+  return formatter(locale, { ...(options ?? FORMATS.time), timeZone: "UTC" }).format(Date.UTC(1970, 0, 1, Number(value.slice(0, 2)), Number(value.slice(3))));
 }
 
 function rangeEnd(value: object, end: "from" | "to", mode: "date" | "datetime" | "time"): number | null {
   const raw: unknown = Reflect.get(value, end);
   if (mode !== "time") return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
-  const match = typeof raw === "string" ? TIME_OF_DAY.exec(raw) : null;
-  return match === null ? null : Date.UTC(1970, 0, 1, Number(match[1]), Number(match[2]));
+  return typeof raw === "string" && TIME_OF_DAY.test(raw) ? Date.UTC(1970, 0, 1, Number(raw.slice(0, 2)), Number(raw.slice(3))) : null;
 }
 
 /**

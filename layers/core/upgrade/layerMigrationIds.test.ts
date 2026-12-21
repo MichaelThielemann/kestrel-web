@@ -50,6 +50,22 @@ describe("the ids of the layer's own content migrations", () => {
     expect(await layerMigrationIdsOf(project({}))).toEqual([]);
   });
 
+  it("include a time prop of a block that an extended Nuxt layer brings", async () => {
+    const root = project({ "nuxt.config.ts": 'export default { extends: ["./hours-layer"] };\n', "shared/model.ts": MODEL, "hours-layer/nuxt.config.ts": "export default {};\n", "hours-layer/app/blocks/Hours.vue": HOURS });
+    expect(await layerMigrationIdsOf(root)).toEqual(["kestrel-web.block-time-of-day-pages"]);
+  });
+
+  it("fail with the reason when the Nuxt config of the project does not load", async () => {
+    const root = project({ "nuxt.config.ts": 'throw new Error("config broke");\n', "shared/model.ts": MODEL, "app/blocks/Hours.vue": HOURS });
+    await expect(layerMigrationIdsOf(root)).rejects.toThrow("config broke");
+  });
+
+  it("fail with the reason when the content model does not load", async () => {
+    const root = project({ "shared/model.ts": 'throw new Error("model broke");\n', "app/blocks/Hours.vue": HOURS });
+    await expect(layerMigrationIdsOf(root)).rejects.toThrow("model broke");
+    await expect(withLayerMigrationIds({}, root)).rejects.toThrow("model broke");
+  });
+
   it("follow the ids of the project's migration files, with or without the migrations feature", async () => {
     const root = project({ "shared/model.ts": MODEL, "app/blocks/Hours.vue": HOURS });
     expect(await withLayerMigrationIds({ contentMigrations: ["own"] }, root)).toEqual({ contentMigrations: ["own", "kestrel-web.block-time-of-day-pages"] });

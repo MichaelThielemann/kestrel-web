@@ -102,6 +102,7 @@ export function probeDetailsAccess(): ProbeDetailsAccess {
 export function getKestrel(): Promise<Kestrel> {
   instance ??= (async () => {
     let kestrel: Kestrel | undefined;
+    let layer: ReturnType<typeof projectLayerMigrations> | undefined;
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
@@ -111,7 +112,8 @@ export function getKestrel(): Promise<Kestrel> {
       if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: projectLayerMigrations() }), logger: consoleLogger });
+      layer = projectLayerMigrations();
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
@@ -123,7 +125,7 @@ export function getKestrel(): Promise<Kestrel> {
       state = "ready";
       return kestrel;
     } catch (err) {
-      const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)));
+      const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)), layer);
       if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, consoleLogger);
       recordBootFailure(hinted);
       throw hinted;

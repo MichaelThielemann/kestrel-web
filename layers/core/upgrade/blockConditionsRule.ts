@@ -1,8 +1,8 @@
 import { relative } from "node:path";
-import { loadNuxtConfig } from "@nuxt/kit";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockConditionProblems, blockZoneFieldProblems } from "../block-schema";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
+import { nuxtLayerRoots } from "./layerRoots";
 import { docsAnchor } from "./ruleHelpers";
 
 const RULE = "blocks/condition";
@@ -10,9 +10,7 @@ const DOCS = docsAnchor("blocks-condition");
 
 async function layerRoots(root: string): Promise<{ roots: string[]; problem?: string }> {
   try {
-    const options = await loadNuxtConfig({ cwd: root });
-    const roots = options._layers.map((layer) => layer.cwd);
-    return { roots: roots.length > 0 ? roots : [root] };
+    return { roots: await nuxtLayerRoots(root) };
   } catch (error) {
     return { roots: [root], problem: error instanceof Error ? error.message : String(error) };
   }
