@@ -101,14 +101,29 @@ describe('MediaLibrary use of each file', () => {
     }
   })
 
-  it('splits a listed page of 201 files into two requests of at most 200 ids', async () => {
+  it('reads the largest page of 200 files with one lookup of 200 ids', async () => {
     files = Array.from({ length: 201 }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
     const wrapper = await mountLibrary()
     await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 25)
     lookups = []
-    await chooseOption(wrapper.get(`[role="combobox"][aria-label="${en['list.perPage']}"]`).element, '250')
-    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 201)
-    expect(lookups.map((ids) => ids.length)).toEqual([200, 1])
+    await chooseOption(wrapper.get(`[role="combobox"][aria-label="${en['list.perPage']}"]`).element, '200')
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 200)
+    expect(lookups.map((ids) => ids.length)).toEqual([200])
+  })
+
+  it('keeps the page size selector when the chosen size shows everything on one page', async () => {
+    files = Array.from({ length: 60 }, (_, i) => media(`f${i}`, `file-${i}.jpg`))
+    const wrapper = await mountLibrary()
+    const perPageSelector = `[role="combobox"][aria-label="${en['list.perPage']}"]`
+    const perPage = () => wrapper.get(perPageSelector)
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 25)
+    await chooseOption(perPage().element, '100')
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 60)
+    expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(60)
+    expect(wrapper.find(perPageSelector).exists()).toBe(true)
+    await chooseOption(perPage().element, '25')
+    await settle(() => wrapper.findAll('[data-test="media-usage"]').length === 25)
+    wrapper.unmount()
   })
 
   it('never reads a failed lookup as unused: no marks, an empty unused filter, a warning and a disabled filter', async () => {

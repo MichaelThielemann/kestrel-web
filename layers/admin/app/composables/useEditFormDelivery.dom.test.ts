@@ -25,6 +25,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+        maxLimit: vi.fn(() => undefined),
+        verbMaxLimit: vi.fn(() => undefined),
       },
     }
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
@@ -55,6 +57,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+        maxLimit: vi.fn(() => undefined),
+        verbMaxLimit: vi.fn(() => undefined),
       },
     }
     const add = vi.spyOn(document, 'addEventListener')
@@ -95,6 +99,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+        maxLimit: vi.fn(() => undefined),
+        verbMaxLimit: vi.fn(() => undefined),
       },
     }
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
@@ -122,6 +128,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+        maxLimit: vi.fn(() => undefined),
+        verbMaxLimit: vi.fn(() => undefined),
       },
     }
     const remove = vi.spyOn(document, 'removeEventListener')

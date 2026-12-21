@@ -9,6 +9,8 @@ export interface Capability {
   method: HttpMethod
   /** Relative to the API mount path. `:name` and a trailing `*name` are placeholders, as in the HTTP trigger. */
   path: string
+  /** The `limit` maximum the route's list step declares in its query schema; absent when the route declares none. */
+  maxLimit?: number
 }
 
 export type CollectionCapabilities = Partial<Record<CollectionVerb, Capability>>

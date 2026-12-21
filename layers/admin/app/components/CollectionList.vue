@@ -42,7 +42,7 @@ const pluralLabel = computed(() => resolveLocalized(props.schema.label?.plural, 
 const workflow = computed(() => props.schema.workflow)
 const statusChoices = computed(() => choicesOf(props.schema, t))
 
-const { sort, page, perPage, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
+const { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
 const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRows({
   collection,
@@ -244,6 +244,7 @@ await fetchRows()
         :total-pages="totalPages"
         :total="total"
         :per-page="perPage"
+        :max-limit="maxLimit"
         :hits="search.trim() ? filteredRows.length : undefined"
         :hits-on-page="searchScope === 'page'"
         @update:page="setPage"

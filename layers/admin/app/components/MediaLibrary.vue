@@ -37,7 +37,7 @@ const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: MediaAc
 const emit = defineEmits<{ confirm: [string[]]; cancel: [] }>()
 
 const lib = useMediaLibrary({ urlSync: !props.pick, accept: props.accept, initialFolder: props.pick ? props.initialFolder : undefined })
-const { folder, view, search, searchActive, searchListed, sort, items: listedItems, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, total, totalPages } = lib
+const { folder, view, search, searchActive, searchListed, sort, items: listedItems, files, parentPath, loading, error, allFolderPaths, counts: folderCounts, page, perPage, maxLimit, total, totalPages } = lib
 
 const { t } = useT()
 const usage = useMediaUsage(files)
@@ -252,7 +252,7 @@ defineExpose({ clearSelection: selection.clearListed })
         </template>
       </div>
     </KestrelUiMenu>
-    <KestrelCollectionListPager v-if="totalPages > 1" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" @update:page="lib.setPage" @update:per-page="lib.setPerPage" />
+    <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="lib.setPage" @update:per-page="lib.setPerPage" />
     <p
       v-if="!mediaUploads.queue.value.length"
       class="media-library__follow-up"

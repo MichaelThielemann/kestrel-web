@@ -18,6 +18,8 @@ function deps(overrides: Partial<ActionDeps> = {}): ActionDeps {
       route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
       hasVerb: vi.fn(() => true),
       verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/articles/p1' })),
+      maxLimit: vi.fn(() => undefined),
+      verbMaxLimit: vi.fn(() => undefined),
     },
     ...overrides,
   }

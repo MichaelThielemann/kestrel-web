@@ -9,6 +9,7 @@ const schema: AdminSchema = {
     deleteUser: { method: 'DELETE', path: '/users/:id' },
     renameMediaFolder: { method: 'PATCH', path: '/media/folders/*path' },
     publishNewsletter: { method: 'POST', path: '/newsletter/publish' },
+    listMedia: { method: 'GET', path: '/media', maxLimit: 500 },
   },
   collections: [
     {
@@ -26,7 +27,7 @@ const schema: AdminSchema = {
       nav: true,
       placement: 'rail',
       fields: {},
-      capabilities: { update: { method: 'PATCH', path: '/pages/:id' } },
+      capabilities: { update: { method: 'PATCH', path: '/pages/:id' }, list: { method: 'GET', path: '/pages', maxLimit: 100 } },
     },
   ],
 }
@@ -136,5 +137,16 @@ describe('capabilityResolver', () => {
     const resolver = capabilityResolver(null)
     expect(resolver.has('deleteUser')).toBe(false)
     expect(resolver.hasVerb('pages', 'update')).toBe(false)
+  })
+})
+
+describe('the limit a route serves', () => {
+  it('reads the maximum of a pipeline and of a collection verb, and nothing for a route that declares none', () => {
+    const resolver = capabilityResolver(schema)
+    expect(resolver.verbMaxLimit('pages', 'list')).toBe(100)
+    expect(resolver.verbMaxLimit('pages', 'update')).toBeUndefined()
+    expect(resolver.maxLimit('listMedia')).toBe(500)
+    expect(resolver.maxLimit('deleteUser')).toBeUndefined()
+    expect(resolver.maxLimit('missing')).toBeUndefined()
   })
 })

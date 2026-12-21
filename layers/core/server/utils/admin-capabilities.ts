@@ -22,6 +22,8 @@ export interface CapabilityInput {
   triggers: readonly HttpTriggerEntry[];
   access: Readonly<Record<string, PipelineVerdict>>;
   verbs: Readonly<Record<string, Partial<Record<CollectionVerb, string>>>>;
+  /** The `limit` maximum of each pipeline's list step, by pipeline name. */
+  limits?: Readonly<Record<string, number>>;
 }
 
 export interface Capabilities {
@@ -39,12 +41,13 @@ function isHttpMethod(value: string): value is Capability["method"] {
  * `access` does not deny it (`"unknown"` counts as present, matching `authz.require`). Every pipeline a
  * collection's verbs name is claimed and never repeated in the global map, even when it is absent.
  */
-export function buildCapabilities({ triggers, access, verbs }: CapabilityInput): Capabilities {
+export function buildCapabilities({ triggers, access, verbs, limits = {} }: CapabilityInput): Capabilities {
   const first = new Map<string, Capability>();
   for (const trigger of triggers) {
     if (first.has(trigger.pipeline)) continue;
     if (!isHttpMethod(trigger.method)) continue;
-    first.set(trigger.pipeline, { method: trigger.method, path: trigger.path });
+    const maxLimit = limits[trigger.pipeline];
+    first.set(trigger.pipeline, { method: trigger.method, path: trigger.path, ...(maxLimit === undefined ? {} : { maxLimit }) });
   }
 
   const present = (pipeline: string): boolean => first.has(pipeline) && access[pipeline] !== "denied";

@@ -60,7 +60,9 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const sort = ref<string>('-createdAt')
   const view = ref<'grid' | 'table'>('grid')
   const page = ref(1)
-  const perPage = ref(DEFAULT_PER_PAGE)
+  const maxLimit = computed(() => capabilities.maxLimit('listMedia'))
+  const chosenPerPage = ref(DEFAULT_PER_PAGE)
+  const perPage = computed(() => clampPerPage(chosenPerPage.value, maxLimit.value))
   const loading = ref(false)
   const loaded = ref(false)
   const searchActive = computed(() => search.value.trim() !== '')
@@ -199,7 +201,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   }
 
   function setPage(p: number) { page.value = p; void fetchFiles() }
-  function setPerPage(n: number) { perPage.value = clampPerPage(n); page.value = 1; void fetchFiles() }
+  function setPerPage(n: number) { chosenPerPage.value = n; page.value = 1; void fetchFiles() }
 
   if (urlSync) {
     watch(() => route.query.folder, (q) => {
@@ -219,7 +221,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
 
   return {
     folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed,
-    page, perPage, total, totalPages, typeFilter, accept, acceptPatterns,
+    page, perPage, maxLimit, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
   }

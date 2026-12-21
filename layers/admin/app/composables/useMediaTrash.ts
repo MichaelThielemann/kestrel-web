@@ -79,7 +79,9 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const items = ref<MediaTrashItem[]>([])
   const total = ref(0)
   const page = ref(1)
-  const perPage = ref(DEFAULT_PER_PAGE)
+  const maxLimit = computed(() => capabilities.maxLimit('listMediaTrash'))
+  const chosenPerPage = ref(DEFAULT_PER_PAGE)
+  const perPage = computed(() => clampPerPage(chosenPerPage.value, maxLimit.value))
   const loading = ref(false)
   const busy = ref(false)
   const error = ref<string | null>(null)
@@ -124,7 +126,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   }
 
   function setPage(p: number) { page.value = p; void load() }
-  function setPerPage(n: number) { perPage.value = clampPerPage(n); page.value = 1; void load() }
+  function setPerPage(n: number) { chosenPerPage.value = n; page.value = 1; void load() }
 
   async function restore(ids: string[]) {
     if (!ids.length || busy.value) return
@@ -218,7 +220,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   })
 
   return {
-    items, total, page, perPage, totalPages, loading, busy, error, dialog, selection, inUse,
+    items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse,
     canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, confirm, cancel,
   }
 }

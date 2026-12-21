@@ -323,6 +323,10 @@
   `content.get` or `content.list` without that condition, as the layer's own status-filter check did for it. A module
   list you write by hand gets a `checkPreset()` problem when the two `liveWhen` differ.
   Upgrade rule: none, the boot error names the pipeline and the step.
+- The auto-imported admin exports `PER_PAGE_OPTIONS` and `MAX_PER_PAGE` are removed (the candidates are `PER_PAGE_CANDIDATES`,
+  and `perPageOptionsFor(maxLimit)` gives the sizes a route serves), `MAX_BULK_IDS` is removed, and `clampPerPage(n)`
+  without a maximum reduces to 200 instead of 500; give it the served maximum as its second argument. Upgrade rule: none,
+  by hand; project code that imported one of these names adopts `perPageOptionsFor()` and `clampPerPage(n, maxLimit)`.
 
 ### Added
 
@@ -1513,6 +1517,10 @@
   only when it is wider than the page.
 - Toasts on a phone keep clear of the collapsed rail. The media trash and the Insights module pages head back to
   their list like a record does.
+- The page sizes the admin lists offer (25, 50, 100, 200, 250, 500) are limited to the `limit` maximum the list route
+  serves, which the admin schema reports as `maxLimit` on the capability: the default 200 of the content and media
+  modules offers 25 to 200, a raised `maxLimit` more and a lowered one fewer, and a stored size above the maximum reads
+  as the largest offered size, in the list URL and the stored preference too. A maximum below 25 leaves one size, which the pager shows as text instead of a one-entry select. Before, 250 and 500 were always offered and answered 400 under the default.
 
 ### Deprecated
 
@@ -2138,7 +2146,8 @@
   new "Upgrade rule reference" at the end of "Upgrading" has one subsection per rule, and a test fails when a rule
   links to an anchor the guide does not have.
 - Admin string `events.inlineNote`: an override has to drop the sentence "A failed delivery is not retried", which the admin now prints on its own line as `events.inlineLoss`.
-
+- Page sizes: `PER_PAGE_OPTIONS`, `MAX_PER_PAGE` and `MAX_BULK_IDS` no longer exist; use `perPageOptionsFor(maxLimit)` for
+  the sizes to offer and `clampPerPage(n, maxLimit)` for a size read from a URL or a preference.
 
 ## 3.0.1 – 2026-11-18
 

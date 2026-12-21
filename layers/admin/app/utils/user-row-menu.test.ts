@@ -12,6 +12,8 @@ function resolverWith(pipelines: string[]): CapabilityResolver {
     route: () => { throw new Error('not used') },
     hasVerb: () => false,
     verbRoute: () => { throw new Error('not used') },
+    maxLimit: () => undefined,
+    verbMaxLimit: () => undefined,
   }
 }
 

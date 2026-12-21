@@ -383,7 +383,7 @@ describe("docs/deployment.md", () => {
     expect(flat).toContain("A limit per address does not bound a flood from many addresses");
     expect(flat).toContain('overrides: { "@michaelthielemann/kestrel-content-default": { maxLimit } }');
     expect(flat).toContain("a request with a larger `limit` is answered 400");
-    expect(flat).toContain("the reference picker, the page assignment of mounted collections, and the page sizes above `maxLimit`");
+    expect(flat).toContain("the reference picker and the page assignment of mounted collections. The page sizes of the collection lists, the media library and the media trash follow the value");
     expect(scalingText.replace(/\s+/g, " ")).toContain("the `limit_req_zone` of §7 belongs to this server as well");
     expect(subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ")).toContain("the four `proxy_pass http://127.0.0.1:8080;` lines");
   });

@@ -17,6 +17,8 @@ export function useCapabilities(): CapabilitiesApi {
     route: (pipeline: PipelineName, params?: RouteParams) => resolver.value.route(pipeline, params),
     hasPipeline: (name: string) => pipelineResolver(resolver.value).hasPipeline(name),
     pipelineRoute: (name: string, params?: RouteParams) => pipelineResolver(resolver.value).pipelineRoute(name, params),
+    maxLimit: (pipeline: PipelineName) => resolver.value.maxLimit(pipeline),
+    verbMaxLimit: (collection: string, verb: CollectionVerb) => resolver.value.verbMaxLimit(collection, verb),
     hasVerb: (collection: string, verb: CollectionVerb) => resolver.value.hasVerb(collection, verb),
     verbRoute: (collection: string, verb: CollectionVerb, params?: RouteParams) => resolver.value.verbRoute(collection, verb, params),
     url: apiUrl,

@@ -204,7 +204,7 @@ assembly (`buildAdminSchema`) answers
   homeSlug,                            // the slug served at a locale's root; the admin shows it as an empty slug field
   collections: AdminCollection[],      // ordered like the model's types, each with its own capabilities
   features: Feature[],
-  capabilities: Record<string, { method, path }> }  // every other pipeline the caller can reach and is not denied
+  capabilities: Record<string, { method, path, maxLimit? }> }  // every other pipeline the caller can reach and is not denied; maxLimit is the `limit` maximum a list route declares
 ```
 
 A pipeline appears only when the booted trigger table still exposes it over HTTP and the caller passes

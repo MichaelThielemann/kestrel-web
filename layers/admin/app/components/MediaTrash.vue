@@ -22,7 +22,7 @@ const trash = useMediaTrash({
     })
   },
 })
-const { items, total, page, perPage, totalPages, loading, busy, error, dialog, selection, inUse } = trash
+const { items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse } = trash
 useMediaViewSwitch(root, () => heading.value)
 
 const now = ref(Date.now())
@@ -84,7 +84,7 @@ function onKeydown(e: KeyboardEvent) {
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />
     </div>
-    <KestrelCollectionListPager v-if="totalPages > 1" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
+    <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelMediaDeleteDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
   </section>

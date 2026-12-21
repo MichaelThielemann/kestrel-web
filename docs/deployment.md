@@ -548,8 +548,9 @@ Points that matter:
   - To cap the size of a list instead, pass `overrides: { "@michaelthielemann/kestrel-content-default": { maxLimit } }`
     to `presetModuleConfig()`; `defaultLimit` follows it unless set. The value applies to every list of every
     collection, the editors' included, and a request with a larger `limit` is answered 400. A `maxLimit` below 200
-    therefore breaks the admin calls that ask for 200: the reference picker, the page assignment of mounted
-    collections, and the page sizes above `maxLimit` that the collection lists offer (25, 50, 100, 250 and 500).
+    therefore breaks the admin calls that ask for 200: the reference picker and the page assignment of mounted
+    collections. The page sizes of the collection lists, the media library and the media trash follow the value
+    (25, 50, 100, 200, 250 and 500, those up to `maxLimit`).
 
 - **Index files.** With `delivery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` are written to
   the blobstore under `site/` (`<dataDir>/blobs/site/` with the filesystem blobstore of §5). The Node server

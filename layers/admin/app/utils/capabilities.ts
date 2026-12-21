@@ -53,6 +53,10 @@ export interface CapabilityResolver {
   route(pipeline: PipelineName, params?: RouteParams): ApiRoute
   hasVerb(collection: string, verb: CollectionVerb): boolean
   verbRoute(collection: string, verb: CollectionVerb, params?: RouteParams): ApiRoute
+  /** The `limit` maximum the pipeline's route serves, `undefined` when it declares none or the pipeline is not available. */
+  maxLimit(pipeline: PipelineName): number | undefined
+  /** The same for a collection verb. */
+  verbMaxLimit(collection: string, verb: CollectionVerb): number | undefined
 }
 
 export function capabilityResolver(schema: AdminSchema | null): CapabilityResolver {
@@ -67,6 +71,8 @@ export function capabilityResolver(schema: AdminSchema | null): CapabilityResolv
       if (capability === undefined) throw new MissingCapabilityError(`capability "${pipeline}" is not available to this caller`)
       return routeFrom(capability, params)
     },
+    maxLimit: (pipeline) => capabilityOf(pipeline)?.maxLimit,
+    verbMaxLimit: (collection, verb) => collectionCapabilityOf(collection, verb)?.maxLimit,
     hasVerb: (collection, verb) => collectionCapabilityOf(collection, verb) !== undefined,
     verbRoute: (collection, verb, params) => {
       const capability = collectionCapabilityOf(collection, verb)

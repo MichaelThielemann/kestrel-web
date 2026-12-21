@@ -73,7 +73,6 @@ const UNREFERENCED = [
   'layers/admin/app/utils/kestrel/filter-ops.ts: FILTER_RE',
   'layers/admin/app/utils/kestrel/filter-ops.ts: fieldFilterKind',
   'layers/admin/app/utils/kestrel/filter-ops.ts: META_FILTER_KIND',
-  'layers/admin/app/utils/kestrel/list-limits.ts: MAX_BULK_IDS',
   'layers/admin/app/utils/validation-text.ts: validationKeys',
   'layers/core/app/utils/richtext-links.ts: collectRichtextRefs',
   'layers/public/app/utils/site-title.ts: TitlePosition',

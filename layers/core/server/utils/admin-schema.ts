@@ -46,7 +46,7 @@ export interface AdminSchemaSources {
   /** Whether delivery-static writes sitemap.xml (`sitemapOf`), so System → Delivery names it with the index files. */
   sitemap?: boolean;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
-  pipelines?: readonly { name: string; steps: readonly { spec: string }[] }[];
+  pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown> } }[] }[];
 }
 
 function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
@@ -56,6 +56,20 @@ function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
 function blockFlags(blocks: AdminCollection["blocks"], verdict: HiddenBlockVerdict | undefined): Partial<Pick<AdminCollection, "blocks">> {
   if (verdict === undefined || (!verdict.hideable && verdict.omitting.length === 0)) return {};
   return { blocks: { ...blocks, ...(verdict.hideable ? { hideable: true } : {}), ...(verdict.omitting.length > 0 ? { publicReadsOmitHidden: true } : {}) } };
+}
+
+/** The smallest `limit` maximum a pipeline's steps declare in their query schemas, by pipeline name; a pipeline whose steps declare none is left out. */
+export function listLimitsOf(pipelines: NonNullable<AdminSchemaSources["pipelines"]>): Record<string, number> {
+  const limits: Record<string, number> = {};
+  for (const pipeline of pipelines) {
+    for (const step of pipeline.steps) {
+      const limit = step.description?.query?.limit;
+      const maximum = isRecord(limit) ? limit.maximum : undefined;
+      if (typeof maximum !== "number" || !Number.isInteger(maximum) || maximum < 1) continue;
+      limits[pipeline.name] = Math.min(limits[pipeline.name] ?? maximum, maximum);
+    }
+  }
+  return limits;
 }
 
 export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, pipelines }: AdminSchemaSources): AdminSchema {
@@ -74,7 +88,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   }
 
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});
-  const capabilities = buildCapabilities({ triggers, access, verbs });
+  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []) });
   const booted = Object.fromEntries((pipelines ?? []).map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
   const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
   const collections: AdminCollection[] = serialized.map((collection) => ({
