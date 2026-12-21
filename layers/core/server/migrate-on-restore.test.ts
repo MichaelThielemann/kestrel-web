@@ -76,9 +76,17 @@ describe("restoring a revision with migrateOnRestore", () => {
     expect(boundaryCast<{ title: string }>(restored.result, "host").title).toBe("FIRST TITLE");
   }, 60_000);
 
-  it("puts the revision back unmigrated without the option", async () => {
+  it("puts back a revision recorded before a migration in the migrated shape without the option", async () => {
     const { id, first } = await pageSavedBeforeTheMigration();
     const { booted, headers } = await boot({ migrations: { migrations: [shout()] } });
+    const restored = await booted.call("restorePageRevision", RESTORE, { headers, params: { id, revisionId: first }, query: { locale: "de" } });
+    expect(restored.status).toBe(200);
+    expect(boundaryCast<{ title: string }>(restored.result, "host").title).toBe("FIRST TITLE");
+  }, 60_000);
+
+  it("puts the revision back unmigrated with the option set to false", async () => {
+    const { id, first } = await pageSavedBeforeTheMigration();
+    const { booted, headers } = await boot({ migrations: { migrations: [shout()] }, migrateOnRestore: false });
     const restored = await booted.call("restorePageRevision", RESTORE, { headers, params: { id, revisionId: first }, query: { locale: "de" } });
     expect(restored.status).toBe(200);
     expect(boundaryCast<{ title: string }>(restored.result, "host").title).toBe("First title");
@@ -89,6 +97,7 @@ describe("restoring a revision with migrateOnRestore", () => {
     const { booted, headers } = await boot({ migrations: { migrations: [shout("First title")] }, migrateOnRestore: true });
     const restored = await booted.call("restorePageRevision", RESTORE, { headers, params: { id, revisionId: first }, query: { locale: "de" } });
     expect(restored).toMatchObject({ status: 500, code: "MIGRATION_FAILED" });
+    expect(restored.error).toContain('"shout-titles"');
     const read = await booted.call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id }, query: { locale: "de" } });
     expect(boundaryCast<{ title: string }>(read.result, "host").title).toBe("SECOND TITLE");
   }, 60_000);

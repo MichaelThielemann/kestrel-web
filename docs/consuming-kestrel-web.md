@@ -1467,8 +1467,8 @@ defines — your own pipeline appended after `definePreset()` returns — passes
 to label and restore); plus `pruneRevisions` (cron), `reassignRevisionAuthor` (on `user.deleted`) and
 `retryReassignRevisionAuthor` (`POST /admin/users/:id/revisions/reassign`, `users.manage`); record/remove
 steps directly after `content.create`, `content.update`, `content.remove` and
-`content.removeTranslation`. With `migrateOnRestore: true` and the `migrations` feature, `restore<C>Revision` runs
-`migrations.upgrade:<c>` directly after `revisions.restore:<c>`.
+`content.removeTranslation`. With the `migrations` feature, `restore<C>Revision` runs `migrations.upgrade:<c>`
+directly after `revisions.restore:<c>`; `migrateOnRestore: false` leaves it out.
 
 #### Version history (`revisions`)
 Turn it on by adding `"revisions"` to `features` and
@@ -1769,11 +1769,12 @@ pages that reference them render without them.
   rate limit first. Pass the same object to both: `definePreset({ …, ...changes })` and
   `presetModuleConfig({ …, pipelines: changes })` with `changes: PresetPipelineChanges`. The module
   `kestrel-ratelimit-memory` stays required for the password-check limit.
-- `migrateOnRestore: true` — every `restore<C>Revision` pipeline runs `migrations.upgrade:<c>` right after
-  `revisions.restore:<c>`, so a revision recorded before a content migration is put back in the shape the
-  migrations applied since then produce, instead of failing validation or storing an old shape (see
-  `docs/migrations.md`, "Restoring an older revision"). Off by default; it needs the `migrations` and `revisions`
-  features, and without both `definePreset()` warns with `preset/migrate-on-restore-unused`.
+- `migrateOnRestore` — on by default: with the `migrations` and `revisions` features, every `restore<C>Revision`
+  pipeline runs `migrations.upgrade:<c>` right after `revisions.restore:<c>`, so a revision recorded before a
+  content migration is put back in the shape the migrations applied since then produce, instead of failing
+  validation or storing an old shape (see `docs/migrations.md`, "Restoring an older revision"). `false` puts a
+  revision back as it was recorded. `true` without both features makes `definePreset()` warn with
+  `preset/migrate-on-restore-unused`.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
@@ -1823,7 +1824,7 @@ stay checked alongside your addition.
   `preset/override-drops-write-companion`, naming the pipeline and the step.
 - A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
   always adds it.
-- `migrateOnRestore: true` without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
+- `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a `console.warn`; no restore pipeline runs `migrations.upgrade`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
   `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a `console.warn` naming the pipeline; it delivers
@@ -3900,6 +3901,14 @@ An entry without any `dependencies` config, and without a queue, is not reported
 90 days, where Kestrel 6 answered `400`; the preset's own `pruneAudit` runs only once `audit: { retentionDays }` is set,
 so without a pipeline of your own nothing is pruned and nothing is reported. Set `audit: { retentionDays }` to the
 period your policy names. An entry written in `kestrel.config.ts` itself is Kestrel's `audit/retention-days`.
+
+#### preset-migrate-on-restore
+
+`preset/migrate-on-restore` (information) reports a revision restore pipeline (`restore<Collection>Revision`) that
+runs `migrations.upgrade` while `definePreset()` leaves `migrateOnRestore` unset. The option is on by default, so a
+revision recorded before a migration is stored in the migrated shape, and a migration whose `up` throws on the old
+shape fails the restore with `MIGRATION_FAILED`. Nothing is changed: check that the migrations of the project run on an
+older revision, or set `migrateOnRestore: false` to keep the earlier behaviour (see `docs/migrations.md`).
 
 #### preset-renderer-fetch-timeout
 

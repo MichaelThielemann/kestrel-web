@@ -66,8 +66,9 @@ describe("migrations on restore", () => {
     return steps.flatMap((step) => (typeof step === "string" ? [step] : []));
   }
 
-  it("runs migrations.upgrade right after revisions.restore with migrateOnRestore and the migrations feature", () => {
-    const steps = restoreSteps(["migrations", "revisions"], true);
+  it("runs migrations.upgrade right after revisions.restore with the migrations feature, with or without the option", () => {
+    const steps = restoreSteps(["migrations", "revisions"]);
+    expect(steps).toEqual(restoreSteps(["migrations", "revisions"], true));
     const restore = steps.indexOf("revisions.restore:pages");
     expect(restore).toBeGreaterThanOrEqual(0);
     expect(steps[restore + 1]).toBe("migrations.upgrade:pages");
@@ -79,11 +80,11 @@ describe("migrations on restore", () => {
     expect(steps.indexOf("migrations.upgrade:posts")).toBe(steps.indexOf("revisions.restore:posts") + 1);
   });
 
-  it("leaves the restore pipeline unchanged without the option or without the migrations feature", () => {
+  it("leaves the restore pipeline unchanged with the option set to false or without the migrations feature", () => {
     const plain = restoreSteps(["revisions"]);
     expect(plain.some((step) => step.startsWith("migrations.upgrade"))).toBe(false);
-    expect(restoreSteps(["migrations", "revisions"])).toEqual(plain);
     expect(restoreSteps(["migrations", "revisions"], false)).toEqual(plain);
+    expect(restoreSteps(["revisions"])).toEqual(plain);
     expect(restoreSteps(["revisions"], true)).toEqual(plain);
   });
 
@@ -96,6 +97,7 @@ describe("migrations on restore", () => {
       expect(codes).toHaveLength(2);
       warn.mockClear();
       restoreSteps(["migrations", "revisions"], true);
+      restoreSteps(["revisions"]);
       expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("migrateOnRestore"))).toEqual([]);
     } finally {
       warn.mockRestore();

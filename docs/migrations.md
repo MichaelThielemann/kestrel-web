@@ -178,12 +178,12 @@ check and show as unknown types. The warnings leave the exit code at `0`; the ch
 ## Restoring an older revision
 
 A revision keeps the document as it was saved. Restoring one that was recorded before a migration puts the old
-shape back, which then fails validation or stores a shape no renderer knows. With `migrateOnRestore: true` in
-`definePreset()` (and the `migrations` and `revisions` features), every `restore<C>Revision` pipeline runs
+shape back, which then fails validation or stores a shape no renderer knows. With the `migrations` and `revisions`
+features, every `restore<C>Revision` pipeline runs
 `migrations.upgrade:<c>` right after `revisions.restore:<c>`: the restored body passes through every migration of
 that collection whose ledger entry was applied at or after the revision was recorded, in config order, before it is
 validated and saved. A migration that throws ends the restore with `MIGRATION_FAILED`, naming the migration, the
-document and the locale, and nothing is written.
+document and the locale, and nothing is written. `migrateOnRestore: false` in `definePreset()` leaves the step out.
 
 What the step cannot repair:
 

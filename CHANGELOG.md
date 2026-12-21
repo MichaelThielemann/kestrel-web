@@ -15,6 +15,14 @@
   for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
   module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
   status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
+- `migrateOnRestore` of `definePreset()` is on by default. With the `migrations` and `revisions` features, restoring a
+  revision runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>`, so a revision recorded
+  before a migration is stored in the migrated shape. A `up` that throws on the old shape now fails a restore that
+  used to succeed, with `MIGRATION_FAILED` naming the migration, the document and the locale; nothing is written and
+  the stored page stays as it was. An `up` that corrects data also changes the restored content, and one that
+  already rewrote a revision saved during a running apply must be repeatable (see `docs/migrations.md`). Upgrade rule:
+  `preset/migrate-on-restore` (information) names the restore pipelines that now run a migration; set
+  `migrateOnRestore: false` in `definePreset()` to keep the old behaviour.
 - `has()` and `route()` of `useCapabilities()` and of the capability resolver take only a preset pipeline name
   (`StaticPipelineName`); a pipeline of your own, or a misspelled name, is a type error. `hasPipeline()` and
   `pipelineRoute()` resolve any name and are now members of `CapabilityResolver` as well, so a hand-written
@@ -560,11 +568,11 @@
   label. `KestrelUiTableScroll` wraps a table that may be wider than its column; while it is wider, a visible hint
   says it scrolls sideways and the container is a labelled region the keyboard can scroll.
 
-- `definePreset({ migrateOnRestore: true })` runs `migrations.upgrade:<collection>` right after
+- `definePreset({ migrateOnRestore })` runs `migrations.upgrade:<collection>` right after
   `revisions.restore:<collection>` in every `restore<Singular>Revision` pipeline, so a revision recorded before a
   content migration is restored in the shape the migrations applied since then produce. It takes effect with the
-  `migrations` and `revisions` features and is off by default; set without both features, `definePreset()` warns
-  with `preset/migrate-on-restore-unused`. `docs/migrations.md` ("Restoring an older revision") names what the step
+  `migrations` and `revisions` features and is on by default; `true` set without both features makes
+  `definePreset()` warn with `preset/migrate-on-restore-unused`. `docs/migrations.md` ("Restoring an older revision") names what the step
   cannot repair.
 - `StaleStatus` carries `orphans` (`{ at, count, paths } | null`): the page outputs under the export prefix that no
   status row owns, with the first 20 paths, as the last orphan scan of `delivery.resumeStale` found them.
@@ -2103,6 +2111,8 @@
 
 ### Upgrading
 
+- Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
+  now passes through the migrations applied since (see Breaking).
 - Resolve your own pipelines with `useCapabilities().hasPipeline(name)` and `pipelineRoute(name, params?)`; `has()` and
   `route()` take only preset pipeline names, and `PipelineName` is gone.
 - Remove `range: true` from the options of a datetime field (and from `collectionsUi` `fieldOverrides`); it had no

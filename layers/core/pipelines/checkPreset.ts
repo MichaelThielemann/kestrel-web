@@ -133,8 +133,9 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   unlimitedLogin?: boolean;
   /**
    * Runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>` in every restore pipeline,
-   * so a restored revision passes through the migrations applied since it was recorded. Takes effect with the
-   * `migrations` and `revisions` features; otherwise `definePreset()` warns with `preset/migrate-on-restore-unused`.
+   * so a restored revision passes through the migrations applied since it was recorded. On by default with the
+   * `migrations` and `revisions` features; `false` restores a revision as it was recorded. `true` without both
+   * features makes `definePreset()` warn with `preset/migrate-on-restore-unused`.
    */
   migrateOnRestore?: boolean;
   exclude?: readonly PresetPipelineName<C>[];
@@ -756,7 +757,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
   context.redirectsEnabled = enabledFeatures.has("redirects");
-  context.migrateOnRestore = options.migrateOnRestore === true && enabledFeatures.has("migrations");
+  context.migrateOnRestore = options.migrateOnRestore !== false && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
   }
