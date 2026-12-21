@@ -727,7 +727,8 @@ the next start, without a route and without touching the database:
 | `KESTREL_RECOVERY_PASSWORD_HASH` | the hash of its new password |
 
 With both set, the start gives the account the new password, ends all its sessions and, with the `mfa` feature,
-removes its second factor, so it sets up a new one at its next sign-in. Its roles stay as they are and no account
+removes its second factor together with its wrong-code locks and its known devices, so it sets up a new one at its
+next sign-in. Its roles stay as they are and no account
 is created: a name no account has changes nothing. Each pair applies once; a restart with the same pair leaves a
 password or a second factor set since alone, so a forgotten variable does not undo the new factor. While the variables
 are set, every start reports the boot warning `recovery-set`, listed with the other boot warnings and logged. The start that applies them logs a warning per change that names the
