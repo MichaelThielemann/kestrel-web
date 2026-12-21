@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldBoundSchemas, itemBound, lengthBound, referenceAccept, valueBound } from "./field-bounds";
+import { fieldBoundSchemas, itemBound, lengthBound, mediaListAccept, referenceAccept, valueBound } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { checkPreset, presetSchemas, referenceAccept as presetReferenceAccept, type PresetOptions } from "./pipelines";
 
@@ -45,9 +45,17 @@ describe("fieldBoundSchemas", () => {
       "pages.title": { type: ["string", "null"], maxLength: 80 },
       "pages.score": { type: ["number", "null"], minimum: 1, maximum: 10 },
       "pages.tags": { type: ["array", "null"], maxItems: 4 },
-      "pages.gallery": { type: ["array", "null"], maxItems: 6 },
+      "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" }, maxItems: 6 },
       "pages.picks": { type: ["array", "null"], maxItems: 2 },
     });
+  });
+
+  it("states the media type each file of a list of media accepts next to the reference to the media target", () => {
+    const listed = { pages: { fieldOverrides: { gallery: { type: "media", options: { multiple: true, accept: "image" } }, tags: { type: "media", options: { multiple: true } } } } };
+    const schemas = fieldBoundSchemas(types, listed);
+    expect(schemas["pages.gallery"]).toEqual({ type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] } });
+    expect(schemas["pages.tags"]).toEqual({ type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } });
+    expect(mediaListAccept(types, listed)).toEqual({ "pages.gallery": ["image/*"] });
   });
 
   it("leaves minLength, the fewest entries and every field without a bound out", () => {
@@ -58,7 +66,8 @@ describe("fieldBoundSchemas", () => {
 
   it("ignores a bound that is no whole or finite number, and a list limit below one", () => {
     const odd = { pages: { fieldOverrides: { title: { options: { maxLength: "8" } }, score: { options: { min: Number.NaN, max: Infinity } }, tags: { type: "repeater", options: { max: 0, fields: {} } }, gallery: { type: "media", options: { multiple: true, max: 1.5 } } } } };
-    expect(fieldBoundSchemas(types, odd)).toEqual({});
+    expect(Object.keys(fieldBoundSchemas(types, odd))).toEqual(["pages.gallery"]);
+    expect(fieldBoundSchemas(types, odd)["pages.gallery"]).not.toHaveProperty("maxItems");
   });
 
   it("states a list bound only for a multiple media or choice field", () => {

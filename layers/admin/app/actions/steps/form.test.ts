@@ -511,7 +511,8 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     })
     const field = runMapErrors(refusal({ field: 'cover', contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { fieldKeys: ['title', 'cover'] })
     expect(field.fieldErrors.cover).toContain('field.media.typeNotAccepted')
-    expect(field.fieldErrors.cover).toContain('application/pdf')
+    expect(field.fieldErrors.cover).toContain('PDF')
+    expect(field.fieldErrors.cover).not.toContain('application/pdf')
     expect(field.formError).toBe('editor.fixPageFields')
 
     const block = runMapErrors(refusal({ field: 'body', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] })
@@ -521,7 +522,9 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
   it('names the types a media field takes and the type of the file in the admin language', () => {
     const state = runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
-    expect(state.fieldErrors.title).toBe(en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'application/pdf'))
+    expect(state.fieldErrors.title).toBe(en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF'))
+    expect(state.fieldErrors.title).not.toContain('application/pdf')
+    expect(runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/x-unknown-thing', accept: ['image/*'] }] } }).fieldErrors.title).toContain('the file is File.')
   })
 
   it('places a malformed redirect rule on its row from the problems of the schema check', () => {

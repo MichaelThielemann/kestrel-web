@@ -135,3 +135,36 @@ describe('field/Choice sortable', () => {
     expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
   })
 })
+
+describe('field/Choice with a maximum', () => {
+  it('counts the chosen values against the maximum and stops offering more at the limit, saying why', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, max: 2 }, ['red', 'green'])
+    expect(wrapper.text()).toContain('2 of 2 options')
+    expect(wrapper.text()).toContain('Limit reached: at most 2 options')
+    const boxes = wrapper.findAll('input[type="checkbox"]')
+    expect(boxes.map((box) => box.attributes('disabled') !== undefined)).toEqual([false, false, true])
+    wrapper.unmount()
+  })
+
+  it('keeps the values below the limit pickable', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, max: 2 }, ['red'])
+    expect(wrapper.text()).toContain('1 of 2 options')
+    expect(wrapper.text()).not.toContain('Limit reached')
+    expect(wrapper.findAll('input[type="checkbox"]').every((box) => box.attributes('disabled') === undefined)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('names stored values above the limit and what to do, and lets the editor remove them', async () => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, max: 1, sortable: true }, ['red', 'green'])
+    expect(wrapper.text()).toContain('2 options are chosen, more than the 1 allowed. Remove options to save.')
+    await wrapper.get('li[data-key="green"] [data-sort="remove"]').trigger('click')
+    expect(updates.at(-1)).toEqual(['red'])
+    wrapper.unmount()
+  })
+
+  it('does not add a value past the limit in the sortable list', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, max: 1, sortable: true }, ['red'])
+    expect(wrapper.get('[role="combobox"]').attributes('disabled') ?? wrapper.get('[role="combobox"]').attributes('aria-disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+})

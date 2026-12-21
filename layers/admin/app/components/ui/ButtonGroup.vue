@@ -7,7 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string; icon?: IconName; count?: number }[]
+    options: { label: string; value: string; icon?: IconName; count?: number; disabled?: boolean }[]
     multiple?: boolean
     disabled?: boolean
     checkmark?: boolean
@@ -44,7 +44,7 @@ function onUpdate(v: unknown) {
       v-for="o in options"
       :key="o.value"
       :value="o.value"
-      :disabled="disabled"
+      :disabled="disabled || o.disabled"
       class="ui-btngroup__item"
     >
       <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="14" />

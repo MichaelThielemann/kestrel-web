@@ -474,11 +474,12 @@
   checks them with `validate.check:<collection>.<field>` on every write and restore, and `presetModuleConfig()` hands
   `kestrel-references-default` the new `accept` map from `referenceAccept({ collections, collectionsUi })`
   (`#kestrel/pipelines`). A write, an import or a restore above a bound is refused naming the field; a file of another
-  type than a media field accepts is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the admin shows on the field or the
-  block prop. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
+  type than a media field accepts, also in a collection list of media, is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the
+  admin shows on the field or the block prop, with the type named as the media library names it. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
   without an `accept` takes images only. The minimum count of a repeater, `minLength` and non-blank stay with the
   admin. `choiceField` takes `max` with `multiple`, and the editor refuses to save a list above `max` of a repeater,
-  media or choice field. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
+  media or choice field; it names such stored content when the entry opens (a notice above the form, a mark on the
+  block) and a multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
   `validate-jsonschema` entry without or with another schema for a bounded field) and `preset/references-needs-accept`
   (a hand-written `references-default` entry that lists other media types). Upgrade rules: `kestrel upgrade data`
   lists stored content above a bound as `data/field-bounds` and a stored file of another type as `data/media-type`; page bodies

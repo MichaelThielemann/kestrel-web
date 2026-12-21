@@ -36,6 +36,35 @@ describe('restoreProblems', () => {
     ])
   })
 
+  it('words block problems with the position and field of the block and leaves out a repeated null complaint', () => {
+    const wording = {
+      message: (text: string) => (text === 'must NOT have more than 2 items' ? 'Use at most 2 items.' : text),
+      redundant: (text: string) => text === 'must be null',
+      block: (position: number, field: string, text: string) => `Block ${position}, ${field}: ${text}`,
+      mediaType: (accept: readonly string[], contentType: string) => `${contentType} is not ${accept.join('/')}`,
+    }
+    const details = {
+      fields: [{ field: 'title', message: 'must NOT have more than 2 items' }, { field: 'shareImage', message: 'accepts only image/*; the chosen file is application/pdf' }],
+      refs: [
+        { field: 'shareImage', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] },
+        { field: 'content', to: 'media', id: 'm2', path: [3, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] },
+      ],
+      problems: [
+        { path: '/0/props/images', message: 'must NOT have more than 2 items' },
+        { path: '/0/props/images', message: 'must be null' },
+        { path: '/1/props/share', message: 'must be null' },
+        { path: '/', message: 'must NOT have more than 2 items' },
+      ],
+    }
+    expect(restoreProblems(details, LABELS, wording)).toEqual([
+      'Titel: Use at most 2 items.',
+      'Block 1, Images: Use at most 2 items.',
+      'Block 2, Share: must be null',
+      'Teilen-Bild: application/pdf is not image/*',
+      'Block 4, Image: application/pdf is not image/*',
+    ])
+  })
+
   it('drops the path prefix when the problem has none', () => {
     expect(restoreProblems({ problems: [{ path: '', message: 'body must be an array' }] }, LABELS)).toEqual(['body must be an array'])
   })

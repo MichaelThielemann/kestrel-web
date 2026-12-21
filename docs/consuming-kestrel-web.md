@@ -2245,7 +2245,7 @@ collection field's schema, so a write through the API, an import and a restore o
 the field. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
 limit keeps as many files as fit and says how many were free). Content stored above `max` stays loadable: the field names the
-excess and the editor must remove entries before the document can be saved. `min` refuses to save a list that has rows, but fewer
+excess, the block tree marks the block, a notice above the editor names the fields ("This entry cannot be saved yet: …") until the list is back within the limit, and the editor must remove entries before the document can be saved. A multiple choice stops offering further values at `max` and counts "n of max options". `min` refuses to save a list that has rows, but fewer
 than `min`; an empty list counts as unset, which only `required` refuses. A value that is no positive whole number is
 ignored.
 
@@ -2631,7 +2631,7 @@ Who checks which bound:
 | `maxLength` | `textField`, a text field of a collection | the server, and the admin |
 | `min`, `max` | `numberField`, a number field of a collection | the server, and the admin |
 | `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, a collection `json` field the admin shows as one of them | the server, and the admin |
-| `accept` | `mediaField`, a collection `ref` to the media target | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
+| `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list) | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `min` of a repeater, `minLength`, `required`, non-blank | any | the admin; they are completeness, not a limit on what the server stores |
 
 Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`, and

@@ -66,7 +66,7 @@ export function createLayerPlugin(): UpgradePlugin {
       return [
         ...(await linkDataFindings(db, model)),
         ...(await blockBodyFindings(db, root, model)),
-        ...(await fieldBoundFindings(db, model, collectionsUi)),
+        ...(await fieldBoundFindings(db, root, model, collectionsUi)),
         ...(await mediaTypeFindings(db, root, model, collectionsUi)),
       ];
     },

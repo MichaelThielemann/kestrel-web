@@ -42,7 +42,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 const {
   formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
-  conflict, storedChange,
+  conflict, storedChange, limitNotice,
 } = f
 
 const noChangesId = useId()
@@ -120,6 +120,8 @@ provide(editorFormContextKey, {
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid,
+  limitBlocks: f.limitBlocks,
+  limitNotice: f.limitNotice,
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
@@ -155,6 +157,28 @@ await f.ready.catch((e: unknown) => {
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
 const formEl = ref<HTMLFormElement | null>(null)
+const noticesEl = ref<HTMLElement | null>(null)
+let noticesObserver: ResizeObserver | null = null
+
+function publishNoticesHeight() {
+  const el = noticesEl.value
+  const sticky = limitNotice.value !== '' && el !== null
+  formEl.value?.style.setProperty('--editor-notices-h', sticky ? `${el.offsetHeight}px` : '0px')
+}
+
+watch(noticesEl, (el, previous) => {
+  if (previous) noticesObserver?.unobserve(previous)
+  if (el && typeof ResizeObserver !== 'undefined') {
+    noticesObserver ??= new ResizeObserver(publishNoticesHeight)
+    noticesObserver.observe(el)
+  }
+  publishNoticesHeight()
+}, { flush: 'post' })
+watch(limitNotice, publishNoticesHeight, { flush: 'post' })
+onUnmounted(() => {
+  noticesObserver?.disconnect()
+  noticesObserver = null
+})
 
 async function focusFirstInvalid() {
   await nextTick()
@@ -217,7 +241,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
 
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
-    <div class="editor__notices">
+    <div ref="noticesEl" class="editor__notices">
+      <div class="editor__limits" role="status" aria-live="polite">
+        <KestrelUiAlert v-if="limitNotice && canWrite" variant="warning" live="off" class="editor__limits-alert"><KestrelUiMessageLines :text="limitNotice" /></KestrelUiAlert>
+      </div>
       <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
@@ -306,11 +333,15 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         scroll-margin-block-start: var(--k-space-8);
       }
 
-      &:empty {
+      &:empty,
+      &:not(:has(> :not(.editor__limits:empty))) {
         display: none;
       }
     }
 
+    &__limits:empty {
+      display: none;
+    }
     &__error .ui-alert__body {
       display: flex;
       flex-wrap: wrap;

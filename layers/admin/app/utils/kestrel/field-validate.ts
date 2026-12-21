@@ -31,9 +31,9 @@ const DATE_RANGE_PROBLEMS = {
   invalid: INVALID_DATE_TIME,
 } satisfies Record<NonNullable<ReturnType<typeof dateRangeProblem>>, ValidationProblem>
 
-function tooManyItems(field: FieldDef, value: unknown): ValidationProblem | null {
+function tooManyItems(field: FieldDef, value: unknown, key: 'validation.overItems' | 'validation.overFiles' | 'validation.overChoices'): ValidationProblem | null {
   const { max } = entryLimits(field)
-  return max !== undefined && Array.isArray(value) && value.length > max ? { key: 'validation.maxItems', params: { count: max } } : null
+  return max !== undefined && Array.isArray(value) && value.length > max ? { key, params: { n: value.length, max } } : null
 }
 
 export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
@@ -78,10 +78,10 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
   if (fieldIs(field, 'repeater')) {
     const { min } = entryLimits(field)
     if (min !== undefined && Array.isArray(value) && value.length < min) return { key: 'validation.minItems', params: { count: min } }
-    return tooManyItems(field, value)
+    return tooManyItems(field, value, 'validation.overItems')
   }
 
-  if (fieldIs(field, 'media')) return tooManyItems(field, value)
+  if (fieldIs(field, 'media')) return tooManyItems(field, value, 'validation.overFiles')
 
   if (fieldIs(field, 'datetime')) {
     return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
@@ -101,7 +101,7 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
     if (opts.multiple) {
       const arr = Array.isArray(value) ? boundaryCast<unknown[]>(value, 'json') : []
       if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTION
-      return tooManyItems(field, arr)
+      return tooManyItems(field, arr, 'validation.overChoices')
     }
     if (typeof value === 'string' && !allowed.has(value)) return INVALID_SELECTION
     return null

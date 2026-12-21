@@ -208,7 +208,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(referencedFailure(`${ledFailure('revisions.restoreFailed', 'pages.body: invalid')} — Title: required — /body/0: unknown block type "teaserGrid"`, 400))
+    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'Title: validation.required — /body/0: unknown block type "teaserGrid"'), 400))
   })
 
   it('says that a restore without an answer did not reach the server, with its error id', async () => {

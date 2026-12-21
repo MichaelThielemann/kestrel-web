@@ -5,7 +5,9 @@ import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
-import { fieldNames, restoreProblems } from '../utils/revision-restore'
+import { fieldNames, restoreProblems, type ProblemWording } from '../utils/revision-restore'
+import { mediaTypeText } from '../utils/media-type-text'
+import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import type { BusyPort, RefreshPort, WithDeps } from './types'
@@ -114,11 +116,18 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           message = t('revisions.skippedCannotRestore')
         } else {
           const paths = localizedPathProblems(deps, err.details)
-          const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels)
+          const wording: ProblemWording = {
+            message: (text) => humanizeSchemaMessage(t, deps.lang?.(), text),
+            redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
+            block: (position, field, text) => t('revisions.restoreProblemBlock', { n: position, field, text }),
+            mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType),
+          }
+          const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)
           const lines = [...paths.texts, ...others]
           refused = conflict && lines.length > 0
           if (paths.texts.length > 0) message = [`${lead.replace(/[.:]$/, '')}. ${paths.texts.join(' ')}`, ...others].join(' — ')
           else if (conflict) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
+          else if ((err.code === 'VALIDATION' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0) message = withDetail(t, lead, lines.join(' — '))
           else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
         ctx.input.ops.setRefused(refused)

@@ -12,7 +12,7 @@ import { BLOCK_ALIASES_FIELD } from '../../utils/block-fields'
 import type { BlockRow } from '../../utils/block-tree'
 import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
-import { acceptLabel } from '../../utils/media-accept'
+import { mediaTypeText } from '../../utils/media-type-text'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
@@ -58,7 +58,7 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
   const blockErrors: BlockErrors = new Map()
   let fieldMapped = false
   for (const ref of refs) {
-    const message = t('field.media.typeNotAccepted', { types: acceptLabel(t, ref.accept ?? []), type: ref.contentType ?? '' })
+    const message = mediaTypeText(t, ref.accept ?? [], ref.contentType ?? '')
     if (blocksField !== undefined && ref.field === blocksField && ref.path?.length) {
       const resolved = blockErrorFromPointer(t, lang, form.blocks(), { pointer: `/${ref.path.join('/')}`, message })
       if (!resolved) continue

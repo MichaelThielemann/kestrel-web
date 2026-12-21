@@ -166,9 +166,13 @@ const treeCtx: BlockTreeCtx = {
   announce,
 }
 
-const directErrorIds = computed(() => new Set(ctx.blockErrors.value.keys()))
+const directErrorIds = computed(() => new Set([...ctx.blockErrors.value.keys(), ...(ctx.limitBlocks?.value.keys() ?? [])]))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
-const errorMessages = computed(() => new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]])))
+const errorMessages = computed(() => {
+  const messages = new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]]))
+  for (const [id, list] of ctx.limitBlocks?.value ?? []) messages.set(id, [...new Set([...(messages.get(id) ?? []), ...list])])
+  return messages
+})
 
 ctx.registerRevealError(() => {
   const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)

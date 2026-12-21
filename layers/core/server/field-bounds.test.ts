@@ -77,11 +77,11 @@ describe("the preset serves the bounds and media types the fields declare to the
     const { default: playgroundUi } = await import("../../../playground/shared/collections-ui");
     const { default: fieldTypes } = await import("../../../playground/shared/field-types");
     const pages = contentModel.types.pages;
-    const types = { ...contentModel.types, pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const } } } };
+    const types = { ...contentModel.types, pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const }, gallery: { type: "json" as const } } } };
     const ui = playgroundUi.pages;
     const collectionsUi = {
       ...playgroundUi,
-      pages: { ...ui, fieldOverrides: { ...ui?.fieldOverrides, title: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } } } },
+      pages: { ...ui, fieldOverrides: { ...ui?.fieldOverrides, title: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } } },
     };
     const model = { ...contentModel, types };
     const dataDir = resolve(appRoot, "data");
@@ -90,6 +90,7 @@ describe("the preset serves the bounds and media types the fields declare to the
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
       model,
       features,
+      replication: { siteId: "test-site" },
       collectionsUi,
       homeSlug,
       prefixPrimary,
@@ -167,6 +168,16 @@ describe("the preset serves the bounds and media types the fields declare to the
     expect(wrongType.status).toBe(400);
     expect(objectField(wrongType.json, "code")).toBe("MEDIA_TYPE_NOT_ACCEPTED");
     expect(refusal(wrongType)).toContain("poster");
+  });
+
+  it("refuses a file of another type in a collection list of images and names the field", async () => {
+    const pdf = await upload("list.pdf", "application/pdf", new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]));
+    const image = await upload("list.png", "image/png", PNG);
+    const refused = await create({ gallery: [image, pdf] });
+    expect(refused.status).toBe(400);
+    expect(objectField(refused.json, "code")).toBe("MEDIA_TYPE_NOT_ACCEPTED");
+    expect(refusal(refused)).toContain("gallery");
+    expect((await create({ gallery: [image] })).status).toBe(200);
   });
 
   it("refuses a file of another type in a collection image field and takes an image", async () => {

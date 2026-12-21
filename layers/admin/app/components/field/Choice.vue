@@ -9,6 +9,8 @@ import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
 import UiSortList from '../ui/SortList.vue'
 import { reorder } from '../../utils/reorder'
+import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
+import { pluralRule } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -52,13 +54,26 @@ const multi = computed<string[]>({
   set: (v) => { model.value = v },
 })
 
-const counter = computed(() => (cfg.value.multiple ? t('field.choice.count', { n: multi.value.length - unavailable.value.length, total: cfg.value.choices.length }) : undefined))
+const max = computed(() => entryLimits(props.field).max)
+const limit = computed(() => limitState(multi.value.length, max.value))
+const atLimit = computed(() => limit.value.full || limit.value.over)
+const counter = computed(() => {
+  if (!cfg.value.multiple) return undefined
+  if (max.value !== undefined) return t(`field.choice.count_of_${pluralRule(lang.value, max.value)}`, { n: multi.value.length, max: max.value })
+  return t('field.choice.count', { n: multi.value.length - unavailable.value.length, total: cfg.value.choices.length })
+})
+const limitWarning = computed(() => {
+  if (!cfg.value.multiple || max.value === undefined) return undefined
+  if (limit.value.over) return t('field.choice.over_limit', { n: multi.value.length, max: max.value })
+  return limit.value.full ? t(`field.choice.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+})
+const pickable = computed(() => cfg.value.choices.map((c) => ({ ...c, disabled: atLimit.value && !multi.value.includes(c.value) })))
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
 const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
 const remaining = computed(() => cfg.value.choices.filter((c) => !multi.value.includes(c.value)))
 const addChoice = (value: string | null | undefined) => {
-  if (value && !multi.value.includes(value)) multi.value = [...multi.value, value]
+  if (value && !multi.value.includes(value) && !atLimit.value) multi.value = [...multi.value, value]
 }
 const moveChoice = (from: number, to: number) => { multi.value = reorder(multi.value, from, to) }
 const removeChoice = (value: string) => { multi.value = multi.value.filter((v) => v !== value) }
@@ -78,7 +93,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :required="required">
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="limitWarning" :required="required">
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
@@ -100,6 +115,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
         </UiSortList>
         <UiSelect
           v-if="!disabled && remaining.length"
+          :disabled="atLimit"
           :model-value="null"
           :options="remaining"
           :placeholder="t('field.choice.add')"
@@ -111,12 +127,12 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       </div>
     </template>
   </UiFieldset>
-  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="limitWarning" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="cfg.buttons"
         v-model="model"
-        :options="cfg.choices"
+        :options="pickable"
         :multiple="cfg.multiple"
         :disabled="disabled"
         v-bind="f"
@@ -124,7 +140,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       <UiCheckboxGroup
         v-else
         v-model="multi"
-        :options="cfg.choices"
+        :options="pickable"
         :disabled="disabled"
         v-bind="f"
       />

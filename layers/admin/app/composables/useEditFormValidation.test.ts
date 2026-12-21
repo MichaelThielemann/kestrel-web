@@ -131,11 +131,21 @@ describe('useEditFormValidation for blocks', () => {
   const hours = field('dateRange', { options: { mode: 'time' } })
   const heading = field('text', { required: true })
   blocks.definitions.push({ name: 'event', label: 'Event', fields: { heading, hours } })
+  blocks.definitions.push({ name: 'gallery', label: 'Gallery', fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) } })
 
   function blockSetup(props: Record<string, unknown>) {
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'b1', type: 'event', props }] })
     return useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
   }
+
+  it('flags a block that holds more files than its field allows, before any save, and names it with the field', () => {
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }, { id: 'g2', type: 'gallery', props: { images: ['a'] } }] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
+
+    expect([...validation.limitBlocks.value.keys()]).toEqual(['g1'])
+    expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed. Remove files to save.'])
+    expect(validation.limitNotice.value).toContain('(Gallery › Images)')
+  })
 
   it('refuses a block whose time range ends before it starts', () => {
     const validation = blockSetup({ heading: 'Open day', hours: { from: '17:30', to: '09:00' } })
@@ -151,5 +161,35 @@ describe('useEditFormValidation for blocks', () => {
 
     props.hours = { from: '09:00', to: '17:30' }
     expect(validation.validateBlocksClientSide()).toBe(true)
+  })
+})
+
+describe('useEditFormValidation stored limits', () => {
+  const limited = {
+    title: field('text'),
+    gallery: field('media', { label: 'Images', options: { multiple: true, max: 2 } }),
+  }
+
+  it('names a field that holds more entries than allowed, live, until it is back within the limit', () => {
+    const { values, validation } = setup(limited)
+    values.gallery = ['a', 'b', 'c']
+    expect(validation.limitNotice.value).toBe('This entry cannot be saved yet: 1 field holds more than allowed (Images). Remove entries to save.')
+    values.gallery = ['a', 'b']
+    expect(validation.limitNotice.value).toBe('')
+  })
+
+  it('says nothing for a list within its limit and counts several fields', () => {
+    const { values, validation } = setup({ ...limited, other: field('repeater', { options: { fields: {}, max: 1 } }) })
+    values.gallery = ['a']
+    values.other = [{}, {}]
+    expect(validation.limitNotice.value).toContain('1 field holds more than allowed (Other)')
+    values.gallery = ['a', 'b', 'c']
+    expect(validation.limitNotice.value).toContain('2 fields hold more than allowed (Images; Other)')
+  })
+
+  it('words the notice in German', () => {
+    const { values, validation } = setup(limited, 'de')
+    values.gallery = ['a', 'b', 'c']
+    expect(validation.limitNotice.value).toBe('Dieser Eintrag kann noch nicht gespeichert werden: 1 Feld enthält mehr als erlaubt (Images). Entfernen Sie Einträge, um zu speichern.')
   })
 })

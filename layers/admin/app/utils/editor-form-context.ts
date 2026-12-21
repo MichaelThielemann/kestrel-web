@@ -75,6 +75,10 @@ export interface EditorFormContext {
 
   /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. `label` names the field in the note of a block; `message` replaces the default text about unreadable input. */
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string) => void
+  /** The blocks holding more entries in a field than it allows, by id, with the text for each such field. */
+  limitBlocks?: Ref<ReadonlyMap<string, readonly string[]>>
+  /** The text that says which fields hold more than allowed, empty when none does. */
+  limitNotice?: Ref<string>
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
   /** The primary-language document of the record while a translation is open, else `null`. */

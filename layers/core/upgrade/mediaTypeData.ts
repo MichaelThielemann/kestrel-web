@@ -5,7 +5,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { matchesMediaAccept, mediaAcceptPatterns, type MediaAccept } from "../app/utils/media-accept";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
-import { referenceAccept } from "../field-bounds";
+import { mediaListAccept, referenceAccept } from "../field-bounds";
 import { blockBodyColumns } from "./blockBodies";
 import { projectBlocks } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
@@ -99,12 +99,37 @@ export async function mediaTypeFindings(db: Persistence, root: string, model: un
     }
   }
 
-  const blocks = await bodyBlocks(root);
-  if (blocks !== undefined) {
-    const columns = blockBodyColumns(model, (collection) => existsSync(join(root, "schemas", `${collection}.body.json`)));
-    for (const column of columns) await scanBodies(db, column, blocks, refused, record);
+  for (const [key, patterns] of Object.entries(mediaListAccept(modelTypes(model), collectionsUi))) {
+    const [collection = "", field = ""] = key.split(".");
+    for (const column of fieldColumns(model, collection, field)) {
+      await eachStored(db, column, "json", (id, value) => {
+        if (idsOf(value).some((file) => refused(file, patterns))) record(key, id, column.locale, patterns);
+      });
+    }
   }
 
+  const scanned = await bodyBlocks(root);
+  if ("reason" in scanned) return [...findingsOf(hits), notChecked(scanned.reason)];
+  const columns = blockBodyColumns(model, (collection) => existsSync(join(root, "schemas", `${collection}.body.json`)));
+  for (const column of columns) await scanBodies(db, column, scanned.blocks, refused, record);
+  return findingsOf(hits);
+}
+
+function notChecked(reason: string): Finding {
+  return {
+    id: `${RULE}:not-checked`,
+    rule: RULE,
+    severity: "warning",
+    tier: "data",
+    where: { path: "pages.body" },
+    message: `the files in the stored page bodies were not checked against the media types the blocks accept: ${reason}`,
+    suggestion: "fix the cause (app/blocks/*.vue or shared/field-types.ts) and run kestrel upgrade data again",
+    fix: { kind: "manual" },
+    docs: docsAnchor("field-bounds-and-media-types"),
+  };
+}
+
+function findingsOf(hits: ReadonlyMap<string, { total: number; where: string[]; accept: readonly string[] }>): Finding[] {
   return groupedFindings(new Map([...hits].map(([key, hit]) => [key, { total: hit.total, where: hit.where }])), (key, total, where) => ({
     id: `${RULE}:${key}`,
     rule: RULE,
@@ -118,12 +143,12 @@ export async function mediaTypeFindings(db: Persistence, root: string, model: un
   }));
 }
 
-async function bodyBlocks(root: string): Promise<Map<string, SerializedBlock> | undefined> {
+async function bodyBlocks(root: string): Promise<{ blocks: Map<string, SerializedBlock> } | { reason: string }> {
   try {
     const { blocks } = await projectBlocks(root);
-    return new Map(blocks.map((block) => [block.name, block]));
-  } catch {
-    return undefined;
+    return { blocks: new Map(blocks.map((block) => [block.name, block])) };
+  } catch (err) {
+    return { reason: err instanceof Error ? err.message : String(err) };
   }
 }
 

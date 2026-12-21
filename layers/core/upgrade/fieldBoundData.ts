@@ -1,3 +1,5 @@
+import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { fieldBoundSchemas } from "../field-bounds";
@@ -15,12 +17,6 @@ function limitText(schema: Record<string, unknown>): string {
   return parts.join(", ");
 }
 
-function breaks(schema: Record<string, unknown>, value: unknown): boolean {
-  if (typeof value === "string") return typeof schema.maxLength === "number" && [...value].length > schema.maxLength;
-  if (typeof value === "number") return (typeof schema.minimum === "number" && value < schema.minimum) || (typeof schema.maximum === "number" && value > schema.maximum);
-  return Array.isArray(value) && typeof schema.maxItems === "number" && value.length > schema.maxItems;
-}
-
 function storageOf(schema: Record<string, unknown>): "string" | "number" | "json" {
   const declared: unknown = schema.type;
   const type: unknown = Array.isArray(declared) ? declared[0] : declared;
@@ -32,14 +28,24 @@ function storageOf(schema: Record<string, unknown>): "string" | "number" | "json
  * declares in `collectionsUi` (`maxLength`, `min`, `max`, or `max` of a list), in every locale. One warning per
  * collection and field, naming the documents and locales. Bounds inside page bodies are the `data/block-body` rule's.
  */
-export async function fieldBoundFindings(db: Persistence, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
+export async function fieldBoundFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
   const schemas = fieldBoundSchemas(modelTypes(model), collectionsUi);
+  if (Object.keys(schemas).length === 0) return [];
+  const validator = await createValidator({ schemas, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  try {
+    return await scanFieldBounds(db, model, schemas, (key, value) => validator.check(key, value).ok);
+  } finally {
+    validator.close();
+  }
+}
+
+async function scanFieldBounds(db: Persistence, model: unknown, schemas: Record<string, Record<string, unknown>>, within: (key: string, value: unknown) => boolean): Promise<Finding[]> {
   const hits = new Map<string, { total: number; where: string[] }>();
   for (const [key, schema] of Object.entries(schemas)) {
     const [collection = "", field = ""] = key.split(".");
     for (const column of fieldColumns(model, collection, field)) {
       await eachStored(db, column, storageOf(schema), (id, value) => {
-        if (!breaks(schema, value)) return;
+        if (value === null || value === undefined || within(key, value)) return;
         const entry = hits.get(key) ?? { total: 0, where: [] };
         entry.total += 1;
         entry.where.push(located(id, column.locale));

@@ -64,16 +64,16 @@ describe('validateField for a repeater field', () => {
   })
 
   it('refuses a list with more rows than its maximum, naming the maximum', () => {
-    expect(validateField(repeater({ max: 2 }), rows(3))).toEqual({ key: 'validation.maxItems', params: { count: 2 } })
+    expect(validateField(repeater({ max: 2 }), rows(3))).toEqual({ key: 'validation.overItems', params: { n: 3, max: 2 } })
     expect(validateField(repeater({ max: 2 }), rows(2))).toBeNull()
   })
 
   it('refuses a list above the maximum of a media field with several files and of a choice field with several choices', () => {
     const media = (options: Record<string, unknown>) => boundaryCast<FieldDef>({ type: 'media', required: false, unique: false, options }, 'json')
     const choice = (options: Record<string, unknown>) => boundaryCast<FieldDef>({ type: 'choice', required: false, unique: false, options: { choices: [{ value: 'a' }, { value: 'b' }, { value: 'c' }], ...options } }, 'json')
-    expect(validateField(media({ multiple: true, max: 2 }), ['x', 'y', 'z'])).toEqual({ key: 'validation.maxItems', params: { count: 2 } })
+    expect(validateField(media({ multiple: true, max: 2 }), ['x', 'y', 'z'])).toEqual({ key: 'validation.overFiles', params: { n: 3, max: 2 } })
     expect(validateField(media({ multiple: true, max: 2 }), ['x', 'y'])).toBeNull()
-    expect(validateField(choice({ multiple: true, max: 2 }), ['a', 'b', 'c'])).toEqual({ key: 'validation.maxItems', params: { count: 2 } })
+    expect(validateField(choice({ multiple: true, max: 2 }), ['a', 'b', 'c'])).toEqual({ key: 'validation.overChoices', params: { n: 3, max: 2 } })
     expect(validateField(choice({ multiple: true, max: 2 }), ['a', 'b'])).toBeNull()
     expect(validateField(choice({ multiple: true }), ['a', 'b', 'c'])).toBeNull()
   })

@@ -4,6 +4,7 @@ import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferR
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
+import { humanizeSchemaMessage } from './schema-messages'
 
 const RUNNING: readonly TransferPhase[] = ['staging', 'checking', 'importing', 'relinking', 'exporting', 'packing']
 
@@ -86,10 +87,24 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
   return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
 }
 
+function refusedFields(fields: unknown, t: Translate): string[] {
+  if (!Array.isArray(fields)) return []
+  const lines: string[] = []
+  for (const entry of fields) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const name: unknown = Reflect.get(entry, 'field')
+    const message: unknown = Reflect.get(entry, 'message')
+    if (typeof name === 'string' && typeof message === 'string') lines.push(`${humanizeFieldName(name)}: ${humanizeSchemaMessage(t, undefined, message)}`)
+  }
+  return lines
+}
+
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. */
 export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string): string {
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
+    const fields = code === 'VALIDATION' ? refusedFields(item.failure.fields, t) : []
+    if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
     return t(`transfer.failure.${code}`, { area: areaLabel })
   }
   if (item.reason !== null) return t(`transfer.reason.${KNOWN_REASONS.has(item.reason) ? item.reason : 'other'}`, { area: areaLabel })

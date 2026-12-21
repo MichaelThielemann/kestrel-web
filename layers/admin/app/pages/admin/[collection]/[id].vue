@@ -374,9 +374,16 @@ async function confirmDeleteTranslation() {
         overflow: visible;
       }
 
-      .editor3__switch {
+      .editor__notices:has(.editor__limits-alert) {
         position: sticky;
         top: 0;
+        z-index: 2;
+        background: var(--k-bg-surface);
+      }
+
+      .editor3__switch {
+        position: sticky;
+        top: var(--editor-notices-h, 0px);
         z-index: 1;
         background: var(--k-bg-surface);
       }

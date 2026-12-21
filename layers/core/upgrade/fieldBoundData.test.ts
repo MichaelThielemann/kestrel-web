@@ -37,6 +37,7 @@ const model = {
         title: { type: "text", localized: true },
         score: { type: "number" },
         tags: { type: "json" },
+        files: { type: "json" },
         body: { type: "json", localized: true },
         cover: { type: "ref", to: "media" },
         clip: { type: "ref", to: "media" },
@@ -52,6 +53,7 @@ const collectionsUi = {
       score: { options: { min: 1, max: 10 } },
       tags: { type: "repeater", options: { max: 2, fields: {} } },
       clip: { options: { accept: ["video/*"] } },
+      files: { type: "media", options: { multiple: true, accept: "image" } },
     },
   },
 };
@@ -68,7 +70,7 @@ function project(): string {
 
 async function seeded(root: string, pages: Array<Record<string, unknown>>) {
   const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
-  await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", title__de: "string", title__en: "string", score: "number", tags: "json", body__de: "json", body__en: "json", cover: "string", clip: "string" });
+  await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", title__de: "string", title__en: "string", score: "number", tags: "json", files: "json", body__de: "json", body__en: "json", cover: "string", clip: "string" });
   await db.ensureCollection("media_items", { contentType: "string", key: "string" });
   for (const [id, contentType] of [["img", "image/png"], ["pdf", "application/pdf"], ["vid", "video/mp4"]] as const) await db.createOne("media_items", { id, contentType, key: id });
   for (const page of pages) await db.createOne("pages", page);
@@ -84,7 +86,7 @@ describe("stored collection values checked against their declared bounds", () =>
       { id: "p3", title__de: "ok", score: 0, tags: [] },
     ]);
     try {
-      const findings = await fieldBoundFindings(db, model, collectionsUi);
+      const findings = await fieldBoundFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => [f.id, f.severity, f.tier, f.where.path])).toEqual([
         ["data/field-bounds:pages.title", "warning", "data", "pages.title"],
         ["data/field-bounds:pages.score", "warning", "data", "pages.score"],
@@ -106,8 +108,8 @@ describe("stored collection values checked against their declared bounds", () =>
     const root = project();
     const db = await seeded(root, [{ id: "p1", title__de: "short", score: 5, tags: [1] }]);
     try {
-      expect(await fieldBoundFindings(db, model, collectionsUi)).toEqual([]);
-      expect(await fieldBoundFindings(db, model, {})).toEqual([]);
+      expect(await fieldBoundFindings(db, root, model, collectionsUi)).toEqual([]);
+      expect(await fieldBoundFindings(db, root, model, {})).toEqual([]);
     } finally {
       db.close();
     }
@@ -119,7 +121,7 @@ describe("stored file references checked against the accept of their field", () 
     const root = project();
     const gallery = (props: Record<string, unknown>) => ({ type: "gallery", props });
     const db = await seeded(root, [
-      { id: "p1", cover: "pdf", clip: "vid", body__de: [gallery({ poster: "pdf", clips: ["vid", "img"], anything: "pdf" })] },
+      { id: "p1", cover: "pdf", clip: "vid", files: ["img", "pdf"], body__de: [gallery({ poster: "pdf", clips: ["vid", "img"], anything: "pdf" })] },
       { id: "p2", cover: "img", clip: "img", body__de: [gallery({ poster: "img", clips: ["vid"], rows: [{ icon: "img" }, { icon: "pdf" }] })], body__en: [{ type: "gallery", props: {}, slots: { default: [gallery({ poster: "pdf" })] } }] },
     ]);
     try {
@@ -131,6 +133,7 @@ describe("stored file references checked against the accept of their field", () 
         "data/media-type:pages.body (gallery.rows.icon)",
         "data/media-type:pages.clip",
         "data/media-type:pages.cover",
+        "data/media-type:pages.files",
       ]);
       expect(byKey["data/media-type:pages.cover"]?.message).toContain("accepts image/*");
       expect(byKey["data/media-type:pages.cover"]?.message).toContain("p1");
@@ -141,6 +144,20 @@ describe("stored file references checked against the accept of their field", () 
       expect(byKey["data/media-type:pages.body (gallery.clips)"]?.message).toContain("p1 (de)");
       expect(byKey["data/media-type:pages.body (gallery.rows.icon)"]?.message).toContain("p2 (de)");
       expect(findings.every((f) => f.severity === "warning" && f.tier === "data" && f.rule === "data/media-type")).toBe(true);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("names the reason in a not-checked warning when the blocks cannot be read, and still reports the fields", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), "export default { oops");
+    const db = await seeded(root, [{ id: "p1", cover: "pdf" }]);
+    try {
+      const findings = await mediaTypeFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.id).sort()).toEqual(["data/media-type:not-checked", "data/media-type:pages.cover"]);
+      expect(findings.find((f) => f.id.endsWith("not-checked"))?.message).toContain("were not checked");
     } finally {
       db.close();
     }

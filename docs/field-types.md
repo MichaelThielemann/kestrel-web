@@ -373,7 +373,7 @@ matching files in the file dialog, and of picked or dropped files it uploads the
 others, the first five and a count of the rest, in a warning above the list; a file whose browser reports no type
 counts as not matching. A dismiss button, a folder change or a filter change closes the warning.
 
-The admin and the server enforce `accept`: `presetModuleConfig()` hands the list to `kestrel-references-default`, which refuses an id of another type in a block prop or in a collection `ref` field with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field. `"any"` and a single string other than `"image"` stay unchecked. `kestrel upgrade data` lists stored files of another type (`data/media-type`).
+The admin and the server enforce `accept`: `presetModuleConfig()` hands the list to `kestrel-references-default`, which refuses an id of another type in a block prop, in a collection `ref` field or in a collection list of media with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field. `"any"` and a single string other than `"image"` stay unchecked. `kestrel upgrade data` lists stored files of another type (`data/media-type`).
 
 An image tile also carries an "Adjust crop" icon button when the item is an image the server reports
 oriented dimensions for (or one browsers display, whose dimensions the editor measures), that the editor

@@ -1,3 +1,4 @@
+import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -72,8 +73,16 @@ function boundsOf(shown: { stored: StorageFieldType; type: string; options: unkn
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return withNull("number", numberBounds(options));
   if (stored !== "json") return undefined;
-  if (type === "repeater" || (type === "media" && multiple) || (type === "choice" && multiple)) return withNull("array", itemsBounds(options));
+  if (type === "media" && multiple) return mediaListSchema(options);
+  if (type === "repeater" || (type === "choice" && multiple)) return withNull("array", itemsBounds(options));
   return undefined;
+}
+
+function mediaListSchema(options: unknown): Schema {
+  const declared: unknown = isObject(options) ? options.accept : undefined;
+  const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined);
+  const items: Schema = { type: "string", [REF_KEYWORD]: MEDIA_TARGET, ...(patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns }) };
+  return { type: ["array", "null"], items, ...itemsBounds(options) };
 }
 
 function withNull(type: string, bounds: Schema): Schema | undefined {
@@ -84,7 +93,7 @@ function withNull(type: string, bounds: Schema): Schema | undefined {
  * One schema per collection field, keyed `<collection>.<field>`, that states the bounds the field declares in
  * `collectionsUi.<collection>.fieldOverrides.<field>.options` for the server: `maxLength` of a text field, `min` and
  * `max` of a number field, and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with
- * `multiple`). The fewest entries, the shortest length and a value that is not empty stay with the admin. A field of
+ * `multiple`); a media field with `multiple` also states the id of each file as a reference to the media target with its `accept`. The fewest entries, the shortest length and a value that is not empty stay with the admin. A field of
  * a declared field type, and a field with no bound, has no entry.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Schema> {
@@ -120,4 +129,18 @@ export function referenceAccept(types: Record<string, FieldTypesModel>, collecti
 
 function isMediaAccept(value: unknown): value is MediaAccept {
   return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
+}
+
+/**
+ * The media types a `json` field shown as a media field with `multiple` accepts for each of its files, keyed
+ * `<collection>.<field>`; a field that accepts every file has no entry.
+ */
+export function mediaListAccept(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, string[]> {
+  const accept: Record<string, string[]> = {};
+  for (const [key, schema] of Object.entries(fieldBoundSchemas(types, collectionsUi))) {
+    const items: unknown = schema.items;
+    const patterns: unknown = isObject(items) ? items[ACCEPT_KEYWORD] : undefined;
+    if (Array.isArray(patterns)) accept[key] = patterns.filter((pattern): pattern is string => typeof pattern === "string");
+  }
+  return accept;
 }

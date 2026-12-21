@@ -5,7 +5,7 @@ import UiCheckbox from './Checkbox.vue'
 
 withDefaults(
   defineProps<{
-    options: { label: string; value: string; badge?: string }[]
+    options: { label: string; value: string; badge?: string; disabled?: boolean }[]
     disabled?: boolean
   }>(),
   { disabled: false },
@@ -27,7 +27,7 @@ function toggle(value: string, checked: boolean) {
     <label v-for="o in options" :key="o.value" class="ui-checkbox-group__item">
       <UiCheckbox
         :model-value="selected.includes(o.value)"
-        :disabled="disabled"
+        :disabled="disabled || o.disabled"
         @update:model-value="(c) => toggle(o.value, c)"
       />
       <span>{{ o.label }}</span>
