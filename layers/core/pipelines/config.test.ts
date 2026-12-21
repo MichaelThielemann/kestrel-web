@@ -213,6 +213,16 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
     expect(audit?.defaults?.values).not.toHaveProperty("retentionDays");
   });
 
+  it("puts audit recordAttemptedUsername into config next to retentionDays, and leaves it out without the option", () => {
+    const named = entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"], audit: { retentionDays: 90, recordAttemptedUsername: false } }), "audit-persistence");
+    expect(named?.config).toEqual({ retentionDays: 90, recordAttemptedUsername: false });
+    expect(named?.defaults?.values).toEqual({});
+
+    const unnamed = entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"], audit: { retentionDays: 90 } }), "audit-persistence");
+    expect(unnamed?.config).toEqual({ retentionDays: 90 });
+    expect(entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"] }), "audit-persistence")?.defaults?.values).toEqual({});
+  });
+
   it("passes a replication siteId to replication-sqlite as config, next to the file in its defaults, and nothing without one", () => {
     const named = entryOf(presetModuleConfig({ ...playgroundOptions(), replication: { siteId: "production" } }), "replication-sqlite");
     expect(named?.config).toEqual({ siteId: "production" });

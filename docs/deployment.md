@@ -1977,7 +1977,10 @@ the layer resolves it (§7, "Client address"):
 
 `access.denied` and `access.rateLimited` are written at most once a minute per address, identity, pipeline and
 step, and the next entry says in `params.suppressed` how many it left out, so a scan does not fill the table.
-An entry holds ids, never a password, a token or a body. Content changes are not audit entries. Deleting a user writes
+An entry holds ids, never a password, a token or a body, with one exception: the attempted username of a failed
+sign-in is stored as typed, so a password put into the username field stays in the database, the replica and the backups
+until `retentionDays` has passed. The name helps trace password spraying; set `audit: { recordAttemptedUsername: false }`
+to keep pipeline, step, code, address and time without it (default `true`). Content changes are not audit entries. Deleting a user writes
 no entry of its own and removes the user from all their entries: `identityId` becomes null and every param that holds
 their id is dropped, while the event, the time and the client address `ip` stay. A SIEM that needs the attribution has to collect the entries
 before the deletion. The `step` log

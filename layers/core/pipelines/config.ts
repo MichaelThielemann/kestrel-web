@@ -129,6 +129,13 @@ export interface PresetRevisions {
 
 export interface PresetAudit {
   retentionDays?: number;
+  /**
+   * Whether a failed sign-in keeps the username it tried as `params.username` of the `auth.failed` entry. The name helps
+   * trace password spraying, but can be a password typed into the wrong field, which then stays in the database, the
+   * replica and the backups until `retentionDays` has passed. Default `true`; `false` keeps pipeline, step, code,
+   * address and time without the name.
+   */
+  recordAttemptedUsername?: boolean;
 }
 
 export interface PresetReplication {
@@ -709,6 +716,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (enabled.has("audit")) {
     modules.push(preset("@michaelthielemann/kestrel-audit-persistence", {
       ...(options.audit?.retentionDays === undefined ? {} : { retentionDays: options.audit.retentionDays }),
+      ...(options.audit?.recordAttemptedUsername === undefined ? {} : { recordAttemptedUsername: options.audit.recordAttemptedUsername }),
     }, { ...options.audit }));
   }
   modules.push({ use: "@michaelthielemann/kestrel-events-inmemory", config: {} });

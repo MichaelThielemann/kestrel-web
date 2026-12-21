@@ -341,6 +341,10 @@
 
 ### Added
 
+- The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
+  `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
+  carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is
+  not stored. The default stays `true`.
 - `presetModuleConfig` takes `replication: { siteId }` and passes it to `kestrel-replication-sqlite`: the first start
   writes the name into the replica as `replica.json`, and a start whose replica names another site stops at boot
   instead of restoring that site's data; a replica without the file takes the name over, so a project that already
