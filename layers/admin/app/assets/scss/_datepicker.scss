@@ -63,6 +63,7 @@
       &:focus:not(:focus-visible) { outline: none; }
     }
     &__field[data-disabled] .ui-datepicker__segment { color: var(--k-disabled-text); }
+    &__empty-text { @include sr-only; }
     &__grid {
       border-collapse: collapse;
 

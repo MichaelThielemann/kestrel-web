@@ -110,10 +110,17 @@ describe('a date field with a zoneField', () => {
   it('takes no date until a required zone is chosen, with the zone control above the date and its error on it', async () => {
     const wrapper = await mountLayout({ starts, zone: zone(true) }, { starts: null, zone: null }, { zone: 'Required.' })
     expect(wrapper.getComponent(UiDatePicker).props('disabled')).toBe(true)
-    expect(wrapper.get('.ui-field__warning').text()).toContain('Choose the time zone first')
+    expect(wrapper.findAll('.ui-field__warning')).toHaveLength(0)
     const cells = wrapper.findAll('.ui-field-cell')
     expect(cells[0]?.findComponent(DateZone).exists()).toBe(true)
     expect(cells[0]?.get('.ui-field__error').text()).toContain('Required.')
+    wrapper.unmount()
+  })
+
+  it('names the missing required zone once, at the zone control', async () => {
+    const wrapper = await mountLayout({ starts, zone: zone(true) }, { starts: null, zone: null })
+    expect(wrapper.findAll('.ui-field__warning')).toHaveLength(1)
+    expect(wrapper.findComponent(DateZone).get('.ui-field__warning').text()).toContain('Choose the time zone first')
     wrapper.unmount()
   })
 
@@ -124,7 +131,8 @@ describe('a date field with a zoneField', () => {
     expect(picker.props('readonly')).toBe(true)
     expect(picker.props('disabled')).toBe(false)
     expect(wrapper.findAll('.ui-field__label').map((label) => label.text()).some((text) => text.includes('(UTC)'))).toBe(true)
-    expect(wrapper.get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
+    expect(wrapper.findAll('.ui-field__warning')).toHaveLength(1)
+    expect(wrapper.findComponent(DateZone).get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
     wrapper.unmount()
   })
 

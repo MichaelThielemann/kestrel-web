@@ -51,13 +51,13 @@ function zoneUsers(zone: string): string[] {
 }
 
 const zoneInfo = computed(() => {
-  const info: Record<string, { label: string; at: number | undefined }> = {}
+  const info: Record<string, { label: string; at: number | undefined; keeps: boolean }> = {}
   for (const zone of zoneOwned.value) {
     const users = zoneUsers(zone)
     const names = users.map((name) => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
     const base = resolveLocalized(props.fields[zone]?.label, lang.value) ?? t('field.zone.label')
     const at = users.map((name) => dateInstantOf(props.fields[name]!, props.values[name])).find((instant) => instant !== undefined)
-    info[zone] = { label: `${base} (${t('field.zone.forFields', { names: new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(names) })})`, at }
+    info[zone] = { label: `${base} (${t('field.zone.forFields', { names: new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(names) })})`, at, keeps: at !== undefined }
   }
   return info
 })
@@ -155,6 +155,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :error="errors?.[row.zone] || null"
             :site-zone="siteName"
             :at="zoneInfo[row.zone]!.at"
+            :keeps="zoneInfo[row.zone]!.keeps"
             :disabled="disabled"
             @update:model-value="(v) => changeZone(row.zone!, v)"
           />
@@ -185,6 +186,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :error="errors?.[node.row.zone] || null"
           :site-zone="siteName"
           :at="zoneInfo[node.row.zone]!.at"
+          :keeps="zoneInfo[node.row.zone]!.keeps"
           :disabled="disabled"
           @update:model-value="(v) => changeZone(node.row.zone!, v)"
         />

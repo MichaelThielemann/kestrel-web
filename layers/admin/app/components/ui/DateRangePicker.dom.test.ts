@@ -290,6 +290,15 @@ describe('KestrelUiDateRangePicker states', () => {
     expect(trigger('To: open selection').disabled).toBe(true)
   })
 
+  it('shows an empty read-only end as a dash for assistive technology, without its calendar button', async () => {
+    const wrapper = await mountRange({ precision: 'date', modelValue: { from: '2026-03-05', to: null }, readonly: true })
+    const empty = wrapper.findAll('.ui-datepicker__segment--empty')
+    expect(empty).toHaveLength(1)
+    expect(empty[0]!.get('[aria-hidden="true"]').text()).toBe('—')
+    expect(empty[0]!.get('.ui-datepicker__empty-text').text()).toBe('empty')
+    expect(wrapper.findAll('.ui-datepicker__trigger')).toHaveLength(1)
+  })
+
   it('shows a read-only range without the buttons that change it', async () => {
     const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' }, readonly: true })
     for (const end of Object.values(ends(wrapper))) {

@@ -1273,6 +1273,7 @@ export const en = {
   'datePicker.chooseDate': 'Choose a date',
   'datePicker.chooseDateTime': 'Choose a date and time',
   'datePicker.today': 'Today',
+  'datePicker.empty': 'empty',
   'datePicker.now': 'Now',
   'datePicker.clear': 'Clear',
   'datePicker.incomplete': 'Date and time must both be set or both be empty.',

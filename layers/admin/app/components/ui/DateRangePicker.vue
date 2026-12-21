@@ -238,12 +238,12 @@ function returnFocus(event: Event) {
             @update:model-value="(v: DateValue | undefined) => onField(end, v)"
           >
             <span class="ui-datepicker__segments">
-              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty">—</span>
+              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
               <template v-else>
                 <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
               </template>
             </span>
-            <UiTooltip>
+            <UiTooltip v-if="!(readonly && !valueOf(end))">
             <button
               :ref="(el) => setEl(triggerEls, end, el)"
               type="button"

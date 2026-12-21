@@ -10,8 +10,6 @@ export interface DateZone {
   name: ComputedRef<string>
   /** Whether no zone is known to enter dates in: the zone is the site's and the site has none this runtime knows, or a required zone is not chosen yet. */
   blocked: ComputedRef<boolean>
-  /** Whether the blocked state is that a required zone is not chosen yet. */
-  needsChoice: ComputedRef<boolean>
   /** The site time zone's name, `null` when the site has none this runtime knows. */
   site: string | null
 }
@@ -22,12 +20,10 @@ export function useDateZone(zone: () => FieldZone | undefined): DateZone {
   const siteName = site.state === 'set' ? site.name : null
   const stored = computed(() => zone()?.value ?? null)
   const usable = computed(() => dateZoneName(stored.value, zone()?.required === true, siteName))
-  const needsChoice = computed(() => zone()?.required === true && stored.value === null)
   return {
     own: computed(() => zone() !== undefined),
     name: computed(() => usable.value ?? 'UTC'),
     blocked: computed(() => usable.value === null),
-    needsChoice,
     site: siteName,
   }
 }

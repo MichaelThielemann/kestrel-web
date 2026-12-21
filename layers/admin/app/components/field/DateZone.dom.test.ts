@@ -4,7 +4,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import DateZone from './DateZone.vue'
 
-function mountZone(props: { modelValue: string | null; required?: boolean }, viewOnly = false) {
+function mountZone(props: { modelValue: string | null; required?: boolean; keeps?: boolean }, viewOnly = false) {
   return mountSuspended(DateZone, {
     attachTo: document.body,
     props: { label: 'Zone (for Starts)', hint: 'A hint.', siteZone: 'Europe/Berlin', ...props },
@@ -25,14 +25,22 @@ describe('field/DateZone', () => {
     const wrapper = await mountZone({ modelValue: 'Asia/Tokyo' }, true)
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     const input = wrapper.get('input')
-    expect((input.element as HTMLInputElement).value).toBe('Asia/Tokyo')
+    expect((input.element as HTMLInputElement).value).toBe('Asia/Tokyo · UTC+09:00')
     expect(input.attributes('readonly')).toBeDefined()
     wrapper.unmount()
   })
 
-  it('names the site zone for null in the read-only text', async () => {
+  it('shows the site zone with its offset for null in the read-only text', async () => {
     const wrapper = await mountZone({ modelValue: null }, true)
-    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Site default (Europe/Berlin)')
+    expect((wrapper.get('input').element as HTMLInputElement).value).toMatch(/^Europe\/Berlin · UTC\+0[12]:00$/)
+    wrapper.unmount()
+  })
+
+  it('warns once that a stored time is kept until the required zone is chosen', async () => {
+    const wrapper = await mountZone({ modelValue: null, required: true, keeps: true })
+    expect(wrapper.get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
+    await wrapper.setProps({ keeps: false })
+    expect(wrapper.get('.ui-field__warning').text()).toBe('Choose the time zone first.')
     wrapper.unmount()
   })
 

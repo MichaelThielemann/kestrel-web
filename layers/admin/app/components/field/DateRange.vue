@@ -34,10 +34,7 @@ const showsUtc = computed(() => zoneBlocks.value && isDateRange(model.value, mod
 const shownZone = computed(() => (showsUtc.value ? 'UTC' : zoneName.value))
 const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => {
-  if (zoneBlocks.value) {
-    if (!zone.own.value) return t('field.datetime.zone_unavailable')
-    return showsUtc.value ? t('field.zone.keptUntilChosen') : t('field.zone.chooseFirst')
-  }
+  if (zoneBlocks.value) return zone.own.value ? undefined : t('field.datetime.zone_unavailable')
   return unreadable.value ? t('field.datetime.unreadable') : undefined
 })
 const typedInvalid = reactive({ from: false, to: false })

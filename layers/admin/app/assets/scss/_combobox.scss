@@ -170,6 +170,21 @@
     &__content--anchored {
       inline-size: max(var(--reka-popper-anchor-width), 12rem);
     }
+    &__content--anchored .ui-combobox__option {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: var(--k-space-8);
+
+      > span:first-child {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+      > .ui-badge {
+        flex: none;
+        margin-inline-start: auto;
+      }
+    }
     &__panel {
       display: flex;
       flex-direction: column;

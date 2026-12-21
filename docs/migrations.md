@@ -236,6 +236,7 @@ for each collection whose block body holds a `time` prop: it converts the millis
 `"time"` of 3.x stored there into the text `HH:mm`, in the site time zone (`public.kestrelTimeZone`), and leaves
 every text as it is. Without a site time zone it fails on the first number and names the setting.
 The prefix `kestrel-web.` is reserved: a migration of your own under an id that starts with it stops the start.
+Another `migrations@1` provider than `migrations-default` is not detected yet.
 
 The mode follows the project:
 

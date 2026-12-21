@@ -1275,6 +1275,7 @@ export const de: Record<CatalogKey, string> = {
   'datePicker.chooseDate': 'Datum wählen',
   'datePicker.chooseDateTime': 'Datum und Uhrzeit wählen',
   'datePicker.today': 'Heute',
+  'datePicker.empty': 'leer',
   'datePicker.now': 'Jetzt',
   'datePicker.clear': 'Leeren',
   'datePicker.incomplete': 'Datum und Uhrzeit müssen beide gesetzt oder beide leer sein.',
