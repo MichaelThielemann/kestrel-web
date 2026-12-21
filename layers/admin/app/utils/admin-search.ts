@@ -5,8 +5,12 @@ export interface SearchEntry {
   /** Heading the entry is listed under. */
   group: string
   label: string
-  /** Secondary text that is searched too, such as a slug or a folder. */
+  /** Secondary text that is shown and searched too, such as a path or a folder. */
   detail?: string
+  /** Secondary text that is shown in place of a missing `detail` and not searched. */
+  note?: string
+  /** Text that is searched but not shown, such as the slug of an entry that has no path. */
+  alias?: string
   /** Short status text shown as a badge behind the label. */
   hint?: string
   to: string
@@ -45,7 +49,7 @@ export function matchRank(query: string, label: string, detail?: string): number
 export function selectEntries(query: string, entries: readonly SearchEntry[], perGroup = SEARCH_PER_GROUP): SearchSelection {
   const groups = new Map<string, { entry: SearchEntry; rank: number; at: number }[]>()
   entries.forEach((entry, at) => {
-    const rank = matchRank(query, entry.label, entry.detail)
+    const rank = matchRank(query, entry.label, [entry.detail, entry.alias].filter(Boolean).join(' ') || undefined)
     if (rank < 0) return
     groups.set(entry.group, [...(groups.get(entry.group) ?? []), { entry, rank, at }])
   })

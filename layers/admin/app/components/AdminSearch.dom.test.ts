@@ -20,7 +20,7 @@ function collection(name: string, plural: string, extra: Partial<AdminCollection
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [
-    collection('pages', 'Pages'),
+    collection('pages', 'Pages', { routed: true }),
     collection('posts', 'Posts'),
     collection('private', 'Private', { capabilities: {} }),
   ],
@@ -42,6 +42,7 @@ const initialRows = {
     { id: 'p1', title: 'Contact', slug: 'contact', _paths: { en: '/contact' } },
     { id: 'p2', title: 'About the company', slug: 'about', _paths: { en: '/company/about' } },
     { id: 'p3', title: 'Careers', slug: 'jobs', _paths: { en: '/jobs' } },
+    { id: 'p4', title: 'Company outing', slug: 'outing' },
   ],
   posts: [{ id: 'n1', title: 'Company news', slug: 'company-news' }],
 }
@@ -171,8 +172,8 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     expect(groups()).toEqual(['Pages', 'Posts', 'Media'])
-    expect(options()).toEqual(['About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png'])
-    input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    expect(options()).toEqual(['Company outing Not published yet', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png'])
+    for (let step = 0; step < 2; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(navigated).toEqual(['/admin/posts/n1']))
     await vi.waitFor(() => expect(input()).toBeNull())
@@ -199,12 +200,12 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     const active = () => document.getElementById(input()?.getAttribute('aria-activedescendant') ?? '')?.textContent?.replace(/\s+/g, ' ').trim()
-    expect(active()).toBe('About the company /company/about')
+    expect(active()).toBe('Company outing Not published yet')
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     await nextTick()
-    expect(active()).toBe('Company news company-news')
+    expect(active()).toBe('About the company /company/about')
     await type('compan')
-    await vi.waitFor(() => expect(active()).toBe('About the company /company/about'))
+    await vi.waitFor(() => expect(active()).toBe('Company outing Not published yet'))
     await type('team')
     await vi.waitFor(() => expect(options()).toEqual(['team.jpg brand']))
     expect(active()).toBe('team.jpg brand')
@@ -250,6 +251,30 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media could not be searched.'))
     expect(options()).toContain('Company news company-news')
+  })
+
+  it('puts the focus back in the search field after a retry', async () => {
+    failing.add('posts')
+    await open()
+    await type('company')
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')).not.toBeNull())
+    failing.delete('posts')
+    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) => button.textContent?.includes('Retry'))
+    retry?.focus()
+    retry?.click()
+    await vi.waitFor(() => expect(document.activeElement).toBe(input()))
+  })
+
+  it('finds an entry that has no path by its slug, which is not shown', async () => {
+    await open()
+    await type('outing')
+    await vi.waitFor(() => expect(options()).toEqual(['Company outing Not published yet']))
+  })
+
+  it('shows a spinner with the note while nothing has arrived yet', async () => {
+    await open()
+    await type('company')
+    expect(document.body.querySelector('.ui-combobox__note .ui-spinner')).not.toBeNull()
   })
 
   it('names several failed sources in one sentence, with each error id', async () => {

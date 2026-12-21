@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import UiBadge from './Badge.vue'
+import UiComboboxDetail from './ComboboxDetail.vue'
+import UiSpinner from './Spinner.vue'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import type { FieldOption } from '../../utils/field-component'
@@ -119,15 +121,21 @@ defineExpose({ focus: () => search.value?.focus() })
               <span class="ui-combobox__title">
                 <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </span>{{ ' ' }}
-              <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>{{ ' ' }}
-              <span v-if="o.detail" class="ui-combobox__detail">{{ o.detail }}</span>
+              <span v-if="stacked" class="ui-combobox__meta">
+                <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
+                <UiComboboxDetail v-if="o.detail" :text="o.detail" />
+              </span>
+              <template v-else>
+                <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>{{ ' ' }}
+                <span v-if="o.detail" class="ui-combobox__detail">{{ o.detail }}</span>
+              </template>
             </span>
             <UiIcon v-if="!multiple && chosen.includes(o.value)" name="check" :size="14" class="ui-combobox__check" aria-hidden="true" />
           </div>
         </div>
       </template>
     </div>
-    <p v-if="note" class="ui-combobox__note">{{ note }}</p>
+    <p v-if="note" class="ui-combobox__note"><UiSpinner v-if="loading" :size="14" />{{ note }}</p>
     <div v-if="loadFailed && !loading" class="ui-combobox__failure" role="alert">
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
       <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>

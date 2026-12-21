@@ -61,7 +61,6 @@ function setItem(id: string, el: unknown) {
 const activeId = computed(() => (focusedId.value !== null && rows.value.some((row) => row.node.id === focusedId.value) ? focusedId.value : rows.value[0]?.node.id ?? null))
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
-const pathParts = (row: PageTreeRow): string[] => pathOf(row).split(/(?<=\/)/)
 
 function statusOf(row: PageTreeRow): { live: boolean; label: string; unknown?: boolean } {
   const status = statuses.value[row.node.id]
@@ -184,7 +183,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
                 <template #content>{{ t('list.missingTranslation') }}</template>
               </KestrelUiTooltip>
               <span class="collection-tree__sub">
-                <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
+                <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <template v-else>{{ t('tree.noPath') }}</template>
                 <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
                   <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
@@ -195,7 +194,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
             </span>
           </td>
           <td class="collection-tree__path">
-            <template v-if="pathOf(row)"><template v-for="(part, i) in pathParts(row)" :key="i">{{ part }}<wbr></template></template>
+            <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">

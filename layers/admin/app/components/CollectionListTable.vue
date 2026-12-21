@@ -147,6 +147,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             </span>
           </template>
           <KestrelUiBadge v-else-if="c.key === 'status' && workflow" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+          <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row) !== '—'" :path="cellText(c, row)" />
           <template v-else>{{ cellText(c, row) }}</template>
         </td>
         <td class="ui-table__col--actions">

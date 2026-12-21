@@ -63,6 +63,12 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
   const documents = shallowRef<Record<string, Source>>({})
   let generation = 0
 
+  function pathLine(collection: AdminCollection, path: string, slug: string, title: string): Partial<SearchEntry> {
+    if (path) return { detail: path, ...(slug ? { alias: slug } : {}) }
+    if (collection.routed) return { note: t('search.notPublished'), ...(slug ? { alias: slug } : {}) }
+    return slug && slug !== title ? { detail: slug } : {}
+  }
+
   function entriesOf(collection: AdminCollection, records: ListedRecord[], locale: string | undefined): SearchEntry[] {
     const group = pluralOf(collection)
     const titleKey = titleKeyOf(collection.fields)
@@ -76,7 +82,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
         key: `document:${collection.name}:${record.id}`,
         group,
         label: title || slug || t('common.untitled'),
-        ...(path || (slug && slug !== title) ? { detail: path || slug } : {}),
+        ...pathLine(collection, path, slug, title),
         ...(hint === undefined ? {} : { hint }),
         to: `/admin/${encodeURIComponent(collection.name)}/${encodeURIComponent(record.id)}`,
       }

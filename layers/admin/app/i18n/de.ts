@@ -2568,6 +2568,7 @@ export const de: Record<CatalogKey, string> = {
   'search.capped': 'Von jeder Gruppe werden nur die ersten Treffer gezeigt. Mit einer genaueren Eingabe erscheinen die übrigen.',
   'search.failed_one': '{sources} konnte nicht durchsucht werden.',
   'search.failed_other': '{sources} konnten nicht durchsucht werden.',
-  'search.truncated': 'Von diesen wurden nur die {n} zuletzt geänderten Einträge durchsucht: {sources}.',
+  'search.truncated': 'In {sources} wurden nur die {n} zuletzt geänderten Einträge durchsucht.',
+  'search.notPublished': 'Noch nicht veröffentlicht',
   'search.groupSections': 'Bereiche',
 }

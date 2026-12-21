@@ -21,7 +21,7 @@ const options = computed<FieldOption[]>(() => selection.value.entries.map((entry
   label: entry.label,
   group: entry.group,
   ...(entry.hint === undefined ? {} : { hint: entry.hint }),
-  ...(entry.detail === undefined ? {} : { detail: entry.detail }),
+  ...((entry.detail ?? entry.note) === undefined ? {} : { detail: entry.detail ?? entry.note }),
 })))
 const busy = computed(() => loading.value && options.value.length === 0)
 const labels = computed(() => ({
@@ -46,6 +46,11 @@ const statusText = computed(() => {
   return n === 0 ? labels.value.empty : t(`search.count_${pluralRule(lang.value, n)}`, { n })
 })
 const status = useSettledText(() => statusText.value, 500)
+
+function retryAndFocus() {
+  retry()
+  void nextTick(() => list.value?.focus())
+}
 
 function pick(key: string) {
   const entry = selection.value.entries.find((candidate) => candidate.key === key)
@@ -104,7 +109,7 @@ onUnmounted(() => {
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">
         <KestrelUiMessageLines :text="failure" />
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('common.retry') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retryAndFocus">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="truncated.length > 0 && query.trim() !== ''" variant="info" class="admin-search__alert">
         {{ t('search.truncated', { n: SEARCH_MAX_LISTED, sources: listText(truncated) }) }}
@@ -123,8 +128,22 @@ onUnmounted(() => {
     flex-direction: column;
     gap: var(--k-space-6);
 
+    flex: 1 1 auto;
+    min-block-size: 0;
+
+    .ui-combobox__panel {
+      flex: 1 1 auto;
+      min-block-size: 0;
+    }
+
     .ui-combobox__list {
       max-block-size: min(24rem, 55dvh);
+    }
+
+    &__busy,
+    &__more,
+    &__alert {
+      flex: none;
     }
 
     &__busy,
@@ -144,6 +163,22 @@ onUnmounted(() => {
       flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-4) var(--k-space-8);
+    }
+  }
+}
+
+#{$root} {
+  .ui-dialog__body:has(> .admin-search) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-width: 40rem) {
+    .admin-search .ui-combobox__list {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      max-block-size: none;
     }
   }
 }

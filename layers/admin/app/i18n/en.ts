@@ -2566,6 +2566,7 @@ export const en = {
   'search.capped': 'Only the first matches of each group are shown. Narrow the search to see the others.',
   'search.failed_one': '{sources} could not be searched.',
   'search.failed_other': '{sources} could not be searched.',
-  'search.truncated': 'Only the {n} most recently changed entries of each of these were searched: {sources}.',
+  'search.truncated': 'In {sources}, only the {n} most recently changed entries were searched.',
+  'search.notPublished': 'Not published yet',
   'search.groupSections': 'Admin sections',
 } satisfies Record<string, string>

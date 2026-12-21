@@ -215,6 +215,9 @@
       font-weight: var(--k-weight-semibold);
     }
     &__note {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-6);
       margin: 0;
       padding: var(--k-space-6) var(--k-space-8);
       color: var(--k-text-secondary);
@@ -322,6 +325,23 @@
 
       .ui-combobox__title { flex: 1 0 100%; }
       .ui-combobox__check { margin-block-start: var(--k-space-2); }
+      .ui-combobox__meta {
+        display: flex;
+        flex: 1 0 100%;
+        align-items: center;
+        gap: var(--k-space-6);
+        min-inline-size: 0;
+      }
+      .ui-combobox__detail--line {
+        flex: 0 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      &[data-active] .ui-badge {
+        outline: var(--k-line) solid var(--k-border-strong);
+        outline-offset: calc(-1 * var(--k-line));
+      }
     }
     &__check { color: var(--k-accent); }
   }
