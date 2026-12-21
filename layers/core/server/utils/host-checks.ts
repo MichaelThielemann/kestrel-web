@@ -5,7 +5,7 @@ import { adminBootstrapProblem } from "./admin-bootstrap";
 import { fieldGrantHint } from "./field-grant-hint";
 import { pipelineEntryHint } from "./pipeline-entry-hint";
 import { projectMediaPathProblems } from "./media-paths";
-import type { ConfigEntry, ModuleLike } from "./modules";
+import type { ConfigEntry, ModulesByUse } from "./modules";
 import { siteModelProblem, type SiteModel } from "./site-model";
 import { projectStatusFilter, type PipelineShape } from "./status-filter";
 import { projectLinkCheckFailure } from "./link-checks";
@@ -16,7 +16,7 @@ const OWNER = "kestrel-web";
 
 export interface LayerHostCheckInput {
   configModules: readonly ConfigEntry[];
-  modules: readonly ModuleLike[];
+  modules: ModulesByUse;
   pipelines: readonly PipelineShape[];
   siteModel?: SiteModel;
   collectionsUi: Record<string, WorkflowUi>;

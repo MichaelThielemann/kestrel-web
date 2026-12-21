@@ -20,7 +20,7 @@ function contextFor(options: { files?: Record<string, string>; existingFiles?: s
     root: "/fake",
     scratch: "/fake",
     project: {
-      input: { config: { modules: options.configModules ?? [], triggers: [], http: null }, modules: [], pipelines: [] },
+      input: { config: { modules: options.configModules ?? [], triggers: [], http: null }, modules: {}, pipelines: [] },
       kind: "kestrel-web",
       configFile: CONFIG_FILE,
       moduleFiles: new Map(),
@@ -232,7 +232,7 @@ describe("layerSwitchEdits", () => {
 
 function projectWith(data?: Record<string, unknown>): LoadedProject {
   return {
-    input: { config: { modules: [], triggers: [], http: null }, modules: [], pipelines: [] },
+    input: { config: { modules: [], triggers: [], http: null }, modules: {}, pipelines: [] },
     kind: "kestrel-web",
     configFile: CONFIG_FILE,
     moduleFiles: new Map(),

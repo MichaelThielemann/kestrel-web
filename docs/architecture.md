@@ -385,7 +385,7 @@ An app that extends `kestrel-web` provides, at its root:
 | file | purpose |
 |---|---|
 | `kestrel.config.ts` | `defineConfig({ modules, triggers, http: null })` — the backend's module config and HTTP-trigger routing; also exports `preset` (`definePreset({ modules, features, collections, ...pipelineChanges })`, see **Pipeline presets**; the same `pipelineChanges` go to `presetModuleConfig({ pipelines })`). The `modules` list comes from `presetModuleConfig()` (see **Consumer module config**); writing it out by hand still works; see consumer guide §3 (your own responsibility). |
-| `kestrel.modules.ts` *(optional)* | The module *implementations*, one per entry in `kestrel.config.ts`'s `modules`, same order. Needed only when a `modules` entry isn't a standard `@michaelthielemann/kestrel-*` package — see **Module registry**. |
+| `kestrel.modules.ts` *(optional)* | The module *implementations*, a record keyed by the `use` of each entry in `kestrel.config.ts`'s `modules`. Needed only when a `modules` entry isn't a standard `@michaelthielemann/kestrel-*` package — see **Module registry**. |
 | `pipelines/index.ts` *(optional)* | Exports `pipelines`, the list of pipeline definitions referenced by `kestrel.config.ts` triggers — `[...preset.pipelines, ...ownPipelines]`. Needed only once you have pipelines of your own. |
 | `shared/model.ts` | The content model — `locales`, `defaultLocale`, `prefixPrimary` (whether public URLs prefix the default locale too; the backend resolves a default-locale path with or without the prefix, and builds `_paths`, internal links and the exported paths with it), `contentTypes` — and `features`, the `Feature[]` list passed to `definePreset`/`presetSchemas`/`presetCollectionsUi`. Backend config: consumed by `kestrel.config.ts`, by `shared/collections-ui.ts` and, server-side, by the `GET /api/admin/schema` route (so backend and admin UI can't drift). The admin browser bundle does not import it. |
 | `shared/collections-ui.ts` | The admin UI for each collection: labels, icon, editor, field layout/labels/overrides, and the optional `workflow`. `defineCollectionsUi({ ...presetCollectionsUi({ features }), ...ownEntries }, contentTypes)`, see **Collection UI**. |
@@ -425,9 +425,9 @@ environment.
 ## Module registry
 `layers/core/module-registry/` is the `#kestrel/modules` public API: `moduleRegistry` (every standard
 `@michaelthielemann/kestrel-*` package's default export, keyed by its package name) and
-`presetModules(modules, extra?)`, which maps `kestrel.config.ts`'s `modules` list to implementations, in
-the same order, looking each `use:` name up in `extra` first, then `moduleRegistry`, throwing naming the
-`use:` value when neither has it. `layers/core/nuxt.config.ts` aliases it as `#kestrel/modules`, the same
+`presetModules(modules, extra?)`, which maps `kestrel.config.ts`'s `modules` list to a record of
+implementations keyed by each entry's `use:` name, as `boot()` takes it, looking each name up in `extra` first,
+then `moduleRegistry`, throwing naming the `use:` value when neither has it. `layers/core/nuxt.config.ts` aliases it as `#kestrel/modules`, the same
 mechanism as `#kestrel/pipelines`. `layers/core/modules/consumer-entries` (see **Runtime**) is the only
 built-in caller — its default `#kestrel/consumer-modules` fallback is `presetModules(config.modules)`
 with no `extra`, so it only ever resolves standard packages; a consumer with a non-standard module keeps a

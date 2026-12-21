@@ -9,7 +9,7 @@ const kestrelFor = (owner: string | undefined): StepOwnerLookup => ({ steps: { o
 
 describe("inlineTypesFor", () => {
   it("inlines svg only when a module registers the sanitize.svg step", () => {
-    expect(inlineTypesFor(kestrelFor(undefined), [media])).toEqual([]);
-    expect(inlineTypesFor(kestrelFor("sanitize/svg"), [media, sanitize])).toEqual(["image/svg+xml"]);
+    expect(inlineTypesFor(kestrelFor(undefined), { "@michaelthielemann/kestrel-media-default": media })).toEqual([]);
+    expect(inlineTypesFor(kestrelFor("sanitize/svg"), { "@michaelthielemann/kestrel-media-default": media, "@michaelthielemann/kestrel-sanitize-svg": sanitize })).toEqual(["image/svg+xml"]);
   });
 });

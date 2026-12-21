@@ -11,7 +11,7 @@ const DELIVERY = "@michaelthielemann/kestrel-delivery-static";
 type Entry = { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } };
 
 function contextFor(modules: Entry[]): RuleContext {
-  const input = layerBootInput({ config: { modules, triggers: [], http: null }, modules: [], pipelines: [], bundledSchemas: { mode: "none", schemas: {} } });
+  const input = layerBootInput({ config: { modules, triggers: [], http: null }, modules: {}, pipelines: [], bundledSchemas: { mode: "none", schemas: {} } });
   const project: LoadedProject = { input, kind: "kestrel-web", configFile: FILE, moduleFiles: new Map(), pipelineFiles: [] };
   return { root: "/fake", scratch: "/fake", project, bootCheck: { errors: [], warnings: [], notChecked: [] }, readFile: () => undefined, answers: new Map() };
 }

@@ -33,7 +33,7 @@ const presetOptions = {
 function contextFor(overrides: Record<string, string[]>, problems: { code: string; pipeline?: string; message: string }[] = []): RuleContext {
   const authz = { use: "@michaelthielemann/kestrel-authz-roles", config: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "media.read"] } };
   const project: LoadedProject = {
-    input: { config: { modules: [authz], triggers: [], http: null }, modules: [], pipelines: Object.entries(overrides).map(([name, steps]) => ({ name, steps })) },
+    input: { config: { modules: [authz], triggers: [], http: null }, modules: {}, pipelines: Object.entries(overrides).map(([name, steps]) => ({ name, steps })) },
     kind: "kestrel-web",
     configFile: FILE,
     moduleFiles: new Map(),

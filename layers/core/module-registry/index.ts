@@ -69,10 +69,13 @@ export type PresetStep = StepsOf<(typeof moduleRegistry)[keyof typeof moduleRegi
 
 const registry: Record<string, ModuleDefinition> = { ...moduleRegistry, ...optionalModules };
 
-export function presetModules(modules: readonly { use: string; config?: unknown }[], extra: Record<string, ModuleDefinition> = {}): ModuleDefinition[] {
-  return modules.map((entry) => {
+/** The module implementations of the `config.modules` entries, keyed by each entry's `use`, the shape `boot()` takes as `modules`. An implementation in `extra` wins over the layer's own for the same `use`. */
+export function presetModules(modules: readonly { use: string; config?: unknown }[], extra: Record<string, ModuleDefinition> = {}): Record<string, ModuleDefinition> {
+  const loaded: Record<string, ModuleDefinition> = {};
+  for (const entry of modules) {
     const impl = extra[entry.use] ?? registry[entry.use];
     if (!impl) throw new Error(`presetModules: no standard module implementation for "${entry.use}" — pass it via the "extra" argument of presetModules() in kestrel.modules.ts`);
-    return impl;
-  });
+    loaded[entry.use] = impl;
+  }
+  return loaded;
 }

@@ -3,7 +3,7 @@ import type { LoadedProject } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerMediaWiring } from "./mediaWiring";
 
 const PROJECT: LoadedProject = {
-  input: { config: { modules: [], triggers: [], http: null }, modules: [], pipelines: [] },
+  input: { config: { modules: [], triggers: [], http: null }, modules: {}, pipelines: [] },
   kind: "kestrel-web",
   configFile: "/fake/kestrel.config.ts",
   moduleFiles: new Map(),

@@ -63,8 +63,8 @@ of this repository, point `extends` at its path instead (as `playground/nuxt.con
 `extends: [".."]`).
 
 A kestrel-web release depends on one Kestrel major line — its `@michaelthielemann/kestrel*` dependencies are
-`^6.1.0`, which any 6.x from 6.1.0 on satisfies — so the `@michaelthielemann/kestrel` you install directly has to
-come from that same major, at 6.1.0 or later. See §11 before moving to a newer kestrel-web.
+`^7.0.0`, which any 7.x from 7.0.0 on satisfies — so the `@michaelthielemann/kestrel` you install directly has to
+come from that same major, at 7.0.0 or later. See §11 before moving to a newer kestrel-web.
 
 ## 2. Define your content model
 
@@ -697,9 +697,9 @@ blobstore and the development hash instead, so `nuxt build` and `nuxt preview` n
 
 ### `kestrel.modules.ts` — only for a non-standard module
 
-`kestrel.modules.ts` — the module *implementations* matching `kestrel.config.ts`'s `modules` list — is
-optional. `#kestrel/modules` ships a registry of every standard kestrel module and a `presetModules()`
-helper that looks each `use:` name up in it, in order:
+`kestrel.modules.ts` — the module *implementations* of `kestrel.config.ts`'s `modules` list, a record keyed by
+each entry's `use:` — is optional. `#kestrel/modules` ships a registry of every standard kestrel module and a
+`presetModules()` helper that looks each `use:` name up in it and returns that record:
 
 ```ts
 // kestrel.modules.ts — only needed for a non-standard module
@@ -715,8 +715,9 @@ Omit the file entirely when every module in `kestrel.config.ts`'s `modules` list
 `#kestrel/consumer-modules` falls back to `presetModules(config.modules)` with no `extra`, resolving
 every entry from the registry. An unresolved `use:` name (not in the registry, and not in `extra`)
 throws naming it. Boot's own order/provider/contract validation (`@michaelthielemann/kestrel`'s
-`boot()`) is unaffected either way — `presetModules()` only builds the implementation list, in the same
-order as `config.modules`.
+`boot()`) is unaffected either way — `presetModules()` only builds the record of implementations. A
+`kestrel.modules.ts` written by hand exports a record keyed by `use` as well, not a list in the order of
+`config.modules`; a list stops the boot with `module-not-loaded`.
 
 Like `pipelines/index.ts` (§4), this resolves once at Nuxt startup — adding or deleting
 `kestrel.modules.ts` while the dev server is running needs a restart.
@@ -1024,7 +1025,7 @@ session receives" below.
 
 | | backend (`kestrel/docs/getting-started.md`) | this layer |
 |---|---|---|
-| module implementations | `modules.ts`, in the order of `config.modules` | `kestrel.modules.ts`, `presetModules(config.modules, extra)` |
+| module implementations | `modules.ts`, a record keyed by the `use` of each `config.modules` entry | `kestrel.modules.ts`, `presetModules(config.modules, extra)` |
 | pipelines | one file per pipeline, `pipelines/<name>.ts` | `pipelines/index.ts` exporting `pipelines`; no other file is read |
 | triggers | in the config's `triggers` | the same, appended to `preset.triggers` |
 | new file | read on the next start | read on the next start; the dev server needs a restart |
@@ -3704,11 +3705,12 @@ writes nothing) and an apply button (confirm, then run, then refresh) — see
 ## 11. Upgrading
 
 kestrel-web and the Kestrel backend move together: a kestrel-web release depends on one Kestrel major
-line (currently `^6.1.0`, which any 6.x from 6.1.0 on satisfies), so bump `@michaelthielemann/kestrel` — and any
+line (currently `^7.0.0`, which any 7.x from 7.0.0 on satisfies), so bump `@michaelthielemann/kestrel` — and any
 `@michaelthielemann/kestrel-*` package you list yourself, such as `kestrel-insights` — in the same step as
 `@michaelthielemann/kestrel-web`. The Kestrel packages are released together, but the ranges do not force
 them onto one version: a partial update, such as the core alone, boots without a message as long as no step
-or contract is missing. Only a missing step or contract fails the boot, naming it. `kestrel check` reports the
+or contract is missing. Only a missing step or contract fails the boot, naming it; a 6.x module package under
+a 7.x core fails that way, so update across the major boundary all together. `kestrel check` reports the
 partial update before it ships: a `mixed-versions` warning names each backend package whose installed version
 differs from the core's, with both versions, and `--fail-on warning` turns it into a failing exit. In a
 kestrel-web project it compares the copy that sits below the `kestrel-web` package, which is the one that

@@ -9,10 +9,10 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; stops: MockInstance[]; mediaPathFailure: string | undefined; stopFailure: Error | undefined; deliveryFailure: string | undefined; contentTypes: Record<string, unknown>; schemas: Record<string, unknown>; teardowns: (() => Promise<unknown>)[] } = {
+  const state: { config: unknown; pipelines: unknown[]; modules: Record<string, unknown>; stops: MockInstance[]; mediaPathFailure: string | undefined; stopFailure: Error | undefined; deliveryFailure: string | undefined; contentTypes: Record<string, unknown>; schemas: Record<string, unknown>; teardowns: (() => Promise<unknown>)[] } = {
     config: undefined,
     pipelines: [],
-    modules: [],
+    modules: {},
     stops: [],
     mediaPathFailure: undefined,
     stopFailure: undefined,

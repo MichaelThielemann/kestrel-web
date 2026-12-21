@@ -29,7 +29,7 @@ function contextFor(shape: ProjectShape): RuleContext {
   const project: LoadedProject = {
     input: {
       config: { modules: [], triggers: shape.triggers ?? [], http: null },
-      modules: [],
+      modules: {},
       pipelines: Object.entries({ ...shape.pipelines, ...shape.overrides }).map(([name, steps]) => definePipeline({ name, steps: stepsOf(steps) })),
     },
     kind: "kestrel-web",

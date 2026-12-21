@@ -3,6 +3,6 @@ declare module "#kestrel/consumer-pipelines" {
 }
 
 declare module "#kestrel/consumer-modules" {
-  const modules: import("@michaelthielemann/kestrel/defineModule").ModuleDefinition[];
+  const modules: Readonly<Record<string, import("@michaelthielemann/kestrel/defineModule").ModuleDefinition>>;
   export default modules;
 }

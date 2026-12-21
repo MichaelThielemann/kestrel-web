@@ -16,7 +16,7 @@ const PRESET_CONFIG = "import { presetModuleConfig } from \"@michaelthielemann/k
 type Entry = { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } };
 
 function contextFor(modules: Entry[], options: { from?: string; source?: string; pipelines?: PipelineDefinition[] } = {}): RuleContext {
-  const input = layerBootInput({ config: { modules, triggers: [], http: null }, modules: [], pipelines: options.pipelines ?? [], bundledSchemas: { mode: "none", schemas: {} } });
+  const input = layerBootInput({ config: { modules, triggers: [], http: null }, modules: {}, pipelines: options.pipelines ?? [], bundledSchemas: { mode: "none", schemas: {} } });
   const project: LoadedProject = { input, kind: "kestrel-web", configFile: FILE, moduleFiles: new Map(), pipelineFiles: [] };
   const source = options.source ?? PRESET_CONFIG;
   return {

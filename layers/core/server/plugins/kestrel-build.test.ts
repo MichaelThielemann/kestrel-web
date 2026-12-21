@@ -9,7 +9,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[] } = { config: undefined, pipelines: [], modules: [] };
+  const state: { config: unknown; pipelines: unknown[]; modules: Record<string, unknown> } = { config: undefined, pipelines: [], modules: {} };
   return state;
 });
 

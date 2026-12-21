@@ -20,7 +20,7 @@ function contextFor(options: { files: Record<string, string>; modules: { use: st
     writeFileSync(join(root, rel), content);
   }
   const project: LoadedProject = {
-    input: { config: { modules: options.modules, triggers: [], http: null }, modules: [], pipelines: [] },
+    input: { config: { modules: options.modules, triggers: [], http: null }, modules: {}, pipelines: [] },
     kind: "kestrel-web",
     configFile: join(root, "kestrel.config.ts"),
     moduleFiles: new Map(),

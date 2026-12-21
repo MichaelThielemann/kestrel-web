@@ -6,7 +6,7 @@ const CONFIG_FILE = "/fake/kestrel.config.ts";
 
 function contextFor(source: string | undefined): RuleContext {
   const project: LoadedProject = {
-    input: { config: { modules: [], triggers: [], http: null }, modules: [], pipelines: [] },
+    input: { config: { modules: [], triggers: [], http: null }, modules: {}, pipelines: [] },
     kind: "kestrel-web",
     configFile: CONFIG_FILE,
     moduleFiles: new Map(),

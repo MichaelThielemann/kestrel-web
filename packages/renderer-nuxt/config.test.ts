@@ -7,7 +7,7 @@ const USE = "@michaelthielemann/kestrel-renderer-nuxt";
 async function describedConfig(entryConfig: Record<string, unknown>): Promise<ModuleManifest["config"] | undefined> {
   const kestrel = await boot({
     config: { modules: [{ use: USE, config: entryConfig }], triggers: [], http: null },
-    modules: [rendererNuxt],
+    modules: { [USE]: rendererNuxt },
     pipelines: [],
     logger: silentLogger,
   });

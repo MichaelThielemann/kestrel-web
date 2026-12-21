@@ -253,10 +253,10 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
 
     const issues: LoadIssue[] = [];
 
-    let modules: ModuleDefinition[] = [];
+    let modules: Record<string, ModuleDefinition> = {};
     try {
       const modulesPath = aliases["#kestrel/consumer-modules"]!;
-      const modulesModule = await jiti.import<{ default: ModuleDefinition[] }>(pathToFileURL(modulesPath).href);
+      const modulesModule = await jiti.import<{ default: Record<string, ModuleDefinition> }>(pathToFileURL(modulesPath).href);
       modules = modulesModule.default;
     } catch (err) {
       issues.push({ file: "kestrel.modules.ts", message: err instanceof Error ? err.message : String(err) });
@@ -277,12 +277,12 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     const presetWarnings = capture.captured.last?.warnings ?? [];
 
     const moduleFiles = new Map<string, string>();
-    config.modules.forEach((entry, i) => {
-      const mod = modules[i];
-      if (mod === undefined) return;
+    for (const entry of config.modules) {
+      const mod = Object.hasOwn(modules, entry.use) ? modules[entry.use] : undefined;
+      if (mod === undefined) continue;
       const file = resolveModuleFile(scratch, entry.use);
       if (file !== undefined) moduleFiles.set(mod.name, file);
-    });
+    }
 
     const overriddenNames = Object.keys(boundaryCast<Record<string, unknown>>(capture.captured.last?.options.overrides ?? {}, "host"));
     const hasOwnPipelinesFile = pipelinesPath === projectPipelinesFile;

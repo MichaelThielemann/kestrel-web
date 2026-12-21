@@ -318,7 +318,7 @@ describe("projectStatusFilter", () => {
   const latest = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
 
   it("fails for a pipeline of your own an HTTP trigger reaches without the filter, next to the preset's", () => {
-    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", workflowUi, [...shapes(news), latest], ["latestNews"]);
+    const { failure, warning } = projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, configModules, "content/default", workflowUi, [...shapes(news), latest], ["latestNews"]);
     expect(failure).toContain('pipeline "listNews"');
     expect(failure).toContain('pipeline "latestNews"');
     expect(warning).toBeUndefined();
@@ -326,7 +326,7 @@ describe("projectStatusFilter", () => {
 
   it("passes a pipeline of your own with the filter, behind authn.requireUser, without an HTTP trigger or named in unfilteredPipelines", () => {
     const built = shapes(news, workflowUi);
-    const run = (pipelines: PipelineShape[], http: string[], ui: PresetUi = workflowUi) => projectStatusFilter([content], configModules, "content/default", ui, pipelines, http);
+    const run = (pipelines: PipelineShape[], http: string[], ui: PresetUi = workflowUi) => projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, configModules, "content/default", ui, pipelines, http);
     expect(run([...built, { name: "latestNews", steps: ["authn.identifyUser", "content.list:news?status=live"] }], ["latestNews"])).toEqual({});
     expect(run([...built, { name: "latestNews", steps: ["authn.requireUser", "content.list:news"] }], ["latestNews"])).toEqual({});
     expect(run([...built, latest], [])).toEqual({});
@@ -335,7 +335,7 @@ describe("projectStatusFilter", () => {
 
   it("warns about the unfilteredPipelines names no HTTP trigger reaches", () => {
     const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["ghost"] } };
-    const { failure, warning } = projectStatusFilter([content], configModules, "content/default", ui, shapes(news, ui), ["listNews"]);
+    const { failure, warning } = projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, configModules, "content/default", ui, shapes(news, ui), ["listNews"]);
     expect(failure).toBeUndefined();
     expect(warning).toContain('news: unfilteredPipelines names "ghost", which no HTTP trigger reaches');
   });
@@ -343,23 +343,23 @@ describe("projectStatusFilter", () => {
   it("leaves the reads of a collection to content-default when its liveWhen states the workflow's live status", () => {
     const covered = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "live" } } } }];
     const pipelines = [...shapes(news, workflowUi), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
-    expect(projectStatusFilter([content], covered, "content/default", workflowUi, pipelines, ["latestNews"])).toEqual({});
+    expect(projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, covered, "content/default", workflowUi, pipelines, ["latestNews"])).toEqual({});
   });
 
   it("still reports the reads of a collection whose liveWhen names another status", () => {
     const other = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "entwurf" } } } }];
     const pipelines = [...shapes(news, workflowUi), { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] }];
-    expect(projectStatusFilter([content], other, "content/default", workflowUi, pipelines, ["latestNews"]).failure).toContain('pipeline "latestNews"');
+    expect(projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, other, "content/default", workflowUi, pipelines, ["latestNews"]).failure).toContain('pipeline "latestNews"');
   });
 
   it("leaves the unfilteredPipelines names of a covered collection to content-default", () => {
     const ui = { news: { ...workflowUi.news, unfilteredPipelines: ["ghost"] } };
     const covered = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: news, liveWhen: { news: { status: "live" } } } }];
-    expect(projectStatusFilter([content], covered, "content/default", ui, shapes(news, ui), ["listNews"])).toEqual({});
+    expect(projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, covered, "content/default", ui, shapes(news, ui), ["listNews"])).toEqual({});
   });
 
   it("reports nothing for a project that filters everywhere", () => {
-    expect(projectStatusFilter([content], configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
+    expect(projectStatusFilter({ "@michaelthielemann/kestrel-content-default": content }, configModules, "content/default", workflowUi, shapes(news, workflowUi), ["listNews"])).toEqual({});
   });
 });
 

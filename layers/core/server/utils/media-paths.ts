@@ -2,7 +2,7 @@ import type { Kestrel } from "@michaelthielemann/kestrel";
 import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from "../../mount-path";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { moduleConfigForStep } from "./modules";
-import type { ConfigEntry, ModuleLike } from "./modules";
+import type { ConfigEntry, ModulesByUse } from "./modules";
 
 export interface MediaModuleConfig {
   publicPath?: unknown;
@@ -90,7 +90,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function parsedModuleConfig(modules: readonly ModuleLike[], entries: readonly ConfigEntry[], owner: string | undefined): Record<string, unknown> | undefined {
+function parsedModuleConfig(modules: ModulesByUse, entries: readonly ConfigEntry[], owner: string | undefined): Record<string, unknown> | undefined {
   if (owner === undefined) return undefined;
   const config = moduleConfigForStep(modules, entries, owner);
   return isRecord(config) ? config : undefined;
@@ -100,7 +100,7 @@ function parsedModuleConfig(modules: readonly ModuleLike[], entries: readonly Co
 export function projectMediaPathProblems(
   manifest: { triggers: { http: readonly HttpTriggerEntry[] }; pipelines: readonly PipelineStepsEntry[] },
   owner: (step: string) => string | undefined,
-  modules: readonly ModuleLike[],
+  modules: ModulesByUse,
   configModules: readonly ConfigEntry[],
 ): string[] {
   return mediaPathProblems({
@@ -113,7 +113,7 @@ export function projectMediaPathProblems(
 }
 
 /** Reads the booted instance's parsed configs and manifest, then throws the joined message of every media-path problem found. */
-export function assertMediaPaths(kestrel: Kestrel, modules: readonly ModuleLike[], configModules: readonly ConfigEntry[]): void {
+export function assertMediaPaths(kestrel: Kestrel, modules: ModulesByUse, configModules: readonly ConfigEntry[]): void {
   const failure = mediaPathsFailure(projectMediaPathProblems(kestrel.describe(), (step) => kestrel.steps.owner(step), modules, configModules));
   if (failure !== undefined) throw new Error(failure);
 }

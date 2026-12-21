@@ -4,6 +4,14 @@
 
 ### Breaking
 
+- The layer requires Kestrel 7: every `@michaelthielemann/kestrel*` dependency is `^7.0.0`, the `kestrel` field declares
+  `engine: "^7.0.0"` and plugin API 9. `presetModules()` returns a record keyed by the `use` of each `config.modules`
+  entry instead of a list in the order of the entries, and `layerBootInput()`, `boot()` and the upgrade plugin's
+  `LoadedProject.input.modules` take that record; `config.modules` alone decides which modules run, a record key no
+  entry lists is ignored, and a `use` without a key stops the start with `module-not-loaded`, naming it. A
+  `kestrel.modules.ts` that calls `presetModules()` is unaffected; one that exports a list written by hand exports
+  `{ "<use>": module }` instead, and a list fails the start with `module-not-loaded`. The check that the module list and
+  the config entries are "in the same order" is gone with the order. Upgrade rule: none, by hand.
 - Every content write of the preset requires the stored version. `content.set:`, `content.update:` and
   `content.removeTranslation:` of each pipeline served over HTTP (`update<Name>`, `set<Name>`, `restore<Name>Revision`,
   `delete<Name>Translation`, `setSettings`, `setRedirects`) run as `<step>?expectedUpdatedAt=required`: a request

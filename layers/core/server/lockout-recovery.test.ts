@@ -67,7 +67,11 @@ async function bootFromPreset(bootstrapHash: string, logger: Logger = recordingL
       triggers: [],
       http: null,
     },
-    modules: [persistence, authnMulti, mfa],
+    modules: {
+      "@michaelthielemann/kestrel-persistence-sqlite": persistence,
+      "@michaelthielemann/kestrel-authn-multi": authnMulti,
+      "@michaelthielemann/kestrel-mfa-totp": mfa,
+    },
     pipelines: [
       definePipeline({ name: "login", steps: ["authn.login", "mfa.check"] }),
       definePipeline({ name: "setup", steps: ["mfa.startSetup"] }),

@@ -9,7 +9,7 @@ const FILE = "/fake/kestrel.config.ts";
 function contextFor(pipelines: PipelineDefinition[], served: string[] = [], byEvent: string[] = []): RuleContext {
   const triggers = [...served.map((pipeline) => ({ http: `PUT /${pipeline}`, pipeline })), ...byEvent.map((pipeline) => ({ event: "notes.changed", pipeline }))];
   const project: LoadedProject = {
-    input: { config: { modules: [], triggers, http: null }, modules: [], pipelines },
+    input: { config: { modules: [], triggers, http: null }, modules: {}, pipelines },
     kind: "kestrel-web",
     configFile: FILE,
     moduleFiles: new Map(),

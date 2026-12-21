@@ -11,7 +11,7 @@ const FILE = "/fake/kestrel.config.ts";
 function contextFor(roles: Record<string, unknown> | undefined, pipelines: PipelineDefinition[]): RuleContext {
   const modules = roles === undefined ? [] : [{ use: AUTHZ_ROLES, config: { roles, anonymous: [] } }];
   const project: LoadedProject = {
-    input: { config: { modules, triggers: [], http: null }, modules: [], pipelines },
+    input: { config: { modules, triggers: [], http: null }, modules: {}, pipelines },
     kind: "kestrel-web",
     configFile: FILE,
     moduleFiles: new Map(),

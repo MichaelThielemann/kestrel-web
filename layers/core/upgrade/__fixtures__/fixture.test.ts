@@ -151,8 +151,8 @@ describe("site-3.0 (create-kestrel 3.0.1 template shape, presetModuleConfig, no 
     const box = sandboxBootInput(fixedProject.input, { dir });
     const bootCheck = await checkBoot(box.input, { setup: box.setup });
     expect(bootCheck.errors).toEqual([]);
-    expect(fixedProject.input.modules.some((m) => m.name === "events/queue")).toBe(true);
-    expect(fixedProject.input.modules.some((m) => m.name === "events/direct")).toBe(false);
+    expect(Object.values(fixedProject.input.modules).some((m) => m.name === "events/queue")).toBe(true);
+    expect(Object.values(fixedProject.input.modules).some((m) => m.name === "events/direct")).toBe(false);
 
     const pkg = readPackage(dir);
     expect(pkg.dependencies).toHaveProperty("@michaelthielemann/kestrel-events-queue");

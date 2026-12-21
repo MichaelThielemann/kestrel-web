@@ -3,7 +3,7 @@ import { collectionVerbs } from "../../pipelines/capabilities";
 import type { CollectionModel } from "../../pipelines/collections";
 import { linkOverrideFields } from "../../pipelines/link-fields";
 import { contentCollections, type PipelineShape } from "./status-filter";
-import { moduleConfigForStep, type ConfigEntry, type ModuleLike } from "./modules";
+import { moduleConfigForStep, type ConfigEntry, type ModulesByUse } from "./modules";
 
 export interface LinkCheckProblem {
   collection: string;
@@ -39,7 +39,7 @@ export function linkCheckFailure(problems: readonly LinkCheckProblem[]): string 
 
 /** The link-check failure of a project whose `content.list` step `contentOwner` provides, `undefined` when every link field is checked on write. */
 export function projectLinkCheckFailure(
-  modules: readonly ModuleLike[],
+  modules: ModulesByUse,
   configModules: readonly ConfigEntry[],
   contentOwner: string | undefined,
   collectionsUi: Record<string, unknown>,

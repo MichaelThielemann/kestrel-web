@@ -4,7 +4,7 @@ import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { isGenericCollection, publicCollectionSteps } from "../../pipelines/collections";
 import type { CollectionModel } from "../../pipelines/collections";
 import { resolveWorkflow, type WorkflowUi } from "../../collections-ui/workflow";
-import { moduleConfigForStep, type ConfigEntry, type ModuleLike } from "./modules";
+import { moduleConfigForStep, type ConfigEntry, type ModulesByUse } from "./modules";
 
 export interface PipelineShape {
   name: string;
@@ -208,7 +208,7 @@ export interface ProjectStatusFilter {
  * `warning` for `unfilteredPipelines` names no HTTP trigger reaches.
  */
 export function projectStatusFilter(
-  modules: readonly ModuleLike[],
+  modules: ModulesByUse,
   configModules: readonly ConfigEntry[],
   contentOwner: string | undefined,
   collectionsUi: Record<string, WorkflowUi>,

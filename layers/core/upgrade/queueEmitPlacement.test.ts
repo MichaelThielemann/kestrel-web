@@ -66,7 +66,7 @@ function problemsOf(source: string, mode: Mode, pipelineName: string): { code: s
 function contextFor(source: string, mode: Mode, pipelineName: string): RuleContext {
   const loaded = overrideIn(source, pipelineName);
   const project: LoadedProject = {
-    input: { config: { modules: [], triggers: [], http: null }, modules: [], pipelines: [definePipeline({ name: pipelineName, steps: loaded })] },
+    input: { config: { modules: [], triggers: [], http: null }, modules: {}, pipelines: [definePipeline({ name: pipelineName, steps: loaded })] },
     kind: "kestrel-web",
     configFile: FILE,
     moduleFiles: new Map(),

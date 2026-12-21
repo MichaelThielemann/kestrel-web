@@ -27,7 +27,7 @@ function manifest(overrides: Partial<Manifest> = {}): Manifest {
 }
 
 function input(overrides: Partial<LayerHostCheckInput> = {}): LayerHostCheckInput {
-  return { configModules: [], modules: [], pipelines: [], collectionsUi: {}, presetProblems: [], bootErrors: [], complete: false, ...overrides };
+  return { configModules: [], modules: {}, pipelines: [], collectionsUi: {}, presetProblems: [], bootErrors: [], complete: false, ...overrides };
 }
 
 describe("layerHostProblems", () => {
@@ -87,11 +87,10 @@ describe("layerHostProblems", () => {
     expect(problems.map((p) => p.code)).toEqual(["media-paths"]);
   });
 
-  it("turns a module list that does not match the config entries into a status-filter error instead of throwing", () => {
+  it("leaves a loaded module that no config entry lists out of the status filter", () => {
     const content = { name: "content/default" };
-    const problems = layerHostProblems(input({ modules: [content], configModules: [], manifest: manifest({ steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] }) }));
-    expect(problems.map((p) => p.code)).toEqual(["status-filter"]);
-    expect(problems[0]?.reason).toContain("the module list and the config entries must be in the same order");
+    const problems = layerHostProblems(input({ modules: { "@michaelthielemann/kestrel-content-default": content }, configModules: [], manifest: manifest({ steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] }) }));
+    expect(problems).toEqual([]);
   });
 
   describe("the status filter of a pipeline of your own", () => {
@@ -102,7 +101,7 @@ describe("layerHostProblems", () => {
     const http = [...bootstrapTriggers, { method: "GET", path: "/latest-news", pipeline: "latestNews" }];
     const latestNews = { name: "latestNews", steps: ["authn.identifyUser", "content.list:news"] };
     const run = (pipelines: LayerHostCheckInput["pipelines"], triggers = http, collectionsUi: LayerHostCheckInput["collectionsUi"] = {}) =>
-      layerHostProblems(input({ modules: [content], configModules, pipelines, collectionsUi, manifest: manifest({ ...owner, triggers: { http: triggers, events: [], crons: [] } }) }));
+      layerHostProblems(input({ modules: { "@michaelthielemann/kestrel-content-default": content }, configModules, pipelines, collectionsUi, manifest: manifest({ ...owner, triggers: { http: triggers, events: [], crons: [] } }) }));
 
     it("reports it as a status-filter error", () => {
       const problems = run([latestNews]);
@@ -143,7 +142,7 @@ describe("layerHostProblems", () => {
     const configModules = [{ use: "@michaelthielemann/kestrel-content-default", config: { types: { news: { kind: "multi", fields: { cta: { type: "json" } } } } } }];
     const pipelines = [{ name: "createNews", steps: ["authn.requireUser", "content.create:news"] }];
     const collectionsUi = { news: { fieldOverrides: { cta: { type: "link" } } } };
-    const problems = layerHostProblems(input({ modules: [content], configModules, pipelines, collectionsUi, manifest: manifest({ steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] }) }));
+    const problems = layerHostProblems(input({ modules: { "@michaelthielemann/kestrel-content-default": content }, configModules, pipelines, collectionsUi, manifest: manifest({ steps: [{ name: "content.list", module: "content/default", factory: false, description: {} }] }) }));
     expect(problems.map((p) => p.code)).toEqual(["link-check"]);
     expect(problems[0]?.reason).toContain("validate.check:news.cta");
   });
@@ -194,14 +193,14 @@ describe("layerBootInput", () => {
   it("replaces a validate-jsonschema schema the build bundled and leaves the rest of the input alone", () => {
     const config = { modules: [{ use: VALIDATE, config: { schemas: { page: "./schemas/page.json" } } }, { use: "@michaelthielemann/kestrel-content-default" }] };
     const bundled = { type: "object" };
-    const result = layerBootInput({ config, modules: [], pipelines: [], bundledSchemas: { mode: "bundled", schemas: { page: bundled } } });
+    const result = layerBootInput({ config, modules: {}, pipelines: [], bundledSchemas: { mode: "bundled", schemas: { page: bundled } } });
     expect(result.config.modules[0]?.config).toEqual({ schemas: { page: bundled } });
     expect(result.config.modules[1]).toEqual({ use: "@michaelthielemann/kestrel-content-default" });
     expect(config.modules[0]?.config).toEqual({ schemas: { page: "./schemas/page.json" } });
   });
 
   it("validates step output only when the source asks for it", () => {
-    const source = { config: { modules: [] }, modules: [], pipelines: [], bundledSchemas: { mode: "bundled" as const, schemas: {} } };
+    const source = { config: { modules: [] }, modules: {}, pipelines: [], bundledSchemas: { mode: "bundled" as const, schemas: {} } };
     expect(layerBootInput(source).validateOutput).toBe(false);
     expect(layerBootInput({ ...source, validateOutput: false }).validateOutput).toBe(false);
     expect(layerBootInput({ ...source, validateOutput: true }).validateOutput).toBe(true);

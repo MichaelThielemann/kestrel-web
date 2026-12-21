@@ -7,7 +7,7 @@ const RENDERER = "@michaelthielemann/kestrel-renderer-nuxt";
 
 function contextFor(modules: { use: string; config?: unknown }[]): RuleContext {
   const project: LoadedProject = {
-    input: { config: { modules, triggers: [], http: null }, modules: [], pipelines: [] },
+    input: { config: { modules, triggers: [], http: null }, modules: {}, pipelines: [] },
     kind: "kestrel-web",
     configFile: "/fake/kestrel.config.ts",
     moduleFiles: new Map(),
