@@ -2023,6 +2023,9 @@
   warning about an unsettled top-level await.
 - `create-kestrel` treats locale codes that differ only in case (`de-DE` and `de-de`) as one locale and writes them in
   their canonical casing (`de-DE`, `pt-BR`) to `shared/model.ts`, for `--locales` and for the prompts.
+- `kestrel upgrade check` reads the stored link values of a localized `json` field in a project with a region locale such
+  as `de-CH` from the column `body__de_CH`. It looked for `body__de-CH`, which the store refuses, so the rule
+  `data/link-target` could not check such a project.
 
 ### Upgrading
 

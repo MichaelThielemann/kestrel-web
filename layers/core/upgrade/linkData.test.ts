@@ -56,6 +56,27 @@ describe("stored link values the link target rule refuses", () => {
     }
   });
 
+  it("reads the column of a region locale such as de-CH", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "kestrel-link-data-"));
+    dirs.push(dir);
+    const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
+    await db.ensureCollection("pages", { body__de_CH: "json" });
+    await db.createOne("pages", { id: "p1", body__de_CH: hero({ type: "external", url: "javascript:alert(1)" }) });
+    try {
+      const regionModel = {
+        locales: ["de-CH"],
+        defaultLocale: "de-CH",
+        types: { pages: { kind: "multi", fields: { body: { type: "json", localized: true } } } },
+      };
+      const findings = await linkDataFindings(db, regionModel);
+      expect(findings.map((f) => [f.rule, f.where.path])).toEqual([["data/link-target", "pages.body"]]);
+      expect(findings[0]?.message).toContain("p1 (de-CH)");
+      expect(findings.map((f) => f.rule)).not.toContain("plugin/hook-failed");
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports nothing when every stored link target is allowed", async () => {
     const db = await seeded({
       pages: [{ id: "p1", slug__de: "a", body__de: hero({ type: "external", url: "mailto:a@example.com" }), body__en: hero({ type: "internal", collection: "pages", id: "p1" }) }],

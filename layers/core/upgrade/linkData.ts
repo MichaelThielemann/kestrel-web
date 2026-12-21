@@ -1,3 +1,4 @@
+import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { safeLinkUrl } from "../app/utils/link-url";
@@ -25,7 +26,7 @@ function jsonColumns(model: unknown): JsonColumn[] {
     if (!isRecord(def) || !isRecord(def.fields)) continue;
     for (const [field, spec] of Object.entries(def.fields)) {
       if (!isRecord(spec) || spec.type !== "json") continue;
-      if (spec.localized === true && locales.length > 0) for (const locale of locales) out.push({ type, field, column: `${field}__${locale}`, locale });
+      if (spec.localized === true && locales.length > 0) for (const locale of locales) out.push({ type, field, column: localizedColumn(field, locale), locale });
       else out.push({ type, field, column: field, locale: null });
     }
   }
