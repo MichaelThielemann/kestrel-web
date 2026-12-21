@@ -97,6 +97,17 @@ describe("statusFilterProblems", () => {
     ]);
   });
 
+  it("reports a public resolve whose status given twice ends on a draft, and passes the reverse order", () => {
+    const pages: Record<string, CollectionModel> = {
+      pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } },
+    };
+    const resolveWith = (step: string) => shapes(pages).map((pipeline) => (pipeline.name === "resolvePage" ? { name: pipeline.name, steps: ["authn.identifyUser", "authz.require:pages.read", step] } : pipeline));
+    expect(statusFilterProblems(pages, {}, resolveWith("site.resolve:pages?home=home&status=published&status=draft")).map((problem) => problem.actual)).toEqual([
+      "site.resolve:pages?home=home&status=published&status=draft",
+    ]);
+    expect(statusFilterProblems(pages, {}, resolveWith("site.resolve:pages?home=home&status=draft&status=published"))).toEqual([]);
+  });
+
   it("leaves a resolve behind authn.requireUser unfiltered, as a signed-in preview, but not one behind authn.identifyUser", () => {
     const pages: Record<string, CollectionModel> = {
       pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } },
@@ -208,6 +219,13 @@ describe("the reads of a pipeline of your own", () => {
 
   it("reports a step that filters on another status than the live one", () => {
     expect(check([own(["authn.identifyUser", "content.list:news?status=entwurf"])], ["latestNews"]).map((problem) => problem.actual)).toEqual(["content.list:news?status=entwurf"]);
+  });
+
+  it("reads a status given twice as the step does, by its last entry", () => {
+    expect(check([own(["authn.identifyUser", "content.list:news?status=live&status=entwurf"])], ["latestNews"])).toEqual([
+      { collection: "news", pipeline: "latestNews", expected: "content.list:news?status=live", actual: "content.list:news?status=live&status=entwurf", own: true },
+    ]);
+    expect(check([own(["authn.identifyUser", "content.get:news?status=entwurf&status=live"])], ["latestNews"])).toEqual([]);
   });
 
   it("passes a step behind authn.requireUser and reports one before it", () => {

@@ -1693,6 +1693,9 @@
 
 ### Fixed
 
+- The boot check of the public reads takes a workflow filter given twice in a step argument by its last entry, as
+  `content-default` and `site-default` filter on it. A read such as `content.list:news?status=published&status=draft`
+  that serves drafts is now reported; the reverse order still passes.
 - The block extractor reads `<script setup>` with the Vue SFC parser instead of a regular expression. A comment or
   string that contains a script tag and several script blocks no longer mislead it, parse errors report line and
   column within the whole file, and a malformed script block (two `<script setup>` blocks, an unclosed one, `<script

@@ -1,3 +1,4 @@
+import { parseStepArgument } from "@michaelthielemann/kestrel-contracts/helpers/step-argument";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { isGenericCollection, publicCollectionSteps } from "../../pipelines/collections";
@@ -83,8 +84,8 @@ function unfilteredStepProblems(
     const workflow = resolveWorkflow(collection, model, collectionsUi[collection]);
     if (workflow === undefined) continue;
     if (scan.skip?.(collection, step, index) === true) continue;
+    if (parseStepArgument(step.slice(separator + 1)).raw[workflow.field] === workflow.live) continue;
     const params = new URLSearchParams(query);
-    if (params.get(workflow.field) === workflow.live) continue;
     params.set(workflow.field, workflow.live);
     problems.push({ collection, pipeline, expected: `${base}?${params.toString()}`, actual: step, ...(scan.own === true ? { own: true as const } : {}) });
   }
