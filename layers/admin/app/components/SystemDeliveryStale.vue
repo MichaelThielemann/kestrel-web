@@ -2,14 +2,16 @@
 import { publishAll, retryStale } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { BusyPort } from '#kestrel-admin/actions/types'
-import { staleLines, staleProgressText, staleStatusPill } from '../utils/stale-messages'
+import { languageName, staleLines, staleProgressText, staleStatusPill, undeliveredLines } from '../utils/stale-messages'
+import { exportFormat } from '../utils/export-messages'
+import { collectionTypeLabel } from '../utils/referrer-label'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useStaleStatus } from '#kestrel-admin/composables/useStaleStatus'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const { t } = useT()
+const { t, lang } = useT()
 const deps = useActionDeps()
 const stale = useStaleStatus()
 const { status, loadError, announcement, available, progress, files, robotsPolicy } = stale
@@ -24,6 +26,12 @@ const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
+
+const undelivered = computed(() => undeliveredLines(t, status.value, {
+  type: (type) => collectionTypeLabel(collections.value.find((entry) => entry.name === type), type, lang.value),
+  locale: (locale) => languageName(lang.value, locale),
+}))
+const undeliveredAt = computed(() => (status.value?.undelivered ? exportFormat(lang.value).time(status.value.undelivered.at) : ''))
 
 function busyPort(flag: Ref<boolean>): BusyPort {
   return { setBusy: (on) => { flag.value = on }, busy: () => flag.value }
@@ -64,6 +72,15 @@ async function onRetry() {
           <span>{{ line.text }}</span>
         </p>
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
+      </div>
+      <div v-if="undelivered" class="delivery-stale__undelivered">
+        <p class="delivery-stale__undelivered-title">
+          <KestrelUiIcon name="info" :size="16" />
+          <span>{{ t('delivery.undelivered', { at: undeliveredAt }) }}</span>
+        </p>
+        <ul class="delivery-stale__undelivered-list">
+          <li v-for="line in undelivered" :key="line.key">{{ line.text }}</li>
+        </ul>
       </div>
       <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       <div v-if="canRetry && (status?.failed ?? 0) > 0" class="delivery-stale__actions">
@@ -126,6 +143,36 @@ async function onRetry() {
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
+    }
+
+    &__undelivered {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-4);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+    }
+
+    &__undelivered-title {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--k-space-6);
+      color: var(--k-text-secondary);
+
+      > svg {
+        flex: none;
+        margin-top: 0.125rem;
+      }
+    }
+
+    &__undelivered-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-2);
+      margin: 0;
+      padding: 0 0 0 calc(var(--k-space-6) + 16px);
+      list-style: none;
+      color: var(--k-text);
     }
 
     &__actions {

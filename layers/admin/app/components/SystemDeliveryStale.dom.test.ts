@@ -110,6 +110,22 @@ describe('SystemDeliveryStale', () => {
     wrapper.unmount()
   })
 
+  it('names nothing taken offline while the last change of the delivered types and languages took nothing offline', async () => {
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
+    expect(wrapper.find('.delivery-stale__undelivered').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('names each type and language whose pages were taken offline, without an empty language', async () => {
+    const wrapper = await mountWith(staleStatus({ undelivered: { at: Date.UTC(2026, 11, 1, 10, 30), outputs: [{ type: 'blog', locale: 'de', count: 12 }, { type: 'blog', locale: 'en', count: 1 }, { type: 'pages', locale: '', count: 3 }] } }))
+    await vi.waitFor(() => expect(wrapper.find('.delivery-stale__undelivered').exists()).toBe(true))
+    const block = wrapper.get('.delivery-stale__undelivered')
+    expect(block.get('p').text()).toMatch(/^On .+, pages were taken offline because their type or language is no longer delivered\. Number of pages by type and language:$/)
+    expect(block.findAll('li').map((item) => item.text())).toEqual(['Blog, German: 12', 'Blog, English: 1', 'Pages: 3'])
+    wrapper.unmount()
+  })
+
   it('says every page is current when nothing waits, failed or is untracked', async () => {
     const wrapper = await mountWith(staleStatus())
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))

@@ -38,6 +38,31 @@ export function staleLines(t: Translate, status: StaleStatus): StaleLine[] {
   return lines
 }
 
+/** One type and language whose pages left the delivery, as the admin words it. */
+export interface UndeliveredLine { key: string, text: string }
+
+/** The status's record of the last change of the delivered types and languages: its time, and one line per type and language with the number of pages taken offline. `null` when that change took none offline. */
+export function undeliveredLines(t: Translate, status: StaleStatus | null, names: { type: (type: string) => string, locale: (locale: string) => string }): UndeliveredLine[] | null {
+  const undelivered = status?.undelivered
+  if (!undelivered || undelivered.outputs.length === 0) return null
+  return undelivered.outputs.map(({ type, locale, count }) => {
+    const language = locale === '' ? '' : names.locale(locale)
+    return {
+      key: `${type}/${locale}`,
+      text: language === '' ? t('delivery.undeliveredType', { type: names.type(type), n: count }) : t('delivery.undeliveredTypeLocale', { type: names.type(type), language, n: count }),
+    }
+  })
+}
+
+/** The name of a content language in `lang`, else its upper-case code. */
+export function languageName(lang: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([lang], { type: 'language', fallback: 'none' }).of(locale) ?? locale.toUpperCase()
+  } catch {
+    return locale.toUpperCase()
+  }
+}
+
 /**
  * What a polite live region says when the backlog moves from `previous` to `next`: that pages started waiting,
  * that a re-render failed, or how the backlog ended. `null` keeps the last announcement, so a backlog that only

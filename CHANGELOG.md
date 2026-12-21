@@ -440,6 +440,9 @@
   `preset/audit-changes-unused`, a value that is not a boolean or another key under `audit` `preset/audit-option`.
   `kestrel upgrade` treats the new pipelines as idempotent when it switches a project
   to the event queue.
+- System → Delivery names the pages taken offline when the delivered types or languages last changed: the time, and
+  per type and language the number of pages, in the editor's language and without an empty language for a site that
+  has none (`status.undelivered` of `pagesStaleStatus`). New admin strings `delivery.undelivered*`.
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is

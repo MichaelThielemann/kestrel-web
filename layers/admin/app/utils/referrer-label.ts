@@ -15,6 +15,11 @@ export function collectionLabel(collection: Pick<AdminCollection, 'name' | 'labe
   return resolveLocalized(collection?.label?.singular, lang) ?? resolveLocalized(collection?.label?.plural, lang) ?? humanizeFieldName(collection?.name ?? type)
 }
 
+/** The plural name of a collection in `lang`, else its singular name, else its technical name spelled out. */
+export function collectionTypeLabel(collection: Pick<AdminCollection, 'name' | 'label'> | undefined, type: string, lang: string): string {
+  return resolveLocalized(collection?.label?.plural, lang) ?? resolveLocalized(collection?.label?.singular, lang) ?? humanizeFieldName(collection?.name ?? type)
+}
+
 /** What an editor reads for a record: the collection's name for a single document or a record not loaded, else its title, else `untitled`; never its id. */
 export function referrerLabel(
   ref: ReferenceTo,

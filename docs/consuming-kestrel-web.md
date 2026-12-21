@@ -1428,8 +1428,8 @@ it like this:
   the last index export and the last `llms-full.txt` export (`{ at, entries, error, skipped }` or `null`), which
   System → Delivery shows. `undelivered` is `{ at, outputs }`, the outputs taken offline because their type or
   locale is no longer delivered (`outputs` lists `{ type, locale, count }`), or `null` when the last change took none
-  offline; `orphans` is `{ at, count, paths }` of the last scan for page files no status row owns, or `null` before
-  the first scan. The admin does not show the last two. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
+  offline, which System → Delivery names by time, type and language; `orphans` is `{ at, count, paths }` of the last
+  scan for page files no status row owns, or `null` before the first scan, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
   gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
