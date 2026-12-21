@@ -23,7 +23,7 @@ describe('replication notes', () => {
       'sync-behind': 'warning',
       'other-writer': 'warning',
       'database-size': 'warning',
-      'lock-heartbeat-failed': 'warning',
+      'lock-check-failed': 'warning',
       'lock-lost': 'error',
     })
   })

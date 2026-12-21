@@ -76,7 +76,7 @@ describe("health reported by a lost instance lock", () => {
       {
         module: "persistence/sqlite",
         ok: false,
-        reason: "the instance lock /srv/app/data/kestrel.db.instance is owned by another instance; this process no longer holds the database alone",
+        reason: "the instance lock /srv/app/data/kestrel.db.instance-lock was deleted; this process no longer holds the database alone",
         restartRequired: true,
       },
     ],
@@ -94,11 +94,11 @@ describe("health reported by a lost instance lock", () => {
     const result = livenessFromHealth(kestrelWith(LOST));
     if (result.live) throw new Error("expected the liveness check to report a restart");
     expect(result.error).toContain("persistence/sqlite");
-    expect(result.error).toContain("kestrel.db.instance");
+    expect(result.error).toContain("kestrel.db.instance-lock");
   });
 
-  it("stays ready while the lock only notes a heartbeat that could not be written", () => {
-    const noted: InstanceHealth = { ok: true, restartRequired: false, modules: [{ module: "persistence/sqlite", ok: true, note: "the heartbeat of /srv/app/data/kestrel.db.instance could not be written: EACCES" }] };
+  it("stays ready while the lock only notes a check that could not be made", () => {
+    const noted: InstanceHealth = { ok: true, restartRequired: false, modules: [{ module: "persistence/sqlite", ok: true, note: "the instance lock /srv/app/data/kestrel.db.instance-lock could not be checked: EACCES" }] };
     expect(readinessFromHealth(kestrelWith(noted))).toEqual({ ready: true });
     expect(livenessFromHealth(kestrelWith(noted))).toEqual({ live: true });
   });

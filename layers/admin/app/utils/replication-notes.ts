@@ -19,7 +19,7 @@ export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code
   'sync-behind': 'warning',
   'other-writer': 'warning',
   'database-size': 'warning',
-  'lock-heartbeat-failed': 'warning',
+  'lock-check-failed': 'warning',
   'lock-lost': 'error',
 }
 

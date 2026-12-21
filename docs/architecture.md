@@ -265,12 +265,10 @@ trigger running and no HTTP listener open.
 `reason` and a hint) through the same `consoleLogger`, one line per call, so a broken config does not scroll
 off as a single JSON line among many, and then ends the process with code 1 outside `nuxt dev`. The hint is
 to fix `kestrel.config.ts` and restart. For `instance-locked` it follows the reason instead: a lock held by
-another process names its host and PID and the `allowConcurrentProcesses: true` opt-out, a lock file that
-cannot be read gets a general hint, and a lock that could not be taken because another process is changing it
-or holds its takeover marker asks to retry. A lock from another PID namespace on the same host (such as a
-container restarted on the same volume) cannot be checked for a living process: its hint names host and PID,
-says to stop that process if it still runs, or to delete the lock file or restart after the takeover time if
-nothing uses the database, and offers no opt-out. Every lock hint names the restart, because `nuxt dev`
+another process names its host and PID and the `allowConcurrentProcesses: true` opt-out, a lock
+that recorded no host and PID gets a general hint, a lock file that cannot be used as a lock is to be deleted when
+no process uses the database, a heartbeat lock file of Kestrel 6 is to be stopped or deleted, and a lock that could not
+be taken because other processes keep replacing it asks to retry. Every lock hint names the restart, because `nuxt dev`
 keeps a failed boot until it is restarted. In `nuxt dev` a restart starts the new server before the old one
 has released the lock, so the new server can find the old one as the holder; the hint then adds that a
 restart can overlap the process it replaces and to restart once more if that process has just exited.

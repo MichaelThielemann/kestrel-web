@@ -172,10 +172,11 @@ The preset refuses to boot when the replica prefix or a `backup-blobstore` key o
 (`site/`, or the `prefix`/`publicCopy.prefix` of `delivery-static`, `redirects-default`, `media-default`
 or `images-default`): `preset: … overlaps the public prefix …`.
 
-Next to the database file the running process keeps its instance lock, the sidecar `<dataDir>/kestrel.db.instance`
-(§10), together with short-lived files whose names start with `kestrel.db.instance`. It is local to the machine
-and is never part of a replica, a snapshot or a backup: leave every `kestrel.db.instance*` file out of copies and
-backup jobs. With the process stopped it may be deleted; the next start creates it again.
+Next to the database file the running process keeps its instance lock, the sidecar `<dataDir>/kestrel.db.instance-lock`
+with its holder record `<dataDir>/kestrel.db.instance-lock.info` (§10). The lock is held by the operating system, so it
+needs a local disk. It is local to the machine and is never part of a replica, a snapshot or a backup: leave every
+`kestrel.db.instance*` file out of copies and backup jobs. With the process stopped it may be deleted; the next start
+creates it again.
 
 `.wal` and `.shm` belong to the database file. A file-level copy of `kestrel.db` alone, taken while
 the process runs, is not a consistent backup.
@@ -249,12 +250,9 @@ WantedBy=multi-user.target
 the failing module and the reason, followed by a multi-line banner with a hint (§11), so the unit retries
 rather than sitting in a broken state.
 
-`RestartSec=15s` is chosen for the instance lock (§10). After a crash on the same machine the next start takes
-the lock at once. After a power loss, a hard reset or a crash of the machine it is refused with `instance-locked` for up to
-the lock's TTL of 60 seconds, since the old holder's heartbeat has to run out first; with 15 seconds between
-the attempts the unit retries a few times during that wait, does not reach `StartLimitBurst`, and starts as soon
-as the lock is free. A clean stop releases the lock at once, and so does the orderly reboot of a machine: it stops the
-unit with `SIGTERM`.
+`RestartSec=15s` keeps a crash loop slow enough not to reach `StartLimitBurst`. The instance lock (§10) needs no
+waiting: a clean stop, a crash, `kill -9`, a power loss and a hard reset leave nothing to wait for, so the next start
+takes the lock at once. It is refused with `instance-locked` only while a process still runs on the database.
 
 `TimeoutStopSec=90s` is set explicitly because the default depends on the distribution (90 s or 45 s), and a stop
 can take up to 60 s (§10).
@@ -370,10 +368,9 @@ For a health check, use `/api/ready`: it answers 503 while the backend is still 
 database is unreachable, and 200 once it can serve. `/api/health` and `/api/ready` answer `HEAD` with
 the status of the `GET` and no body, so a checker that sends `HEAD` sees the same result.
 
-Run the container with `--restart unless-stopped` (or `always`), or with a policy whose retries together last longer
-than 60 s. After a kill without a clean exit (`docker kill`, an out-of-memory kill, a power loss) the restart into a
-new process namespace is refused with `instance-locked` until the lock's TTL has passed (§10), and a policy such as
-`--restart on-failure:5` gives up after a few seconds and leaves the container stopped.
+Run the container with `--restart unless-stopped` (or `always`). After a kill without a clean exit (`docker kill`, an
+out-of-memory kill) the restart takes the instance lock at once (§10) as long as the data directory is a local volume;
+a lock on a network file system is not reliable, and a restart can be refused there with `instance-locked`.
 
 ## 7. Reverse proxy
 
@@ -1289,13 +1286,13 @@ restartRequired }`; `persistence-sqlite` is the shipped example, reporting the s
   once `health().restartRequired` is true: the process cannot recover on its own and needs to be
   replaced, which is exactly what a restart policy should act on.
 
-The instance lock of `persistence-sqlite` (§10) reports through the same hook: once another process took the lock
-over, or the lock file is gone after the process did not renew it for longer than the TTL, the module reports
-`restartRequired: true` and `/api/health` answers 503. A heartbeat that cannot be written (a full disk, a
-read-only mount) changes nothing visible: both probes, `/api/health` and `/api/ready`, stay at 200, carry no hint,
+The instance lock of `persistence-sqlite` (§10) reports through the same hook: a check every 5 seconds finds a lock file
+that was deleted or replaced, and a holder record that is missing or names another process, and then the module reports
+`restartRequired: true` and `/api/health` answers 503. A check that cannot be made (a read-only mount, an unreadable
+data directory) changes nothing visible: both probes, `/api/health` and `/api/ready`, stay at 200, carry no hint,
 and nothing is logged. With the `replication` feature, the hint of the lock reaches the dashboard and System →
-Replication (see below). Monitor the free space and the write access of the data directory yourself; if the
-heartbeats stay away for longer than the TTL, a second process can take the lock. The 503 is a signal for
+Replication (see below). Monitor the free space and the write access of the data directory yourself; a lock file
+that is deleted by a cleanup job or a copy lets a second process take the lock. The 503 is a signal for
 whatever polls it: the process itself keeps serving and writing beside the new holder until something replaces
 it. `Restart=on-failure` in the unit of §5 reacts only to the process exiting and does not see the 503, which is
 why that section adds a timer that restarts the unit on it. An orchestrator's liveness probe or a platform
@@ -1376,8 +1373,7 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   offers it.
 - **Copying for an offline task.** To run a tool against a copy of the data directory of a stopped process,
   for example a conversion or a check of a new release against production data, copy `<dataDir>` without the
-  `kestrel.db.instance*` files, or delete them from the copy. A lock file in the copy names a process on
-  another machine and keeps the tool out until its TTL has passed. The copy takes a lock of its own and
+  `kestrel.db.instance*` files, or delete them from the copy. The copy takes a lock of its own and
   leaves the original untouched. Stop the production process first, then copy: a file-level copy of a running
   process is not a consistent backup (above).
 - **`kestrel backup` and `kestrel restore`.** For an app that keeps its database in a `replication-sqlite`
@@ -1493,21 +1489,23 @@ One process owns the SQLite file, and the layer has no leader election. `persist
 `replication-sqlite` and `backup-blobstore` enforce it: each takes an instance lock on the database file as the
 first thing its setup does, before it opens the file or applies a restore. A second process on the same file
 fails to boot with `instance-locked`, naming the host, PID and start time of the process that holds it, and
-leaves the database, its `-wal` and `-shm` as they were. The lock is the sidecar `kestrel.db.instance` (§3). A
+leaves the database, its `-wal` and `-shm` as they were. The lock is an exclusive SQLite transaction on the sidecar
+`kestrel.db.instance-lock`, with the holder's host, PID and start time in `kestrel.db.instance-lock.info` (§3). A
 second `node .output/server/index.mjs` beside the service, an overlapping deploy, a second unit and a
 `nuxt preview` on the same `<dataDir>` are refused this way.
 
-How long a lock keeps the next start out depends on how the process stopped:
+The operating system holds the lock, so it ends with the process, however the process ends:
 
 - a clean stop releases the lock at once, and the next start takes it without waiting;
-- after a crash or `kill -9` on the same machine, the old process is provably gone and the next start takes the
-  lock at once;
-- after a power loss, a hard reset or a crash of the machine, the old lock belongs to a boot that is over but
-  cannot be proven dead, so the next start is refused until the lock's TTL of 60 seconds has passed since its last
-  heartbeat. A supervisor restarts with a delay for this reason (`RestartSec=15s`, §5). The same holds for a
-  container restarted into a new process namespace on a persistent volume, and for a data directory taken over
-  from another machine. An orderly reboot of the machine stops the unit with `SIGTERM` and releases the lock like
-  any clean stop.
+- after a crash, `kill -9`, an out-of-memory kill, a power loss or a hard reset, nothing holds the lock any more and the
+  next start takes it at once, also in a new container on a persistent volume;
+- a start that finds a lock still held by a running process is refused with `instance-locked`, however long that
+  process has run.
+
+The lock needs a local disk: on a network file system the exclusive transaction is not reliable. A check every 5
+seconds finds a lock file that was deleted or replaced, and a holder record that is missing or names another process;
+the process then reports itself as needing a restart (§8). A `kestrel.db.instance` file of Kestrel 6 with a heartbeat
+that is still running refuses the start as well, because a 6.x process does not see this lock: stop it first.
 
 To run several processes on one file on purpose, set `allowConcurrentProcesses: true` on every module that
 names the file (§3 of the consuming guide). The setting has to match: one module with it and another

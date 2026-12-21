@@ -8116,7 +8116,7 @@ export interface operations {
                         note: string | null;
                         notes: {
                             /** @enum {string} */
-                            code: "restore-prepared" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-heartbeat-failed" | "lock-lost";
+                            code: "restore-prepared" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
                             text: string;
                         }[];
                         pendingRestore: string | null;

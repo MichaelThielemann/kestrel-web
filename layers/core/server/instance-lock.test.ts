@@ -10,7 +10,7 @@ import { bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-pre
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
 const PROBE = `
-import { acquireInstanceLock } from "@michaelthielemann/kestrel/instanceLock";
+import { acquireInstanceLock } from "@michaelthielemann/kestrel-contracts/helpers/instance-lock";
 try {
   acquireInstanceLock(process.argv[1], { module: "probe" }).release();
   console.log("acquired");

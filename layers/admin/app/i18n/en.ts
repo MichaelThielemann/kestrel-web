@@ -1677,7 +1677,7 @@ export const en = {
   'replication.notes.sync-behind': 'The backup has not been updated for several sync intervals. Changes since the last successful sync are lost if the disk is lost.',
   'replication.notes.other-writer': 'Another server writes into the same backup. Only one server may back up into it; operations should check the backup storage settings.',
   'replication.notes.database-size': 'The database file is larger than the configured warning limit.',
-  'replication.notes.lock-heartbeat-failed': 'The server could not renew its claim on the database. If this persists, operations should check the backup storage.',
+  'replication.notes.lock-check-failed': 'The server could not check whether it still holds the database alone. If this persists, operations should check the disk the database lives on.',
   'replication.notes.lock-lost': 'The server no longer holds the database alone and reports itself as not healthy. Operations should check it now.',
   'replication.notes.unknown': 'A further notice from the replication. Pass the technical details to operations.',
   'replication.noteDetails': 'Technical details for support',

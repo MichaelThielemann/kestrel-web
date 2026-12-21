@@ -4,6 +4,15 @@
 
 ### Breaking
 
+- The instance lock of the database file is held by the operating system, since Kestrel 7: `kestrel.db.instance-lock`
+  with its holder record `kestrel.db.instance-lock.info` replaces the heartbeat file `kestrel.db.instance`. A crash,
+  a power loss, a hard reset and a container restarted on a persistent volume leave nothing to wait for, so the next
+  start takes the lock at once; the 60 s wait after such a stop, and with it the advice to retry the restart for longer
+  than the lock's TTL, is gone. The lock needs a local disk. The boot banner of `instance-locked` says what each refusal
+  asks for, including a heartbeat lock file of a Kestrel 6 process that still runs. The replication note code
+  `lock-heartbeat-failed` of `GET /admin/replication/status` is `lock-check-failed`, with the admin strings
+  `replication.notes.lock-check-failed`. Copy and backup scripts that leave `kestrel.db.instance*` out of a copy keep
+  working. Upgrade rule: none, by hand.
 - A `replication` feature without a `siteId` stops the start: `definePreset()` reports `preset/replica-site-id-unset`
   as an error, where it only warned, because `kestrel-replication-sqlite` 7 requires the key and has no default. The
   preset takes the value from `replication: { siteId }`, which `envReplication()` reads from `KESTREL_REPLICA_SITE_ID`;

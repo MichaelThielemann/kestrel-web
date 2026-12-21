@@ -75,7 +75,7 @@ describe("probe uptime", () => {
   });
 });
 
-const LOCK_REASON = "the instance lock at /srv/app/data/kestrel.db.instance was taken over by another process";
+const LOCK_REASON = "the instance lock /srv/app/data/kestrel.db.instance-lock was deleted; this process no longer holds the database alone";
 const DEGRADED: InstanceHealth = { ok: false, restartRequired: false, modules: [{ module: "persistence/sqlite", ok: false, reason: "rollback failed", restartRequired: false }] };
 const LOCK_LOST: InstanceHealth = { ok: false, restartRequired: true, modules: [{ module: "persistence/sqlite", ok: false, reason: LOCK_REASON, restartRequired: true }] };
 

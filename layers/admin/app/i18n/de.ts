@@ -1679,7 +1679,7 @@ export const de: Record<CatalogKey, string> = {
   'replication.notes.sync-behind': 'Die Sicherung wurde seit mehreren Synchronisationsintervallen nicht aktualisiert. Änderungen seit der letzten erfolgreichen Synchronisation gehen verloren, wenn der Datenträger verloren geht.',
   'replication.notes.other-writer': 'Ein weiterer Server schreibt in dieselbe Sicherung. Nur ein Server darf in sie sichern; der Betrieb sollte die Einstellungen des Sicherungsspeichers prüfen.',
   'replication.notes.database-size': 'Die Datenbankdatei ist größer als die eingestellte Warngrenze.',
-  'replication.notes.lock-heartbeat-failed': 'Der Server konnte seinen Anspruch auf die Datenbank nicht erneuern. Hält das an, sollte der Betrieb den Sicherungsspeicher prüfen.',
+  'replication.notes.lock-check-failed': 'Der Server konnte nicht prüfen, ob er die Datenbank noch allein hält. Hält das an, sollte der Betrieb den Datenträger der Datenbank prüfen.',
   'replication.notes.lock-lost': 'Der Server hält die Datenbank nicht mehr allein und meldet sich als nicht funktionsfähig. Der Betrieb sollte ihn sofort prüfen.',
   'replication.notes.unknown': 'Ein weiterer Hinweis der Replikation; geben Sie die technischen Details an den Betrieb weiter.',
   'replication.noteDetails': 'Technische Details für den Support',

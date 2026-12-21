@@ -147,13 +147,13 @@ describe("docs/deployment.md", () => {
     expect(unit).not.toMatch(/^RestartSec=5$/m);
   });
 
-  it("explains when the instance lock is taken over after each kind of stop", () => {
+  it("explains that the instance lock is free again after each kind of stop", () => {
     const text = section("10. Zero downtime, and why there is none");
     expect(text).toContain("instance-locked");
     expect(text).toContain("allowConcurrentProcesses");
     expect(text).toMatch(/clean stop[^.]*at once/);
-    expect(text).toMatch(/crash[^.]*same machine[^.]*at once/);
-    expect(text).toMatch(/power loss[^.]*60 seconds/);
+    expect(text).toMatch(/crash[^.]*at once/);
+    expect(text).toMatch(/power loss[^.]*at once/);
   });
 
   it("names the step log variable and the three values", () => {
@@ -203,7 +203,7 @@ describe("docs/deployment.md", () => {
   it("says that a unit that only reacts to process exit does not restart on a lost instance lock, and which health timer does", () => {
     const text = section("8. Health, readiness and restarts");
     expect(text).toMatch(/Restart=on-failure[^.]*(only|does not)[^.]*(exit|\/api\/health)/);
-    expect(text).toMatch(/did not renew|was not renewed/);
+    expect(text).toMatch(/deleted or replaced/);
     const unit = section("5. systemd");
     expect(unit).toContain("mysite-health.timer");
     expect(unit).toContain("%{http_code}");
@@ -224,9 +224,9 @@ describe("docs/deployment.md", () => {
     expect(text).toMatch(/collect the entries before the deletion/);
   });
 
-  it("says that an unwritable heartbeat leaves no trace in the probe answers or the log", () => {
+  it("says that a lock check that cannot be made leaves no trace in the probe answers or the log", () => {
     const text = section("8. Health, readiness and restarts").replace(/\s+/g, " ");
-    expect(text).toMatch(/heartbeat that cannot be written[^.]*(both probes|\/api\/health and \/api\/ready)[^.]*200/);
+    expect(text).toMatch(/check that cannot be made[^.]*(both probes|\/api\/health and \/api\/ready)[^.]*200/);
     expect(text).toMatch(/carr(y|ies) no hint/);
     expect(text).toMatch(/nothing is logged/);
     expect(text).toMatch(/[Mm]onitor[^.]*free space[^.]*write access[^.]*data directory/);
@@ -261,10 +261,11 @@ describe("docs/deployment.md", () => {
     expect(cf).toMatch(/frames written since the last (replication )?sync/);
   });
 
-  it("restricts the wait for the lock TTL to stops that end without an exit", () => {
-    const wait = [section("5. systemd"), section("10. Zero downtime, and why there is none")].join("\n");
-    expect(wait).toMatch(/power loss, a hard reset or a crash of the machine/);
-    expect(wait).toMatch(/orderly (reboot|restart of the machine)[^.]*releases the lock/);
+  it("says that no stop leaves a lock to wait for", () => {
+    const text = [section("5. systemd"), section("10. Zero downtime, and why there is none")].join("\n").replace(/\s+/g, " ");
+    expect(text).toMatch(/power loss (and|or) a hard reset[^.]*takes (it|the lock) at once/);
+    expect(text).toMatch(/needs no waiting/);
+    expect(text).not.toMatch(/heartbeat has to run out|TTL of 60/);
   });
 
   const subsection = (parent: string, heading: string): string => {
@@ -452,10 +453,10 @@ describe("docs/deployment.md", () => {
     expect(text).toContain("A write under `/api/` counts as admin: with `NUXT_KESTREL_ACCESS_ADMIN` set, a visitor's `POST` through the static host gets 403 at the origin");
   });
 
-  it("asks for a container restart policy that retries for longer than the lock TTL", () => {
+  it("asks for a container restart policy that restarts without a retry limit", () => {
     const text = section("6. Container").replace(/\s+/g, " ");
     expect(text).toMatch(/--restart unless-stopped/);
-    expect(text).toMatch(/longer than 60 s/);
+    expect(text).not.toMatch(/longer than 60 s/);
     expect(text).toContain("§10");
   });
 });

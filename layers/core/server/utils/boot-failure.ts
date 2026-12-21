@@ -70,8 +70,9 @@ const RULE = "================================================================";
 const INSTANCE_LOCKED = "instance-locked";
 const LOCK_HOLDER = /host "([^"]*)", pid (\d+)/;
 const LOCK_NOT_TAKEN = "could not take the instance lock";
-const LOCK_UNREADABLE = "which is unreadable";
-const OTHER_NAMESPACE = "comes from another PID namespace";
+const LOCK_UNRECORDED = "that has not recorded its host and PID";
+const LOCK_UNUSABLE = "cannot be used as a lock";
+const LOCK_OF_KESTREL_6 = "of Kestrel 6";
 const STOP_OR_OPT_OUT = "  stop it and restart the server, or set allowConcurrentProcesses: true to run several processes on one database on purpose";
 
 const DEV_OVERLAP = "  a restart of the development server can overlap the process it replaces; if that process has just exited, restart once more";
@@ -80,13 +81,16 @@ function lockHintLines(reason: string, dev: boolean): string[] {
   const holder = LOCK_HOLDER.exec(reason);
   const named = holder === null ? "" : `host "${holder[1] ?? ""}", pid ${holder[2] ?? ""}`;
   if (reason.includes(LOCK_NOT_TAKEN)) {
-    return [named === "" ? "  another process is taking or holding the lock; retry by restarting the server once it has settled" : `  another process is taking over the lock: ${named}; retry by restarting the server once it has finished`];
+    return ["  another process is taking or holding the lock; retry by restarting the server once it has settled"];
   }
-  if (holder !== null && reason.includes(OTHER_NAMESPACE)) {
-    return [`  the lock comes from another PID namespace on this host, for example an earlier run of this container: ${named} there; if that process is still running, stop it; if no process uses the database any more, delete the lock file named above or restart the server once the takeover time has passed`];
+  if (reason.includes(LOCK_UNUSABLE)) {
+    return ["  the lock file is not a lock this server can use; if no process uses the database, delete it and its .info file named above and restart the server"];
+  }
+  if (reason.includes(LOCK_OF_KESTREL_6)) {
+    return ["  a process of Kestrel 6 holds this database and does not see the lock of this version; stop it, or delete the lock file named above once no process uses the database"];
   }
   if (holder !== null) return [`  another process is running on this database: ${named}`, STOP_OR_OPT_OUT, ...(dev ? [DEV_OVERLAP] : [])];
-  if (reason.includes(LOCK_UNREADABLE)) return ["  another process holds this database; the lock file names no host or PID", STOP_OR_OPT_OUT];
+  if (reason.includes(LOCK_UNRECORDED)) return ["  another process holds this database; the lock names no host or PID", STOP_OR_OPT_OUT];
   return ["  another process is taking or holding the lock; see the reason above"];
 }
 
