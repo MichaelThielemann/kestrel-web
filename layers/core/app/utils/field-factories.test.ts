@@ -64,6 +64,19 @@ describe("sortable choice field", () => {
   });
 });
 
+describe("choice field with a maximum", () => {
+  const choices = [{ value: "red" }, { value: "blue" }];
+
+  it("serializes max next to multiple", () => {
+    expect(choiceField({ choices, multiple: true, max: 2 })[KESTREL_FIELD].options).toEqual({ choices, multiple: true, max: 2 });
+  });
+
+  it("refuses max on a single choice with a message that names the missing option", () => {
+    // @ts-expect-error max needs multiple: true
+    expect(() => choiceField({ choices, max: 2 })).toThrow("`max` needs `multiple: true`");
+  });
+});
+
 describe("dateRangeField", () => {
   it("serializes the type, its options and a required range", () => {
     const declared = dateRangeField({ required: true, mode: "date", fromLabel: { en: "Opens", de: "Öffnet" }, toLabel: "Closes" });

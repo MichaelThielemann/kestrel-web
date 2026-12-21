@@ -231,7 +231,7 @@ function insertRowAt(at: number) {
       class="ui-repeater__add"
       :disabled="disabled"
       :aria-disabled="atLimit || undefined"
-      :aria-invalid="f['aria-invalid']"
+      :aria-invalid="limit.over ? undefined : f['aria-invalid']"
       :aria-describedby="f['aria-describedby']"
       @click="addRow"
     >{{ t('field.repeater.add') }}</KestrelUiButton>

@@ -130,18 +130,24 @@ export interface ChoiceFieldOptions extends BaseFieldOptions {
   choices: { value: string; label?: Localized }[];
   display?: "select" | "buttons" | "checkboxes";
 }
+/** The limit of a multiple choice. */
+export interface MultipleChoiceLimit {
+  /** The most values a multiple choice can hold, checked by the admin and by the server's schema of the block or collection. */
+  max?: number;
+}
 /** Options of a multiple choice whose chosen values the editor puts in order. `sortable` takes the place of `display`. */
-export interface SortableChoiceFieldOptions extends BaseFieldOptions {
+export interface SortableChoiceFieldOptions extends BaseFieldOptions, MultipleChoiceLimit {
   choices: { value: string; label?: Localized }[];
   multiple: true;
   /** Shows the chosen values as a list the editor reorders; the stored array keeps that order. */
   sortable: true;
   display?: never;
 }
-export function choiceField(opts: SortableChoiceFieldOptions | (ChoiceFieldOptions & { multiple: true; sortable?: false })): FieldProp<string[] | null>;
+export function choiceField(opts: SortableChoiceFieldOptions | (ChoiceFieldOptions & MultipleChoiceLimit & { multiple: true; sortable?: false })): FieldProp<string[] | null>;
 export function choiceField(opts: ChoiceFieldOptions & { multiple?: false; sortable?: false }): FieldProp<string | null>;
-export function choiceField(opts: (ChoiceFieldOptions | Omit<SortableChoiceFieldOptions, "multiple" | "sortable">) & { multiple?: boolean; sortable?: boolean }): FieldProp<string | string[] | null> {
+export function choiceField(opts: (ChoiceFieldOptions | Omit<SortableChoiceFieldOptions, "multiple" | "sortable">) & MultipleChoiceLimit & { multiple?: boolean; sortable?: boolean }): FieldProp<string | string[] | null> {
   if (opts.sortable && !opts.multiple) throw new Error("choiceField: `sortable` needs `multiple: true`");
+  if (opts.max !== undefined && !opts.multiple) throw new Error("choiceField: `max` needs `multiple: true`");
   if (opts.sortable && opts.display !== undefined) throw new Error("choiceField: `sortable` shows its own list; drop `display`");
   return prop(serialize("choice", opts), opts.multiple ? Array : String);
 }
@@ -156,8 +162,9 @@ export interface MediaFieldOptions extends BaseFieldOptions {
   /** The files the field takes: `"any"` (default), `"image"`, or media types and `type/*` wildcards such as `["video/*"]`. */
   accept?: MediaAccept;
   /**
-   * With `multiple: true`, the most files an editor can put in the field: the admin blocks adding past it. Neither
-   * the server nor the block schema checks it, and content stored above it stays loadable and saveable.
+   * With `multiple: true`, the most files the field holds: the admin blocks adding past it, and the block schema and
+   * the collection schema the preset derives make the server refuse a write above it. A document stored above it
+   * cannot be saved until files are removed; `kestrel upgrade data` lists them.
    */
   max?: number;
 }
@@ -189,7 +196,11 @@ export interface RepeaterFieldOptions extends BaseFieldOptions {
   fieldLayout?: LayoutNode[];
   /** The fewest rows a non-empty list can be saved with; an empty list counts as unset. Checked by the admin only. */
   min?: number;
-  /** The most rows an editor can add. Checked by the admin only: content stored above it stays loadable and saveable. */
+  /**
+   * The most rows the list holds: the admin blocks adding past it, and the block schema and the collection schema the
+   * preset derives make the server refuse a write above it. A document stored above it cannot be saved until rows
+   * are removed; `kestrel upgrade data` lists them.
+   */
   max?: number;
 }
 export function repeaterField(opts: RepeaterFieldOptions): FieldProp<Record<string, unknown>[] | null> {

@@ -9,7 +9,7 @@ import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
-import { definePreset, presetSchemas, referenceSchemas } from "#kestrel/pipelines";
+import { definePreset, presetSchemas, referenceAccept, referenceSchemas } from "#kestrel/pipelines";
 import type { PresetOptions } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
@@ -164,7 +164,7 @@ describe("a hand-written module list with the references feature", () => {
   });
 
   it("still composes through definePreset() and warns, naming the fix, when the references-default entry has targets but no schemas", () => {
-    const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } } } });
+    const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, accept: referenceAccept({ collections: presetOptions?.collections }) } });
     if (presetOptions === undefined || kestrel === undefined) throw new Error("the hand-written list was not set up");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

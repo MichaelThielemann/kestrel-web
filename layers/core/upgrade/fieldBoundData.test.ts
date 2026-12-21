@@ -1,0 +1,168 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
+import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { fieldBoundFindings } from "./fieldBoundData";
+import { mediaTypeFindings } from "./mediaTypeData";
+import { docsAnchor } from "./ruleHelpers";
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+const GALLERY = `<script setup lang="ts">
+defineProps({
+  poster: mediaField({ label: 'Poster', accept: 'image' }),
+  clips: mediaField({ label: 'Clips', multiple: true, accept: ['video/*'] }),
+  anything: mediaField({ label: 'Anything' }),
+  rows: repeaterField({ label: 'Rows', fields: { icon: mediaField({ label: 'Icon', accept: 'image' }) } }),
+})
+defineBlock({ label: 'Gallery', slots: ['default'] })
+</script>
+
+<template><section><slot /></section></template>
+`;
+
+const model = {
+  locales: ["de", "en"],
+  defaultLocale: "de",
+  types: {
+    pages: {
+      kind: "multi",
+      fields: {
+        slug: { type: "slug", localized: true },
+        title: { type: "text", localized: true },
+        score: { type: "number" },
+        tags: { type: "json" },
+        body: { type: "json", localized: true },
+        cover: { type: "ref", to: "media" },
+        clip: { type: "ref", to: "media" },
+      },
+    },
+  },
+};
+
+const collectionsUi = {
+  pages: {
+    fieldOverrides: {
+      title: { options: { maxLength: 5 } },
+      score: { options: { min: 1, max: 10 } },
+      tags: { type: "repeater", options: { max: 2, fields: {} } },
+      clip: { options: { accept: ["video/*"] } },
+    },
+  },
+};
+
+function project(): string {
+  const root = mkdtempSync(join(tmpdir(), "kestrel-field-bounds-"));
+  dirs.push(root);
+  for (const [file, content] of Object.entries({ "app/blocks/Gallery.vue": GALLERY })) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), content);
+  }
+  return root;
+}
+
+async function seeded(root: string, pages: Array<Record<string, unknown>>) {
+  const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+  await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", title__de: "string", title__en: "string", score: "number", tags: "json", body__de: "json", body__en: "json", cover: "string", clip: "string" });
+  await db.ensureCollection("media_items", { contentType: "string", key: "string" });
+  for (const [id, contentType] of [["img", "image/png"], ["pdf", "application/pdf"], ["vid", "video/mp4"]] as const) await db.createOne("media_items", { id, contentType, key: id });
+  for (const page of pages) await db.createOne("pages", page);
+  return db;
+}
+
+describe("stored collection values checked against their declared bounds", () => {
+  it("reports text, number and list values outside the bound, per field with the documents and locales, as a warning", async () => {
+    const root = project();
+    const db = await seeded(root, [
+      { id: "p1", title__de: "short", title__en: "far too long", score: 4, tags: [1, 2] },
+      { id: "p2", title__de: "much too long", score: 11, tags: [1, 2, 3] },
+      { id: "p3", title__de: "ok", score: 0, tags: [] },
+    ]);
+    try {
+      const findings = await fieldBoundFindings(db, model, collectionsUi);
+      expect(findings.map((f) => [f.id, f.severity, f.tier, f.where.path])).toEqual([
+        ["data/field-bounds:pages.title", "warning", "data", "pages.title"],
+        ["data/field-bounds:pages.score", "warning", "data", "pages.score"],
+        ["data/field-bounds:pages.tags", "warning", "data", "pages.tags"],
+      ]);
+      expect(findings[0]?.message).toContain("at most 5 characters");
+      expect(findings[0]?.message).toContain("p2 (de), p1 (en)");
+      expect(findings[1]?.message).toContain("p2, p3");
+      expect(findings[2]?.message).toContain("at most 2 items");
+      expect(findings[2]?.message).toContain("p2");
+      expect(findings[2]?.message).not.toContain("p1");
+      expect(findings[0]?.docs).toBe(docsAnchor("field-bounds-and-media-types"));
+    } finally {
+      db.close();
+    }
+  });
+
+  it("finds nothing when every value is within its bound or no field declares one", async () => {
+    const root = project();
+    const db = await seeded(root, [{ id: "p1", title__de: "short", score: 5, tags: [1] }]);
+    try {
+      expect(await fieldBoundFindings(db, model, collectionsUi)).toEqual([]);
+      expect(await fieldBoundFindings(db, model, {})).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});
+
+describe("stored file references checked against the accept of their field", () => {
+  it("reports a collection ref field and block props that hold a file of another type, naming the documents", async () => {
+    const root = project();
+    const gallery = (props: Record<string, unknown>) => ({ type: "gallery", props });
+    const db = await seeded(root, [
+      { id: "p1", cover: "pdf", clip: "vid", body__de: [gallery({ poster: "pdf", clips: ["vid", "img"], anything: "pdf" })] },
+      { id: "p2", cover: "img", clip: "img", body__de: [gallery({ poster: "img", clips: ["vid"], rows: [{ icon: "img" }, { icon: "pdf" }] })], body__en: [{ type: "gallery", props: {}, slots: { default: [gallery({ poster: "pdf" })] } }] },
+    ]);
+    try {
+      const findings = await mediaTypeFindings(db, root, model, collectionsUi);
+      const byKey = Object.fromEntries(findings.map((f) => [f.id, f]));
+      expect(Object.keys(byKey).sort()).toEqual([
+        "data/media-type:pages.body (gallery.clips)",
+        "data/media-type:pages.body (gallery.poster)",
+        "data/media-type:pages.body (gallery.rows.icon)",
+        "data/media-type:pages.clip",
+        "data/media-type:pages.cover",
+      ]);
+      expect(byKey["data/media-type:pages.cover"]?.message).toContain("accepts image/*");
+      expect(byKey["data/media-type:pages.cover"]?.message).toContain("p1");
+      expect(byKey["data/media-type:pages.clip"]?.message).toContain("accepts video/*");
+      expect(byKey["data/media-type:pages.clip"]?.message).toContain("p2");
+      expect(byKey["data/media-type:pages.body (gallery.poster)"]?.message).toContain("p1 (de), p2 (en)");
+      expect(byKey["data/media-type:pages.body (gallery.poster)"]?.where.path).toBe("pages.body");
+      expect(byKey["data/media-type:pages.body (gallery.clips)"]?.message).toContain("p1 (de)");
+      expect(byKey["data/media-type:pages.body (gallery.rows.icon)"]?.message).toContain("p2 (de)");
+      expect(findings.every((f) => f.severity === "warning" && f.tier === "data" && f.rule === "data/media-type")).toBe(true);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("finds nothing when every file matches or the fields accept any file", async () => {
+    const root = project();
+    const db = await seeded(root, [{ id: "p1", cover: "img", clip: "vid", body__de: [{ type: "gallery", props: { poster: "img", clips: ["vid"], anything: "pdf" } }] }]);
+    try {
+      expect(await mediaTypeFindings(db, root, model, collectionsUi)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("answers nothing for a database without media", async () => {
+    const root = project();
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      expect(await mediaTypeFindings(db, root, model, collectionsUi)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});

@@ -2,8 +2,10 @@ import type { BootCheck } from "@michaelthielemann/kestrel";
 import type { HostProblem, LoadedProject, UpgradePlugin } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerHostProblems } from "../server/utils/host-checks";
 import { blockBodyFindings } from "./blockBodyData";
+import { fieldBoundFindings } from "./fieldBoundData";
 import { linkDataFindings } from "./linkData";
-import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedContentModel, prepareLayerProject } from "./load";
+import { mediaTypeFindings } from "./mediaTypeData";
+import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedCollectionsUi, loadSharedContentModel, prepareLayerProject } from "./load";
 import { layerLocateModelFields, layerLocateSteps } from "./locators";
 import { layerMediaWiring } from "./mediaWiring";
 import { withLayerMigrationIds } from "./layerMigrationIds";
@@ -40,7 +42,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * table, so it is declared known-safe here: its `setup()` only registers the `renderer@1` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
- * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets and page bodies against the block schema.
+ * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds and files of a type their field does not accept.
  * `ops` (plugin API 6) answers {@link layerOpsFacts}: how a local copy starts, the variables that hold secrets, those
  * the stored data depends on, the ids of the content migrations, and the blob store and database file a deployed
  * environment's variables select.
@@ -60,7 +62,13 @@ export function createLayerPlugin(): UpgradePlugin {
     dataModel: loadDataModel,
     async dataFindings(db, root) {
       const model = await loadSharedContentModel(root);
-      return [...(await linkDataFindings(db, model)), ...(await blockBodyFindings(db, root, model))];
+      const collectionsUi = await loadSharedCollectionsUi(root);
+      return [
+        ...(await linkDataFindings(db, model)),
+        ...(await blockBodyFindings(db, root, model)),
+        ...(await fieldBoundFindings(db, model, collectionsUi)),
+        ...(await mediaTypeFindings(db, root, model, collectionsUi)),
+      ];
     },
     switchEdits: layerSwitchEdits,
     idempotentPipelines: layerIdempotentPipelines,

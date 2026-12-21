@@ -174,3 +174,81 @@ describe("blockSchema for link fields", () => {
     expect(external?.properties.url?.pattern).toBe(SAFE_LINK_URL_PATTERN);
   });
 });
+
+describe("blockSchema states the bounds a field declares", () => {
+  const bounded: SerializedBlock[] = [
+    {
+      name: "spec",
+      fields: {
+        title: { type: "text", required: false, unique: false, options: { minLength: 2, maxLength: 5 } },
+        score: { type: "number", required: false, unique: false, options: { min: 1, max: 10 } },
+        rows: {
+          type: "repeater",
+          required: false,
+          unique: false,
+          options: { min: 1, max: 2, fields: { label: { type: "text", required: false, unique: false, options: { maxLength: 3 } } } },
+        },
+        files: { type: "media", required: false, unique: false, options: { multiple: true, max: 2 } },
+        tags: { type: "choice", required: false, unique: false, options: { multiple: true, max: 2, choices: [{ value: "a" }, { value: "b" }, { value: "c" }] } },
+        poster: { type: "media", required: false, unique: false, options: { accept: "image" } },
+        clip: { type: "media", required: false, unique: false, options: { accept: ["video/*", "Audio/MPEG"] } },
+        anyFile: { type: "media", required: false, unique: false, options: { accept: "any" } },
+      },
+    },
+  ];
+  let bounds: Validator;
+
+  beforeAll(async () => {
+    bounds = await createValidator({ schemas: { "pages.body": blockSchema(bounded) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  });
+
+  afterAll(() => {
+    bounds.close();
+  });
+
+  function problems(props: Record<string, unknown>): string[] {
+    const result = bounds.check("pages.body", [{ type: "spec", props }]);
+    return result.ok ? [] : result.problems.filter((problem) => problem.message !== "must be null").map((problem) => `${problem.path} ${problem.message}`);
+  }
+
+  it("refuses a text above maxLength and leaves minLength to the admin", () => {
+    expect(problems({ title: "123456" })).toEqual(["/0/props/title must NOT have more than 5 characters"]);
+    expect(problems({ title: "1" })).toEqual([]);
+    expect(problems({ title: "12345" })).toEqual([]);
+  });
+
+  it("refuses a number outside min and max on either side", () => {
+    expect(problems({ score: 11 })).toEqual(["/0/props/score must be <= 10"]);
+    expect(problems({ score: 0 })).toEqual(["/0/props/score must be >= 1"]);
+    expect(problems({ score: 1 })).toEqual([]);
+    expect(problems({ score: 10 })).toEqual([]);
+  });
+
+  it("refuses more entries than max of a repeater, a multiple media field and a multiple choice, and leaves min to the admin", () => {
+    expect(problems({ rows: [{}, {}, {}] })).toEqual(["/0/props/rows must NOT have more than 2 items"]);
+    expect(problems({ files: ["a", "b", "c"] })).toEqual(["/0/props/files must NOT have more than 2 items"]);
+    expect(problems({ tags: ["a", "b", "c"] })).toEqual(["/0/props/tags must NOT have more than 2 items"]);
+    expect(problems({ rows: [{}], files: ["a", "b"], tags: ["a", "b"] })).toEqual([]);
+    expect(problems({ rows: [] })).toEqual([]);
+  });
+
+  it("checks the bounds of a field inside a repeater row", () => {
+    expect(problems({ rows: [{ label: "long" }] })).toEqual(["/0/props/rows/0/label must NOT have more than 3 characters"]);
+  });
+
+  it("marks a media field with the types it accepts, image as image/*, and leaves any and an unset accept unmarked", () => {
+    const node = boundaryCast<{ $defs: { spec: { properties: { props: { properties: Record<string, Record<string, unknown>> } } } } }>(blockSchema(bounded), "json").$defs.spec.properties.props.properties;
+    const idOf = (field: string): Record<string, unknown> => boundaryCast<{ anyOf: Record<string, unknown>[] }>(node[field], "json").anyOf[0] ?? {};
+    expect(idOf("poster")["x-kestrel-accept"]).toEqual(["image/*"]);
+    expect(idOf("clip")["x-kestrel-accept"]).toEqual(["video/*", "audio/mpeg"]);
+    expect(idOf("anyFile")).not.toHaveProperty("x-kestrel-accept");
+    const items = boundaryCast<{ items: Record<string, unknown> }>(idOf("files"), "json").items;
+    expect(items).not.toHaveProperty("x-kestrel-accept");
+  });
+
+  it("marks every item of a multiple media field with its accept list", () => {
+    const multiple: SerializedBlock[] = [{ name: "reel", fields: { clips: { type: "media", required: true, unique: false, options: { multiple: true, accept: ["video/*"] } } } }];
+    const schema = boundaryCast<{ $defs: { reel: { properties: { props: { properties: { clips: { items: Record<string, unknown> } } } } } } }>(blockSchema(multiple), "json");
+    expect(schema.$defs.reel.properties.props.properties.clips.items).toMatchObject({ "x-kestrel-ref": "media", "x-kestrel-accept": ["video/*"] });
+  });
+});

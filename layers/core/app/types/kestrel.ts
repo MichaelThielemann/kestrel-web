@@ -119,7 +119,7 @@ export type FieldDef =
   | (BaseFieldDef & { type: 'dateRange'; options?: DateRangeFieldDefOptions })
   | (BaseFieldDef & { type: 'time'; options?: { step?: number } })
   | (BaseFieldDef & { type: 'timeZone' })
-  | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
+  | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; max?: number; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
   | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept; max?: number } })
   | (BaseFieldDef & { type: 'relation'; relation: { collection: string; many?: boolean; labelField?: string } })

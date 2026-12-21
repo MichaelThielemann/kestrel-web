@@ -2223,28 +2223,29 @@ needs a new major and is listed under Breaking.
 
 | factory | value | notable options |
 |---|---|---|
-| `textField` | `string` | `minLength`, `maxLength`, `multiline` |
+| `textField` | `string` | `minLength`, `maxLength` (checked by the server), `multiline` |
 | `richtextField` | `string` (HTML) | `headings`, `formats` (see below) |
 | `slugField` | `string` | `from`, `prefix` |
-| `numberField` | `number` | `min`, `max`, `integer`, `decimals`, `unit`, `units` |
+| `numberField` | `number` | `min`, `max` (checked by the server), `integer`, `decimals`, `unit`, `units` |
 | `booleanField` | `boolean` | — |
 | `datetimeField` | `number` (ms epoch) | `precision` (`"date"`, `"datetime"` default), `zoneField` |
 | `timeField` | `string` (`"HH:mm"`) | `step` (minutes) |
 | `timeZoneField` | `string` (IANA name) | — |
 | `dateRangeField` | `{ from, to }`: ms epoch, or `"HH:mm"` with `mode: "time"`; `null` for an open end | `mode` (`"datetime"` default, `"date"`, `"time"`), `fromLabel`, `toLabel` |
-| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
+| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `max` (with `multiple`: the most choices, checked by the server), `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
-| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` (the editor sets the order of the files), `max` (with `multiple`: the most files, checked by the admin) |
+| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`; the server checks it), `multiple` (the editor sets the order of the files), `max` (with `multiple`: the most files, checked by the server) |
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
 | `jsonField` | anything | — |
-| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` (checked by the admin) |
+| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min` (checked by the admin), `max` (checked by the server) |
 
-**Row and file limits.** `min` and `max` of a `repeaterField` and `max` of a `mediaField({ multiple: true })` are
-checked by the admin, not by the server or the block schema: a write through the API, an import or a restore is not
-refused for them. In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
+**Row and file limits.** `max` of a `repeaterField`, of a `mediaField({ multiple: true })` and of a
+`choiceField({ multiple: true })` is checked by the server as well: it is the `maxItems` of the block schema and of the
+collection field's schema, so a write through the API, an import and a restore of a list above it are refused naming
+the field. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
-limit keeps as many files as fit and says how many were free). Content stored above `max` stays loadable and saveable: the field names the
-excess and the editor can remove entries, but nothing forces it. `min` refuses to save a list that has rows, but fewer
+limit keeps as many files as fit and says how many were free). Content stored above `max` stays loadable: the field names the
+excess and the editor must remove entries before the document can be saved. `min` refuses to save a list that has rows, but fewer
 than `min`; an empty list counts as unset, which only `required` refuses. A value that is no positive whole number is
 ignored.
 
@@ -2621,6 +2622,33 @@ through `useLinkHref()` rather than reading `url` yourself.
 `kestrel upgrade data` reports stored link values outside the rule (`data/link-target`), per collection and
 field, with the documents and locales that hold them. Replace those targets in the admin; the document
 cannot be saved until then.
+
+### Field bounds and media types
+Who checks which bound:
+
+| bound | field | checked by |
+|---|---|---|
+| `maxLength` | `textField`, a text field of a collection | the server, and the admin |
+| `min`, `max` | `numberField`, a number field of a collection | the server, and the admin |
+| `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, a collection `json` field the admin shows as one of them | the server, and the admin |
+| `accept` | `mediaField`, a collection `ref` to the media target | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
+| `min` of a repeater, `minLength`, `required`, non-blank | any | the admin; they are completeness, not a limit on what the server stores |
+
+Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`, and
+`x-kestrel-accept` next to `x-kestrel-ref` on a media id). A collection field carries them in the schema
+`presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
+preset's write and restore pipelines check with `validate.check:<collection>.<field>`; an import runs the same check.
+`referenceAccept({ collections, collectionsUi })` (from `#kestrel/pipelines`) gives the `accept` map of
+`kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
+`presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
+`accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
+without a derived schema as `preset/field-bounds-schema`, and a references entry with other media types than
+`collectionsUi` accepts as `preset/references-needs-accept`.
+
+`kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
+bound, `data/media-type` for a file of another type than a collection field or a block prop accepts, and `data/block-body`
+for block props above their bounds. Correct those documents in the admin; the server refuses to save one until then, and
+refuses to restore or import it, naming the field.
 
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`

@@ -401,7 +401,7 @@ describe("references-default schemas on a hand-written module list", () => {
       modules: [
         ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
         { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: validated } },
-        { use: "@michaelthielemann/kestrel-references-default", config: { reportVerb: "manage", ...config } },
+        { use: "@michaelthielemann/kestrel-references-default", config: { reportVerb: "manage", accept: { "pages.cover": ["image/*"] }, ...config } },
       ],
       features: ["references"],
       collections,

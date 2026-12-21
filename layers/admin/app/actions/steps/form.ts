@@ -12,6 +12,7 @@ import { BLOCK_ALIASES_FIELD } from '../../utils/block-fields'
 import type { BlockRow } from '../../utils/block-tree'
 import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
+import { acceptLabel } from '../../utils/media-accept'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
@@ -49,6 +50,29 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
   form.setBlockErrors(map)
   form.setFormError(blocksProblemText(t, lang, map.size))
   return true
+}
+
+function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): boolean {
+  const refs = (details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
+  const blocksField = form.blocksField()
+  const blockErrors: BlockErrors = new Map()
+  let fieldMapped = false
+  for (const ref of refs) {
+    const message = t('field.media.typeNotAccepted', { types: acceptLabel(t, ref.accept ?? []), type: ref.contentType ?? '' })
+    if (blocksField !== undefined && ref.field === blocksField && ref.path?.length) {
+      const resolved = blockErrorFromPointer(t, lang, form.blocks(), { pointer: `/${ref.path.join('/')}`, message })
+      if (!resolved) continue
+      blockErrors.set(resolved.blockId, [...(blockErrors.get(resolved.blockId) ?? []), { field: resolved.field, message: resolved.message, path: resolved.path }])
+    } else if (form.fieldKeys().includes(ref.field)) {
+      form.setFieldError(ref.field, message)
+      fieldMapped = true
+    }
+  }
+  if (blockErrors.size) {
+    form.setBlockErrors(blockErrors)
+    form.setFormError(blocksProblemText(t, lang, blockErrors.size))
+  } else if (fieldMapped) form.setFormError(t('editor.fixPageFields'))
+  return blockErrors.size > 0 || fieldMapped
 }
 
 function holdsBlock(blocks: BlockRow[], id: string): boolean {
@@ -245,6 +269,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return
+
+    if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details)) return
 
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)

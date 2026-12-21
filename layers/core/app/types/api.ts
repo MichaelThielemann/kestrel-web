@@ -40,7 +40,8 @@ export interface ApiFieldError {
   reservedPath?: string
 }
 
-export interface ApiRefProblem { field: string; to: string; id: string }
+/** A reference a write refused: the field that holds it and the target; a media file of a type its field does not accept also carries where it sits in the value (`path`), its `contentType` and the media types the field `accept`s. */
+export interface ApiRefProblem { field: string; to: string; id: string; path?: (string | number)[]; contentType?: string; accept?: string[] }
 
 export interface ApiSchemaProblem { path: string; message: string }
 

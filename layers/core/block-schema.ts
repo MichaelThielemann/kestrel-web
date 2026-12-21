@@ -1,10 +1,12 @@
 import { HIDDEN_BLOCK_KEY, HIDDEN_BLOCK_SCHEMA } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
-import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
+import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { boundaryCast } from "./app/utils/cast";
+import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
+import { itemsBounds, numberBounds, textBounds } from "./field-bounds";
 
 type Schema = Record<string, unknown>;
 
@@ -29,24 +31,29 @@ export function linkValueSchema(): Schema {
   };
 }
 
+function acceptKeyword(field: SerializedField): Schema {
+  const patterns = mediaAcceptPatterns(boundaryCast<MediaAccept | undefined>(field.options?.accept, "json"));
+  return patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns };
+}
+
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string): Schema {
   const nullable = (schema: Schema): Schema => (field.required ? schema : { anyOf: [schema, { type: "null" }] });
   switch (field.type) {
     case "richtext":
       return nullable({ type: "string", format: "html" });
     case "text":
-      return nullable({ type: "string" });
+      return nullable({ type: "string", ...textBounds(field.options) });
     case "media":
     case "relation": {
       const multiple = field.type === "media" ? field.options?.multiple : field.relation?.many;
       const target = field.type === "media" ? "media" : field.relation?.collection;
-      const id: Schema = target === undefined ? { type: "string" } : { type: "string", [REF_KEYWORD]: target };
-      return multiple ? nullable({ type: "array", items: id }) : nullable(id);
+      const id: Schema = target === undefined ? { type: "string" } : { type: "string", [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
+      return multiple ? nullable({ type: "array", items: id, ...(field.type === "media" ? itemsBounds(field.options) : {}) }) : nullable(id);
     }
     case "slug":
       return nullable({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
     case "number":
-      return nullable({ type: "number" });
+      return nullable({ type: "number", ...numberBounds(field.options) });
     case "datetime":
       if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
       return nullable({ type: "number" });
@@ -61,12 +68,12 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "choice": {
       const choices = boundaryCast<{ value: string }[] | undefined>(field.options?.choices, "json") ?? [];
       const values = { type: "string", enum: choices.map((c) => c.value) };
-      return field.options?.multiple ? nullable({ type: "array", items: values }) : nullable(values);
+      return field.options?.multiple ? nullable({ type: "array", items: values, ...itemsBounds(field.options) }) : nullable(values);
     }
     case "link":
       return nullable(linkValueSchema());
     case "repeater":
-      return nullable({ type: "array", items: propsSchema(repeaterFields(field) ?? {}, fieldTypes, where) });
+      return nullable({ type: "array", items: propsSchema(repeaterFields(field) ?? {}, fieldTypes, where), ...itemsBounds(field.options) });
     default: {
       const custom = fieldTypes[field.type];
       return custom === undefined ? {} : nullable({ ...custom.schema });

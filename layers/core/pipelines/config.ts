@@ -20,7 +20,7 @@ import { mountedCollections, parentFieldOf, routedCollections } from "./paths";
 import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
-import { delaysFor, lanesFor, presetSchemas, referenceSchemas, relayPipelinesFor } from "./index";
+import { delaysFor, lanesFor, presetSchemas, referenceAccept, referenceSchemas, relayPipelinesFor } from "./index";
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
@@ -406,8 +406,13 @@ function withDerivedBlockAliases(types: Record<string, CollectionModel>, collect
 
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 
-function referencesConfig(types: Record<string, CollectionModel>, indexed: Record<string, string | Record<string, unknown>>): Record<string, unknown> {
-  return { targets: referenceTargets(types), reportVerb: REPORT_VERB, ...(Object.keys(indexed).length === 0 ? {} : { schemas: indexed, watch: process.env.NODE_ENV !== "production" }) };
+function referencesConfig(types: Record<string, CollectionModel>, indexed: Record<string, string | Record<string, unknown>>, accept: Record<string, string[]>): Record<string, unknown> {
+  return {
+    targets: referenceTargets(types),
+    reportVerb: REPORT_VERB,
+    ...(Object.keys(indexed).length === 0 ? {} : { schemas: indexed, watch: process.env.NODE_ENV !== "production" }),
+    ...(Object.keys(accept).length === 0 ? {} : { accept }),
+  };
 }
 
 function deliveryTypes(types: Record<string, CollectionModel>, blockFields: Readonly<Record<string, string[]>>): Record<string, { omitHiddenBlocks?: string[] }> {
@@ -752,7 +757,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (enabled.has("references")) {
     const validated = schemasOf(options.overrides?.[VALIDATE_JSONSCHEMA_MODULE]) ?? schemas;
     const indexed = referenceSchemas({ features, collections: declaredTypes, fieldTypes, schemas: validated, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) });
-    modules.push(preset(REFERENCES_MODULE, { ...referencesConfig(types, indexed), ...(transferred ? { richtextLinks: true } : {}) }));
+    const accept = referenceAccept({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) });
+    modules.push(preset(REFERENCES_MODULE, { ...referencesConfig(types, indexed, accept), ...(transferred ? { richtextLinks: true } : {}) }));
   }
   if (enabled.has("links")) modules.push(preset("@michaelthielemann/kestrel-links-default", { ...DEFAULT_LINKS }));
 

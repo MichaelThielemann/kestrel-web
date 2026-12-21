@@ -5,6 +5,7 @@ import { pipelineDefiner } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../module-registry";
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { fieldTypeSchemas } from "../field-types";
+import { fieldBoundSchemas, referenceAccept as referenceAcceptOf } from "../field-bounds";
 import type { FieldTypes } from "../field-types";
 import { MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS } from "../mount-path";
 import { buildPreset, throwSink } from "./checkPreset";
@@ -140,7 +141,18 @@ export function presetSchemas({
     for (const field of fields) schemas[`${name}.${field}`] ??= { anyOf: [linkValueSchema(), { type: "null" }] };
   }
   for (const [target, schema] of Object.entries(fieldTypeSchemas(resolved, fieldTypes ?? {}, collectionsUi))) schemas[target] = schema;
+  for (const [target, schema] of Object.entries(fieldBoundSchemas(resolved, collectionsUi))) schemas[target] ??= schema;
   return schemas;
+}
+
+/**
+ * The `accept` of a `references-default` entry: the media types each `ref` field to the media target takes, keyed
+ * `<collection>.<field>`, from the field's `collectionsUi` override (`options.accept`), `image/*` without one. A
+ * field that accepts every file has no entry. `presetModuleConfig()` derives the list the same way; a hand-written
+ * entry passes the options it gives `presetSchemas()`.
+ */
+export function referenceAccept({ collections, collectionsUi }: { collections?: Record<string, CollectionModel>; collectionsUi?: Record<string, unknown> }): Record<string, string[]> {
+  return referenceAcceptOf(collections ?? DEFAULT_COLLECTIONS, collectionsUi);
 }
 
 /**

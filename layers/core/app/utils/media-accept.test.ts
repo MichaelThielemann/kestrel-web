@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "#kestrel/cast";
-import { isLegacyMediaAccept, isMediaTypePattern, matchesMediaAccept, mediaAcceptPatterns, mediaAcceptProblem, type MediaAccept } from "./media-accept";
+import { isLegacyMediaAccept, isFieldAcceptPattern, matchesMediaAccept, mediaAcceptPatterns, mediaAcceptProblem, type MediaAccept } from "./media-accept";
 
 describe("media accept", () => {
   it("reads a media type and a wildcard over a top-level type as patterns, in any case", () => {
-    expect(isMediaTypePattern("video/mp4")).toBe(true);
-    expect(isMediaTypePattern("Video/*")).toBe(true);
-    expect(isMediaTypePattern("image/svg+xml")).toBe(true);
+    expect(isFieldAcceptPattern("video/mp4")).toBe(true);
+    expect(isFieldAcceptPattern("Video/*")).toBe(true);
+    expect(isFieldAcceptPattern("image/svg+xml")).toBe(true);
   });
 
   it("refuses a bare type, a file extension, a wildcard type, a suffix wildcard and a pattern with parameters", () => {
-    for (const value of ["video", ".mp4", "*", "*/*", "*/mp4", "image/*+xml", "*/*+xml", "video/mp4; codecs=avc1", "video/mp4,video/webm", ""]) expect(isMediaTypePattern(value)).toBe(false);
+    for (const value of ["video", ".mp4", "*", "*/*", "*/mp4", "image/*+xml", "*/*+xml", "video/mp4; codecs=avc1", "video/mp4,video/webm", ""]) expect(isFieldAcceptPattern(value)).toBe(false);
   });
 
   it("keeps the two shorthands and an absent value valid", () => {

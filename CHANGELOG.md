@@ -467,6 +467,24 @@
   and `perPageOptionsFor(maxLimit)` gives the sizes a route serves), `MAX_BULK_IDS` is removed, and `clampPerPage(n)`
   without a maximum reduces to 200 instead of 500; give it the served maximum as its second argument. Upgrade rule: none,
   by hand; project code that imported one of these names adopts `perPageOptionsFor()` and `clampPerPage(n, maxLimit)`.
+- The server enforces the upper bounds and the media types its fields declare. `maxLength` of a text field, `min` and
+  `max` of a number field, `max` of a repeater, of a media field with `multiple` and of a choice field with `multiple`,
+  and `accept` of a media field are now part of the page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`,
+  `x-kestrel-accept`) and, for collection fields, of `presetSchemas()` under `<collection>.<field>`; the preset
+  checks them with `validate.check:<collection>.<field>` on every write and restore, and `presetModuleConfig()` hands
+  `kestrel-references-default` the new `accept` map from `referenceAccept({ collections, collectionsUi })`
+  (`#kestrel/pipelines`). A write, an import or a restore above a bound is refused naming the field; a file of another
+  type than a media field accepts is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the admin shows on the field or the
+  block prop. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
+  without an `accept` takes images only. The minimum count of a repeater, `minLength` and non-blank stay with the
+  admin. `choiceField` takes `max` with `multiple`, and the editor refuses to save a list above `max` of a repeater,
+  media or choice field. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
+  `validate-jsonschema` entry without or with another schema for a bounded field) and `preset/references-needs-accept`
+  (a hand-written `references-default` entry that lists other media types). Upgrade rules: `kestrel upgrade data`
+  lists stored content above a bound as `data/field-bounds` and a stored file of another type as `data/media-type`; page bodies
+  are covered by `data/block-body`. A hand-written module list takes `presetSchemas()` with the same `collectionsUi`
+  and `accept: referenceAccept({ collections, collectionsUi })`; the layer's own `isMediaTypePattern` is renamed
+  `isFieldAcceptPattern`.
 
 ### Added
 
@@ -2516,6 +2534,10 @@
   say that the entry moves to the trash, and the toasts after a delete say so too. Without the feature nothing changes.
   A pipeline of your own that deletes a document through `content.remove` keeps no copy; run `content.trash:<c>` in
   front of it, in its atomic group. Set `trash: { recordActor: true }` only where recording the deleter is agreed.
+- Run `kestrel upgrade data` before the update and correct what it lists as `data/field-bounds`, `data/media-type` and
+  `data/block-body` in the admin: the server refuses to save, restore or import a document above a bound or with a
+  file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
+  other files `accept: "any"` in its `collectionsUi` override.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them

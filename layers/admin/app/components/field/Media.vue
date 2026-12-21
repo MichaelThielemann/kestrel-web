@@ -283,7 +283,7 @@ async function onConfirm(picked: string[]) {
           class="field-media__pick"
           :aria-disabled="atLimit || undefined"
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
-          :aria-invalid="f['aria-invalid']"
+          :aria-invalid="limit.over ? undefined : f['aria-invalid']"
           :aria-describedby="f['aria-describedby']"
           @click="pickerOpen = true"
         >

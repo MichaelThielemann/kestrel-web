@@ -7,8 +7,8 @@ import { mediaTypeEssence, mediaTypeMatches } from "@michaelthielemann/kestrel-c
  */
 export type MediaAccept = "any" | "image" | readonly string[];
 
-/** Whether `value` is a media type (`video/mp4`) or a wildcard over one top-level type (`video/*`), in any case and without parameters. */
-export function isMediaTypePattern(value: string): boolean {
+/** Whether `value` is a media type (`video/mp4`) or a wildcard over one top-level type (`video/*`), in any case and without parameters; narrower than the patterns `kestrel-references-default` takes, which also allow a wildcard for every type and suffix wildcards, so every entry this accepts the server accepts too. */
+export function isFieldAcceptPattern(value: string): boolean {
   const essence = mediaTypeEssence(value);
   if (essence === null || essence !== value.trim().toLowerCase()) return false;
   const [type = "", subtype = ""] = essence.split("/");
@@ -25,7 +25,7 @@ export function mediaAcceptProblem(accept: unknown): string | undefined {
   if (!Array.isArray(accept)) return undefined;
   if (accept.length === 0) return "accept must name at least one media type";
   const entries: unknown[] = accept;
-  const bad = entries.find((entry) => typeof entry !== "string" || !isMediaTypePattern(entry));
+  const bad = entries.find((entry) => typeof entry !== "string" || !isFieldAcceptPattern(entry));
   return bad === undefined ? undefined : `accept entry ${JSON.stringify(bad)} is not a media type such as "video/mp4" or a wildcard such as "video/*"`;
 }
 

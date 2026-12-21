@@ -435,7 +435,7 @@ export async function loadDataModel(root: string): Promise<DataContentModel | un
   return model === undefined ? undefined : dataContentModelOf(model, sharedModelFile(root), await loadSharedCollectionsUi(root));
 }
 
-async function loadSharedCollectionsUi(root: string): Promise<Record<string, WorkflowUi>> {
+export async function loadSharedCollectionsUi(root: string): Promise<Record<string, WorkflowUi>> {
   const file = join(root, "shared", "collections-ui.ts");
   if (!existsSync(file)) return {};
   const jiti = createJiti(pathToFileURL(file).href, { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });

@@ -143,6 +143,7 @@ describe("presetModuleConfig with the playground inputs", () => {
         ...preset({
           targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } },
           reportVerb: "manage",
+          accept: { "pages.shareImage": ["image/*"] },
           schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),
@@ -352,6 +353,7 @@ describe("derived references targets", () => {
     expect(configFor(modules, "references-default")).toEqual({
       targets: { pages: { content: "pages" }, media: { media: true }, news: { content: "news" }, people: { content: "people" } },
       reportVerb: "manage",
+      accept: { "pages.shareImage": ["image/*"], "news.cover": ["image/*"] },
     });
   });
 

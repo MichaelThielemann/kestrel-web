@@ -31,6 +31,11 @@ const DATE_RANGE_PROBLEMS = {
   invalid: INVALID_DATE_TIME,
 } satisfies Record<NonNullable<ReturnType<typeof dateRangeProblem>>, ValidationProblem>
 
+function tooManyItems(field: FieldDef, value: unknown): ValidationProblem | null {
+  const { max } = entryLimits(field)
+  return max !== undefined && Array.isArray(value) && value.length > max ? { key: 'validation.maxItems', params: { count: max } } : null
+}
+
 export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
   if (fieldIs(field, 'dateRange')) {
     const mode = dateRangeMode(field)
@@ -72,8 +77,11 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
 
   if (fieldIs(field, 'repeater')) {
     const { min } = entryLimits(field)
-    return min !== undefined && Array.isArray(value) && value.length < min ? { key: 'validation.minItems', params: { count: min } } : null
+    if (min !== undefined && Array.isArray(value) && value.length < min) return { key: 'validation.minItems', params: { count: min } }
+    return tooManyItems(field, value)
   }
+
+  if (fieldIs(field, 'media')) return tooManyItems(field, value)
 
   if (fieldIs(field, 'datetime')) {
     return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
@@ -93,7 +101,7 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
     if (opts.multiple) {
       const arr = Array.isArray(value) ? boundaryCast<unknown[]>(value, 'json') : []
       if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTION
-      return null
+      return tooManyItems(field, arr)
     }
     if (typeof value === 'string' && !allowed.has(value)) return INVALID_SELECTION
     return null

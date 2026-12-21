@@ -46,6 +46,8 @@ import transfer from "./features/transfer";
 import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
+import { fieldBoundSchemaMismatches, referenceAcceptMismatches } from "./field-bound-schemas";
+import { fieldBoundSchemas } from "../field-bounds";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
@@ -830,6 +832,10 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
   }
+  for (const key of Object.keys(fieldBoundSchemas(collections, options.collectionsUi))) {
+    const [name = "", field = ""] = key.split(".");
+    customFields[name] = { [field]: "bounds", ...customFields[name] };
+  }
   const siteConfig = parsedConfigOf(options.modules, SITE_DEFAULT_MODULE);
   const prefixPrimary = siteConfig !== undefined && valueOf(siteConfig, "prefixPrimary") === true;
   const htmlFields = htmlFieldsOf(collections, options.fieldTypes ?? {});
@@ -1262,6 +1268,29 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       pipeline,
       message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has a schema for "${key}", but pipeline "${pipeline}" never runs "validate.check:${key}" – the field is saved unchecked; when the schema comes from a field type, pass the same fieldTypes to definePreset() as to presetModuleConfig(), otherwise run the step in an override of "${pipeline}"`,
     });
+  }
+
+  const bounds = fieldBoundSchemaMismatches(options.modules, collections, options.collectionsUi);
+  for (const key of bounds.missing) {
+    sink.report({
+      code: "preset/field-bounds-schema",
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has no schema for "${key}", but the preset checks the bounds that field declares with "validate.check:${key}" – pass the same collectionsUi to definePreset() as to presetSchemas() or presetModuleConfig()`,
+    });
+  }
+  for (const key of bounds.different) {
+    sink.warn({
+      code: "preset/field-bounds-schema",
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the bounds its collectionsUi override declares – the server then enforces the schema you wrote, so state the bounds in it as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()`,
+    });
+  }
+
+  if (enabledFeatures.has("references")) {
+    for (const key of referenceAcceptMismatches(options.modules, collections, options.collectionsUi)) {
+      sink.warn({
+        code: "preset/references-needs-accept",
+        message: `preset: module "${REFERENCES_MODULE}" lists other media types for "${key}" than its collectionsUi override accepts, or none – the server then holds that field to the list you wrote; set accept: referenceAccept({ collections, collectionsUi }) on the entry, or build the list with presetModuleConfig()`,
+      });
+    }
   }
 
   for (const key of dateRangeSchemaMismatches(options.modules, collections, options.fieldTypes ?? {}, options.collectionsUi)) {

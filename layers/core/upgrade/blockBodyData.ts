@@ -8,7 +8,8 @@ import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockSchema } from "../block-schema";
 import { timeOfDayProps } from "../block-time-props";
 import { blockTimeMigrationId } from "../layer-migrations";
-import { stampBlockFieldTypes } from "../field-types";
+import { stampBlockFieldTypes, type FieldTypes } from "../field-types";
+import type { SerializedBlock } from "../app/types/kestrel";
 import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { nuxtLayerRoots } from "./layerRoots";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
@@ -122,11 +123,17 @@ export function blockBodyViolationFindings(violations: readonly BodyViolation[],
   return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where, timeProps));
 }
 
-/** The page-body schema the project at `root` builds from the `app/blocks/*.vue` of every Nuxt layer it extends and its `shared/field-types.ts`, the way the blocks module does at build time; a `fieldLayout` gap, which `kestrel check` reports as `block-layout`, does not stop it, a Nuxt config that does not load does. */
-export async function projectBlockSchema(root: string): Promise<Record<string, unknown>> {
+/** The blocks of every Nuxt layer the project at `root` extends and its own `app/blocks/*.vue`, with the field types of `shared/field-types.ts` stamped on, the way the blocks module reads them at build time. */
+export async function projectBlocks(root: string): Promise<{ blocks: SerializedBlock[]; fieldTypes: FieldTypes }> {
   const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
   const fieldTypes = await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
-  return blockSchema(stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(root)), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes);
+  return { blocks: stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(root)), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes };
+}
+
+/** The page-body schema the project at `root` builds from the `app/blocks/*.vue` of every Nuxt layer it extends and its `shared/field-types.ts`, the way the blocks module does at build time; a `fieldLayout` gap, which `kestrel check` reports as `block-layout`, does not stop it, a Nuxt config that does not load does. */
+export async function projectBlockSchema(root: string): Promise<Record<string, unknown>> {
+  const { blocks, fieldTypes } = await projectBlocks(root);
+  return blockSchema(blocks, fieldTypes);
 }
 
 /**
