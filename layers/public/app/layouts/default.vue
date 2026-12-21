@@ -18,6 +18,7 @@ const pageLinks = useSiteLocaleLinks()
 const texts = useSiteTexts(locale)
 const labelled = (key: 'navigationLabel' | 'languageLabel', id: string): Record<string, string> =>
   texts.lang(key) === undefined ? { 'aria-label': texts.text(key) } : { 'aria-labelledby': id }
+const mainLinks = useRuntimeConfig().public.kestrelMainLinks === true
 const homePath = computed(() => localePath('/', locale.value, defaultLocale, prefixPrimary))
 
 const localeLinks = computed(() =>
@@ -94,7 +95,7 @@ const localeName = (code: string): string => {
       </nav>
     </header>
 
-    <main id="site-main" class="site__main" tabindex="-1">
+    <main id="site-main" class="site__main" :class="{ 'site__main--links': mainLinks }" tabindex="-1">
       <slot />
     </main>
 

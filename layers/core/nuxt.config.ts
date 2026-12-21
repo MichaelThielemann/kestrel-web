@@ -45,6 +45,6 @@ export default defineNuxtConfig({
     },
   },
   ignore: ["**/node_modules"],
-  runtimeConfig: { kestrel: { access: { admin: "", site: "", trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: "", probes: "listed", probeDetails: "admin", siteCredentials: "admin" }, hstsMaxAge: "", limits: { maxJsonBodyBytes: 0, jsonBodyReadTimeoutMs: 0 }, siteCspReportOnly: "", serverRoutePrefixes: "" }, public: { kestrelDebugActions: false, kestrelTimeZone: "", kestrelRouteFocus: true } },
+  runtimeConfig: { kestrel: { access: { admin: "", site: "", trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: "", probes: "listed", probeDetails: "admin", siteCredentials: "admin" }, hstsMaxAge: "", limits: { maxJsonBodyBytes: 0, jsonBodyReadTimeoutMs: 0 }, siteCspReportOnly: "", serverRoutePrefixes: "" }, public: { kestrelDebugActions: false, kestrelTimeZone: "", kestrelRouteFocus: true, kestrelMainLinks: false } },
   typescript: { shim: true },
 });

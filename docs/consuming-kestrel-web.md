@@ -2247,6 +2247,15 @@ path.
   selector below `.site a` in specificity (`p a`, `nav a`) now always beats the reset; a bare `a { … }` has the same
   specificity as the reset, so the order of the stylesheets decides. The layer's hover underline and focus ring carry the
   same low specificity, so a button-style link restyles them with its own `:hover` and `:focus-visible` rules.
+  Two opt-in ways give the links in the main content that style without writing it per block. Set
+  `runtimeConfig.public.kestrelMainLinks` to `true` (`NUXT_PUBLIC_KESTREL_MAIN_LINKS=true`) and the default layout
+  marks its `<main>` with `site__main--links`; or put the class `site-links` on any wrapper of your own, such as the
+  `<main>` of your own layout. Inside either, every link takes the accent colour and an underline, except a link with
+  `role="button"`, `.button` or `.btn`; a link with any other button class (`.cta`, `.action`) gets the link style
+  unless its own rule sets colour and `text-decoration`. The rule has the specificity of the reset (`a`), written after it, so a rule of
+  a block with one class still wins and a bare `a { … }` of a block depends on the stylesheet order. Without the
+  option or the class the layer draws no link style in the main content, and a block that sets none shows its links
+  in the text colour.
 - **Every block sits in a wrapper element.** The renderer puts each block, on the live page and in the editor
   preview alike, in `<div class="block-marker" data-type="<block type>">` with `position: relative`; a block placed in
   another block's slot sits in the wrapper of its own, inside the parent's. Selectors that depend on direct children

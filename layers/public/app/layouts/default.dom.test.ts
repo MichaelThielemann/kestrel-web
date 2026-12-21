@@ -110,3 +110,34 @@ describe('the site layout navigation', () => {
     expect(await nav('/impressum')).toEqual({})
   })
 })
+
+describe('the site layout main content', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtData()
+  })
+
+  async function mainOf(route: string) {
+    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation: [] }) }))
+    return mountSuspended(DefaultLayout, { route })
+  }
+
+  it('marks the main content for the link style only when runtimeConfig.public.kestrelMainLinks is set', async () => {
+    const config = useRuntimeConfig().public
+    const before = config.kestrelMainLinks
+    try {
+      config.kestrelMainLinks = false
+      const plain = await mainOf('/')
+      expect(plain.get('main#site-main').classes()).not.toContain('site__main--links')
+      plain.unmount()
+      config.kestrelMainLinks = true
+      const marked = await mainOf('/')
+      expect(marked.get('main#site-main').classes()).toContain('site__main--links')
+      marked.unmount()
+    } finally {
+      config.kestrelMainLinks = before
+    }
+  })
+})

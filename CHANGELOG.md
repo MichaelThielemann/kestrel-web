@@ -440,6 +440,11 @@
   `preset/audit-changes-unused`, a value that is not a boolean or another key under `audit` `preset/audit-option`.
   `kestrel upgrade` treats the new pipelines as idempotent when it switches a project
   to the event queue.
+- Opt-in link style for the main content of the public site. `runtimeConfig.public.kestrelMainLinks`
+  (`NUXT_PUBLIC_KESTREL_MAIN_LINKS`, default `false`) marks the default layout's `<main>` with `site__main--links`, and the
+  class `site-links` does the same on any wrapper of a project's own layout. Inside, links take the accent colour and an
+  underline, except `role="button"`, `.button` and `.btn` links; a rule of a block with its own class wins. Without
+  either, nothing changes.
 - System → Events names the runs of the events queue that have gone past `runTimeoutSeconds` and hold up the main
   loop or a lane (`blocked` of the queue status): a warning panel below the counters with the queue, the event, the
   pipeline and the start time. New admin strings `events.blocked*` and `events.pillBlocked`.

@@ -37,6 +37,15 @@ describe('site.css', () => {
     expect(blocksOf(':where(.site) a:where(:focus-visible)').join('\n')).toMatch(/outline:\s*2px solid/)
   })
 
+  it('marks links in the main content only inside the opt-in classes, below the specificity of a block\'s own class and with button-like links left out', () => {
+    const rule = css.match(/:where\(\.site__main--links, \.site-links\) a:where\(:not\(([^)]*)\)\)\s*\{([^}]*)\}/)
+    expect(rule?.[2]).toMatch(/color:\s*var\(--color-accent\)/)
+    expect(rule?.[2]).toMatch(/text-decoration:\s*underline/)
+    expect(rule?.[1]).toBe('[role="button"], .button, .btn')
+    expect(css.indexOf(':where(.site__main--links, .site-links) a')).toBeGreaterThan(css.indexOf(':where(.site) a {'))
+    expect(blocksOf('.site a').join('\n')).not.toMatch(/underline/)
+  })
+
   it('colours the skip link with the on-accent text colour', () => {
     expect(blocksOf('.site__skip').join('\n')).toMatch(/color:\s*var\(--color-on-accent\)/)
   })
