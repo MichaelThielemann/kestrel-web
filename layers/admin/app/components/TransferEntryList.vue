@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
-import { contentArea, transferEntryReason, type TransferNote, type TransferReportItem } from '#kestrel-admin/utils/transfer'
+import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
+import { contentArea, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string }>()
@@ -16,21 +17,32 @@ function areaKey(item: TransferReportItem): string {
   return item.area === 'content' && item.collection !== null ? contentArea(item.collection) : item.area
 }
 
+function single(item: TransferReportItem): boolean {
+  return item.label === null && collections.value.some((entry) => entry.name === item.collection && entry.mode === 'single')
+}
+
 function title(item: TransferReportItem): string {
-  const label = item.label ?? t('transfer.entry.untitled')
+  const label = item.label ?? (single(item) ? props.areaOf(areaKey(item)) : t('transfer.entry.untitled'))
   return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
 }
 
 function hasReason(item: TransferReportItem): boolean {
+  if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped') return true
   return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || (item.problems.broken?.length ?? 0) > 0)
+}
+
+function importedBroken(item: TransferReportItem): boolean {
+  return (item.outcome === 'created' || item.outcome === 'updated') && (item.problems.broken?.length ?? 0) > 0
 }
 
 function hiddenBlocks(item: TransferReportItem): string | null {
   const counts = item.problems.hiddenBlocks ?? []
   if (counts.length === 0) return null
-  if (counts.some((entry) => entry.count === null)) return t('transfer.entry.hiddenBlocksUnknown')
+  const kept = item.reason === 'hidden-blocks'
+  if (counts.some((entry) => entry.count === null)) return t(kept ? 'transfer.entry.hiddenBlocksUnknownKept' : 'transfer.entry.hiddenBlocksUnknown')
   const n = counts.reduce((sum, entry) => sum + (entry.count ?? 0), 0)
+  if (kept) return t(n === 1 ? 'transfer.entry.hiddenBlocksKept_one' : 'transfer.entry.hiddenBlocksKept_other', { n })
   return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
 }
 
@@ -47,10 +59,11 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
   <ul class="transfer-entries">
     <li v-for="item in shown" :key="item.entry" class="transfer-entries__item">
       <span class="transfer-entries__head">
-        <span class="transfer-entries__title">{{ title(item) }}</span>
-        <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
+        <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
+        <span v-if="!single(item)" class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
       <span v-if="hasReason(item)" class="transfer-entries__reason">{{ transferEntryReason(item, t, areaOf(areaKey(item))) }}</span>
+      <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
     </li>
@@ -92,6 +105,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
     &__title {
       font-weight: var(--k-weight-semibold);
       overflow-wrap: anywhere;
+      hyphens: auto;
     }
 
     &__area,

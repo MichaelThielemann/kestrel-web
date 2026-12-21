@@ -313,6 +313,28 @@ export type ImagesPruneResult = ResponseOf<'pruneImages', 200>
 
 export type ImagesRetryFailedResult = ResponseOf<'retryFailedImages', 200>
 
+/** A transfer job of kind import as `readTransferJob` answers it; the routes that start or change a job answer the same fields. */
+export type TransferJob = ResponseOf<'readTransferJob', 200>
+
+/** A transfer job of kind export as `readTransferExport` answers it. */
+export type TransferExportJob = ResponseOf<'readTransferExport', 200>
+
+export type TransferPhase = TransferJob['phase']
+
+export type TransferMode = NonNullable<TransferJob['mode']>
+
+export type TransferConflictMode = NonNullable<TransferJob['conflictMode']>
+
+/** Why the server refused a transfer file or stopped a job. */
+export type TransferRefusal = NonNullable<TransferJob['failure']>
+
+export type TransferReportPage = ResponseOf<'readTransferReport', 200>
+
+export type TransferReportItem = TransferReportPage['items'][number]
+
+/** A line of the report a step adds for what it did not take from the file. */
+export type TransferNote = TransferReportItem['notes'][number]
+
 export type MediaReconcileReport = ResponseOf<'reconcileMediaReport', 200>
 
 export type MediaRepairPublicReport = ResponseOf<'repairPublicMedia', 200>

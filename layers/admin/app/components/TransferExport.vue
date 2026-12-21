@@ -5,7 +5,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferExport } from '#kestrel-admin/composables/useTransferExport'
-import { contentArea, isTransferRunning, transferAreaLabel, transferRefusalText } from '#kestrel-admin/utils/transfer'
+import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferRefusalText } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -29,8 +29,11 @@ const offersHiddenBlocks = computed(() => content.value.some((name) => blockColl
 const nothingChosen = computed(() => content.value.length === 0 && !media.value && !users.value)
 const running = computed(() => job.value !== null && isTransferRunning(job.value.phase))
 const progress = computed(() => job.value?.progress ?? null)
-const percent = computed(() => (progress.value === null || progress.value.total === 0 ? undefined : (progress.value.settled / progress.value.total) * 100))
-const refusal = computed(() => (job.value?.failure ? transferRefusalText(job.value.failure, t, areaOf) : null))
+const percent = computed(() => (job.value?.phase === 'packing' || progress.value === null || progress.value.total === 0 ? undefined : (progress.value.settled / progress.value.total) * 100))
+const refusal = computed(() => {
+  const failed = job.value
+  return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'export'), failed.id, t) : null
+})
 
 function start() {
   const allLocales = chosenLocales.value.length === locales.value.length
@@ -56,6 +59,7 @@ function start() {
       </KestrelUiFieldset>
       <KestrelUiSwitch v-if="offersHiddenBlocks" v-model="omitHiddenBlocks" :label="t('transfer.export.omitHiddenBlocks')" :disabled="busy" />
       <p v-if="offersHiddenBlocks" class="transfer-export__hint">{{ omitHiddenBlocks ? t('transfer.export.omitHiddenBlocksOn') : t('transfer.export.omitHiddenBlocksOff') }}</p>
+      <p v-if="nothingChosen || chosenLocales.length === 0" class="transfer-export__hint">{{ nothingChosen ? t('transfer.export.chooseArea') : t('transfer.export.chooseLocale') }}</p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-export__actions">
         <KestrelUiButton variant="primary" icon="download" :disabled="nothingChosen || chosenLocales.length === 0" :loading="busy" @click="start">{{ t('transfer.export.start') }}</KestrelUiButton>
@@ -63,7 +67,7 @@ function start() {
     </template>
 
     <template v-else-if="running">
-      <KestrelUiProgress :value="percent" :label="t('transfer.export.progressLabel')" :value-text="progress ? t('transfer.export.progressText', { settled: progress.settled, total: progress.total }) : undefined" />
+      <KestrelUiProgress :value="percent" :label="t('transfer.export.progressLabel')" :value-text="job.phase === 'packing' ? t('transfer.export.packing') : progress ? t('transfer.export.progressText', { settled: progress.settled, total: progress.total }) : undefined" />
       <p class="transfer-export__status" aria-hidden="true">{{ job.phase === 'packing' ? t('transfer.export.packing') : progress ? t('transfer.export.progressText', { settled: progress.settled, total: progress.total }) : t('transfer.export.reading') }}</p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-export__actions">
@@ -76,12 +80,15 @@ function start() {
         <template #title>{{ t('transfer.export.ready') }}</template>
         {{ job.expiresAt ? t('transfer.export.readyUntil', { size: formatSize(job.size), until: formatDateTime(job.expiresAt) }) : t('transfer.export.readyText', { size: formatSize(job.size) }) }}
       </KestrelUiAlert>
-      <KestrelUiAlert v-else-if="job.phase === 'failed'" variant="error">
+      <KestrelUiAlert v-else-if="job.phase === 'failed'" :variant="job.failure && isExpectedRefusal(job.failure) ? 'warning' : 'error'">
         <template #title>{{ t('transfer.export.failed') }}</template>
-        {{ refusal ?? t('transfer.refused.other') }}
+        <KestrelUiMessageLines :text="refusal ?? t('transfer.refused.other')" />
       </KestrelUiAlert>
       <KestrelUiAlert v-else variant="info">{{ t('transfer.export.cancelled') }}</KestrelUiAlert>
-      <KestrelUiProgress v-if="busy && job.parts > 1" :value="(downloaded / job.parts) * 100" :label="t('transfer.export.downloadLabel')" :value-text="t('transfer.export.downloadText', { done: downloaded, total: job.parts })" />
+      <template v-if="busy && job.parts > 1">
+        <KestrelUiProgress :value="(downloaded / job.parts) * 100" :label="t('transfer.export.downloadLabel')" :value-text="t('transfer.export.downloadText', { done: downloaded, total: job.parts })" />
+        <p class="transfer-export__status" aria-hidden="true">{{ t('transfer.export.downloadText', { done: downloaded, total: job.parts }) }}</p>
+      </template>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-export__actions">
         <KestrelUiButton v-if="job.phase === 'finished'" variant="primary" icon="download" :loading="busy" @click="exporter.download">{{ t('transfer.export.download') }}</KestrelUiButton>

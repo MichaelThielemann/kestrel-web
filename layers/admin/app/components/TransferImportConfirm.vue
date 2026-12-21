@@ -2,7 +2,7 @@
 import type { ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-import type { TransferMode, TransferReportItem } from '#kestrel-admin/utils/transfer'
+import type { TransferMode, TransferReportItem } from '#kestrel-admin/types/api'
 
 const props = defineProps<{
   open: boolean
@@ -16,6 +16,7 @@ const props = defineProps<{
   revisions: boolean
   busy: boolean
   error: DisplayText | null
+  stale?: boolean
 }>()
 const emit = defineEmits<{ close: [], confirm: [] }>()
 
@@ -49,20 +50,19 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="broken > 0" variant="warning" live="off">
         {{ choice.includeBroken ? plural('transfer.confirm.brokenIncluded', broken) : plural('transfer.confirm.brokenSkipped', broken) }}
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">
-        {{ t('transfer.confirm.migrationDates') }} {{ t('transfer.confirm.migrationStates') }}
-      </KestrelUiAlert>
+      <KestrelUiAlert v-if="mode === 'migration'" variant="warning" live="off">{{ t('transfer.confirm.migrationStates') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">{{ t('transfer.confirm.migrationDates') }}</KestrelUiAlert>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
       <label v-if="overwrites" class="transfer-confirm__tick">
         <KestrelUiCheckbox v-model="understood" :disabled="busy" />
         <span>{{ plural('transfer.confirm.tick', replaced) }}</span>
       </label>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.password') }}</p>
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="stale ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton :variant="overwrites ? 'danger-primary' : 'primary'" :disabled="overwrites && !understood" :loading="busy" @click="emit('confirm')">{{ t('transfer.confirm.start') }}</KestrelUiButton>
+      <KestrelUiButton :variant="stale ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('close')">{{ stale ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton v-if="!stale" :variant="overwrites ? 'danger-primary' : 'primary'" :disabled="overwrites && !understood" :loading="busy" @click="emit('confirm')">{{ t('transfer.confirm.start') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

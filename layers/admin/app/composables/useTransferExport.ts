@@ -2,7 +2,8 @@ import { onUnmounted, ref } from 'vue'
 import { apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
-import { isTransferRunning, transferRefusalText, type TransferJob } from '../utils/transfer'
+import type { TransferExportJob } from '../types/api'
+import { isTransferRunning, transferRefusalText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
 
 /** What an export takes: the collections, whether media and users go along, the locales (all when empty) and whether hidden blocks are left out. */
@@ -30,7 +31,7 @@ function saveBlob(blob: Blob, name: string) {
 export function useTransferExport(areaOf: (area: string) => string) {
   const deps = useActionDeps()
   const t = deps.t
-  const job = ref<TransferJob | null>(null)
+  const job = ref<TransferExportJob | null>(null)
   const busy = ref(false)
   const downloaded = ref(0)
   const error = ref<DisplayText | null>(null)
@@ -51,7 +52,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
 
   async function tick(current: string) {
     try {
-      job.value = await deps.api<TransferJob>(deps.capabilities.route('readTransferExport', { id: current }), { background: true })
+      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), { background: true })
     } catch (e) {
       error.value = apiErrorDisplay(t, e, t('transfer.error.load'))
       return
@@ -61,7 +62,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
 
   function fail(e: unknown, lead: string) {
     const reason = apiErrorDetails(e)?.reason
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf) : apiErrorDisplay(t, e, lead)
+    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf, 'export') : apiErrorDisplay(t, e, lead)
   }
 
   async function start(choice: ExportChoice) {
@@ -69,7 +70,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     busy.value = true
     error.value = null
     try {
-      job.value = await deps.api<TransferJob>(deps.capabilities.route('startTransferExport'), {
+      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), {
         body: {
           ...(choice.content.length > 0 ? { content: choice.content } : {}),
           ...(choice.media ? { media: true } : {}),
@@ -91,7 +92,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     busy.value = true
     stopPolling()
     try {
-      job.value = await deps.api<TransferJob>(deps.capabilities.route('cancelTransferExport', { id: job.value.id }))
+      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('cancelTransferExport', { id: job.value.id }))
     } catch (e) {
       fail(e, t('transfer.error.cancel'))
     } finally {

@@ -4,7 +4,8 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferTracker } from '#kestrel-admin/composables/useTransferTracker'
-import { isTransferRunning, type TransferJob } from '#kestrel-admin/utils/transfer'
+import type { TransferJob } from '#kestrel-admin/types/api'
+import { isTransferRunning } from '#kestrel-admin/utils/transfer'
 
 const POLL_MS = 10_000
 
@@ -12,11 +13,11 @@ const { t } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 const route = useRoute()
-const { id, job, track } = useTransferTracker()
+const { id, job, phase, track } = useTransferTracker()
 let timer: ReturnType<typeof setTimeout> | null = null
 
 const onTransferTab = computed(() => route.path === '/admin/system' && route.query.tab === 'transfer')
-const importing = computed(() => job.value !== null && (job.value.phase === 'checking' || job.value.phase === 'importing' || job.value.phase === 'relinking'))
+const importing = computed(() => phase.value === 'checking' || phase.value === 'importing' || phase.value === 'relinking')
 const progress = computed(() => job.value?.progress ?? null)
 
 async function refresh() {

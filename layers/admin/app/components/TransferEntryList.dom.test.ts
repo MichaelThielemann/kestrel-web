@@ -1,0 +1,65 @@
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { AdminSchema, TransferReportItem } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
+import { useSchema } from '../composables/useSchema'
+import TransferEntryList from './TransferEntryList.vue'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [{
+    name: 'settings', mode: 'single', translatable: true, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
+    blocks: { enabled: false }, editor: 'fields', nav: false, placement: 'rail', fields: {}, capabilities: {},
+  }],
+  features: [],
+  capabilities: {},
+}
+
+function item(changes: Partial<TransferReportItem>): TransferReportItem {
+  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'Contact', check: 'changed', outcome: 'skipped', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, ...changes }
+}
+
+const areaOf = (area: string) => (area === 'content.settings' ? 'Site settings' : 'Pages')
+let unregister: (() => void) | null = null
+
+afterEach(() => {
+  unregister?.()
+  unregister = null
+  useSchema().clear()
+})
+
+describe('TransferEntryList', () => {
+  it('names an entry of a single collection after the collection instead of calling it untitled', async () => {
+    unregister = registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema })
+    await useSchema().load()
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ collection: 'settings', label: null, locale: 'de', outcome: null })], total: 1, areaOf } })
+    expect(wrapper.find('.transfer-entries__title').text()).toBe('Site settings (DE)')
+    expect(wrapper.text()).not.toContain(en['transfer.entry.untitled'])
+    expect(wrapper.find('.transfer-entries__area').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('says in one line how many hidden blocks kept an entry from being replaced', async () => {
+    const skipped = item({ reason: 'hidden-blocks', problems: { hiddenBlocks: [{ field: 'body', count: 2 }, { field: 'aside', count: 1 }] } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [skipped], total: 1, areaOf } })
+    const reasons = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
+    expect(reasons).toEqual([en['transfer.entry.hiddenBlocksKept_other'].replace('{n}', '3')])
+    wrapper.unmount()
+  })
+
+  it('says that an entry whose hidden blocks could not be counted was not replaced', async () => {
+    const skipped = item({ reason: 'hidden-blocks', problems: { hiddenBlocks: [{ field: 'body', count: null }] } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [skipped], total: 1, areaOf } })
+    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.entry.hiddenBlocksUnknownKept']])
+    wrapper.unmount()
+  })
+})
+
+describe('TransferEntryList for imported entries', () => {
+  it('says that an entry was imported with links that point at nothing', async () => {
+    const imported = item({ outcome: 'created', check: 'new', problems: { broken: [{ field: 'body', id: 'gone', target: 'pages', via: 'body' }] } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [imported], total: 1, areaOf } })
+    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.entry.brokenImported']])
+    wrapper.unmount()
+  })
+})

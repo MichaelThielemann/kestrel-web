@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isTransferProblem, isTransferReplacement, memberArea, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, type TransferReportItem } from './transfer'
+import { fileParts, isExpectedRefusal, isTransferProblem, isTransferReplacement, memberArea, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText } from './transfer'
+import type { TransferReportItem } from '../types/api'
 
 const t = (key: string, params?: Record<string, unknown>) => translate(en, en, key, params)
 const pages: Pick<AdminCollection, 'name' | 'label'> = { name: 'pages', label: { plural: { en: 'Pages', de: 'Seiten' } } }
 
 function item(changes: Partial<TransferReportItem>): TransferReportItem {
-  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'About', check: 'new', outcome: 'created', reason: null, failure: null, notes: [], problems: {}, ...changes }
+  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'About', check: 'new', outcome: 'created', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, ...changes }
 }
 
 describe('transfer texts', () => {
@@ -25,9 +26,10 @@ describe('transfer texts', () => {
   })
 
   it('says why an export stopped with the area it could not read, never the server message', () => {
-    const text = transferRefusalText({ reason: 'forbidden', message: 'reading content/pages.jsonl failed at authz.require:pages.manage: FORBIDDEN', member: 'content/pages.jsonl' }, t, (area) => transferAreaLabel(area, [pages], t, 'en'))
+    const refusal = { reason: 'forbidden', message: 'reading content/pages.jsonl failed at authz.require:pages.manage: FORBIDDEN', member: 'content/pages.jsonl' }
+    const text = transferRefusalText(refusal, t, (area) => transferAreaLabel(area, [pages], t, 'en'), 'export')
     expect(text).toBe('Your account may not read “Pages”, so the export stopped. No file was written.')
-    expect(transferRefusalText({ reason: 'something-new' }, t, (area) => area)).toBe(en['transfer.refused.other'])
+    expect(transferRefusalText({ reason: 'something-new' }, t, (area) => area, 'export')).toBe(en['transfer.refused.other'])
   })
 
   it('translates a skipped, refused or failed entry without codes', () => {
@@ -44,7 +46,7 @@ describe('transfer texts', () => {
     expect(isTransferProblem(item({ outcome: 'skipped', reason: 'changed' }))).toBe(false)
     expect(isTransferProblem(item({ outcome: 'failed' }))).toBe(true)
     expect(isTransferProblem(item({ outcome: null, check: 'conflict' }))).toBe(true)
-    expect(isTransferProblem(item({ notes: [{ reason: 'state-not-kept', value: 'published', written: 'draft' }] }))).toBe(true)
+    expect(isTransferProblem(item({ notes: [{ document: 'about', reason: 'state-not-kept', value: 'published', written: 'draft' }] }))).toBe(true)
   })
 })
 
@@ -78,10 +80,24 @@ describe('transfer replacements', () => {
 
   it('leaves out entries the import skips anyway', () => {
     expect(isTransferReplacement(item({ outcome: null, check: 'conflict', reason: 'path-duplicate' }), overwrite)).toBe(false)
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{}] } }), overwrite)).toBe(false)
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{}] } }), { ...overwrite, includeBroken: true })).toBe(true)
+    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }), overwrite)).toBe(false)
+    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }), { ...overwrite, includeBroken: true })).toBe(true)
     const hidden = item({ outcome: null, check: 'changed', problems: { hiddenBlocks: [{ field: 'body', count: 1 }] } })
     expect(isTransferReplacement(hidden, overwrite)).toBe(false)
     expect(isTransferReplacement(hidden, { ...overwrite, removeHiddenBlocks: true })).toBe(true)
+  })
+})
+
+describe('isExpectedRefusal', () => {
+  it('tells a refusal the editor can act on from a failure of the server', () => {
+    for (const reason of ['archive', 'format', 'checksum', 'limit', 'duplicate-id', 'expired', 'forbidden']) expect(isExpectedRefusal({ reason })).toBe(true)
+    for (const reason of ['read', 'something-new']) expect(isExpectedRefusal({ reason })).toBe(false)
+  })
+})
+
+describe('transferRefusalText on an import', () => {
+  it('reads a reason only an export gives as unknown instead of speaking of an export', () => {
+    expect(transferRefusalText({ reason: 'read' }, t, (area) => area, 'import')).toBe(en['transfer.refused.other'])
+    expect(transferRefusalText({ reason: 'checksum' }, t, (area) => area, 'import')).toBe(en['transfer.refused.checksum'])
   })
 })

@@ -2,7 +2,8 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
-import { fileParts, isTransferProblem, isTransferRunning, transferRefusalText, type TransferConflictMode, type TransferJob, type TransferMode, type TransferReportItem, type TransferReportPage } from '../utils/transfer'
+import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
+import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferRefusalText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
 import { useTransferTracker } from './useTransferTracker'
 import { useUploadLimit } from './useUploadLimit'
@@ -39,6 +40,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const uploading = ref(false)
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
+  const stale = ref(false)
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
   const reportTotal = ref(0)
@@ -56,7 +58,10 @@ export function useTransferImport(areaOf: (area: string) => string) {
     return phase
   })
 
-  const refusal = computed(() => (job.value?.failure ? transferRefusalText(job.value.failure, t, areaOf) : null))
+  const refusal = computed<DisplayText | null>(() => {
+    const failed = job.value
+    return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
+  })
 
   function stopPolling() {
     if (timer !== null) clearTimeout(timer)
@@ -86,13 +91,20 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   function fail(e: unknown, lead: string) {
     const reason = apiErrorDetails(e)?.reason
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf) : apiErrorDisplay(t, e, lead)
+    if (apiErrorCode(e) === 'CONFLICT' && (reason === undefined || reason === 'phase')) {
+      error.value = t('transfer.error.phase')
+      stale.value = true
+      void read(true).catch(() => undefined)
+      return
+    }
+    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf, 'import') : apiErrorDisplay(t, e, lead)
   }
 
   async function run(action: () => Promise<void>, lead: string) {
     if (busy.value) return
     busy.value = true
     error.value = null
+    stale.value = false
     try {
       await action()
     } catch (e) {
@@ -191,9 +203,13 @@ export function useTransferImport(areaOf: (area: string) => string) {
     }
   }
 
-  async function reportFile(): Promise<Blob> {
-    const items = await reportPages(Number.MAX_SAFE_INTEGER)
-    return new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
+  async function reportFile(): Promise<Blob | null> {
+    const file: { blob: Blob | null } = { blob: null }
+    await run(async () => {
+      const items = await reportPages(Number.MAX_SAFE_INTEGER)
+      file.blob = new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
+    }, t('transfer.error.reportFile'))
+    return file.blob
   }
 
   function reset() {
@@ -203,6 +219,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     file.value = null
     sent.value = 0
     error.value = null
+    stale.value = false
     items.value = []
   }
 
@@ -231,5 +248,5 @@ export function useTransferImport(areaOf: (area: string) => string) {
     abort?.abort()
   })
 
-  return { job, file, sent, uploading, busy, error, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, reset, reportFile }
+  return { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, reset, reportFile }
 }

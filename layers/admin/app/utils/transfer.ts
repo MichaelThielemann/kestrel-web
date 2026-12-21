@@ -1,84 +1,9 @@
 import type { Translate } from '../actions/types'
+import type { DisplayText } from './display-text'
+import type { TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
-
-export type TransferPhase = 'uploading' | 'uploaded' | 'staging' | 'staged' | 'failed' | 'checking' | 'checked' | 'importing' | 'relinking' | 'exporting' | 'packing' | 'finished' | 'cancelled'
-export type TransferMode = 'migration' | 'import'
-export type TransferConflictMode = 'skip' | 'overwrite' | 'stop'
-
-/** Why the server refused a transfer file or stopped an export. */
-export interface TransferRefusal {
-  reason: string
-  message?: string
-  member?: string
-  limit?: string
-}
-
-/** How many entries a staged file holds per area; `content` per collection. */
-export interface TransferCounts {
-  content: Record<string, number>
-  media: number
-  framing: number
-  users: number
-}
-
-/** A transfer job as the job routes answer it. */
-export interface TransferJob {
-  id: string
-  kind: 'import' | 'export'
-  phase: TransferPhase
-  size: number
-  received: number
-  parts: number
-  failure: TransferRefusal | null
-  counts: TransferCounts | null
-  mode: TransferMode | null
-  conflictMode: TransferConflictMode | null
-  includeBroken: boolean
-  removeHiddenBlocks: boolean
-  omitHiddenBlocks: boolean
-  hiddenBlocks: Record<string, number> | null
-  wave: number | null
-  summary: Record<string, Record<string, number>> | null
-  finishedAt: number | null
-  expiresAt?: number
-  progress?: { total: number, settled: number }
-}
-
-/** A line of the report a step adds for what it did not take from the file. */
-export interface TransferNote {
-  reason: string
-  locale?: string
-  field?: string
-  value?: string
-  written?: string
-}
-
-/** One entry of a job's report. */
-export interface TransferReportItem {
-  entry: number
-  area: string
-  collection: string | null
-  locale: string | null
-  label: string | null
-  check: string | null
-  outcome: string | null
-  reason: string | null
-  failure: { code: string, reason?: string } | null
-  notes: TransferNote[]
-  problems: {
-    missing?: unknown[]
-    broken?: unknown[]
-    cycle?: string[]
-    hiddenBlocks?: { field: string, count: number | null }[]
-  }
-}
-
-export interface TransferReportPage {
-  items: TransferReportItem[]
-  total: number
-}
 
 const RUNNING: readonly TransferPhase[] = ['staging', 'checking', 'importing', 'relinking', 'exporting', 'packing']
 
@@ -138,6 +63,18 @@ export function isTransferReplacement(item: TransferReportItem, choice: { confli
   return (item.problems.hiddenBlocks?.length ?? 0) === 0 || choice.removeHiddenBlocks
 }
 
+/** What a failed job shows: the refusal alone when the editor can act on it, else with the job id as the error id a support report names. */
+export function transferFailureDisplay(refusal: TransferRefusal, text: string, jobId: string, t: Translate): DisplayText {
+  return isExpectedRefusal(refusal) ? text : { message: text, technical: [{ text: t('error.idSegment', { id: jobId }), errorId: jobId }] }
+}
+
+/** The file's counts per area in the shape of a summary, for the table of a staged file. */
+export function fileSummary(counts: { content: Record<string, number>, media: number, framing: number, users: number } | null): Record<string, Record<string, number>> | null {
+  if (counts === null) return null
+  const areas: [string, number][] = [...Object.entries(counts.content).map(([name, n]): [string, number] => [contentArea(name), n]), ['media', counts.media], ['framing', counts.framing], ['users', counts.users]]
+  return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
+}
+
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. */
 export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string): string {
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
@@ -150,11 +87,18 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   return t('transfer.reason.other')
 }
 
-/** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text. */
-export function transferRefusalText(refusal: TransferRefusal, t: Translate, areaOf: (area: string) => string): string {
+const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'expired', 'forbidden', 'unauthenticated'])
+
+/** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
+export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
+
+const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read'])
+
+/** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text; a reason only an export gives reads as unknown on an import. */
+export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): string {
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
   const known = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired']
-  const reason = known.includes(refusal.reason) ? refusal.reason : 'other'
+  const reason = known.includes(refusal.reason) && !(kind === 'import' && EXPORT_ONLY_REFUSALS.has(refusal.reason)) ? refusal.reason : 'other'
   return t(area === '' ? `transfer.refused.${reason}` : `transfer.refused.${reason}.area`, { area })
 }
 
