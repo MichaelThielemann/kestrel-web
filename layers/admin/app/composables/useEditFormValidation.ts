@@ -4,7 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import type { Translate } from '../actions/types'
-import { pluralRule, validationText } from '../utils/validation-text'
+import { validationText } from '../utils/validation-text'
 import { asFieldDef, blocksOf } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
@@ -27,10 +27,25 @@ export interface UseEditFormValidationOptions {
   blocksField: ComputedRef<string>
   t: Translate
   lang?: () => string
+  /** The keys of the fields the next write carries. */
+  written: () => readonly string[]
+}
+
+/** A place where stored content holds more than its field allows. */
+export interface LimitPlace {
+  key: string
+  /** The page field, or the field of the block, in the words of the admin. */
+  where: string
+  /** What the field says about its limit. */
+  message: string
+  field?: string
+  blockId?: string
+  /** Whether the next write carries this place, so the server would refuse it. */
+  blocking: boolean
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
-  const { fields, values, blocksField, t, lang } = opts
+  const { fields, values, blocksField, t, lang, written } = opts
 
   const errors = reactive<Record<string, string>>({})
   const errorReasons = reactive<Record<string, string>>({})
@@ -58,9 +73,15 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? t('validation.invalidJson')
   }
 
-  function problemText(field: SerializedField, value: unknown): string {
+  const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
+
+  const UPPER_BOUND_KEYS: readonly string[] = ['validation.maxLength', 'validation.max']
+
+  function problemText(field: SerializedField, value: unknown, carrier?: string): string {
     const problem = validateField(asFieldDef(field), value)
-    return problem ? validationText(t, lang?.(), problem) : ''
+    if (!problem || OVER_LIMIT_KEYS.includes(problem.key)) return ''
+    if (carrier !== undefined && UPPER_BOUND_KEYS.includes(problem.key) && !written().includes(carrier)) return ''
+    return validationText(t, lang?.(), problem)
   }
 
   function validateOne(name: string) {
@@ -75,7 +96,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     for (const [name, field] of Object.entries(fields.value)) {
       Reflect.deleteProperty(errorReasons, name)
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const own = problemText(field, values[name])
+      const own = problemText(field, values[name], name)
       const held = holdsInvalidInput(name)
       errors[name] = own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
@@ -95,7 +116,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const props = b.props ?? {}
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
           if (!isFieldVisible(field, props)) continue
-          const msg = problemText(field, props[name])
+          const msg = problemText(field, props[name], blocksField.value)
           if (msg) list.push({ field: name, message: msg })
         }
         for (const held of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {
@@ -111,20 +132,21 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
-  const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
   const overLimit = (field: SerializedField, value: unknown): string | undefined => {
     const problem = validateField(asFieldDef(field), value)
     return problem !== null && OVER_LIMIT_KEYS.includes(problem.key) ? validationText(t, lang?.(), problem) : undefined
   }
   const fieldName = (name: string, field: SerializedField) => resolveLocalized(field.label, lang?.() ?? 'en') ?? humanizeFieldName(name)
 
-  const storedLimits = computed(() => {
-    const found: { blockId?: string; where: string; message: string }[] = []
+  const limitPlaces = computed(() => {
+    const found: LimitPlace[] = []
+    const writtenKeys = new Set(written())
     for (const [name, field] of Object.entries(fields.value)) {
       const message = name === blocksField.value || !isFieldVisible(field, values) ? undefined : overLimit(field, values[name])
-      if (message !== undefined) found.push({ where: fieldName(name, field), message })
+      if (message !== undefined) found.push({ key: name, field: name, where: fieldName(name, field), message, blocking: writtenKeys.has(name) })
     }
     if (!blocksField.value) return found
+    const blocksWritten = writtenKeys.has(blocksField.value)
     const byName = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d]))
     const walk = (list: BlockRow[]) => {
       for (const block of list) {
@@ -132,7 +154,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const props = block.props ?? {}
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
           const message = isFieldVisible(field, props) ? overLimit(field, props[name]) : undefined
-          if (message !== undefined) found.push({ blockId: block.id, where: `${blockTypeLabel(block, def, lang?.() ?? 'en')} › ${fieldName(name, field)}`, message })
+          if (message !== undefined) found.push({ key: `${block.id}/${name}`, blockId: block.id, where: `${blockTypeLabel(block, def, lang?.() ?? 'en')} › ${fieldName(name, field)}`, message, blocking: blocksWritten })
         }
         if (block.slots) for (const sub of Object.values(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }
@@ -140,16 +162,14 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     walk(blocksOf(values, blocksField.value))
     return found
   })
+  const blockReveal = ref<{ id: string, n: number } | null>(null)
+  const revealLimitBlock = (id: string) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1 } }
+  const limitBlocked = computed(() => limitPlaces.value.some((place) => place.blocking))
   const limitBlocks = computed(() => {
     const byBlock = new Map<string, string[]>()
-    for (const entry of storedLimits.value) if (entry.blockId !== undefined) byBlock.set(entry.blockId, [...(byBlock.get(entry.blockId) ?? []), entry.message])
+    for (const place of limitPlaces.value) if (place.blockId !== undefined) byBlock.set(place.blockId, [...(byBlock.get(place.blockId) ?? []), place.message])
     return byBlock
   })
-  const limitNotice = computed(() => {
-    const entries = storedLimits.value
-    if (!entries.length) return ''
-    return t(`editor.storedOverLimit_${pluralRule(lang?.(), entries.length)}`, { count: entries.length, where: entries.map((entry) => entry.where).join('; ') })
-  })
 
-  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitBlocks, limitNotice }
+  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock }
 }

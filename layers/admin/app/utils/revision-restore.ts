@@ -1,6 +1,8 @@
 import type { ApiErrorDetails, BlockNode, RestoreReport } from '#kestrel-admin/types/api'
+import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { slugFromWire } from './edit-form'
 import { humanizeFieldName } from './humanize'
+import { resolveLocalized } from './localized'
 import { diffRevision } from './revision-diff'
 import { visibilityChanges } from './revision-block-diff'
 import { asBlocks } from './revision-normalize'
@@ -13,21 +15,55 @@ export function hasRestoreGap(report: RestoreReport | undefined): boolean {
   return (report?.dropped.length ?? 0) > 0 || (report?.missing.length ?? 0) > 0
 }
 
-/** How `restoreProblems` words a schema problem: `message` turns the validator's text into the admin's, `block` names the block prop it concerns. */
+/** The block and the prop of a problem, named as the block definition names them in the admin language. */
+export interface ProblemPlace {
+  block: string
+  field: string
+}
+
+/** Names the prop `prop` of the block at `location` (position, then slot name and position per nesting level) of a version's block tree. */
+export type BlockNamer = (location: readonly (string | number)[], prop: string) => ProblemPlace
+
+/**
+ * A namer for the blocks of one version: the block by its type label and position, the prop by its field label.
+ * `unnamed` words a block the version no longer holds a node for.
+ */
+export function blockNamer(blocks: unknown, definitions: readonly SerializedBlock[], lang: string, unnamed: (position: number) => string): BlockNamer {
+  const byType = new Map(definitions.map((def) => [def.name, def]))
+  return (location, prop) => {
+    let list = asBlocks(blocks)
+    let node: BlockNode | undefined
+    for (let at = 0; at < location.length; at += 3) {
+      node = list[Number(location[at])]
+      list = asBlocks(node?.slots?.[String(location[at + 2])])
+    }
+    const position = Number(location[location.length - 1]) + 1
+    const def = node === undefined ? undefined : byType.get(node.type)
+    return {
+      block: node === undefined ? unnamed(position) : `${resolveLocalized(def?.label, lang) ?? humanizeFieldName(node.type)} ${position}`,
+      field: resolveLocalized(def?.fields[prop]?.label, lang) ?? humanizeFieldName(prop),
+    }
+  }
+}
+
+/** How `restoreProblems` words a schema problem: `message` turns the validator's text into the admin's, `blockName` and `block` name the block prop it concerns. */
 export interface ProblemWording {
   message: (message: string) => string
   /** Whether a worded message only repeats another problem of the same place without adding to it. */
   redundant: (message: string) => boolean
-  block: (position: number, field: string, text: string) => string
+  blockName: BlockNamer
+  block: (block: string, field: string, text: string) => string
   /** The text for a file of another type than the field accepts. */
   mediaType: (accept: readonly string[], contentType: string) => string
 }
 
-const BLOCK_PROP_PATH = /^\/?(\d+)\/props\/([^/]+)/
+const BLOCK_PROP_PATH = /^\/?(\d+(?:\/slots\/[^/]+\/\d+)*)\/props\/([^/]+)/
+
+const asLocation = (path: string): (string | number)[] => path.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
 
 function blockProblems(problems: readonly { path: string, message: string }[], wording: ProblemWording, said: ReadonlySet<string>): string[] {
   const lines: string[] = []
-  const places = new Map<string, { position: number, field: string, texts: string[] }>()
+  const places = new Map<string, { place: ProblemPlace, texts: string[] }>()
   for (const problem of problems) {
     const at = BLOCK_PROP_PATH.exec(problem.path)
     if (!at) {
@@ -36,13 +72,13 @@ function blockProblems(problems: readonly { path: string, message: string }[], w
       continue
     }
     const key = `${at[1]}/${at[2]}`
-    const place = places.get(key) ?? { position: Number(at[1]) + 1, field: humanizeFieldName(at[2] ?? ''), texts: [] }
+    const place = places.get(key) ?? { place: wording.blockName(asLocation(at[1] ?? ''), at[2] ?? ''), texts: [] }
     place.texts.push(problem.message)
     places.set(key, place)
   }
-  for (const { position, field, texts } of places.values()) {
+  for (const { place, texts } of places.values()) {
     const informative = texts.filter((text) => !wording.redundant(text))
-    for (const text of new Set((informative.length > 0 ? informative : texts).map(wording.message))) lines.push(wording.block(position, field, text))
+    for (const text of new Set((informative.length > 0 ? informative : texts).map(wording.message))) lines.push(wording.block(place.block, place.field, text))
   }
   return lines
 }
@@ -66,8 +102,13 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
   for (const ref of details?.refs ?? []) {
     if (wording && ref.contentType !== undefined && ref.accept !== undefined) {
       const text = wording.mediaType(ref.accept, ref.contentType)
-      const [position, , prop] = ref.path ?? []
-      lines.push(typeof position === 'number' && typeof prop === 'string' ? wording.block(position + 1, humanizeFieldName(prop), text) : `${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)
+      const path = ref.path ?? []
+      const propAt = path.lastIndexOf('props')
+      const prop = path[propAt + 1]
+      if (propAt > 0 && typeof prop === 'string') {
+        const place = wording.blockName(path.slice(0, propAt), prop)
+        lines.push(wording.block(place.block, place.field, text))
+      } else lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)
       continue
     }
     lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${ref.to}/${ref.id}`)

@@ -72,12 +72,13 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitBlocks, limitNotice } = useEditFormValidation({
+  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
     t: deps.t,
     lang: deps.lang,
+    written: () => writtenKeys.value,
   })
 
   const {
@@ -133,6 +134,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     void versions.revision.value
     return fieldKeys().filter(changed)
   })
+  const writtenKeys = computed(() => (mode.value === 'single' || id === 'new' ? fieldKeys() : dirtyKeys.value))
 
   const statusField = computed(() => workflow.value?.field ?? '')
   const savedStatus = computed(() =>
@@ -268,6 +270,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     writeField,
     validateAll,
     validateBlocksClientSide,
+    limitBlocked,
     applySaved,
     loadDelivery,
     trackDelivery,
@@ -396,7 +399,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     markInvalid,
     invalidLabels,
     limitBlocks,
-    limitNotice,
+    limitPlaces,
+    limitBlocked,
+    blockReveal,
+    revealLimitBlock,
     submit,
     setStatus,
     reload,

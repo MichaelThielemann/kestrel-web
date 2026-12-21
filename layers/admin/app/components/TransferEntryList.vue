@@ -2,6 +2,7 @@
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
+import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { contentArea, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
@@ -24,6 +25,11 @@ function single(item: TransferReportItem): boolean {
 function title(item: TransferReportItem): string {
   const label = item.label ?? (single(item) ? props.areaOf(areaKey(item)) : t('transfer.entry.untitled'))
   return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
+}
+
+function reasonOf(item: TransferReportItem): string {
+  const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
+  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value))
 }
 
 function hasReason(item: TransferReportItem): boolean {
@@ -62,7 +68,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
         <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
         <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
-      <span v-if="hasReason(item)" class="transfer-entries__reason">{{ transferEntryReason(item, t, areaOf(areaKey(item))) }}</span>
+      <span v-if="hasReason(item)" class="transfer-entries__reason">{{ reasonOf(item) }}</span>
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>

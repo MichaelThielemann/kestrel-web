@@ -41,6 +41,7 @@ function run(failure: SaveFailure) {
     setSaving: () => {},
     validateAll: () => true,
     validateBlocks: () => 0,
+    limitsBlock: () => false,
     marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),

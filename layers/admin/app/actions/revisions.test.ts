@@ -5,6 +5,7 @@ import { labelRevision, loadRevisions, readRevision, restoreRevision, type Resto
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import type { DisplayText } from '../utils/display-text'
+import type { BlockNamer } from '../utils/revision-restore'
 
 const CODE_OF: Record<number, string> = { 400: 'VALIDATION', 404: 'NOT_FOUND', 409: 'CONFLICT', 500: 'INTERNAL' }
 
@@ -30,6 +31,7 @@ function fakeOps() {
 
 const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt: 5 }
 const LABELS = { title: 'Title', teaser: 'Teaser' }
+const blockName: BlockNamer = (location, prop) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop })
 
 describe('loadRevisions', () => {
   it('asks for one page of the collection history in the editor locale', async () => {
@@ -63,7 +65,7 @@ describe('restoreRevision', () => {
     const { deps, calls, toast } = fakeDeps([{ id: 'p1' }])
     const { ops } = fakeOps()
     const refresh = vi.fn()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh })
 
     expect(result).toEqual({ ok: true, result: null })
     expect(calls[0]).toEqual({ route: { method: 'POST', path: '/admin/pages/p%201/revisions/r1/restore' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } })
@@ -75,7 +77,7 @@ describe('restoreRevision', () => {
     const restore = { revisionId: 'r1', dropped: ['teaser', 'byline'], missing: [] }
     const { deps, toast } = fakeDeps([{ id: 'p1', restore }])
     const { ops } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result).toEqual({ ok: true, result: restore })
     expect(toast.success).toHaveBeenCalledWith('revisions.restoredWithoutFields:{"fields":"Teaser, Byline"}')
@@ -84,7 +86,7 @@ describe('restoreRevision', () => {
   it('does nothing without a confirmation', async () => {
     const { deps, calls } = fakeDeps([])
     const { ops } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: false, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: false, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
     expect(calls).toEqual([])
@@ -95,7 +97,7 @@ describe('restoreRevision', () => {
     const { ops, errors, refused, tones } = fakeOps()
     const refresh = vi.fn()
     const onStale = vi.fn()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh, onStale })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh, onStale })
 
     expect(result).toEqual({ ok: false, error: 'revisions.restoreStale' })
     expect(errors).toEqual([null, 'revisions.restoreStale'])
@@ -108,7 +110,7 @@ describe('restoreRevision', () => {
   it('sends no token for a record the editor holds none of', async () => {
     const { deps, calls } = fakeDeps([{ id: 'p1' }])
     const { ops } = fakeOps()
-    await runAction(restoreRevision, { deps, ...scope, expectedUpdatedAt: null, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps, ...scope, expectedUpdatedAt: null, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(calls[0]?.query).toEqual({ locale: 'de' })
   })
@@ -117,7 +119,7 @@ describe('restoreRevision', () => {
     const { deps } = fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })])
     const { ops, errors } = fakeOps()
     const refresh = vi.fn()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh })
 
     expect(result.ok).toBe(false)
     expect(errors).toEqual([null, 'revisions.skippedCannotRestore'])
@@ -129,7 +131,7 @@ describe('restoreRevision', () => {
     const details = { fields: [{ field: 'slug', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }] }
     const { deps } = fakeDeps([apiError(409, `pages: ${message}`, details)])
     const { ops, errors } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
     expect(result).toEqual({ ok: false, error: `revisions.restoreFailed. ${taken}` })
@@ -144,7 +146,7 @@ describe('restoreRevision', () => {
     const withoutBlog = capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })
     const { deps } = fakeDeps([apiError(409, message, details)], withoutBlog)
     const { ops, errors } = fakeOps()
-    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(errors[1]).toBe('revisions.restoreFailed. editor.pathTaken:{"path":"/team","locale":"DE"}')
     expect(JSON.stringify(errors)).not.toContain('Unreleased')
@@ -158,7 +160,7 @@ describe('restoreRevision', () => {
     }
     const { deps } = fakeDeps([apiError(409, `${taken}; is too long`, details)])
     const { ops, errors } = fakeOps()
-    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, title: 'Title' }, ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, title: 'Title' }, blockName, ops, refresh: vi.fn() })
 
     const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Title: is too long'
     expect(errors[1]).toBe(`revisions.restoreFailed. ${text}`)
@@ -171,7 +173,7 @@ describe('restoreRevision', () => {
     for (const fields of [[{ field: 'path', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], []]) {
       const { deps } = fakeDeps([apiError(409, message, { fields, conflicts })])
       const { ops, errors } = fakeOps()
-      await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+      await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
       expect(errors[1]).toBe(`revisions.restoreFailed. ${taken}`)
       expect(JSON.stringify(errors)).not.toContain('is taken')
     }
@@ -180,7 +182,7 @@ describe('restoreRevision', () => {
   it('shows the message of a conflict that carries no details, such as a path claimed in the meantime', async () => {
     const { deps } = fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')])
     const { ops, errors } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
     expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'revisions.pathClaimed'))
@@ -189,32 +191,48 @@ describe('restoreRevision', () => {
 
   it('marks a conflict as a refusal to expect and a validation failure as a failure', async () => {
     const conflict = fakeOps()
-    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: conflict.ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'no snapshot', { bytes: 0 })]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: conflict.ops, refresh: vi.fn() })
     expect(conflict.refused).toEqual([true])
 
     const claimed = fakeOps()
-    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: claimed.ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: claimed.ops, refresh: vi.fn() })
     expect(claimed.refused).toEqual([false])
 
     const invalid = fakeOps()
-    await runAction(restoreRevision, { deps: fakeDeps([apiError(400, 'invalid')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops: invalid.ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(400, 'invalid')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: invalid.ops, refresh: vi.fn() })
     expect(invalid.refused).toEqual([false])
   })
 
-  it('shows what the validator rejected instead of a bare 400', async () => {
+  it('refuses a version that breaks the rules of the site as a refusal that names the fields', async () => {
     const details = { problems: [{ path: '/body/0', message: 'unknown block type "teaserGrid"' }], fields: [{ field: 'title', message: 'required' }] }
     const { deps } = fakeDeps([apiError(400, 'pages.body: invalid', details)])
-    const { ops, errors } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const { ops, errors, refused } = fakeOps()
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(referencedFailure(ledFailure('revisions.restoreFailed', 'Title: validation.required — /body/0: unknown block type "teaserGrid"'), 400))
+    expect(errors[1]).toBe(ledFailure('revisions.restoreRulesRefused', 'Title: validation.required — /body/0: unknown block type "teaserGrid"'))
+    expect(refused).toEqual([true])
+  })
+
+  it('names the block and field of a version that is over a limit or holds a file of another type', async () => {
+    const details = {
+      problems: [{ path: '/1/props/images', message: 'must NOT have more than 2 items' }],
+      refs: [{ field: 'content', to: 'media', id: 'm2', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }],
+    }
+    const { deps } = fakeDeps([apiError(400, 'invalid', details)])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName: (location, prop) => ({ block: `Gallery ${Number(location[0]) + 1}`, field: `Label of ${prop}` }), ops, refresh: vi.fn() })
+
+    const text = String(errors[1]).replaceAll('\\', '')
+    expect(text).toContain('"block":"Gallery 2","field":"Label of images"')
+    expect(text).toContain('"block":"Gallery 1","field":"Label of image"')
+    expect(text).toContain('revisions.restoreMediaType')
   })
 
   it('says that a restore without an answer did not reach the server, with its error id', async () => {
     const { deps } = fakeDeps([unansweredFetchError('0a0b0c0d0e0f')])
     const { ops, errors } = fakeOps()
-    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, ops, refresh: vi.fn() })
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
     expect(errors[1]).toBe(noAnswerFailure('revisions.restoreFailed', '0a0b0c0d0e0f'))

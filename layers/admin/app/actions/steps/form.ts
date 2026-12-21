@@ -199,6 +199,11 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
+
+    if (form.limitsBlock()) {
+      out.failed = true
+      ctx.fail(deps.t('editor.limit.refused'))
+    }
   })
 }
 

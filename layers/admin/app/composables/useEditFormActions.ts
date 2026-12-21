@@ -44,6 +44,7 @@ export interface UseEditFormActionsOptions {
   writeField: (name: string, value: unknown) => void
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
+  limitBlocked: Ref<boolean>
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   trackDelivery: EditFormPort['trackDelivery']
@@ -64,7 +65,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, applySaved, loadDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -140,7 +141,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         validateBlocksClientSide()
         return blockErrors.value.size
       },
-      marksInput: () => Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
+      limitsBlock: () => limitBlocked.value,
+      marksInput: () => limitBlocked.value || Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
       loadDelivery,
       trackDelivery,

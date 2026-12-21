@@ -17,10 +17,10 @@ const fieldsDef: Record<string, SerializedField> = {
   subtitle: { type: 'text', required: false, unique: false, condition: { field: 'title' } },
 }
 
-function setup(defs: Record<string, SerializedField> = fieldsDef, lang: 'en' | 'de' = 'en') {
+function setup(defs: Record<string, SerializedField> = fieldsDef, lang: 'en' | 'de' = 'en', written: () => readonly string[] = () => []) {
   const fields = ref(defs)
   const values = reactive<Record<string, unknown>>({ title: '', subtitle: '' })
-  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang), lang: () => lang })
+  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang), lang: () => lang, written })
   return { values, validation }
 }
 
@@ -99,7 +99,7 @@ describe('useEditFormValidation', () => {
       kind: 'Ungültige Auswahl.', target: 'Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
     }],
   ])('words the problems of a form in the admin language %s', (lang, text) => {
-    const { values, validation } = setup(formFields, lang)
+    const { values, validation } = setup(formFields, lang, () => Object.keys(formFields))
 
     expect(validation.validateAll()).toBe(false)
     expect(validation.errors.title).toBe(text.title)
@@ -135,16 +135,24 @@ describe('useEditFormValidation for blocks', () => {
 
   function blockSetup(props: Record<string, unknown>) {
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'b1', type: 'event', props }] })
-    return useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
+    return useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
   }
 
   it('flags a block that holds more files than its field allows, before any save, and names it with the field', () => {
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }, { id: 'g2', type: 'gallery', props: { images: ['a'] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
 
     expect([...validation.limitBlocks.value.keys()]).toEqual(['g1'])
     expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed. Remove files to save.'])
-    expect(validation.limitNotice.value).toContain('(Gallery › Images)')
+    expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Gallery › Images'])
+  })
+
+  it('does not count a block list above its maximum as a problem of the block, whether or not the write carries it', () => {
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
+
+    expect(validation.validateBlocksClientSide()).toBe(true)
+    expect(validation.limitBlocked.value).toBe(true)
   })
 
   it('refuses a block whose time range ends before it starts', () => {
@@ -173,23 +181,54 @@ describe('useEditFormValidation stored limits', () => {
   it('names a field that holds more entries than allowed, live, until it is back within the limit', () => {
     const { values, validation } = setup(limited)
     values.gallery = ['a', 'b', 'c']
-    expect(validation.limitNotice.value).toBe('This entry cannot be saved yet: 1 field holds more than allowed (Images). Remove entries to save.')
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ field: 'gallery', where: 'Images', blocking: false })])
     values.gallery = ['a', 'b']
-    expect(validation.limitNotice.value).toBe('')
+    expect(validation.limitPlaces.value).toEqual([])
   })
 
-  it('says nothing for a list within its limit and counts several fields', () => {
+  it('lists several fields with the label of each', () => {
     const { values, validation } = setup({ ...limited, other: field('repeater', { options: { fields: {}, max: 1 } }) })
     values.gallery = ['a']
     values.other = [{}, {}]
-    expect(validation.limitNotice.value).toContain('1 field holds more than allowed (Other)')
+    expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Other'])
     values.gallery = ['a', 'b', 'c']
-    expect(validation.limitNotice.value).toContain('2 fields hold more than allowed (Images; Other)')
+    expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Images', 'Other'])
   })
 
-  it('words the notice in German', () => {
-    const { values, validation } = setup(limited, 'de')
+  it('lets a text above its maximum pass validateAll unless the write carries it', () => {
+    const written = ref<string[]>(['status'])
+    const { values, validation } = setup({ title: field('text', { options: { maxLength: 5 } }) }, 'en', () => written.value)
+    values.title = 'far too long'
+    expect(validation.validateAll()).toBe(true)
+    written.value = ['title']
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.title).toBe('Must be at most 5 characters.')
+  })
+
+  it('blocks only a place the write carries', () => {
+    const written = ref<string[]>(['title'])
+    const { values, validation } = setup(limited, 'en', () => written.value)
     values.gallery = ['a', 'b', 'c']
-    expect(validation.limitNotice.value).toBe('Dieser Eintrag kann noch nicht gespeichert werden: 1 Feld enthält mehr als erlaubt (Images). Entfernen Sie Einträge, um zu speichern.')
+    expect(validation.limitBlocked.value).toBe(false)
+    written.value = ['title', 'gallery']
+    expect(validation.limitBlocked.value).toBe(true)
+  })
+
+  it('leaves the over-limit list out of the field errors, so that a save carrying other fields goes through', () => {
+    const { values, validation } = setup(limited)
+    values.gallery = ['a', 'b', 'c']
+    expect(validation.validateAll()).toBe(true)
+    expect(validation.errors.gallery).toBe('')
+  })
+
+  it('blocks the block field as a whole, and only when the write carries it', () => {
+    blocks.definitions.length = 0
+    blocks.definitions.push({ name: 'gallery', label: 'Gallery', fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) } })
+    const written = ref<string[]>(['title'])
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => written.value })
+    expect(validation.limitBlocked.value).toBe(false)
+    written.value = ['body']
+    expect(validation.limitBlocked.value).toBe(true)
   })
 })

@@ -9,7 +9,7 @@ const meta = boundaryCast<SerializedField>({ type: 'json', required: false, uniq
 
 function setup(values: Record<string, unknown> = {}, blocksField = '') {
   const fields = ref<Record<string, SerializedField>>({ meta })
-  return useEditFormValidation({ fields, values: reactive(values), blocksField: computed(() => blocksField), t: catalogTranslate('en') })
+  return useEditFormValidation({ fields, values: reactive(values), blocksField: computed(() => blocksField), t: catalogTranslate('en'), written: () => [] })
 }
 
 describe('useEditFormValidation and input a field cannot turn into a value', () => {
@@ -73,7 +73,7 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
   it('refuses the save for a marked repeater without repeating the message of the row at the repeater', () => {
     const items = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: {} } }, 'json')
     const fields = ref<Record<string, SerializedField>>({ items })
-    const validation = useEditFormValidation({ fields, values: reactive({}), blocksField: computed(() => ''), t: catalogTranslate('en') })
+    const validation = useEditFormValidation({ fields, values: reactive({}), blocksField: computed(() => ''), t: catalogTranslate('en'), written: () => [] })
     validation.markInvalid('items', Symbol('row'), true, 'Data')
 
     expect(validation.validateAll()).toBe(false)

@@ -37,6 +37,7 @@ describe('transfer texts', () => {
     expect(transferEntryReason(item({ outcome: 'failed', failure: { code: 'FORBIDDEN', reason: 'permission' } }), t, 'Pages')).toBe('Your account may not change “Pages”.')
     expect(transferEntryReason(item({ outcome: 'failed', failure: { code: 'SOMETHING' } }), t, 'Pages')).toBe(en['transfer.failure.OTHER'])
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'check-failed', failure: { code: 'VALIDATION', fields: [{ field: 'title', message: 'must NOT have more than 10 characters' }] } }), t, 'Blog')).toBe('Its content does not meet the rules of this site: Title: Must be at most 10 characters.')
+    expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'check-failed', failure: { code: 'VALIDATION', fields: [{ field: 'title', message: 'must NOT have more than 10 characters' }] } }), t, 'Blog', (field) => (field === 'title' ? 'Headline' : undefined))).toBe('Its content does not meet the rules of this site: Headline: Must be at most 10 characters.')
     expect(transferEntryReason(item({ outcome: 'failed', failure: { code: 'VALIDATION', fields: 'nope' } }), t, 'Blog')).toBe(en['transfer.failure.VALIDATION'])
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'missing-target' }), t, 'Pages')).toBe(en['transfer.reason.missing-target'])
     expect(transferEntryReason(item({ outcome: 'skipped', reason: 'whatever' }), t, 'Pages')).toBe(en['transfer.reason.other'])

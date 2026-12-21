@@ -22,6 +22,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import type { DisplayText } from '../utils/display-text'
+import type { LimitPlace } from '../composables/useEditFormValidation'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -42,7 +43,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 const {
   formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
-  conflict, storedChange, limitNotice,
+  conflict, storedChange, limitPlaces, limitBlocked,
 } = f
 
 const noChangesId = useId()
@@ -121,7 +122,7 @@ provide(editorFormContextKey, {
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid,
   limitBlocks: f.limitBlocks,
-  limitNotice: f.limitNotice,
+  blockReveal: f.blockReveal,
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
@@ -162,7 +163,7 @@ let noticesObserver: ResizeObserver | null = null
 
 function publishNoticesHeight() {
   const el = noticesEl.value
-  const sticky = limitNotice.value !== '' && el !== null
+  const sticky = limitPlaces.value.length > 0 && el !== null
   formEl.value?.style.setProperty('--editor-notices-h', sticky ? `${el.offsetHeight}px` : '0px')
 }
 
@@ -174,14 +175,30 @@ watch(noticesEl, (el, previous) => {
   }
   publishNoticesHeight()
 }, { flush: 'post' })
-watch(limitNotice, publishNoticesHeight, { flush: 'post' })
+watch(() => limitPlaces.value.length > 0, publishNoticesHeight, { flush: 'post' })
 onUnmounted(() => {
   noticesObserver?.disconnect()
   noticesObserver = null
 })
 
+function showLimit(place: LimitPlace) {
+  if (place.blockId !== undefined) {
+    f.revealLimitBlock(place.blockId)
+    return
+  }
+  const cell = formEl.value?.querySelector<HTMLElement>(`[data-field-key="${CSS.escape(place.field ?? '')}"]`)
+  const target = cell?.querySelector<HTMLElement>('button:not([disabled]), input, select, textarea, [tabindex]')
+  if (!target) return
+  target.focus({ preventScroll: true })
+  afterToastsPainted(() => void revealAboveToasts(target))
+}
+
 async function focusFirstInvalid() {
   await nextTick()
+  if (limitBlocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
+    formEl.value?.querySelector<HTMLElement>('.editor__limits-places button')?.focus()
+    return
+  }
   const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')
   if (!target) {
     const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
@@ -242,9 +259,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div ref="noticesEl" class="editor__notices">
-      <div class="editor__limits" role="status" aria-live="polite">
-        <KestrelUiAlert v-if="limitNotice && canWrite" variant="warning" live="off" class="editor__limits-alert"><KestrelUiMessageLines :text="limitNotice" /></KestrelUiAlert>
-      </div>
+      <KestrelEditorLimitNotice :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" @jump="showLimit" />
       <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">

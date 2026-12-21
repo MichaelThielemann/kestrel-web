@@ -26,6 +26,8 @@ const props = defineProps<{
   directError: boolean
   nestedError: boolean
   errorMessage?: string
+  overLimit?: boolean
+  limitMessage?: string
   collapsible?: boolean
   expanded?: boolean
 }>()
@@ -53,7 +55,7 @@ const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.
 const tipLines = computed(() => [
   nameClipped.value ? props.label : null,
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
-  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.nestedError ? t('blocks.invalid') : null,
+  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : null,
 ].filter((line): line is string => !!line))
 
 const rowMenu = computed<MenuItem[]>(() => [
@@ -135,6 +137,13 @@ function onMenu(action: string): void {
           :size="16"
           class="block-tree__error-icon"
           :label="t('blocks.hasProblems')"
+        />
+        <KestrelUiIcon
+          v-else-if="overLimit"
+          :name="noticeIcon.warning"
+          :size="16"
+          class="block-tree__limit-icon"
+          :label="t('blocks.overLimit')"
         />
         <span
           v-else-if="nestedError"
@@ -278,6 +287,10 @@ function onMenu(action: string): void {
 
     &__error-icon {
       color: var(--k-danger-text);
+    }
+    &__limit-icon {
+      flex-shrink: 0;
+      color: var(--k-warning-text);
     }
     &__error-dot {
       flex-shrink: 0;

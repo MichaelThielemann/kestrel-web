@@ -1,5 +1,7 @@
+import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
+import { boundaryCast } from '#kestrel/cast'
 import { describe, expect, it } from 'vitest'
-import { fieldNames, hasRestoreGap, restoreConsequences, restoreProblems, type RestoreBaseline } from './revision-restore'
+import { blockNamer, fieldNames, hasRestoreGap, restoreConsequences, restoreProblems, type RestoreBaseline } from './revision-restore'
 
 const LABELS = { title: 'Titel', shareImage: 'Teilen-Bild' }
 
@@ -22,6 +24,28 @@ describe('hasRestoreGap', () => {
   })
 })
 
+describe('blockNamer', () => {
+  const blocks = [
+    { id: 'a', type: 'hero', props: {} },
+    { id: 'b', type: 'columns', props: {}, slots: { left: [{ id: 'c', type: 'gallery', props: {} }, { id: 'd', type: 'gallery', props: {} }] } },
+  ]
+  const defs = [
+    { name: 'gallery', label: { en: 'Gallery', de: 'Galerie' }, fields: { images: { label: { en: 'Pictures', de: 'Bilder' } } } },
+    { name: 'columns', label: 'Columns', fields: {} },
+  ]
+  const name = (lang: string) => blockNamer(blocks, boundaryCast<SerializedBlock[]>(defs, 'json'), lang, (n) => `Block ${n}`)
+
+  it('names a nested block and its prop by the labels of their definitions in the admin language', () => {
+    expect(name('de')([1, 'slots', 'left', 1], 'images')).toEqual({ block: 'Galerie 2', field: 'Bilder' })
+    expect(name('en')([1, 'slots', 'left', 0], 'images')).toEqual({ block: 'Gallery 1', field: 'Pictures' })
+  })
+
+  it('falls back to the humanized type name of a block without a definition and to the position of a missing block', () => {
+    expect(name('en')([0], 'headline')).toEqual({ block: 'Hero 1', field: 'Headline' })
+    expect(name('en')([5], 'headline')).toEqual({ block: 'Block 6', field: 'Headline' })
+  })
+})
+
 describe('restoreProblems', () => {
   it('turns the validator details into lines that name the field by its label', () => {
     const details = {
@@ -40,7 +64,8 @@ describe('restoreProblems', () => {
     const wording = {
       message: (text: string) => (text === 'must NOT have more than 2 items' ? 'Use at most 2 items.' : text),
       redundant: (text: string) => text === 'must be null',
-      block: (position: number, field: string, text: string) => `Block ${position}, ${field}: ${text}`,
+      blockName: (location: readonly (string | number)[], prop: string) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop[0]!.toUpperCase() + prop.slice(1) }),
+      block: (block: string, field: string, text: string) => `${block}, ${field}: ${text}`,
       mediaType: (accept: readonly string[], contentType: string) => `${contentType} is not ${accept.join('/')}`,
     }
     const details = {

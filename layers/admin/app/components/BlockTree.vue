@@ -20,6 +20,7 @@ const props = withDefaults(
     errorIds?: Set<string>
 
     errorMessages?: Map<string, string[]>
+    limitMessages?: Map<string, string[]>
     ctx: BlockTreeCtx
     disabled?: boolean
     readonly?: boolean
@@ -36,7 +37,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), sectionLabel: '', focusRequest: null, depth: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), sectionLabel: '', focusRequest: null, depth: 0 },
 )
 
 const { t, lang } = useT()
@@ -53,6 +54,7 @@ const iconOf = (block: BlockRow): string => props.ctx.byName[block.type]?.icon ?
 const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])
 
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
+const hasLimit = (block: BlockRow): boolean => !hasDirectError(block) && props.limitMessages.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -146,6 +148,7 @@ function onKeydown(event: KeyboardEvent): void {
         :class="{
           'block-tree__node--selected': selectedId === block.id,
           'block-tree__node--error': hasDirectError(block),
+          'block-tree__node--limit': hasLimit(block),
           'block-tree__node--dragging': dragIndex === i,
           'is-dragging': dragIndex === i,
         }"
@@ -173,6 +176,8 @@ function onKeydown(event: KeyboardEvent): void {
           :hideable="ctx.hideable && !readonly"
           :direct-error="hasDirectError(block)"
           :nested-error="hasNestedError(block)"
+          :over-limit="hasLimit(block)"
+          :limit-message="limitMessages.get(block.id)?.join('\n')"
           :error-message="errorMessages.get(block.id)?.join('\n')"
           :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
@@ -215,6 +220,7 @@ function onKeydown(event: KeyboardEvent): void {
               :selected-id="selectedId"
               :error-ids="errorIds"
               :error-messages="errorMessages"
+              :limit-messages="limitMessages"
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"

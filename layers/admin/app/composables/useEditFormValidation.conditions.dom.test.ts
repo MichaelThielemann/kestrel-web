@@ -20,7 +20,7 @@ vi.mock('#kestrel-admin/composables/useBlocks', () => ({
 function validate(props: Record<string, unknown>) {
   const fields = ref<Record<string, SerializedField>>({})
   const values = reactive({ body: [{ id: 'b1', type: 'teaser', props }] })
-  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => 'body'), t: catalogTranslate('en') })
+  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => [] })
   return { ok: validation.validateBlocksClientSide(), errors: validation.blockErrors.value }
 }
 

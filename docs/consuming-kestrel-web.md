@@ -2244,8 +2244,8 @@ needs a new major and is listed under Breaking.
 collection field's schema, so a write through the API, an import and a restore of a list above it are refused naming
 the field. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
-limit keeps as many files as fit and says how many were free). Content stored above `max` stays loadable: the field names the
-excess, the block tree marks the block, a notice above the editor names the fields ("This entry cannot be saved yet: …") until the list is back within the limit, and the editor must remove entries before the document can be saved. A multiple choice stops offering further values at `max` and counts "n of max options". `min` refuses to save a list that has rows, but fewer
+limit keeps as many files as fit and says how many were free). Content stored above `max` stays readable and is delivered: the field names the
+excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice stops offering further values at `max` and counts "n of max options". `min` refuses to save a list that has rows, but fewer
 than `min`; an empty list counts as unset, which only `required` refuses. A value that is no positive whole number is
 ignored.
 
@@ -2647,8 +2647,8 @@ without a derived schema as `preset/field-bounds-schema`, and a references entry
 
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
 bound, `data/media-type` for a file of another type than a collection field or a block prop accepts, and `data/block-body`
-for block props above their bounds. Correct those documents in the admin; the server refuses to save one until then, and
-refuses to restore or import it, naming the field.
+for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
+and a restore or an import of such a document is refused, naming the field. Correct those documents in the admin.
 
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`

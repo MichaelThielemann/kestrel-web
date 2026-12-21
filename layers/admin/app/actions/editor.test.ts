@@ -95,7 +95,8 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
     validateAll: () => opts.valid !== false,
     validateBlocks: () => opts.blockProblems ?? 0,
-    marksInput: () => opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
+    limitsBlock: () => false,
+    marksInput: () => overrides.limitsBlock?.() === true || opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
     trackDelivery: (savedAt, queued) => { state.tracked.push([savedAt, queued]) },
@@ -190,6 +191,28 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
     expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
+  })
+
+  it('sends nothing while the write carries a list above its maximum, and leaves the notice about it to the form', async () => {
+    const { deps, calls, toast } = fakeDeps([doc()])
+    const { form, state } = fakeForm({ limitsBlock: () => true })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+    expect(state.formError).toBe('')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('sends a write that carries no list above its maximum', async () => {
+    const { deps, calls } = fakeDeps([doc()])
+    const { form } = fakeForm({ limitsBlock: () => false })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toHaveLength(1)
   })
 
   it('maps a 400 body error onto the blocks', async () => {
@@ -1097,6 +1120,17 @@ describe('duplicateRecord', () => {
     expect(calls).toHaveLength(2)
     expect(toast.error).toHaveBeenCalledWith('duplicate.fieldInvalid:{"field":"Title"}')
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('names the field whose file the server refused for its type', async () => {
+    const refused = Object.assign(apiError(400, 'pages: shareImage accepts only images', { fields: [{ field: 'title', message: 'accepts only images' }] }), { data: { error: 'refused', code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, details: { fields: [{ field: 'title', message: 'accepts only images' }] } } })
+    const { deps, toast } = fakeDeps([source(), refused])
+    const { input } = duplicateInput(deps)
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(false)
+    expect(toast.error).toHaveBeenCalledWith('duplicate.fieldInvalid:{"field":"Title"}')
   })
 
   it('keeps the support reference of an unexpected failure but not the server text', async () => {

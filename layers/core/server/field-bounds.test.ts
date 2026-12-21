@@ -33,24 +33,105 @@ function objectField(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 
+interface Running {
+  kestrel: Kestrel
+  server: Server
+  base: string
+  token: string
+}
+
+async function startRunning(appRoot: string, limited: boolean): Promise<Running> {
+  const schemaFile = join(appRoot, "pages.body.json");
+  writeFileSync(schemaFile, JSON.stringify(blockSchema(limited ? blocks : blocks.map((block) => ({ ...block, fields: Object.fromEntries(Object.entries(block.fields).map(([name, def]) => [name, field(def.type)])) })))));
+  process.env.KESTREL_APP_ROOT = appRoot;
+  process.env.KESTREL_DATA_DIR = join(appRoot, "data");
+  process.env.KESTREL_BLOCK_SCHEMA = schemaFile;
+  const { contentModel, features, homeSlug, prefixPrimary } = await import("../../../playground/shared/model");
+  const { default: playgroundUi } = await import("../../../playground/shared/collections-ui");
+  const { default: fieldTypes } = await import("../../../playground/shared/field-types");
+  const pages = contentModel.types.pages;
+  const settings = contentModel.types.settings;
+  const types = {
+    ...contentModel.types,
+    pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const }, gallery: { type: "json" as const } } },
+    settings: { ...settings, fields: { ...settings.fields, links: { type: "json" as const } } },
+  };
+  const ui = playgroundUi.pages;
+  const bounds = limited
+    ? { title: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } }
+    : { tags: { type: "repeater", options: { fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } };
+  const collectionsUi = {
+    ...playgroundUi,
+    pages: { ...ui, fieldOverrides: { ...ui?.fieldOverrides, ...bounds } },
+    settings: { ...playgroundUi.settings, fieldOverrides: { ...playgroundUi.settings?.fieldOverrides, links: { type: "repeater", options: limited ? { max: 1, fields: {} } : { fields: {} } } } },
+  };
+  const model = { ...contentModel, types };
+  const dataDir = resolve(appRoot, "data");
+  const modules = presetModuleConfig({
+    dataDir,
+    blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
+    model,
+    features,
+    replication: { siteId: "test-site" },
+    collectionsUi,
+    homeSlug,
+    prefixPrimary,
+    fieldTypes,
+    roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
+    bootstrap: {
+      username: "admin",
+      passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98",
+    },
+  });
+  const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes });
+  const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+  const kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
+  await kestrel.start();
+  const app = createApp();
+  app.use(createKestrelHandler(kestrel, { mountPath: "/api" }));
+  const server = createServer(toNodeListener(app));
+  await new Promise<void>((resolveListening) => server.listen(0, "127.0.0.1", resolveListening));
+  const address = server.address();
+  const base = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
+  const login = await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "admin", password: "change-me" }) });
+  return { kestrel, server, base, token: String(objectField(await login.json(), "token")) };
+}
+
+async function stopRunning(running: Running | undefined): Promise<void> {
+  if (running === undefined) return;
+  await new Promise<void>((resolveClosed) => {
+    running.server.closeAllConnections();
+    running.server.close(() => resolveClosed());
+  });
+  await running.kestrel.stop();
+  delete process.env.KESTREL_APP_ROOT;
+  delete process.env.KESTREL_DATA_DIR;
+  delete process.env.KESTREL_BLOCK_SCHEMA;
+}
+
+async function callOn(running: Running | undefined, method: string, path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
+  const headers: Record<string, string> = { authorization: `Bearer ${running?.token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) };
+  const response = await fetch(`${running?.base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const text = await response.text();
+  return { status: response.status, json: text === "" ? undefined : JSON.parse(text) };
+}
+
+function refusal(result: { json: unknown }): string {
+  return String(objectField(result.json, "error"));
+}
+
 describe("the preset serves the bounds and media types the fields declare to the server", () => {
   let appRoot = "";
-  let kestrel: Kestrel | undefined;
-  let server: Server | undefined;
-  let base = "";
-  let token = "";
+  let running: Running | undefined;
 
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
-    const headers: Record<string, string> = { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) };
-    const response = await fetch(`${base}/api${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-    const text = await response.text();
-    return { status: response.status, json: text === "" ? undefined : JSON.parse(text) };
+    return callOn(running, method, path, body);
   }
 
   async function upload(name: string, type: string, bytes: Uint8Array): Promise<string> {
     const form = new FormData();
     form.append("file", new Blob([bytes], { type }), name);
-    const response = await fetch(`${base}/api/media`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: form });
+    const response = await fetch(`${running?.base}/api/media`, { method: "POST", headers: { authorization: `Bearer ${running?.token}` }, body: form });
     const json: unknown = await response.json();
     expect(response.status, JSON.stringify(json)).toBe(200);
     return String(objectField(json, "id"));
@@ -62,68 +143,13 @@ describe("the preset serves the bounds and media types the fields declare to the
     return call("POST", "/pages", { locale: "de", slug: `page-${counter}`, title: `Page ${counter}`, status: "draft", body: [], ...extra });
   }
 
-  function refusal(result: { json: unknown }): string {
-    return String(objectField(result.json, "error"));
-  }
-
   beforeAll(async () => {
     appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-field-bounds-"));
-    const schemaFile = join(appRoot, "pages.body.json");
-    writeFileSync(schemaFile, JSON.stringify(blockSchema(blocks)));
-    process.env.KESTREL_APP_ROOT = appRoot;
-    process.env.KESTREL_DATA_DIR = join(appRoot, "data");
-    process.env.KESTREL_BLOCK_SCHEMA = schemaFile;
-    const { contentModel, features, homeSlug, prefixPrimary } = await import("../../../playground/shared/model");
-    const { default: playgroundUi } = await import("../../../playground/shared/collections-ui");
-    const { default: fieldTypes } = await import("../../../playground/shared/field-types");
-    const pages = contentModel.types.pages;
-    const types = { ...contentModel.types, pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const }, gallery: { type: "json" as const } } } };
-    const ui = playgroundUi.pages;
-    const collectionsUi = {
-      ...playgroundUi,
-      pages: { ...ui, fieldOverrides: { ...ui?.fieldOverrides, title: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } } },
-    };
-    const model = { ...contentModel, types };
-    const dataDir = resolve(appRoot, "data");
-    const modules = presetModuleConfig({
-      dataDir,
-      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
-      model,
-      features,
-      replication: { siteId: "test-site" },
-      collectionsUi,
-      homeSlug,
-      prefixPrimary,
-      fieldTypes,
-      roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
-      bootstrap: {
-        username: "admin",
-        passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98",
-      },
-    });
-    const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes });
-    const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-    kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
-    await kestrel.start();
-    const app = createApp();
-    app.use(createKestrelHandler(kestrel, { mountPath: "/api" }));
-    server = createServer(toNodeListener(app));
-    await new Promise<void>((resolveListening) => server?.listen(0, "127.0.0.1", resolveListening));
-    const address = server.address();
-    base = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
-    const login = await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "admin", password: "change-me" }) });
-    token = String(objectField(await login.json(), "token"));
+    running = await startRunning(appRoot, true);
   }, 60_000);
 
   afterAll(async () => {
-    await new Promise<void>((resolveClosed) => {
-      server?.closeAllConnections();
-      server?.close(() => resolveClosed());
-    });
-    await kestrel?.stop();
-    delete process.env.KESTREL_APP_ROOT;
-    delete process.env.KESTREL_DATA_DIR;
-    delete process.env.KESTREL_BLOCK_SCHEMA;
+    await stopRunning(running);
     rmSync(appRoot, { recursive: true, force: true });
   });
 
@@ -189,5 +215,81 @@ describe("the preset serves the bounds and media types the fields declare to the
     expect(refusal(refused)).toContain("shareImage");
     const saved = await create({ shareImage: image, body: [{ type: "gallery", props: { poster: image, images: [image, image] } }] });
     expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+  });
+});
+
+describe("content stored above a bound stays readable, and a write is refused only when it carries the field", () => {
+  let appRoot = "";
+  let running: Running | undefined;
+  let pageId = "";
+  let updatedAt = 0;
+  const overGallery = (count: number) => [{ type: "gallery", props: { rows: Array.from({ length: count }, () => ({})) } }];
+
+  const call = (method: string, path: string, body?: unknown) => callOn(running, method, path, body);
+
+  async function stored(): Promise<void> {
+    const page = await call("GET", `/admin/pages/${pageId}?locale=de`);
+    expect(page.status, JSON.stringify(page.json)).toBe(200);
+    updatedAt = Number(objectField(page.json, "updatedAt"));
+  }
+
+  async function patch(body: Record<string, unknown>): Promise<{ status: number; json: unknown }> {
+    await stored();
+    return call("PATCH", `/pages/${pageId}?expectedUpdatedAt=${updatedAt}`, { locale: "de", ...body });
+  }
+
+  beforeAll(async () => {
+    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-field-bounds-stored-"));
+    const open = await startRunning(appRoot, false);
+    const created = await callOn(open, "POST", "/pages", { locale: "de", slug: "stored", title: "A long stored title", status: "published", body: overGallery(3), tags: [{}, {}, {}] });
+    expect(created.status, JSON.stringify(created.json)).toBe(200);
+    pageId = String(objectField(created.json, "id"));
+    const links = await callOn(open, "PUT", "/settings?expectedUpdatedAt=0", { locale: "de", title: "Site", mounts: {}, links: [{}, {}] });
+    expect(links.status, JSON.stringify(links.json)).toBe(200);
+    await stopRunning(open);
+    running = await startRunning(appRoot, true);
+  }, 90_000);
+
+  afterAll(async () => {
+    await stopRunning(running);
+    rmSync(appRoot, { recursive: true, force: true });
+  });
+
+  it("serves the stored entry although it is above the bounds", async () => {
+    const page = await call("GET", `/admin/pages/${pageId}?locale=de`);
+    expect(page.status).toBe(200);
+    expect(objectField(page.json, "tags")).toHaveLength(3);
+  });
+
+  it("saves a new title within its bound while the untouched list stays above its maximum", async () => {
+    const saved = await patch({ title: "Fresh" });
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+    const page = await call("GET", `/admin/pages/${pageId}?locale=de`);
+    expect(objectField(page.json, "tags")).toHaveLength(3);
+  });
+
+  it("takes the status change of an entry whose lists are above their maximum", async () => {
+    const saved = await patch({ status: "draft" });
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+    expect(objectField((await call("GET", `/admin/pages/${pageId}?locale=de`)).json, "status")).toBe("draft");
+  });
+
+  it("refuses a write that carries the list above its maximum, also when it is unchanged", async () => {
+    const refused = await patch({ tags: [{}, {}, {}] });
+    expect(refused.status).toBe(400);
+    expect(refusal(refused)).toContain("pages.tags");
+  });
+
+  it("refuses a write that carries the block field with a prop above its maximum", async () => {
+    const refused = await patch({ body: overGallery(3) });
+    expect(refused.status).toBe(400);
+    expect(refusal(refused)).toContain("pages.body");
+  });
+
+  it("refuses the write of a single document that carries a list above its maximum", async () => {
+    const version = Number(objectField((await call("GET", "/settings?locale=de")).json, "updatedAt"));
+    const refused = await call("PUT", `/settings?expectedUpdatedAt=${version}`, { locale: "de", title: "Site again", mounts: {}, links: [{}, {}] });
+    expect(refused.status).toBe(400);
+    expect(refusal(refused)).toContain("settings.links");
   });
 });

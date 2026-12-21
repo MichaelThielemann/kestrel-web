@@ -151,7 +151,7 @@ const renderNodes = computed<RenderNode[]>(() => {
         class="ui-field-row"
         :style="{ '--ui-field-cols': row.cols }"
       >
-        <div v-for="fname in row.fields" :key="fname" class="ui-field-cell">
+        <div v-for="fname in row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
           <FieldRenderer
             :field="fields[fname]!"
             :name="fname"
@@ -183,7 +183,7 @@ const renderNodes = computed<RenderNode[]>(() => {
     </fieldset>
 
     <div v-else class="ui-field-row" :style="{ '--ui-field-cols': node.row.cols }">
-      <div v-for="fname in node.row.fields" :key="fname" class="ui-field-cell">
+      <div v-for="fname in node.row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
         <FieldRenderer
           :field="fields[fname]!"
           :name="fname"

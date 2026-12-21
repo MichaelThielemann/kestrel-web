@@ -32,6 +32,7 @@ const history = usePageHistory({
   id: props.id,
   locale,
   fieldLabels,
+  blocksField: () => props.blocksField,
   onRestored: () => emit('restored'),
   expectedUpdatedAt: () => props.expectedUpdatedAt,
   onStale: () => emit('stale'),
@@ -130,6 +131,7 @@ async function onLabel(label: string | null): Promise<void> {
           :blocks-field="blocksField"
           :dropped-fields="droppedNames"
           :missing-fields="missingNames"
+          :restore-blocked="confirmOpen ? null : history.restoreBlocked.value"
           @restore="confirmOpen = true"
           @label="onLabel"
         />

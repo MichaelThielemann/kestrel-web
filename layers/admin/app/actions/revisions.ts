@@ -5,7 +5,7 @@ import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
-import { fieldNames, restoreProblems, type ProblemWording } from '../utils/revision-restore'
+import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
@@ -28,14 +28,16 @@ export interface ReadRevisionInput extends RevisionScope {
 }
 
 export interface RestorePort extends BusyPort {
-  /** Called with `true` when the server refused this version for good (an address another record holds, no stored content), so trying again is pointless. */
-  setRefused: (refused: boolean) => void
+  /** Called with `true` when the server refused this version for good (an address another record holds, no stored content), so trying again is pointless; `rules` says the version breaks the rules of the site, which a retry never changes. */
+  setRefused: (refused: boolean, rules?: boolean) => void
 }
 
 export interface RestoreRevisionInput extends RevisionScope {
   revisionId: string
   confirmed: boolean
   fieldLabels: Record<string, string>
+  /** Names a block prop of the version being restored in the admin language. */
+  blockName: BlockNamer
   ops: RestorePort
   refresh: RefreshPort
   /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. */
@@ -119,19 +121,21 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           const wording: ProblemWording = {
             message: (text) => humanizeSchemaMessage(t, deps.lang?.(), text),
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
-            block: (position, field, text) => t('revisions.restoreProblemBlock', { n: position, field, text }),
-            mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType),
+            blockName: ctx.input.blockName,
+            block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
+            mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)
           const lines = [...paths.texts, ...others]
-          refused = conflict && lines.length > 0
+          const brokenRules = (err.code === 'VALIDATION' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0
+          refused = (conflict || brokenRules) && lines.length > 0
           if (paths.texts.length > 0) message = [`${lead.replace(/[.:]$/, '')}. ${paths.texts.join(' ')}`, ...others].join(' — ')
           else if (conflict) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
-          else if ((err.code === 'VALIDATION' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0) message = withDetail(t, lead, lines.join(' — '))
+          else if (brokenRules) message = withDetail(t, t('revisions.restoreRulesRefused'), lines.join(' — '))
           else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
-        ctx.input.ops.setRefused(refused)
-        ctx.input.ops.setError?.(conflict ? message : failureDisplay(t, message, err))
+        ctx.input.ops.setRefused(refused, refused && !conflict)
+        ctx.input.ops.setError?.(refused ? message : failureDisplay(t, message, err))
         ctx.fail(message)
       },
     }),

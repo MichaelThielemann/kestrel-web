@@ -40,7 +40,8 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
   switch (failure.code) {
     case 'NOT_FOUND': return t('duplicate.gone')
     case 'FORBIDDEN': return t('duplicate.forbidden')
-    case 'VALIDATION': {
+    case 'VALIDATION':
+    case 'MEDIA_TYPE_NOT_ACCEPTED': {
       const first = fieldErrorsFromDetails(failure.details, Object.keys(fields))[0]
       return first ? t('duplicate.fieldInvalid', { field: fieldLabel(fields, first.field, lang) }) : t('duplicate.failed')
     }

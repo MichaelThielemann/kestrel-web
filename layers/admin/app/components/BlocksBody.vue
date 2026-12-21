@@ -166,13 +166,18 @@ const treeCtx: BlockTreeCtx = {
   announce,
 }
 
-const directErrorIds = computed(() => new Set([...ctx.blockErrors.value.keys(), ...(ctx.limitBlocks?.value.keys() ?? [])]))
+const directErrorIds = computed(() => new Set(ctx.blockErrors.value.keys()))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
-const errorMessages = computed(() => {
-  const messages = new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]]))
-  for (const [id, list] of ctx.limitBlocks?.value ?? []) messages.set(id, [...new Set([...(messages.get(id) ?? []), ...list])])
-  return messages
+const errorMessages = computed(() => new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]])))
+const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
+
+const stopRevealLimit = watch(() => ctx.blockReveal?.value, (request) => {
+  if (!request) return
+  tree.select(request.id)
+  if (panel.isPhone.value) panel.showFields()
+  focusRequest.value = { id: request.id }
 })
+onUnmounted(stopRevealLimit)
 
 ctx.registerRevealError(() => {
   const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
@@ -239,6 +244,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :selected-id="selectedId"
         :error-ids="errorIds"
         :error-messages="errorMessages"
+        :limit-messages="limitMessages"
         :ctx="treeCtx"
         :disabled="saving"
         :readonly="!ctx.canWrite.value"

@@ -77,8 +77,8 @@ export interface EditorFormContext {
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string) => void
   /** The blocks holding more entries in a field than it allows, by id, with the text for each such field. */
   limitBlocks?: Ref<ReadonlyMap<string, readonly string[]>>
-  /** The text that says which fields hold more than allowed, empty when none does. */
-  limitNotice?: Ref<string>
+  /** The block the editor asked to show, because it holds more entries in a field than the field allows; `n` tells repeated requests for one block apart. */
+  blockReveal?: Ref<{ id: string, n: number } | null>
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
   /** The primary-language document of the record while a translation is open, else `null`. */

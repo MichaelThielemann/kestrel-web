@@ -477,9 +477,11 @@
   type than a media field accepts, also in a collection list of media, is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the
   admin shows on the field or the block prop, with the type named as the media library names it. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
   without an `accept` takes images only. The minimum count of a repeater, `minLength` and non-blank stay with the
-  admin. `choiceField` takes `max` with `multiple`, and the editor refuses to save a list above `max` of a repeater,
-  media or choice field; it names such stored content when the entry opens (a notice above the form, a mark on the
-  block) and a multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
+  admin. `choiceField` takes `max` with `multiple`. Stored content above `max` of a repeater,
+  media or choice field stays readable and is delivered; the editor names it when the entry opens (a notice above the
+  form with a link to each place, a mark on the block) and refuses up front only a write that carries the field: a
+  changed field of the collection, a block field once its blocks changed, any field when the entry is created or a single
+  document is saved. A change to other fields and a status change go through, also with a stored text above its `maxLength` or number above its `max`. A refused restore or import names the block and field by the labels the editor shows, and the restore dialog disables the version that cannot be restored. A multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
   `validate-jsonschema` entry without or with another schema for a bounded field) and `preset/references-needs-accept`
   (a hand-written `references-default` entry that lists other media types). Upgrade rules: `kestrel upgrade data`
   lists stored content above a bound as `data/field-bounds` and a stored file of another type as `data/media-type`; page bodies
@@ -2536,8 +2538,8 @@
   A pipeline of your own that deletes a document through `content.remove` keeps no copy; run `content.trash:<c>` in
   front of it, in its atomic group. Set `trash: { recordActor: true }` only where recording the deleter is agreed.
 - Run `kestrel upgrade data` before the update and correct what it lists as `data/field-bounds`, `data/media-type` and
-  `data/block-body` in the admin: the server refuses to save, restore or import a document above a bound or with a
-  file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
+  `data/block-body` in the admin: the server refuses a write that carries a field above its bound, and a restore or an import of such a
+  document, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
   other files `accept: "any"` in its `collectionsUi` override.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).

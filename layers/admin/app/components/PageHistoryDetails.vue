@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
+import type { DisplayText } from '../utils/display-text'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import type { BlockChangeKind } from '../utils/revision-block-diff'
@@ -38,6 +39,7 @@ const props = defineProps<{
   statusChoices: readonly StatusChoice[]
   droppedFields: readonly string[]
   missingFields: readonly string[]
+  restoreBlocked?: DisplayText | null
 }>()
 const emit = defineEmits<{ restore: []; label: [string | null] }>()
 
@@ -141,11 +143,12 @@ function onLabel(): void {
 
       <section v-if="canRestore" class="history-details__section history-details__actions">
         <p class="history-details__muted">{{ t('revisions.restoreExplainer') }}</p>
+        <KestrelUiAlert v-if="restoreBlocked" variant="warning"><KestrelUiMessageLines :text="restoreBlocked" /></KestrelUiAlert>
         <KestrelUiAlert v-if="dirty" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
         <KestrelUiButton
           variant="primary"
           icon="rotate-ccw"
-          :disabled="busy || summary.skipped || isHead"
+          :disabled="busy || summary.skipped || isHead || !!restoreBlocked"
           @click="emit('restore')"
         >
           {{ t('revisions.restoreAction') }}

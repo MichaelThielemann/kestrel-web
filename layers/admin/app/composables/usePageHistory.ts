@@ -4,8 +4,10 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
 import type { DisplayText } from '../utils/display-text'
 import { layoutRevisions } from '../utils/revision-lanes'
+import { blockNamer } from '../utils/revision-restore'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
 export const HISTORY_PAGE_SIZE = 50
 
@@ -14,6 +16,8 @@ export interface UsePageHistoryOptions {
   id: string
   locale: Ref<string>
   fieldLabels: Ref<Record<string, string>>
+  /** The field of the collection that holds the blocks, empty when it has none. */
+  blocksField: () => string
   onRestored: () => Promise<void> | void
   /** The `updatedAt` of the record as the editor holds it, sent with a restore. */
   expectedUpdatedAt: () => number | null
@@ -23,6 +27,7 @@ export interface UsePageHistoryOptions {
 
 export function usePageHistory(opts: UsePageHistoryOptions) {
   const deps = useActionDeps()
+  const { blocks: blockDefinitions } = useBlocks()
 
   const items = ref<RevisionSummary[]>([])
   const head = ref<string | null>(null)
@@ -34,6 +39,8 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const restoreError = ref<DisplayText | null>(null)
   const restoreRefused = ref(false)
   const restoreWarning = ref(false)
+  const restoreRules = ref(false)
+  const restoreBlock = ref<{ id: string, text: DisplayText } | null>(null)
   const selectedId = ref<string | null>(null)
   const detail = ref<RevisionDetail | null>(null)
   const detailLoading = ref(false)
@@ -50,17 +57,22 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       restoreError.value = message
       restoreWarning.value = tone === 'warning'
     },
-    setRefused: (refused) => { restoreRefused.value = refused },
+    setRefused: (refused, rules = false) => {
+      restoreRefused.value = refused
+      restoreRules.value = rules
+    },
   }
 
   function clearRestoreFailure(): void {
     restoreError.value = null
     restoreRefused.value = false
+    restoreRules.value = false
   }
 
   const layout = computed(() => layoutRevisions(items.value, head.value))
   const hasMore = computed(() => items.value.length < total.value)
   const selected = computed(() => items.value.find((item) => item.id === selectedId.value) ?? null)
+  const restoreBlocked = computed(() => (restoreBlock.value?.id === selectedId.value ? restoreBlock.value?.text ?? null : null))
 
   function scope() {
     return { deps, collection: opts.collection, id: opts.id, locale: opts.locale.value }
@@ -123,11 +135,13 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function restore(revisionId: string): Promise<boolean> {
     clearRestoreFailure()
+    const blocks = detail.value?.id === revisionId ? detail.value.snapshot?.[opts.blocksField()] : undefined
     const result = await runAction(restoreRevision, {
       ...scope(),
       revisionId,
       confirmed: true,
       fieldLabels: opts.fieldLabels.value,
+      blockName: blockNamer(blocks, blockDefinitions.value, deps.lang?.() ?? 'en', (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
       ops: restoreOps,
       expectedUpdatedAt: opts.expectedUpdatedAt(),
       onStale: async () => {
@@ -140,6 +154,8 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       },
     })
     toastUnexpected(deps, result)
+    if (!result.ok && restoreRules.value && restoreError.value !== null) restoreBlock.value = { id: revisionId, text: restoreError.value }
+    else if (result.ok) restoreBlock.value = null
     return result.ok
   }
 
@@ -153,5 +169,5 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
 }
