@@ -7,7 +7,7 @@ import { boot, defineConfig, defineModule, definePipeline, effectiveModuleConfig
 import { failure } from "@michaelthielemann/kestrel/errors";
 import { err } from "@michaelthielemann/kestrel/result";
 import { stepFactory } from "@michaelthielemann/kestrel/context";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { BLOBSTORE } from "@michaelthielemann/kestrel-contracts/blobstore";
 import referencesDefault from "@michaelthielemann/kestrel-references-default";
 import insights from "@michaelthielemann/kestrel-insights";
@@ -167,8 +167,8 @@ describe("boot", () => {
           expect(login.status).toBe(200);
 
           const persistence = kestrel.contracts.find(PERSISTENCE);
-          if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
-          const auditEntries = await persistence.findMany("audit_entries", { event: "auth.loggedIn" });
+          if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
+          const auditEntries = await persistence.findMany("audit_entries", { event: "auth.loggedIn" }, { withTotal: true });
           if (!isOk(auditEntries)) throw new Error("expected the audit_entries query to succeed");
           expect(auditEntries.value.total).toBeGreaterThan(0);
 
@@ -625,21 +625,21 @@ describe("boot", () => {
         expect(create.step).toBe("references.index:pages");
 
         const persistence = kestrel.contracts.find(PERSISTENCE);
-        if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+        if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
 
-        const pages = await persistence.findMany("pages", {});
+        const pages = await persistence.findMany("pages", {}, { withTotal: true });
         if (!isOk(pages)) throw new Error("expected the pages query to succeed");
         expect(pages.value.total).toBe(0);
 
-        const revisions = await persistence.findMany("revisions_heads", { collection: "pages" });
+        const revisions = await persistence.findMany("revisions_heads", { collection: "pages" }, { withTotal: true });
         if (!isOk(revisions)) throw new Error("expected the revisions_heads query to succeed");
         expect(revisions.value.total).toBe(0);
 
-        const referencesIndex = await persistence.findMany("references_index", { fromType: "pages" });
+        const referencesIndex = await persistence.findMany("references_index", { fromType: "pages" }, { withTotal: true });
         if (!isOk(referencesIndex)) throw new Error("expected the references_index query to succeed");
         expect(referencesIndex.value.total).toBe(0);
 
-        const queue = await persistence.findMany("events_queue", { name: "page.created" });
+        const queue = await persistence.findMany("events_queue", { name: "page.created" }, { withTotal: true });
         if (!isOk(queue)) throw new Error("expected the events_queue query to succeed");
         expect(queue.value.total).toBe(0);
       } finally {

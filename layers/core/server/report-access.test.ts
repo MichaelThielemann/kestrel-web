@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isOk } from "@michaelthielemann/kestrel";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
 
 const PASSWORD = "correct horse battery";
@@ -64,7 +64,7 @@ describe("the broken-links and broken-references reports list only the collectio
     expect((await call("createUser", "POST /users", { headers: admin, body: { username: "editor-one", password: PASSWORD, roles: ["editor"] } })).status).toBe(200);
     const editor = await preset.login("editor-one", PASSWORD);
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
     for (const fromType of ["pages", "blog"]) {
       const row = { fromType, fromId: `${fromType}-1`, field: "body", locale: "", toTarget: "pages", toId: "missing", via: "ref", broken: true, checkedAt: 1 };
       expect(isOk(await persistence.createOne("references_index", row))).toBe(true);

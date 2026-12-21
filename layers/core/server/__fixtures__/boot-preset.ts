@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { boot, defineConfig, type Kestrel, type Logger } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
-import { definePreset, presetModuleConfig, type Feature } from "#kestrel/pipelines";
+import { definePreset, presetModuleConfig, type ContentModelType, type Feature } from "#kestrel/pipelines";
 import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";
@@ -25,9 +25,15 @@ export interface BootOptions {
   /** Turns the `migrations` feature on with these content migrations. */
   migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
   migrateOnRestore?: boolean;
+  /** Secondary indexes per collection of the playground's content model. */
+  indexes?: Readonly<Record<string, readonly (readonly string[])[]>>;
   /** The `audit` option of `definePreset()`. */
   audit?: { recordChanges?: boolean };
   logger?: Logger;
+}
+
+function withIndexes(types: Record<string, ContentModelType<string>>, indexes: Readonly<Record<string, readonly (readonly string[])[]>>): Record<string, ContentModelType<string>> {
+  return Object.fromEntries(Object.entries(types).map(([name, type]) => [name, indexes[name] === undefined ? type : { ...type, indexes: indexes[name] }]));
 }
 
 /** Boots the playground's content model through the preset into `appRoot`, with the given roles. */
@@ -39,7 +45,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const moduleConfig = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
-    model: contentModel,
+    model: options.indexes === undefined ? contentModel : { ...contentModel, types: withIndexes(contentModel.types, options.indexes) },
     features,
     collectionsUi,
     fieldTypes,

@@ -394,12 +394,28 @@ function llmsHeadings(types: Record<string, CollectionModel>, collectionsUi: Rec
 }
 
 function contentTypesOf(types: Record<string, CollectionModel>): Record<string, CollectionModel> {
-  const stored = Object.fromEntries(Object.entries(types).map(([name, { mount: _mount, ...model }]) => [name, model]));
+  const stored = Object.fromEntries(Object.entries(types).map(([name, { mount: _mount, indexes: _indexes, ...model }]) => [name, model]));
   if (mountedCollections(types).length === 0) return stored;
   const settings = stored.settings;
   if (settings === undefined || settings.kind !== "single") throw new Error(`presetModuleConfig: collection "${mountedCollections(types)[0] ?? ""}" is mounted, which needs a single "settings" collection to store the mount pages`);
   if (MOUNTS_FIELD in settings.fields) throw new Error(`presetModuleConfig: "settings.${MOUNTS_FIELD}" is reserved for the mount pages of mounted collections`);
   return { ...stored, settings: { ...settings, fields: { ...settings.fields, [MOUNTS_FIELD]: { type: "json", required: true } } } };
+}
+
+function isIndexList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.length > 0 && value.every((field) => typeof field === "string" && field !== "");
+}
+
+function contentIndexes(types: Record<string, CollectionModel>): { indexes: Record<string, string[][]> } | undefined {
+  const indexes: Record<string, string[][]> = {};
+  for (const [name, model] of Object.entries(types)) {
+    if (model.indexes === undefined) continue;
+    if (!Array.isArray(model.indexes) || !model.indexes.every(isIndexList)) {
+      throw new Error(`presetModuleConfig: collection "${name}" has indexes that are not lists of field names – declare each index as a non-empty list such as ["status", "updatedAt"]`);
+    }
+    indexes[name] = model.indexes.map((fields) => [...fields]);
+  }
+  return Object.keys(indexes).length === 0 ? undefined : { indexes };
 }
 
 interface LiveStates {
@@ -685,6 +701,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...(model.locales === undefined ? {} : { locales: [...model.locales] }),
     ...(model.defaultLocale === undefined ? {} : { defaultLocale: model.defaultLocale }),
     types: contentTypesOf(types),
+    ...contentIndexes(types),
     ...contentLiveWhen(types, options.collectionsUi),
   }));
   modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options), {

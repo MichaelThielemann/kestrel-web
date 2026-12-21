@@ -419,7 +419,7 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
 /**
  * Supplies `UpgradePlugin.dataModel(root)`: loads `shared/model.ts` at `root` (not a scratch copy — the
  * `data` command never runs `nuxt prepare`) through jiti with the same `#kestrel/*` aliases as
- * `loadLayerProject`, then reads its `contentModel` export. Each field carries the `persistence@1` type
+ * `loadLayerProject`, then reads its `contentModel` export. Each field carries the `persistence@2` type
  * `content-default` stores it as, which `data/column-type` compares with the stored column. `file` points
  * `model/underscore-field`'s rename at `shared/model.ts` itself instead of the built-in default
  * (`LoadedProject.configFile`, which never has the layer's content model inline). `undefined` on any load or

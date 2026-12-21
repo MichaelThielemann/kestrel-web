@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isOk } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
 
 interface AuditRow {
@@ -45,7 +45,7 @@ describe("retryAnonymizeAuditUser answers only for a user that no longer exists 
 
   async function entries(event: string): Promise<AuditRow[]> {
     const persistence = preset?.kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
     const found = await persistence.findMany("audit_entries", { event });
     if (!isOk(found)) throw new Error("expected the audit query to succeed");
     return boundaryCast<AuditRow[]>(found.value.items, "host");

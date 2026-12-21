@@ -100,7 +100,7 @@ describe("project-specific eslint rules have a violating fixture", { timeout: 20
     const allowlist = await lintVirtual('import { HTML_ALLOWED_TAGS } from "@michaelthielemann/kestrel-contracts/helpers/html-allowlist";\n', "layers/public/app/probe.ts");
     expect(allowlist.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
 
-    const persistence = await lintVirtual('import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";\n', "layers/public/app/probe.ts");
+    const persistence = await lintVirtual('import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";\n', "layers/public/app/probe.ts");
     expectMessage(persistence, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 

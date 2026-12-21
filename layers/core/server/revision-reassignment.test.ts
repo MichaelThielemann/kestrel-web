@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boot, defineConfig, isOk } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { EVENTS } from "@michaelthielemann/kestrel-contracts/events";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
@@ -95,7 +95,7 @@ describe("reassignRevisionAuthor and retryReassignRevisionAuthor verify the targ
     const pageId = boundaryCast<PageRecord>(create.result, "host").id;
 
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
     const removed = await persistence.deleteOne("authn_users", vanishedId);
     if (!isOk(removed)) throw new Error("expected the author's account to be removed");
 
@@ -104,7 +104,7 @@ describe("reassignRevisionAuthor and retryReassignRevisionAuthor verify the targ
 
   async function authorIdsFor(kestrel: Awaited<ReturnType<typeof bootWithPage>>["kestrel"], documentId: string): Promise<(string | null)[]> {
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+    if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
     const entries = await persistence.findMany("revisions_entries", { documentId });
     if (!isOk(entries)) throw new Error("expected the revisions_entries query to succeed");
     const items = boundaryCast<{ authorId: string | null }[]>(entries.value.items, "host");
@@ -246,7 +246,7 @@ describe("reassignRevisionAuthor and retryReassignRevisionAuthor verify the targ
       expect(reassign.status).toBe(200);
 
       const persistence = kestrel.contracts.find(PERSISTENCE);
-      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
       const entries = await persistence.findMany("audit_entries", { event: "user.revisionsReassignRetried" });
       if (!isOk(entries)) throw new Error("expected the audit query to succeed");
       const items = boundaryCast<{ identityId?: string; params?: Record<string, unknown> }[]>(entries.value.items, "host");

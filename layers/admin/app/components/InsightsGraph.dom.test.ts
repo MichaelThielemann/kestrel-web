@@ -81,7 +81,7 @@ describe('InsightsGraph', () => {
   it('shows the connections of a family only while it is switched on', async () => {
     const wrapper = await mountGraph()
     await pill(wrapper, en['insights.graph.viewList']).trigger('click')
-    expect(wrapper.get('.insights-graph-text').text()).toContain('persistence@1')
+    expect(wrapper.get('.insights-graph-text').text()).toContain('persistence@2')
     expect(wrapper.get('.insights-graph-text').text()).not.toContain('auth.loggedIn')
 
     await pill(wrapper, en['insights.graph.show.events']).trigger('click')

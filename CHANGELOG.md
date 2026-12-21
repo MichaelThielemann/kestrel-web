@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- The layer follows `persistence@2` of Kestrel 7: `persistence@1` is gone, its contract file is
+  `@michaelthielemann/kestrel-contracts/persistence2` (the export is still `PERSISTENCE`), and `findMany` counts only
+  with `withTotal: true`, so a page has no `total` otherwise. A module of your own that requires or optionally uses
+  `persistence@1` fails the start with a message that names the `persistence@2` provider; rebuild it against
+  `@michaelthielemann/kestrel-contracts` 7, change its import to `persistence2` and pass `withTotal: true` where it
+  reads `total`. The stored data is unchanged and the new indexes are built once, at the first start. Upgrade rule:
+  none, by hand.
 - The instance lock of the database file is held by the operating system, since Kestrel 7: `kestrel.db.instance-lock`
   with its holder record `kestrel.db.instance-lock.info` replaces the heartbeat file `kestrel.db.instance`. A crash,
   a power loss, a hard reset and a container restarted on a persistent volume leave nothing to wait for, so the next
@@ -448,6 +455,10 @@
 
 ### Added
 
+- A collection of `shared/model.ts` takes `indexes`, lists of field names of the collection or `createdAt` and
+  `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
+  `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is
+  built once per locale. No index exists unless a collection declares it.
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 
@@ -76,7 +76,7 @@ describe("the kestrel Nitro plugin with static delivery", () => {
 
     const kestrel = await getKestrel();
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected persistence@1");
+    if (persistence === undefined) throw new Error("expected persistence@2");
     const stored = await persistence.findOne("delivery_state", { id: "build" });
     expect(stored).toMatchObject({ ok: true, value: { value: "build-2026-09|https://www.example.org" } });
     const lines = warn.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("siteUrl"));

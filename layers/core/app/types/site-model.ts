@@ -44,4 +44,11 @@ export interface ContentModelType<Custom extends string = never> {
   kind: 'single' | 'multi'
   fields: Record<string, ContentModelField<Custom>>
   mount?: boolean
+  /**
+   * Secondary indexes of the collection's table, each a list of field names of the collection or `createdAt` and
+   * `updatedAt`: `[['slug'], ['status', 'updatedAt']]`. An index never changes a result, only what a read costs. A
+   * localized field in an index is built once per locale. `presetModuleConfig()` passes the lists to `content-default`
+   * as its `indexes`; none exists unless declared.
+   */
+  indexes?: readonly (readonly string[])[]
 }

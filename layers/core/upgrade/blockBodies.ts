@@ -1,4 +1,4 @@
-import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
 
 const PAGE = 500;

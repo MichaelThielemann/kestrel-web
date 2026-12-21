@@ -884,6 +884,31 @@ describe("derived blockAliases field", () => {
   });
 });
 
+describe("secondary indexes of a collection", () => {
+  const types = (indexes?: unknown): Record<string, CollectionModel> => ({
+    pages: { kind: "multi", fields: { slug: {}, title: {}, body: {}, status: {} }, ...(indexes === undefined ? {} : { indexes: boundaryCast<readonly (readonly string[])[]>(indexes, "json") }) },
+    blog: { kind: "multi", fields: { slug: {}, title: {} } },
+  });
+
+  it("hands the indexes a collection declares to content-default as its indexes, by collection, and keeps them out of the stored types", () => {
+    const modules = presetModuleConfig({ ...playgroundOptions(), model: { types: types([["slug"], ["status", "updatedAt"]]) } });
+    const content = configFor(modules, "content-default");
+    expect(fieldOf(content, "indexes")).toEqual({ pages: [["slug"], ["status", "updatedAt"]] });
+    expect(fieldOf(fieldOf(fieldOf(content, "types"), "pages"), "indexes")).toBeUndefined();
+  });
+
+  it("writes no indexes key while no collection declares an index", () => {
+    expect(configFor(presetModuleConfig({ ...playgroundOptions(), model: { types: types() } }), "content-default")).not.toHaveProperty("indexes");
+    expect(configFor(presetModuleConfig(playgroundOptions()), "content-default")).not.toHaveProperty("indexes");
+  });
+
+  it("refuses an index that is not a non-empty list of field names", () => {
+    for (const bad of [[[]], [["slug", 3]], ["slug"], [[""]]]) {
+      expect(() => presetModuleConfig({ ...playgroundOptions(), model: { types: types(bad) } })).toThrow('presetModuleConfig: collection "pages" has indexes that are not lists of field names');
+    }
+  });
+});
+
 describe("feature gating: events-queue and migrations", () => {
   it("replaces events-direct by events-queue with the eventsQueue feature and passes the option through, keeping the bus", () => {
     const names = moduleNames(presetModuleConfig({ ...playgroundOptions(), features: ["eventsQueue"], eventsQueue: { pollMs: 200, maxAttempts: 3 } }));

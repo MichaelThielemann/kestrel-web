@@ -1,5 +1,5 @@
 import type { ApplyResult, Migrations } from '@michaelthielemann/kestrel-contracts/migrations'
-import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence'
+import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence2'
 import type { Ok } from '@michaelthielemann/kestrel/result'
 import type { RestoreReport, Revision, RevisionAuthor, RevisionKind, RevisionPage, RevisionSummary } from '@michaelthielemann/kestrel-contracts/revisions'
 import type { Feature } from '#kestrel/pipelines'

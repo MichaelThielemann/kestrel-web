@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { err, isOk, ok } from "@michaelthielemann/kestrel";
 import { AUTHZ, type Authz } from "@michaelthielemann/kestrel-contracts/authz";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { contentTypes } from "../../../playground/shared/model";
 import { collectionsOfRun, identityOfRun, reportScopeOf, reportVerbsOf } from "./utils/report-scope";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
@@ -53,7 +53,7 @@ describe("which reports drop rows for the caller", () => {
     const everything = await preset.login("everything-one", PASSWORD);
     const persistence = kestrel.contracts.find(PERSISTENCE);
     const authz = kestrel.contracts.find(AUTHZ);
-    if (persistence === undefined || authz === undefined) throw new Error("expected persistence@1 and authz@1 in the booted instance");
+    if (persistence === undefined || authz === undefined) throw new Error("expected persistence@2 and authz@1 in the booted instance");
     for (const fromType of ["pages", "settings"]) {
       const row = { fromType, fromId: `${fromType}-1`, field: fromType === "settings" ? "navigation" : "body", locale: "", toTarget: "pages", toId: "missing", via: "ref", broken: true, checkedAt: 1 };
       expect(isOk(await persistence.createOne("references_index", row))).toBe(true);

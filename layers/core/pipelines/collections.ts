@@ -13,6 +13,8 @@ export interface CollectionModel {
   fields: Record<string, unknown>;
   /** A multi collection whose documents live under the page `settings.mounts` assigns to it, or at the top level without one. */
   mount?: boolean;
+  /** The secondary indexes `content-default` builds for the collection, as lists of field names. */
+  indexes?: readonly (readonly string[])[];
 }
 
 const HARDCODED_COLLECTIONS = new Set(["settings", "redirects"]);

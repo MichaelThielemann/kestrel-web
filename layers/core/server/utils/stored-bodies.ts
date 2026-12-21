@@ -1,5 +1,5 @@
 import type { Kestrel } from "@michaelthielemann/kestrel";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { VALIDATE } from "@michaelthielemann/kestrel-contracts/validate";
 import { bodyColumnsOf, checkStoredBodies } from "../../upgrade/blockBodies";
 

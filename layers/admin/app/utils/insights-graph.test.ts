@@ -19,7 +19,7 @@ describe('buildGraph', () => {
     const { edges } = buildGraph(typedManifest)
     const edge = edges.find((e) => e.kind === 'contract' && e.source === 'persistence/sqlite' && e.target === 'authn/multi')
     expect(edge).toBeDefined()
-    expect(edge?.label).toBe('persistence@1')
+    expect(edge?.label).toBe('persistence@2')
     expect(edge?.sourceHandle).toBe('contracts-out')
     expect(edge?.targetHandle).toBe('contracts-in')
   })

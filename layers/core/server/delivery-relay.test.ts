@@ -7,7 +7,7 @@ import { boot, defineConfig, isOk, type ModuleDefinition } from "@michaelthielem
 import { stepFactory, type Context } from "@michaelthielemann/kestrel/context";
 import { ok } from "@michaelthielemann/kestrel/result";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import deliveryStatic from "@michaelthielemann/kestrel-delivery-static";
 import rendererNuxt from "@michaelthielemann/kestrel-renderer-nuxt";
 import insights from "@michaelthielemann/kestrel-insights";
@@ -132,21 +132,21 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       expect(relay.pipelines).toHaveLength(2);
 
       const persistence = kestrel.contracts.find(PERSISTENCE);
-      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
 
-      const pages = await persistence.findMany("pages", {});
+      const pages = await persistence.findMany("pages", {}, { withTotal: true });
       if (!isOk(pages)) throw new Error("expected the pages query to succeed");
       expect(pages.value.total).toBe(1);
 
-      const revisions = await persistence.findMany("revisions_heads", { collection: "pages" });
+      const revisions = await persistence.findMany("revisions_heads", { collection: "pages" }, { withTotal: true });
       if (!isOk(revisions)) throw new Error("expected the revisions_heads query to succeed");
       expect(revisions.value.total).toBe(1);
 
-      const referencesIndex = await persistence.findMany("references_index", { fromType: "pages" });
+      const referencesIndex = await persistence.findMany("references_index", { fromType: "pages" }, { withTotal: true });
       if (!isOk(referencesIndex)) throw new Error("expected the references_index query to succeed");
       expect(referencesIndex.value.total).toBe(0);
 
-      const queueRow = await persistence.findMany("events_queue", { name: "page.created", pipeline: "publishPage" });
+      const queueRow = await persistence.findMany("events_queue", { name: "page.created", pipeline: "publishPage" }, { withTotal: true });
       if (!isOk(queueRow)) throw new Error("expected the events_queue query to succeed");
       expect(queueRow.value.total).toBe(1);
       expect(queueRow.value.items[0]).toMatchObject({ state: "pending", attempts: 1 });
@@ -162,7 +162,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       expect(create.status).toBe(200);
 
       const persistence = kestrel.contracts.find(PERSISTENCE);
-      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
 
       const rows = await persistence.findMany("events_queue", { name: "page.created", pipeline: "publishPage" });
       if (!isOk(rows)) throw new Error("expected the events_queue query to succeed");
@@ -182,9 +182,9 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       expect(deadItems).toContainEqual(expect.objectContaining({ id: row.id, pipeline: "publishPage" }));
       expect(deadItems.find((item) => item.id === row.id)?.runId).not.toBe("");
 
-      const revisionsBefore = await persistence.findMany("revisions_heads", { collection: "pages" });
+      const revisionsBefore = await persistence.findMany("revisions_heads", { collection: "pages" }, { withTotal: true });
       if (!isOk(revisionsBefore)) throw new Error("expected the revisions_heads query to succeed");
-      const referencesBefore = await persistence.findMany("references_index", { fromType: "pages" });
+      const referencesBefore = await persistence.findMany("references_index", { fromType: "pages" }, { withTotal: true });
       if (!isOk(referencesBefore)) throw new Error("expected the references_index query to succeed");
 
       const retried = await kestrel.run("eventsRetryOne", {
@@ -194,9 +194,9 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       });
       expect(retried.status).toBe(200);
 
-      const revisionsAfter = await persistence.findMany("revisions_heads", { collection: "pages" });
+      const revisionsAfter = await persistence.findMany("revisions_heads", { collection: "pages" }, { withTotal: true });
       if (!isOk(revisionsAfter)) throw new Error("expected the revisions_heads query to succeed");
-      const referencesAfter = await persistence.findMany("references_index", { fromType: "pages" });
+      const referencesAfter = await persistence.findMany("references_index", { fromType: "pages" }, { withTotal: true });
       if (!isOk(referencesAfter)) throw new Error("expected the references_index query to succeed");
 
       expect(revisionsAfter.value.total).toBe(revisionsBefore.value.total);
@@ -230,7 +230,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       expect(create.status).toBe(200);
 
       const persistence = kestrel.contracts.find(PERSISTENCE);
-      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@1");
+      if (persistence === undefined) throw new Error("expected the booted instance to provide persistence@2");
       const rows = await persistence.findMany("events_queue", { name: "page.created", pipeline: "publishPage" });
       if (!isOk(rows)) throw new Error("expected the events_queue query to succeed");
       const row = rows.value.items[0];

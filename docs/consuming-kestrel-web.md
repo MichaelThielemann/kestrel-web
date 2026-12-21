@@ -189,6 +189,24 @@ Two files have to agree on the name:
 name from it — `pages`, `settings` and `redirects` included. No consumer pipelines or triggers to write
 for a plain CRUD collection.
 
+A collection that a list view, a lookup by field or a sort reads through often declares its secondary indexes in
+`indexes`, lists of field names of the collection or `createdAt` and `updatedAt`:
+
+```ts
+pages: {
+  kind: "multi",
+  fields: { slug: { type: "slug", required: true, localized: true }, status: { type: "enum", options: ["draft", "finished", "published"], required: true }, /* … */ },
+  indexes: [["slug"], ["status", "updatedAt"]],
+},
+```
+
+An index never changes a result, only what a read costs, and none exists unless declared. A localized field in an
+index is built once per locale, each time with that locale's column. `presetModuleConfig()` hands the lists to
+`content-default` as its `indexes` and keeps them out of the stored types; a name that is not a field of the collection
+fails the start naming the collection, and a list that is empty or holds anything but field names fails
+`presetModuleConfig()`. Removing an entry drops its index at the next start. The indexes of the preset's own
+collections (revisions, references, the queue and the others) are declared by their modules.
+
 Only `pages` and mounted collections get the `links`/`delivery` feature wiring (§4). The `references`
 feature wires every generic multi collection: its writes are checked and indexed, its deletes guarded and
 unindexed, and it gets `<name>Referrers(Many)` for the admin's delete dialog. Every single collection
@@ -3779,6 +3797,12 @@ environment to a value of its own, read from a setting that is not part of the b
 `create-kestrel` does. The first start of an environment writes it into the replica as `replica.json` and takes over
 a replica that has none, so the environment that owns an existing replica starts first; `docs/deployment.md` §9 has the
 rest.
+
+A module of your own that requires or optionally uses `persistence@1` fails the start, with a message that names the
+`persistence@2` provider: rebuild it against `@michaelthielemann/kestrel-contracts` 7 and import
+`PERSISTENCE` from `@michaelthielemann/kestrel-contracts/persistence2`. `findMany` counts only with
+`withTotal: true` now, so a read of `total` passes the option and a call that passed `withTotal: false` drops it. The
+stored data does not change; the indexes a model declares (§2) are built once, at the first start.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
 `npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0

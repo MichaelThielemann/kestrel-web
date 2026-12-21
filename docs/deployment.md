@@ -1354,9 +1354,9 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   default, so an environment wired to another one's storage credentials by mistake cannot take over its replica
   without a message.
 - **Restore-on-start ordering.** `replication-sqlite` and `backup-blobstore` declare a `before` edge on
-  `persistence@1`, so the backend sets either one up before `persistence-sqlite` opens the database file
+  `persistence@2`, so the backend sets either one up before `persistence-sqlite` opens the database file
   — regardless of the order modules are listed in. A custom blobstore module you write yourself must not
-  `require` `persistence@1`: doing so creates a dependency cycle with the restore module's `before` edge
+  `require` `persistence@2`: doing so creates a dependency cycle with the restore module's `before` edge
   and boot fails with a `KestrelBootError` naming the cycle, rather than silently starting with an empty
   database.
 - **File-level.** Back up `<dataDir>` as a whole, with the process stopped, or through a tool that

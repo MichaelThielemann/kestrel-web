@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
-import type { FieldType } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { FieldType } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { runUpgradeCli } from "@michaelthielemann/kestrel-upgrade/plugin";
