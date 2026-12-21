@@ -131,7 +131,7 @@ provide(editorFormContextKey, {
 })
 
 defineExpose({
-  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus,
+  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus, save: onSave,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
@@ -209,11 +209,12 @@ async function focusFirstInvalid() {
   afterToastsPainted(() => void revealAboveToasts(target))
 }
 
-async function onSave() {
-  if (!canSave.value || saving.value) return
+async function onSave(): Promise<boolean> {
+  if (!canSave.value || saving.value) return false
   const r = await submit()
   if (r.ok) emit('saved', r.record)
   else await focusFirstInvalid()
+  return r.ok
 }
 
 async function setStatus(next: string) {

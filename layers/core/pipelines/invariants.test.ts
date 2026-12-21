@@ -24,6 +24,7 @@ const allFeaturesRecord = {
   audit: 1,
   insights: 1,
   eventsQueue: 1,
+  workflow: 1,
   revisions: 1,
   mfa: 1,
   presence: 1,
@@ -59,6 +60,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-presence-memory" },
   { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed"] } },
   { use: "@michaelthielemann/kestrel-transfer-default" },
+  { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: {} } },
 ];
 
 const KEEPS_HISTORICAL_NAMES = new Set(["pages"]);

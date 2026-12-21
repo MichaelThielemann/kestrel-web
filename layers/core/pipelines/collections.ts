@@ -15,6 +15,8 @@ export interface CollectionModel {
   mount?: boolean;
   /** The secondary indexes `content-default` builds for the collection, as lists of field names. */
   indexes?: readonly (readonly string[])[];
+  /** The rule `content-default` enforces on a write: a localized status field set to `equals` needs every required localized field of the locale. */
+  completeWhen?: { field: string; equals: string };
 }
 
 const HARDCODED_COLLECTIONS = new Set(["settings", "redirects"]);
@@ -264,6 +266,13 @@ export type RevisionPipelineName<K extends string> =
   | `restore${Capitalized<K>}Revision`;
 
 export type TrashPipelineName<K extends string> = `list${Capitalized<K>}Trash` | `restore${Capitalized<K>}FromTrash` | `restore${Capitalized<K>}TranslationFromTrash` | `purge${Capitalized<K>}Trash` | `empty${Capitalized<K>}Trash`;
+export type WorkflowPipelineName<K extends string> =
+  | `${Uncapitalize<Capitalized<K>>}Workflow`
+  | `${Uncapitalize<Capitalized<K>>}WorkflowHistory`
+  | `runScheduled${Capitalized<K>}Transition`
+  | `transition${Capitalized<K>}${string}`
+  | `scheduleTransition${Capitalized<K>}${string}`
+  | `unscheduleTransition${Capitalized<K>}${string}`;
 
 export type PresencePipelineName<K extends string> = `touch${Capitalized<K>}Presence` | `leave${Capitalized<K>}Presence`;
 
@@ -286,6 +295,7 @@ export type MultiCollectionPipelineName<K extends string> =
   | `publishAll${Capitalized<K>}`
   | `resolve${Capitalized<K>}`
   | RevisionPipelineName<K>
+  | WorkflowPipelineName<K>
   | PresencePipelineName<K>
   | TrashPipelineName<K>;
 

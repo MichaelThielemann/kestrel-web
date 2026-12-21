@@ -1,0 +1,77 @@
+import type { Ref } from 'vue'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import { routeFrom } from '../utils/capabilities'
+import type { HistoryItem, WorkflowStatus } from '../utils/workflow-transitions'
+import { useActionDeps } from './useActionDeps'
+
+export const WORKFLOW_HISTORY_PAGE = 20
+
+/** What the workflow of one entry in one language allows now: its state, the transitions open to the caller and the schedules. */
+export function useWorkflowStatus(collection: Ref<AdminCollection | null>, id: string, locale: () => string) {
+  const deps = useActionDeps()
+  const status = shallowRef<WorkflowStatus | null>(null)
+  const failed = ref(false)
+  const loading = ref(false)
+  let request = 0
+
+  const active = computed(() => id !== 'new' && collection.value?.transitions !== undefined && collection.value.workflowStatus !== undefined)
+
+  async function reload(): Promise<void> {
+    const capability = collection.value?.workflowStatus
+    if (!active.value || capability === undefined) {
+      status.value = null
+      return
+    }
+    const mine = ++request
+    loading.value = true
+    try {
+      const read = await deps.api<WorkflowStatus>(routeFrom(capability, { id }), { query: { locale: locale() } })
+      if (mine !== request) return
+      status.value = read
+      failed.value = false
+    } catch {
+      if (mine !== request) return
+      status.value = null
+      failed.value = true
+    } finally {
+      if (mine === request) loading.value = false
+    }
+  }
+
+  return { status, failed, loading, active, reload }
+}
+
+/** Reads the status history of one entry in one language, newest first, a page at a time. */
+export function useWorkflowHistory(collection: Ref<AdminCollection | null>, id: string, locale: () => string) {
+  const deps = useActionDeps()
+  const items = ref<HistoryItem[]>([])
+  const total = ref(0)
+  const loading = ref(false)
+  const failed = ref(false)
+  let request = 0
+
+  const hasMore = computed(() => items.value.length < total.value)
+
+  async function load(more: boolean): Promise<void> {
+    const capability = collection.value?.workflowHistory
+    if (capability === undefined) return
+    const mine = ++request
+    loading.value = true
+    if (!more) failed.value = false
+    try {
+      const page = await deps.api<{ items: HistoryItem[], total: number }>(routeFrom(capability, { id }), {
+        query: { locale: locale(), limit: WORKFLOW_HISTORY_PAGE, offset: more ? items.value.length : 0 },
+        background: true,
+      })
+      if (mine !== request) return
+      items.value = more ? [...items.value, ...page.items] : page.items
+      total.value = page.total
+    } catch {
+      if (mine === request) failed.value = true
+    } finally {
+      if (mine === request) loading.value = false
+    }
+  }
+
+  return { items, total, loading, failed, hasMore, reload: () => load(false), loadMore: () => load(true) }
+}

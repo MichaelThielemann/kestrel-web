@@ -2,6 +2,7 @@
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
+import { layoutTransitions, type TransitionView } from '../utils/workflow-transitions'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -34,6 +35,8 @@ const props = defineProps<{
   publicUrl: string
   gone?: boolean
   canRecreate?: boolean
+  transitions?: readonly TransitionView[]
+  running?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -45,11 +48,15 @@ const emit = defineEmits<{
   duplicate: []
   publish: []
   unpublish: []
+  transition: [name: string]
+  schedule: [name: string]
 }>()
 
 const { t } = useT()
 const isPhone = useIsPhone()
-const isCompact = useMediaQuery('(max-width: 1399px)')
+const narrow = useMediaQuery('(max-width: 1399px)')
+const roomy = useMediaQuery('(max-width: 1499px)')
+const isCompact = computed(() => ((transitionLayout.value?.more.length ?? 0) + (transitionLayout.value?.schedulable.length ?? 0) > 0 ? roomy.value : narrow.value))
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
@@ -65,7 +72,16 @@ const foldedMenu = computed(() => !isPhone.value && isCompact.value && compactIt
 
 const hasLeading = computed(() => props.showHistory || props.canDuplicate || props.canDelete)
 
-const publishFirst = computed(() => props.workflow !== undefined && props.canPublish && !props.published)
+const transitionLayout = computed(() => (props.transitions === undefined ? undefined : layoutTransitions(props.transitions, props.workflow?.live)))
+const stepsBusy = computed(() => props.saving || props.gone === true || props.running !== null && props.running !== undefined)
+const publishFirst = computed(() => props.transitions === undefined
+  ? props.workflow !== undefined && props.canPublish && !props.published
+  : props.transitions.some((view) => view.transition.to === props.workflow?.live && view.available))
+
+const transitionItems = computed(() => [
+  ...(props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available })),
+  ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
+])
 
 const overflowItems = computed<MenuItem[]>(() => [
   ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
@@ -76,7 +92,8 @@ const overflowItems = computed<MenuItem[]>(() => [
       ]
     : []),
   ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
-  ...(props.workflow && props.canPublish
+  ...transitionItems.value,
+  ...(props.transitions === undefined && props.workflow && props.canPublish
     ? [
         props.published
           ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }
@@ -100,7 +117,9 @@ const overflowHandlers: Record<string, () => void> = {
 const historyOnly = computed(() => props.showHistory && overflowItems.value.length === 1)
 
 function onOverflowSelect(value: string) {
-  overflowHandlers[value]?.()
+  if (value.startsWith('transition:')) emit('transition', value.slice('transition:'.length))
+  else if (value.startsWith('schedule:')) emit('schedule', value.slice('schedule:'.length))
+  else overflowHandlers[value]?.()
 }
 </script>
 
@@ -171,7 +190,10 @@ function onOverflowSelect(value: string) {
         </KestrelUiDisabledHint>
         <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
       </template>
-      <template v-if="!isPhone">
+      <template v-if="!isPhone && transitions">
+        <KestrelRecordTransitions :views="transitions" :live="workflow?.live" :busy="stepsBusy" :running="running" @run="emit('transition', $event)" @schedule="emit('schedule', $event)" />
+      </template>
+      <template v-else-if="!isPhone">
         <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
           <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
         </KestrelUiDisabledHint>

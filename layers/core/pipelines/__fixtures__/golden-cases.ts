@@ -10,7 +10,7 @@ export const fieldTypes = defineFieldTypes({
   color: { storage: "text", schema: { type: "string", pattern: "^#[0-9a-f]{6}$" }, empty: "#2266cc" },
 });
 
-export const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "transfer");
+export const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "workflow" && feature !== "transfer");
 
 export const allModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
@@ -82,6 +82,18 @@ export const goldenCases: readonly GoldenCase[] = [
       const features = allFeatures.filter((feature) => feature !== "images");
       return definePreset({ modules, features, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
     },
+  },
+  {
+    name: "workflow",
+    file: "workflow.json",
+    preset: () =>
+      definePreset({
+        modules: [...allModules, { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "default" } } }],
+        features: [...allFeatures, "workflow"],
+        collections: contentTypes,
+        fieldTypes,
+        exportDir: EXPORT_DIR,
+      }),
   },
   {
     name: "synthetic",

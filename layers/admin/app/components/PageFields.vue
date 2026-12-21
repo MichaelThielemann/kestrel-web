@@ -24,6 +24,7 @@ const props = defineProps<{
   seoLocalized?: boolean
   layoutField?: boolean
   disabled?: boolean
+  locked?: readonly string[]
 }>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()
 const { t } = useT()
@@ -76,6 +77,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :locale="locale"
     :disabled="disabled"
     :source="fieldSource"
+    :locked="locked"
     @update="(name, value) => emit('update', name, value)"
   />
 
@@ -108,6 +110,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :locale="locale"
     :disabled="disabled"
     :source="fieldSource"
+    :locked="locked"
     @update="(name, value) => emit('update', name, value)"
   />
 

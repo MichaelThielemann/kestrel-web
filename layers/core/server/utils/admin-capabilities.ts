@@ -24,11 +24,15 @@ export interface CapabilityInput {
   verbs: Readonly<Record<string, Partial<Record<CollectionVerb, string>>>>;
   /** The `limit` maximum of each pipeline's list step, by pipeline name. */
   limits?: Readonly<Record<string, number>>;
+  /** Pipelines that belong to a collection's controls without being a verb, such as a transition; they never show in the global map. */
+  claimed?: readonly string[];
 }
 
 export interface Capabilities {
   global: Record<string, Capability>;
   collections: Record<string, CollectionCapabilities>;
+  /** The capability of one pipeline the caller may use, `undefined` when it has no HTTP trigger or the caller is denied. */
+  of(pipeline: string): Capability | undefined;
 }
 
 function isHttpMethod(value: string): value is Capability["method"] {
@@ -41,7 +45,7 @@ function isHttpMethod(value: string): value is Capability["method"] {
  * `access` does not deny it (`"unknown"` counts as present, matching `authz.require`). Every pipeline a
  * collection's verbs name is claimed and never repeated in the global map, even when it is absent.
  */
-export function buildCapabilities({ triggers, access, verbs, limits = {} }: CapabilityInput): Capabilities {
+export function buildCapabilities({ triggers, access, verbs, limits = {}, claimed: extra = [] }: CapabilityInput): Capabilities {
   const first = new Map<string, Capability>();
   for (const trigger of triggers) {
     if (first.has(trigger.pipeline)) continue;
@@ -52,7 +56,7 @@ export function buildCapabilities({ triggers, access, verbs, limits = {} }: Capa
 
   const present = (pipeline: string): boolean => first.has(pipeline) && access[pipeline] !== "denied";
 
-  const claimed = new Set<string>();
+  const claimed = new Set<string>(extra);
   const collections: Record<string, CollectionCapabilities> = {};
   for (const [name, collectionVerbs] of Object.entries(verbs)) {
     const capabilities: CollectionCapabilities = {};
@@ -73,5 +77,5 @@ export function buildCapabilities({ triggers, access, verbs, limits = {} }: Capa
     global[pipeline] = capability;
   }
 
-  return { global, collections };
+  return { global, collections, of: (pipeline) => (present(pipeline) ? first.get(pipeline) : undefined) };
 }

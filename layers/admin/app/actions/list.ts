@@ -1,6 +1,7 @@
 import { defineAction, type ActionContext } from '#kestrel-core/app/utils/actions'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
-import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
+import { routeFrom } from '../utils/capabilities'
 import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
@@ -22,6 +23,8 @@ export interface BulkStatusInput extends WithDeps {
   ids: readonly string[]
   workflow: Workflow
   live: boolean
+  /** The workflow step that takes the entries live or back to draft; without it the status field is written. */
+  transition?: AdminTransition
   /** Publishing runs only once the person confirmed it; taking entries back needs no confirmation. */
   confirmed: boolean
   locale?: string
@@ -117,7 +120,10 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
       items: (ctx) => ctx.input.ids,
       refuse: (ctx, id) => (ctx.input.updatedAtOf(id) === null ? versionUnknown : null),
       call: (ctx, id) => {
-        const query = withExpectedUpdatedAt(undefined, ctx.input.updatedAtOf(id))
+        const { transition, locale } = ctx.input
+        const expected = ctx.input.updatedAtOf(id)
+        if (transition?.run) return { route: routeFrom(transition.run, { id }), query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) } }
+        const query = withExpectedUpdatedAt(undefined, expected)
         const call = { route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }), body: statusBody(ctx.input) }
         return query === undefined ? call : { ...call, query }
       },

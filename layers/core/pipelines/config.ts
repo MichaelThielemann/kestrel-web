@@ -28,6 +28,8 @@ import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, t
 import { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import { MFA_MODULE } from "./features/mfa";
 import type { Feature } from "./index";
+import { resolveWorkflowDefinitions, WORKFLOW_MODULE, workflowCollections, workflowLiveValues } from "./workflow";
+import type { WorkflowDefinitions, WorkflowEntry } from "./workflow";
 
 export interface ModuleEntry {
   use: string;
@@ -243,6 +245,12 @@ export interface PresetModuleConfigOptions {
   transfer?: PresetTransfer;
   /** The settings of the `inbox` feature. */
   inbox?: PresetInbox;
+  /**
+   * The workflow of each collection for the `workflow` feature, as a template name (`"default"`, `"review"`) or a
+   * definition; `false` leaves a collection out. Every other multi collection with a status workflow gets `"default"`.
+   * Needs the `workflow` feature.
+   */
+  workflow?: Record<string, WorkflowEntry>;
   /** The slug served at a locale's root; the same value `definePreset()` takes as `homeSlug`. Default `"home"`. */
   homeSlug?: string;
   /** Whether the default locale's public paths carry its prefix too, as `shared/model` declares it. Default `false`. */
@@ -415,10 +423,15 @@ function referencesConfig(types: Record<string, CollectionModel>, indexed: Recor
   };
 }
 
-function deliveryTypes(types: Record<string, CollectionModel>, blockFields: Readonly<Record<string, string[]>>): Record<string, { omitHiddenBlocks?: string[] }> {
+function deliveryTypes(
+  types: Record<string, CollectionModel>,
+  blockFields: Readonly<Record<string, string[]>>,
+  live: Record<string, { field: string; live: string }>,
+): Record<string, { omitHiddenBlocks?: string[]; statusField?: string; publishedValue?: string }> {
   return Object.fromEntries(routedCollections(types).map((name) => {
     const fields = blockFields[name];
-    return [name, fields === undefined ? {} : { omitHiddenBlocks: [...fields] }];
+    const state = live[name];
+    return [name, { ...(fields === undefined ? {} : { omitHiddenBlocks: [...fields] }), ...(state === undefined ? {} : { statusField: state.field, publishedValue: state.live }) }];
   }));
 }
 
@@ -434,8 +447,19 @@ function llmsHeadings(types: Record<string, CollectionModel>, collectionsUi: Rec
   return { ...DEFAULT_LLMS_HEADINGS, ...Object.fromEntries(mountedCollections(types).map((name) => [name, pluralLabel(name, collectionsUi?.[name])])) };
 }
 
-function contentTypesOf(types: Record<string, CollectionModel>): Record<string, CollectionModel> {
-  const stored = Object.fromEntries(Object.entries(types).map(([name, { mount: _mount, indexes: _indexes, ...model }]) => [name, model]));
+function localizedField(model: CollectionModel, field: string): boolean {
+  const definition = model.fields[field];
+  return typeof definition === "object" && definition !== null && Reflect.get(definition, "localized") === true;
+}
+
+function contentTypesOf(types: Record<string, CollectionModel>, definitions: WorkflowDefinitions | undefined): Record<string, CollectionModel> {
+  const stored = Object.fromEntries(
+    Object.entries(types).map(([name, { mount: _mount, indexes: _indexes, ...model }]) => {
+      const definition = definitions?.[name];
+      const live = definition === undefined ? undefined : Object.entries(definition.states).find(([, state]) => state.live)?.[0];
+      return [name, definition !== undefined && live !== undefined && localizedField(model, definition.field) ? { ...model, completeWhen: { field: definition.field, equals: live } } : model];
+    }),
+  );
   if (mountedCollections(types).length === 0) return stored;
   const settings = stored.settings;
   if (settings === undefined || settings.kind !== "single") throw new Error(`presetModuleConfig: collection "${mountedCollections(types)[0] ?? ""}" is mounted, which needs a single "settings" collection to store the mount pages`);
@@ -543,6 +567,21 @@ function mergedConfig(config: unknown, override: Record<string, unknown>): unkno
 function withoutKeys(values: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const excluded = new Set(keys);
   return Object.fromEntries(Object.entries(values).filter(([key]) => !excluded.has(key)));
+}
+
+function workflowModuleEntry(enabled: boolean, types: Record<string, CollectionModel>, options: PresetModuleConfigOptions): ModuleEntry | undefined {
+  if (!enabled) {
+    if (options.workflow !== undefined) throw new Error('presetModuleConfig: the workflow option needs the "workflow" feature – add it to features, or remove the option');
+    return undefined;
+  }
+  return preset(WORKFLOW_MODULE, { collections: workflowCollections(types, options.collectionsUi, options.workflow) });
+}
+
+function workflowDefinitionsOf(entry: ModuleEntry, types: Record<string, CollectionModel>): WorkflowDefinitions {
+  const resolved = resolveWorkflowDefinitions([entry], types);
+  if (resolved === undefined) return {};
+  if ("problem" in resolved) throw new Error(`presetModuleConfig: ${resolved.problem}`);
+  return resolved.definitions;
 }
 
 function applyModuleOverrides(modules: ModuleEntry[], overrides: Partial<Record<string, Record<string, unknown>>> | undefined): ModuleEntry[] {
@@ -686,6 +725,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const transfer = transferred
     ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), blockFields: options.transfer?.blockFields ?? hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }) })
     : undefined;
+  const workflowEntry = workflowModuleEntry(enabled.has("workflow"), types, options);
+  const workflowDefinitions = workflowEntry === undefined ? undefined : workflowDefinitionsOf(workflowEntry, types);
+  const workflowLive = workflowDefinitions === undefined ? {} : workflowLiveValues(workflowDefinitions);
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
@@ -742,7 +784,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   modules.push(preset("@michaelthielemann/kestrel-content-default", {
     ...(model.locales === undefined ? {} : { locales: [...model.locales] }),
     ...(model.defaultLocale === undefined ? {} : { defaultLocale: model.defaultLocale }),
-    types: contentTypesOf(types),
+    types: contentTypesOf(types, workflowDefinitions),
     ...contentIndexes(types),
     ...contentLiveWhen(types, options.collectionsUi),
     ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash), ...(options.trash?.recordActor === true ? { trashRecordsActor: true } : {}) } : {}),
@@ -772,7 +814,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     if (siteUrl === undefined) warnWithoutSiteUrl();
     modules.push({ use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} });
     modules.push(preset("@michaelthielemann/kestrel-delivery-static", {
-      types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) })),
+      types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }), workflowLive),
       prefix: SITE_PREFIX,
       prefixPrimary: options.prefixPrimary ?? false,
       reservedPaths: [...RESERVED_PATHS],
@@ -798,6 +840,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     }, { ...options.revisions }));
   }
 
+  if (workflowEntry !== undefined) modules.push(workflowEntry);
   if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: servedPathPrefixes(buildAssetsPath) }));
   for (const key of ["recordChanges", "recordTransferFailures"]) {
     if (options.audit !== undefined && Object.hasOwn(options.audit, key)) {

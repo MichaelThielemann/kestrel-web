@@ -4,8 +4,8 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPreset, definePreset } from "#kestrel/pipelines";
-import type { Preset } from "#kestrel/pipelines";
+import { checkPreset, definePreset, resolveWorkflowDefinitions } from "#kestrel/pipelines";
+import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
 import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "./admin-schema";
@@ -382,5 +382,68 @@ describe("robotsPolicyOf", () => {
     expect(robotsPolicyOf(handWritten(false), { NODE_ENV: "production" })).toBeUndefined();
     expect(robotsPolicyOf(fromPreset({ robots: { policy: "allow" } }, { robots: false }), { NODE_ENV: "production" })).toBeUndefined();
     expect(robotsPolicyOf([], { NODE_ENV: "production" })).toBeUndefined();
+  });
+});
+
+describe("buildAdminSchema with the workflow feature", () => {
+  const withWorkflow: readonly Feature[] = [...features, "workflow"];
+  const workflowModules = [...allModules, { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "review" } } }];
+  const workflowTypes: Record<string, ContentType> = {
+    ...describedTypes,
+    blog: { ...describedTypes.blog, fields: { ...describedTypes.blog.fields, status: { type: "enum", options: ["draft", "finished", "review", "published"], required: true, localized: true } } },
+  };
+  const workflowUi = { ...collectionsUi, blog: { ...collectionsUi.blog, fieldOverrides: {}, workflow: { field: "status", live: "published", draft: "draft" } } };
+  const preset = definePreset({ modules: workflowModules, features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, fieldTypes });
+  const workflowTriggers: HttpTriggerEntry[] = preset.triggers
+    .filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger)
+    .map((trigger) => {
+      const [method, path] = trigger.http.split(" ");
+      return { method: method ?? "", path: path ?? "", pipeline: trigger.pipeline };
+    });
+  const definitions = resolveWorkflowDefinitions(workflowModules, workflowTypes);
+  const workflows = definitions !== undefined && "definitions" in definitions ? definitions.definitions : undefined;
+  const build = (access: Record<string, "granted" | "denied" | "unknown"> = {}) =>
+    buildAdminSchema({ ...sources, model: { ...describedModel, types: workflowTypes }, collectionsUi: workflowUi, features: withWorkflow, triggers: workflowTriggers, access, workflows });
+
+  it("lists each transition of the definition with its route, comment mode and source states", () => {
+    const pages = build().collections.find((collection) => collection.name === "pages");
+    expect(pages?.transitions?.map((transition) => transition.name)).toEqual(["publish", "unpublish", "finish", "reopen"]);
+    expect(pages?.transitions?.[0]).toMatchObject({
+      name: "publish",
+      from: ["draft", "finished"],
+      to: "published",
+      comment: "none",
+      run: { method: "POST", path: "/admin/pages/:id/transitions/publish" },
+      schedule: { method: "PUT", path: "/admin/pages/:id/transitions/publish/schedule" },
+      unschedule: { method: "DELETE", path: "/admin/pages/:id/transitions/publish/schedule" },
+    });
+    expect(pages?.transitions?.[2]?.schedule).toBeUndefined();
+    expect(pages?.workflowStatus).toEqual({ method: "GET", path: "/admin/pages/:id/workflow" });
+    expect(pages?.workflowHistory).toEqual({ method: "GET", path: "/admin/pages/:id/workflow/history" });
+  });
+
+  it("takes the comment mode from a template that asks for one", () => {
+    const blog = build().collections.find((collection) => collection.name === "blog");
+    expect(blog?.transitions?.find((transition) => transition.name === "reject")?.comment).toBe("required");
+  });
+
+  it("leaves out the control of a transition the caller may not run, and keeps the others", () => {
+    const pages = build({ transitionPagePublish: "denied", scheduleTransitionPagePublish: "denied" }).collections.find((collection) => collection.name === "pages");
+    const publish = pages?.transitions?.find((transition) => transition.name === "publish");
+    expect(publish?.run).toBeUndefined();
+    expect(publish?.schedule).toBeUndefined();
+    expect(publish?.unschedule).toBeDefined();
+    expect(pages?.transitions?.find((transition) => transition.name === "unpublish")?.run).toBeDefined();
+  });
+
+  it("keeps the pipelines of a collection's workflow out of the global capabilities", () => {
+    const globals = Object.keys(build().capabilities);
+    expect(globals.filter((name) => /Transition|^(page|blog)Workflow/.test(name))).toEqual([]);
+  });
+
+  it("gives a collection no transitions without the definitions, and none for a collection outside the workflow", () => {
+    const plain = buildAdminSchema({ ...sources, workflows: undefined });
+    expect(plain.collections.every((collection) => collection.transitions === undefined)).toBe(true);
+    expect(build().collections.find((collection) => collection.name === "settings")?.transitions).toBeUndefined();
   });
 });

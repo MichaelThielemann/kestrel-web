@@ -5,6 +5,7 @@ import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { compactText, plainText, type DisplayText, type FailureParts, type TechnicalPart } from './display-text'
 import { referrersOf } from './references'
+import { blockText } from './workflow-transitions'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -142,6 +143,8 @@ const uniqueReferrers = (refs: readonly ReferenceTo[]): number => new Set(refs.m
 
 const REASON_KEYS: Readonly<Record<string, CatalogKey>> = {
   'scope-timeout': 'error.reason.scopeTimeout',
+  state: 'workflow.blocked.state',
+  comment: 'workflow.commentMissing',
 }
 
 const MODULE_PREFIX = /^[a-z][\w-]*(?:\/[\w-]+)?:\s+/
@@ -161,6 +164,10 @@ export function serverDetail(message: string): string {
 export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
+  if (reason === 'blocked' && err.details?.code !== undefined) {
+    const why = blockText({ code: err.details.code, ...(err.details.locale === undefined ? {} : { details: { locale: err.details.locale } }) }, t)
+    return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: why }) : why
+  }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: t(key) }) : t(key)
   const status = err.status ?? 0

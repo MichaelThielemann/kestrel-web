@@ -157,6 +157,32 @@ export interface Workflow {
   done?: string
 }
 
+/** The admin texts of a workflow's states and transitions that have no built-in text. */
+export interface WorkflowLabels {
+  states?: Record<string, Localized>
+  transitions?: Record<string, Localized>
+}
+
+/** Why a transition cannot run now, as `workflow@1` reports it; `code` is an open set. */
+export interface TransitionBlock {
+  code: string
+  details?: Record<string, unknown>
+}
+
+/** One transition of a collection's workflow, with the capabilities the caller holds on its pipelines. */
+export interface AdminTransition {
+  name: string
+  from: string[]
+  to: string
+  comment: 'none' | 'optional' | 'required'
+  /** Absent: the caller may not run the transition. */
+  run?: Capability
+  /** Absent: the transition is not schedulable, or the caller may not plan it. */
+  schedule?: Capability
+  /** Absent: the transition is not schedulable, or the caller may not remove its plan. */
+  unschedule?: Capability
+}
+
 export interface SerializedAction {
   name: string
   route: { url: string; method: 'GET' | 'POST' }
@@ -193,12 +219,19 @@ export interface SerializedCollection {
   seoFields?: string[]
   editorOwned?: string[]
   workflow?: Workflow
+  workflowLabels?: WorkflowLabels
   actions?: SerializedAction[]
 }
 
 export interface AdminCollection extends SerializedCollection {
   /** The verbs the caller can use on this collection; a missing verb means hide the control. */
   capabilities: CollectionCapabilities
+  /** The transitions of the collection's workflow in the order the editor offers them; absent without the `workflow` feature. */
+  transitions?: AdminTransition[]
+  /** Reads the state, the options and the schedules of one document; absent when the caller may not read them. */
+  workflowStatus?: Capability
+  /** Lists the transitions a document went through; absent when the caller may not read them. */
+  workflowHistory?: Capability
 }
 
 export interface SerializedBlock {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { fakeDeps, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
@@ -45,6 +45,22 @@ function fakeOps() {
 
 const DEFAULT_WORKFLOW: Workflow = { field: 'status', live: 'published', draft: 'draft', done: 'finished' }
 const pagesReferrers = { method: 'GET' as const, path: '/admin/references/to/pages/:id' }
+
+describe('bulkSetStatus with a workflow step', () => {
+  const transition: AdminTransition = { name: 'publish', from: ['draft'], to: 'published', comment: 'none', run: { method: 'POST', path: '/pages/:id/transitions/publish' } }
+
+  it('runs the step of each entry with the language and the version it was listed with, and writes no status field', async () => {
+    const { deps, calls } = fakeDeps([null, null])
+    const ops = fakeOps()
+    const result = await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, transition, locale: 'de', ops, refresh: vi.fn() })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/pages/a/transitions/publish' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } },
+      { route: { method: 'POST', path: '/pages/b/transitions/publish' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } },
+    ])
+  })
+})
 
 describe('bulkSetStatus', () => {
   it('publishes every id and toasts once with the count', async () => {

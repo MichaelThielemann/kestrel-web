@@ -672,6 +672,27 @@
   come back, with the entry that holds a taken address. `trash: { recordActor: true }` (default `false`) records who
   deleted an entry; without it the trash stores and shows no name, and `anonymizeTrashActor` on `user.deleted`
   clears a deleted user from the entries that name them.
+- New preset feature `workflow`, off unless it is listed in `features`: states change through transitions of
+  `@michaelthielemann/kestrel-workflow-default` instead of a save of the status field. `presetModuleConfig()` takes a
+  `workflow` option (`"default"`, `"review"` or a definition of your own per collection, `false` to leave one out) and adds
+  the module; `definePreset()` composes `transition<Name><T>`, `scheduleTransition<Name><T>`,
+  `unscheduleTransition<Name><T>`, `<name>Workflow`, `<name>WorkflowHistory`, `runScheduled<Name>Transition`,
+  `emitDueTransitions` (cron, every minute) and `reassignWorkflowActor`. A save that sets the status field is refused,
+  `revisions.record` follows each transition, and a transition run by a schedule is recorded with the author `schedule`.
+  New `collectionsUi` option `workflowLabels` for the admin texts of states and transitions of your own definition, new
+  compose errors `preset/workflow-module-missing`, `preset/workflow-label`, `preset/workflow-ui-mismatch`,
+  `preset/workflow-complete-when`, `preset/workflow-schedule-comment` and `preset/workflow-transition-name`, and the warning `preset/workflow-permission-unheld`.
+- With the feature on, the admin offers the transitions of the definition instead of Publish and Take offline: a button
+  for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
+  server blocks disabled with its reason, a comment dialog (required where the transition requires it) and the saving
+  of unsaved changes first. A schedulable transition can be planned for a date and time in the browser's time zone, with
+  the zone and the result in words, a confirmation before an existing plan is replaced, "Cancel schedule", and a
+  schedule that was not carried out shown as a warning with its reason and a "Remove" button. The bulk publish and
+  take-back of the list run the transition. The version drawer gets a "Status history" tab with who took which step
+  when, the comment and "Schedule" for a scheduled run, the author of a scheduled revision reads "Schedule", and the
+  delete dialogs say that history and schedules go with the entry and that a live translation is taken offline first.
+  New playground switch `KESTREL_PLAYGROUND_WORKFLOW=1`.
+
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is

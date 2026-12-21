@@ -414,6 +414,7 @@ calls them before it has read a schema at all.
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
 | `transfer` | no | `{ blockFields: hiddenBlockFields(…) }` of the declared collections — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
 | `inbox` | no | `{ retentionDays: 30, maxPerUser: 100 }` — `{ retentionDays?, maxPerUser? }`, used only with the `inbox` feature: how many days a message is kept, read or not, and how many messages one account holds before its oldest is pushed out |
+| `workflow` | no | — `{ <collection>: "default" \| "review" \| definition \| false }`, used only with the `workflow` feature: the workflow of each collection, as a template of `workflow-default`, as a definition of your own, or `false` to leave the collection out. Every other multi collection with a status workflow (§3.5) gets `"default"`. The option without the feature throws |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. Recording deletions and changes is not a module setting: it is `definePreset({ audit: { recordChanges } })` (§4), and `presetModuleConfig()` refuses it, as it does `recordTransferFailures`. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
 | `trash` | no | `{}` — `{ retentionDays?, recordActor? }`: whole days a deleted document stays in the trash, default 30, and whether an entry records who deleted it, default `false`; written as `trashRetentionDays` and `trashRecordsActor` into the `content-default` entry only with the `trash` feature |
@@ -1377,6 +1378,7 @@ or a retry actually runs.
 | `mfa` | kestrel-mfa-totp | a second sign-in factor: `mfa.check` after `authn.login` in `login` (a time-based code from an authenticator app, or a recovery code, in the login body's `code`), `setupSecondFactor` (`POST /login/second-factor`, rate-limited like the login unless `unlimitedLogin: true`), `secondFactorUsers` (`GET /users/second-factor`, `users.manage`), `secondFactorStates` (`GET /users/second-factor/states`, `users.manage`; the state of each account's factor, `confirmed`, `pending` after a set-up or reset that is not confirmed yet, or none), `resetSecondFactor` (`DELETE /users/:id/second-factor`, `users.manage` and a recent password check; ends the account's sessions, emits `user.secondFactorReset` and answers a new enrollment code, also for an account that has no factor set up, whose earlier code it replaces) and `forgetSecondFactor` (on `user.deleted`). Needs `KESTREL_MFA_KEY` in production (§3, option `mfa`); every account sets up its factor at its next sign-in unless `enforce` says otherwise |
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne`, `eventsRunning`, `eventsAbandon` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
+| `workflow` | kestrel-workflow-default | State changes of a document as transitions with their own permissions, optional comment, schedule and history — see the section below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
 | `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
 | `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record — see "Who else is editing (`presence`)" |
@@ -1758,6 +1760,80 @@ entry whose `types` lack one the feature's pipelines deliver (`preset/inbox-need
 The bell loads 100 messages at a time and offers the rest with "Show more"; a failed import or export reaches the person who started it as a message whether or not `audit: { recordTransferFailures }` records it.
 The messages concern a person's own account and jobs and the record is per user, so settle who may know about
 it, such as a staff representation or a data-protection officer, before turning it on.
+#### Transitions, schedules and history (`workflow`)
+Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your
+dependencies; `presetModuleConfig()` adds the module. The feature is off unless you add it: without it every
+collection keeps the plain status field and the admin's Publish and Take offline buttons save the status like any
+other field.
+
+With the feature on, a document's status changes only through a transition, not through a save. `create<Name>`,
+`update<Name>` and the translation pipelines run `workflow.guard`, which refuses a save that changes the stored state
+(a new document may carry only the definition's initial state), and a restore of a revision keeps the current state.
+Each transition gets its own routes and permission:
+
+| route | pipeline | permission |
+|---|---|---|
+| `POST /admin/<c>/:id/transitions/<t>` | `transition<Name><T>` | the transition's, `<c>.publish` for `publish` and `unpublish` |
+| `PUT` and `DELETE /admin/<c>/:id/transitions/<t>/schedule` | `scheduleTransition<Name><T>`, `unscheduleTransition<Name><T>` | the transition's; only for a schedulable transition |
+| `GET /admin/<c>/:id/workflow` | `<name>Workflow` | `<c>.manage` |
+| `GET /admin/<c>/:id/workflow/history` | `<name>WorkflowHistory` | `<c>.manage` |
+
+A role that holds `pages.write` but not `pages.publish` can edit a draft and cannot publish it. Give the
+permission to the roles that should publish; `preset/workflow-permission-unheld` warns when no role holds one.
+`emitDueTransitions` (cron, every minute) hands the schedules that are due to `runScheduled<Name>Transition`, which
+runs the transition with the revision author `schedule`.
+
+The definition of a collection comes from the `workflow` option of `presetModuleConfig()`:
+
+```ts
+presetModuleConfig({
+  // …
+  features: [...features, "workflow"],
+  workflow: { articles: "review", docs: false },   // pages and every other collection: "default"
+})
+```
+
+`default` has `publish` and `unpublish` (both schedulable, `publish` only while the languages are complete) and,
+with a `finished` option on the status field, `finish` and `reopen`. `review` adds `submit`, `approve` and `reject`.
+A transition or state of your own definition needs a label in both admin languages:
+
+```ts
+export default defineCollectionsUi({
+  articles: {
+    // …
+    workflowLabels: {
+      states: { legal: { de: "Rechtsprüfung", en: "Legal review" } },
+      transitions: { check: { de: "Zur Prüfung", en: "Send for review" } },
+    },
+  },
+})
+```
+
+The admin reads the definition: the editor offers the transitions the document can take from its saved state, one
+button for the step that makes it live (or the first) and the others in a menu, with a step the server blocks disabled
+and its reason in words. A transition that takes a comment opens a dialog for it, and unsaved changes are saved first;
+when saving fails, the transition does not run and the edits stay. A schedulable transition can be planned in a
+dialog for a date and time in the browser's time zone, which it names; planning a step again asks before it replaces
+the earlier time, a pending plan is listed under the header with "Cancel schedule", and one that could not run is
+listed as not carried out, with its reason, until it is removed. The admin sends the version it read with every
+transition, so a document saved elsewhere meanwhile answers `409` and is reloaded. The bulk "Publish" and "Take
+offline" of the list run the transition of the definition that makes entries live or takes them back, for the
+language of the list; a definition without such a transition, or one that requires a comment, offers no bulk button.
+The version drawer has a "Status history" tab that lists who took which step when, with the comment, and shows a
+transition run by the schedule as "Schedule"; the author of its revision reads "Schedule" too. The status field is
+read-only in the form, and the delete dialogs say that the history and the schedules are deleted with the entry and
+that a live translation has to be taken offline before it can be removed.
+
+The module is configured with `collections` only; `latenessSeconds` (a schedule into the live state that is more than a
+day overdue is marked missed instead of run), `claimSeconds` and `dueBatch` are changed through
+`overrides["@michaelthielemann/kestrel-workflow-default"]`.
+
+Compose errors: `preset/workflow-module-missing` (the feature without the module entry),
+`preset/workflow-label` (a state or transition without a built-in text and without `workflowLabels`),
+`preset/workflow-ui-mismatch` (`collectionsUi[x].workflow` names another field or live state than the definition),
+`preset/workflow-complete-when` (the content type has a `completeWhen` of its own; the workflow sets it on the live state
+when the status field is localized), `preset/workflow-schedule-comment` (a schedulable transition that requires a
+comment: a scheduled run has no one to write it) and `preset/workflow-transition-name`.
 
 #### Who else is editing (`presence`)
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your

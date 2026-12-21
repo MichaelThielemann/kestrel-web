@@ -132,6 +132,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { cron: "* * * * *", pipeline: "replicate" }, feature: "replication" },
   { trigger: { cron: "15 4 * * *", pipeline: "purgeEvents" }, feature: "eventsQueue" },
   { trigger: { cron: "15 3 * * *", pipeline: "pruneRevisions" }, feature: "revisions" },
+  { trigger: { cron: "* * * * *", pipeline: "emitDueTransitions" }, feature: "workflow" },
   { trigger: { cron: "* * * * *", pipeline: "advanceTransfers" }, feature: "transfer" },
   { trigger: { cron: "20 * * * *", pipeline: "sweepTransfers" }, feature: "transfer" },
   { trigger: { event: "auth.loggedIn", pipeline: "auditAuth" }, feature: "audit" },

@@ -285,7 +285,7 @@ describe("definePreset relay pipeline selection", () => {
 
 describe("definePreset relay pipeline selection over feature combinations", () => {
   const relayCollections: Record<string, CollectionModel> = {
-    pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } },
+    pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: { type: "enum", options: ["draft", "published"] } } },
   };
   const triggerFeatures: readonly Feature[] = ["delivery", "images", "audit", "revisions"];
   const extraModules: Partial<Record<Feature, { use: string }>> = {

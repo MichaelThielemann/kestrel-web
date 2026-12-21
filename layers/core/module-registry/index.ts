@@ -31,6 +31,7 @@ import sanitizeSvg from "@michaelthielemann/kestrel-sanitize-svg";
 import siteDefault from "@michaelthielemann/kestrel-site-default";
 import transferDefault from "@michaelthielemann/kestrel-transfer-default";
 import validateJsonschema from "@michaelthielemann/kestrel-validate-jsonschema";
+import workflowDefault from "@michaelthielemann/kestrel-workflow-default";
 
 export const moduleRegistry = {
   "@michaelthielemann/kestrel-audit-persistence": auditPersistence,
@@ -63,6 +64,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-site-default": siteDefault,
   "@michaelthielemann/kestrel-transfer-default": transferDefault,
   "@michaelthielemann/kestrel-validate-jsonschema": validateJsonschema,
+  "@michaelthielemann/kestrel-workflow-default": workflowDefault,
 } as const satisfies Record<string, ModuleDefinition>;
 
 export type OptionalStep = "insights.readManifest" | "insights.readStats";

@@ -12,6 +12,14 @@ describe('revisionAuthorName', () => {
     expect(revisionAuthorName(t, { id: null, name: null })).toBe('revisions.deletedAuthor')
   })
 
+  it('calls the actor of a scheduled run the schedule, not a deleted user', () => {
+    expect(revisionAuthorName(t, { id: null, name: 'schedule' })).toBe('revisions.scheduleAuthor')
+  })
+
+  it('does not take an account named like the schedule for it', () => {
+    expect(revisionAuthorName(t, { id: 'u1', name: 'schedule' })).toBe('schedule')
+  })
+
   it('keeps unknown for an author that still has an id', () => {
     expect(revisionAuthorName(t, { id: 'u1', name: null })).toBe('revisions.unknownAuthor')
   })

@@ -1,4 +1,6 @@
-import type { Workflow } from "../app/types/kestrel";
+import type { Workflow, WorkflowLabels } from "../app/types/kestrel";
+
+export type { WorkflowLabels };
 
 export interface WorkflowModel {
   fields: Record<string, unknown>;
@@ -6,8 +8,18 @@ export interface WorkflowModel {
 
 export interface WorkflowUi {
   workflow?: Workflow;
+  workflowLabels?: WorkflowLabels;
   unfilteredPipelines?: readonly string[];
 }
+
+/** The states the admin has a built-in text for. */
+export const BUILTIN_WORKFLOW_STATES: readonly string[] = ["draft", "finished", "published", "review"];
+
+/** The transitions the admin has a built-in text for: the templates' own. */
+export const BUILTIN_WORKFLOW_TRANSITIONS: readonly string[] = ["publish", "unpublish", "finish", "reopen", "submit", "approve", "reject"];
+
+/** The admin languages every label of `workflowLabels` must carry. */
+export const WORKFLOW_LABEL_LANGUAGES: readonly string[] = ["de", "en"];
 
 const STATUS_FIELD = "status";
 const DEFAULT_LIVE = "published";

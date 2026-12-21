@@ -6,6 +6,7 @@ import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/s
 import type { EachItemResult, EachReport } from '../actions/types'
 import { isAnsweredRefusal } from '../utils/api-failure'
 import { isVersionUnknown } from '../utils/save-conflict'
+import { bulkTransition } from '../utils/workflow-transitions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -30,6 +31,9 @@ export function useListBatchActions(
 ) {
   const deps = useActionDeps()
   const { schema } = useSchema()
+
+  const def = computed(() => schema.value?.collections.find((c) => c.name === collection.value))
+  const steps = computed(() => (def.value?.transitions === undefined ? undefined : { publish: bulkTransition(def.value, true), unpublish: bulkTransition(def.value, false) }))
 
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
@@ -79,11 +83,16 @@ export function useListBatchActions(
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
 
+  function transitionFor(live: boolean) {
+    const transition = live ? steps.value?.publish : steps.value?.unpublish
+    return transition === undefined ? {} : { transition }
+  }
+
   async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean): Promise<EachReport<unknown> | null> {
     const current = workflow.value
     if (!current) return null
     const versionOf = live ? publishUpdatedAt : updatedAtOf
-    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch })
+    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, ...transitionFor(live), inline: live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch })
     toastUnexpected(deps, r)
     return r.ok ? (r.result ?? null) : null
   }
@@ -121,6 +130,6 @@ export function useListBatchActions(
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+    steps, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
   }
 }

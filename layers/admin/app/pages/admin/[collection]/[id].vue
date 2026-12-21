@@ -21,6 +21,7 @@ import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaselin
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useWorkflowControls } from '#kestrel-admin/composables/useWorkflowControls'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, foldRail: true, key: (route) => route.fullPath })
@@ -78,6 +79,14 @@ const published = computed(() => workflow.value !== undefined && editorRef.value
 const canPublish = computed(() => workflow.value !== undefined && id !== 'new' && (editorRef.value?.canWrite ?? false))
 
 const publishBlocked = computed(() => editorRef.value?.missingTranslation === true)
+
+const steps = useWorkflowControls({
+  collection: def,
+  id,
+  locale: () => editorRef.value?.locale ?? localeParam.value ?? primaryLocale.value,
+  editor: () => editorRef.value,
+})
+watch(() => [editorRef.value?.locale, def.value?.name] as const, () => { void steps.reload() }, { immediate: true })
 
 const skipGuard = ref(false)
 const bypassGuard = () => { skipGuard.value = true }
@@ -148,6 +157,8 @@ const translationScope = computed(() =>
     ? { locale: currentLocale.value, others: otherTranslations.value, defaultLocale: primaryLocale.value }
     : undefined,
 )
+
+const translationLive = computed(() => steps.active.value && workflow.value !== undefined && steps.status.value?.state === workflow.value.live)
 
 async function onSaved(record: unknown) {
   const newId = boundaryCast<{ id?: string } | null>(record, 'json')?.id
@@ -254,6 +265,10 @@ async function confirmDeleteTranslation() {
         :public-url="publicUrl"
         :gone="editorRef?.gone ?? false"
         :can-recreate="editorRef?.canRecreate ?? false"
+        :transitions="steps.active.value ? steps.views.value : undefined"
+        :running="steps.running.value"
+        @transition="steps.run"
+        @schedule="steps.schedule"
         @history="historyOpen = true"
         @undo="editorRef?.undo()"
         @redo="editorRef?.redo()"
@@ -266,12 +281,28 @@ async function confirmDeleteTranslation() {
         <template v-if="!isPhone" #status><KestrelPresenceStatus :names="present" :enabled="presenceEnabled" /></template>
       </KestrelRecordHeaderActions>
     </KestrelAdminBar>
+    <KestrelWorkflowSchedules
+      :schedules="steps.schedules.value"
+      :action-of="steps.actionOf"
+      :can-cancel="steps.canCancel"
+      :busy="steps.running.value !== null"
+      :failed="steps.statusFailed.value"
+      @cancel="steps.cancelSchedule"
+    />
     <Suspense>
       <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" status-shown @saved="onSaved" @missing="missing = true" />
       <template #fallback>
         <p class="record__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('editor.loading') }}</p>
       </template>
     </Suspense>
+    <KestrelWorkflowDialog
+      :request="steps.request.value"
+      :busy="steps.dialogBusy.value"
+      :dirty="editorRef?.dirty ?? false"
+      @run="steps.confirmRun"
+      @schedule="steps.confirmSchedule"
+      @cancel="steps.close"
+    />
     <KestrelCollectionDeleteDialog
       :open="deleteOpen"
       :report="deleteReport"
@@ -284,6 +315,8 @@ async function confirmDeleteTranslation() {
       :can-delete-all="canDeleteWhole"
       :session-expired="deleteSessionExpired"
       :present="present"
+      :workflow="steps.active.value"
+      :translation-live="translationLive"
       @update:open="deleteOpen = $event"
       @recheck="onDelete"
       @confirm="confirmDelete"

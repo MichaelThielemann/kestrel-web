@@ -32,6 +32,8 @@ export { presetAuthzPipelines } from "./authz-pipelines";
 export { hiddenBlockFields } from "./hidden-blocks";
 export { inboxTypes } from "./features/inbox";
 export { PRECONDITION_REQUIRED, requirePrecondition } from "./precondition";
+export { resolveWorkflowDefinitions, transitionPipelineNames, workflowPipelineNames } from "./workflow";
+export type { WorkflowDefinitions, WorkflowEntry } from "./workflow";
 export type { GuardedWriteStep } from "./precondition";
 export type { HiddenBlockOptions, HiddenBlockUi } from "./hidden-blocks";
 export type { PresetAuthzPipelines } from "./authz-pipelines";

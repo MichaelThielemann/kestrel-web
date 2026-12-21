@@ -6,6 +6,7 @@ import { configSchema as referencesDefaultConfig } from "@michaelthielemann/kest
 import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { configSchema as transferDefaultConfig } from "@michaelthielemann/kestrel-transfer-default";
+import { configSchema as workflowDefaultConfig } from "@michaelthielemann/kestrel-workflow-default/definitions";
 
 interface ConfigSchema {
   safeParse(input: unknown): { success: true; data: unknown } | { success: false };
@@ -19,6 +20,7 @@ const CONFIG_SCHEMAS = {
   "@michaelthielemann/kestrel-replication-sqlite": replicationSqliteConfig,
   "@michaelthielemann/kestrel-site-default": siteDefaultConfig,
   "@michaelthielemann/kestrel-transfer-default": transferDefaultConfig,
+  "@michaelthielemann/kestrel-workflow-default": workflowDefaultConfig,
 } as const satisfies Record<string, ConfigSchema>;
 
 export type ReadModule = keyof typeof CONFIG_SCHEMAS;

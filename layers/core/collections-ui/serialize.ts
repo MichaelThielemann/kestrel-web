@@ -315,6 +315,7 @@ export function serializeCollection(
     seoFields: u.seoFields,
     editorOwned: owned.length ? owned : undefined,
     workflow,
+    ...(u.workflowLabels === undefined ? {} : { workflowLabels: u.workflowLabels }),
     actions: [],
   };
 }

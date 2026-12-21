@@ -11,6 +11,7 @@ import { collectionsOfRun, identityOfRun, reportScopeOf, reportVerbsOf } from ".
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
 import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
+import { workflowsOf } from "../../utils/workflows";
 import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
@@ -62,6 +63,7 @@ export default defineEventHandler((event) => {
       sitemap: sitemapOf(config.modules),
       triggers: described.triggers.http,
       pipelines: described.pipelines,
+      workflows: workflowsOf(config.modules, contentTypes),
     });
 
     if (schema.status === 200) {

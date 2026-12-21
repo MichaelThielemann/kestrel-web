@@ -38,12 +38,20 @@ const history = usePageHistory({
   onStale: () => emit('stale'),
 })
 
+const tab = ref<'versions' | 'status'>('versions')
+const tabs = computed(() => [
+  { id: 'versions', label: t('workflow.versionsTab') },
+  { id: 'status', label: t('workflow.historyTab') },
+])
+function selectTab(id: string): void {
+  if (id === 'versions' || id === 'status') tab.value = id
+}
+
 const report = computed(() => history.detail.value?.restore)
 const { collections } = useCollections()
-const choices = computed(() => {
-  const def = collections.value.find((c) => c.name === props.collection)
-  return def ? statusChoices(def, t) : []
-})
+const def = computed(() => collections.value.find((c) => c.name === props.collection))
+const choices = computed(() => (def.value ? statusChoices(def.value, t) : []))
+const statusHistory = computed(() => (def.value?.workflowHistory === undefined ? undefined : def.value))
 const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fieldLabels))
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))
 const showGap = computed(() => hasRestoreGap(report.value))
@@ -93,11 +101,15 @@ async function onLabel(label: string | null): Promise<void> {
     :open="open"
     size="screen"
     :title="t('revisions.title')"
-    :description="t('revisions.intro')"
+    :description="statusHistory && tab === 'status' ? undefined : t('revisions.intro')"
     :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
-    <div class="page-history">
+    <KestrelUiTabList v-if="statusHistory" class="page-history__tabs" :tabs="tabs" :model-value="tab" id-prefix="history" :label="t('revisions.title')" @update:model-value="selectTab" />
+    <div v-if="statusHistory" id="history-panel-status" role="tabpanel" aria-labelledby="history-tab-status" class="page-history__status" :hidden="tab !== 'status'">
+      <KestrelWorkflowHistory :collection="statusHistory" :id="id" :locale="locale" :open="open && tab === 'status'" />
+    </div>
+    <div v-show="tab === 'versions'" id="history-panel-versions" class="page-history" :role="statusHistory ? 'tabpanel' : undefined" :aria-labelledby="statusHistory ? 'history-tab-versions' : undefined">
       <div class="page-history__tree">
         <p v-if="history.loading.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
         <KestrelUiAlert v-else-if="history.error.value" variant="error"><KestrelUiMessageLines :text="history.error.value" /></KestrelUiAlert>
@@ -170,6 +182,14 @@ async function onLabel(label: string | null): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
+.page-history__tabs {
+  margin-block-end: var(--k-space-12);
+}
+.page-history__status {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .page-history {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

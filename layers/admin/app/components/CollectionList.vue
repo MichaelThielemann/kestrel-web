@@ -118,7 +118,7 @@ function rowUpdatedAt(id: string): number | null {
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-  setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+  steps: bulkSteps, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`))
 const treeNames = ref<Record<string, string>>({})
 const publishEntries = computed(() => publishIds.value.map((id) => {
@@ -258,6 +258,7 @@ await fetchRows()
         :can-update="canBulkUpdate"
         :can-delete="canBulkDelete"
         :busy="opsBusy"
+        :steps="bulkSteps && { publish: bulkSteps.publish !== undefined, unpublish: bulkSteps.unpublish !== undefined }"
         @set-status="(live) => setStatus([...selected], live, locale)"
         @delete="askDelete([...selected])"
         @clear="clearSelection"

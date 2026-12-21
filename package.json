@@ -93,6 +93,7 @@
     "@michaelthielemann/kestrel-transfer-default": "^7.0.0",
     "@michaelthielemann/kestrel-upgrade": "^7.0.0",
     "@michaelthielemann/kestrel-validate-jsonschema": "^7.0.0",
+    "@michaelthielemann/kestrel-workflow-default": "^7.0.0",
     "@nuxt/kit": "^4.6.4",
     "@tiptap/extension-highlight": "^3.30.5",
     "@tiptap/extension-subscript": "^3.30.5",

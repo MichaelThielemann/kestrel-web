@@ -25,6 +25,9 @@ export interface EditorExpose {
 
   setStatus: (next: string) => Promise<void>
 
+  /** Saves the form and tells whether it was stored; a form that cannot be saved or fails validation answers `false` with the reason shown. */
+  save: () => Promise<boolean>
+
   recordTitle: string
 
   missingTranslation: boolean

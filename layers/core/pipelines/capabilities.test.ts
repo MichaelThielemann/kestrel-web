@@ -7,7 +7,7 @@ import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 
-const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "transfer");
+const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "workflow" && feature !== "transfer");
 
 const playgroundModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },

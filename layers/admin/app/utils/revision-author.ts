@@ -1,7 +1,11 @@
 import type { RevisionAuthor, RevisionPage } from '#kestrel-admin/types/api'
 import type { ActionDeps, Translate } from '../actions/types'
 
+/** The name a run of a scheduled workflow step records as its actor; it is not an account. */
+export const SCHEDULE_AUTHOR = 'schedule'
+
 export function revisionAuthorName(t: Translate, author: RevisionAuthor): string {
+  if (author.id === null && author.name === SCHEDULE_AUTHOR) return t('revisions.scheduleAuthor')
   if (author.name !== null) return author.name
   return author.id === null ? t('revisions.deletedAuthor') : t('revisions.unknownAuthor')
 }

@@ -1,0 +1,156 @@
+import type { AdminCollection, AdminTransition, Localized } from '#kestrel-admin/types/kestrel'
+import { resolveLocalized } from './localized'
+import type { AdminWord } from './workflow-status'
+import { workflowWordKey } from './workflow-status'
+
+/** A transition of the collection's workflow as the editor shows it: its text, whether it can run now and why not. */
+export interface TransitionView {
+  transition: AdminTransition
+  label: string
+  /** The transition's source states do not include the saved state, or the saved state is unknown. */
+  available: boolean
+  /** The reason the transition cannot run now, in words; empty when it can. */
+  reason: string
+}
+
+/** One option of `GET …/workflow`: a transition the document may take now, with what blocks it. */
+export interface StatusOption {
+  transition: string
+  to: string
+  blocked: Block | null
+}
+
+/** What the workflow dialog is asked for. */
+export interface WorkflowDialogRequest {
+  kind: 'run' | 'schedule'
+  /** The step's name in the admin language. */
+  action: string
+  comment: 'none' | 'optional' | 'required'
+  /** The time the step is already planned for, which a new plan replaces. */
+  existingAt?: number
+}
+
+export interface Block {
+  code: string
+  details?: Record<string, unknown>
+}
+
+export interface ScheduleView {
+  id: string
+  transition: string
+  at: number
+  by: { id: string | null, name: string | null }
+  createdAt: number
+  state: 'pending' | 'missed'
+  blocked: Block | null
+}
+
+export interface WorkflowStatus {
+  collection: string
+  documentId: string
+  locale: string
+  state: string
+  options: StatusOption[]
+  schedules: ScheduleView[]
+}
+
+export interface HistoryItem {
+  id: string
+  transition: string
+  from: string
+  to: string
+  actor: { id: string | null, name: string | null }
+  scheduledBy: { id: string | null, name: string | null } | null
+  comment: string | null
+  at: number
+}
+
+const TRANSITION_WORDS: Readonly<Record<string, string>> = {
+  publish: 'common.publish',
+  unpublish: 'common.unpublish',
+  finish: 'workflow.transition.finish',
+  reopen: 'workflow.transition.reopen',
+  submit: 'workflow.transition.submit',
+  approve: 'workflow.transition.approve',
+  reject: 'workflow.transition.reject',
+}
+
+const STATE_WORDS: Readonly<Record<string, string>> = { review: 'workflow.state.review' }
+
+const BLOCK_CODES: readonly string[] = ['incomplete', 'defaultLocale', 'sameActor', 'unknownActor', 'locked', 'state', 'gone', 'late', 'invalid']
+
+/** The admin text of a transition: the project's own label, else the built-in text of a template's transition, else the name. */
+export function transitionLabel(collection: Pick<AdminCollection, 'workflowLabels'>, name: string, t: AdminWord, lang: string): string {
+  const own: Localized | undefined = collection.workflowLabels?.transitions?.[name]
+  const text = resolveLocalized(own, lang)
+  if (text !== undefined) return text
+  const key = TRANSITION_WORDS[name]
+  return key === undefined ? name : t(key)
+}
+
+/** The admin text of a workflow state: the project's own label, else the status field's choice, else the built-in text. */
+export function stateLabel(collection: Pick<AdminCollection, 'workflowLabels' | 'workflow'>, state: string, t: AdminWord, lang: string): string {
+  const own: Localized | undefined = collection.workflowLabels?.states?.[state]
+  const text = resolveLocalized(own, lang)
+  if (text !== undefined) return text
+  const key = (collection.workflow === undefined ? undefined : workflowWordKey(collection.workflow, state)) ?? STATE_WORDS[state]
+  return key === undefined ? state : t(key)
+}
+
+/** The sentence for why a transition is blocked, from the code `workflow@1` reports; an unknown code reads generically. */
+export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
+  const locale = typeof block.details?.locale === 'string' ? block.details.locale.toUpperCase() : ''
+  if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale })
+  return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
+}
+
+/** The transitions the caller may run, in the order of the definition, each with whether the saved state allows it and what blocks it. */
+export function transitionViews(
+  collection: Pick<AdminCollection, 'transitions' | 'workflowLabels'>,
+  state: string | undefined,
+  options: readonly StatusOption[] | null,
+  t: (key: string, params?: Record<string, unknown>) => string,
+  lang: string,
+): TransitionView[] {
+  return (collection.transitions ?? [])
+    .filter((transition) => transition.run !== undefined && state !== undefined && transition.from.includes(state))
+    .map((transition) => {
+      const option = options?.find((candidate) => candidate.transition === transition.name)
+      const block = option?.blocked ?? (options !== null && option === undefined ? { code: 'state' } : null)
+      return {
+        transition,
+        label: transitionLabel(collection, transition.name, t, lang),
+        available: block === null,
+        reason: block === null ? '' : blockText(block, t),
+      }
+    })
+}
+
+/** The transition a bulk action runs to take entries live (`to` is the live state) or back to draft; `undefined` when there is none or it asks for a comment. */
+export function bulkTransition(collection: Pick<AdminCollection, 'transitions' | 'workflow'>, live: boolean): AdminTransition | undefined {
+  const workflow = collection.workflow
+  if (workflow === undefined) return undefined
+  return (collection.transitions ?? []).find((transition) =>
+    transition.run !== undefined
+    && transition.comment !== 'required'
+    && (live ? transition.to === workflow.live && !transition.from.includes(workflow.live) : transition.from.includes(workflow.live) && transition.to === workflow.draft))
+}
+
+export interface TransitionLayout {
+  /** The step the header offers as a button: the one that makes the entry live, else the first. */
+  main: TransitionView | undefined
+  /** The remaining steps, offered in a menu. */
+  more: TransitionView[]
+  /** The steps that can be planned for later. */
+  schedulable: TransitionView[]
+}
+
+/** How the header lays out the open `views`: one main button, the rest in a menu, and the steps that can be planned. */
+export function layoutTransitions(views: readonly TransitionView[], live: string | undefined): TransitionLayout {
+  const main = views.find((view) => view.transition.to === live) ?? views[0]
+  return {
+    main,
+    more: views.filter((view) => view !== main),
+    schedulable: views.filter((view) => view.transition.schedule !== undefined && view.transition.comment !== 'required'),
+  }
+}

@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import type { AdminTransition } from '#kestrel-admin/types/kestrel'
+import { runTransition, scheduleTransition, unscheduleTransition } from './workflow'
+import { fakeDeps } from './__fixtures__/fake-deps'
+
+const transition: AdminTransition = {
+  name: 'publish',
+  from: ['draft'],
+  to: 'published',
+  comment: 'optional',
+  run: { method: 'POST', path: '/admin/pages/:id/transitions/publish' },
+  schedule: { method: 'PUT', path: '/admin/pages/:id/transitions/publish/schedule' },
+  unschedule: { method: 'DELETE', path: '/admin/pages/:id/transitions/publish/schedule' },
+}
+
+const apiError = (status: number, message: string, details?: Record<string, unknown>) => Object.assign(new Error(message), {
+  status,
+  name: 'ApiError',
+  data: { error: message, code: status === 409 ? 'CONFLICT' : 'VALIDATION', retryable: false, ...(details ? { details } : {}) },
+})
+
+const base = { collection: 'pages', id: 'p 1', transition, action: 'Publish', locale: 'de' }
+
+describe('runTransition', () => {
+  it('calls the transition route with the language, the version read and the comment', async () => {
+    const { deps, calls, toast } = fakeDeps([{ id: 'p 1' }])
+    const result = await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published', comment: 'ready' })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/pages/p%201/transitions/publish' }, body: { comment: 'ready' }, query: { locale: 'de', expectedUpdatedAt: 7 } }])
+    expect(toast.success).toHaveBeenCalledWith('workflow.moved:{"state":"Published"}')
+  })
+
+  it('sends no comment when there is none and no version for an entry that is not stored', async () => {
+    const { deps, calls } = fakeDeps([{}])
+    await runAction(runTransition, { deps, ...base, expectedUpdatedAt: null, stateAfter: 'Published' })
+
+    expect(calls[0]).toMatchObject({ body: {}, query: { locale: 'de' } })
+  })
+
+  it('says the entry changed when the answer is a stale conflict, and tells the editor', async () => {
+    let stale = 0
+    const { deps, toast } = fakeDeps([apiError(409, 'stale', { reason: 'stale', updatedAt: 9 })])
+    const result = await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published', onStale: () => { stale += 1 } })
+
+    expect(result.ok).toBe(false)
+    expect(stale).toBe(1)
+    expect(toast.error).toHaveBeenCalledWith('workflow.stale')
+  })
+
+  it('does not report success when the transition is refused', async () => {
+    const { deps, toast } = fakeDeps([apiError(409, 'blocked', { reason: 'blocked', code: 'sameActor' })])
+    const result = await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published' })
+
+    expect(result.ok).toBe(false)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('scheduleTransition', () => {
+  it('puts the time as milliseconds to the schedule route', async () => {
+    const { deps, calls, toast } = fakeDeps([{ id: 's1' }])
+    const result = await runAction(scheduleTransition, { deps, ...base, at: 1_800_000_000_000, when: 'Mon 12:00' })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'PUT', path: '/admin/pages/p%201/transitions/publish/schedule' }, body: { at: 1_800_000_000_000 }, query: { locale: 'de' } }])
+    expect(toast.success).toHaveBeenCalledWith('workflow.scheduleSaved:{"action":"Publish","when":"Mon 12:00"}')
+  })
+
+  it('shows the refusal when the time is not accepted', async () => {
+    const { deps, toast } = fakeDeps([apiError(400, 'at must be in the future')])
+    const result = await runAction(scheduleTransition, { deps, ...base, at: 1, when: 'x' })
+
+    expect(result.ok).toBe(false)
+    expect(toast.error).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('unscheduleTransition', () => {
+  it('deletes the schedule of the transition', async () => {
+    const { deps, calls, toast } = fakeDeps([{ removed: true }])
+    const result = await runAction(unscheduleTransition, { deps, collection: 'pages', id: 'p 1', transition, locale: 'de' })
+
+    expect(result.ok).toBe(true)
+    expect(calls[0]?.route).toEqual({ method: 'DELETE', path: '/admin/pages/p%201/transitions/publish/schedule' })
+    expect(toast.success).toHaveBeenCalledWith('workflow.unscheduled')
+  })
+})

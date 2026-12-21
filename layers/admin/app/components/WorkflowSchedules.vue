@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { blockText, type ScheduleView } from '../utils/workflow-transitions'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useT } from '#kestrel-admin/composables/useT'
+
+defineProps<{
+  schedules: readonly ScheduleView[]
+  actionOf: (transition: string) => string
+  canCancel: (transition: string) => boolean
+  busy: boolean
+  failed?: boolean
+}>()
+const emit = defineEmits<{ cancel: [transition: string] }>()
+
+const { t } = useT()
+const { formatMoment } = useAdminFormat()
+</script>
+
+<template>
+  <KestrelUiAlert v-if="failed" variant="warning" class="workflow-schedules__failed">{{ t('workflow.statusFailed') }}</KestrelUiAlert>
+  <ul v-if="schedules.length" class="workflow-schedules" role="list" :aria-label="t('workflow.scheduleListLabel')">
+    <li v-for="schedule in schedules" :key="schedule.id" class="workflow-schedules__item">
+      <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning" class="workflow-schedules__alert">
+        <span class="workflow-schedules__text">
+          <span>{{ t('workflow.missed', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
+          <span v-if="schedule.blocked">{{ blockText(schedule.blocked, t) }}</span>
+        </span>
+        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.missedRemove') }}</KestrelUiButton>
+      </KestrelUiAlert>
+      <div v-else class="workflow-schedules__pending">
+        <KestrelUiIcon name="clock" :size="16" />
+        <span class="workflow-schedules__text">
+          <span>{{ t('workflow.scheduled', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
+          <span v-if="schedule.by.name" class="workflow-schedules__by">{{ t('workflow.scheduledBy', { name: schedule.by.name }) }}</span>
+        </span>
+        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.unschedule') }}</KestrelUiButton>
+      </div>
+    </li>
+  </ul>
+</template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .workflow-schedules {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-6);
+    margin: 0;
+    padding: var(--k-space-8) var(--k-space-12);
+    border-top: var(--k-line) solid var(--k-border);
+    list-style: none;
+
+    &__pending {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--k-space-8);
+      color: var(--k-text-primary);
+    }
+
+    &__text {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    &__failed {
+      margin: var(--k-space-8) var(--k-space-12) 0;
+    }
+
+    &__by {
+      color: var(--k-text-secondary);
+    }
+
+    &__alert .ui-alert__body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--k-space-8);
+    }
+  }
+}
+</style>

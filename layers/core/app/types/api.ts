@@ -74,6 +74,9 @@ export interface ApiErrorDetails {
   row?: number
   field?: string
   reason?: string
+  /** What blocks a workflow transition, beside `reason: "blocked"`, and the language it concerns when it is the language's required fields. */
+  code?: string
+  locale?: string
   path?: string
   /** The id of the document that holds the public path a restore from the trash found taken. */
   holderId?: string

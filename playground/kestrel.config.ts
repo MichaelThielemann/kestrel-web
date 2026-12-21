@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { envStepLog, kestrelDataDir } from "#kestrel/config";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
-import type { PresetPipelineChanges } from "#kestrel/pipelines";
+import type { PresetPipelineChanges, WorkflowEntry } from "#kestrel/pipelines";
 import { contentModel, contentTypes, features as modelFeatures, homeSlug, prefixPrimary } from "./shared/model";
 import collectionsUi from "./shared/collections-ui";
 import fieldTypes from "./shared/field-types";
@@ -12,7 +12,18 @@ const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
 const publishInLane = process.env.KESTREL_PLAYGROUND_PUBLISH_LANE === "1";
 const transfer = process.env.KESTREL_PLAYGROUND_TRANSFER === "1";
 const recordChanges = process.env.KESTREL_PLAYGROUND_AUDIT_CHANGES === "1";
-const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
+const workflow = process.env.KESTREL_PLAYGROUND_WORKFLOW === "1";
+const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(workflow ? ["workflow" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
+
+const workflowEntries: Record<string, WorkflowEntry> = {
+  blog: {
+    template: "default",
+    transitions: {
+      publish: { from: ["draft", "finished"], to: "published", when: ["complete"], schedulable: true, comment: "optional" },
+      unpublish: { from: "published", to: "draft", comment: "required" },
+    },
+  },
+};
 
 const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {};
 const loginLimit = Number(process.env.KESTREL_PLAYGROUND_LOGIN_LIMIT ?? "0");
@@ -24,6 +35,7 @@ const modules = presetModuleConfig({
   blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
   model: contentModel,
   features,
+  ...(workflow ? { workflow: workflowEntries } : {}),
   ...(publishInLane ? { eventsQueue: { publishInLane } } : {}),
   collectionsUi,
   homeSlug,
@@ -38,7 +50,7 @@ const modules = presetModuleConfig({
   ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
     anonymous: ["pages.read", "blog.read", "settings.read", "media.read"],
   },
   bootstrap: {

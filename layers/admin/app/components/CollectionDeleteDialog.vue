@@ -27,6 +27,8 @@ const props = withDefaults(defineProps<{
   conflicts?: DeleteConflict[]
   outcome?: { done: number; total: number } | null
   present?: readonly string[]
+  workflow?: boolean
+  translationLive?: boolean
 }>(), { canDeleteAll: true, present: () => [] })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
@@ -118,8 +120,10 @@ onUnmounted(() => {
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t(collection === 'pages' ? 'list.deleteLastTranslationNote' : 'list.deleteLastTranslationNoteEntry') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
+      <p v-if="workflow && report && !blocked">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
           <p>{{ plainWarn }}</p>
@@ -143,7 +147,7 @@ onUnmounted(() => {
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="disabled" @click="emit('confirmTranslation')">
+        <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
         <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :loading="busy" :disabled="disabled" @click="emit('confirm')">

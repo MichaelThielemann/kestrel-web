@@ -1,0 +1,2627 @@
+{
+  "pipelines": {
+    "activateUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.activateUser",
+      "events.emit:user.activated",
+      "events.relay"
+    ],
+    "adminSchemaModel": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "content.describeModel",
+      "authz.describePipelineAccess"
+    ],
+    "anonymizeAuditUser": [
+      "audit.anonymize"
+    ],
+    "anonymizeTrashActor": [
+      "content.anonymizeTrashActor"
+    ],
+    "auditAuth": [
+      "audit.record"
+    ],
+    "auditUserRepairs": [
+      "audit.recordActor"
+    ],
+    "auditUsers": [
+      "audit.record"
+    ],
+    "blogDependents": [
+      "delivery.markDependents:blog"
+    ],
+    "blogPublishStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "delivery.readStatus:blog"
+    ],
+    "blogReferrers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "references.referrers:blog"
+    ],
+    "blogReferrersMany": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "references.referrersMany:blog"
+    ],
+    "blogRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "revisions.read:blog"
+    ],
+    "blogRevisions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "revisions.list:blog"
+    ],
+    "blogWorkflow": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "workflow.status:blog"
+    ],
+    "blogWorkflowHistory": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "workflow.history:blog"
+    ],
+    "brokenLinks": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "links.report"
+    ],
+    "brokenReferences": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.report"
+    ],
+    "changePassword": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "ratelimit.check:passwordCheck",
+      "authn.changePassword",
+      "events.emit:user.passwordChanged",
+      "events.relay"
+    ],
+    "checkLinks": [
+      "links.check"
+    ],
+    "cleanupSessions": [
+      "authn.cleanupSessions"
+    ],
+    "confirmPassword": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "ratelimit.check:passwordCheck",
+      "authn.confirmPassword"
+    ],
+    "createBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "workflow.guard:blog",
+          "content.create:blog",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.created",
+      "events.relay"
+    ],
+    "createMediaFolder": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.createFolder"
+    ],
+    "createPage": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "workflow.guard:pages",
+          "content.create:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.created",
+      "events.relay"
+    ],
+    "createUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      "authn.createUser",
+      "events.emit:user.created",
+      "events.relay"
+    ],
+    "deactivateUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      {
+        "atomic": [
+          "authn.deactivateUser"
+        ]
+      },
+      "events.emit:user.deactivated",
+      "events.relay"
+    ],
+    "deleteBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      {
+        "atomic": [
+          "references.guard:blog",
+          "content.trash:blog",
+          "content.remove:blog",
+          "workflow.remove:blog",
+          "references.unindex:blog",
+          "links.unextract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.deleted",
+      "events.relay"
+    ],
+    "deleteBlogTranslation": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      {
+        "atomic": [
+          "workflow.guard:blog?write=removeTranslation",
+          "content.trashTranslation:blog",
+          "content.removeTranslation:blog?expectedUpdatedAt=required",
+          "workflow.remove:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.translationRemoved",
+      "events.relay"
+    ],
+    "deleteMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "references.guard:media",
+      "media.remove",
+      "images.remove",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "deleteMediaFolder": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "media.listFolderItems",
+      "references.guardAll:media",
+      "media.removeFolder",
+      "images.removeMany",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "deletePage": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      {
+        "atomic": [
+          "references.guard:pages",
+          "content.trash:pages",
+          "content.remove:pages",
+          "workflow.remove:pages",
+          "references.unindex:pages",
+          "links.unextract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.deleted",
+      "events.relay"
+    ],
+    "deletePageTranslation": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      {
+        "atomic": [
+          "workflow.guard:pages?write=removeTranslation",
+          "content.trashTranslation:pages",
+          "content.removeTranslation:pages?expectedUpdatedAt=required",
+          "workflow.remove:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.translationRemoved",
+      "events.relay"
+    ],
+    "deleteUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      {
+        "atomic": [
+          "authn.deleteUser"
+        ]
+      },
+      "events.emit:user.deleted?with=result",
+      "events.relay"
+    ],
+    "deliveryBuildCheck": [
+      "delivery.checkBuild",
+      "delivery.requestIndexes"
+    ],
+    "downloadMedia": [
+      "authn.identifyUser",
+      "authz.require:media.read",
+      "media.download",
+      "authz.fields:mediaFile?shape=file"
+    ],
+    "emitDueTransitions": [
+      "workflow.emitDue"
+    ],
+    "emptyBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      "content.selectAllTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
+    "emptyMediaTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "media.selectAllTrash",
+      "references.dropReferenced:media",
+      "media.purge",
+      "images.removeMany",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "emptyPagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.selectAllTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      }
+    ],
+    "endOtherSessions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.endOtherSessions"
+    ],
+    "endOwnSession": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.endSession"
+    ],
+    "eventsDeliveryStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "events.readDeliveryStatus"
+    ],
+    "exportMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.export:<exportDir>",
+      "images.export:<exportDir>"
+    ],
+    "forgetSecondFactor": [
+      "mfa.forget"
+    ],
+    "generateImageVariants": [
+      "images.generate"
+    ],
+    "getMedia": [
+      "authn.identifyUser",
+      "authz.require:media.read",
+      "media.get",
+      "images.attach",
+      "authz.fields:media?shape=item"
+    ],
+    "getRedirects": [
+      "authn.identifyUser",
+      "authz.require:redirects.read",
+      "content.get:redirects",
+      "authz.fields:redirects?shape=item"
+    ],
+    "getSettings": [
+      "authn.identifyUser",
+      "authz.require:settings.read",
+      "content.get:settings",
+      "site.resolveLinks:settings?home=home&status=published&fallback=true",
+      "authz.fields:settings?shape=item"
+    ],
+    "getUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.getUser"
+    ],
+    "imagesStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.read",
+      "images.readStatus"
+    ],
+    "inboxAccountUpdated": [
+      "inbox.deliver:account.updated?to=id&unlessActor=true"
+    ],
+    "inboxMessages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.list"
+    ],
+    "inboxPasswordSet": [
+      "inbox.deliver:account.passwordSet?to=id&unlessActor=true"
+    ],
+    "inboxSecondFactorReset": [
+      "inbox.deliver:account.secondFactorReset?to=id&unlessActor=true"
+    ],
+    "inboxUnread": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.unread"
+    ],
+    "insightsManifest": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:insights.read",
+      "insights.readManifest"
+    ],
+    "insightsStats": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:insights.read",
+      "insights.readStats"
+    ],
+    "labelBlogRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "revisions.label:blog"
+    ],
+    "labelPageRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "revisions.label:pages"
+    ],
+    "leaveBlogPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "presence.leave:blog"
+    ],
+    "leavePagePresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "presence.leave:pages"
+    ],
+    "leaveRedirectsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "presence.leave:redirects"
+    ],
+    "leaveSettingsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "presence.leave:settings"
+    ],
+    "listAllBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.list:blog",
+      "site.attachPaths:blog"
+    ],
+    "listAllPages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.list:pages",
+      "site.attachPaths:pages"
+    ],
+    "listAssignableRoles": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authz.listRoles"
+    ],
+    "listAutoRedirects": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.read",
+      "redirects.listAuto"
+    ],
+    "listBlog": [
+      "authn.identifyUser",
+      "authz.require:blog.read",
+      "content.list:blog?status=published",
+      "site.omitHiddenBlocks:blog?field=body",
+      "site.attachPaths:blog?reachable",
+      "authz.fields:blog?shape=list"
+    ],
+    "listBlogTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.translationStates:blog"
+    ],
+    "listBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.listTrash:blog"
+    ],
+    "listImageSizes": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.read",
+      "images.listSizes"
+    ],
+    "listMedia": [
+      "authn.identifyUser",
+      "authz.require:media.read",
+      "media.list",
+      "images.attach",
+      "authz.fields:media?shape=list"
+    ],
+    "listMediaFolders": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.list",
+      "media.listFolders"
+    ],
+    "listMediaTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.listTrash"
+    ],
+    "listOwnSessions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.listSessions"
+    ],
+    "listPages": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "content.list:pages?status=published",
+      "site.omitHiddenBlocks:pages?field=body",
+      "site.attachPaths:pages?reachable",
+      "authz.fields:pages?shape=list"
+    ],
+    "listPagesTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationStates:pages"
+    ],
+    "listPagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.listTrash:pages"
+    ],
+    "listUsers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.listUsers"
+    ],
+    "login": [
+      "ratelimit.check:login",
+      "ratelimit.check:loginAccount",
+      "authn.login",
+      "mfa.check",
+      "ratelimit.rememberDevice:loginAccount",
+      "events.emit:auth.loggedIn",
+      "events.relay"
+    ],
+    "logout": [
+      "authn.requireUser",
+      "presence.leaveAll",
+      "authn.logout",
+      "events.emit:auth.loggedOut",
+      "events.relay"
+    ],
+    "markBlogTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.markTranslationCurrent:blog?expectedUpdatedAt=required"
+    ],
+    "markInboxRead": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.markRead"
+    ],
+    "markPageTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
+    ],
+    "me": [
+      "authn.requireUser",
+      "authn.loadIdentity"
+    ],
+    "mediaDependents": [
+      "delivery.markDependents:media"
+    ],
+    "mediaReferrers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.referrers:media"
+    ],
+    "mediaReferrersMany": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.referrersMany:media"
+    ],
+    "pageDependents": [
+      "delivery.markDependents:pages"
+    ],
+    "pagePublishStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.readStatus:pages"
+    ],
+    "pageReferrers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.referrers:pages"
+    ],
+    "pageReferrersMany": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.referrersMany:pages"
+    ],
+    "pageRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "revisions.read:pages"
+    ],
+    "pageRevisions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "revisions.list:pages"
+    ],
+    "pageTree": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "site.readTree:pages"
+    ],
+    "pageWorkflow": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "workflow.status:pages"
+    ],
+    "pageWorkflowHistory": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "workflow.history:pages"
+    ],
+    "pagesStaleStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.readStaleStatus"
+    ],
+    "pathsMovedDelivery": [
+      "delivery.markMoved"
+    ],
+    "pathsMovedRedirects": [
+      "redirects.recordMoves",
+      "redirects.export"
+    ],
+    "previewBlogPath": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "site.previewPath:blog"
+    ],
+    "previewPagePath": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "site.previewPath:pages"
+    ],
+    "probeDetails": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage"
+    ],
+    "pruneAudit": [
+      "audit.prune"
+    ],
+    "pruneImages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.manage",
+      "images.prune"
+    ],
+    "pruneInbox": [
+      "inbox.prune"
+    ],
+    "pruneRevisions": [
+      "revisions.prune"
+    ],
+    "publishAllBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "delivery.markAll:blog",
+      "delivery.requestIndexes"
+    ],
+    "publishAllPages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.markAll:pages",
+      "delivery.requestIndexes",
+      "redirects.export"
+    ],
+    "publishBlog": [
+      "delivery.publish:blog",
+      "delivery.requestIndexes"
+    ],
+    "publishPage": [
+      "delivery.publish:pages",
+      "delivery.requestIndexes"
+    ],
+    "purgeBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      "content.selectTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
+    "purgeExpiredMedia": [
+      "media.selectExpiredTrash",
+      "references.dropReferenced:media",
+      "media.purge",
+      "images.removeMany",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "purgeExpiredTrash": [
+      "content.selectExpiredTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      },
+      "content.selectExpiredTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
+    "purgeMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "media.selectTrash",
+      "references.dropReferenced:media",
+      "media.purge",
+      "images.removeMany",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
+    "purgePagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.selectTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      }
+    ],
+    "readAnyBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.get:blog",
+      "site.attachPaths:blog"
+    ],
+    "readAnyPage": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.get:pages",
+      "site.attachPaths:pages"
+    ],
+    "readBlog": [
+      "authn.identifyUser",
+      "authz.require:blog.read",
+      "content.get:blog?status=published",
+      "site.omitHiddenBlocks:blog?field=body",
+      "site.attachPaths:blog?reachable",
+      "authz.fields:blog?shape=item"
+    ],
+    "readBlogTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.translationState:blog"
+    ],
+    "readPage": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "content.get:pages?status=published",
+      "site.omitHiddenBlocks:pages?field=body",
+      "site.attachPaths:pages?reachable",
+      "authz.fields:pages?shape=item"
+    ],
+    "readPageTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationState:pages"
+    ],
+    "reassignRevisionAuthor": [
+      "authn.verifyUser:result.reassignTo",
+      "revisions.reassignAuthor"
+    ],
+    "reassignWorkflowActor": [
+      "authn.verifyUser:result.reassignTo",
+      "workflow.reassignActor"
+    ],
+    "rebuildLinks": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "links.rebuild"
+    ],
+    "rebuildPaths": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "site.planRebuild",
+      {
+        "atomic": [
+          "site.applyRebuild"
+        ]
+      },
+      "site.announcePaths"
+    ],
+    "rebuildReferences": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "references.rebuild"
+    ],
+    "reconcileMedia": [
+      "media.reconcile"
+    ],
+    "reconcileMediaDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.reconcileDelete"
+    ],
+    "reconcileMediaReport": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.reconcile"
+    ],
+    "refreshImageVariants": [
+      "images.refresh"
+    ],
+    "registerImageSizes": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.write",
+      "images.register"
+    ],
+    "registerImageSizesBoot": [
+      "images.register"
+    ],
+    "removeAutoRedirect": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "redirects.removeAuto",
+      "redirects.export"
+    ],
+    "removeInboxMessages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.remove"
+    ],
+    "removeUserInbox": [
+      "inbox.removeUser"
+    ],
+    "renameMediaFolder": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.renameFolder"
+    ],
+    "renderRedirects": [
+      "redirects.render",
+      "authz.fields:redirectRules?shape=array"
+    ],
+    "repairPublicMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.syncPublic",
+      "images.syncPublic"
+    ],
+    "replaceMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "sanitize.svg",
+      "media.replace",
+      "events.emit:media.replaced",
+      "events.relay"
+    ],
+    "replicate": [
+      "replication.sync"
+    ],
+    "replicationPoints": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "replication.listPoints"
+    ],
+    "replicationRestore": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "authn.requireRecentAuth:300",
+      "replication.prepareRestore"
+    ],
+    "replicationSnapshot": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "replication.snapshot"
+    ],
+    "replicationStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "replication.readStatus"
+    ],
+    "resetSecondFactor": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.endSessions",
+      "mfa.reset",
+      "events.emit:user.secondFactorReset",
+      "events.relay"
+    ],
+    "resolveBlog": [
+      "authn.identifyUser",
+      "authz.require:blog.read",
+      "site.resolve:blog?status=published&fallback=true",
+      "site.omitHiddenBlocks:blog?field=body",
+      "site.resolveLinks:blog?status=published&fallback=true",
+      "authz.fields:blog?shape=item"
+    ],
+    "resolvePage": [
+      "authn.identifyUser",
+      "authz.require:pages.read",
+      "redirects.lookup",
+      "site.route:pages?home=home&status=published&fallback=true",
+      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.omitHiddenBlocks:pages?field=body",
+      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "authz.fields:pages?shape=item"
+    ],
+    "restoreBlogFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.loadTrash:blog?kind=document",
+      "content.planImport:blog",
+      "site.planImport:blog",
+      "content.requireRestorable:blog?liveField=status&live=published",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "workflow.guard:blog",
+          "content.createWithId:blog",
+          "content.dropTrash:blog",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.restoredFromTrash",
+      "events.relay"
+    ],
+    "restoreBlogRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "revisions.restore:blog",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "workflow.guard:blog",
+          "content.update:blog?expectedUpdatedAt=required",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "revisions.reportRestore",
+      "events.emit:blog.restored",
+      "events.relay"
+    ],
+    "restoreBlogTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.loadTrash:blog?kind=translation",
+      "content.requireRestorable:blog?liveField=status&live=published",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "workflow.guard:blog",
+          "content.update:blog?expectedUpdatedAt=required",
+          "content.dropTrash:blog",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "restoreMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.restore",
+      "images.showMany",
+      "events.emit:media.restored",
+      "events.relay"
+    ],
+    "restorePageFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.loadTrash:pages?kind=document",
+      "content.planImport:pages",
+      "site.planImport:pages",
+      "content.requireRestorable:pages?liveField=status&live=published",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "workflow.guard:pages",
+          "content.createWithId:pages",
+          "content.dropTrash:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.restoredFromTrash",
+      "events.relay"
+    ],
+    "restorePageRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "revisions.restore:pages",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "workflow.guard:pages",
+          "content.update:pages?expectedUpdatedAt=required",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "revisions.reportRestore",
+      "events.emit:page.restored",
+      "events.relay"
+    ],
+    "restorePageTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.loadTrash:pages?kind=translation",
+      "content.requireRestorable:pages?liveField=status&live=published",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "workflow.guard:pages",
+          "content.update:pages?expectedUpdatedAt=required",
+          "content.dropTrash:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "resumeImages": [
+      "images.resume"
+    ],
+    "resumePaths": [
+      "site.resumePaths"
+    ],
+    "resumeStalePages": [
+      "delivery.resumeStale"
+    ],
+    "retryAnonymizeAuditUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.requireAbsentUser",
+      "audit.anonymize",
+      "events.emit:user.auditAnonymizeRetried",
+      "events.relay"
+    ],
+    "retryFailedImages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.manage",
+      "images.retryFailed"
+    ],
+    "retryReassignRevisionAuthor": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireAbsentUser",
+      "authn.verifyUser:reassignTo",
+      "revisions.reassignAuthor",
+      "events.emit:user.revisionsReassignRetried",
+      "events.relay"
+    ],
+    "retryReassignWorkflowActor": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireAbsentUser",
+      "authn.verifyUser:reassignTo",
+      "workflow.reassignActor"
+    ],
+    "retryStalePages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.retryStale",
+      "delivery.requestIndexes"
+    ],
+    "runScheduledBlogTransition": [
+      {
+        "atomic": [
+          "workflow.applyScheduled:blog",
+          "revisions.record:blog?author=schedule",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "runScheduledPageTransition": [
+      {
+        "atomic": [
+          "workflow.applyScheduled:pages",
+          "revisions.record:pages?author=schedule",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "scanReferences": [
+      "references.scan"
+    ],
+    "scheduleTransitionBlogPublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      "workflow.schedule:blog?transition=publish"
+    ],
+    "scheduleTransitionBlogUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      "workflow.schedule:blog?transition=unpublish"
+    ],
+    "scheduleTransitionPagePublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      "workflow.schedule:pages?transition=publish"
+    ],
+    "scheduleTransitionPageUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      "workflow.schedule:pages?transition=unpublish"
+    ],
+    "secondFactorStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "mfa.listFactorStates"
+    ],
+    "secondFactorUsers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "mfa.listEnrolled"
+    ],
+    "serveImageVariant": [
+      "authn.identifyUser",
+      "authz.require:media.read",
+      "images.serve",
+      "authz.fields:mediaFile?shape=file"
+    ],
+    "serveLlmsFullTxt": [
+      "delivery.readIndexFile:llms-full.txt",
+      "authz.fields:indexFile?shape=file"
+    ],
+    "serveLlmsTxt": [
+      "delivery.readIndexFile:llms.txt",
+      "authz.fields:indexFile?shape=file"
+    ],
+    "serveMediaFile": [
+      "authn.identifyUser",
+      "authz.require:media.read",
+      "media.serve",
+      "authz.fields:mediaFile?shape=file"
+    ],
+    "serveRobotsTxt": [
+      "delivery.readIndexFile:robots.txt",
+      "authz.fields:indexFile?shape=file"
+    ],
+    "serveSitemapXml": [
+      "delivery.readIndexFile:sitemap.xml",
+      "authz.fields:indexFile?shape=file"
+    ],
+    "setMediaFraming": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "images.setFraming",
+      "images.generate",
+      "media.get",
+      "images.attach",
+      "authz.fields:media?shape=item"
+    ],
+    "setPassword": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authn.setPassword",
+      "events.emit:user.passwordSet",
+      "events.relay"
+    ],
+    "setRedirects": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "validate.check:redirects.rules",
+      "redirects.validate",
+      "content.set:redirects?expectedUpdatedAt=required",
+      "references.index:redirects",
+      "redirects.export"
+    ],
+    "setSettings": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "validate.check:settings.navigation",
+      "validate.check:settings.mounts",
+      {
+        "atomic": [
+          "content.set:settings?expectedUpdatedAt=required",
+          "site.indexMounts"
+        ]
+      },
+      "site.announcePaths",
+      "references.index:settings",
+      "events.emit:settings.updated",
+      "events.relay"
+    ],
+    "settingsDependents": [
+      "delivery.markDependents:settings",
+      "delivery.requestIndexes"
+    ],
+    "setupSecondFactor": [
+      "ratelimit.check:login",
+      "ratelimit.check:loginAccount",
+      "mfa.startSetup"
+    ],
+    "sweepRateLimits": [
+      "ratelimit.sweep"
+    ],
+    "syncImages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:images.manage",
+      "images.sync"
+    ],
+    "syncPublicMedia": [
+      "media.syncPublic",
+      "images.syncPublic"
+    ],
+    "touchBlogPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "presence.touch:blog"
+    ],
+    "touchPagePresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "presence.touch:pages"
+    ],
+    "touchRedirectsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "presence.touch:redirects"
+    ],
+    "touchSettingsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "presence.touch:settings"
+    ],
+    "transitionBlogFinish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      {
+        "atomic": [
+          "workflow.apply:blog?transition=finish",
+          "revisions.record:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "transitionBlogPublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      {
+        "atomic": [
+          "workflow.apply:blog?transition=publish",
+          "revisions.record:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "transitionBlogReopen": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      {
+        "atomic": [
+          "workflow.apply:blog?transition=reopen",
+          "revisions.record:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "transitionBlogUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      {
+        "atomic": [
+          "workflow.apply:blog?transition=unpublish",
+          "revisions.record:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "transitionPageFinish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      {
+        "atomic": [
+          "workflow.apply:pages?transition=finish",
+          "revisions.record:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "transitionPagePublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      {
+        "atomic": [
+          "workflow.apply:pages?transition=publish",
+          "revisions.record:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "transitionPageReopen": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      {
+        "atomic": [
+          "workflow.apply:pages?transition=reopen",
+          "revisions.record:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "transitionPageUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      {
+        "atomic": [
+          "workflow.apply:pages?transition=unpublish",
+          "revisions.record:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "trashMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "media.trash",
+      "images.hideMany",
+      "events.emit:media.trashed",
+      "events.relay"
+    ],
+    "trashMediaFolder": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "media.trashFolder",
+      "images.hideMany",
+      "events.emit:media.trashed",
+      "events.relay"
+    ],
+    "unpublishBlog": [
+      "delivery.unpublish:blog",
+      "delivery.requestIndexes"
+    ],
+    "unpublishPage": [
+      "delivery.unpublish:pages",
+      "delivery.requestIndexes"
+    ],
+    "unscheduleTransitionBlogPublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      "workflow.unschedule:blog?transition=publish"
+    ],
+    "unscheduleTransitionBlogUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      "workflow.unschedule:blog?transition=unpublish"
+    ],
+    "unscheduleTransitionPagePublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      "workflow.unschedule:pages?transition=publish"
+    ],
+    "unscheduleTransitionPageUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      "workflow.unschedule:pages?transition=unpublish"
+    ],
+    "updateBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "workflow.guard:blog",
+          "content.update:blog?expectedUpdatedAt=required",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:blog.updated",
+      "events.relay"
+    ],
+    "updateMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.update",
+      "events.emit:media.updated",
+      "events.relay"
+    ],
+    "updatePage": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "workflow.guard:pages",
+          "content.update:pages?expectedUpdatedAt=required",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.emit:page.updated",
+      "events.relay"
+    ],
+    "updateUser": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      {
+        "atomic": [
+          "authn.updateUser"
+        ]
+      },
+      "events.emit:user.updated",
+      "events.relay"
+    ],
+    "uploadMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "sanitize.svg",
+      "media.upload",
+      "events.emit:media.uploaded",
+      "events.relay"
+    ]
+  },
+  "triggers": [
+    {
+      "http": "POST /login",
+      "pipeline": "login"
+    },
+    {
+      "http": "POST /logout",
+      "pipeline": "logout"
+    },
+    {
+      "http": "GET /me",
+      "pipeline": "me"
+    },
+    {
+      "http": "POST /me/password",
+      "pipeline": "changePassword"
+    },
+    {
+      "http": "POST /me/confirm-password",
+      "pipeline": "confirmPassword"
+    },
+    {
+      "http": "GET /me/sessions",
+      "pipeline": "listOwnSessions"
+    },
+    {
+      "http": "DELETE /me/sessions/:id",
+      "pipeline": "endOwnSession"
+    },
+    {
+      "http": "POST /me/sessions/end-others",
+      "pipeline": "endOtherSessions"
+    },
+    {
+      "http": "GET /users",
+      "pipeline": "listUsers"
+    },
+    {
+      "http": "GET /users/roles",
+      "pipeline": "listAssignableRoles"
+    },
+    {
+      "http": "POST /users",
+      "pipeline": "createUser"
+    },
+    {
+      "http": "GET /users/:id",
+      "pipeline": "getUser"
+    },
+    {
+      "http": "PATCH /users/:id",
+      "pipeline": "updateUser"
+    },
+    {
+      "http": "PUT /users/:id/password",
+      "pipeline": "setPassword"
+    },
+    {
+      "http": "DELETE /users/:id",
+      "pipeline": "deleteUser"
+    },
+    {
+      "http": "POST /users/:id/deactivate",
+      "pipeline": "deactivateUser"
+    },
+    {
+      "http": "POST /users/:id/activate",
+      "pipeline": "activateUser"
+    },
+    {
+      "http": "GET /admin/publish-status/pages/:id",
+      "pipeline": "pagePublishStatus"
+    },
+    {
+      "http": "POST /admin/publish-all/pages",
+      "pipeline": "publishAllPages"
+    },
+    {
+      "http": "GET /admin/publish-status/pages",
+      "pipeline": "pagesStaleStatus"
+    },
+    {
+      "http": "POST /admin/publish-stale/pages/retry",
+      "pipeline": "retryStalePages"
+    },
+    {
+      "http": "POST /admin/media/repair-public",
+      "pipeline": "repairPublicMedia"
+    },
+    {
+      "http": "GET /admin/references/broken",
+      "pipeline": "brokenReferences"
+    },
+    {
+      "http": "GET /admin/references/to/pages",
+      "pipeline": "pageReferrersMany"
+    },
+    {
+      "http": "GET /admin/references/to/pages/:id",
+      "pipeline": "pageReferrers"
+    },
+    {
+      "http": "GET /admin/references/to/media",
+      "pipeline": "mediaReferrersMany"
+    },
+    {
+      "http": "GET /admin/references/to/media/:id",
+      "pipeline": "mediaReferrers"
+    },
+    {
+      "http": "POST /admin/references/rebuild",
+      "pipeline": "rebuildReferences"
+    },
+    {
+      "http": "GET /admin/links/broken",
+      "pipeline": "brokenLinks"
+    },
+    {
+      "http": "POST /admin/links/rebuild",
+      "pipeline": "rebuildLinks"
+    },
+    {
+      "http": "GET /settings",
+      "pipeline": "getSettings"
+    },
+    {
+      "http": "PUT /settings",
+      "pipeline": "setSettings"
+    },
+    {
+      "http": "GET /redirects",
+      "pipeline": "getRedirects"
+    },
+    {
+      "http": "PUT /redirects",
+      "pipeline": "setRedirects"
+    },
+    {
+      "http": "GET /redirects.json",
+      "pipeline": "renderRedirects"
+    },
+    {
+      "http": "POST /admin/paths/rebuild",
+      "pipeline": "rebuildPaths"
+    },
+    {
+      "http": "POST /admin/pages/path-preview",
+      "pipeline": "previewPagePath"
+    },
+    {
+      "http": "GET /admin/pages/tree",
+      "pipeline": "pageTree"
+    },
+    {
+      "http": "GET /site/*path",
+      "pipeline": "resolvePage"
+    },
+    {
+      "http": "GET /pages",
+      "pipeline": "listPages"
+    },
+    {
+      "http": "GET /admin/pages",
+      "pipeline": "listAllPages"
+    },
+    {
+      "http": "GET /admin/pages/:id",
+      "pipeline": "readAnyPage"
+    },
+    {
+      "http": "GET /pages/:id",
+      "pipeline": "readPage"
+    },
+    {
+      "http": "POST /pages",
+      "pipeline": "createPage"
+    },
+    {
+      "http": "PATCH /pages/:id",
+      "pipeline": "updatePage"
+    },
+    {
+      "http": "DELETE /pages/:id",
+      "pipeline": "deletePage"
+    },
+    {
+      "http": "GET /admin/translations/of/pages",
+      "pipeline": "listPagesTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/pages/:id",
+      "pipeline": "readPageTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/pages/:id/:locale/current",
+      "pipeline": "markPageTranslationCurrent"
+    },
+    {
+      "http": "DELETE /pages/:id/translations/:locale",
+      "pipeline": "deletePageTranslation"
+    },
+    {
+      "http": "POST /media",
+      "pipeline": "uploadMedia"
+    },
+    {
+      "http": "POST /admin/media/export",
+      "pipeline": "exportMedia"
+    },
+    {
+      "http": "POST /admin/media/reconcile",
+      "pipeline": "reconcileMediaReport"
+    },
+    {
+      "http": "POST /admin/media/reconcile/delete",
+      "pipeline": "reconcileMediaDelete"
+    },
+    {
+      "http": "GET /media/folders",
+      "pipeline": "listMediaFolders"
+    },
+    {
+      "http": "POST /media/folders",
+      "pipeline": "createMediaFolder"
+    },
+    {
+      "http": "PATCH /media/folders/*path",
+      "pipeline": "renameMediaFolder"
+    },
+    {
+      "http": "DELETE /media/folders/*path",
+      "pipeline": "deleteMediaFolder"
+    },
+    {
+      "http": "GET /media/trash",
+      "pipeline": "listMediaTrash"
+    },
+    {
+      "http": "POST /media/trash",
+      "pipeline": "trashMedia"
+    },
+    {
+      "http": "POST /media/trash/folders/*path",
+      "pipeline": "trashMediaFolder"
+    },
+    {
+      "http": "POST /media/trash/restore",
+      "pipeline": "restoreMedia"
+    },
+    {
+      "http": "POST /media/trash/purge",
+      "pipeline": "purgeMedia"
+    },
+    {
+      "http": "POST /media/trash/empty",
+      "pipeline": "emptyMediaTrash"
+    },
+    {
+      "http": "GET /media",
+      "pipeline": "listMedia"
+    },
+    {
+      "http": "GET /media/:id",
+      "pipeline": "getMedia"
+    },
+    {
+      "http": "GET /media/:id/file",
+      "pipeline": "downloadMedia"
+    },
+    {
+      "http": "GET /media/:id/variants/:file",
+      "pipeline": "serveImageVariant"
+    },
+    {
+      "http": "GET /media/:id/:name",
+      "pipeline": "serveMediaFile"
+    },
+    {
+      "http": "PATCH /media/:id",
+      "pipeline": "updateMedia"
+    },
+    {
+      "http": "PUT /media/:id/file",
+      "pipeline": "replaceMedia"
+    },
+    {
+      "http": "PUT /media/:id/framing",
+      "pipeline": "setMediaFraming"
+    },
+    {
+      "http": "DELETE /media/:id",
+      "pipeline": "deleteMedia"
+    },
+    {
+      "http": "PUT /admin/images/sizes",
+      "pipeline": "registerImageSizes"
+    },
+    {
+      "http": "GET /admin/images/sizes",
+      "pipeline": "listImageSizes"
+    },
+    {
+      "http": "POST /admin/images/sync",
+      "pipeline": "syncImages"
+    },
+    {
+      "http": "POST /admin/images/prune",
+      "pipeline": "pruneImages"
+    },
+    {
+      "http": "POST /admin/images/retry-failed",
+      "pipeline": "retryFailedImages"
+    },
+    {
+      "http": "GET /admin/images/status",
+      "pipeline": "imagesStatus"
+    },
+    {
+      "http": "GET /admin/replication/status",
+      "pipeline": "replicationStatus"
+    },
+    {
+      "http": "GET /admin/replication/points",
+      "pipeline": "replicationPoints"
+    },
+    {
+      "http": "POST /admin/replication/snapshot",
+      "pipeline": "replicationSnapshot"
+    },
+    {
+      "http": "POST /admin/replication/restore",
+      "pipeline": "replicationRestore"
+    },
+    {
+      "http": "GET /admin/insights/manifest",
+      "pipeline": "insightsManifest"
+    },
+    {
+      "http": "GET /admin/insights/stats",
+      "pipeline": "insightsStats"
+    },
+    {
+      "http": "GET /admin/events/delivery",
+      "pipeline": "eventsDeliveryStatus"
+    },
+    {
+      "cron": "30 2 * * *",
+      "pipeline": "scanReferences"
+    },
+    {
+      "cron": "0 3 * * *",
+      "pipeline": "checkLinks"
+    },
+    {
+      "cron": "0 * * * *",
+      "pipeline": "cleanupSessions"
+    },
+    {
+      "cron": "* * * * *",
+      "pipeline": "resumePaths"
+    },
+    {
+      "cron": "*/5 * * * *",
+      "pipeline": "sweepRateLimits"
+    },
+    {
+      "cron": "*/5 * * * *",
+      "pipeline": "resumeImages"
+    },
+    {
+      "cron": "30 3 * * *",
+      "pipeline": "reconcileMedia"
+    },
+    {
+      "cron": "45 3 * * *",
+      "pipeline": "syncPublicMedia"
+    },
+    {
+      "cron": "0 4 * * *",
+      "pipeline": "purgeExpiredMedia"
+    },
+    {
+      "cron": "10 4 * * *",
+      "pipeline": "purgeExpiredTrash"
+    },
+    {
+      "cron": "*/5 * * * *",
+      "pipeline": "resumeStalePages"
+    },
+    {
+      "cron": "* * * * *",
+      "pipeline": "replicate"
+    },
+    {
+      "cron": "15 3 * * *",
+      "pipeline": "pruneRevisions"
+    },
+    {
+      "cron": "* * * * *",
+      "pipeline": "emitDueTransitions"
+    },
+    {
+      "event": "auth.loggedIn",
+      "pipeline": "auditAuth"
+    },
+    {
+      "event": "auth.loggedOut",
+      "pipeline": "auditAuth"
+    },
+    {
+      "http": "POST /admin/blog/path-preview",
+      "pipeline": "previewBlogPath"
+    },
+    {
+      "http": "GET /routes/blog/*path",
+      "pipeline": "resolveBlog"
+    },
+    {
+      "http": "GET /blog",
+      "pipeline": "listBlog"
+    },
+    {
+      "http": "GET /admin/blog",
+      "pipeline": "listAllBlog"
+    },
+    {
+      "http": "GET /admin/blog/:id",
+      "pipeline": "readAnyBlog"
+    },
+    {
+      "http": "GET /blog/:id",
+      "pipeline": "readBlog"
+    },
+    {
+      "http": "POST /blog",
+      "pipeline": "createBlog"
+    },
+    {
+      "http": "PATCH /blog/:id",
+      "pipeline": "updateBlog"
+    },
+    {
+      "http": "DELETE /blog/:id",
+      "pipeline": "deleteBlog"
+    },
+    {
+      "http": "GET /admin/translations/of/blog",
+      "pipeline": "listBlogTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/blog/:id",
+      "pipeline": "readBlogTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/blog/:id/:locale/current",
+      "pipeline": "markBlogTranslationCurrent"
+    },
+    {
+      "http": "DELETE /blog/:id/translations/:locale",
+      "pipeline": "deleteBlogTranslation"
+    },
+    {
+      "http": "GET /admin/references/to/blog",
+      "pipeline": "blogReferrersMany"
+    },
+    {
+      "http": "GET /admin/references/to/blog/:id",
+      "pipeline": "blogReferrers"
+    },
+    {
+      "event": "page.created",
+      "pipeline": "publishPage"
+    },
+    {
+      "event": "page.updated",
+      "pipeline": "publishPage"
+    },
+    {
+      "event": "page.restored",
+      "pipeline": "publishPage"
+    },
+    {
+      "event": "page.restoredFromTrash",
+      "pipeline": "publishPage"
+    },
+    {
+      "event": "page.deleted",
+      "pipeline": "unpublishPage"
+    },
+    {
+      "event": "site.pathsMoved",
+      "pipeline": "pathsMovedDelivery"
+    },
+    {
+      "event": "page.translationRemoved",
+      "pipeline": "publishPage"
+    },
+    {
+      "http": "POST /admin/publish-all/blog",
+      "pipeline": "publishAllBlog"
+    },
+    {
+      "http": "GET /admin/publish-status/blog/:id",
+      "pipeline": "blogPublishStatus"
+    },
+    {
+      "event": "blog.created",
+      "pipeline": "publishBlog"
+    },
+    {
+      "event": "blog.updated",
+      "pipeline": "publishBlog"
+    },
+    {
+      "event": "blog.restored",
+      "pipeline": "publishBlog"
+    },
+    {
+      "event": "blog.restoredFromTrash",
+      "pipeline": "publishBlog"
+    },
+    {
+      "event": "blog.deleted",
+      "pipeline": "unpublishBlog"
+    },
+    {
+      "event": "blog.translationRemoved",
+      "pipeline": "publishBlog"
+    },
+    {
+      "event": "page.created",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "page.updated",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "page.deleted",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "page.restored",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "page.restoredFromTrash",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "page.translationRemoved",
+      "pipeline": "pageDependents"
+    },
+    {
+      "event": "blog.created",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.updated",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.deleted",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.restored",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.restoredFromTrash",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.translationRemoved",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "settings.updated",
+      "pipeline": "settingsDependents"
+    },
+    {
+      "event": "media.updated",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "media.replaced",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "media.deleted",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "images.variantsChanged",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "media.trashed",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "event": "media.restored",
+      "pipeline": "mediaDependents"
+    },
+    {
+      "http": "GET /sitemap.xml",
+      "pipeline": "serveSitemapXml"
+    },
+    {
+      "http": "GET /robots.txt",
+      "pipeline": "serveRobotsTxt"
+    },
+    {
+      "http": "GET /llms.txt",
+      "pipeline": "serveLlmsTxt"
+    },
+    {
+      "http": "GET /llms-full.txt",
+      "pipeline": "serveLlmsFullTxt"
+    },
+    {
+      "http": "GET /admin/redirects/auto",
+      "pipeline": "listAutoRedirects"
+    },
+    {
+      "http": "DELETE /admin/redirects/auto/*path",
+      "pipeline": "removeAutoRedirect"
+    },
+    {
+      "event": "site.pathsMoved",
+      "pipeline": "pathsMovedRedirects"
+    },
+    {
+      "event": "media.uploaded",
+      "pipeline": "generateImageVariants"
+    },
+    {
+      "event": "media.replaced",
+      "pipeline": "refreshImageVariants"
+    },
+    {
+      "http": "POST /admin/users/:id/audit/anonymize",
+      "pipeline": "retryAnonymizeAuditUser"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "anonymizeAuditUser"
+    },
+    {
+      "event": "user.auditAnonymizeRetried",
+      "pipeline": "auditUserRepairs"
+    },
+    {
+      "event": "user.revisionsReassignRetried",
+      "pipeline": "auditUserRepairs"
+    },
+    {
+      "event": "user.created",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.updated",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.deactivated",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.activated",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.passwordSet",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.passwordChanged",
+      "pipeline": "auditUsers"
+    },
+    {
+      "event": "user.secondFactorReset",
+      "pipeline": "auditUsers"
+    },
+    {
+      "cron": "45 3 * * *",
+      "pipeline": "pruneAudit"
+    },
+    {
+      "http": "POST /admin/users/:id/workflow/reassign",
+      "pipeline": "retryReassignWorkflowActor"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "reassignWorkflowActor"
+    },
+    {
+      "http": "GET /admin/pages/:id/workflow",
+      "pipeline": "pageWorkflow"
+    },
+    {
+      "http": "GET /admin/pages/:id/workflow/history",
+      "pipeline": "pageWorkflowHistory"
+    },
+    {
+      "http": "POST /admin/pages/:id/transitions/publish",
+      "pipeline": "transitionPagePublish"
+    },
+    {
+      "http": "PUT /admin/pages/:id/transitions/publish/schedule",
+      "pipeline": "scheduleTransitionPagePublish"
+    },
+    {
+      "http": "DELETE /admin/pages/:id/transitions/publish/schedule",
+      "pipeline": "unscheduleTransitionPagePublish"
+    },
+    {
+      "http": "POST /admin/pages/:id/transitions/unpublish",
+      "pipeline": "transitionPageUnpublish"
+    },
+    {
+      "http": "PUT /admin/pages/:id/transitions/unpublish/schedule",
+      "pipeline": "scheduleTransitionPageUnpublish"
+    },
+    {
+      "http": "DELETE /admin/pages/:id/transitions/unpublish/schedule",
+      "pipeline": "unscheduleTransitionPageUnpublish"
+    },
+    {
+      "http": "POST /admin/pages/:id/transitions/finish",
+      "pipeline": "transitionPageFinish"
+    },
+    {
+      "http": "POST /admin/pages/:id/transitions/reopen",
+      "pipeline": "transitionPageReopen"
+    },
+    {
+      "event": "workflow.due",
+      "pipeline": "runScheduledPageTransition"
+    },
+    {
+      "http": "GET /admin/blog/:id/workflow",
+      "pipeline": "blogWorkflow"
+    },
+    {
+      "http": "GET /admin/blog/:id/workflow/history",
+      "pipeline": "blogWorkflowHistory"
+    },
+    {
+      "http": "POST /admin/blog/:id/transitions/publish",
+      "pipeline": "transitionBlogPublish"
+    },
+    {
+      "http": "PUT /admin/blog/:id/transitions/publish/schedule",
+      "pipeline": "scheduleTransitionBlogPublish"
+    },
+    {
+      "http": "DELETE /admin/blog/:id/transitions/publish/schedule",
+      "pipeline": "unscheduleTransitionBlogPublish"
+    },
+    {
+      "http": "POST /admin/blog/:id/transitions/unpublish",
+      "pipeline": "transitionBlogUnpublish"
+    },
+    {
+      "http": "PUT /admin/blog/:id/transitions/unpublish/schedule",
+      "pipeline": "scheduleTransitionBlogUnpublish"
+    },
+    {
+      "http": "DELETE /admin/blog/:id/transitions/unpublish/schedule",
+      "pipeline": "unscheduleTransitionBlogUnpublish"
+    },
+    {
+      "http": "POST /admin/blog/:id/transitions/finish",
+      "pipeline": "transitionBlogFinish"
+    },
+    {
+      "http": "POST /admin/blog/:id/transitions/reopen",
+      "pipeline": "transitionBlogReopen"
+    },
+    {
+      "event": "workflow.due",
+      "pipeline": "runScheduledBlogTransition"
+    },
+    {
+      "http": "POST /admin/users/:id/revisions/reassign",
+      "pipeline": "retryReassignRevisionAuthor"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "reassignRevisionAuthor"
+    },
+    {
+      "http": "GET /admin/pages/:id/revisions",
+      "pipeline": "pageRevisions"
+    },
+    {
+      "http": "GET /admin/pages/:id/revisions/:revisionId",
+      "pipeline": "pageRevision"
+    },
+    {
+      "http": "PATCH /admin/pages/:id/revisions/:revisionId",
+      "pipeline": "labelPageRevision"
+    },
+    {
+      "http": "POST /admin/pages/:id/revisions/:revisionId/restore",
+      "pipeline": "restorePageRevision"
+    },
+    {
+      "http": "GET /admin/blog/:id/revisions",
+      "pipeline": "blogRevisions"
+    },
+    {
+      "http": "GET /admin/blog/:id/revisions/:revisionId",
+      "pipeline": "blogRevision"
+    },
+    {
+      "http": "PATCH /admin/blog/:id/revisions/:revisionId",
+      "pipeline": "labelBlogRevision"
+    },
+    {
+      "http": "POST /admin/blog/:id/revisions/:revisionId/restore",
+      "pipeline": "restoreBlogRevision"
+    },
+    {
+      "http": "GET /admin/pages/trash",
+      "pipeline": "listPagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/purge",
+      "pipeline": "purgePagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/empty",
+      "pipeline": "emptyPagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/:entry/restore",
+      "pipeline": "restorePageFromTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/:entry/restore-translation",
+      "pipeline": "restorePageTranslationFromTrash"
+    },
+    {
+      "http": "GET /admin/blog/trash",
+      "pipeline": "listBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/purge",
+      "pipeline": "purgeBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/empty",
+      "pipeline": "emptyBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/:entry/restore",
+      "pipeline": "restoreBlogFromTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/:entry/restore-translation",
+      "pipeline": "restoreBlogTranslationFromTrash"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "anonymizeTrashActor"
+    },
+    {
+      "http": "POST /login/second-factor",
+      "pipeline": "setupSecondFactor"
+    },
+    {
+      "http": "GET /users/second-factor",
+      "pipeline": "secondFactorUsers"
+    },
+    {
+      "http": "GET /users/second-factor/states",
+      "pipeline": "secondFactorStates"
+    },
+    {
+      "http": "DELETE /users/:id/second-factor",
+      "pipeline": "resetSecondFactor"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "forgetSecondFactor"
+    },
+    {
+      "http": "POST /pages/:id/presence",
+      "pipeline": "touchPagePresence"
+    },
+    {
+      "http": "DELETE /pages/:id/presence",
+      "pipeline": "leavePagePresence"
+    },
+    {
+      "http": "POST /blog/:id/presence",
+      "pipeline": "touchBlogPresence"
+    },
+    {
+      "http": "DELETE /blog/:id/presence",
+      "pipeline": "leaveBlogPresence"
+    },
+    {
+      "http": "POST /settings/presence",
+      "pipeline": "touchSettingsPresence"
+    },
+    {
+      "http": "DELETE /settings/presence",
+      "pipeline": "leaveSettingsPresence"
+    },
+    {
+      "http": "POST /redirects/presence",
+      "pipeline": "touchRedirectsPresence"
+    },
+    {
+      "http": "DELETE /redirects/presence",
+      "pipeline": "leaveRedirectsPresence"
+    },
+    {
+      "http": "GET /admin/inbox",
+      "pipeline": "inboxMessages"
+    },
+    {
+      "http": "GET /admin/inbox/unread",
+      "pipeline": "inboxUnread"
+    },
+    {
+      "http": "POST /admin/inbox/read",
+      "pipeline": "markInboxRead"
+    },
+    {
+      "http": "POST /admin/inbox/remove",
+      "pipeline": "removeInboxMessages"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "removeUserInbox"
+    },
+    {
+      "cron": "20 3 * * *",
+      "pipeline": "pruneInbox"
+    },
+    {
+      "event": "user.passwordSet",
+      "pipeline": "inboxPasswordSet"
+    },
+    {
+      "event": "user.updated",
+      "pipeline": "inboxAccountUpdated"
+    },
+    {
+      "event": "user.secondFactorReset",
+      "pipeline": "inboxSecondFactorReset"
+    }
+  ]
+}

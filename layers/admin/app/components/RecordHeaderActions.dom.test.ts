@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import type { TransitionView } from '../utils/workflow-transitions'
 import RecordHeaderActions from './RecordHeaderActions.vue'
 
 const workflow: Workflow = { field: 'status', live: 'live', draft: 'draft' }
@@ -327,5 +328,72 @@ describe('RecordHeaderActions', () => {
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(wrapper.findAll('.record-actions__sep')).toHaveLength(1)
+  })
+
+  describe('with the steps of a workflow', () => {
+    const view = (name: string, label: string, to: string, extra: Partial<TransitionView> = {}): TransitionView => ({
+      transition: { name, from: ['draft'], to, comment: 'none', run: { method: 'POST', path: '/x' } },
+      label,
+      available: true,
+      reason: '',
+      ...extra,
+    })
+    const steps = [view('publish', 'Publish', 'live'), view('finish', 'Mark as finished', 'finished')]
+
+    it('replaces the publish button by the main step and keeps the other steps in a menu', async () => {
+      stubMatchMedia(false)
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      const buttons = wrapper.findAll('.record-transitions button')
+      expect(buttons[0]?.text()).toBe('Publish')
+      expect(wrapper.findAll('button').filter((el) => el.text() === en['common.publish'])).toHaveLength(1)
+      await wrapper.get('.record-transitions').find(`[aria-label="${en['workflow.stepsMenu']}"]`).trigger('keydown', { key: 'ArrowDown' })
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      expect(Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)).toEqual(['Mark as finished'])
+    })
+
+    it('emits the name of the step that was chosen', async () => {
+      stubMatchMedia(false)
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      await wrapper.get('.record-transitions button').trigger('click')
+      expect(wrapper.emitted('transition')).toEqual([['publish']])
+      expect(wrapper.emitted('publish')).toBeUndefined()
+    })
+
+    it('disables a blocked step and names the reason for assistive technology', async () => {
+      stubMatchMedia(false)
+      const blocked = [view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' })]
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      const button = wrapper.get('.record-transitions button')
+      expect(button.attributes('disabled')).toBeDefined()
+      const reasonId = button.attributes('aria-describedby')
+      expect(reasonId).toBeTruthy()
+      expect(wrapper.get(`#${reasonId}`).text()).toBe('Another person has to do this step.')
+    })
+
+    it('offers the steps and the planning in the menu on a phone', async () => {
+      stubMatchMedia(true)
+      const planned = [{ ...view('publish', 'Publish', 'live'), transition: { name: 'publish', from: ['draft'], to: 'live', comment: 'none' as const, run: { method: 'POST' as const, path: '/x' }, schedule: { method: 'PUT' as const, path: '/y' } } }]
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: planned }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      const items = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item'))
+      expect(items.map((el) => el.textContent)).toContain('Publish')
+      expect(items.map((el) => el.textContent)).toContain('Schedule: Publish …')
+      items.find((el) => el.textContent === 'Publish')?.click()
+      await nextTick()
+      expect(wrapper.emitted('transition')).toEqual([['publish']])
+    })
   })
 })

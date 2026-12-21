@@ -13,6 +13,12 @@ const def = computed(() => findCollection(schema.value, props.collection))
 const seo = computed(() => def.value?.seo ?? false)
 const seoFields = computed(() => def.value?.seoFields)
 const layoutField = computed(() => def.value?.layoutField ?? false)
+const locked = computed(() => (def.value?.transitions !== undefined && def.value.workflow ? [def.value.workflow.field] : []))
+const shownFields = computed(() => {
+  const [field] = locked.value
+  const own = field === undefined ? undefined : props.fields[field]
+  return field === undefined || own === undefined ? props.fields : { ...props.fields, [field]: { ...own, hint: t('workflow.statusLocked') } }
+})
 </script>
 
 <template>
@@ -22,7 +28,8 @@ const layoutField = computed(() => def.value?.layoutField ?? false)
       <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :translations="translations" :stale="stale" :disabled="disabled" />
     </div>
     <KestrelPageFields
-      :fields="fields"
+      :fields="shownFields"
+      :locked="locked"
       :field-layout="fieldLayout"
       :seo-fields="seoFields"
       :values="values"

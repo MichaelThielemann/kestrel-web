@@ -25,6 +25,7 @@ const props = defineProps<{
   locale: string
   disabled?: boolean
   source?: FieldSource
+  locked?: readonly string[]
 }>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()
 const { t, lang } = useT()
@@ -156,7 +157,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :field="fields[fname]!"
             :name="fname"
             :locale="locale"
-            :disabled="disabled"
+            :disabled="disabled || locked?.includes(fname)"
             :error="errors?.[fname] || null"
             :row-errors="rowErrors?.[fname]"
             :model-value="values[fname]"
@@ -188,7 +189,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :field="fields[fname]!"
           :name="fname"
           :locale="locale"
-          :disabled="disabled"
+          :disabled="disabled || locked?.includes(fname)"
           :error="errors?.[fname] || null"
           :row-errors="rowErrors?.[fname]"
           :model-value="values[fname]"

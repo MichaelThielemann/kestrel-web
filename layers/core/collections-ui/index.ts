@@ -1,6 +1,7 @@
 import type { Localized, LayoutNode, SerializedField, Workflow } from "../app/types/kestrel";
 import type { CollectionModel, Feature } from "#kestrel/pipelines";
 import { validateWorkflow } from "./workflow";
+import type { WorkflowLabels } from "./workflow";
 import { MOUNTS_FIELD } from "../mount-path";
 
 const NAVIGATION_TARGET_CHOICES = {
@@ -40,6 +41,8 @@ export interface CollectionUi {
   placement?: CollectionPlacement;
   nav?: boolean;
   workflow?: Workflow;
+  /** The texts of the states and transitions of the `workflow` feature that have no built-in text, in both admin languages. */
+  workflowLabels?: WorkflowLabels;
   /** Pipelines of your own that read this collection without the workflow's live filter on purpose, which the status-filter check then leaves alone. */
   unfilteredPipelines?: string[];
   /**

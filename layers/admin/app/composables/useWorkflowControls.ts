@@ -1,0 +1,161 @@
+import type { Ref } from 'vue'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import type { EditorExpose } from '../utils/editor-expose'
+import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
+import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
+import { stateLabel, transitionLabel, transitionViews, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { useActionDeps } from './useActionDeps'
+import { useAdminFormat } from './useAdminFormat'
+import { useT } from './useT'
+import { useWorkflowStatus } from './useWorkflowStatus'
+
+export interface UseWorkflowControlsOptions {
+  collection: Ref<AdminCollection | null>
+  id: string
+  locale: () => string
+  editor: () => EditorExpose | null
+}
+
+/** The workflow of the entry in the editor: the steps its state allows, running, planning and cancelling them. */
+export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
+  const deps = useActionDeps()
+  const { t, lang } = useT()
+  const { formatMoment } = useAdminFormat()
+  const state = useWorkflowStatus(opts.collection, opts.id, opts.locale)
+
+  const active = computed(() => opts.collection.value?.transitions !== undefined)
+  const running = ref<string | null>(null)
+  const request = ref<WorkflowDialogRequest | null>(null)
+  const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
+  const dialogBusy = ref(false)
+  const busy = computed(() => running.value !== null || (request.value !== null && dialogBusy.value))
+
+  const savedState = computed(() => opts.editor()?.savedStatus || state.status.value?.state)
+  const views = computed<TransitionView[]>(() => {
+    const collection = opts.collection.value
+    if (collection === null || !active.value) return []
+    const current = state.status.value?.state ?? opts.editor()?.savedStatus
+    return transitionViews(collection, current, state.status.value?.options ?? null, t, lang.value)
+  })
+
+  const actionOf = (name: string): string => (opts.collection.value === null ? name : transitionLabel(opts.collection.value, name, t, lang.value))
+
+  const schedules = computed(() => (state.status.value?.schedules ?? []).filter((schedule) => opts.collection.value?.transitions?.some((transition) => transition.name === schedule.transition)))
+  const canCancel = (name: string): boolean => opts.collection.value?.transitions?.find((transition) => transition.name === name)?.unschedule !== undefined
+
+  const transitionOf = (name: string) => opts.collection.value?.transitions?.find((transition) => transition.name === name)
+
+  async function refresh(): Promise<void> {
+    await Promise.all([opts.editor()?.reload(), state.reload()])
+  }
+
+  async function execute(name: string, comment: string): Promise<boolean> {
+    const transition = transitionOf(name)
+    const collection = opts.collection.value
+    const editor = opts.editor()
+    if (transition === undefined || collection === null || editor === null) return false
+    const action = actionOf(name)
+    running.value = name
+    try {
+      if (editor.dirty && !(await editor.save())) {
+        toastFailureText(deps, t('workflow.saveFailedLead', { action }), {})
+        return false
+      }
+      const result = await runAction(runTransition, {
+        deps,
+        collection: collection.name,
+        id: opts.id,
+        transition,
+        action,
+        locale: collection.translatable ? opts.locale() : undefined,
+        expectedUpdatedAt: opts.editor()?.expectedUpdatedAt ?? null,
+        stateAfter: stateLabel(collection, transition.to, t, lang.value),
+        comment,
+        onStale: () => { void editor.checkFreshness() },
+      })
+      toastUnexpected(deps, result)
+      if (result.ok) await refresh()
+      return result.ok
+    } finally {
+      running.value = null
+    }
+  }
+
+  function ask(kind: 'run' | 'schedule', name: string): void {
+    const transition = transitionOf(name)
+    if (transition === undefined) return
+    if (kind === 'run' && transition.comment === 'none') {
+      void execute(name, '')
+      return
+    }
+    const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
+    pending.value = { kind, name }
+    request.value = { kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
+  }
+
+  function close(): void {
+    request.value = null
+    pending.value = null
+  }
+
+  async function confirmRun(comment: string): Promise<void> {
+    const current = pending.value
+    if (current === null) return
+    dialogBusy.value = true
+    try {
+      if (await execute(current.name, comment)) close()
+    } finally {
+      dialogBusy.value = false
+    }
+  }
+
+  async function confirmSchedule(at: number): Promise<void> {
+    const current = pending.value
+    const collection = opts.collection.value
+    const transition = current === null ? undefined : transitionOf(current.name)
+    if (current === null || transition === undefined || collection === null) return
+    dialogBusy.value = true
+    try {
+      const result = await runAction(scheduleTransition, {
+        deps,
+        collection: collection.name,
+        id: opts.id,
+        transition,
+        action: actionOf(current.name),
+        locale: collection.translatable ? opts.locale() : undefined,
+        at,
+        when: formatMoment(at),
+      })
+      toastUnexpected(deps, result)
+      if (result.ok) {
+        close()
+        await state.reload()
+      }
+    } finally {
+      dialogBusy.value = false
+    }
+  }
+
+  async function cancelSchedule(name: string): Promise<void> {
+    const transition = transitionOf(name)
+    const collection = opts.collection.value
+    if (transition === undefined || collection === null) return
+    running.value = `schedule:${name}`
+    try {
+      const result = await runAction(unscheduleTransition, { deps, collection: collection.name, id: opts.id, transition, locale: collection.translatable ? opts.locale() : undefined })
+      toastUnexpected(deps, result)
+      await state.reload()
+    } finally {
+      running.value = null
+    }
+  }
+
+  return {
+    active, views, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
+    reload: state.reload, actionOf, canCancel,
+    run: (name: string) => ask('run', name),
+    schedule: (name: string) => ask('schedule', name),
+    confirmRun, confirmSchedule, close, cancelSchedule,
+  }
+}

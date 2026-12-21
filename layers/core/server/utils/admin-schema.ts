@@ -3,9 +3,9 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
 import type { AdminReports, AdminRobotsPolicy, AdminSchema } from "../../app/types/api";
 import { envRobots, type EnvMap } from "../../config";
-import type { AdminCollection } from "../../app/types/kestrel";
-import type { Feature, CollectionModel, CollectionVerb } from "#kestrel/pipelines";
-import { collectionVerbs, isRoutedCollection } from "#kestrel/pipelines";
+import type { AdminCollection, AdminTransition, Capability } from "../../app/types/kestrel";
+import type { Feature, CollectionModel, CollectionVerb, WorkflowDefinitions } from "#kestrel/pipelines";
+import { collectionVerbs, isRoutedCollection, transitionPipelineNames, workflowPipelineNames } from "#kestrel/pipelines";
 import type { CollectionRouting, CollectionUi, ContentType, CustomFieldTypes } from "../../collections-ui";
 import { serializeCollections } from "../../collections-ui";
 import type { HttpTriggerEntry, PipelineVerdict } from "./admin-capabilities";
@@ -47,6 +47,8 @@ export interface AdminSchemaSources {
   sitemap?: boolean;
   /** Which broken-links and broken-references reports leave out the rows of collections the caller may not report on (`reportScopeOf`). */
   reports?: AdminReports | undefined;
+  /** The expanded workflow definition of each collection under the `workflow` feature; without it no collection gets `transitions`. */
+  workflows?: WorkflowDefinitions | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
   pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown> } }[] }[];
 }
@@ -83,7 +85,42 @@ export function acceptsMediaTextOrigin(pipelines: NonNullable<AdminSchemaSources
   }) ?? false;
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines }: AdminSchemaSources): AdminSchema {
+function workflowPipelines(workflows: WorkflowDefinitions | undefined): string[] {
+  return Object.entries(workflows ?? {}).flatMap(([collection, definition]) => [
+    workflowPipelineNames(collection).status,
+    workflowPipelineNames(collection).history,
+    ...Object.keys(definition.transitions).flatMap((transition) => {
+      const names = transitionPipelineNames(collection, transition);
+      return [names.run, names.schedule, names.unschedule];
+    }),
+  ]);
+}
+
+function transitionsOf(collection: string, workflows: WorkflowDefinitions | undefined, of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "transitions" | "workflowStatus" | "workflowHistory"> {
+  const definition = workflows?.[collection];
+  if (definition === undefined) return {};
+  const names = workflowPipelineNames(collection);
+  const status = of(names.status);
+  const history = of(names.history);
+  const transitions = Object.entries(definition.transitions).map(([name, transition]): AdminTransition => {
+    const pipelines = transitionPipelineNames(collection, name);
+    const run = of(pipelines.run);
+    const schedule = transition.schedulable ? of(pipelines.schedule) : undefined;
+    const unschedule = transition.schedulable ? of(pipelines.unschedule) : undefined;
+    return {
+      name,
+      from: [...transition.from],
+      to: transition.to,
+      comment: transition.comment,
+      ...(run === undefined ? {} : { run }),
+      ...(schedule === undefined ? {} : { schedule }),
+      ...(unschedule === undefined ? {} : { unschedule }),
+    };
+  });
+  return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
+}
+
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines, workflows }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -99,13 +136,14 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   }
 
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});
-  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []) });
+  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []), claimed: workflowPipelines(workflows) });
   const booted = Object.fromEntries((pipelines ?? []).map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
   const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
+    ...transitionsOf(collection.name, workflows, capabilities.of),
   }));
 
   return {

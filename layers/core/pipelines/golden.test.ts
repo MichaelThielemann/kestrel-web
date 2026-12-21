@@ -19,6 +19,7 @@ import migrations from "./features/migrations";
 import audit from "./features/audit";
 import insights from "./features/insights";
 import eventsQueue from "./features/eventsQueue";
+import workflow from "./features/workflow";
 import revisions from "./features/revisions";
 import transfer from "./features/transfer";
 import trash from "./features/trash";
@@ -57,15 +58,21 @@ describe("golden input module", () => {
 });
 
 describe("allFeatures", () => {
-  it("omits exactly migrations, eventsQueue and transfer, which needs eventsQueue, from featureOrder", () => {
+  it("omits exactly migrations, eventsQueue, workflow and transfer, which needs eventsQueue, from featureOrder", () => {
     const omitted = featureOrder.filter((feature) => !allFeatures.includes(feature));
-    expect(omitted).toEqual(["migrations", "eventsQueue", "transfer"]);
+    expect(omitted).toEqual(["migrations", "eventsQueue", "workflow", "transfer"]);
   });
 });
 
 describe("golden: playground", () => {
   it("matches playground.json pipelines and triggers exactly", () => {
     expectGolden("playground");
+  });
+});
+
+describe("golden: playground with the workflow feature", () => {
+  it("matches workflow.json pipelines and triggers exactly", () => {
+    expectGolden("workflow");
   });
 });
 
@@ -94,7 +101,7 @@ describe("golden: synthetic collections (news multi, profile system single, noti
 describe("canonicalTriggers consistency", () => {
   const collections = { pages: { kind: "multi" as const, fields: { parent: { type: "ref", to: "pages" } } } };
   const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, mediaReplace: true, idleSession: true };
-  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, revisions, trash, transfer };
+  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, workflow, revisions, trash, transfer };
   const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)));
   const featurePipelineNames = new Map(
     Object.entries(featureFactories).map(([feature, factory]) => [feature, new Set(Object.keys(factory(context).pipelines))]),

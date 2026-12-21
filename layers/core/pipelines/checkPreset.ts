@@ -37,6 +37,7 @@ import migrations from "./features/migrations";
 import insights from "./features/insights";
 import audit, { AUDIT_CHANGE_PIPELINES, AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "./features/audit";
 import eventsQueue from "./features/eventsQueue";
+import workflow from "./features/workflow";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import trash, { contentTrashConfigured, trashPipelineNames, trashedCollections } from "./features/trash";
 import mfa from "./features/mfa";
@@ -52,6 +53,8 @@ import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
+import { WORKFLOW_MODULE, resolveWorkflowDefinitions, unheldPermissions, workflowProblems } from "./workflow";
+import type { WorkflowUi } from "../collections-ui/workflow";
 import { guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, unguardedWrites, withPreconditions } from "./precondition";
 
 export type { CollectionModel } from "./collections";
@@ -60,7 +63,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "inbox" | "transfer" | "trash";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "workflow" | "revisions" | "mfa" | "presence" | "inbox" | "transfer" | "trash";
 
 export interface FeatureModule {
   modules: string[];
@@ -104,6 +107,7 @@ export const staticPipelineNames = [
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "eventsRunning", "eventsAbandon", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
   "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash", "anonymizeTrashActor",
+  "emitDueTransitions", "reassignWorkflowActor", "retryReassignWorkflowActor",
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
@@ -118,7 +122,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers";
+export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions";
 
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
   modules: readonly { use: string; config?: unknown }[];
@@ -281,6 +285,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   audit,
   insights,
   eventsQueue,
+  workflow,
   revisions,
   trash,
   mfa,
@@ -638,6 +643,24 @@ function httpPathOf(trigger: TriggerConfig): string | undefined {
   return "http" in trigger ? trigger.http.split(" ")[1] : undefined;
 }
 
+function checkWorkflow(
+  modules: readonly { use: string; config?: unknown }[],
+  collections: Record<string, CollectionModel>,
+  collectionsUi: Record<string, WorkflowUi> | undefined,
+  sink: PresetSink,
+): void {
+  const resolved = resolveWorkflowDefinitions(modules, collections);
+  if (resolved === undefined) return;
+  if ("problem" in resolved) {
+    sink.report({ code: "preset/workflow-definition", message: `preset: ${resolved.problem}` });
+    return;
+  }
+  for (const finding of workflowProblems(resolved.definitions, collections, collectionsUi)) sink.report(finding);
+  for (const { collection, transition, permission } of unheldPermissions(modules, resolved.definitions)) {
+    sink.warn({ code: "preset/workflow-permission-unheld", message: `preset: no role holds "${permission}", which transition "${transition}" of "${collection}" requires – only a role with "*" can run it` });
+  }
+}
+
 /**
  * Every collection name the preset keeps for itself, with the reason: the prefix of every
  * `authz.require:<prefix>.*` permission its own pipelines (base and every feature) require, the first
@@ -924,7 +947,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         if (!configuredModules.has(use)) {
           sink.report(feature === RATELIMIT_FEATURE
             ? { code: "preset/missing-ratelimit", message: `preset: every instance needs module "${use}" – it limits sign-ins and password checks per address and per account – use presetModuleConfig()` }
-            : { code: "preset/feature-requires-module", message: `preset: feature "${feature}" requires module "${use}"` });
+            : { code: feature === "workflow" ? "preset/workflow-module-missing" : "preset/feature-requires-module", message: `preset: feature "${feature}" requires module "${use}"${feature === "workflow" ? " – use presetModuleConfig()" : ""}` });
           missingModule = true;
         }
       }
@@ -955,6 +978,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       }
     }
   }
+
+  if (enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE)) checkWorkflow(options.modules, collections, options.collectionsUi, sink);
 
   const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
   pipelines = withHiddenBlocksOmitted(pipelines, hiddenBlockOptions);

@@ -54,4 +54,13 @@ describe('CollectionListBulkBar', () => {
     expect(labels).not.toContain(en['list.bulkDelete'])
     wrapper.unmount()
   })
+
+  it('shows only the steps of a workflow defined by the project that the caller may run, whatever the update permission', async () => {
+    const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: false, canDelete: false, busy: false, steps: { publish: true, unpublish: false } } })
+
+    const labels = wrapper.findAll('button').map((b) => b.text())
+    expect(labels).toContain(en['list.bulkPublish'])
+    expect(labels).not.toContain(en['list.bulkUnpublish'])
+    wrapper.unmount()
+  })
 })
