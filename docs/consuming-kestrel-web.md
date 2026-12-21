@@ -1425,6 +1425,14 @@ stays plain, and an editor without access to the status route never triggers a r
 With `eventsQueue` and `runTimeoutSeconds`, System → Events also names a run of this process that has gone on past
 that limit (`blocked` of `worker` for the main loop, of a `lanes` entry for a lane) in a warning below the queue
 counters, with its event, pipeline and start time, until the run ends.
+An account whose schema carries `eventsAbandon` (`system.manage`) also gets "Give up run" on each of those runs. The
+button opens a confirmation that names the event and the pipeline and says the event moves to the failed deliveries,
+where it can be retried, and that the run itself keeps going and holds up its queue until it ends. A confirmed run is
+sent to `eventsAbandon`, resolved through the capability and never a fixed path; the list reloads and the button
+gives way to a note that the event is listed under the failed deliveries, which takes the focus. A run that has
+finished or been given up meanwhile (404) shows as a warning in the dialog, which then offers only to close; any other
+refusal shows as a warning and a server failure as an error with its error id, and the dialog stays open for another
+try. An account without the capability sees the blocked runs without the button.
 
 **`images` details:** routes `listImageSizes`, `syncImages`, `pruneImages`, `retryFailedImages`,
 `imagesStatus`; boot step `registerImageSizesBoot` (no trigger — the Nitro plugin runs it at boot to

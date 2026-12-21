@@ -516,6 +516,12 @@
 - System → Events names the runs of the events queue that have gone past `runTimeoutSeconds` and hold up the main
   loop or a lane (`blocked` of the queue status): a warning panel below the counters with the queue, the event, the
   pipeline and the start time. New admin strings `events.blocked*` and `events.pillBlocked`.
+- System → Events offers "Give up run" on each blocked run to an account that holds `eventsAbandon`. A confirmation names
+  the event and the pipeline and says the event moves to the failed deliveries, where it can be retried, while the run
+  itself keeps going. Success toasts, reloads the lists and shows a note in place of the button; a run that has ended
+  meanwhile reads as a warning, a server failure as an error with its error id, and focus returns to the button after a
+  cancel or a failure and moves to the note after a success. New admin strings `events.abandon*` and the action
+  `eventsAbandon`.
 - System → Delivery names the pages taken offline when the delivered types or languages last changed: the time, and
   per type and language the number of pages, in the editor's language and without an empty language for a site that
   has none (`status.undelivered` of `pagesStaleStatus`). New admin strings `delivery.undelivered*`.

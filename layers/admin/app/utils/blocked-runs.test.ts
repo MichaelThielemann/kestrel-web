@@ -17,4 +17,9 @@ describe('blockedRuns', () => {
     expect(blockedRuns(status({ worker: { running: true, lastTickAt: null, blocked: run('main.event') }, lanes: { zeta: lane('z'), alpha: lane('a') } })).map((entry) => [entry.lane, entry.event]))
       .toEqual([[null, 'main.event'], ['alpha', 'a'], ['zeta', 'z']])
   })
+
+  it('carries the id of the queue row each run belongs to', () => {
+    const blocked = { id: 'row-7', event: 'page.saved', pipeline: 'p', startedAt: 1 }
+    expect(blockedRuns(status({ worker: { running: true, lastTickAt: null, blocked } })).map((entry) => entry.id)).toEqual(['row-7'])
+  })
 })

@@ -145,7 +145,7 @@ async function retryOne(event: DeadEvent) {
         </KestrelUiStatStrip>
       </KestrelUiPanel>
 
-      <KestrelSystemEventsBlocked :status="status" />
+      <KestrelSystemEventsBlocked :status="status" @changed="reload" />
 
       <KestrelUiPanel v-if="canDead || canRetryAll" :title="t('events.dead')" :flush="canDead">
         <template #status>

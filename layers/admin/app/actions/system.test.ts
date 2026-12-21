@@ -4,6 +4,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { humanizeSize } from '../utils/library'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import {
+  eventsAbandon,
   eventsRetryAll,
   eventsRetryOne,
   exportMedia,
@@ -29,7 +30,7 @@ import {
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
-import type { DisplayText } from '../utils/display-text'
+import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -56,6 +57,7 @@ const migrationsAndEventsSchema: AdminSchema = {
     applyMigrations: { method: 'POST', path: '/admin/migrations/apply' },
     eventsRetryDead: { method: 'POST', path: '/admin/events/retry' },
     eventsRetryOne: { method: 'POST', path: '/admin/events/dead/:id/retry' },
+    eventsAbandon: { method: 'POST', path: '/admin/events/:id/abandon' },
   },
 }
 const migrationsAndEventsCapabilities = capabilityResolver(migrationsAndEventsSchema)
@@ -1263,6 +1265,76 @@ describe('eventsRetryAll', () => {
     expect(result.ok).toBe(false)
     expect(shown.at(-1)).toEqual(['error.detail:{"lead":"events.retryFailed","detail":"error.status.403"}', 'warning'])
     expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
+describe('eventsAbandon', () => {
+  it('gives the run up on the route of the capability, toasts and reloads', async () => {
+    const { deps, calls, toast } = fakeMigrationsOrEventsDeps([{ abandoned: 1 }])
+    const { ops, busyLog, errors } = fakeOps()
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+
+    const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/evt-9/abandon' }, body: undefined, query: undefined }])
+    expect(toast.success).toHaveBeenCalledWith('events.abandoned')
+    expect(refreshCalls.length).toBe(1)
+    expect(busyLog).toEqual([true, false])
+    expect(errors.filter((message) => message !== null)).toEqual([])
+  })
+
+  it('answers a 404 with its own warning, marks the failure as gone and skips the reload', async () => {
+    const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(404, 'no pending or running event with that id')])
+    const shown: Array<[DisplayText, 'warning' | undefined]> = []
+    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+
+    const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
+
+    expect(result.ok).toBe(false)
+    expect(!result.ok && result.meta).toEqual({ gone: true })
+    expect(shown).toEqual([['events.abandonGone', 'warning']])
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(refreshCalls.length).toBe(0)
+  })
+
+  it('shows any other refusal as a warning that names what failed', async () => {
+    const { deps } = fakeMigrationsOrEventsDeps([apiError(403, 'forbidden')])
+    const shown: Array<[DisplayText, 'warning' | undefined]> = []
+    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+
+    const result = await runAction(eventsAbandon, { deps, ops, refresh: fakeRefresh().refresh, id: 'evt-9' })
+
+    expect(result.ok).toBe(false)
+    expect(!result.ok && result.meta).toBeUndefined()
+    expect(shown).toEqual([[ledFailure('events.abandonFailed', 'error.status.403'), 'warning']])
+  })
+
+  it('shows a server error as an error, with the error id kept apart', async () => {
+    const { deps } = fakeMigrationsOrEventsDeps([Object.assign(apiError(500, 'boom'), { data: { error: 'boom', code: 'INTERNAL', retryable: false, runId: 'run-77' } })])
+    const shown: Array<[DisplayText, 'warning' | undefined]> = []
+    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+
+    const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
+
+    expect(result.ok).toBe(false)
+    expect(shown).toHaveLength(1)
+    expect(shown[0]?.[1]).toBeUndefined()
+    expect(technicalOf(shown[0]?.[0] ?? '')[0]?.errorId).toBe('run-77')
+    expect(messageOf(shown[0]?.[0] ?? '')).toBe('events.abandonFailed')
+    expect(refreshCalls.length).toBe(0)
+  })
+
+  it('discards a second start while the first one runs', async () => {
+    const { deps, calls } = fakeMigrationsOrEventsDeps([])
+    const ops: BusyPort = { setBusy: () => {}, busy: () => true, setError: () => {} }
+
+    const result = await runAction(eventsAbandon, { deps, ops, refresh: fakeRefresh().refresh, id: 'evt-9' })
+
+    expect(result.ok).toBe(false)
+    expect(calls.length).toBe(0)
   })
 })
 

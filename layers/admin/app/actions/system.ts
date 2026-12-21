@@ -1,4 +1,4 @@
-import type { EventRelayStatus, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
+import type { EventRelayStatus, EventsAbandonResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
@@ -166,6 +166,13 @@ export interface EventsRetryAllInput extends WithDeps {
 }
 
 export interface EventsRetryOneInput extends WithDeps {
+  ops: BusyPort
+  refresh: RefreshPort
+  id: string
+}
+
+export interface EventsAbandonInput extends WithDeps {
+  /** A failure is shown where the abandon was confirmed, through `setError`, instead of in a toast. */
   ops: BusyPort
   refresh: RefreshPort
   id: string
@@ -714,6 +721,31 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
     dataReload<EventsRetryAllInput, EventsRetryResult>(),
   ],
   always: [opsBusy<EventsRetryAllInput, EventsRetryResult>(false)],
+})
+
+/** Fails with `meta.gone` when the event is no longer pending or running, which a refresh of the lists clears up. */
+export const eventsAbandon = defineAction<EventsAbandonInput, EventsAbandonResult>({
+  name: 'eventsAbandon',
+  exclusive: true,
+  steps: [
+    opsBusy<EventsAbandonInput, EventsAbandonResult>(true),
+    apiRequest<EventsAbandonInput, EventsAbandonResult, EventsAbandonResult>('api.request', {
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsAbandon', { id: ctx.input.id }) }),
+      onSuccess: (ctx, value) => {
+        ctx.result = value
+        ctx.input.deps.toast.success(ctx.input.deps.t('events.abandoned'))
+      },
+      onError: (ctx, err) => {
+        const { deps, ops } = ctx.input
+        const gone = err.code === 'NOT_FOUND'
+        const message = gone ? deps.t('events.abandonGone') : answeredMessage(deps.t, err, deps.t('events.abandonFailed'))
+        ops.setError?.(failureDisplay(deps.t, message, err, { idApart: true }), isAnsweredRefusal(err) ? 'warning' : undefined)
+        ctx.fail(err.message || 'events.abandonFailed', gone ? { gone: true } : undefined)
+      },
+    }),
+    dataReload<EventsAbandonInput, EventsAbandonResult>(),
+  ],
+  always: [opsBusy<EventsAbandonInput, EventsAbandonResult>(false)],
 })
 
 export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResult>({
