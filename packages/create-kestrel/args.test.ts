@@ -4,6 +4,16 @@ import { detectPackageManager, duplicateLocaleProblem, parseArgs, resolveOptions
 
 const NO_ENV = {};
 
+describe("locale spelling", () => {
+  it("writes locales in their canonical casing", () => {
+    expect(resolveOptions(["--locales", "de-de,pt-br,zh-hans"], NO_ENV).options.locales).toEqual(["de-DE", "pt-BR", "zh-Hans"]);
+  });
+
+  it("rejects a tag the canonicalisation refuses", () => {
+    expect(resolveOptions(["--locales", "de-ab-cd-ab"], NO_ENV).errors).not.toEqual([]);
+  });
+});
+
 describe("parseArgs", () => {
   it("reads a positional target and boolean flags", () => {
     const { flags, positional, errors } = parseArgs(["my-site", "--yes", "-f"]);
@@ -62,6 +72,7 @@ describe("resolveOptions", () => {
 
   it("refuses the same locale twice", () => {
     expect(resolveOptions(["--locales", "de,de"], NO_ENV).errors).toEqual(["--locales lists the same locale twice"]);
+    expect(resolveOptions(["--locales", "de-DE,de-de"], NO_ENV).errors).toEqual(["--locales lists the same locale twice"]);
   });
 
   it("takes a time zone the runtime knows and refuses one it does not", () => {
@@ -78,6 +89,7 @@ describe("resolveOptions", () => {
     expect(duplicateLocaleProblem([], "the list names")).toBeNull();
     expect(duplicateLocaleProblem(["de", "en", "de"], "--locales lists")).toBe("--locales lists the same locale twice");
     expect(duplicateLocaleProblem(["fr", "fr"], "the list names")).toBe("the list names the same locale twice");
+    expect(duplicateLocaleProblem(["de-DE", "de-de"], "--locales lists")).toBe("--locales lists the same locale twice");
   });
 
   it("takes the password from the environment when no flag gives one", () => {

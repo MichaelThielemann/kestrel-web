@@ -2013,6 +2013,8 @@
 - `create-kestrel` without `--yes` and without input (closed or empty stdin, a pipe with no answers) stops with
   "no answer: the input ended; pass --yes to take the defaults" and exit code 1 instead of exit code 13 and a Node
   warning about an unsettled top-level await.
+- `create-kestrel` treats locale codes that differ only in case (`de-DE` and `de-de`) as one locale and writes them in
+  their canonical casing (`de-DE`, `pt-BR`) to `shared/model.ts`, for `--locales` and for the prompts.
 
 ### Upgrading
 

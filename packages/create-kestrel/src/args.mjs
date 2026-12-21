@@ -82,12 +82,25 @@ function splitList(value) {
     .filter((entry) => entry.length > 0);
 }
 
+function canonicalOrNull(locale) {
+  try {
+    return Intl.getCanonicalLocales(locale)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function canonicalLocale(locale) {
+  return canonicalOrNull(locale) ?? locale;
+}
+
 export function localeProblem(locale) {
-  return LOCALE_PATTERN.test(locale) ? null : `"${locale}" is not a locale code such as "de" or "pt-BR"`;
+  const valid = LOCALE_PATTERN.test(locale) && canonicalOrNull(locale) !== null;
+  return valid ? null : `"${locale}" is not a locale code such as "de" or "pt-BR"`;
 }
 
 export function duplicateLocaleProblem(locales, prefix) {
-  return new Set(locales).size === locales.length ? null : `${prefix} the same locale twice`;
+  return new Set(locales.map(canonicalLocale)).size === locales.length ? null : `${prefix} the same locale twice`;
 }
 
 export function timeZoneProblem(timeZone) {
@@ -142,7 +155,7 @@ export function resolveOptions(argv, env) {
     }
     const duplicate = duplicateLocaleProblem(locales, "--locales lists");
     if (duplicate !== null) errors.push(duplicate);
-    options.locales = locales;
+    options.locales = locales.map(canonicalLocale);
   }
 
   if (typeof flags["time-zone"] === "string") {

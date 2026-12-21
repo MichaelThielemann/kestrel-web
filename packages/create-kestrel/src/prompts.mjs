@@ -1,5 +1,5 @@
 import { basename, resolve } from "node:path";
-import { BLOBSTORES, PACKAGE_MANAGERS, duplicateLocaleProblem, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
+import { BLOBSTORES, PACKAGE_MANAGERS, canonicalLocale, duplicateLocaleProblem, localeProblem, timeZoneProblem, toPackageName, usernameProblem } from "./args.mjs";
 import { ALL_FEATURES, DEFAULT_FEATURES, FEATURE_SUMMARY, normalizeFeatures } from "./features.mjs";
 import { MIN_PASSWORD_LENGTH, generatePassword, passwordProblem } from "./password.mjs";
 import { occupiedProblem } from "./scaffold.mjs";
@@ -98,7 +98,7 @@ export async function collectAnswers(io, options, detectedPackageManager) {
   const defaultLocale = flagLocales !== null
     ? flagLocales[0]
     : interactive
-      ? await askValid(io, "Default locale", DEFAULT_LOCALE, localeProblem)
+      ? canonicalLocale(await askValid(io, "Default locale", DEFAULT_LOCALE, localeProblem))
       : DEFAULT_LOCALE;
 
   const furtherLocales = flagLocales !== null
@@ -114,7 +114,7 @@ export async function collectAnswers(io, options, detectedPackageManager) {
       }))
       : [];
 
-  const locales = [defaultLocale, ...furtherLocales.filter((locale) => locale !== defaultLocale)];
+  const locales = [defaultLocale, ...furtherLocales.map(canonicalLocale).filter((locale) => locale !== defaultLocale)];
 
   const timeZone = options.timeZone ?? (interactive ? await askTimeZone(io) : DEFAULT_TIME_ZONE);
 

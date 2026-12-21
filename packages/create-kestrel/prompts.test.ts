@@ -158,6 +158,20 @@ describe("collectAnswers", () => {
     expect(answers.locales).toEqual(["en", "de", "fr"]);
   });
 
+  it("treats further locales that differ only in case as one locale", async () => {
+    const { io, written } = scriptedIo({ answers: ["", "", "", "", "de-DE, de-de", "de-DE, fr"], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const answers = await collectAnswers(io, options([]), "pnpm");
+    expect(written).toContain("the list names the same locale twice");
+    expect(answers.locales).toEqual(["en", "de-DE", "fr"]);
+  });
+
+  it("drops a further locale that repeats the default in another casing", async () => {
+    const { io } = scriptedIo({ answers: ["", "", "", "de-de", "de-DE, fr"], secrets: ["long-enough-phrase", "long-enough-phrase"] });
+    const answers = await collectAnswers(io, options([]), "pnpm");
+    expect(answers.defaultLocale).toBe("de-DE");
+    expect(answers.locales).toEqual(["de-DE", "fr"]);
+  });
+
   it("gives up rather than looping forever", async () => {
     const { io } = scriptedIo({ answers: [], secrets: ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"] });
     await expect(collectAnswers(io, options([]), "pnpm")).rejects.toBeInstanceOf(PromptError);

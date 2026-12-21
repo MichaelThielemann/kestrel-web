@@ -38,7 +38,7 @@ the save returns.
 | --- | --- |
 | `--name <name>` | package name, default the directory name |
 | `--pm <manager>` | `pnpm`, `npm`, `yarn` or `bun`; only `pnpm` pins `packageManager` and gets the supply-chain settings described below |
-| `--locales <list>` | comma separated; the first entry is the default locale |
+| `--locales <list>` | comma separated; the first entry is the default locale; codes are written in canonical casing (`de-de` becomes `de-DE`), and two spellings of one code are refused |
 | `--time-zone <zone>` | the site time zone, an IANA name such as `Europe/Berlin`, default `UTC`; written to `nuxt.config.ts` as `runtimeConfig.public.kestrelTimeZone` |
 | `--features <list>` | comma separated feature names |
 | `--blobstore <kind>` | `filesystem` or `s3`; `s3` writes env placeholders, never credentials |
