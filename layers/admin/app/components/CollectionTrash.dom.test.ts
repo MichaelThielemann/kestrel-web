@@ -6,6 +6,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, CollectionTrashItem } from '#kestrel-admin/types/api'
+import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import CollectionTrash from './CollectionTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -48,6 +49,9 @@ const unregisterAll: (() => void)[] = []
 const posted: { path: string, body: unknown, query: unknown }[] = []
 let items: CollectionTrashItem[] = []
 let refuse: Record<string, { status: number, data: unknown }> = {}
+let recordsActor = true
+const workflow = { field: 'status', live: 'published', draft: 'draft' }
+const pagesSchema = boundaryCast<SerializedCollection>({ name: 'pages', mode: 'multi', workflow, fields: { status: { type: 'enum', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } } }, 'json')
 
 function post(path: string, answer: (body: unknown, event: H3Event) => unknown) {
   unregisterAll.push(registerEndpoint(`/api${path}`, {
@@ -63,10 +67,11 @@ function post(path: string, answer: (body: unknown, event: H3Event) => unknown) 
 beforeEach(async () => {
   posted.length = 0
   refuse = {}
-  items = [entry('e1', 'Home'), entry('e2', 'About', { translations: [] })]
+  recordsActor = true
+  items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'published' } })]
   useToast().clear()
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-  unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+  unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: () => ({ items, total: items.length, recordsActor }) }))
   for (const item of ['e1', 'e2']) {
     post(`/admin/pages/trash/${item}/restore`, (_body, event) => {
       const refusal = refuse[item]
@@ -97,7 +102,7 @@ afterEach(() => {
 })
 
 async function mountTrash() {
-  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: pagesSchema }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(items.length))
   return wrapper
@@ -139,6 +144,58 @@ describe('CollectionTrash', () => {
     expect(useToast().items.some((item) => item.message === en['trash.restored'])).toBe(true)
   })
 
+  it('shows the status an entry had with the badge of the page list', async () => {
+    const wrapper = await mountTrash()
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0]?.text()).toContain('Draft')
+    expect(rows[1]?.text()).toContain('Published')
+    expect(rows[1]?.find('.ui-badge[data-variant="success"]').exists()).toBe(true)
+    expect(rows[0]?.find('.ui-badge[data-variant="muted"]').exists()).toBe(true)
+  })
+
+  it('names no deleter when the entries record none', async () => {
+    recordsActor = false
+    const wrapper = await mountTrash()
+    expect(wrapper.find('tbody').text()).not.toContain(text('trash.deletedBy', { name: 'Ada' }))
+    expect(wrapper.find('tbody').text()).not.toContain(text('trash.deletedBy', { name: en['trash.deletedByUnknown'] }))
+  })
+
+  it('asks before a published entry comes back, and sends the confirmation with it', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.titleNamed'].replace('{name}', 'About'))
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warn'])
+    expect(dialog()?.querySelector('ul')?.getAttribute('role')).toBe('list')
+    expect(posted).toEqual([])
+
+    dialogButton(en['trash.restore'])?.click()
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(posted).toEqual([{ path: '/admin/pages/trash/e2/restore', body: undefined, query: { confirmed: 'true' } }])
+  })
+
+  it('restores an entry that was not public at once and lists the public ones of a mixed selection', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(dialog()).toBeNull()
+    expect(posted[0]?.query).toEqual({})
+  })
+
+  it('leaves the entry in the trash when the person declines the confirmation', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['common.cancel'])?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(posted).toEqual([])
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
   it('tells why an entry could not come back and keeps it in the list', async () => {
     refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
     const wrapper = await mountTrash()
@@ -146,9 +203,39 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.problems.titleNone'])
     expect(dialog()?.textContent).toContain(text('trash.refusal.path', { path: '/home' }))
     expect(dialog()?.textContent).toContain('Home')
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('names the entry that holds the path and links to it', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home', holderId: 'h1' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/pages/h1', { method: 'GET', handler: () => ({ id: 'h1', title: 'Start', updatedAt: 1 }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('a')).toBeTruthy())
+    expect(dialog()?.querySelector('a')?.textContent).toContain('Start')
+    expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/h1')
+  })
+
+  it('reports the count inside the dialog and not as a toast when only some entries came back', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.restore'])?.click()
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.problems.restored']))
+    expect(dialog()?.textContent).toContain(en['trash.problems.title'])
+    expect(useToast().items).toEqual([])
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    const kept = wrapper.findAll<HTMLInputElement>('tbody input[type="checkbox"]')
+    expect(kept.map((box) => box.element.checked)).toEqual([true])
   })
 
   it('warns before it deletes entries for good and names what goes with them', async () => {

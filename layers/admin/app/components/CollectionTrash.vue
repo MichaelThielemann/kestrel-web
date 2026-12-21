@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
+import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { countMessage } from '../utils/media-removal'
+import { statusChoices } from '../utils/workflow-status'
 import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTrash'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ collection: string, plural: string, locale?: string }>()
+const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: SerializedCollection }>()
 
 const { t } = useT()
 const root = ref<HTMLElement | null>(null)
@@ -13,7 +15,10 @@ const title = ref<{ element: HTMLElement | null } | null>(null)
 const heading = computed(() => title.value?.element ?? null)
 let actedAt = 0
 let focusTimer: ReturnType<typeof setTimeout> | null = null
+const workflow = computed(() => props.schema?.workflow)
+const choices = computed(() => (props.schema === undefined ? [] : statusChoices(props.schema, t)))
 const trash = useCollectionTrash(computed(() => props.collection), {
+  workflow,
   onSettled: () => {
     void nextTick(() => {
       if (focusTimer) clearTimeout(focusTimer)
@@ -21,7 +26,7 @@ const trash = useCollectionTrash(computed(() => props.collection), {
     })
   },
 })
-const { items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection } = trash
+const { items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection } = trash
 
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 60_000)
@@ -84,6 +89,7 @@ function onKeydown(e: KeyboardEvent) {
       <KestrelCollectionTrashTable
         :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
         :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now"
+        :workflow="workflow" :status-choices="choices" :records-actor="recordsActor"
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />
     </div>
@@ -103,12 +109,14 @@ function onKeydown(e: KeyboardEvent) {
   overflow-y: auto;
 }
 .collection-trash__lede {
+  flex-shrink: 0;
   margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 }
 .collection-trash__bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   min-height: 2.5rem;

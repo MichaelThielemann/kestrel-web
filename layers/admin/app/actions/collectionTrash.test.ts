@@ -22,7 +22,7 @@ describe('restoreTrash', () => {
     const { deps, calls } = fakeDeps([stored(10), stored(20), stored(30)])
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh })
 
     expect(calls.map((c) => c.route)).toEqual([
       { method: 'POST', path: '/admin/pages/trash/e1/restore' },
@@ -38,7 +38,7 @@ describe('restoreTrash', () => {
   it('reads the stored entry for its updatedAt before it restores a removed translation', async () => {
     const { deps, calls } = fakeDeps([stored(40), stored(50)])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ kind: 'translation', locale: 'de' })], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ kind: 'translation', locale: 'de' })], refresh: vi.fn(() => undefined) })
 
     expect(calls[0]?.route).toEqual({ method: 'GET', path: '/admin/pages/d1' })
     expect(calls[0]?.query).toEqual({ locale: 'de' })
@@ -49,7 +49,7 @@ describe('restoreTrash', () => {
   it('reports a refused path with the path and carries on with the next row', async () => {
     const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about' }), stored(10)])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ id: 'a' }), row({ id: 'b' })], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ id: 'a' }), row({ id: 'b' })], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes.map((o) => [o.id, o.restored, o.refusal, o.path])).toEqual([['a', false, 'path', '/about'], ['b', true, undefined, undefined]])
   })
@@ -62,7 +62,7 @@ describe('restoreTrash', () => {
   ])('classifies a %s refusal', async (reason, error) => {
     const { deps } = fakeDeps([error])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row()], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: reason })
   })
@@ -70,16 +70,51 @@ describe('restoreTrash', () => {
   it('keeps a translation in the trash when its write is refused, and reports it', async () => {
     const { deps } = fakeDeps([stored(10), apiError(404, 'NOT_FOUND', 'gone'), stored(30)])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: true, locales: ['en', 'fr'], kept: [{ locale: 'de', refusal: 'gone' }] })
+  })
+
+  it('sends the confirmation with a document only when the person gave it', async () => {
+    const { deps, calls } = fakeDeps([stored(10), stored(11)])
+
+    await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ id: 'a' })], refresh: vi.fn(() => undefined) })
+    await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, items: [row({ id: 'b' })], refresh: vi.fn(() => undefined) })
+
+    expect(calls[0]?.query).toBeUndefined()
+    expect(calls[1]?.query).toEqual({ confirmed: true })
+  })
+
+  it('reports a live entry the server wants confirmed', async () => {
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'live', { reason: 'confirm' })])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: 'confirm' })
+  })
+
+  it('names the entry that holds a refused path when the person may read it', async () => {
+    const { deps, calls } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' }), { id: 'h1', title: 'About us', updatedAt: 3 }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(calls[1]?.route).toEqual({ method: 'GET', path: '/admin/pages/h1' })
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'path', path: '/about', holder: { id: 'h1', name: 'About us' } })
+  })
+
+  it('leaves the holder out when it cannot be read', async () => {
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' }), apiError(403, 'FORBIDDEN', 'no')])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.holder).toBeUndefined()
   })
 
   it('hands its report out before the reload', async () => {
     const { deps } = fakeDeps([stored(10)])
     const report = vi.fn()
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row()], report, refresh: () => Promise.reject(new Error('reload failed')) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], report, refresh: () => Promise.reject(new Error('reload failed')) })
 
     expect(result.ok).toBe(false)
     expect(report).toHaveBeenCalledWith({ outcomes: [expect.objectContaining({ id: 'e1', restored: true })] })

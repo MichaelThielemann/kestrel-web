@@ -52,7 +52,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
       <KestrelSingletonEditor v-if="def.placement !== 'system'" :collection="collection" :title="singletonTitle" :locale-param="def.translatable ? localeParam : undefined" />
     </template>
 
-    <KestrelCollectionTrash v-else-if="showTrash" :collection="collection" :plural="pluralTitle" :locale="listLocale" />
+    <KestrelCollectionTrash v-else-if="showTrash" :collection="collection" :plural="pluralTitle" :locale="listLocale" :schema="def" />
 
     <KestrelCollectionList v-else :schema="def" :locale="listLocale" :title="pluralTitle" />
   </section>

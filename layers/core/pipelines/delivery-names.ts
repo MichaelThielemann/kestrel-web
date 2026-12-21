@@ -66,3 +66,6 @@ export const INDEX_FILE_NAMES: readonly IndexFileName[] = ["sitemap.xml", "robot
 export function indexFileRoute(file: IndexFileName): string {
   return `GET /${file}`;
 }
+
+/** The change an event name carries when a deleted entry is restored from the trash, as in `page.restoredFromTrash`; `restored` belongs to restoring a revision. */
+export const RESTORED_FROM_TRASH_CHANGE = "restoredFromTrash";

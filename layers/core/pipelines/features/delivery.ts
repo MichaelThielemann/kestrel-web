@@ -6,7 +6,7 @@ import type { PresetContext, PresetModuleEntry } from "../base";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { PresetEntry } from "../compose";
-import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, routedPipelineNames } from "../delivery-names";
+import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames } from "../delivery-names";
 import type { FeatureModule } from "../index";
 import { mountedCollections, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
@@ -48,7 +48,7 @@ export function restoreCheckSteps(modules: readonly PresetModuleEntry[] | undefi
   return check === undefined ? [] : [check.step];
 }
 
-const MULTI_CHANGES = ["created", "updated", "deleted", "restored", "translationRemoved"] as const;
+const MULTI_CHANGES = ["created", "updated", "deleted", "restored", RESTORED_FROM_TRASH_CHANGE, "translationRemoved"] as const;
 const SINGLE_CHANGES = ["updated"] as const;
 /** The events that mark the pages reading a media item for a re-render; a trigger on one that no composed pipeline emits is left out. */
 export const MEDIA_DEPENDENT_EVENTS: readonly string[] = ["media.updated", "media.replaced", "media.deleted", "images.variantsChanged", "media.trashed", "media.restored"];
@@ -81,14 +81,16 @@ function dependents(collections: Record<string, CollectionModel>): { pipelines: 
   return { pipelines, triggers };
 }
 
-/** The trigger that publishes a routed collection's document again once a revision of it is restored; it is left out when no composed pipeline emits its event. */
-export function restoredPublishTrigger(collection: string): { event: string; pipeline: string } {
-  return { event: `${collectionNames(collection).event}.restored`, pipeline: routedPipelineNames(collection).publish };
+/** The triggers that publish a routed collection's document again once a revision of it is restored, or the document is restored from the trash; each is left out when no composed pipeline emits its event. */
+export function restoredPublishTriggers(collection: string): { event: string; pipeline: string }[] {
+  const { event } = collectionNames(collection);
+  const { publish } = routedPipelineNames(collection);
+  return [{ event: `${event}.restored`, pipeline: publish }, { event: `${event}.${RESTORED_FROM_TRASH_CHANGE}`, pipeline: publish }];
 }
 
-/** The `restoredPublishTrigger` of `pages` and of every mounted collection. */
-export function restoredPublishTriggers(collections: Record<string, CollectionModel>): { event: string; pipeline: string }[] {
-  return ["pages", ...mountedCollections(collections)].map(restoredPublishTrigger);
+/** The `restoredPublishTriggers` of `pages` and of every mounted collection. */
+export function allRestoredPublishTriggers(collections: Record<string, CollectionModel>): { event: string; pipeline: string }[] {
+  return ["pages", ...mountedCollections(collections)].flatMap(restoredPublishTriggers);
 }
 
 function mountedDelivery(collections: Record<string, CollectionModel>): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
@@ -104,7 +106,7 @@ function mountedDelivery(collections: Record<string, CollectionModel>): { pipeli
     triggers.push({ http: `POST /admin/publish-all/${name}`, pipeline: names.publishAll });
     triggers.push({ http: `GET /admin/publish-status/${name}/:id`, pipeline: names.publishStatus });
     for (const change of ["created", "updated"]) triggers.push({ event: `${event}.${change}`, pipeline: names.publish });
-    triggers.push(restoredPublishTrigger(name));
+    triggers.push(...restoredPublishTriggers(name));
     triggers.push({ event: `${event}.deleted`, pipeline: names.unpublish });
     const model = collections[name];
     if (model !== undefined && hasLocalizedField(model)) triggers.push({ event: `${event}.translationRemoved`, pipeline: names.publish });
@@ -127,7 +129,7 @@ export default function delivery(context: PresetContext): FeatureModule {
   const triggers: TriggerConfig[] = [
     { event: "page.created", pipeline: PAGE_DELIVERY_PIPELINES.publish },
     { event: "page.updated", pipeline: PAGE_DELIVERY_PIPELINES.publish },
-    restoredPublishTrigger("pages"),
+    ...restoredPublishTriggers("pages"),
     { event: "page.deleted", pipeline: PAGE_DELIVERY_PIPELINES.unpublish },
     { event: PATHS_MOVED_EVENT, pipeline: PATH_PIPELINES.movedDelivery },
   ];

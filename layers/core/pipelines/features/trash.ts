@@ -2,12 +2,14 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
+import { resolveWorkflow } from "../../collections-ui/workflow";
 import type { PresetContext } from "../base";
 import { bodyOf, lastStepOf } from "../compose";
 import type { PresetEntry } from "../compose";
 import { collectionNames, hasLocalizedField, isGenericCollection, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import { isRoutedCollection } from "../capabilities";
+import { RESTORED_FROM_TRASH_CHANGE } from "../delivery-names";
 import type { FeatureModule } from "../index";
 
 const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
@@ -24,6 +26,10 @@ export function contentTrashConfigured(modules: readonly { use: string; config?:
 
 /** The pipeline that deletes what has stayed in the trash of any collection past its retention. */
 export const TRASH_PURGE_EXPIRED_PIPELINE = "purgeExpiredTrash";
+
+/** The pipeline that clears the deleter recorded in trash entries when that user is deleted. */
+export const TRASH_ANONYMIZE_PIPELINE = "anonymizeTrashActor";
+
 
 /** The pipelines of one collection's trash, by role. */
 export interface TrashPipelineNames {
@@ -72,7 +78,7 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
   });
 }
 
-function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean): PresetEntry[] {
+function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: { field: string; value: string } | undefined): PresetEntry[] {
   const { singular, event } = collectionNames(name);
   const created = `events.emit:${event}.created`;
   if (lastStepOf(create) !== created) throw new Error(`preset: feature "trash" expects pipeline "create${singular}" to end with "${created}"`);
@@ -82,10 +88,10 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     `content.loadTrash:${name}?kind=document`,
     `content.planImport:${name}`,
     ...(routed ? [`site.planImport:${name}`] : []),
-    `content.requireRestorable:${name}`,
+    `content.requireRestorable:${name}${live === undefined ? "" : `?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}`}`,
   ];
   const body = withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}`, `content.dropTrash:${name}`]);
-  return [...head, ...body, `events.emit:${event}.restored`];
+  return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
 function restoreTranslation(name: string, update: readonly PresetEntry[]): PresetEntry[] {
@@ -125,6 +131,10 @@ export default function trash(context: PresetContext): FeatureModule {
     triggers.push(...trashTriggers(name, model));
   }
   if (purgeExpired.length > 0) pipelines[TRASH_PURGE_EXPIRED_PIPELINE] = purgeExpired;
+  if (entries.length > 0) {
+    pipelines[TRASH_ANONYMIZE_PIPELINE] = ["content.anonymizeTrashActor"];
+    triggers.push({ event: "user.deleted", pipeline: TRASH_ANONYMIZE_PIPELINE });
+  }
 
   return {
     modules: [],
@@ -138,7 +148,8 @@ export default function trash(context: PresetContext): FeatureModule {
         const names = trashPipelineNames(name);
         const create = composed[`create${singular}`];
         const update = composed[`update${singular}`];
-        if (create !== undefined) derived[names.restore] = restoreDocument(name, create, isRoutedCollection(name, model));
+        const workflow = resolveWorkflow(name, model, context.collectionsUi?.[name]);
+        if (create !== undefined) derived[names.restore] = restoreDocument(name, create, isRoutedCollection(name, model), workflow === undefined ? undefined : { field: workflow.field, value: workflow.live });
         if (update !== undefined && hasLocalizedField(model)) derived[names.restoreTranslation] = restoreTranslation(name, update);
       }
       return derived;

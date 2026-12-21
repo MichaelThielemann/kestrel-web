@@ -31,6 +31,10 @@ test("deleting a page moves it to the trash, takes it from visitors, and restori
     await expect(row).toBeVisible();
     await page.getByRole("checkbox", { name: "Papierkorb Seite auswählen" }).check();
     await page.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    const confirm = page.getByRole("dialog", { name: "„Papierkorb Seite“ wiederherstellen?" });
+    await expect(confirm).toContainText("wieder öffentlich");
+    expect((await adminApi.raw("GET", `/admin/pages/${id}?locale=de`)).status).toBe(404);
+    await confirm.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
     await expect(page.getByRole("row", { name: /Papierkorb Seite/ })).toHaveCount(0);
 
     const restored = await adminApi.call("GET", `/admin/pages/${id}?locale=de`);
@@ -52,9 +56,11 @@ test("restoring a page whose address is taken again names the reason, keeps the 
     await openTrash(page);
     await page.getByRole("checkbox", { name: "Erste Seite auswählen" }).check();
     await page.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
-    const refusal = page.getByRole("dialog", { name: "Nicht alles wurde wiederhergestellt" });
+    await page.getByRole("dialog", { name: "„Erste Seite“ wiederherstellen?" }).getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    const refusal = page.getByRole("dialog", { name: "Es wurde nichts wiederhergestellt" });
     await expect(refusal).toContainText("Erste Seite");
     await expect(refusal).toContainText("Adresse");
+    await expect(refusal.getByRole("link", { name: /Zweite Seite/ })).toHaveAttribute("href", new RegExp(`/admin/pages/${second}`));
     await refusal.getByRole("button", { name: "Schließen" }).last().click();
     await expect(page.getByRole("row", { name: /Erste Seite/ })).toBeVisible();
     expect((await adminApi.raw("GET", `/admin/pages/${first}?locale=de`)).status).toBe(404);

@@ -150,6 +150,13 @@ export interface PresetRevisions {
 export interface PresetTrash {
   /** Days a deleted document, or a removed translation, stays in the trash before the nightly run removes it for good, revision history included; default 30. */
   retentionDays?: number;
+  /**
+   * Whether an entry in the trash records who deleted it, as the user's id and name, until the entry is purged or the
+   * user is deleted; default `false`. Leave it off where the staff's representatives have not agreed to the trash
+   * naming the person who deleted a page: the trash then shows no deleter at all. Turning it on changes what the
+   * trash stores about people, so it belongs in the same review as the other records of who did what (audit log, revision authors).
+   */
+  recordActor?: boolean;
 }
 
 export interface PresetAudit {
@@ -733,7 +740,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     types: contentTypesOf(types),
     ...contentIndexes(types),
     ...contentLiveWhen(types, options.collectionsUi),
-    ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash) } : {}),
+    ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash), ...(options.trash?.recordActor === true ? { trashRecordsActor: true } : {}) } : {}),
   }));
   modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options), {
     prefixPrimary: options.prefixPrimary,

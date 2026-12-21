@@ -595,8 +595,9 @@ up to five event triggers tagged with the `delivery` feature: `page.created` and
 `publishPage`, `page.restored` → `publishPage` only when a composed pipeline emits `page.restored`,
 `page.translationRemoved` → `publishPage` only when `context.pagesTranslatable`, and `page.deleted` →
 `unpublishPage`. A mounted collection gets the same set on `publish<Name>` and `unpublish<Name>`. The
-`<event>.restored` trigger of a publish pipeline (`restoredPublishTrigger`) is kept only when a composed
-pipeline emits that event, which `restore<Singular>Revision` of the `revisions` feature does;
+`<event>.restored` and `<event>.restoredFromTrash` triggers of a publish pipeline (`restoredPublishTriggers`) are kept
+only when a composed pipeline emits that event, which `restore<Singular>Revision` of the `revisions` feature and
+`restore<Singular>FromTrash` of the `trash` feature do, each with its own event;
 `checkPreset` drops it after `exclude` and `overrides` are applied, the same way it drops a dependents trigger.
 Without `revisions`, or with `restorePageRevision` excluded, `page.restored → publishPage` is not composed. A
 consumer whose own pipeline emits `page.restored` declares the trigger itself. The `created`, `updated`,

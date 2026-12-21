@@ -24,8 +24,14 @@ function modulesFor(content: { use: string; config?: unknown } = { use: CONTENT,
 const REVISIONS: ModuleList = [{ use: "@michaelthielemann/kestrel-revisions-default" }];
 const collections = { news: { kind: "multi", fields: { title: { type: "text" }, body: { type: "text", localized: true } } } } as const;
 
+const DELIVERY: ModuleList = [
+  { use: "@michaelthielemann/kestrel-renderer-nuxt" },
+  { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: {} }, dependencies: { render: "background", rendererReadsDocument: true } } },
+];
+
 function presetOf(features: readonly Feature[], over: Partial<PresetOptions> = {}): Preset {
-  return definePreset({ modules: modulesFor(undefined, features.includes("revisions") ? REVISIONS : []), features: [...features], ...over });
+  const extra = [...(features.includes("revisions") ? REVISIONS : []), ...(features.includes("delivery") ? DELIVERY : [])];
+  return definePreset({ modules: modulesFor(undefined, extra), features: [...features], ...over });
 }
 
 function stepsOf(preset: Preset, name: string): unknown {
@@ -49,9 +55,50 @@ describe("trash feature", () => {
     const preset = presetOf(["trash"]);
     expect(stepsOf(preset, "listPagesTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "content.listTrash:pages"]);
     const restore = JSON.stringify(stepsOf(preset, "restorePageFromTrash"));
-    for (const step of ["content.loadTrash:pages?kind=document", "content.planImport:pages", "site.planImport:pages", "content.requireRestorable:pages", "content.createWithId:pages", "content.dropTrash:pages", "events.emit:page.restored"]) expect(restore).toContain(step);
+    for (const step of ["content.loadTrash:pages?kind=document", "content.planImport:pages", "site.planImport:pages", "content.requireRestorable:pages?liveField=status&live=published", "content.createWithId:pages", "content.dropTrash:pages", "events.emit:page.restoredFromTrash"]) expect(restore).toContain(step);
     expect(restore.indexOf("content.requireRestorable")).toBeLessThan(restore.indexOf("content.createWithId"));
     expect(restore).not.toContain("content.create:pages");
+  });
+
+  it("raises its own event, which the restore of a revision does not share", () => {
+    const preset = presetOf(["trash", "revisions", "delivery"]);
+    const producers = new Map<string, string[]>();
+    for (const pipeline of preset.pipelines) {
+      for (const step of pipelineSteps(pipeline.steps)) {
+        if (!step.startsWith("events.emit:")) continue;
+        const event = step.slice("events.emit:".length);
+        if (event.endsWith(".restored") || event.endsWith(".restoredFromTrash")) producers.set(event, [...(producers.get(event) ?? []), pipeline.name]);
+      }
+    }
+    expect(producers.get("page.restored")).toEqual(["restorePageRevision"]);
+    expect(producers.get("page.restoredFromTrash")).toEqual(["restorePageFromTrash"]);
+  });
+
+  it("lets delivery and the dependents react to a restore from the trash", () => {
+    const preset = presetOf(["trash", "delivery"]);
+    const reacts = (event: string, pipeline: string) => preset.triggers.some((trigger) => "event" in trigger && trigger.event === event && trigger.pipeline === pipeline);
+    expect(reacts("page.restoredFromTrash", "publishPage")).toBe(true);
+    expect(reacts("page.restoredFromTrash", "pageDependents")).toBe(true);
+    expect(reacts("page.restored", "publishPage")).toBe(false);
+  });
+
+  it("composes no restore trigger for a collection whose trash pipeline is excluded", () => {
+    const preset = presetOf(["trash", "delivery"], { exclude: ["restorePageFromTrash"] });
+    expect(preset.triggers.some((trigger) => "event" in trigger && trigger.event === "page.restoredFromTrash")).toBe(false);
+  });
+
+  it("asks before a document comes back live only when the collection has a workflow", () => {
+    const withWorkflow = JSON.stringify(stepsOf(presetOf(["trash"]), "restorePageFromTrash"));
+    expect(withWorkflow).toContain("content.requireRestorable:pages?liveField=status&live=published");
+    const plain = presetOf(["trash"], { collections: { notes: { kind: "multi", fields: { title: { type: "text" } } } } });
+    const restore = JSON.stringify(plain.pipelines.filter((pipeline) => pipeline.name.includes("FromTrash")).map((pipeline) => [pipeline.name, pipeline.steps]));
+    expect(restore).toContain('"content.requireRestorable:notes"');
+  });
+
+  it("clears the recorded deleter when a user is deleted", () => {
+    const preset = presetOf(["trash"]);
+    expect(stepsOf(preset, "anonymizeTrashActor")).toEqual(["content.anonymizeTrashActor"]);
+    expect(preset.triggers).toContainEqual({ event: "user.deleted", pipeline: "anonymizeTrashActor" });
   });
 
   it("makes deleting for good, and emptying, need the delete permission", () => {

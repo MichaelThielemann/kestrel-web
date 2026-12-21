@@ -1163,6 +1163,13 @@ describe("collection trash retention", () => {
   it.each([0, -1, 1.5, Number.NaN])("refuses a retention of %s days", (retentionDays) => {
     expect(() => presetModuleConfig({ ...playgroundOptions(), features: ["trash"], trash: { retentionDays } })).toThrow(/retention/i);
   });
+
+  it("records no deleter unless the options ask for it", () => {
+    const off = presetModuleConfig({ ...playgroundOptions(), features: ["trash"] });
+    expect(fieldOf(configFor(off, "content-default"), "trashRecordsActor")).toBeUndefined();
+    const on = presetModuleConfig({ ...playgroundOptions(), features: ["trash"], trash: { recordActor: true } });
+    expect(fieldOf(configFor(on, "content-default"), "trashRecordsActor")).toBe(true);
+  });
 });
 
 describe("media trash retention", () => {

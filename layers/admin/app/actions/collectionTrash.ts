@@ -1,6 +1,8 @@
 import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorText } from '../utils/api-failure'
+import { trashName } from '../utils/collection-trash'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
@@ -12,7 +14,7 @@ import type { ActionDeps, RefreshPort, WithDeps } from './types'
 export const TRASH_BLOCK_SIZE = 200
 
 /** Why an entry was not written back. `gone` is a translation whose entry no longer exists, or an entry that was removed meanwhile. */
-export type TrashRefusal = 'path' | 'unique' | 'exists' | 'stale' | 'gone' | 'references' | 'other'
+export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 'gone' | 'references' | 'other'
 
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
 export interface TrashRestoreOutcome {
@@ -26,6 +28,8 @@ export interface TrashRestoreOutcome {
   refusal?: TrashRefusal
   /** The public path another entry holds, when the refusal is `path`. */
   path?: string
+  /** The entry that holds the path, when the person may read it. */
+  holder?: { id: string, name: string }
   /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
   lines: string[]
   /** The message of the answer for a refusal this module has no wording for. */
@@ -37,6 +41,8 @@ export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
 export interface TrashRestoreInput extends WithDeps {
   collection: string
   items: readonly CollectionTrashItem[]
+  /** Whether the person confirmed that entries which were live come back live; without it the server refuses them. */
+  confirmed: boolean
   refresh?: RefreshPort
   report?: (report: TrashRestoreReport) => void
 }
@@ -66,38 +72,51 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function refusalOf(e: unknown): { refusal: TrashRefusal, path?: string, lines: string[], message: string } {
+function refusalOf(deps: ActionDeps, e: unknown): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
   const err = toApiError(e)
   const lines = restoreProblems(err.details, {})
-  if (err.status === 404) return { refusal: 'gone', lines, message: err.message }
-  if (isStaleConflict(err)) return { refusal: 'stale', lines, message: err.message }
+  const message = apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
+  if (err.status === 404) return { refusal: 'gone', lines, message }
+  if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
   const reason = err.details?.reason
-  if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'unique' || reason === 'exists')) {
-    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), lines, message: err.message }
+  if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'unique' || reason === 'exists' || reason === 'confirm')) {
+    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), lines, message }
   }
-  if ((err.details?.refs?.length ?? 0) > 0) return { refusal: 'references', lines, message: err.message }
-  return { refusal: 'other', lines, message: err.message }
+  if ((err.details?.refs?.length ?? 0) > 0) return { refusal: 'references', lines, message }
+  return { refusal: 'other', lines, message }
 }
 
 async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number): Promise<Document> {
   return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: withExpectedUpdatedAt(undefined, expectedUpdatedAt) })
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem): Promise<TrashRestoreOutcome> {
+async function holderOf(deps: ActionDeps, collection: string, id: string): Promise<{ id: string, name: string } | undefined> {
+  const { capabilities } = deps
+  if (!capabilities.hasVerb(collection, 'readAny')) return undefined
+  try {
+    const doc = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id }))
+    return { id, name: trashName({ fields: doc }, deps.t('common.untitled')) }
+  } catch {
+    return undefined
+  }
+}
+
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
   try {
     if (item.kind === 'document') {
-      const restored = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }))
+      const restored = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), confirmed ? { query: { confirmed: true } } : undefined)
       updatedAt = restored.updatedAt
     } else {
       const stored = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id: item.documentId }), { query: item.locale === null ? undefined : { locale: item.locale } })
       updatedAt = (await restoreTranslation(deps, collection, item.id, stored.updatedAt)).updatedAt
     }
   } catch (e) {
-    const { refusal, path, lines, message } = refusalOf(e)
-    return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }) }
+    const { refusal, path, holderId, lines, message } = refusalOf(deps, e)
+    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
+    return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
   if (item.locale !== null) outcome.locales.push(item.locale)
@@ -107,7 +126,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       updatedAt = (await restoreTranslation(deps, collection, sibling.id, updatedAt)).updatedAt
       outcome.locales.push(sibling.locale)
     } catch (e) {
-      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(e).refusal })
+      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e).refusal })
     }
   }
   return outcome
@@ -118,10 +137,10 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
   name: 'restoreTrash',
   steps: [
     defineUiStep<TrashRestoreInput, TrashRestoreReport>('trash.restore', async (ctx) => {
-      const { deps, collection, items } = ctx.input
+      const { deps, collection, items, confirmed } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item))
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed))
       ctx.input.report?.(report)
     }),
     dataReload<TrashRestoreInput, TrashRestoreReport>(),

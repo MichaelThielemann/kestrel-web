@@ -30,6 +30,7 @@ const modules = presetModuleConfig({
   prefixPrimary,
   fieldTypes,
   audit: { retentionDays: 365 },
+  ...(process.env.KESTREL_PLAYGROUND_TRASH_ACTOR === "1" ? { trash: { recordActor: true } } : {}),
   replication: { siteId: "playground" },
   media: { replaceOriginals: true },
   robots: { policy: process.env.KESTREL_PLAYGROUND_ROBOTS === "allow" ? "allow" : "disallow" },

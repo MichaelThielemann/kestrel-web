@@ -231,6 +231,7 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   "auditAuth",
   "anonymizeAuditUser",
   ...Object.values(AUDIT_CHANGE_PIPELINES),
+  "anonymizeTrashActor",
   PATH_PIPELINES.movedRedirects,
   PATH_PIPELINES.movedDelivery,
   PATH_PIPELINES.rebuildAfterMigrations,

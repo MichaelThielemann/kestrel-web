@@ -618,6 +618,20 @@
   like `transfer.finished`, for the user who started it. Without it a failed transfer adds no audit entry; the inbox
   message about it does not depend on the option. Without the `audit` feature the option throws
   `preset/audit-transfer-failures-unused`.
+- Feature `trash`, a trash for the documents of every generic `multi` collection, off unless `"trash"` is in
+  `features` and `content-default` has `trashRetentionDays` (`presetModuleConfig()` writes it, default 30 days,
+  `trash: { retentionDays }`). A delete keeps the document with every language, a removed translation its language,
+  in the same atomic group as the removal. Per collection: `list<Names>Trash`, `restore<Name>FromTrash`,
+  `restore<Name>TranslationFromTrash`, `purge<Names>Trash`, `empty<Names>Trash`, and `purgeExpiredTrash` (cron)
+  with the capability verbs `trash`, `restoreFromTrash`, `restoreTranslationFromTrash`, `purgeTrash` and `emptyTrash`.
+  A restore writes through the import checks and keeps the stored status; a document that was published asks for a
+  confirmation first, and the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`). It
+  raises `<event>.restoredFromTrash`, which `publish<Name>` and the dependents pipelines react to; `<event>.restored`
+  stays with restoring a revision. The admin shows the trash at `/admin/<collection>?trash=1`, with the stored status,
+  a dialog that lists the entries before they are deleted for good or emptied, and a dialog for entries that could not
+  come back, with the entry that holds a taken address. `trash: { recordActor: true }` (default `false`) records who
+  deleted an entry; without it the trash stores and shows no name, and `anonymizeTrashActor` on `user.deleted`
+  clears a deleted user from the entries that name them.
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is
@@ -1322,6 +1336,10 @@
   export: `gzip_static on;` joins the nginx examples for a filesystem blobstore, and the guides explain the
   `precompress` option of `kestrel-delivery-static` that writes the `.gz` copies, with the measured CPU cost per page
   (about 0.3 ms with `gzip on`, about 0.02 ms with a copy). The S3 setup keeps compressing in the proxy.
+- With the `trash` feature, the delete dialog of a collection says that the entry moves to the trash with its
+  translations and version history, and the toast after a delete or after removing a translation says so
+  (`toast.movedToTrash`, `toast.translationMovedToTrash`, `list.trashSummary`, `list.trashSummaryPlural`,
+  `list.trashTranslationIntro`). The list page shows "Trash (n)" beside the actions of the list.
 - System → Replication names both ways a staged restore takes effect. The confirmation, the hint beside "Restore to
   time" and the text after a staged restore say that a restart applies it on the same disk, and that on an ephemeral
   disk (Cloud Foundry and other container platforms) a restart does not, so `kestrel restore --at <time>` is the way
@@ -2484,6 +2502,11 @@
   server then answers originals `no-cache` with an `ETag`, and the host has to agree. The samples in
   `docs/consuming-kestrel-web.md` §8 and `docs/deployment.md` §7.5 show both variants; without the option nothing
   changes and originals keep `immutable` on both.
+- The `trash` feature needs kestrel 7 (`content-default` with `trashRetentionDays`, `revisions-default` with
+  `revisions.removeTrashed`). Add `"trash"` to `features` to turn it on; the delete dialogs of the collections then
+  say that the entry moves to the trash, and the toasts after a delete say so too. Without the feature nothing changes.
+  A pipeline of your own that deletes a document through `content.remove` keeps no copy; run `content.trash:<c>` in
+  front of it, in its atomic group. Set `trash: { recordActor: true }` only where recording the deleter is agreed.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them

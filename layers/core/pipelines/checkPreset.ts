@@ -28,7 +28,7 @@ import ratelimit from "./features/ratelimit";
 import sanitizeSvg from "./features/sanitizeSvg";
 import references from "./features/references";
 import links from "./features/links";
-import delivery, { dependentsPipelineName, dependentsPipelineNames, restoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE } from "./features/delivery";
+import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE } from "./features/delivery";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import redirects from "./features/redirects";
 import images from "./features/images";
@@ -101,7 +101,7 @@ export const staticPipelineNames = [
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "eventsRunning", "eventsAbandon", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
-  "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash",
+  "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash", "anonymizeTrashActor",
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
@@ -1274,7 +1274,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (enabledFeatures.has("delivery")) {
     const emitted = emittedEvents(pipelines, options.modules);
     const dependents = new Set(dependentsPipelineNames(collections));
-    const restored = new Set(restoredPublishTriggers(collections).map((trigger) => `${trigger.event} ${trigger.pipeline}`));
+    const restored = new Set(allRestoredPublishTriggers(collections).map((trigger) => `${trigger.event} ${trigger.pipeline}`));
     const needsEmitter = (trigger: { event: string; pipeline: string }): boolean => dependents.has(trigger.pipeline) || restored.has(`${trigger.event} ${trigger.pipeline}`);
     triggers = triggers.filter((trigger) => !("event" in trigger) || !needsEmitter(trigger) || emitted.has(trigger.event));
   }

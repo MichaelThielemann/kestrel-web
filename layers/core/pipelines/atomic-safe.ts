@@ -30,6 +30,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "content.loadTrash",
   "content.requireRestorable",
   "content.dropTrash",
+  "content.anonymizeTrashActor",
   "content.selectTrash",
   "content.selectAllTrash",
   "content.selectExpiredTrash",

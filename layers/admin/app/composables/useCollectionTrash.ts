@@ -6,7 +6,8 @@ import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type 
 import { inBlocks } from '../actions/mediaPrecheck'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorText } from '../utils/api-failure'
-import { restoredCount, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
+import { liveTrashRows, restoredCount, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
+import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -33,11 +34,14 @@ export function useCollectionTrashCount(collection: Ref<string>) {
   return { count, refresh }
 }
 
-/** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, or the rows a restore could not bring back. */
+/** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows that come back live and need a confirmation, or the rows a restore could not bring back. */
 export interface TrashDialogState {
-  mode: 'purge' | 'empty' | 'problems'
+  mode: 'purge' | 'empty' | 'restore' | 'problems'
   rows: { id: string, name: string, locales: string[] }[]
   total: number
+  /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
+  attempted: number
+  restored: number
   progress: { done: number, total: number } | null
   stoppable: boolean
   failure: string | null
@@ -46,11 +50,11 @@ export interface TrashDialogState {
 }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, progress: null, stoppable: false, failure: null, problems: [], finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, progress: null, stoppable: false, failure: null, problems: [], finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
-export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void } = {}) {
+export function useCollectionTrash(collection: Ref<string>, opts: { workflow?: Ref<Workflow | undefined>, onSettled?: () => void } = {}) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const deps = useActionDeps()
@@ -59,6 +63,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   const items = ref<CollectionTrashPage['items']>([])
   const total = ref(0)
+  const recordsActor = ref(false)
   const page = ref(1)
   const maxLimit = computed(() => capabilities.verbMaxLimit(collection.value, 'trash'))
   const chosenPerPage = ref(DEFAULT_PER_PAGE)
@@ -93,6 +98,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       if (my !== token) return
       items.value = res.items
       total.value = res.total
+      recordsActor.value = res.recordsActor
       const listed = new Set(res.items.map((item) => item.id))
       for (const id of [...selection.selected]) if (!listed.has(id)) selection.selected.delete(id)
       if (!res.items.length && page.value > 1) {
@@ -109,21 +115,35 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   function setPage(p: number) { page.value = p; void load() }
   function setPerPage(n: number) { chosenPerPage.value = n; page.value = 1; void load() }
 
-  async function restore(ids: string[]) {
+  function restore(ids: string[]) {
     const chosen = items.value.filter((item) => ids.includes(item.id))
-    if (!chosen.length || busy.value || !canRestore.value) return
+    if (!chosen.length || busy.value || !canRestore.value) return Promise.resolve()
+    const live = liveTrashRows(chosen, ids, opts.workflow?.value)
+    if (!live.length) return runRestore(ids, false)
+    remember()
+    pending = ids
+    dialog.value = dialogState('restore', { rows: live.map((item) => ({ id: item.id, name: trashName(item, untitled()), locales: trashLocales(item) })), total: chosen.length })
+    return Promise.resolve()
+  }
+
+  async function runRestore(ids: string[], confirmed: boolean) {
+    const chosen = items.value.filter((item) => ids.includes(item.id))
     busy.value = true
     remember()
     const reported: { report?: TrashRestoreReport } = {}
-    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, refresh: load, report: (report) => { reported.report = report } }).finally(() => { busy.value = false })
+    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, refresh: load, report: (report) => { reported.report = report } }).finally(() => { busy.value = false })
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
+    for (const outcome of report.outcomes) if (outcome.restored) selection.selected.delete(outcome.id)
     const back = restoredCount(report.outcomes)
+    const problems = trashProblems(t, report.outcomes, nameOf, (id) => `/admin/${collection.value}/${id}`)
+    if (problems.length) {
+      dialog.value = dialogState('problems', { problems, attempted: report.outcomes.length, restored: back, finished: true })
+      return
+    }
     if (back > 0) toasts.success(back === 1 ? t('trash.restored') : t('trash.restoredPlural', { n: back }))
-    const problems = trashProblems(t, report.outcomes, nameOf)
-    if (problems.length) dialog.value = dialogState('problems', { problems, finished: true })
-    else opts.onSettled?.()
+    opts.onSettled?.()
   }
 
   function askPurge(ids: string[]) {
@@ -149,6 +169,11 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   async function confirm() {
     const current = dialog.value
     if (!current || current.finished || current.mode === 'problems' || busy.value) return
+    if (current.mode === 'restore') {
+      dialog.value = null
+      await runRestore(pending, true)
+      return
+    }
     busy.value = true
     const purging = current.mode === 'purge'
     controller = purging ? new AbortController() : null
@@ -188,7 +213,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   onMounted(load)
 
   return {
-    items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection,
+    items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection,
     canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, confirm, cancel,
   }
 }
