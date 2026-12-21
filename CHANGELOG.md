@@ -1203,6 +1203,10 @@
   in its messages, so hiding the title of a document the caller cannot read now only empties `label` in
   `details.conflicts` and in the path preview's `conflict`, `shadows` and `exposesParentSlug`. A backend older than
   `kestrel-site-default` 6.1 is no longer supported by this version.
+- The deployment guide and the static-delivery section of the consuming guide serve precompressed copies of the
+  export: `gzip_static on;` joins the nginx examples for a filesystem blobstore, and the guides explain the
+  `precompress` option of `kestrel-delivery-static` that writes the `.gz` copies, with the measured CPU cost per page
+  (about 0.3 ms with `gzip on`, about 0.02 ms with a copy). The S3 setup keeps compressing in the proxy.
 - System → Replication names both ways a staged restore takes effect. The confirmation, the hint beside "Restore to
   time" and the text after a staged restore say that a restart applies it on the same disk, and that on an ephemeral
   disk (Cloud Foundry and other container platforms) a restart does not, so `kestrel restore --at <time>` is the way

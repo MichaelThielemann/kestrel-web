@@ -3090,6 +3090,7 @@ Minimal nginx location for a filesystem blobstore (`root` = `<blobstore root>/si
 gzip on;
 gzip_vary on;
 gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+gzip_static on;
 location /_nuxt/ { expires 1y; add_header Cache-Control "public, immutable"; }
 location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
 location /media/ {
@@ -3113,8 +3114,13 @@ location / { charset utf-8; add_header Cache-Control "no-cache"; try_files $uri 
 Latin-1.
 
 The three `gzip` lines compress page HTML, the build's CSS and JavaScript, SVG files and the index files as
-they are served, about a quarter of their size for a typical page. The export holds no precompressed copies,
-so `gzip_static` has nothing to serve. Leave `application/json` out of `gzip_types` wherever the same host
+they are served, about a quarter of their size for a typical page. nginx repeats that work on every request
+(about 0.3 ms of CPU per page on one workstation at the default level). With `precompress: true` on the
+`delivery-static` entry (`overrides: { "@michaelthielemann/kestrel-delivery-static": { precompress: true } }`) the
+export also holds a `<file>.gz` next to every text file, and `gzip_static on;` in the same block serves it as it is
+(about 0.02 ms). Set the option and `gzip_static` together, and only for a filesystem blobstore: a store behind
+another service, such as S3, serves no copies. Without the option the export holds no precompressed copies and
+`gzip_static` has nothing to serve. Leave `application/json` out of `gzip_types` wherever the same host
 also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the
 variant for an S3 blobstore.
 

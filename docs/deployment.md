@@ -521,7 +521,8 @@ Points that matter:
   answers travel as the process sends them. The API answers hold tokens and per-user data, and compressing a
   secret next to text a request can choose is how BREACH reads it; `application/json` is not in the list
   for the same reason. nginx compresses at its default level, per response; a
-  static export has no precompressed copies, so `gzip_static` has nothing to serve. The Node process does not
+  static export holds precompressed copies only when `delivery-static` writes them (`precompress`, §7.5), and
+  without them `gzip_static` has nothing to serve. The Node process does not
   compress at all: without a proxy or CDN in front, every page travels several times larger.
 - **Read limit for `/api/`.** A list of 200 pages (the default `maxLimit`) is about 4 MB and holds the single
   JavaScript thread for some 65 ms, a rough figure that grows with the size of the documents. Nothing in front of
@@ -832,6 +833,7 @@ server {
   gzip on;
   gzip_vary on;
   gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+  gzip_static on;
 
   proxy_set_header Host $host;
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -913,6 +915,19 @@ browsers and CDNs revalidate it (`no-cache`); a year of `immutable` there would 
 path answers 404, never another page's HTML. The index files of §7 are already under `root`. The site
 allowlist (`NUXT_KESTREL_ACCESS_SITE`) never sees a request nginx answers from a file; restrict the public
 site in nginx if it needs restricting.
+
+**Precompressed copies.** `gzip on` compresses a file again for every request. On one workstation that cost nginx
+about 0.3 ms of CPU per page at the default level, and `gzip_static on` with a precompressed copy about 0.02 ms, some
+94 % less, so one worker serves many times more pages before the CPU is the limit. The export holds such copies when
+the module writes them: set `precompress: true` on the `delivery-static` entry
+(`overrides: { "@michaelthielemann/kestrel-delivery-static": { precompress: true } }`, §3 of the consuming guide).
+It writes `<file>.gz` next to every text file of the export (pages, the build's CSS and JavaScript, `robots.txt`,
+`sitemap.xml`, the index files; no images or PDFs). The module removes a copy before it writes its file and writes the
+new copy afterwards, so the copy nginx finds is never older than its file. Set the option and `gzip_static on;`
+together: a copy that nothing keeps current must not stay on disk under `gzip_static`, and turning the option off
+makes the module remove its copies. `gzip on;` stays for the files without a copy. `gzip_static` reads files from
+the file system, so the S3 setup below keeps compressing in the proxy and leaves `precompress` off. The module writes
+gzip only; `brotli_static` needs a third-party nginx module and is not part of this setup.
 
 **The page for an unknown path.** `error_page 404 /404.html` answers every 404 that nginx itself
 answers with a page of your own instead of nginx's English default, which has no language, no navigation and no way
