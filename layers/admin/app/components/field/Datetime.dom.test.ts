@@ -1,4 +1,4 @@
-import { nextTick } from 'vue'
+import { h, nextTick, provide, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { resetLocalTimeZone } from '@internationalized/date'
@@ -10,6 +10,7 @@ import UiDatePicker from '../ui/DatePicker.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import FieldDatetime from './Datetime.vue'
 import DateRange from './DateRange.vue'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 
 function mountField(options: Record<string, unknown>, modelValue: unknown = null) {
@@ -186,6 +187,24 @@ describe('field/Datetime in the site time zone', () => {
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
     await picker.setValue('2026-12-01')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
+describe('field/Datetime for a reader who may not write', () => {
+  it('shows the value readonly, without the now button, as the date range does', async () => {
+    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
+    const Host = {
+      setup() {
+        provide(viewOnlyKey, ref(true))
+        return () => h(FieldDatetime, { field, name: 'When', locale: 'en', disabled: true, modelValue: 1772700600000 })
+      },
+    }
+    const wrapper = await mountSuspended(Host)
+    const picker = wrapper.getComponent(UiDatePicker)
+    expect(picker.props('readonly')).toBe(true)
+    expect(picker.props('disabled')).toBe(false)
+    expect(wrapper.find('.ui-datepicker__now').exists()).toBe(false)
     wrapper.unmount()
   })
 })

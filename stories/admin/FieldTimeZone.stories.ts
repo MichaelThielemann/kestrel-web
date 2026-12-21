@@ -54,11 +54,11 @@ const FORM_FIELDS = boundaryCast<Record<string, FieldDef>>({
   zone: { type: "timeZone", label: "Zeitzone", required: true },
 }, "json");
 
-function form(zone: unknown): Story {
+function form(zone: unknown, site = "Europe/Berlin"): Story {
   return {
     args: { field: FORM_FIELDS.zone!, name: "Zeitzone", locale: "de" },
     beforeEach: () => {
-      Reflect.set(useRuntimeConfig().public, "kestrelTimeZone", "Europe/Berlin");
+      Reflect.set(useRuntimeConfig().public, "kestrelTimeZone", site);
     },
     render: () => ({
       components: { FieldLayout },
@@ -74,3 +74,5 @@ function form(zone: unknown): Story {
 
 export const DateWithZone: Story = form("Asia/Tokyo");
 export const DateWithoutRequiredZone: Story = form(null);
+export const DateWithoutSiteZone: Story = form(null, "");
+export const DateWithoutSiteZoneChosen: Story = form("Asia/Tokyo", "");

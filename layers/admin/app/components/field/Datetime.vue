@@ -6,6 +6,7 @@ import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { datetimePrecision, isoToStored, storedToIso, storedValueText } from '../../utils/kestrel/datetime-value'
 import { useDateZone } from '#kestrel-admin/composables/useDateZone'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 
@@ -17,6 +18,7 @@ const model = defineModel<unknown>()
 const precision = computed(() => datetimePrecision(props.field))
 const required = computed(() => !!props.field.required)
 
+const viewOnly = useViewOnly()
 const zone = useDateZone(() => props.zone)
 const zoneBlocks = computed(() => zone.blocked.value)
 
@@ -53,7 +55,8 @@ const single = computed<string | null>({
         <UiDatePicker
           v-model="single"
           :precision="precision"
-          :disabled="disabled || zoneBlocks"
+          :disabled="(disabled && !viewOnly) || zoneBlocks"
+          :readonly="viewOnly"
           :aria-label="name"
           :locale="lang"
           :time-zone="zone.name.value"
@@ -65,7 +68,7 @@ const single = computed<string | null>({
         />
       </template>
     </UiField>
-    <UiButton v-if="unreadable && !disabled" type="button" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
+    <UiButton v-if="unreadable && !disabled && !viewOnly" type="button" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
   </div>
 </template>
 
