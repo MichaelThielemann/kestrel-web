@@ -416,4 +416,12 @@ export interface AdminSchema {
   robotsPolicy?: AdminRobotsPolicy
   /** delivery-static writes sitemap.xml (a `siteUrl`, and `sitemap` is not `false`); absent otherwise. */
   sitemap?: boolean
+  /** The reports that leave out the rows of collections the caller may not report on; absent when each report lists every collection. */
+  reports?: AdminReports
+}
+
+/** `true` for a report whose module keeps only the rows of collections the caller holds its `reportVerb` on, and the caller lacks it on at least one collection. */
+export interface AdminReports {
+  links?: true
+  references?: true
 }

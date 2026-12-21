@@ -1,7 +1,7 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
-import type { AdminRobotsPolicy, AdminSchema } from "../../app/types/api";
+import type { AdminReports, AdminRobotsPolicy, AdminSchema } from "../../app/types/api";
 import { envRobots, type EnvMap } from "../../config";
 import type { AdminCollection } from "../../app/types/kestrel";
 import type { Feature, CollectionModel, CollectionVerb } from "#kestrel/pipelines";
@@ -45,6 +45,8 @@ export interface AdminSchemaSources {
   robotsPolicy?: AdminRobotsPolicy | undefined;
   /** Whether delivery-static writes sitemap.xml (`sitemapOf`), so System → Delivery names it with the index files. */
   sitemap?: boolean;
+  /** Which broken-links and broken-references reports leave out the rows of collections the caller may not report on (`reportScopeOf`). */
+  reports?: AdminReports | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
   pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown> } }[] }[];
 }
@@ -72,7 +74,7 @@ export function listLimitsOf(pipelines: NonNullable<AdminSchemaSources["pipeline
   return limits;
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, pipelines }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -109,6 +111,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(robots === true ? { robots: true } : {}),
     ...(robotsPolicy === undefined ? {} : { robotsPolicy }),
     ...(sitemap === true ? { sitemap: true } : {}),
+    ...(reports === undefined ? {} : { reports }),
   };
 }
 

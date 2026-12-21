@@ -142,11 +142,12 @@ describe("presetModuleConfig with the playground inputs", () => {
         use: "@michaelthielemann/kestrel-references-default",
         ...preset({
           targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } },
+          reportVerb: "manage",
           schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),
       },
-      { use: "@michaelthielemann/kestrel-links-default", ...preset({ timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 }) },
+      { use: "@michaelthielemann/kestrel-links-default", ...preset({ timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600, reportVerb: "manage" }) },
       {
         use: "@michaelthielemann/kestrel-validate-jsonschema",
         ...preset({ schemas: validated, watch: process.env.NODE_ENV !== "production" }),
@@ -234,6 +235,17 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
   });
 
 
+  it("lets an override replace the report verb of the links and references reports", () => {
+    const modules = presetModuleConfig({
+      ...playgroundOptions(),
+      features: ["references", "links"],
+      overrides: { "@michaelthielemann/kestrel-links-default": { reportVerb: "read" }, "@michaelthielemann/kestrel-references-default": { reportVerb: "write" } },
+    });
+
+    expect(fieldOf(configFor(modules, "links-default"), "reportVerb")).toBe("read");
+    expect(fieldOf(configFor(modules, "references-default"), "reportVerb")).toBe("write");
+  });
+
   it("puts the second factor's enforce, issuer and keys into config when the options give them", () => {
     const modules = presetModuleConfig({
       ...playgroundOptions(),
@@ -314,6 +326,7 @@ describe("derived references targets", () => {
 
     expect(configFor(modules, "references-default")).toEqual({
       targets: { pages: { content: "pages" }, media: { media: true }, news: { content: "news" }, people: { content: "people" } },
+      reportVerb: "manage",
     });
   });
 
@@ -321,7 +334,7 @@ describe("derived references targets", () => {
     const types: Record<string, CollectionModel> = { pages: { kind: "multi", fields: { slug: {}, status: {}, body: {}, owner: { type: "ref", to: "nowhere" } } } };
     const modules = presetModuleConfig({ ...playgroundOptions(), model: { types }, features: ["references"] });
 
-    expect(configFor(modules, "references-default")).toEqual({ targets: { pages: { content: "pages" }, media: { media: true } } });
+    expect(configFor(modules, "references-default")).toEqual({ targets: { pages: { content: "pages" }, media: { media: true } }, reportVerb: "manage" });
   });
 
   it("targets the media files and every multi collection, so ids inside blocks can point at them", () => {

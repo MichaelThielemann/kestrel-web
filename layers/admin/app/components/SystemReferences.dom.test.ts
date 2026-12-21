@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getRequestHeader, setResponseHeader, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { AdminReports, AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import SystemReferences from './SystemReferences.vue'
@@ -174,6 +174,27 @@ describe('SystemReferences', () => {
       [en['references.links.problem.unreachable'], 'danger'],
       [en['references.links.problem.limited'], 'warning'],
     ])
+    wrapper.unmount()
+  })
+
+  it.each<[AdminReports | undefined, readonly [keyof typeof en, keyof typeof en]]>([
+    [{ references: true }, ['refs.empty.title.scoped', 'references.links.empty.title']],
+    [{ links: true }, ['refs.empty.title', 'references.links.empty.title.scoped']],
+    [{ links: true, references: true }, ['refs.empty.title.scoped', 'references.links.empty.title.scoped']],
+    [undefined, ['refs.empty.title', 'references.links.empty.title']],
+  ])('says each list covers the caller\'s areas only when the schema scopes that report (%j)', async (reports, titles) => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, ...(reports === undefined ? {} : { reports }) }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+    const panels = wrapper.findAll('.ui-panel')
+    expect(panels).toHaveLength(2)
+    expect(panels[0]?.text()).toContain(en[titles[0]])
+    expect(panels[1]?.text()).toContain(en[titles[1]])
+    expect(panels[0]?.text().includes(en['refs.pillClean.scoped'])).toBe(reports?.references === true)
+    expect(panels[1]?.text().includes(en['refs.pillClean.scoped'])).toBe(reports?.links === true)
     wrapper.unmount()
   })
 })

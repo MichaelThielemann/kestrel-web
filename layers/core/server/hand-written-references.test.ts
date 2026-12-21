@@ -164,7 +164,7 @@ describe("a hand-written module list with the references feature", () => {
   });
 
   it("still composes through definePreset() and warns, naming the fix, when the references-default entry has targets but no schemas", () => {
-    const targetsOnly = handWritten({ use: REFERENCES, config: { targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } } } });
+    const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } } } });
     if (presetOptions === undefined || kestrel === undefined) throw new Error("the hand-written list was not set up");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

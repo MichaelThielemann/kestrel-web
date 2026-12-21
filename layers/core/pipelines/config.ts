@@ -251,7 +251,8 @@ const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const SANITIZE_SVG_MODULE = "@michaelthielemann/kestrel-sanitize-svg";
 const DEFAULT_LLMS_HEADINGS = { [PAGES_COLLECTION]: "Pages" };
 const DEFAULT_SESSION: Required<Omit<PresetSession, "idleTimeoutSeconds">> = { identifier: "username", minPasswordLength: 12, sessionTtlSeconds: 86400, secureCookie: true };
-const DEFAULT_LINKS = { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 };
+const REPORT_VERB = "manage";
+const DEFAULT_LINKS = { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600, reportVerb: REPORT_VERB };
 
 const MEDIA_LIST_GRANTS = new Set(["*", "media.*", "media.list"]);
 
@@ -354,7 +355,7 @@ function withDerivedBlockAliases(types: Record<string, CollectionModel>, collect
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 
 function referencesConfig(types: Record<string, CollectionModel>, indexed: Record<string, string | Record<string, unknown>>): Record<string, unknown> {
-  return { targets: referenceTargets(types), ...(Object.keys(indexed).length === 0 ? {} : { schemas: indexed, watch: process.env.NODE_ENV !== "production" }) };
+  return { targets: referenceTargets(types), reportVerb: REPORT_VERB, ...(Object.keys(indexed).length === 0 ? {} : { schemas: indexed, watch: process.env.NODE_ENV !== "production" }) };
 }
 
 function deliveryTypes(types: Record<string, CollectionModel>, blockFields: Readonly<Record<string, string[]>>): Record<string, { omitHiddenBlocks?: string[] }> {

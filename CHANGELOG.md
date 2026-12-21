@@ -4,6 +4,17 @@
 
 ### Breaking
 
+- The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
+  gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
+  `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or
+  with `<collection>.manage` for each collection, sees them all as before. The pipelines `pageReferrers`,
+  `mediaReferrers` and their `Many` variants are not filtered. `definePreset()` warns with `preset/report-verb-unset`
+  about a hand-written links or references entry without `reportVerb`. Upgrading: grant `<collection>.manage` to a
+  role that is to see another collection's rows, or set `reportVerb` to another verb through `overrides`; add
+  `reportVerb: "manage"` to a hand-written entry. `GET /admin/schema` carries `reports: { links?: true, references?: true }`
+  for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
+  module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
+  status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,

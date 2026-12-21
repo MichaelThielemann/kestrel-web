@@ -2914,6 +2914,13 @@ An exported page is refreshed when content it shows changes. The recording and t
   crawlers in; the field is absent when `robots` is; the publish status rows carry `stale`, `staleFailed` and `staleError` for
   the editor's delivery line. The save and delete messages fold only the `publishPage`/`unpublishPage`
   entries of `_events` (`ownDeliveryStatus()`), since a save now also queues marking work.
+  The schema's `reports` (`{ links?: true, references?: true }`, absent when empty) names the report whose module
+  drops rows for the caller: `server/api/admin/schema.get.ts` reads each module's effective `reportVerb`
+  (`reportVerbsOf()`), takes the caller's identity from the `me` pipeline, and asks `authz@1` whether it holds
+  `<collection>.<reportVerb>` on every type of the model, singles included (`reportScopeOf()` in
+  `server/utils/report-scope.ts`), the question the module puts to each row; a report whose answer is missing counts
+  as scoped. The `me` run uses its own trigger name, `report scope`. System › Defekte Verweise words its
+  status chip and empty text per report from it (`SystemReferences.vue`).
 
 ## `NUXT_PUBLIC_SITE_URL`
 `layers/admin` reads `runtimeConfig.public.siteUrl` (env `NUXT_PUBLIC_SITE_URL`) for anything that needs

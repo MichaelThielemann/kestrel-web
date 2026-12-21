@@ -10,6 +10,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
@@ -18,6 +19,16 @@ const hasReferences = computed(() => deps.capabilities.has('brokenReferences'))
 const hasLinks = computed(() => deps.capabilities.has('brokenLinks'))
 const canRebuildReferences = computed(() => deps.capabilities.has('rebuildReferences'))
 const canRebuildLinks = computed(() => deps.capabilities.has('rebuildLinks'))
+
+const { schema } = useSchema()
+const refsLimited = computed(() => schema.value?.reports?.references === true)
+const linksLimited = computed(() => schema.value?.reports?.links === true)
+const emptyText = computed(() => ({
+  refsTitle: refsLimited.value ? t('refs.empty.title.scoped') : t('refs.empty.title'),
+  refsDesc: refsLimited.value ? t('refs.empty.desc.scoped') : t('refs.empty.desc'),
+  linksTitle: linksLimited.value ? t('references.links.empty.title.scoped') : t('references.links.empty.title'),
+  linksDesc: linksLimited.value ? t('references.links.empty.desc.scoped') : t('references.links.empty.desc'),
+}))
 
 const refs = ref<BrokenReference[]>([])
 const links = ref<BrokenLink[]>([])
@@ -88,12 +99,12 @@ function targetText(target: string, id: string): string {
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
-const refsPill = computed(() => pillFor(refs.value.length, refsError.value, 'danger'))
-const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning'))
+const refsPill = computed(() => pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value))
+const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning', linksLimited.value))
 
-function pillFor(count: number, error: string | null, tone: 'warning' | 'danger'): { variant: 'success' | 'warning' | 'danger', text: string } {
+function pillFor(count: number, error: string | null, tone: 'warning' | 'danger', limited: boolean): { variant: 'success' | 'warning' | 'danger', text: string } {
   if (error !== null) return { variant: 'danger', text: t('refs.pillUnavailable') }
-  return count === 0 ? { variant: 'success', text: t('refs.pillClean') } : { variant: tone, text: t('refs.pillBroken', { n: count }) }
+  return count === 0 ? { variant: 'success', text: limited ? t('refs.pillClean.scoped') : t('refs.pillClean') } : { variant: tone, text: limited ? t('refs.pillBroken.scoped', { n: count }) : t('refs.pillBroken', { n: count }) }
 }
 
 function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'danger' } {
@@ -116,7 +127,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
       <KestrelUiAlert v-if="refsError" variant="error"><KestrelUiMessageLines :text="refsError" /></KestrelUiAlert>
-      <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="t('refs.empty.title')" :description="t('refs.empty.desc')" />
+      <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
           <th scope="col">{{ t('refs.colReferrer') }}</th>
@@ -141,7 +152,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
       <KestrelUiAlert v-if="linksError" variant="error"><KestrelUiMessageLines :text="linksError" /></KestrelUiAlert>
-      <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="t('references.links.empty.title')" :description="t('references.links.empty.desc')" />
+      <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="emptyText.linksTitle" :description="emptyText.linksDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
           <th scope="col">{{ t('refs.colReferrer') }}</th>

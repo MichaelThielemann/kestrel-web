@@ -10,6 +10,7 @@ const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const CONTENT_MODULE = "@michaelthielemann/kestrel-content-default";
 const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
 const REPLICATION_MODULE = "@michaelthielemann/kestrel-replication-sqlite";
+const REPORT_MODULES = ["@michaelthielemann/kestrel-links-default", "@michaelthielemann/kestrel-references-default"] as const;
 
 function configOf(modules: ModuleList, use: string): Record<string, unknown> | undefined {
   const entry = modules.find((candidate) => candidate.use === use);
@@ -44,6 +45,18 @@ export function validateReplicaSiteId(modules: ModuleList, sink: PresetSink): vo
   const config = configOf(modules, REPLICATION_MODULE);
   if (config === undefined || typeof config.siteId === "string") return;
   sink.warn({ code: "preset/replica-site-id-unset", message: `preset: module "${REPLICATION_MODULE}" has no siteId, so the replica carries no name and a start with the storage credentials of another environment restores that environment's data – set replication.siteId, one value per environment (KESTREL_REPLICA_SITE_ID with envReplication())` });
+}
+
+/**
+ * Warns about a links-default or references-default entry without `reportVerb`: its report lists broken links and
+ * references of every collection to a caller who may only manage some of them.
+ */
+export function validateReportVerb(modules: ModuleList, sink: PresetSink): void {
+  for (const use of REPORT_MODULES) {
+    const config = configOf(modules, use);
+    if (config === undefined || typeof config.reportVerb === "string") continue;
+    sink.warn({ code: "preset/report-verb-unset", message: `preset: module "${use}" has no reportVerb – its report lists the rows of every collection to anyone who may manage pages; set reportVerb: "manage" so a caller sees only the collections they may manage (presetModuleConfig() does)` });
+  }
 }
 
 function conditionsOf(value: unknown): Record<string, unknown> {

@@ -567,8 +567,8 @@ const modules = [
   },
   { use: "@michaelthielemann/kestrel-content-default", config: { ...contentModel, liveWhen: { pages: { status: "published" }, blog: { status: "published" } } } },
   { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "home", liveWhen: { status: "published" }, parentField: "parent" }, blog: { mount: true, liveWhen: { status: "published" } } }, mounts: { type: "settings", field: "mounts" }, prefixPrimary: false, reservedPaths: ["/api", "/admin", "/media"] } },
-  { use: "@michaelthielemann/kestrel-references-default", config: { targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
-  { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600 } },
+  { use: "@michaelthielemann/kestrel-references-default", config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
+  { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600, reportVerb: "manage" } },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} },
   { use: "@michaelthielemann/kestrel-delivery-static", config: { types: { pages: { omitHiddenBlocks: hiddenBlockFields({ collections: contentTypes, collectionsUi }).pages } }, prefix: "site/", reservedPaths: ["/api", "/admin", "/media"], siteUrl: process.env.NUXT_PUBLIC_SITE_URL || undefined, robots: { policy: envRobots().policy ?? (process.env.NODE_ENV === "production" ? "allow" : "disallow") }, llms: { full: true, headings: { pages: "Pages" } }, dependencies: { render: "background", rendererReadsDocument: true, maxAgeSeconds: 86400, indexesDelayMs: 1000 } } },
@@ -608,6 +608,13 @@ through `envRobots()` from `#kestrel/config`, as above; without it, the variable
 for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-default entries read only through
 `envStorageMigrations()` from `#kestrel/config`, and for `KESTREL_DATABASE_FILE`, which the literal `file`
 above ignores.
+
+`brokenReferences` and `brokenLinks` stay behind `pages.manage`, and the preset gives `references-default` and
+`links-default` `reportVerb: "manage"`: a row of a collection shows only to a caller whose role grants
+`<collection>.manage`, so a role with `pages.*` alone does not see the rows of `blog`. The referrers pipelines are not
+filtered, so deleting a medium still names every use. A hand-written entry sets `reportVerb: "manage"` itself;
+`definePreset()` warns about one without it (`preset/report-verb-unset`), and `overrides` change the verb.
+
 A hand-written `replication-sqlite` entry takes its `siteId` from `envReplication()` (`...envReplication()` in its
 config); without one the replica carries no name and `definePreset()` warns.
 

@@ -396,12 +396,12 @@ describe("references-default schemas on a hand-written module list", () => {
   const validated = { "settings.navigation": "/srv/app/schemas/settings.navigation.json", "pages.body": "/srv/app/.nuxt/kestrel/pages.body.json" };
   const targets = { pages: { content: "pages" }, media: { media: true } };
 
-  function withReferences(config: unknown): PresetOptions {
+  function withReferences(config: Record<string, unknown>): PresetOptions {
     return {
       modules: [
         ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
         { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: validated } },
-        { use: "@michaelthielemann/kestrel-references-default", config },
+        { use: "@michaelthielemann/kestrel-references-default", config: { reportVerb: "manage", ...config } },
       ],
       features: ["references"],
       collections,
@@ -445,6 +445,17 @@ describe("references-default schemas on a hand-written module list", () => {
     const unnamed = checkPreset(replicating({})).warnings.filter((warning) => warning.code === "preset/replica-site-id-unset");
     expect(unnamed.map((warning) => warning.message)).toEqual([expect.stringContaining('module "@michaelthielemann/kestrel-replication-sqlite" has no siteId')]);
     expect(warningCodes(replicating({ siteId: "production" }))).not.toContain("preset/replica-site-id-unset");
+  });
+
+  it("warns about a links-default or references-default entry without reportVerb, and not with one", () => {
+    const withoutVerb = withReferences({ targets, schemas: validated });
+    const entries = withoutVerb.modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-references-default" ? { use: entry.use, config: { targets, schemas: validated } } : entry));
+    const warnings = checkPreset({ ...withoutVerb, modules: [...entries, { use: "@michaelthielemann/kestrel-links-default", config: {} }], features: ["references", "links"] }).warnings;
+    expect(warnings.filter((warning) => warning.code === "preset/report-verb-unset").map((warning) => warning.message)).toEqual([
+      expect.stringContaining('module "@michaelthielemann/kestrel-links-default" has no reportVerb'),
+      expect.stringContaining('module "@michaelthielemann/kestrel-references-default" has no reportVerb'),
+    ]);
+    expect(warningCodes(withReferences({ targets, schemas: validated }))).not.toContain("preset/report-verb-unset");
   });
 
   it("accepts an entry with the body schema alone while the validator carries more json field schemas without x-kestrel-ref", () => {

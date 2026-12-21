@@ -1,3 +1,4 @@
+import { AUTHZ } from "@michaelthielemann/kestrel-contracts/authz";
 import { consoleLogger, requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
 import collectionsUi from "~~/shared/collections-ui";
@@ -5,12 +6,14 @@ import { contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
+import { collectionsOfRun, identityOfRun, reportScopeOf, reportVerbsOf } from "../../utils/report-scope";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
 import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
 import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
+const REPORT_SCOPE_TRIGGER = "report scope";
 
 export default defineEventHandler((event) => {
   const begin = performance.now();
@@ -41,6 +44,7 @@ export default defineEventHandler((event) => {
     }
 
     const described = kestrel.describe();
+    const identity = identityOfRun(await kestrel.run("me", { trigger: { kind: "http", name: REPORT_SCOPE_TRIGGER }, headers, ...(ip === undefined ? {} : { ip }) }));
     const schema = schemaFromRun(run, {
       collectionsUi,
       features,
@@ -58,6 +62,11 @@ export default defineEventHandler((event) => {
       triggers: described.triggers.http,
       pipelines: described.pipelines,
     });
+
+    if (schema.status === 200) {
+      const reports = await reportScopeOf({ verbs: reportVerbsOf(config.modules), collections: collectionsOfRun(run.result, schema.body.collections.map((collection) => collection.name)), identity, authz: kestrel.contracts.find(AUTHZ) });
+      if (reports !== undefined) schema.body.reports = reports;
+    }
 
     outcome.status = schema.status;
     setResponseStatus(event, schema.status);

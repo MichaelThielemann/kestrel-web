@@ -205,6 +205,11 @@ describe("buildAdminSchema", () => {
     expect(buildAdminSchema({ ...sources, robots: true }).robotsPolicy).toBeUndefined();
   });
 
+  it("carries the reports the caller is scoped on, and nothing without them", () => {
+    expect(buildAdminSchema({ ...sources, reports: { references: true } }).reports).toEqual({ references: true });
+    expect(buildAdminSchema({ ...sources }).reports).toBeUndefined();
+  });
+
   it("reports robots.txt and sitemap.xml only when delivery-static writes them", () => {
     expect(buildAdminSchema({ ...sources, robots: true, sitemap: true })).toMatchObject({ robots: true, sitemap: true });
     const off = buildAdminSchema({ ...sources, robots: false, sitemap: false });
