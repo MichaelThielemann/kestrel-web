@@ -178,8 +178,8 @@ export interface AccessRules {
   /** Whether anonymous callers may list the whole media library, so the list without `ids` stays in the `site` scope; default `false`. */
   anonymousMediaList?: boolean;
   resolve: (req: PeerRequest) => ClientAddress;
-  /** Told the peer of each request whose forwarding headers were ignored; rate-limits its own output. */
-  warnForwarding?: (peer: string | undefined) => void;
+  /** Told the peer and client address of each request whose forwarding headers were ignored; rate-limits its own output. */
+  warnForwarding?: (peer: string | undefined, client?: ClientAddress) => void;
   /**
    * The name of the session cookie `guardAccess` removes, together with `Authorization`, from a `site` request whose
    * address the set `admin` list does not admit. Left out, every admitted request keeps both.
@@ -248,7 +248,7 @@ export function guardAccess(event: H3Event, rules: AccessRules): void {
   const req = event.node.req;
   if (isInProcess(req)) return;
   const client = rules.resolve(req);
-  if (client.forwardingIgnored) rules.warnForwarding?.(req.socket?.remoteAddress);
+  if (client.forwardingIgnored || client.forwardingUnconfigured) rules.warnForwarding?.(req.socket?.remoteAddress, client);
   const target = req.originalUrl ?? event.path;
   const scope = accessScope(routedPath(target), event.method, { query: targetQuery(target), anonymousMediaList: rules.anonymousMediaList === true });
   const list = rules[scope];

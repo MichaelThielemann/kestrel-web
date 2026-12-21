@@ -20,7 +20,7 @@ export interface AccessLists {
   stripSiteCredentials?: string;
   anonymousMediaList: boolean;
   resolve: (req: PeerRequest) => ClientAddress;
-  warnForwarding?: (peer: string | undefined) => void;
+  warnForwarding?: (peer: string | undefined, client?: ClientAddress) => void;
 }
 
 const DEFAULT_POLICY: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] };
@@ -54,7 +54,8 @@ export default defineNitroPlugin(() => {
     trustedHeader: String(access.trustedHeader ?? "").trim().toLowerCase(),
     trustedProxies: listEntries(String(access.trustedProxies ?? "")),
   };
-  const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (NUXT_KESTREL_ACCESS_TRUSTED_PROXIES)`));
+  const forwardingVariables = !policy.trustProxy && policy.trustedHeader === "" ? "NUXT_KESTREL_ACCESS_TRUST_PROXY or NUXT_KESTREL_ACCESS_TRUSTED_HEADER" : "NUXT_KESTREL_ACCESS_TRUSTED_PROXIES";
+  const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (${forwardingVariables})`));
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
   const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const, "admin");
   const siteCredentials = choice("siteCredentials", access.siteCredentials, ["admin", "all"] as const);

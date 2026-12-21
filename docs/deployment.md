@@ -674,7 +674,10 @@ Points that matter:
   from a peer in `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` (default loopback, which covers the nginx above);
   a caller that reaches the port directly is judged by its own address whatever it sends, and the server
   logs `forwarding header from <peer> ignored` once per peer and hour — the sign of a proxy missing from
-  the list. A trusted proxy's request without the trusted header is refused with 403, with or without
+  the list. With neither `_TRUST_PROXY` nor `_TRUSTED_HEADER` set, no header is read at all: a request that
+  carries `X-Forwarded-For` is judged by its peer, every user behind the proxy shares one `login` budget, and the
+  server logs the same line, naming `NUXT_KESTREL_ACCESS_TRUST_PROXY` and `NUXT_KESTREL_ACCESS_TRUSTED_HEADER`
+  instead of the list. A trusted proxy's request without the trusted header is refused with 403, with or without
   allowlists, except a `GET` of `/api/health` or `/api/ready`: a load balancer's or the platform's probe
   rarely carries the header, so it is judged by its peer address against the `site` list and answered
   with `{ "ok": … }` or `{ "ready": … }` alone. With `_TRUST_PROXY` and no `_TRUSTED_HEADER`, a request
@@ -1613,7 +1616,9 @@ cannot delete or overwrite its backups.
 
 Every request reaches the app through the platform's router, so until the client address is configured the
 server sees the router's address on every request: the IP allowlists judge that address, and all users share one
-`login` budget of 20 requests a minute (§7, "Client address"). The router adds the address it received the request
+`login` budget of 20 requests a minute (§7, "Client address"). While `NUXT_KESTREL_ACCESS_TRUST_PROXY` and
+`NUXT_KESTREL_ACCESS_TRUSTED_HEADER` are unset, the server logs `forwarding header from <peer> ignored`, naming
+both, once per peer and hour. The router adds the address it received the request
 from to `X-Forwarded-For`. Set three variables:
 
 - `NUXT_KESTREL_ACCESS_TRUST_PROXY=true`, so the address is taken from `X-Forwarded-For`.

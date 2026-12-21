@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, createEvent, createRouter, eventHandler, toNodeListener } from "h3";
-import { clientIpResolver, type Kestrel, type Route } from "@michaelthielemann/kestrel";
+import { clientIpResolver, type ClientAddress, type Kestrel, type Route } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import { answeredWithoutClientHeader, clientIpOptions, guardAccess, parseAllowlist, probeBody, type AccessRules, type ClientAddressPolicy } from "./utils/ip-allowlist";
@@ -37,10 +37,14 @@ interface Access {
 }
 
 const warned: Array<string | undefined> = [];
+const warnedClients: Array<ClientAddress | undefined> = [];
 
 function rules({ admin, site, policy, probes, anonymousMediaList, strip }: Access): AccessRules {
   const full: ClientAddressPolicy = { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [], ...policy };
-  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), ...(strip === undefined ? {} : { stripSiteCredentials: strip }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer) => warned.push(peer) };
+  return { admin: parseAllowlist(admin), site: parseAllowlist(site), policy: full, ...(probes === undefined ? {} : { probes }), ...(anonymousMediaList === undefined ? {} : { anonymousMediaList }), ...(strip === undefined ? {} : { stripSiteCredentials: strip }), resolve: clientIpResolver(clientIpOptions(full)), warnForwarding: (peer, client) => {
+    warned.push(peer);
+    warnedClients.push(client);
+  } };
 }
 
 function nitroLikeApp(access: AccessRules, echoProbe = false): Server {
@@ -252,11 +256,25 @@ describe("probes from outside the site list", () => {
 describe("ignored forwarding headers", () => {
   it("are reported with the peer that sent them", async () => {
     warned.length = 0;
+    warnedClients.length = 0;
     const target = await listenTcp({ policy: { trustedHeader: "x-real-ip", trustedProxies: ["192.0.2.1"] } });
     expect(await get(target, "/")).toBe(200);
     expect(warned).toEqual([]);
     expect(await get(target, "/", { "x-real-ip": "10.9.9.9" })).toBe(200);
     expect(warned).toEqual(["127.0.0.1"]);
+    expect(warnedClients).toEqual([expect.objectContaining({ forwardingIgnored: true })]);
+  });
+
+  it("are reported when neither trustProxy nor trustedHeader is set and the request carries X-Forwarded-For", async () => {
+    warned.length = 0;
+    warnedClients.length = 0;
+    const target = await listenTcp({});
+    expect(await get(target, "/")).toBe(200);
+    expect(warned).toEqual([]);
+    expect(await get(target, "/", { "x-forwarded-for": "10.9.9.9" })).toBe(200);
+    expect(warned).toEqual(["127.0.0.1"]);
+    expect(warnedClients).toEqual([expect.objectContaining({ forwardingUnconfigured: true })]);
+    expect(warnedClients[0]?.forwardingIgnored).toBeUndefined();
   });
 });
 

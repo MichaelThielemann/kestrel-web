@@ -330,6 +330,10 @@
 
 ### Added
 
+- The server warns when a request carries `X-Forwarded-For` while neither `NUXT_KESTREL_ACCESS_TRUST_PROXY` nor
+  `NUXT_KESTREL_ACCESS_TRUSTED_HEADER` is set: the header is ignored, every user behind the proxy shares one login
+  budget, and the IP allowlists judge the proxy's address. The line, one per peer and hour, names both variables
+  instead of `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`.
 - `EditFormPort` has the optional member `formErrorTone(): 'error' | 'warning'`, which the editor actions read to show a
   save notice that the editor can fix, such as a request that is too large, as a warning. A port without it reads as
   `error`.
