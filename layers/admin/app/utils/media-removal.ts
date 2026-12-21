@@ -7,7 +7,7 @@ import { answeredMessage, errorIdOf, failureDisplay } from './api-failure'
 import { plainText, shownErrorId, type DisplayText } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
-import { referencedBy } from './references'
+import { referrersOf } from './references'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
 export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
@@ -129,7 +129,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
   const skipped: RemovalProblem[] = []
   for (const item of [...result.files.results, ...result.folders.results]) {
     if (item.ok) continue
-    const refs = item.code === 'CONFLICT' ? referencedBy(item.details, item.message ?? '') : []
+    const refs = item.code === 'CONFLICT' ? referrersOf(item.details) : []
     if (refs.length) {
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
       continue

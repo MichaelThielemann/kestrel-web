@@ -370,7 +370,7 @@ describe('deleteItems', () => {
   })
 
   it('leaves a 409 because pages use the file to the report instead of the error line', async () => {
-    const { deps } = fakeDeps([apiError(409, 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)')])
+    const { deps } = fakeDeps([apiError(409, 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)', { referrers: [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'body' }] })])
     const ops = fakeOps()
     const reports: DeleteItemsResult[] = []
 

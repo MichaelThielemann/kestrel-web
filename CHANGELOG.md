@@ -1736,6 +1736,8 @@
 
 ### Removed
 
+- The admin helpers `referencedBy()` and `parseReferencedBy()`. The media delete flows read the referring records from
+  `details.referrers` like every other delete flow and no longer parse the English text of a refused request.
 - The admin type `PipelineName`, the interface `PipelineResolver` and the function `pipelineResolver()`.
   `CapabilityResolver` and `useCapabilities()` carry `hasPipeline()` and `pipelineRoute()` themselves.
 - `range` in the options of a datetime field (`DatetimeFieldDefOptions`, `FieldDef`) and the admin strings

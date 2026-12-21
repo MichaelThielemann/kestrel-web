@@ -8,7 +8,7 @@ import { UploadTransportError, type UploadProgress, type UploadTransport } from 
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import type { OpItem } from '../utils/ops'
-import { referencedBy } from '../utils/references'
+import { referrersOf } from '../utils/references'
 import { pluralRule } from '../utils/validation-text'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
@@ -238,7 +238,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
-        if (item.code === 'CONFLICT' && referencedBy(item.details, item.message ?? '').length > 0) return
+        if (item.code === 'CONFLICT' && referrersOf(item.details).length > 0) return
         const { t } = ctx.input.deps
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const reason = item.reached === false || !item.message ? '' : serverDetail(item.message)

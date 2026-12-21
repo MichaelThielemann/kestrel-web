@@ -177,7 +177,7 @@ describe('deleteProblems', () => {
 
   it('reports a refusal because pages use the file as skipped with those pages, without status or error id', () => {
     const result: DeleteItemsResult = {
-      files: each([{ id: 'f1', ok: false, code: 'CONFLICT', status: 409, message: 'media/f1 is referenced by pages/p1 (hero), pages/p1 (body), pages/p2 (hero)', requestId: 'req-1', reached: true }]),
+      files: each([{ id: 'f1', ok: false, code: 'CONFLICT', status: 409, message: 'media/f1 is referenced by pages/p1 (hero), pages/p1 (body), pages/p2 (hero)', details: { referrers: [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p1', field: 'body' }, { type: 'pages', id: 'p2', field: 'hero' }] }, requestId: 'req-1', reached: true }]),
       folders: none,
     }
 
