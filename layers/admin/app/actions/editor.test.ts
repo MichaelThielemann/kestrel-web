@@ -11,7 +11,7 @@ import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-confl
 import { noConflict } from './__fixtures__/conflict-port'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
-import type { DisplayText } from '../utils/display-text'
+import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
 
@@ -492,11 +492,94 @@ describe('setStatus', () => {
 
   it('leaves a running save alone', async () => {
     const { deps } = fakeDeps([])
-    const { form, state } = fakeForm({ saving: () => true })
+    const restored: unknown[] = []
+    const { form, state } = fakeForm({ saving: () => true, writeField: (name, value) => { restored.push([name, value]) } })
 
-    await runAction(setStatus, { deps, form, status: 'published' })
+    await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
 
     expect(state.savingLog).toEqual([])
+    expect(restored).toEqual([])
+  })
+
+  function restoringForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean } = {}) {
+    const made = fakeForm({ dirtyKeys: () => ['status'], ...overrides }, opts)
+    const written: unknown[] = []
+    const setField = vi.fn(made.form.setField)
+    made.form.setField = setField
+    made.form.writeField = (name, value) => {
+      written.push([name, value])
+      made.state.values[name] = value
+    }
+    return { ...made, written, setField }
+  }
+
+  it('writes the status without an undo entry, so undo and redo cannot stage it again', async () => {
+    const { deps } = fakeDeps([doc({ status: 'published' })])
+    const { form, written, setField } = restoringForm()
+
+    await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
+
+    expect(written).toEqual([['status', 'published']])
+    expect(setField).not.toHaveBeenCalled()
+  })
+
+  it('puts the previous status back when the validation refuses the save, and says the entry is still not live', async () => {
+    const { deps, calls } = fakeDeps([])
+    const { form, state, written } = restoringForm({}, { valid: false })
+
+    const result = await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(state.values.status).toBe('draft')
+    expect(written).toEqual([['status', 'published'], ['status', 'draft']])
+    expect(state.formError).toBe('editor.publishFailedLead editor.fixPageFields')
+  })
+
+  it('puts the previous status back when the server refuses the write, and says the entry is still live', async () => {
+    const { deps, calls } = fakeDeps([new ApiError(503, 'unavailable', 'TRANSIENT', true, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), doc()])
+    const { form, state, written } = restoringForm()
+    state.values.status = 'published'
+
+    const result = await runAction(setStatus, { deps, form, status: 'draft', previousStatus: 'published' })
+
+    expect(result.ok).toBe(false)
+    expect(written).toEqual([['status', 'draft'], ['status', 'published']])
+    expect(state.values.status).toBe('published')
+    expect(messageOf(state.formError)).toMatch(/^editor\.unpublishFailedLead /)
+    expect(technicalOf(state.formError).find((part) => part.errorId)?.errorId).toBe('a1b2c3d4e5f6')
+    expect(calls[0]).toMatchObject({ body: { status: 'draft' } })
+  })
+
+  it('leaves a failed status change to the form notice, without a toast that repeats or contradicts it', async () => {
+    const { deps, toast } = fakeDeps([new ApiError(503, 'unavailable', 'TRANSIENT', true), doc()])
+    const { form, state } = restoringForm()
+    state.values.status = 'published'
+
+    await runAction(setStatus, { deps, form, status: 'draft', previousStatus: 'published' })
+
+    expect(messageOf(state.formError)).toMatch(/^editor\.unpublishFailedLead /)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('names a failed change between two states that are not live without saying it went live', async () => {
+    const { deps } = fakeDeps([apiError(503, 'unavailable')])
+    const { form, state } = restoringForm()
+
+    await runAction(setStatus, { deps, form, status: 'finished', previousStatus: 'draft' })
+
+    expect(messageOf(state.formError)).toMatch(/^editor\.statusFailedLead /)
+  })
+
+  it('keeps the new status once the write is saved', async () => {
+    const { deps } = fakeDeps([doc({ status: 'published' })])
+    const { form, state, written } = restoringForm()
+
+    const result = await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
+
+    expect(result.ok).toBe(true)
+    expect(state.values.status).toBe('published')
+    expect(written).toEqual([['status', 'published']])
   })
 })
 

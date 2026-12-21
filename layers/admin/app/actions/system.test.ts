@@ -1242,14 +1242,27 @@ describe('eventsRetryAll', () => {
 
   it('toasts what failed with the error message and skips the reload', async () => {
     const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(500, 'boom')])
-    const { ops } = fakeOps()
+    const { ops: { setBusy, busy } } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryAll, { deps, ops, refresh, count: 2 })
+    const result = await runAction(eventsRetryAll, { deps, ops: { setBusy, busy }, refresh, count: 2 })
 
     expect(result.ok).toBe(false)
     expect(toast.error).toHaveBeenCalledWith(referencedFailure('events.retryFailed', 500))
     expect(refreshCalls.length).toBe(0)
+  })
+
+  it('shows what failed where it was confirmed when the caller offers a place for it, without a toast', async () => {
+    const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(403, 'forbidden')])
+    const { ops: { setBusy, busy } } = fakeOps()
+    const shown: Array<[unknown, unknown]> = []
+    const withError = { setBusy, busy, setError: (message: unknown, tone?: unknown) => { shown.push([message, tone]) } }
+
+    const result = await runAction(eventsRetryAll, { deps, ops: withError, refresh: fakeRefresh().refresh, count: 2 })
+
+    expect(result.ok).toBe(false)
+    expect(shown.at(-1)).toEqual(['error.detail:{"lead":"events.retryFailed","detail":"error.status.403"}', 'warning'])
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })
 

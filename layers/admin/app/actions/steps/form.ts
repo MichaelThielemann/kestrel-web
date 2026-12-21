@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
-import { plainText, withMessage } from '../../utils/display-text'
+import { joinTexts, plainText, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -179,7 +179,37 @@ export function formSetStatus<I extends { form: EditFormPort, status: string }, 
   return defineUiStep<I, R>('form.setStatus', (ctx) => {
     const workflow = ctx.input.form.workflow()
     if (!workflow) return ctx.fail('form.setStatus')
-    ctx.input.form.setField(workflow.field, ctx.input.status)
+    const { form } = ctx.input
+    if (form.writeField) form.writeField(workflow.field, ctx.input.status)
+    else form.setField(workflow.field, ctx.input.status)
+  })
+}
+
+/** What a status change that was not saved says first: not published, not taken back, or the status not changed; `undefined` when the form has no workflow or no status change ran. */
+export function statusFailedLead(t: Translate, form: EditFormPort, status: string, previous: string | undefined): string | undefined {
+  const live = form.workflow()?.live
+  if (live === undefined || previous === undefined) return undefined
+  if (status === live) return t('editor.publishFailedLead')
+  if (previous === live) return t('editor.unpublishFailedLead')
+  return t('editor.statusFailedLead')
+}
+
+/**
+ * Puts the status the form held before `form.setStatus` back when the change was not saved, unless a conflict dialog
+ * holds it as the version to choose, and leads the form notice with what failed and whether the entry is still live;
+ * nothing when `form.setStatus` never ran.
+ */
+export function formRestoreStatus<I extends WithDeps & { form: EditFormPort, status: string, previousStatus?: string }>(): ActionStep<I, SaveOutcome> {
+  return defineUiStep<I, SaveOutcome>('form.restoreStatus', (ctx) => {
+    const { deps, form, status, previousStatus } = ctx.input
+    const workflow = form.workflow()
+    const out = ctx.result
+    if (previousStatus === undefined || !form.writeField || !workflow) return
+    if (out === undefined || out.record || out.conflict === 'overlap') return
+    form.writeField(workflow.field, previousStatus)
+    const shown = form.formError()
+    const lead = statusFailedLead(deps.t, form, status, previousStatus)
+    if (shown && lead) form.setFormError(joinTexts([lead, shown]), form.formErrorTone?.())
   })
 }
 

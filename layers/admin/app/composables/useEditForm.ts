@@ -162,6 +162,11 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   useHistoryShortcuts({ enabled: () => canWrite.value && !saving.value, undo, redo })
 
+  function writeField(name: string, value: unknown) {
+    values[name] = value
+    versions.bump(name)
+  }
+
   function setField(name: string, value: unknown, coalesceAs: string = name) {
     assertFormField(name, fields.value, collection)
     recordHistory(coalesceAs)
@@ -259,6 +264,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirtyKeys: () => dirtyKeys.value,
     bodyFor,
     setField,
+    writeField,
     validateAll,
     validateBlocksClientSide,
     applySaved,

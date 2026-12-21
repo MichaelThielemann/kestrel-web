@@ -4,12 +4,14 @@ import { eventsRetryAll, eventsRetryOne } from '#kestrel-admin/actions/system'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import { toastUnexpected, unexpectedText } from '#kestrel-admin/actions/steps/notify'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '../utils/validation-text'
 import { humanizeRelativeTime } from '../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const { t, lang } = useT()
 const { formatDateTime } = useAdminFormat()
@@ -30,6 +32,8 @@ const loadError = ref<string | null>(null)
 const retryAllBusy = ref(false)
 const retryOneBusy = ref<string | null>(null)
 const confirmRetryAll = ref(false)
+const retryAllError = ref<DisplayText | null>(null)
+const retryAllTone = ref<'warning' | null>(null)
 
 let inFlight = false
 
@@ -75,23 +79,42 @@ async function reload() {
   await Promise.all([load(), refreshRailCount()])
 }
 
+function askRetryAll() {
+  retryAllError.value = null
+  confirmRetryAll.value = true
+}
+
 async function retryAll() {
   const r = await runAction(eventsRetryAll, {
     deps,
-    ops: { setBusy: (on) => { retryAllBusy.value = on }, busy: () => retryAllBusy.value },
+    ops: {
+      setBusy: (on) => { retryAllBusy.value = on },
+      busy: () => retryAllBusy.value,
+      setError: (message, tone) => {
+        retryAllError.value = message
+        retryAllTone.value = tone ?? null
+      },
+    },
     refresh: reload,
     count: dead.value.length,
   })
+  const unexpected = unexpectedText(t, r, t('events.retryFailed'))
+  if (unexpected !== null) {
+    retryAllError.value = unexpected
+    retryAllTone.value = null
+  }
   if (r.ok) confirmRetryAll.value = false
 }
 
-function retryOne(event: DeadEvent) {
-  return runAction(eventsRetryOne, {
+async function retryOne(event: DeadEvent) {
+  const r = await runAction(eventsRetryOne, {
     deps,
     ops: { setBusy: (on) => { retryOneBusy.value = on ? event.id : null }, busy: () => retryOneBusy.value === event.id },
     refresh: reload,
     id: event.id,
   })
+  toastUnexpected(deps, r, t('events.retryFailed'))
+  return r
 }
 
 </script>
@@ -127,7 +150,7 @@ function retryOne(event: DeadEvent) {
           <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
         </template>
         <template v-if="canRetryAll" #actions>
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="confirmRetryAll = true">
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="askRetryAll">
             {{ t('events.retryAll') }}
           </KestrelUiButton>
         </template>
@@ -175,10 +198,13 @@ function retryOne(event: DeadEvent) {
     </template>
 
     <KestrelUiDialog :open="confirmRetryAll" :title="t('events.retryAll')" @update:open="(v) => { if (!v) confirmRetryAll = false }">
-      <p>{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.confirmRetryAll_one' : 'events.confirmRetryAll_other', { count: dead.length }) }}</p>
+      <div class="ui-dialog__stack">
+        <p>{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.confirmRetryAll_one' : 'events.confirmRetryAll_other', { count: dead.length }) }}</p>
+        <KestrelUiAlert v-if="retryAllError" :variant="retryAllTone ?? 'error'"><KestrelUiMessageLines :text="retryAllError" /></KestrelUiAlert>
+      </div>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="retryAllBusy" @click="confirmRetryAll = false">{{ t('common.cancel') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

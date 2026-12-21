@@ -191,8 +191,12 @@ describe('runAction', () => {
 
     const result = await runAction(action, undefined)
 
-    expect(result).toEqual({ ok: false, error: 'network down', meta: { action: 'crashy', step: 'api.write', unexpected: true } })
-    expect(errorSpy).toHaveBeenCalled()
+    const errorId = result.ok ? undefined : result.meta?.errorId
+
+    expect(errorId).toMatch(/^[0-9a-f]{12}$/)
+
+    expect(result).toEqual({ ok: false, error: 'network down', meta: { action: 'crashy', step: 'api.write', unexpected: true, errorId } })
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(`(error id ${String(errorId)})`), expect.any(Error))
 
     errorSpy.mockRestore()
   })
@@ -207,7 +211,11 @@ describe('runAction', () => {
 
     const result = await runAction(action, undefined)
 
-    expect(result).toEqual({ ok: false, error: 'plain string', meta: { action: 'crashy-string', step: 'a', unexpected: true } })
+    const errorId = result.ok ? undefined : result.meta?.errorId
+
+    expect(errorId).toMatch(/^[0-9a-f]{12}$/)
+
+    expect(result).toEqual({ ok: false, error: 'plain string', meta: { action: 'crashy-string', step: 'a', unexpected: true, errorId } })
 
     errorSpy.mockRestore()
   })
@@ -222,7 +230,11 @@ describe('runAction', () => {
 
     const result = await runAction(action, undefined, { rethrow: false })
 
-    expect(result).toEqual({ ok: false, error: 'prod boom', meta: { action: 'crashy-prod', step: 'a', unexpected: true } })
+    const errorId = result.ok ? undefined : result.meta?.errorId
+
+    expect(errorId).toMatch(/^[0-9a-f]{12}$/)
+
+    expect(result).toEqual({ ok: false, error: 'prod boom', meta: { action: 'crashy-prod', step: 'a', unexpected: true, errorId } })
     expect(errorSpy).toHaveBeenCalled()
 
     errorSpy.mockRestore()
@@ -362,7 +374,9 @@ describe('runAction', () => {
     const result = await runAction(action, undefined)
 
     expect(calls).toEqual(['a', 'cleanup'])
-    expect(result).toEqual({ ok: false, error: 'boom', meta: { action: 'cleanup-crash', step: 'a', unexpected: true } })
+    const errorId = result.ok ? undefined : result.meta?.errorId
+    expect(errorId).toMatch(/^[0-9a-f]{12}$/)
+    expect(result).toEqual({ ok: false, error: 'boom', meta: { action: 'cleanup-crash', step: 'a', unexpected: true, errorId } })
 
     errorSpy.mockRestore()
   })

@@ -226,6 +226,7 @@ await fetchRows()
       <KestrelCollectionListBulkBar
         v-if="selected.size"
         class="list__bulkbar"
+        data-toast-clear
         :count="selected.size"
         :has-workflow="!!workflow"
         :can-update="canBulkUpdate"

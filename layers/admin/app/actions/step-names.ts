@@ -28,6 +28,7 @@ export const uiStepNames = [
   'form.reset',
   'form.validate',
   'form.setStatus',
+  'form.restoreStatus',
   'form.saving:on',
   'form.saving:off',
   'form.rebaseline',

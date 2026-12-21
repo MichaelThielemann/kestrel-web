@@ -33,7 +33,7 @@ function next() {
 </script>
 
 <template>
-  <div class="list__pager">
+  <div class="list__pager" data-toast-clear>
     <KestrelUiButton type="button" size="sm" :disabled="page <= 1" @click="prev">{{ t('list.prev') }}</KestrelUiButton>
     <span class="list__page">{{ pageText }}</span>
     <KestrelUiButton type="button" size="sm" :disabled="page >= totalPages" @click="next">{{ t('list.next') }}</KestrelUiButton>

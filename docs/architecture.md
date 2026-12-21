@@ -1718,7 +1718,8 @@ throws anything else is a bug, not a designed failure, so the runner never disgu
 always logged with `console.error`, and then, in dev (`import.meta.dev`, overridable through `runAction`'s
 third argument so tests don't have to stub a global), rethrown — the exception surfaces as an unhandled
 rejection instead of a toast, the same as any other uncaught bug. In production it becomes
-`{ ok: false, error, meta: { action, step, unexpected: true } }` instead.
+`{ ok: false, error, meta: { action, step, unexpected: true, errorId } }` instead, where `errorId` is a fresh
+id of twelve hex digits that the `console.error` line names too.
 
 `always` steps run after the main loop in **every** outcome — a clean pass, `ctx.done`, `ctx.fail` and
 an unexpected throw — and cannot change the action's result. They are how a `try/finally` is expressed:
@@ -1795,7 +1796,8 @@ listed name is never registered.
 | `media.trash` / `media.restore` / `media.purge` / `media.emptyTrash` | `actions/mediaTrash.ts` | One request per block of at most 200 ids (one per folder for `media.trash`); collects `ids`, `skipped` and `renamed` from the answers and every id of a failed block, stops between blocks once the input's `signal` aborts and reports each block to `onProgress`. |
 | `form.reset` | `steps/form.ts` | Seeds `ctx.result` and clears form, field and row errors. |
 | `form.validate` | `steps/form.ts` | Runs client field validation and, only if that passes, client block validation. |
-| `form.setStatus` | `steps/form.ts` | Writes the requested status into the form before the save. |
+| `form.setStatus` | `steps/form.ts` | Writes the requested status into the form before the save, through `form.writeField` where the form has it, so the change leaves no undo entry that could stage it again. |
+| `form.restoreStatus` | `steps/form.ts` | In `always` of `setStatus`: when nothing was saved, puts the status the form held before (`previousStatus`) back through `form.writeField`, without an undo entry, so the next save does not send the status that failed, and leads the form notice with what failed and whether the entry is still live (`editor.publishFailedLead`, `editor.unpublishFailedLead`, `editor.statusFailedLead`), its error id kept. Skipped when `guard.status` stopped the action and while a conflict dialog holds the change as a version to choose. |
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
 | `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
@@ -1905,7 +1907,7 @@ These writes carry no token:
 | action | file | steps | called from |
 |---|---|---|---|
 | `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
-| `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
+| `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps; always `form.restoreStatus`, then `saveRecord`'s | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
 | `previewDeleteRecord` | `actions/editor.ts` | `guard.selection`, `references.precheck` | the delete dialog of `pages/admin/[collection]/[id].vue` |
@@ -1938,7 +1940,7 @@ These writes carry no token:
 | `userUpdate` | `actions/system.ts` | `user.validate`, `ops.busy:on`, `user.patch`, `user.active`, `user.password`, `toast.success`, `data.reload`; always `ops.busy:off` | `UserEditDialog.vue` |
 | `userDelete` | `actions/system.ts` | `dialog.confirm`, `ops.busy:on`, `user.delete`, `toast.success`, `data.reload`; always `ops.busy:off` | `UserDeleteDialog.vue` |
 | `userToggle` | `actions/system.ts` | `ops.busy:on`, `api.request` (`POST /users/{id}/deactivate` or `/activate`; no success toast; toasts the mapped message and fails on error), `data.reload`; always `ops.busy:off` | `SystemUsers.vue`, row menu |
-| `eventsRetryAll` | `actions/system.ts` | `dialog.confirm` (only when there's at least one dead-letter event), `ops.busy:on`, `api.request` (toasts the retried count on success; toasts and fails on error), `data.reload`; always `ops.busy:off` | `SystemEvents.vue` |
+| `eventsRetryAll` | `actions/system.ts` | `dialog.confirm` (only when there's at least one dead-letter event), `ops.busy:on`, `api.request` (toasts the retried count on success; on error hands the failure to `ops.setError` when given, else toasts it, and fails), `data.reload`; always `ops.busy:off` | `SystemEvents.vue`, which shows the failure inside its confirmation |
 | `eventsRetryOne` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts on success; on error toasts `events.retryNotFound` on 404, otherwise the raw message; always fails), `data.reload`; always `ops.busy:off` | `SystemEvents.vue` |
 | `referencesRebuild` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts on success), `data.reload`; always `ops.busy:off` | `SystemReferences.vue` |
 | `linksRebuild` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts on success), `data.reload`; always `ops.busy:off` | `SystemReferences.vue` |
@@ -1981,15 +1983,16 @@ and has to become a visible failure at the end; `form.outcome` is the only one.
 `submit`/`setStatus`/`copyTranslation`, `useListBatchActions`'s `askDelete`/`confirmDelete`/`setStatus`,
 `useMediaUpload`'s upload, and every other `runAction` call site under `layers/admin` — the system-screen
 components, the record editor's save/delete/discard/leave flow, the user dialogs and the media library and
-its viewer — call `toastUnexpected(deps, result)` (`layers/admin/app/actions/steps/notify.ts`) right after
-`runAction` resolves, which shows `toast.unexpected` ("Unerwarteter Fehler, Details in der
-Browser-Konsole" / "Unexpected error, details in the browser console") exactly when `meta.unexpected` is
-`true`. `scripts/run-action-toast.test.ts` scans the call sites as a heuristic: a call passes when a
-`toastUnexpected` follows later in the same block (or in the body of the local helper the call is handed to),
-so it catches a forgotten call but does not prove that the toast belongs to that very result. The exceptions
-for now are the retry actions in `components/SystemEvents.vue` and the framing save in
-`composables/useMediaCropEditor.ts`; the test lists them and fails as soon as one of them calls
-`toastUnexpected`, so the list only shrinks.
+its viewer — call `toastUnexpected(deps, result, lead?)` (`layers/admin/app/actions/steps/notify.ts`) right after
+`runAction` resolves, which shows `toast.unexpected` ("Unerwarteter Fehler." / "Unexpected error."), after `lead`
+when the toast names the action ("Retry failed. Unexpected error."), with `meta.errorId` as its copyable error id
+exactly when `meta.unexpected` is `true`; the browser console holds the error under the same id. A call site whose
+dialog shows the failure itself, such as the retry of all failed events, puts `unexpectedText(t, result, lead)`
+there instead of toasting it. `scripts/run-action-toast.test.ts` scans the call sites as a heuristic: a call passes
+when a `toastUnexpected` or `unexpectedText` follows later in the same block (or in the body of the local helper the
+call is handed to),
+so it catches a forgotten call but does not prove that the toast belongs to that very result. No call site is
+exempt.
 
 Per-item loops choose their policy explicitly: `'continue'` for bulk status and bulk delete, which
 report every failure and act on the partial success, `'stop'` for media delete and multi-target move,

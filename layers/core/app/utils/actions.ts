@@ -1,3 +1,5 @@
+import { newRequestId } from './request-id'
+
 export interface ActionContext<I, R = unknown> {
   input: I
   result?: R
@@ -121,9 +123,10 @@ async function runMain<I, R>(action: ActionDefinition<I, R>, ctx: ActionContext<
       }
       logStep(action.name, step.name, started, 'error')
       const error = err instanceof Error ? err : new Error(String(err))
-      console.error(`action "${action.name}" step "${step.name}" threw`, error)
+      const errorId = newRequestId()
+      console.error(`action "${action.name}" step "${step.name}" threw (error id ${errorId})`, error)
       return {
-        result: { ok: false, error: error.message, meta: { action: action.name, step: step.name, unexpected: true } },
+        result: { ok: false, error: error.message, meta: { action: action.name, step: step.name, unexpected: true, errorId } },
         unexpected: error,
       }
     }

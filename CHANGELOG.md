@@ -1693,6 +1693,23 @@
 
 ### Fixed
 
+- A publish or unpublish in the editor that fails (a field the save refuses, a server that does not answer) puts
+  the status back in the form. Until now the form kept the new status as an unsaved change while the header showed
+  the old one, so the next "Save" published or took the entry offline unasked. The notice above the form now leads
+  with what failed and whether the entry is still live ("Not taken back – the entry is still live."), followed by
+  the reason and its error id, and no toast repeats it. A status change no longer
+  leaves an undo entry, so undo and redo cannot stage it again. The admin client API gains the optional `writeField` on `EditFormPort` and `previousStatus` on the input
+  of `setStatus`, the step `form.restoreStatus`, and the strings `editor.publishFailedLead`,
+  `editor.unpublishFailedLead` and `editor.statusFailedLead`.
+- An unexpected error while retrying failed events under System → Events, or while saving the framing of an
+  image, is reported like every other admin action: retrying one event toasts "Retry failed. Unexpected error.",
+  and retrying all of them shows the failure, unexpected or not, inside the confirmation instead of a toast. The
+  report names an error id the browser console logs the error under, instead of pointing to the console:
+  `runAction` adds `errorId` to the `meta` of an unexpected throw, `toastUnexpected` takes an optional lead that
+  names the action, and the new `unexpectedText` returns the same text for a dialog to show. Toasts stand above
+  the pagination row and the bulk bar of a list at the bottom of the screen, at every width, and on a narrow screen
+  above the footer of a dialog too, measured again when a dialog opens or closes, instead of covering their buttons. Retrying all failed events is confirmed with a primary button, not a
+  destructive one.
 - The boot check of the public reads takes a workflow filter given twice in a step argument by its last entry, as
   `content-default` and `site-default` filter on it. A read such as `content.list:news?status=published&status=draft`
   that serves drafts is now reported; the reverse order still passes.

@@ -41,6 +41,7 @@ export interface UseEditFormActionsOptions {
   dirtyKeys: () => string[]
   bodyFor: (dirty: string[]) => Record<string, unknown>
   setField: (name: string, value: unknown) => void
+  writeField: (name: string, value: unknown) => void
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
   applySaved: (record: Document) => void
@@ -63,7 +64,7 @@ export interface UseEditFormActionsOptions {
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
-    fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField,
+    fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
     validateAll, validateBlocksClientSide, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
@@ -104,6 +105,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       formError: () => formError.value,
       formErrorTone: () => formErrorTone.value,
       setField: (name, value) => setField(name, value),
+      writeField,
       clearErrors: () => {
         formError.value = ''
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
@@ -206,7 +208,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   function setStatus(next: string): Promise<SubmitResult> {
-    return write(() => runAction(setStatusAction, { deps: trackedDeps, form: port(), status: next }))
+    const form = port()
+    return write(() => runAction(setStatusAction, { deps: trackedDeps, form, status: next, previousStatus: form.status() }))
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {

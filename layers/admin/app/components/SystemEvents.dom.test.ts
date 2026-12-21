@@ -6,7 +6,22 @@ import { en } from '../i18n/en'
 import type { AdminSchema, DeadEvent, EventsQueueStatus } from '#kestrel-admin/types/api'
 import { useDeadLetterCount } from '../composables/useDeadLetterCount'
 import { useSchema } from '../composables/useSchema'
+import { useToast } from '../composables/useToast'
+import { messageOf, technicalOf } from '../utils/display-text'
 import SystemEvents from './SystemEvents.vue'
+
+const broken = vi.hoisted(() => ({ on: false }))
+
+vi.mock('#kestrel-admin/actions/system', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#kestrel-admin/actions/system')>()
+  const { defineAction } = await import('#kestrel-core/app/utils/actions')
+  const throwing = (name: string) => defineAction<unknown, unknown>({ name, steps: [{ name: 'api.request', run: () => { throw new Error('a step that breaks') } }] })
+  return {
+    ...original,
+    get eventsRetryAll() { return broken.on ? throwing('eventsRetryAll') : original.eventsRetryAll },
+    get eventsRetryOne() { return broken.on ? throwing('eventsRetryOne') : original.eventsRetryOne },
+  }
+})
 
 async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -47,6 +62,44 @@ describe('SystemEvents', () => {
     useSchema().clear()
     clearNuxtState('kestrel-admin-dead-letter-count')
     vi.useRealTimers()
+    broken.on = false
+  })
+
+  it('reports an unexpected error of a retry, of one event in a toast that names the retry and of all of them inside the confirmation', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    await useSchema().load()
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+    broken.on = true
+    const toasts = useToast().items
+    const unexpectedToasts = () => toasts.filter((toast) => messageOf(toast.message) === `${en['events.retryFailed']} ${en['toast.unexpected']}`).length
+    const before = unexpectedToasts()
+
+    await wrapper.get(`button[aria-label="${en['events.retryOne']}"]`).trigger('click')
+    await vi.waitFor(() => expect(unexpectedToasts()).toBe(before + 1))
+    const shown = toasts.at(-1)
+    expect(technicalOf(shown?.message ?? '')[0]?.errorId).toMatch(/^[0-9a-f]{12}$/)
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(technicalOf(shown?.message ?? '')[0]?.errorId ?? 'none'), expect.any(Error))
+
+    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+    const confirm = await vi.waitFor(() => {
+      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAll'])
+      if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
+      return button
+    })
+    confirm.click()
+    const alert = await vi.waitFor(() => {
+      const shownAlert = document.querySelector('.ui-dialog__content .ui-alert--error')
+      if (!shownAlert) throw new Error('the confirmation shows no failure yet')
+      return shownAlert
+    })
+    expect(alert.textContent).toContain(`${en['events.retryFailed']} ${en['toast.unexpected']}`)
+    expect(alert.querySelector('.ui-message-lines__part--id')).not.toBeNull()
+    expect(unexpectedToasts()).toBe(before + 1)
+    errorSpy.mockRestore()
+    wrapper.unmount()
   })
 
   it('names the pipeline and the run each dead-letter row belongs to', async () => {

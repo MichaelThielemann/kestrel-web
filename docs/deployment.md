@@ -2000,7 +2000,8 @@ database through a replica or backup (§9), which holds the whole table.
 
 Every request of the admin carries a fresh `X-Request-Id` of twelve hex digits, and the message of every
 unexpected failure names that id, in a toast, an inline error, an upload row or a row of the media removal
-dialog alike, for example `The user could not be saved (error ID 3f9a2c7b1e04)`; the HTTP status and the English
+dialog alike (an error inside the admin itself, with no request behind it, names an id of the same form that the
+browser console logs the error under), for example `The user could not be saved (error ID 3f9a2c7b1e04)`; the HTTP status and the English
 text of a 5xx answer are not shown. A request the server answered with a 4xx status is an expected refusal: it reads
 as the message of the refusal alone, such as `That username is already taken`, without status and id.
 A failed upload and a failed row of the removal dialog offer to copy the id, and an error toast that names it

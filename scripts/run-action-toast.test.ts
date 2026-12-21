@@ -6,11 +6,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ADMIN_APP = join(ROOT, "layers/admin/app");
 
-const WITHOUT_TOAST = new Set([
-  "layers/admin/app/components/SystemEvents.vue eventsRetryAll",
-  "layers/admin/app/components/SystemEvents.vue eventsRetryOne",
-  "layers/admin/app/composables/useMediaCropEditor.ts setMediaFraming",
-]);
+const WITHOUT_TOAST = new Set<string>();
 
 const CALL = /(?<![\w$.])runAction\(\s*([A-Za-z_$][\w$]*)/g;
 
@@ -58,7 +54,7 @@ function callSites(): CallSite[] {
       const before = script.slice(0, match.index);
       if (before.trimEnd().endsWith("function")) continue;
       const rest = wrapperBody(script, before) ?? restOfBlock(script, match.index + match[0].length);
-      sites.push({ key: `${relative(ROOT, file)} ${match[1]}`, hasToast: rest.includes("toastUnexpected(") });
+      sites.push({ key: `${relative(ROOT, file)} ${match[1]}`, hasToast: rest.includes("toastUnexpected(") || rest.includes("unexpectedText(") });
     }
   }
   return sites;

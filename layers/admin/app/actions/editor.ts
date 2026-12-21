@@ -9,7 +9,7 @@ import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
-import { formMapErrors, formOutcome, formRebaseline, formReset, formRevealError, formSaving, formSetStatus, formValidate } from './steps/form'
+import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { hasReportedFailure, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
@@ -24,7 +24,11 @@ export interface SaveInput extends WithDeps {
   /** The save creates again a record deleted while it was edited. */
   recreate?: boolean
 }
-export interface SetStatusInput extends SaveInput { status: string }
+export interface SetStatusInput extends SaveInput {
+  status: string
+  /** The status the form held before; put back when the change was not saved, so the next save does not send it. */
+  previousStatus?: string
+}
 
 export interface DiscardInput {
   t: Translate
@@ -120,7 +124,7 @@ function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
   ]
 }
 
-function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
+function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | undefined): ActionStep<I, SaveOutcome>[] {
   return [
     formSaving<I, SaveOutcome>(false),
     formRevealError<I>(),
@@ -131,12 +135,14 @@ function saveAlways<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
       const failure = ctx.result.failure ?? {}
       if (isStaleConflict(failure)) return
       if (form.marksInput()) return
+      const lead = failedLead?.(ctx.input)
       if (form.formError()) {
+        if (lead !== undefined) return
         const notice = deps.t('editor.notSavedSeeForm')
         if (form.formErrorTone?.() === 'warning' && deps.toast.warning) deps.toast.warning(notice)
         else deps.toast.error(notice)
       }
-      else toastFailureText(deps, failureDisplay(deps.t, deps.t('editor.saveFailed'), failure, { save: true }), failure)
+      else toastFailureText(deps, failureDisplay(deps.t, lead ?? deps.t('editor.saveFailed'), failure, { save: true }), failure)
     }),
   ]
 }
@@ -154,7 +160,7 @@ export const setStatus = defineAction<SetStatusInput, SaveOutcome>({
     formSetStatus<SetStatusInput, SaveOutcome>(),
     ...saveSteps<SetStatusInput>(),
   ],
-  always: saveAlways<SetStatusInput>(),
+  always: [formRestoreStatus<SetStatusInput>(), ...saveAlways<SetStatusInput>((input) => statusFailedLead(input.deps.t, input.form, input.status, input.previousStatus))],
 })
 
 export const discardRecord = defineAction<DiscardInput, undefined>({

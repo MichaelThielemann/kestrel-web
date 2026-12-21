@@ -87,6 +87,8 @@ export interface EditFormPort {
   /** The tone of the form notice; a port that leaves it out reads as `error`. */
   formErrorTone?: () => 'error' | 'warning'
   setField: (name: string, value: unknown) => void
+  /** Writes a value the form sets on its own rather than the person editing, such as the status a status change sends or puts back: no undo entry, the form notice stays. */
+  writeField?: (name: string, value: unknown) => void
   clearErrors: () => void
   /** `reason` is the code the server gave the field error, kept beside its text so the editor need not read the sentence. */
   setFieldError: (name: string, message: string, reason?: string) => void

@@ -1,6 +1,6 @@
 import type { EventRelayStatus, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { humanizeSize } from '../utils/library'
 import { pluralRule } from '../utils/validation-text'
@@ -159,6 +159,7 @@ export interface ImagesRegisterInput extends WithDeps {
 }
 
 export interface EventsRetryAllInput extends WithDeps {
+  /** With `setError`, a failed retry is shown where it was confirmed instead of in a toast. */
   ops: BusyPort
   refresh: RefreshPort
   count: number
@@ -703,7 +704,10 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
         ctx.input.deps.toast.success(ctx.input.deps.t(`events.retriedAll_${pluralRule(ctx.input.deps.lang?.(), value.retried)}`, { count: value.retried }))
       },
       onError: (ctx, err) => {
-        toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('events.retryFailed')), err)
+        const { deps, ops } = ctx.input
+        const message = answeredMessage(deps.t, err, deps.t('events.retryFailed'))
+        if (ops.setError) ops.setError(failureDisplay(deps.t, message, err, { idApart: true }), isAnsweredRefusal(err) ? 'warning' : undefined)
+        else toastFailure(deps, message, err)
         ctx.fail(err.message || 'events.retryFailed')
       },
     }),

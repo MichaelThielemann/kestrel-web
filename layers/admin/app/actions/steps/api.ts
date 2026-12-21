@@ -11,7 +11,7 @@ import { withExpectedUpdatedAt } from '../../utils/save-conflict'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
-function failureOf(e: unknown): ApiFailure {
+function toApiFailure(e: unknown): ApiFailure {
   return {
     status: apiErrorStatus(e),
     code: apiErrorCode(e),
@@ -40,7 +40,7 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
     out.failure = null
     out.failed = false
   } catch (e) {
-    out.failure = failureOf(e)
+    out.failure = toApiFailure(e)
     out.failed = true
   }
 }
@@ -63,7 +63,7 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
       opts.onSuccess(ctx, value)
     } catch (e) {
       if (!opts.onError) throw e
-      opts.onError(ctx, failureOf(e))
+      opts.onError(ctx, toApiFailure(e))
     }
   })
 }
@@ -100,18 +100,8 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
         results.push({ id, ok: true, value })
         succeeded++
       } catch (e) {
-        const item: EachItemResult<T> = {
-          id,
-          ok: false,
-          status: apiErrorStatus(e),
-          code: apiErrorCode(e),
-          retryable: apiErrorRetryable(e),
-          message: apiErrorMessage(e),
-          runId: apiErrorRunId(e),
-          details: apiErrorDetails(e),
-          requestId: apiErrorRequestId(e),
-          reached: apiErrorReached(e),
-        }
+        const { step: _step, ...failure } = toApiFailure(e)
+        const item: EachItemResult<T> = { id, ok: false, ...failure }
         results.push(item)
         failed++
         lastMessage = item.message ?? null

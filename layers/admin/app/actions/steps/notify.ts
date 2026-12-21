@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
 import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
@@ -178,6 +178,21 @@ export function opsBusy<I extends { ops: BusyPort }, R = unknown>(on: boolean): 
   })
 }
 
-export function toastUnexpected<R>(deps: ActionDeps, result: ActionResult<R>): void {
-  if (!result.ok && result.meta?.unexpected === true) deps.toast.error(deps.t('toast.unexpected'))
+/**
+ * The text of an action that ended in an unexpected throw, after `lead` when given, with the error id the browser
+ * console logged it under; `null` for any other result.
+ */
+export function unexpectedText<R>(t: Translate, result: ActionResult<R>, lead?: string): DisplayText | null {
+  if (result.ok || result.meta?.unexpected !== true) return null
+  const message = lead ? `${lead} ${t('toast.unexpected')}` : t('toast.unexpected')
+  const part = typeof result.meta.errorId === 'string' ? errorIdPart(t, { requestId: result.meta.errorId }) : undefined
+  return part ? { message, technical: [part] } : message
+}
+
+/** Toasts `unexpectedText` for an action that ended in an unexpected throw; nothing for any other result. */
+export function toastUnexpected<R>(deps: ActionDeps, result: ActionResult<R>, lead?: string): void {
+  const text = unexpectedText(deps.t, result, lead)
+  if (text === null) return
+  const errorId = result.ok ? undefined : result.meta?.errorId
+  toastFailureText(deps, text, typeof errorId === 'string' ? { requestId: errorId } : {})
 }

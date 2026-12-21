@@ -4,7 +4,21 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { CROP_HELP_KEY, useCropHelpPreference } from '../composables/useCropHelpPreference'
+import { useToast } from '../composables/useToast'
+import { messageOf } from '../utils/display-text'
 import MediaCropEditor from './MediaCropEditor.vue'
+
+const broken = vi.hoisted(() => ({ on: false }))
+
+vi.mock('#kestrel-admin/actions/media', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#kestrel-admin/actions/media')>()
+  const { defineAction } = await import('#kestrel-core/app/utils/actions')
+  const throwing = defineAction<unknown, unknown>({ name: 'setMediaFraming', steps: [{ name: 'api.request', run: () => { throw new Error('a step that breaks') } }] })
+  return {
+    ...original,
+    get setMediaFraming() { return broken.on ? throwing : original.setMediaFraming },
+  }
+})
 
 function stubMatchMedia(matches: boolean) {
   const base: MediaQueryList = {
@@ -99,6 +113,7 @@ describe('MediaCropEditor', () => {
     api.answer = () => Promise.resolve([])
   })
   afterEach(() => {
+    broken.on = false
     vi.restoreAllMocks()
     useCropHelpPreference().value = false
     localStorage.removeItem(CROP_HELP_KEY)
@@ -414,6 +429,24 @@ describe('MediaCropEditor', () => {
     expect(wrapper.emitted('saved')).toBeUndefined()
     await vi.waitFor(() => expect(document.activeElement).toBe(button(en['common.save'])))
     expect(q('[role="dialog"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('reports an unexpected error of the save in a toast and stays open', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountEditor(photo())
+    const unexpectedToasts = () => useToast().items.filter((toast) => messageOf(toast.message) === en['toast.unexpected']).length
+    const before = unexpectedToasts()
+    broken.on = true
+
+    key(q('.ui-rect-select__surface'), 'Enter')
+    await nextTick()
+    button(en['common.save'])?.click()
+
+    await vi.waitFor(() => expect(unexpectedToasts()).toBe(before + 1))
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(q('[role="dialog"]')).not.toBeNull()
+    errorSpy.mockRestore()
     wrapper.unmount()
   })
 

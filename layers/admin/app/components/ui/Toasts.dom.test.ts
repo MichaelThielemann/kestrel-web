@@ -144,4 +144,68 @@ describe('Toasts', () => {
     expect(glyph?.getAttribute('aria-hidden')).toBe('true')
     wrapper.unmount()
   })
+
+  it('stands above a dialog footer at the bottom of a narrow screen, so it never covers its buttons', async () => {
+    const footer = document.createElement('footer')
+    footer.className = 'ui-dialog__footer'
+    const bottom = window.innerHeight
+    footer.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: bottom - 72, width: 390, height: 64 })
+    document.body.append(footer)
+    onTestFinished(() => footer.remove())
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+    useToast().error('Unexpected error.')
+    await nextTick()
+
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('72px')
+    wrapper.unmount()
+  })
+
+  it('stands above a bar marked to be kept clear at any width, and drops back once it is gone', async () => {
+    const bar = document.createElement('div')
+    bar.setAttribute('data-toast-clear', '')
+    const bottom = window.innerHeight
+    bar.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: bottom - 56, width: 1440, height: 56 })
+    document.body.append(bar)
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+    useToast().success('Saved.')
+    await nextTick()
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('56px')
+
+    bar.remove()
+    useToast().success('Saved again.')
+    await nextTick()
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('')
+    wrapper.unmount()
+  })
+
+  it('measures the lift again when a dialog opens or closes while a toast shows', async () => {
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+    useToast().success('Saved.')
+    await nextTick()
+    const lift = () => document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
+    expect(lift()).toBe('')
+
+    const footer = document.createElement('footer')
+    footer.className = 'ui-dialog__footer'
+    const bottom = window.innerHeight
+    footer.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: bottom - 72, width: 390, height: 64 })
+    document.body.append(footer)
+    await vi.waitFor(() => expect(lift()).toBe('72px'))
+
+    footer.remove()
+    await vi.waitFor(() => expect(lift()).toBe(''))
+    wrapper.unmount()
+  })
+
+  it('puts the action of a toast on a row of its own below the message', async () => {
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+    useToast().push('warning', 'Saved elsewhere meanwhile.', { action: { label: 'Open entry', run: () => {} } })
+    await nextTick()
+    const toast = document.body.querySelector('.ui-toast--warning')
+    expect(toast?.lastElementChild?.className).toBe('ui-toast__footer')
+    expect(toast?.querySelector('.ui-toast__footer .ui-toast__action')?.textContent?.trim()).toBe('Open entry')
+    wrapper.unmount()
+  })
 })

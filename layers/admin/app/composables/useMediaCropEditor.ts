@@ -9,6 +9,7 @@ import type { DisplayText } from '../utils/display-text'
 import { coverSizesOf, measuresOriginal, rebaseDraft, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
 import { notifyMediaFramed } from './useMediaChanges'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -144,6 +145,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     if (!current || busy.value) return null
     error.value = ''
     const result = await runAction(setMediaFraming, { deps, id: current.id, framing: draft.value, ops })
+    toastUnexpected(deps, result)
     if (!result.ok || !result.result) return null
     stored.value = draftOf(result.result)
     draft.value = draftOf(result.result)

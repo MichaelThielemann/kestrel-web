@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -41,7 +41,59 @@ function onFocusOut(id: number, e: FocusEvent) {
   toasts.release(id, 'focus')
 }
 
-onUnmounted(() => toasts.clear())
+const BAND_PX = 128
+const lift = ref(0)
+
+function measureLift(): void {
+  if (!import.meta.client) return
+  const bottom = window.innerHeight
+  let covered = 0
+  for (const el of document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')) {
+    const box = el.getBoundingClientRect()
+    if (box.height === 0 || box.bottom < bottom - BAND_PX) continue
+    covered = Math.max(covered, bottom - box.top)
+  }
+  lift.value = Math.min(covered, bottom / 2)
+}
+
+let frame: number | null = null
+function measureSoon(): void {
+  if (!toasts.items.length || frame !== null) return
+  frame = requestAnimationFrame(() => {
+    frame = null
+    measureLift()
+  })
+}
+
+let portalObserver: MutationObserver | null = null
+function observePortal(target: string | HTMLElement): void {
+  portalObserver?.disconnect()
+  const host = typeof target === 'string' ? document.querySelector(target) : target
+  if (!host) return
+  portalObserver = new MutationObserver(measureSoon)
+  portalObserver.observe(host, { childList: true })
+}
+
+const stopLift = watch(() => toasts.items.length, measureLift, { flush: 'post' })
+const stopPortal = watch(portalTarget, (target) => { if (import.meta.client) observePortal(target) }, { flush: 'post' })
+onMounted(() => {
+  window.addEventListener('resize', measureLift, { passive: true })
+  document.addEventListener('transitionend', measureSoon, { passive: true })
+  document.addEventListener('animationend', measureSoon, { passive: true })
+  observePortal(portalTarget.value)
+})
+onUnmounted(() => {
+  stopLift()
+  stopPortal()
+  portalObserver?.disconnect()
+  portalObserver = null
+  if (frame !== null) cancelAnimationFrame(frame)
+  frame = null
+  document.removeEventListener('transitionend', measureSoon)
+  document.removeEventListener('animationend', measureSoon)
+  window.removeEventListener('resize', measureLift)
+  toasts.clear()
+})
 </script>
 
 <template>
@@ -57,7 +109,7 @@ onUnmounted(() => toasts.clear())
           <div v-if="toast.type === 'error' || toast.type === 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
-      <div class="ui-toasts" role="region" :aria-label="t('toast.region')" @focusin="onRegionFocusIn">
+      <div class="ui-toasts" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
         <TransitionGroup name="ui-toast">
           <div
             v-for="toast in toasts.items"
@@ -71,10 +123,12 @@ onUnmounted(() => toasts.clear())
           >
             <KestrelUiIcon :name="noticeIcon[toast.type]" :size="16" class="ui-toast__icon" />
             <KestrelUiMessageLines class="ui-toast__msg" :text="toast.message" keep-names />
-            <KestrelUiButton v-if="toast.action" variant="ghost" size="sm" class="ui-toast__action" @click="leave($event, () => toasts.runAction(toast.id))">{{ toast.action.label }}</KestrelUiButton>
             <button type="button" class="ui-toast__close" :aria-label="t('toast.dismiss')" @click="leave($event, () => toasts.dismiss(toast.id))">
               <KestrelUiIcon name="x" :size="14" />
             </button>
+            <div v-if="toast.action" class="ui-toast__footer">
+              <KestrelUiButton variant="ghost" size="sm" class="ui-toast__action" @click="leave($event, () => toasts.runAction(toast.id))">{{ toast.action.label }}</KestrelUiButton>
+            </div>
           </div>
         </TransitionGroup>
       </div>
@@ -91,7 +145,7 @@ onUnmounted(() => toasts.clear())
 
   .ui-toasts {
     position: fixed;
-    inset-block-end: var(--k-space-16);
+    inset-block-end: calc(var(--k-space-16) + var(--ui-toasts-lift, 0px));
     inset-inline-end: var(--k-space-16);
     z-index: var(--k-z-toast);
     display: flex;
@@ -105,6 +159,7 @@ onUnmounted(() => toasts.clear())
     --_tone: var(--k-border-strong);
     pointer-events: auto;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--k-space-8);
     padding: var(--k-space-8) var(--k-space-8) var(--k-space-8) var(--k-space-10);
@@ -124,10 +179,16 @@ onUnmounted(() => toasts.clear())
 
     &__icon { flex-shrink: 0; margin-block-start: var(--k-space-4); color: var(--_tone); }
 
-    &__msg { flex: 1 1 auto; min-width: 0; padding-block: var(--k-space-2); }
+    &__msg { flex: 1 1 0; min-width: 0; padding-block: var(--k-space-2); }
+
+    &__footer {
+      display: flex;
+      flex: 1 0 100%;
+      justify-content: flex-end;
+      margin-block-start: calc(var(--k-space-4) * -1);
+    }
 
     &__action {
-      flex-shrink: 0;
       min-height: var(--k-h-target-min);
     }
 
