@@ -11,6 +11,7 @@ const dataDir = kestrelDataDir();
 const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
 const publishInLane = process.env.KESTREL_PLAYGROUND_PUBLISH_LANE === "1";
 const transfer = process.env.KESTREL_PLAYGROUND_TRANSFER === "1";
+const recordChanges = process.env.KESTREL_PLAYGROUND_AUDIT_CHANGES === "1";
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
 
 const pipelineChanges: PresetPipelineChanges<typeof contentTypes> = {};
@@ -46,6 +47,6 @@ const modules = presetModuleConfig({
   overrides: { "@michaelthielemann/kestrel-links-default": { concurrency: 2 } },
 });
 
-export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...pipelineChanges });
+export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...(recordChanges ? { audit: { recordChanges } } : {}), ...pipelineChanges });
 
 export default defineConfig({ modules, stepLog: envStepLog(), triggers: preset.triggers, http: null });

@@ -33,6 +33,8 @@ export interface PresetContext {
   eventsQueued?: boolean;
   /** Whether the media trash pipelines are composed: media-default carries `trashRetentionDays`. Set once by `definePreset` before the base pipelines are built. */
   mediaTrash?: boolean;
+  /** Whether the `audit` feature records deletions and site-wide changes (`audit: { recordChanges: true }`); set once by `definePreset` before the base pipelines are built. */
+  auditChanges?: boolean;
   /** Whether authn-multi carries `idleTimeoutSeconds`, which composes the `sessionTimes` pipeline. Set once by `definePreset` before the base pipelines are built. */
   idleSession?: boolean;
   /** Whether the `references` feature is enabled; set once by `definePreset` before the features are built. */
@@ -41,6 +43,10 @@ export interface PresetContext {
   linksIndexed?: boolean;
   /** Whether restore pipelines run `migrations.upgrade` after `revisions.restore`; set once by `definePreset` before the features are built. */
   migrateOnRestore?: boolean;
+  /** Whether the `replication` feature is enabled; set once by `definePreset` before the features are built. */
+  replicationEnabled?: boolean;
+  /** Whether the `migrations` feature is enabled; set once by `definePreset` before the features are built. */
+  migrationsEnabled?: boolean;
   /** Whether the `redirects` feature is enabled; set once by `definePreset` before the features are built. */
   redirectsEnabled?: boolean;
   /** Whether something in front of the server limits sign-ins, so `login` and `setupSecondFactor` run no rate-limit steps; set once by `definePreset` before the features are built. */
@@ -54,7 +60,7 @@ export interface PresetContext {
 }
 
 export function basePipelines(
-  { exportDir, homeSlug, prefixPrimary, customFields, htmlFields, collectionsUi, mediaTrash, idleSession }: PresetContext,
+  { exportDir, homeSlug, prefixPrimary, customFields, htmlFields, collectionsUi, mediaTrash, idleSession, auditChanges }: PresetContext,
   collections: Record<string, CollectionModel>,
 ): Record<string, PresetEntry<PresetStep>[]> {
   const mounts = "pages" in collections && mountedCollections(collections).length > 0;
@@ -84,7 +90,7 @@ export function basePipelines(
       REQUIRE_RECENT_AUTH,
       "authz.validateRoles:roles",
       { atomic: ["authn.updateUser"] },
-      "events.emit:user.updated",
+      auditChanges === true ? "events.emit:user.updated?with=result" : "events.emit:user.updated",
     ],
     deleteUser: ["authn.requireUser", "authz.require:users.manage", REQUIRE_RECENT_AUTH, { atomic: ["authn.deleteUser"] }, "events.emit:user.deleted?with=result"],
     setPassword: ["authn.requireUser", "authz.require:users.manage", REQUIRE_RECENT_AUTH, "authn.setPassword", "events.emit:user.passwordSet"],

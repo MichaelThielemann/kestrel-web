@@ -15,3 +15,4 @@ so one build runs with either event delivery module; the static export test uses
 `KESTREL_PLAYGROUND_IDLE_TIMEOUT=<seconds>` sets `session.idleTimeoutSeconds` (at least 120), so the admin warns
 before an idle session ends; it needs an `authn-multi` that knows the setting.
 `KESTREL_PLAYGROUND_TRANSFER=1` adds the `transfer` feature, and with it `eventsQueue`, which it needs.
+`KESTREL_PLAYGROUND_AUDIT_CHANGES=1` sets `audit: { recordChanges: true }`, so the audit log also records deletions and site-wide changes.

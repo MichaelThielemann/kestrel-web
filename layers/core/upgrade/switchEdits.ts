@@ -6,6 +6,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { delaysFor, lanesFor } from "../pipelines/checkPreset";
 import type { Feature, PresetOptions } from "../pipelines/checkPreset";
 import { PAGE_DELIVERY_PIPELINES, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, dependentsPipelineNames } from "../pipelines/features/delivery";
+import { AUDIT_CHANGE_PIPELINES } from "../pipelines/features/audit";
 import { REBUILD_INDEXES_AFTER_MIGRATIONS } from "../pipelines/features/migrations";
 import { PATH_PIPELINES } from "../pipelines/paths";
 import { addStringToNamedExportArray, dependenciesRender, hasModuleEntry, setDependenciesRender } from "./edits";
@@ -229,6 +230,7 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   "generateImageVariants",
   "auditAuth",
   "anonymizeAuditUser",
+  ...Object.values(AUDIT_CHANGE_PIPELINES),
   PATH_PIPELINES.movedRedirects,
   PATH_PIPELINES.movedDelivery,
   PATH_PIPELINES.rebuildAfterMigrations,

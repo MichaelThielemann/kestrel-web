@@ -35,7 +35,7 @@ import images from "./features/images";
 import replication from "./features/replication";
 import migrations from "./features/migrations";
 import insights from "./features/insights";
-import audit, { AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "./features/audit";
+import audit, { AUDIT_CHANGE_PIPELINES, AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "./features/audit";
 import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
@@ -94,6 +94,7 @@ export const staticPipelineNames = [
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
   "listMigrations", "applyMigrations",
   "auditAuth", "auditUsers", "auditUserRepairs", "anonymizeAuditUser", "setupSecondFactor", "secondFactorUsers", "resetSecondFactor", "forgetSecondFactor", "retryAnonymizeAuditUser", "pruneAudit",
+  "auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations",
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
@@ -136,6 +137,18 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * `unlimitedPublicWrites` of `authz-roles` when it gets the same value. Pass one `PresetPipelineChanges` object to both.
    */
   unlimitedLogin?: boolean;
+  /**
+   * `{ recordChanges: true }` makes the `audit` feature record which account deleted content, a translation or
+   * media, saved the settings, changed redirects, prepared a restore or applied migrations, and the roles an
+   * account got through `updateUser`: the pipelines `auditContentDeletions`, `auditMediaDeletions`, `auditSettings`,
+   * `auditRedirects`, `auditRestore` and `auditMigrations`, and the events `setRedirects`, `removeAutoRedirect`
+   * and `replicationRestore` emit for them. Default off: the preset composes what it composes without the option.
+   * This is the only place the option lives; `presetModuleConfig()` refuses it. `true` without the `audit` feature,
+   * a value that is not a boolean and any other key are reported as `preset/audit-changes-unused` and
+   * `preset/audit-option`. Clear the recording with the employee representation where one exists before switching
+   * it on.
+   */
+  audit?: { recordChanges?: boolean };
   /**
    * Runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>` in every restore pipeline,
    * so a restored revision passes through the migrations applied since it was recorded. On by default with the
@@ -342,9 +355,35 @@ const CONDITIONAL_CRON_HINTS: Record<string, string> = {
   [MEDIA_TRASH_PIPELINES.purgeExpired]: `module "${MEDIA_TRASH_MODULE}" has no "${MEDIA_TRASH_RETENTION_KEY}", so there is no trash to empty – leave media.${MEDIA_TRASH_RETENTION_KEY} of presetModuleConfig() above 0`,
 };
 
+const AUDIT_CHANGES_HINT = "the preset composes it only with audit: { recordChanges: true } in definePreset()";
+
 const CONDITIONAL_PIPELINE_HINTS: Record<string, string> = {
+  ...Object.fromEntries(Object.values(AUDIT_CHANGE_PIPELINES).map((name) => [name, AUDIT_CHANGES_HINT])),
   [SESSION_TIMES_PIPELINE]: `module "${IDLE_SESSION_MODULE}" has no "${IDLE_TIMEOUT_KEY}", so the preset does not compose it – pass session: { ${IDLE_TIMEOUT_KEY} } to presetModuleConfig()`,
 };
+
+function auditChangesOf(audit: unknown, enabledFeatures: ReadonlySet<Feature>, sink: PresetSink): boolean {
+  if (audit === undefined) return false;
+  if (typeof audit !== "object" || audit === null || Array.isArray(audit)) {
+    sink.report({ code: "preset/audit-option", message: "preset: option audit must be an object, { recordChanges?: boolean }" });
+    return false;
+  }
+  const unknown = Object.keys(audit).filter((key) => key !== "recordChanges");
+  if (unknown.length > 0) {
+    sink.report({ code: "preset/audit-option", message: `preset: option audit takes only recordChanges, not ${unknown.map((key) => `"${key}"`).join(", ")} – retentionDays and recordAttemptedUsername belong to presetModuleConfig()` });
+    return false;
+  }
+  const value: unknown = Reflect.get(audit, "recordChanges");
+  if (value !== undefined && typeof value !== "boolean") {
+    sink.report({ code: "preset/audit-option", message: "preset: audit.recordChanges must be true or false" });
+    return false;
+  }
+  if (value === true && !enabledFeatures.has("audit")) {
+    sink.report({ code: "preset/audit-changes-unused", message: 'preset: audit.recordChanges needs the feature "audit" – without it nothing is recorded' });
+    return false;
+  }
+  return value === true;
+}
 
 function notComposedNote(name: string): string {
   const hint = CONDITIONAL_PIPELINE_HINTS[name];
@@ -783,6 +822,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
   }
+  context.auditChanges = auditChangesOf(options.audit, enabledFeatures, sink);
+  context.replicationEnabled = enabledFeatures.has("replication");
+  context.migrationsEnabled = enabledFeatures.has("migrations");
   context.mediaTrash = mediaTrashEnabled(options.modules);
   context.unlimitedLogin = options.unlimitedLogin === true;
   context.idleSession = idleSessionEnabled(options.modules);

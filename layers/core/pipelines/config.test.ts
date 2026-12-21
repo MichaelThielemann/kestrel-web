@@ -223,6 +223,14 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
     expect(entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"] }), "audit-persistence")?.defaults?.values).toEqual({});
   });
 
+  it("refuses audit recordChanges, which only definePreset() takes", () => {
+    const options = { ...playgroundOptions(), features: ["audit" as const] };
+    // @ts-expect-error recordChanges is not an option of presetModuleConfig()
+    expect(() => presetModuleConfig({ ...options, audit: { recordChanges: true } })).toThrow("pass audit: { recordChanges } to definePreset()");
+    // @ts-expect-error recordChanges is not an option of presetModuleConfig()
+    expect(() => presetModuleConfig({ ...options, audit: { recordChanges: false } })).toThrow("definePreset()");
+  });
+
   it("passes a replication siteId to replication-sqlite as config, next to the file in its defaults, and nothing without one", () => {
     const named = entryOf(presetModuleConfig({ ...playgroundOptions(), replication: { siteId: "production" } }), "replication-sqlite");
     expect(named?.config).toEqual({ siteId: "production" });

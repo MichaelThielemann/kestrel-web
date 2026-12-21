@@ -302,3 +302,32 @@ describe("withTransferPipelines", () => {
     expect(effectiveModuleConfig(written.modules[0]!)).toEqual({ routes, exports });
   });
 });
+
+describe("the transfer feature with the audit option recordChanges", () => {
+  const features: Feature[] = ["redirects", "eventsQueue", "transfer", "audit"];
+  const pipelinesFor = (audit: { recordChanges: boolean } | undefined) => {
+    const modules = modulesFor(features);
+    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, ...(audit === undefined ? {} : { audit }) });
+    const wired = withTransferPipelines({ modules, triggers: preset.triggers, pipelines: preset.pipelines }, [{ name: "authz/roles" }, { name: "transfer/default" }]);
+    const stepsOf = (name: string) => (wired.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).flatMap((step) => (typeof step === "string" ? [step] : step.atomic));
+    return { stepsOf, triggers: wired.triggers };
+  };
+
+  it("lets the import of settings, redirects and accounts emit the events the audit records, with the importing account as actor", () => {
+    const { stepsOf, triggers } = pipelinesFor({ recordChanges: true });
+    expect(stepsOf("importSetSettings")).toContain("events.emit:settings.updated");
+    expect(stepsOf("importSetRedirects")).toContain("events.emit:redirects.updated");
+    expect(stepsOf("importUpdateUser")).toContain("events.emit:user.updated?with=result");
+    expect(stepsOf("importSetSettings")).toContain("authn.identifyActor");
+    expect(triggers).toContainEqual({ event: "settings.updated", pipeline: "auditSettings" });
+    expect(triggers).toContainEqual({ event: "redirects.updated", pipeline: "auditRedirects" });
+  });
+
+  it("keeps an import the same as without the option while it is off", () => {
+    const off = pipelinesFor({ recordChanges: false });
+    const bare = pipelinesFor(undefined);
+    for (const name of ["importSetSettings", "importSetRedirects", "importUpdateUser"]) expect(off.stepsOf(name), name).toEqual(bare.stepsOf(name));
+    expect(off.stepsOf("importUpdateUser")).toContain("events.emit:user.updated");
+    expect(off.triggers).toEqual(bare.triggers);
+  });
+});

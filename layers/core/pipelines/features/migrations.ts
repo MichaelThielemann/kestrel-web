@@ -7,6 +7,7 @@ import { PATH_PIPELINES, REBUILD_AFTER_MIGRATIONS_TRIGGER, rebuildAfterMigration
 import { REQUEST_INDEXES_STEP } from "./delivery";
 
 export const REBUILD_INDEXES_AFTER_MIGRATIONS = "rebuildIndexesAfterMigrations";
+export const MIGRATIONS_APPLIED_EVENT = "migrations.applied";
 
 function indexRebuildSteps({ referencesIndexed, linksIndexed }: PresetContext): PresetStep[] {
   return [...(referencesIndexed === true ? (["references.rebuild", "references.scan"] as const) : []), ...(linksIndexed === true ? (["links.rebuild"] as const) : [])];
@@ -29,6 +30,6 @@ export default function migrations(context: PresetContext): FeatureModule {
       ...(indexes ? { [REBUILD_INDEXES_AFTER_MIGRATIONS]: indexSteps } : {}),
     },
     patches: rerender,
-    triggers: [...(routed ? [REBUILD_AFTER_MIGRATIONS_TRIGGER] : []), ...(indexes ? [{ event: "migrations.applied", pipeline: REBUILD_INDEXES_AFTER_MIGRATIONS }] : [])],
+    triggers: [...(routed ? [REBUILD_AFTER_MIGRATIONS_TRIGGER] : []), ...(indexes ? [{ event: MIGRATIONS_APPLIED_EVENT, pipeline: REBUILD_INDEXES_AFTER_MIGRATIONS }] : [])],
   };
 }

@@ -1976,12 +1976,41 @@ the layer resolves it (§7, "Client address"):
 | `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`, `user.secondFactorReset` (with `mfa`) | an account changed, with the acting identity and the account it concerns |
 | `user.auditAnonymizeRetried`, `user.revisionsReassignRetried` (with `revisions`) | a caller with `users.manage` re-ran the audit anonymisation or the revision author reassignment of a deleted user (§4 of the consuming guide), with the acting identity but neither the deleted user's id nor any other param |
 
+With `audit: { recordChanges: true }` in `definePreset()` (only there) the log also records which
+account deleted or changed what. The option is off by default; without it the log holds exactly the entries above:
+
+| entry | written when |
+|---|---|
+| `<event>.deleted`, `<event>.translationRemoved` of every multi collection (`page.deleted`, `page.translationRemoved`, …) | a document or one of its translations was deleted, with the acting identity and the document's id; pipeline `auditContentDeletions` |
+| `media.deleted`, `media.trashed` (with a media trash) | media were deleted for good or moved to the trash, with the acting identity and the item's id; deleting a folder, purging or emptying the trash names the items in `ids`. The nightly purge of expired trash (`purgeExpiredMedia`) writes `media.deleted` without an identity; pipeline `auditMediaDeletions` |
+| `settings.updated` | the settings were saved, with the acting identity; pipeline `auditSettings` |
+| `redirects.updated`, `redirects.autoRemoved` (with `redirects`) | the redirect rules were saved or an automatic redirect was removed, with the acting identity; pipeline `auditRedirects` |
+| `replication.restorePrepared` (with `replication`) | a caller with `system.manage` prepared a restore, with the acting identity; pipeline `auditRestore` |
+| `migrations.applied` (with `migrations`) | migrations ran, with no identity: the event comes from the migrations module, which does not name who started the run; pipeline `auditMigrations` |
+| `user.updated` | as above, and the entry now also names the roles the account got |
+
+These entries tie an account to what it did, so switching the option on changes what the log says about the people
+who edit the site. In an organisation with employee representation, clear the recording with that body before the
+option is switched on. The entries follow the same paths as the changes themselves: a settings, redirect or account
+change made by an import (`transfer` feature) is recorded with the account that started the import, and every item of
+a bulk deletion in the admin is one entry; an import never deletes, so it writes no deletion entry. Of a saved
+document, setting or redirect rule an entry names who acted and when, never what changed. Each kind has a pipeline of
+its own, so a project leaves one out with `exclude` (for example `exclude: ["auditSettings"]`), which drops its
+triggers too.
+
+Every entry the module stores is also written to the process output as an `info` line with the message `audit`
+(`category`, `event`, `at`, `eventId`, `identityId`, `ip`, `params`). Neither the anonymisation of a deleted user nor
+`retentionDays` reaches these lines; how long they stay is up to whoever collects the process output. With
+`recordChanges` on, the lines carry the acting account, the ids of what was deleted and the roles an account got. A
+prepared restore replaces the database at the next start with an older state, so the `replication.restorePrepared`
+entry is gone from `audit_entries` after the restart and survives only in the log line.
+
 `access.denied` and `access.rateLimited` are written at most once a minute per address, identity, pipeline and
 step, and the next entry says in `params.suppressed` how many it left out, so a scan does not fill the table.
 An entry holds ids, never a password, a token or a body, with one exception: the attempted username of a failed
 sign-in is stored as typed, so a password put into the username field stays in the database, the replica and the backups
 until `retentionDays` has passed. The name helps trace password spraying; set `audit: { recordAttemptedUsername: false }`
-to keep pipeline, step, code, address and time without it (default `true`). Content changes are not audit entries. Deleting a user writes
+to keep pipeline, step, code, address and time without it (default `true`). Without `recordChanges` content changes are not audit entries. Deleting a user writes
 no entry of its own and removes the user from all their entries: `identityId` becomes null and every param that holds
 their id is dropped, while the event, the time and the client address `ip` stay. A SIEM that needs the attribution has to collect the entries
 before the deletion. The `step` log

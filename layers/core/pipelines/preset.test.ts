@@ -1277,6 +1277,100 @@ describe("definePreset user deletion", () => {
     expect(preset.triggers.some((trigger) => trigger.pipeline === "anonymizeAuditUser")).toBe(false);
   });
 
+  it("emits user.updated with the step result when changes are recorded, so the audit entry carries the roles after the change", () => {
+    const preset = definePreset({ modules: auditModules, features: ["audit"], audit: { recordChanges: true } });
+    expect(stepsOf(preset, "updateUser")).toContain("events.emit:user.updated?with=result");
+    expect(stepsOf(preset, "updateUser")).not.toContain("events.emit:user.updated");
+  });
+
+  it("records deleting content and translations, deleting media, saving settings, changing redirects, preparing a restore and applying migrations, each kind in its own pipeline", () => {
+    const modules = [
+      ...auditModules.map((entry) => {
+        if (entry.use === "@michaelthielemann/kestrel-media-default") return { use: entry.use, config: { trashRetentionDays: 30 } };
+        if (entry.use === "@michaelthielemann/kestrel-validate-jsonschema") return { use: entry.use, config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } };
+        return entry;
+      }),
+      { use: "@michaelthielemann/kestrel-redirects-default" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-migrations-default" },
+    ];
+    const collections = { pages: { kind: "multi" as const, fields: { slug: {}, title: { localized: true } } }, news: { kind: "multi" as const, fields: { title: {} } } };
+    const preset = definePreset({ modules, features: ["audit", "redirects", "replication", "migrations"], collections, audit: { recordChanges: true } });
+    const listening = (pipeline: string) => preset.triggers.filter((trigger) => trigger.pipeline === pipeline).map((trigger) => ("event" in trigger ? trigger.event : ""));
+    expect(listening("auditContentDeletions")).toEqual(["page.deleted", "page.translationRemoved", "news.deleted"]);
+    expect(listening("auditMediaDeletions")).toEqual(["media.deleted", "media.trashed"]);
+    expect(listening("auditSettings")).toEqual(["settings.updated"]);
+    expect(listening("auditRedirects")).toEqual(["redirects.updated", "redirects.autoRemoved"]);
+    expect(listening("auditRestore")).toEqual(["replication.restorePrepared"]);
+    expect(listening("auditMigrations")).toEqual(["migrations.applied"]);
+    for (const name of ["auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations"]) expect(stepsOf(preset, name), name).toEqual(["audit.recordAs:change"]);
+    expect(stepsOf(preset, "setRedirects").slice(-2)).toEqual(["events.emit:redirects.updated", "events.relay"]);
+    expect(stepsOf(preset, "removeAutoRedirect").slice(-2)).toEqual(["events.emit:redirects.autoRemoved", "events.relay"]);
+    expect(stepsOf(preset, "replicationRestore").slice(-3)).toEqual(["replication.prepareRestore", "events.emit:replication.restorePrepared", "events.relay"]);
+  });
+
+  it("records no trashing without a media trash and nothing of a feature whose module is missing", () => {
+    const preset = definePreset({ modules: auditModules, features: ["audit"], audit: { recordChanges: true } });
+    const events = preset.triggers.filter((trigger) => trigger.pipeline.startsWith("audit") && trigger.pipeline !== "auditAuth" && trigger.pipeline !== "auditUsers" && trigger.pipeline !== "auditUserRepairs").map((trigger) => ("event" in trigger ? trigger.event : ""));
+    expect(events).toEqual(["page.deleted", "media.deleted", "settings.updated"]);
+    expect(preset.pipelines.map((pipeline) => pipeline.name)).not.toContain("auditRedirects");
+  });
+
+  it("leaves one kind of recorded change out with exclude, together with its triggers", () => {
+    const preset = definePreset({ modules: auditModules, features: ["audit"], audit: { recordChanges: true }, exclude: ["auditSettings", "auditMediaDeletions"] });
+    expect(preset.pipelines.map((pipeline) => pipeline.name)).not.toEqual(expect.arrayContaining(["auditSettings"]));
+    expect(preset.triggers.some((trigger) => trigger.pipeline === "auditSettings" || trigger.pipeline === "auditMediaDeletions")).toBe(false);
+    expect(preset.triggers).toContainEqual({ event: "page.deleted", pipeline: "auditContentDeletions" });
+  });
+
+  it("composes exactly the same preset with the switch off or left out", () => {
+    const modules = [
+      ...auditModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } } : entry)),
+      { use: "@michaelthielemann/kestrel-redirects-default" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-migrations-default" },
+    ];
+    const features = ["audit", "redirects", "replication", "migrations"] as const;
+    const bare = definePreset({ modules, features });
+    expect(definePreset({ modules, features, audit: { recordChanges: false } })).toEqual(bare);
+    expect(definePreset({ modules, features, audit: {} })).toEqual(bare);
+    const names = bare.pipelines.map((pipeline) => pipeline.name);
+    for (const name of ["auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations"]) expect(names).not.toContain(name);
+    for (const name of ["updateUser", "setRedirects", "removeAutoRedirect", "replicationRestore"]) {
+      expect(stepsOf(bare, name).filter((step) => step.startsWith("events.emit:redirects.") || step.startsWith("events.emit:replication.") || step.includes("with=result")), name).toEqual([]);
+    }
+    expect(stepsOf(bare, "updateUser")).toContain("events.emit:user.updated");
+  });
+
+  it("refuses recordChanges without the audit feature, a value that is not a boolean and any other key", () => {
+    expect(() => definePreset({ modules: baseModules, features: [], audit: { recordChanges: true } })).toThrow('audit.recordChanges needs the feature "audit"');
+    const withAudit = (audit: { recordChanges?: boolean }) => definePreset({ modules: auditModules, features: ["audit"], audit });
+    // @ts-expect-error recordChanges is a boolean
+    expect(() => withAudit({ recordChanges: "yes" })).toThrow("audit.recordChanges must be true or false");
+    // @ts-expect-error retentionDays belongs to presetModuleConfig()
+    expect(() => withAudit({ retentionDays: 30 })).toThrow('audit takes only recordChanges, not "retentionDays"');
+    // @ts-expect-error audit is an object
+    expect(() => withAudit(true)).toThrow("option audit must be an object");
+    expect(() => definePreset({ modules: baseModules, features: [], audit: { recordChanges: false } })).not.toThrow();
+  });
+
+  it("names the option when an audit change pipeline is excluded or overridden while it is off", () => {
+    expect(() => definePreset({ modules: auditModules, features: ["audit"], exclude: ["auditSettings"] })).toThrow("audit: { recordChanges: true } in definePreset()");
+  });
+
+  it("composes the redirect, restore and migration recording from the features, not from the listed modules", () => {
+    const features = ["audit", "redirects", "replication", "migrations"] as const;
+    const modules = [
+      ...auditModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } } : entry)),
+      { use: "@michaelthielemann/kestrel-redirects-default" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-migrations-default" },
+    ];
+    const names = (preset: ReturnType<typeof definePreset>) => preset.pipelines.map((pipeline) => pipeline.name);
+    expect(names(definePreset({ modules, features: ["audit"], audit: { recordChanges: true } }))).not.toEqual(expect.arrayContaining(["auditRedirects"]));
+    expect(names(definePreset({ modules, features, audit: { recordChanges: true } }))).toEqual(expect.arrayContaining(["auditRedirects", "auditRestore", "auditMigrations"]));
+  });
+
   it("adds the audit prune cron only when the module carries retentionDays", () => {
     const without = definePreset({ modules: auditModules, features: ["audit"] });
     expect(without.pipelines.some((pipeline) => pipeline.name === "pruneAudit")).toBe(false);

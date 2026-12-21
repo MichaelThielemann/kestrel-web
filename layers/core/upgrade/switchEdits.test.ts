@@ -241,7 +241,7 @@ function projectWith(data?: Record<string, unknown>): LoadedProject {
   };
 }
 
-const ALWAYS_IDEMPOTENT = ["republishOutput", "refreshIndexes", "refreshLlms", "publishPage", "unpublishPage", "generateImageVariants", "auditAuth", "anonymizeAuditUser", "rebuildIndexesAfterMigrations"];
+const ALWAYS_IDEMPOTENT = ["republishOutput", "refreshIndexes", "refreshLlms", "publishPage", "unpublishPage", "generateImageVariants", "auditAuth", "anonymizeAuditUser", "rebuildIndexesAfterMigrations", "auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations"];
 
 describe("layerIdempotentPipelines", () => {
   it("includes every pipeline the preset's own modules guarantee idempotent, plus each collection's dependents pipeline", () => {

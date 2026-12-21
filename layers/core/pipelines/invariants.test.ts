@@ -68,7 +68,7 @@ describe("featureOrder", () => {
 
 describe("staticPipelineNames", () => {
   it("equals definePreset's pipeline names for every feature and the default collections, minus collection-derived names", () => {
-    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
+    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS, audit: { recordChanges: true } });
     const generated = new Set(preset.pipelines.map((pipeline) => pipeline.name));
 
     for (const [name, model] of Object.entries(DEFAULT_COLLECTIONS)) {

@@ -424,6 +424,22 @@
 
 ### Added
 
+- `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
+  the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
+  leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every
+  multi collection), `auditMediaDeletions` (`media.deleted`, and `media.trashed` with a media trash), `auditSettings`
+  (`settings.updated`), `auditRedirects` (`redirects.updated`, `redirects.autoRemoved`), `auditRestore`
+  (`replication.restorePrepared`) and `auditMigrations` (`migrations.applied`, without an identity). `setRedirects`,
+  `removeAutoRedirect` and `replicationRestore` then emit their event after the write, and `updateUser` emits
+  `user.updated` with the step result so the entry names the roles. An entry names who acted, when, from which address
+  and the id of what was deleted, never what changed; settings, redirect and account changes made by an import are
+  recorded with the account that started it. Without the option the preset composes and records what it did before.
+  The option records what accounts did: where employee representation exists, clear it with that body before
+  switching it on. Every stored entry is also an `audit` info line in the process output, which neither the
+  anonymisation of a deleted user nor `retentionDays` reaches. Without the `audit` feature the option throws
+  `preset/audit-changes-unused`, a value that is not a boolean or another key under `audit` `preset/audit-option`.
+  `kestrel upgrade` treats the new pipelines as idempotent when it switches a project
+  to the event queue.
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is

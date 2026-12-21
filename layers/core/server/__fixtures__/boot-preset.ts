@@ -25,6 +25,8 @@ export interface BootOptions {
   /** Turns the `migrations` feature on with these content migrations. */
   migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
   migrateOnRestore?: boolean;
+  /** The `audit` option of `definePreset()`. */
+  audit?: { recordChanges?: boolean };
   logger?: Logger;
 }
 
@@ -48,7 +50,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...(options.buildAssetsPath === undefined ? {} : { buildAssetsPath: options.buildAssetsPath }),
     ...(options.migrations === undefined ? {} : { migrations: options.migrations }),
   });
-  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
+  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
   const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), ...(options.logger === undefined ? {} : { logger: options.logger }) });

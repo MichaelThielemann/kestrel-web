@@ -738,6 +738,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: servedPathPrefixes(buildAssetsPath) }));
+  if (options.audit !== undefined && Object.hasOwn(options.audit, "recordChanges")) {
+    throw new Error("presetModuleConfig: audit.recordChanges is not a module setting – pass audit: { recordChanges } to definePreset()");
+  }
   if (enabled.has("audit")) {
     modules.push(preset("@michaelthielemann/kestrel-audit-persistence", {
       ...(options.audit?.retentionDays === undefined ? {} : { retentionDays: options.audit.retentionDays }),
