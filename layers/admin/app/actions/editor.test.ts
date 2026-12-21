@@ -24,10 +24,10 @@ const CODE_OF: Record<number, string> = {
   413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED', 429: 'RATE_LIMITED', 500: 'INTERNAL', 503: 'TRANSIENT',
 }
 
-const apiError = (status: number, message: string, details?: ApiErrorDetails) => Object.assign(new Error(message), {
+const apiError = (status: number, message: string, details?: ApiErrorDetails, step?: string) => Object.assign(new Error(message), {
   status,
   name: 'ApiError',
-  data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}) },
+  data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}), ...(step ? { step } : {}) },
 })
 
 const pagesReferrers = { method: 'GET' as const, path: '/admin/references/to/pages/:id' }
@@ -194,7 +194,7 @@ describe('saveRecord', () => {
 
   it('maps a 400 body error onto the blocks', async () => {
     const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: { heading: '' } }]
-    const { deps } = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required')])
+    const { deps } = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required', { problems: [{ path: '/0/props/heading', message: 'is required' }] }, 'validate.check:pages.body')])
     const { form, state } = fakeForm({}, { blocks })
 
     const result = await runAction(saveRecord, { deps, form })
@@ -206,7 +206,7 @@ describe('saveRecord', () => {
 
   it('raises no toast for a refusal the form marks at a block, and points a toast to the notice for one it cannot mark', async () => {
     const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: { heading: '' } }]
-    const marked = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required')])
+    const marked = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required', { problems: [{ path: '/0/props/heading', message: 'is required' }] }, 'validate.check:pages.body')])
     await runAction(saveRecord, { deps: marked.deps, form: fakeForm({}, { blocks }).form })
     expect(marked.toast.error).not.toHaveBeenCalled()
 
@@ -249,7 +249,7 @@ describe('saveRecord', () => {
   })
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {
-    const { deps } = fakeDeps([apiError(400, 'pages.blocks: /0/items/1/label must NOT have fewer than 1 characters')])
+    const { deps } = fakeDeps([apiError(400, 'pages.blocks: /0/items/1/label must NOT have fewer than 1 characters', { problems: [{ path: '/0/items/1/label', message: 'must NOT have fewer than 1 characters' }] }, 'validate.check:pages.blocks')])
     const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'blocks' })
 
     await runAction(saveRecord, { deps, form })
@@ -260,14 +260,14 @@ describe('saveRecord', () => {
     expect(state.formError).toBe('editor.fixPageFields')
   })
 
-  it('maps a plain 400 onto a field and the form error', async () => {
-    const { deps } = fakeDeps([apiError(400, 'slug must be unique')])
+  it('maps a 400 onto the field its details name, and the message goes to the form error', async () => {
+    const { deps } = fakeDeps([apiError(400, 'slug must be unique', { fields: [{ field: 'slug', message: 'slug must be unique' }] })])
     const { form, state } = fakeForm({ blocksField: () => '' })
 
     await runAction(saveRecord, { deps, form })
 
     expect(state.fieldErrors).toEqual({ slug: 'slug must be unique' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'slug must be unique'), 400))
+    expect(state.formError).toBe('editor.fixPageFields')
   })
 
   it('falls back to the conflict and failure messages', async () => {

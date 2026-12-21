@@ -386,8 +386,8 @@ describe('bodyErrorsOf', () => {
     expect(bodyErrorsOf({ ...answeredFailure('blockSchema'), message: 'refused' }, 'pages.body')).toEqual(pointers)
   })
 
-  it('reads the same block problems from the message of an answer without step or problems', () => {
-    expect(bodyErrorsOf({ message: answeredFailure('blockSchema').message }, 'pages.body')).toEqual(pointers)
+  it('reads nothing from the message of an answer without step or problems', () => {
+    expect(bodyErrorsOf({ message: answeredFailure('blockSchema').message }, 'pages.body')).toEqual([])
   })
 
   it('reads nothing from the problems of another check', () => {

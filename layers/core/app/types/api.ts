@@ -40,15 +40,6 @@ export interface ApiFieldError {
   reservedPath?: string
 }
 
-/** The code behind the `reason` text of a path preview: `taken`, `reserved`, `locale`, `parentWithoutSlug` or `parentMissing`; absent from older backends. */
-export interface PathReasonDetail {
-  code: string
-  /** The locale code that starts the path, for code `locale`. */
-  segment?: string
-  /** The reserved path the path lies under, for code `reserved`. */
-  reservedPath?: string
-}
-
 export interface ApiRefProblem { field: string; to: string; id: string }
 
 export interface ApiSchemaProblem { path: string; message: string }
@@ -250,7 +241,10 @@ export type BrokenLink = ResponseOf<'brokenLinks', 200>[number]
 
 export type RebuildReport = ResponseOf<'rebuildReferences', 200>
 
-export type PathPreview = ResponseOf<'previewPagePath', 200> & { reasonDetail?: PathReasonDetail | null }
+export type PathPreview = ResponseOf<'previewPagePath', 200>
+
+/** The code behind the `reason` text of a path preview: `taken`, `reserved`, `locale`, `parentWithoutSlug` or `parentMissing`, with the values it carries. */
+export type PathReasonDetail = NonNullable<PathPreview['reasonDetail']>
 
 export type PathsRebuildReport = ResponseOf<'rebuildPaths', 200>
 

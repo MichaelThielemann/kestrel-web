@@ -1,7 +1,6 @@
 import type { Translate } from '../actions/types'
-import type { PathReasonDetail } from '#kestrel-admin/types/api'
 
-type ReasonedPreview = { path: string, reasonDetail?: PathReasonDetail | null }
+type ReasonedPreview = { path: string, reasonDetail?: { code: string, segment?: string, reservedPath?: string } | null }
 
 /** Whether the code blames a page above the document instead of the path itself. */
 export function isParentCode(code: string | undefined): code is 'parentWithoutSlug' | 'parentMissing' {

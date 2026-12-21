@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { referrersOf } from './references'
 
 describe('referrersOf', () => {
-  it('reads the structured referrers and fills a missing field', () => {
-    expect(referrersOf({ referrers: [{ type: 'pages', id: '1', field: 'hero' }, { type: 'pages', id: '2' }] })).toEqual([
+  it('reads the structured referrers', () => {
+    expect(referrersOf({ referrers: [{ type: 'pages', id: '1', field: 'hero' }, { type: 'pages', id: '2', field: 'body' }] })).toEqual([
       { type: 'pages', id: '1', field: 'hero' },
-      { type: 'pages', id: '2', field: '' },
+      { type: 'pages', id: '2', field: 'body' },
     ])
   })
 

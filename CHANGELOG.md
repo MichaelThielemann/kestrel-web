@@ -1736,6 +1736,13 @@
 
 ### Removed
 
+- The text fallback of the save errors. Block and repeater-row errors come only from `details.problems` of the
+  `validate.check:<collection>.<field>` step, and a field is marked only by `details.fields`; an answer without them
+  shows its message in the form notice instead of being matched against the English text. Removed are
+  `parseBodyErrors()`, `parseSchemaRowErrors()` and `fieldFromErrorMessage()`. The type `PathReasonDetail` is now
+  derived from the generated `reasonDetail` of the path preview.
+  Upgrading: a validation step of your own must send `details.fields` for a field and `problems` with its `step` for a
+  block or row; without them the admin shows only the message in the form notice.
 - The admin helpers `referencedBy()` and `parseReferencedBy()`. The media delete flows read the referring records from
   `details.referrers` like every other delete flow and no longer parse the English text of a refused request.
 - The admin type `PipelineName`, the interface `PipelineResolver` and the function `pipelineResolver()`.

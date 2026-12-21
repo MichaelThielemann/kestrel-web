@@ -48,15 +48,6 @@ export function insert(tree: RowErrorMap, segments: string[], message: string): 
   insert(fieldRowsOf(row, name!), deeper, message)
 }
 
-function messageProblems(message: string, target: string): ApiSchemaProblem[] | null {
-  const prefix = `${target}: `
-  if (!message.startsWith(prefix)) return null
-  return message.slice(prefix.length).split('; ').map((part) => {
-    const m = /^(\/\S*) (.+)$/.exec(part.trim())
-    return m ? { path: m[1]!, message: m[2]! } : { path: '', message: part.trim() }
-  })
-}
-
 function rowSegments(problem: ApiSchemaProblem): string[] {
   return problem.path.startsWith('/') ? problem.path.split('/').filter(Boolean) : []
 }
@@ -78,16 +69,12 @@ function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
   return problems.filter((problem) => rowSegments(problem).length === 0).map((problem) => (problem.path === '' ? problem.message : `${problem.path} ${problem.message}`))
 }
 
-export function parseSchemaRowErrors(t: Translate, lang: string | undefined, message: string, target: string): RowErrorMap | null {
-  const problems = messageProblems(message, target)
-  return problems === null ? null : rowTree(t, lang, problems)
-}
-
-/** The row errors of an answer: from the problems of the repeater field's schema check, else read from the message. */
+/** The row errors of an answer, from the problems of the repeater field's schema check; `null` when another step refused it. */
 export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string): { rows: RowErrorMap, unplaced: string[] } | null {
   const problems = schemaProblemsOf(failure, target)
-  const rows = problems === null ? parseSchemaRowErrors(t, lang, failure.message, target) : rowTree(t, lang, problems)
-  return rows === null ? null : { rows, unplaced: unplaced(problems ?? messageProblems(failure.message, target) ?? []) }
+  if (problems === null) return null
+  const rows = rowTree(t, lang, problems)
+  return rows === null ? null : { rows, unplaced: unplaced(problems) }
 }
 
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {

@@ -190,14 +190,9 @@ describe('formMapErrors', () => {
     expect(state.formError).toBe('editor.fixPageFields')
   })
 
-  it('ignores details that name no known field and falls back to text matching', () => {
+  it('names no field for details that name no known field, and shows the message in the form error', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'title must not be empty', details: { fields: [{ field: 'nope', message: 'x' }] } })
-    expect(state.fieldErrors).toEqual({ title: 'title must not be empty' })
-  })
-
-  it('shows a field error without the module prefix of the server message', () => {
-    const state = runMapErrors({ status: 422, code: 'VALIDATION', retryable: false, message: 'pages: title must not contain a colon' })
-    expect(state.fieldErrors).toEqual({ title: 'title must not contain a colon' })
+    expect(state.fieldErrors).toEqual({})
   })
 
   it('shows a structured field error without the module prefix of the server message', () => {
@@ -205,9 +200,9 @@ describe('formMapErrors', () => {
     expect(state.fieldErrors).toEqual({ title: 'title must not contain a colon' })
   })
 
-  it('falls back to text matching when the body carries no details', () => {
+  it('reads no field from the message when the body carries no details', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'slug is already taken' })
-    expect(state.fieldErrors).toEqual({ slug: 'slug is already taken' })
+    expect(state.fieldErrors).toEqual({})
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'slug is already taken'), 400))
   })
 
@@ -477,18 +472,17 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":3}')
   })
 
-  it('places the same block problems from the message when the answer carries neither step nor problems', () => {
+  it('places no block problem from the message when the answer carries neither step nor problems', () => {
     const state = runMapErrors(withoutStructure(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
-    expect(blockErrorsOf(state)).toEqual(expectedBlocks)
+    expect(blockErrorsOf(state)).toEqual({})
   })
 
-  it('places the row problems of a repeater on their rows, from the problems of the answer and from the message alike', () => {
+  it('places the row problems of a repeater on their rows from the problems of the answer, not from the message', () => {
     const rows = { 0: { fields: { label: 'validation.minLength:{"min":"1"}' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'validation.required' } } } } } } }
     const options = { collection: 'settings', repeater: 'navigation' }
     expect(runMapErrors(reworded(answeredFailure('navigationRows')), fullAccessCapabilities, options).rowErrors).toEqual({ navigation: rows })
     const fromText = runMapErrors(withoutStructure(answeredFailure('navigationRows')), fullAccessCapabilities, options)
-    expect(fromText.rowErrors).toEqual({ navigation: rows })
-    expect(fromText.formError).toBe('editor.fixPageFields')
+    expect(fromText.rowErrors).toEqual({})
   })
 
   it('names a problem below a field that its own schema checks at that field, not at the part of its value', () => {

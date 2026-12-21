@@ -101,16 +101,6 @@ export function initialValues(fields: Record<string, SerializedField>): Record<s
   return out
 }
 
-export function fieldFromErrorMessage(message: string, keys: string[]): string | null {
-  const text = message.toLowerCase()
-  let hit: string | null = null
-  for (const key of keys) {
-    if (!new RegExp(`(^|[^a-z0-9])${key.toLowerCase()}([^a-z0-9]|$)`).test(text)) continue
-    if (!hit || key.length > hit.length) hit = key
-  }
-  return hit
-}
-
 export interface FieldErrorEntry { field: string; message: string; reason?: string }
 
 export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[]): FieldErrorEntry[] {
@@ -132,24 +122,11 @@ export function hasAdditionalPropertiesProblem(details: ApiErrorDetails | undefi
 
 export interface BodyError { pointer: string; message: string }
 
-/** The block errors of an answer: from the problems of the blocks field's schema check, else read from the message. */
+/** The block errors of an answer, from the problems of the blocks field's schema check; none when another step refused it. */
 export function bodyErrorsOf(failure: { message: string, step?: string, details?: ApiErrorDetails }, blocksField: string): BodyError[] {
   const problems = schemaProblemsOf(failure, blocksField)
-  if (problems === null) return parseBodyErrors(failure.message, blocksField)
+  if (problems === null) return []
   return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/').map((problem) => ({ pointer: problem.path, message: problem.message }))
-}
-
-export function parseBodyErrors(message: string, blocksField: string): BodyError[] {
-  const prefix = `${blocksField}:`
-  if (!message.startsWith(prefix)) return []
-  const out: BodyError[] = []
-  for (const part of message.slice(prefix.length).split('; ')) {
-    const text = part.trim()
-    const gap = text.indexOf(' ')
-    if (!text.startsWith('/') || gap === -1) continue
-    out.push({ pointer: text.slice(0, gap), message: text.slice(gap + 1) })
-  }
-  return out
 }
 
 export interface RowError { row: number; message: string }

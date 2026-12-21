@@ -3,7 +3,7 @@ import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
 import { joinTexts, plainText, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
-import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, fieldFromErrorMessage, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
+import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { schemaRowErrorsOf } from '../../utils/row-errors'
@@ -259,10 +259,6 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       }
       if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
       const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      if (!mappedFields.length) {
-        const key = fieldFromErrorMessage(message, form.fieldKeys())
-        if (key) form.setFieldError(key, serverDetail(message))
-      }
       if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && mappedFields.length) {
         const unmapped = unmappedProblems(problems.details, mappedFields)
         if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))

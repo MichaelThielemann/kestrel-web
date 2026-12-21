@@ -1,40 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { nestedRowErrorsOf, parseSchemaRowErrors, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf } from './row-errors'
+import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf } from './row-errors'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
 
-describe('parseSchemaRowErrors', () => {
-  it('returns null when the message is not for this target', () => {
-    expect(parseSchemaRowErrors(t, 'en', 'other.field: /0 bad', 'sections.blocks')).toBeNull()
-  })
+const rowsOf = (target: string, ...problems: [string, string][]) =>
+  schemaRowErrorsOf(t, 'en', { message: 'refused', step: `validate.check:${target}`, details: { problems: problems.map(([path, message]) => ({ path, message })) } }, target)?.rows
 
+describe('schema row errors from problems', () => {
   it('moves a missing required property onto that field', () => {
-    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /1 must have required property \'kind\'', 'sections.blocks')
-    expect(tree).toEqual({ 1: { fields: { kind: 'This field is required.' } } })
+    expect(rowsOf('sections.blocks', ['/1', "must have required property 'kind'"])).toEqual({ 1: { fields: { kind: 'This field is required.' } } })
   })
 
   it('maps a scalar field error one level deep', () => {
-    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /0/heading must NOT have fewer than 1 characters', 'sections.blocks')
-    expect(tree).toEqual({ 0: { fields: { heading: 'Must be at least 1 characters.' } } })
+    expect(rowsOf('sections.blocks', ['/0/heading', 'must NOT have fewer than 1 characters'])).toEqual({ 0: { fields: { heading: 'Must be at least 1 characters.' } } })
   })
 
   it('maps an arbitrarily nested repeater-in-repeater field error', () => {
-    const tree = parseSchemaRowErrors(t, 'en', 'sections.blocks: /2/items/0/label must NOT have fewer than 1 characters', 'sections.blocks')
-    expect(tree).toEqual({
+    expect(rowsOf('sections.blocks', ['/2/items/0/label', 'must NOT have fewer than 1 characters'])).toEqual({
       2: { fields: { items: { rows: { 0: { fields: { label: 'Must be at least 1 characters.' } } } } } },
     })
   })
 
   it('merges multiple problems across rows and nesting levels', () => {
-    const message = [
-      'sections.blocks: /0/heading must NOT have fewer than 1 characters',
-      '/0/items/1/label must NOT have fewer than 1 characters',
-      '/3 must have required property \'kind\'',
-    ].join('; ')
-    const tree = parseSchemaRowErrors(t, 'en', message, 'sections.blocks')
-    expect(tree).toEqual({
+    expect(rowsOf('sections.blocks', ['/0/heading', 'must NOT have fewer than 1 characters'], ['/0/items/1/label', 'must NOT have fewer than 1 characters'], ['/3', "must have required property 'kind'"])).toEqual({
       0: {
         fields: {
           heading: 'Must be at least 1 characters.',
@@ -46,8 +36,7 @@ describe('parseSchemaRowErrors', () => {
   })
 
   it('supports three levels of repeater nesting', () => {
-    const tree = parseSchemaRowErrors(t, 'en', 'a.b: /0/kids/1/grandkids/2/name must NOT have fewer than 1 characters', 'a.b')
-    expect(tree).toEqual({
+    expect(rowsOf('a.b', ['/0/kids/1/grandkids/2/name', 'must NOT have fewer than 1 characters'])).toEqual({
       0: {
         fields: {
           kids: {
@@ -92,10 +81,10 @@ describe('row error accessors', () => {
 describe('schemaRowErrorsOf', () => {
   const rows = { 0: { fields: { label: 'Must be at least 1 characters.' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'This field is required.' } } } } } } }
 
-  it('reads the rows of a booted kestrel\'s answer from its problems, and the same rows from its message alone', () => {
+  it('reads the rows of a booted kestrel\'s answer from its problems and nothing from its message', () => {
     const failure = answeredFailure('navigationRows')
     expect(schemaRowErrorsOf(t, 'en', { ...failure, message: 'refused' }, 'settings.navigation')).toEqual({ rows, unplaced: [] })
-    expect(schemaRowErrorsOf(t, 'en', { message: failure.message }, 'settings.navigation')).toEqual({ rows, unplaced: [] })
+    expect(schemaRowErrorsOf(t, 'en', { message: failure.message }, 'settings.navigation')).toBeNull()
   })
 
   it('reads nothing from problems another step sent, and keeps a problem of the whole list apart', () => {

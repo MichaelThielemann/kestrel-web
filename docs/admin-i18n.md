@@ -95,7 +95,7 @@ without a reason. A page above without a slug or not stored reads `field.slug.re
 that reason to the parent field once it shows an error.
 
 Block and repeater-row problems of a JSON-schema check are read from `details.problems` when the answer's `step` is
-the check of that field, and from the message otherwise.
+the check of that field; the message is never read for them.
 
 ## Validation messages
 
