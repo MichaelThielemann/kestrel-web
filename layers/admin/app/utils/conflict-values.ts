@@ -6,7 +6,7 @@ import { resolveLocalized } from './localized'
 import { pluralRule } from './validation-text'
 import { dateRangeDisplay, dateRangeMode, isDateRange } from './kestrel/date-range-value'
 import { datetimePrecision, isDatetimeField } from './kestrel/datetime-value'
-import { formatFieldDate } from '#kestrel-core/app/utils/field-date'
+import { formatFieldDate, formatFieldTime } from '#kestrel-core/app/utils/field-date'
 
 const MAX_TEXT = 160
 const LEAD = 60
@@ -45,6 +45,7 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   if (field !== undefined && isDatetimeField(asFieldDef(field)) && typeof value === 'number' && Number.isFinite(value)) {
     return formatFieldDate(value, lang, datetimePrecision(asFieldDef(field)))
   }
+  if (field?.type === 'time' && typeof value === 'string') return formatFieldTime(value, lang) || value
   if (typeof value === 'boolean') return t(value ? 'field.boolean.yes' : 'field.boolean.no')
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') {

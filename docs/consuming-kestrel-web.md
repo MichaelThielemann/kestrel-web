@@ -2122,7 +2122,9 @@ needs a new major and is listed under Breaking.
 | `slugField` | `string` | `from`, `prefix` |
 | `numberField` | `number` | `min`, `max`, `integer`, `decimals`, `unit`, `units` |
 | `booleanField` | `boolean` | — |
-| `datetimeField` | `number` (ms epoch) | `precision` |
+| `datetimeField` | `number` (ms epoch) | `precision` (`"date"`, `"datetime"` default), `zoneField` |
+| `timeField` | `string` (`"HH:mm"`) | `step` (minutes) |
+| `timeZoneField` | `string` (IANA name) | — |
 | `dateRangeField` | `{ from, to }`: ms epoch, or `"HH:mm"` with `mode: "time"`; `null` for an open end | `mode` (`"datetime"` default, `"date"`, `"time"`), `fromLabel`, `toLabel` |
 | `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
@@ -2159,19 +2161,55 @@ saved, and "Clear formatting" removes it. The starter project of `create-kestrel
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the
 IANA name in `runtimeConfig.public.kestrelTimeZone` (`NUXT_PUBLIC_KESTREL_TIME_ZONE`), such as `"Europe/Berlin"`:
-the admin turns the date `2026-12-01` into midnight of that day in that zone, a time (`precision: "time"`) into
-that time on 1970-01-01 in that zone, and shows a stored value the same way back. A time-only value therefore
-carries the zone's offset of 1970, which can differ from today's. Set the zone in `nuxt.config.ts`, since it is the
-same in every environment; `create-kestrel` writes it there. A name the server does not know stops the start,
+the admin turns the date `2026-12-01` into midnight of that day in that zone and shows a stored value the same way
+back. Set the zone in `nuxt.config.ts`, since it is the same in every environment; `create-kestrel` writes it there. A name the server does not know stops the start,
 naming the key, the variable and the value. So does a missing zone while any collection field or block prop reads
 dates in it: a `date` storage type, a `datetimeField` of any precision, a `dateRangeField` in mode `datetime` or
-`date`, also inside a repeater; the message names those fields. A range of times (`mode: "time"`) needs no zone. A
-form with date fields names the zone once above its fields.
+`date`, also inside a repeater; the message names those fields. A range of times (`mode: "time"`) needs no zone, and
+neither does a date field whose `zoneField` names a required time zone field (below). A form with date fields that
+read the site zone names it once above its fields.
+
+**Time of day.** `timeField()` (or a collection field `{ type: "time" }`) holds a time of day as the text `"HH:mm"`
+(`"09:30"`, `"00:00"` to `"23:59"`), without a date and without a zone, stored as `text`. `step` (minutes, default 30)
+sets the spacing of the times the field offers; a time typed in between is kept. An invalid text is refused by the
+block schema, and for a collection field by the backend's schema check (`kestrel-validate-jsonschema`), on a write
+through the API or an import as well; the admin names it on the field. Render it with `formatFieldTime(value,
+locale, options?)` (auto-imported), which writes the text in the locale's clock (`13:30`, `1:30 PM`) and gives `""` for
+anything that is not an `HH:mm` text. The stored text has no zone, so the format needs none.
+
+**Time zone of a date.** `timeZoneField()` (or `{ type: "timeZone" }` in the model) holds the IANA name of a zone
+(`"Europe/Berlin"`) as `text`; an unknown name, an offset such as `"+02:00"` and an empty text are refused, by the
+block schema and, for a collection field, by the `timezone` format of `kestrel-validate-jsonschema` (kestrel 7); on kestrel 6 the admin checks the
+name and the server does not. The editor picks the zone from a searchable list grouped by region, each entry with its current offset.
+A `datetimeField` or `dateRangeField` (not mode `time`) names such a field of the same collection, block or
+repeater row with `zoneField`:
+
+```ts
+// a block
+starts: datetimeField({ zoneField: "zone" }),
+zone: timeZoneField({ required: true }),
+// a collection: field overrides in collectionsUi
+events: { …, fieldOverrides: { starts: { options: { zoneField: "zone" } } } },
+```
+
+The date field then reads and writes in the zone of that field instead of the site zone, and the zone field does not
+appear as a field of its own: the zone picker sits under the date. The stored value stays milliseconds since the
+epoch. A zone field that holds no value means the site zone, so the date field counts as covered, and the server
+starts without a site zone, only when the zone field is `required`. Changing the zone keeps the wall-clock time the editor
+sees and moves the instant: 18:00 in Berlin becomes 18:00 in Tokyo, which is a different point in time. A required zone
+field that is still empty disables its date field and names the reason; a zone this browser does not know is shown with a
+notice and leaves the date field read-only until another zone is chosen. Render the value in the zone with
+`formatFieldDate(ms, locale, precision, options, zone ?? undefined)`; an empty zone formats in the site zone.
+
+A `zoneField` that names a field that does not exist, is no `timeZone` field, differs from the date field in
+`localized`, or is set on a range in mode `time` stops the build of the block (`zone-field-missing`, `zone-field-type`,
+`zone-field-localized-mismatch`, `zone-field-mode`) or, for a collection field, the start; `kestrel check` reports it
+with the same code.
 
 Render such a value with `formatFieldDate(ms, locale, precision?, options?, timeZone?)` (auto-imported): it formats
 with `Intl.DateTimeFormat` in the site time zone, so the server render, a static export and the browser show the
 same day and time, whatever zone the process runs in. `precision` (`"date"`, `"datetime"` or `"time"`, default
-`"datetime"`) picks a medium date, a short time or both; `options` replace that format, and the time zone stays the
+`"datetime"`) picks a medium date, a short time or both (`"time"` writes the time of a point in time; a time of day without a date is a `timeField`, formatted by `formatFieldTime`); `options` replace that format, and the time zone stays the
 site's. `timeZone` names the zone in place of the runtime config, for a caller outside a Nuxt app context, such as a
 server route or a script, where `useRuntimeConfig()` of the app is not available. A value that is not a finite
 number gives `""`, and without a site time zone it formats in UTC. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
@@ -4064,6 +4102,24 @@ of a field type kestrel-web now builds in, `dateRange`. `defineFieldTypes()` ref
 Rename your type in `shared/field-types.ts` and in every collection field and block prop that names it, or move those
 fields to the built-in `dateRange` type (§5, "Date ranges") and convert their stored values to `{ from, to }`.
 
+#### model-datetime-time-precision
+
+`model/datetime-time-precision` (error, auto for blocks, manual for collection fields) reports a date field declared
+with the `precision` `"time"`, which kestrel-web 4.0 removed: the build of a block and the start of the server
+refuse it. A block's `datetimeField({ precision: "time" })` is rewritten to `timeField()`, which stores the time of
+day as the text `HH:mm`; the rewrite keeps the other options (`label`, `required`, `default`), but a default must
+become an `HH:mm` text by hand, and a template that formats the prop with `formatFieldDate(value, locale,
+"time")` must call `formatFieldTime(value, locale)`. A collection field whose `fieldOverrides` option sets
+`precision: "time"` is a manual step: declare a field of type `time` in `shared/model.ts`, copy the stored value into
+it with a content migration (the old column holds milliseconds on 1970-01-01 in the site time zone), drop the old
+field and its override.
+
+Values already stored in a block are not rewritten. `kestrel upgrade data` reports each such prop as
+`data/block-body:<field>:time-of-day:<block>:<prop>` and prints a ready migration recipe for it: it reads the
+milliseconds in the site time zone and writes the `HH:mm` text with `mapBlocks` from
+`@michaelthielemann/kestrel-migrations-default/helpers`. Run the recipe as a migration before the first save of
+the affected records, since the admin refuses to save a time field that holds a number.
+
 #### config-site-time-zone
 
 `config/site-time-zone` (warning, manual) reports a project whose `shared/model.ts`, `shared/field-types.ts` or
@@ -4178,7 +4234,10 @@ required prop that the block schema cannot state. It reads the block files of th
 in which case the load and boot checks do not run. A block file it cannot read as a block is reported on its own,
 and the other blocks are still checked. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
 character class becomes `-`), write the condition in the condition shape, or give the required prop a condition the
-block schema can state, then run `check` again.
+block schema can state, then run `check` again. The same rule reports a `datetimeField` or `dateRangeField` whose
+`zoneField` the build refuses, with the code of the problem as the rule name (`zone-field-missing`,
+`zone-field-type`, `zone-field-localized-mismatch`, `zone-field-mode`): name a `timeZoneField` prop of the same block, or
+of the same repeater row, in `zoneField`.
 
 #### preset-problem
 
@@ -4277,8 +4336,8 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   once per name with both sources; it does not stop. Reported are the helpers this guide offers for your own calls:
   `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`,
   `useSanitizedHtml`, `useMediaItem`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
-  `formatFieldDateRange`, `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`,
-  `slugField`, `numberField`, `booleanField`, `datetimeField`, `dateRangeField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
+  `formatFieldDateRange`, `formatFieldTime`, `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`,
+  `slugField`, `numberField`, `booleanField`, `datetimeField`, `dateRangeField`, `timeField`, `timeZoneField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
   `repeaterField`.
 
 The reliable way to opt out of all of this is to put your own reset in a named cascade layer:

@@ -6,6 +6,7 @@ import { choiceValues, numberIsInteger } from './field-constraints.js'
 import { isEmptyValue } from './empty-value'
 import { dateRangeMode, dateRangeProblem } from './date-range-value'
 import { entryLimits } from './entry-limits'
+import { isKnownZone } from '../time-zones'
 
 export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
 
@@ -18,6 +19,9 @@ export interface ValidationProblem {
 export const REQUIRED: ValidationProblem = { key: 'validation.required' }
 const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
+const INVALID_TIME: ValidationProblem = { key: 'validation.invalidTime' }
+const INVALID_TIME_ZONE: ValidationProblem = { key: 'validation.invalidTimeZone' }
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const DATE_RANGE_PROBLEMS = {
   required: REQUIRED,
@@ -72,6 +76,14 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
 
   if (fieldIs(field, 'datetime')) {
     return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
+  }
+
+  if (fieldIs(field, 'time')) {
+    return typeof value === 'string' && TIME_OF_DAY.test(value) ? null : INVALID_TIME
+  }
+
+  if (fieldIs(field, 'timeZone')) {
+    return typeof value === 'string' && isKnownZone(value) ? null : INVALID_TIME_ZONE
   }
 
   if (fieldIs(field, 'choice')) {

@@ -11,7 +11,7 @@ fields *and* block props. The factory list itself is in
 | declared in | shape | reaches the admin via |
 |---|---|---|
 | a block's `defineProps` (`app/blocks/*.vue`) | a field-factory call | `#kestrel/blocks`' `blockDefinitions` |
-| a collection's fields (`shared/model.ts`) | `{ type: "text" \| "richtext" \| "number" \| "boolean" \| "date" \| "slug" \| "json" \| "enum" \| "ref" \| "dateRange" \| <your type> }` | `GET /api/admin/schema` |
+| a collection's fields (`shared/model.ts`) | `{ type: "text" \| "richtext" \| "number" \| "boolean" \| "date" \| "slug" \| "json" \| "enum" \| "ref" \| "dateRange" \| "time" \| "timeZone" \| <your type> }` | `GET /api/admin/schema` |
 | a `repeaterField`'s `fields` | nested field-factory calls | whichever of the two carries the repeater |
 
 The two vocabularies are not the same. A collection field is **backend** configuration and is handed
@@ -20,8 +20,10 @@ artifact** of kestrel-web and never reaches the content module. `serializeCollec
 backend's names onto the admin's (`enum → choice`, `ref(media) → media`, `ref(x) → relation`,
 `date → datetime`, everything else 1:1), which is why the admin only ever sees one vocabulary.
 
-`dateRange` is the one admin type a collection field can name although the content module does not know it: kestrel-web
-declares it the way a project declares a type of its own (below), stored as `json` with a schema for
+`dateRange`, `time` and `timeZone` are the admin types a collection field can name although the content module does not
+know them: kestrel-web declares them the way a project declares a type of its own (below). `time` and `timeZone` are
+stored as `text`; a schema checks a `time` against `HH:mm` and a `timeZone` against the `timezone` format of
+`kestrel-validate-jsonschema`. `dateRange` is stored as `json` with a schema for
 `{ from, to }` (numbers, or `HH:mm` texts in mode `time`, each end nullable), so `presetModuleConfig` hands `kestrel-content-default` a `json` field and
 `definePreset` checks the value with `validate.check:<collection>.<field>`. The schema follows the field's `mode` from
 `collectionsUi.<collection>.fieldOverrides.<field>.options` (a block prop's from its own options), and for a required
@@ -32,7 +34,13 @@ field; kestrel 6 ignores the keyword.
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
 the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. A field
 stored as `date`, or a `dateRange` field outside mode `time`, needs that zone: without it the server refuses to start
-([`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5, "Dates and the site time zone").
+([`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5, "Dates and the site time zone"). A date field that takes
+its zone from a required `timeZone` field (`zoneField`) needs no site zone.
+
+The admin's date fields no longer have the precision `time`: a time of day without a date is the `time` type
+(`timeField()`), stored as the text `HH:mm`. A collection field that set `precision: "time"` in
+`fieldOverrides` needs a manual step: add a `time` field to the model, copy the stored values into it with a content
+migration and drop the old field.
 
 ## Declaring a type
 
@@ -272,6 +280,22 @@ whole days, `mode: "time"` times of day.
 A new range starts as `{ from: null, to: null }`. That object is not empty for a condition's `empty` operator, which
 tests for `undefined`, `null`, `''` and `[]` only, so a condition on a range field holds `empty` only while the field
 has no value at all.
+
+### The time and time zone fields
+
+`time` (from `timeField`, or a collection field `{ type: "time" }`) is one input for a time of day, typed as `09:30`
+(or `9.30`, `0930`) or picked from the list of times its `step` spaces out; a toggle shows or hides that list. A
+text that is no time of day is named on the field and not saved. The value is the text `HH:mm`, in 24 hours whatever
+the interface locale shows.
+
+`timeZone` (from `timeZoneField`, or `{ type: "timeZone" }`) is a searchable list of the IANA zones, grouped by region,
+each with its current offset (`UTC+01:00`). While the field is optional, its first entry is "Site time zone", which
+stores nothing (`null`); a required field has no such entry and starts unchosen. A stored name this browser does not
+know is shown with a warning, and the editor can pick another zone.
+
+A date field that names a `timeZone` field in `zoneField` shows that picker under the date and hides the zone field
+from the form's own field list. The date field itself explains the rule: the zone changes the instant, not the time on the
+clock.
 
 ### The choice field
 

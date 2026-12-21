@@ -25,7 +25,7 @@ export function siteTimeZone(): SiteTimeZone {
   return readTimeZone(useRuntimeConfig().public.kestrelTimeZone, "runtimeConfig.public.kestrelTimeZone");
 }
 
-const FORMATS: Record<NonNullable<DatetimeFieldOptions["precision"]>, Intl.DateTimeFormatOptions> = {
+const FORMATS: Record<NonNullable<DatetimeFieldOptions["precision"]> | "time", Intl.DateTimeFormatOptions> = {
   date: { dateStyle: "medium" },
   datetime: { dateStyle: "medium", timeStyle: "short" },
   time: { timeStyle: "short" },
@@ -44,7 +44,8 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.Da
  * and the browser show the same day and time. Without a site time zone, or with one this runtime does not know, it
  * formats in UTC. `options` replace the default format of the precision except for `timeZone`. `timeZone` names the
  * zone in place of the app's runtime config, for a caller outside a Nuxt app context such as a server route or a
- * script. A value that is not a finite number gives an empty string.
+ * script, and is where a field with a `zoneField` passes its zone: `doc.zone ?? undefined`. A value that is not a
+ * finite number gives an empty string.
  */
 export function formatFieldDate(ms: unknown, locale: string, precision: NonNullable<DatetimeFieldOptions["precision"]> = "datetime", options?: Intl.DateTimeFormatOptions, timeZone?: string): string {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
@@ -53,6 +54,17 @@ export function formatFieldDate(ms: unknown, locale: string, precision: NonNulla
 }
 
 const TIME_OF_DAY = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+
+/**
+ * A `timeField` value written in `locale`: `13:30` as "13:30" or "1:30 PM". The time has no date and no time zone, so
+ * no zone ever shifts it. `options` replace the default format (`timeStyle: "short"`) except for `timeZone`. A value
+ * that is not an `HH:mm` text gives an empty string.
+ */
+export function formatFieldTime(value: unknown, locale: string, options?: Intl.DateTimeFormatOptions): string {
+  const match = typeof value === "string" ? TIME_OF_DAY.exec(value) : null;
+  if (match === null) return "";
+  return formatter(locale, { ...(options ?? FORMATS.time), timeZone: "UTC" }).format(Date.UTC(1970, 0, 1, Number(match[1]), Number(match[2])));
+}
 
 function rangeEnd(value: object, end: "from" | "to", mode: "date" | "datetime" | "time"): number | null {
   const raw: unknown = Reflect.get(value, end);

@@ -150,6 +150,40 @@ defineBlock({ label: 'Event' })
     }
   });
 
+  it("reports the milliseconds stored in a time prop with a migration that converts them, and no other number in a text prop", async () => {
+    const root = project({
+      "app/blocks/Hours.vue": `<script setup lang="ts">
+defineProps({ opens: timeField({ label: 'Opens' }), note: textField({ label: 'Note' }), rows: repeaterField({ fields: { at: timeField() } }) })
+defineBlock({ label: 'Hours' })
+</script>
+
+<template><p /></template>
+`,
+    });
+    const db = await seeded(root, {
+      pages: [
+        { id: "p1", slug__de: "a", body__de: [{ type: "hours", props: { opens: 28_800_000, note: 5 } }] },
+        { id: "p2", slug__de: "b", body__de: [{ type: "hours", props: { opens: "08:00", rows: [{ at: 3_600_000 }] } }] },
+        { id: "p3", slug__de: "c", body__de: [{ type: "hours", props: { opens: null, rows: [{ at: "09:30" }] } }] },
+      ],
+    });
+    try {
+      const findings = await blockBodyFindings(db, root, model);
+      const byId = new Map(findings.map((f) => [f.id, f]));
+      const opens = byId.get("data/block-body:pages.body:time-of-day:hours:opens");
+      expect(opens?.message).toContain('time prop "opens" of blocks of type "hours"');
+      expect(opens?.message).toContain("p1 (de)");
+      expect(opens?.suggestion).toContain('mapBlocks(document, "hours"');
+      expect(opens?.suggestion).toContain('hourCycle: "h23"');
+      expect(byId.get("data/block-body:pages.body:time-of-day:hours:rows.at")?.suggestion).toContain("each row");
+      const note = findings.find((f) => f.id.includes("hours/props/note") || f.message.includes("/props/note"));
+      expect(note?.id).not.toContain("time-of-day");
+      expect(findings.some((f) => f.message.includes("p3"))).toBe(false);
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports nothing for bodies that match, including a prop of a field type from shared/field-types.ts", async () => {
     const root = project({});
     const db = await seeded(root, {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KESTREL_FIELD, choiceField, dateRangeField, mediaField, textField } from "./field-factories";
+import { KESTREL_FIELD, choiceField, dateRangeField, datetimeField, mediaField, textField, timeField, timeZoneField } from "./field-factories";
 
 const hint = { en: "Shown in the browser tab.", de: "Erscheint im Browser-Tab." };
 
@@ -78,5 +78,27 @@ describe("dateRangeField", () => {
     if (typeof make !== "function") return;
     expect(make()).toEqual({ from: 1_000, to: null });
     expect(make()).not.toBe(make());
+  });
+});
+
+describe("timeField and timeZoneField", () => {
+  it("serializes the type, its step and a required time", () => {
+    const declared = timeField({ required: true, step: 15, label: "Opens" });
+    expect(declared[KESTREL_FIELD]).toEqual({ type: "time", required: true, unique: false, label: "Opens", options: { step: 15 } });
+    expect(declared.type).toBe(String);
+    expect(timeField()[KESTREL_FIELD]).toEqual({ type: "time", required: false, unique: false });
+  });
+
+  it("serializes a time zone and the zone field of a date field", () => {
+    expect(timeZoneField({ required: true })[KESTREL_FIELD]).toEqual({ type: "timeZone", required: true, unique: false });
+    expect(datetimeField({ precision: "date", zoneField: "zone" })[KESTREL_FIELD]).toEqual({ type: "datetime", required: false, unique: false, options: { precision: "date", zoneField: "zone" } });
+    expect(dateRangeField({ mode: "date", zoneField: "zone" })[KESTREL_FIELD]).toEqual({ type: "dateRange", required: false, unique: false, options: { mode: "date", zoneField: "zone" } });
+  });
+
+  it("refuses a zone field on a range of times of day and the precision time by its type", () => {
+    // @ts-expect-error a range of times of day has no time zone
+    dateRangeField({ mode: "time", zoneField: "zone" });
+    // @ts-expect-error the precision time was replaced by timeField()
+    datetimeField({ precision: "time" });
   });
 });

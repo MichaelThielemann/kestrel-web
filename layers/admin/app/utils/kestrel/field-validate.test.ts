@@ -43,7 +43,7 @@ describe('validateField for a datetime field', () => {
   it('refuses a string and an object, which no datetime field stores', () => {
     expect(validateField(datetime(), { start: 1, end: 2 })).toEqual({ key: 'validation.invalidDateTime' })
     expect(validateField(datetime({ precision: 'date' }), '2026-03-04')).toEqual({ key: 'validation.invalidDateTime' })
-    expect(validateField(datetime({ precision: 'time' }), '10:30')).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(datetime({ precision: 'datetime' }), '10:30')).toEqual({ key: 'validation.invalidDateTime' })
   })
 })
 

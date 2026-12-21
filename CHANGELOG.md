@@ -35,6 +35,12 @@
   `kestrel.modules.ts` that calls `presetModules()` is unaffected; one that exports a list written by hand exports
   `{ "<use>": module }` instead, and a list fails the start with `module-not-loaded`. The check that the module list and
   the config entries are "in the same order" is gone with the order. Upgrade rule: none, by hand.
+- The precision `"time"` of `datetimeField()` and of a collection field's `fieldOverrides` option is removed; use
+  the new `time` field type (`timeField()`), which stores a time of day as the text `HH:mm` and is independent of
+  any zone. The build of a block and the start of the server refuse the removed precision and name the field. A
+  block prop is rewritten by the upgrade rule `model/datetime-time-precision`; values already stored in a block are not
+  converted, `kestrel upgrade data` reports them as `data/block-body:<field>:time-of-day:<block>:<prop>` with a
+  migration recipe. A collection field needs a new `time` field and a content migration by hand.
 - Every content write of the preset requires the stored version. `content.set:`, `content.update:` and
   `content.removeTranslation:` of each pipeline served over HTTP (`update<Name>`, `set<Name>`, `restore<Name>Revision`,
   `delete<Name>Translation`, `setSettings`, `setRedirects`) run as `<step>?expectedUpdatedAt=required`: a request
@@ -533,6 +539,18 @@
 - System → Delivery names the pages taken offline when the delivered types or languages last changed: the time, and
   per type and language the number of pages, in the editor's language and without an empty language for a site that
   has none (`status.undelivered` of `pagesStaleStatus`). New admin strings `delivery.undelivered*`.
+- Field types `time` and `timeZone`, with the factories `timeField({ step? })` and `timeZoneField()`, usable as a block
+  prop and as a collection field (`{ type: "time" }`, `{ type: "timeZone" }`, stored as `text`). `time` holds `HH:mm`
+  and is checked by a pattern; `timeZone` holds an IANA name and is checked by the `timezone` format of
+  `kestrel-validate-jsonschema` (kestrel 7). New helper `formatFieldTime(value, locale, options?)`.
+- The option `zoneField` of `datetimeField()` and `dateRangeField()` (and of a collection field's `fieldOverrides`
+  options) names a `timeZone` field of the same collection, block or repeater row whose zone the date is read and
+  written in; the date field then shows the zone picker, and a required zone field makes a site time zone
+  unnecessary for it. Boot and build errors `zone-field-missing`, `zone-field-type`, `zone-field-localized-mismatch`
+  and `zone-field-mode`; the block problems are also reported by the rule `blocks/condition`.
+- Upgrade rule `model/datetime-time-precision` for the removed precision `"time"`, and a `kestrel upgrade data`
+  finding with a migration recipe for stored block values.
+- `UiCombobox` takes `clearable` (default `true`).
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is

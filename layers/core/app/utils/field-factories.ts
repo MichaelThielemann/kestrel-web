@@ -86,9 +86,25 @@ export const numberField = (opts: NumberFieldOptions = {}): FieldProp<number | n
 export const booleanField = (opts: BaseFieldOptions = {}): FieldProp<boolean | null> => prop(serialize("boolean", opts), Boolean);
 
 export interface DatetimeFieldOptions extends BaseFieldOptions {
-  precision?: "date" | "datetime" | "time";
+  precision?: "date" | "datetime";
+  /**
+   * The name of a `timeZoneField` of the same block or repeater row whose zone the field is entered and shown in; the
+   * admin draws that field's picker inside the date control and no longer lists it on its own. `null` in that field
+   * means the site time zone. The stored value stays milliseconds since the epoch.
+   */
+  zoneField?: string;
 }
 export const datetimeField = (opts: DatetimeFieldOptions = {}): FieldProp<number | null> => prop(serialize("datetime", opts), Number);
+
+export interface TimeFieldOptions extends BaseFieldOptions {
+  /** The minutes between two entries of the list the editor picks from; any `HH:mm` can still be typed. Default 30. */
+  step?: number;
+}
+/** A time of day without a date or a time zone, stored as the text `HH:mm`; `null` when empty. @public */
+export const timeField = (opts: TimeFieldOptions = {}): FieldProp<string | null> => prop(serialize("time", opts), String);
+
+/** An IANA time zone name such as `Europe/Berlin`; `null` means the site time zone. @public */
+export const timeZoneField = (opts: BaseFieldOptions = {}): FieldProp<string | null> => prop(serialize("timeZone", opts), String);
 
 /** The value of a `dateRangeField` in mode `datetime` or `date`: both ends in milliseconds since the epoch, `null` for an open end. */
 export interface DateRangeFieldValue {
@@ -104,7 +120,7 @@ export interface TimeRangeFieldValue {
 
 export type DateRangeFieldOptions = BaseFieldOptions & DateRangeFieldDefOptions;
 /** A range with a start and an end, entered as two fields From and To; `required` needs both ends. @public */
-export function dateRangeField(opts: DateRangeFieldOptions & { mode: "time" }): FieldProp<TimeRangeFieldValue | null>;
+export function dateRangeField(opts: Omit<DateRangeFieldOptions, "zoneField"> & { mode: "time"; zoneField?: never }): FieldProp<TimeRangeFieldValue | null>;
 export function dateRangeField(opts?: DateRangeFieldOptions & { mode?: "datetime" | "date" }): FieldProp<DateRangeFieldValue | null>;
 export function dateRangeField(opts: DateRangeFieldOptions = {}): FieldProp<DateRangeFieldValue | TimeRangeFieldValue | null> {
   return prop(serialize("dateRange", opts), Object);

@@ -29,8 +29,9 @@ const props = withDefaults(
     warning?: boolean
     describedby?: string
     required?: boolean
+    clearable?: boolean
   }>(),
-  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false },
+  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -199,7 +200,7 @@ function moveChip(from: number, to: number) {
           </button>
         </PopoverTrigger>
         <button
-          v-if="!multiple && !disabled && typeof model === 'string'"
+          v-if="clearable && !multiple && !disabled && typeof model === 'string'"
           type="button"
           class="ui-combobox__icon"
           :aria-label="t('combobox.clear')"

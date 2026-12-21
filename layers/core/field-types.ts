@@ -51,9 +51,27 @@ export function dateRangeSchema(required = false, mode: DateRangeMode = "datetim
   return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false, "x-kestrel-ascending": ["from", "to"] };
 }
 
+/** What the build and the boot say about a date field with the removed precision `time`. */
+export const TIME_PRECISION_REMOVED = 'the precision "time" of a date field was removed; declare a timeField() block prop, or a "time" field in the model, for a time of day without a date';
+
+/** The name of the string format `kestrel-validate-jsonschema` checks against the IANA time zone names of the running Node. */
+export const TIME_ZONE_FORMAT = "timezone";
+
+/** The JSON Schema of a `timeField` value: an `HH:mm` text, or `null`. */
+export function timeSchema(): Record<string, unknown> {
+  return { type: ["string", "null"], pattern: TIME_OF_DAY_PATTERN };
+}
+
+/** The JSON Schema of a `timeZoneField` value: an IANA time zone name, or `null` for the site time zone. */
+export function timeZoneSchema(): Record<string, unknown> {
+  return { type: ["string", "null"], format: TIME_ZONE_FORMAT };
+}
+
 /** The definition of each built-in field type, its storage type, schema and empty value. */
 export const BUILTIN_FIELD_TYPES: Record<BuiltinFieldType, FieldTypeDefinition> = {
   dateRange: { storage: "json", schema: dateRangeSchema(), empty: { from: null, to: null } },
+  time: { storage: "text", schema: timeSchema(), empty: null },
+  timeZone: { storage: "text", schema: timeZoneSchema(), empty: null },
 };
 
 function fieldOverride(collectionsUi: Record<string, unknown> | undefined, collection: string, field: string): Record<string, unknown> | undefined {
@@ -234,42 +252,138 @@ export function stampFields(fields: Record<string, SerializedField>, fieldTypes:
   return stamped;
 }
 
-function readsInSiteZone(field: SerializedField): boolean {
-  if (field.type === "datetime" || field.storageType === "datetime") return true;
-  if (field.type === "dateRange") return dateRangeMode(field.options) !== "time";
-  const nested = nestedFields(field);
-  return nested !== undefined && Object.values(nested).some(readsInSiteZone);
+/** The fields of one block or repeater row, or the model fields of one collection, as far as the zone checks read them. */
+export interface ZoneCheckField {
+  type: string;
+  storageType?: string;
+  required?: boolean;
+  localized?: boolean;
+  options?: Record<string, unknown>;
+}
+
+/** The code of a `zoneField` problem: the named field does not exist, is not a `timeZone` field, differs in `localized`, or sits on a date range in mode `time`. */
+export type ZoneFieldCode = "zone-field-missing" | "zone-field-type" | "zone-field-localized-mismatch" | "zone-field-mode";
+
+/** One `zoneField` option that names no usable field. */
+export interface ZoneFieldProblem {
+  code: ZoneFieldCode;
+  /** The field that carries the option, as `<block>.<field>` or `<collection>.<field>`. */
+  field: string;
+  message: string;
+}
+
+function isDatetimeLike(field: ZoneCheckField): boolean {
+  return field.type === "datetime" || field.type === "date" || field.storageType === "datetime";
+}
+
+/** The `zoneField` option of a `datetime` or `dateRange` field; `undefined` when it names none. */
+export function zoneFieldOf(field: ZoneCheckField): string | undefined {
+  if (!isDatetimeLike(field) && field.type !== "dateRange") return undefined;
+  const name: unknown = field.options?.zoneField;
+  return typeof name === "string" && name !== "" ? name : undefined;
 }
 
 /**
- * The block fields, as `<block>.<field>`, that read and write dates in the site time zone: a `datetimeField` of any
- * precision, a field of a declared type stored as `date`, a `dateRangeField` outside mode `time`, or a repeater that
- * holds one of these. `blocks` are stamped with `stampBlockFieldTypes`.
+ * The `zoneField` options of `fields` that name no usable sibling: the named field is missing, is not of type
+ * `timeZone`, differs from the date field in `localized`, or belongs to a `dateRange` in mode `time`, which has no zone.
+ * `where` is the owner of the fields in the messages, `Block "event"` or `collection "events"`.
+ */
+export function zoneFieldProblems(fields: Record<string, ZoneCheckField>, where: string, prefix: string): ZoneFieldProblem[] {
+  const problems: ZoneFieldProblem[] = [];
+  for (const [name, field] of Object.entries(fields)) {
+    const zone = zoneFieldOf(field);
+    if (zone === undefined) continue;
+    const at = `${prefix}${name}`;
+    const sibling = fields[zone];
+    const problem = (code: ZoneFieldCode, reason: string): void => {
+      problems.push({ code, field: at, message: `${where}: the field "${name}" takes its time zone from zoneField "${zone}", but ${reason}` });
+    };
+    if (field.type === "dateRange" && dateRangeMode(field.options) === "time") problem("zone-field-mode", 'a date range in mode "time" holds no point in time and has no time zone; drop zoneField');
+    else if (sibling === undefined) problem("zone-field-missing", `the same ${where.startsWith("collection") ? "collection" : "block"} declares no field "${zone}"`);
+    else if (sibling.type !== "timeZone") problem("zone-field-type", `"${zone}" is a "${sibling.type}" field; declare it as a timeZone field`);
+    else if (!!sibling.localized !== !!field.localized) problem("zone-field-localized-mismatch", `"${zone}" and "${name}" differ in \`localized\`; both must be localized or neither`);
+  }
+  return problems;
+}
+
+function coveredByZone(field: ZoneCheckField, siblings: Record<string, ZoneCheckField>): boolean {
+  const zone = zoneFieldOf(field);
+  const sibling = zone === undefined ? undefined : siblings[zone];
+  return sibling !== undefined && sibling.type === "timeZone" && sibling.required === true;
+}
+
+function readsInSiteZone(field: SerializedField, siblings: Record<string, SerializedField>): boolean {
+  if (field.type === "datetime" || field.storageType === "datetime") return !coveredByZone(field, siblings);
+  if (field.type === "dateRange") return dateRangeMode(field.options) !== "time" && !coveredByZone(field, siblings);
+  const nested = nestedFields(field);
+  return nested !== undefined && Object.values(nested).some((inner) => readsInSiteZone(inner, nested));
+}
+
+/**
+ * The block fields, as `<block>.<field>`, that read and write dates in the site time zone: a `datetimeField`, a field
+ * of a declared type stored as `date`, a `dateRangeField` outside mode `time`, or a repeater that holds one of these.
+ * A date field whose `zoneField` names a required `timeZoneField` of the same block or repeater row is not counted: a
+ * zone is always chosen for it. `blocks` are stamped with `stampBlockFieldTypes`.
  */
 export function siteZoneBlockFields(blocks: readonly SerializedBlock[]): string[] {
-  return blocks.flatMap((block) => Object.entries(block.fields).filter(([, field]) => readsInSiteZone(field)).map(([name]) => `${block.name}.${name}`));
+  return blocks.flatMap((block) => Object.entries(block.fields).filter(([, field]) => readsInSiteZone(field, block.fields)).map(([name]) => `${block.name}.${name}`));
 }
 
 /**
  * The collection fields, as `<collection>.<field>`, that read and write dates in the site time zone: a field stored as
  * `date`, a `dateRange` field outside mode `time` (its mode from `collectionsUi`), or a field that `collectionsUi`
- * turns into a repeater holding such a field.
+ * turns into a repeater holding such a field. A date field whose `zoneField` names a required `timeZone` field of the
+ * collection is not counted.
  */
 export function siteZoneCollectionFields(types: Record<string, FieldTypesModel>, declared: FieldTypes, collectionsUi?: Record<string, unknown>): string[] {
   const fieldTypes = withBuiltins(declared);
   const names: string[] = [];
   for (const [collection, model] of Object.entries(types)) {
+    const siblings = zoneCheckFields(collection, model, fieldTypes, collectionsUi);
     for (const [field, raw] of Object.entries(model.fields)) {
       const type = fieldTypeName(raw);
       const definition = type === undefined ? undefined : fieldTypes[type];
       const override = fieldOverride(collectionsUi, collection, field);
+      const checked = siblings[field];
+      const covered = checked !== undefined && coveredByZone(checked, siblings);
       const zoned = type === "dateRange"
         ? dateRangeMode(override?.options) !== "time"
-        : (definition?.storage ?? type) === "date" || (override !== undefined && readsInSiteZone(boundaryCast<SerializedField>({ type: override.type ?? type, options: override.options }, "ast")));
-      if (zoned) names.push(`${collection}.${field}`);
+        : (definition?.storage ?? type) === "date" || (override !== undefined && readsInSiteZone(boundaryCast<SerializedField>({ type: override.type ?? type, options: override.options }, "ast"), {}));
+      if (zoned && !covered) names.push(`${collection}.${field}`);
     }
   }
   return names;
+}
+
+/** The fields of a collection as the zone checks read them: the model's type name, the options and the type of a field override applied. */
+export function zoneCheckFields(collection: string, model: FieldTypesModel, fieldTypes: FieldTypes, collectionsUi?: Record<string, unknown>): Record<string, ZoneCheckField> {
+  const fields: Record<string, ZoneCheckField> = {};
+  for (const [name, raw] of Object.entries(model.fields)) {
+    const override = fieldOverride(collectionsUi, collection, name);
+    const modelType = fieldTypeName(raw) ?? "";
+    const overrideType = typeof override?.type === "string" ? override.type : undefined;
+    const options: unknown = override?.options;
+    const field: ZoneCheckField = { type: overrideType ?? modelType, required: isRequired(raw), localized: isFieldObject(raw) && raw.localized === true };
+    if (isFieldObject(options)) field.options = options;
+    if (fieldTypes[modelType]?.storage === "date") field.storageType = "datetime";
+    fields[name] = field;
+  }
+  return fields;
+}
+
+function overridesZoneField(collectionsUi: Record<string, unknown> | undefined, collection: string): boolean {
+  const ui = collectionsUi?.[collection];
+  const overrides: unknown = isFieldObject(ui) ? ui.fieldOverrides : undefined;
+  return isFieldObject(overrides) && Object.keys(overrides).some((name) => {
+    const options = fieldOptions(collectionsUi, collection, name);
+    return isFieldObject(options) && typeof options.zoneField === "string";
+  });
+}
+
+/** The `zoneField` problems of every collection of `types` whose `collectionsUi` names a zone field, with the overrides applied. */
+export function collectionZoneFieldProblems(types: Record<string, FieldTypesModel>, declared: FieldTypes, collectionsUi?: Record<string, unknown>): ZoneFieldProblem[] {
+  const fieldTypes = withBuiltins(declared);
+  return Object.entries(types).filter(([collection]) => overridesZoneField(collectionsUi, collection)).flatMap(([collection, model]) => zoneFieldProblems(zoneCheckFields(collection, model, fieldTypes, collectionsUi), `collection "${collection}"`, `${collection}.`));
 }
 
 export function stampBlockFieldTypes(blocks: readonly SerializedBlock[], fieldTypes: FieldTypes): SerializedBlock[] {

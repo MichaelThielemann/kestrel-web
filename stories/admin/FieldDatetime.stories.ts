@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 const STORED = Date.UTC(2026, 10, 24, 8, 0);
 
-function story(precision: "date" | "datetime" | "time", label: string, opener?: string): Story {
+function story(precision: "date" | "datetime", label: string, opener?: string): Story {
   return {
     beforeEach: () => {
       Reflect.set(useRuntimeConfig().public, "kestrelTimeZone", "Europe/Berlin");
@@ -37,15 +37,13 @@ function story(precision: "date" | "datetime" | "time", label: string, opener?: 
 
 export const DateOpen: Story = story("date", "Veröffentlicht am", ".ui-datepicker__trigger");
 export const DateTimeOpen: Story = story("datetime", "Start", ".ui-datepicker__trigger");
-export const TimeOpen: Story = story("time", "Beginn", ".ui-time__toggle");
 export const DateTimeTimeListOpen: Story = story("datetime", "Start", ".ui-datepicker__clock .ui-time__toggle");
 export const DateTimeClosed: Story = story("datetime", "Start");
-export const TimeClosed: Story = story("time", "Beginn");
 
 const FORM_FIELDS = boundaryCast<Record<string, FieldDef>>({
   title: { type: "text", label: "Titel" },
   publishAt: { type: "datetime", label: "Start", options: { precision: "datetime" } },
-  opensAt: { type: "datetime", label: "Beginn", options: { precision: "time" } },
+  opensAt: { type: "time", label: "Einlass" },
 }, "json");
 
 export const InForm: Story = {
@@ -56,7 +54,7 @@ export const InForm: Story = {
   render: () => ({
     components: { FieldLayout, DatetimeZoneNotice },
     setup: () => {
-      const values = ref<Record<string, unknown>>({ title: "Sommerfest", publishAt: STORED, opensAt: Date.UTC(1970, 0, 1, 13, 30) });
+      const values = ref<Record<string, unknown>>({ title: "Sommerfest", publishAt: STORED, opensAt: "13:30" });
       const update = (name: string, value: unknown) => { values.value = { ...values.value, [name]: value }; };
       return { fields: FORM_FIELDS, values, update };
     },

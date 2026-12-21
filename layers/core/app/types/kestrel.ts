@@ -73,7 +73,9 @@ export interface LayoutGroup { kind: 'group'; label: Localized; hint?: Localized
 export type LayoutNode = LayoutRow | LayoutGroup
 
 export type DatetimeFieldDefOptions = {
-  precision?: 'date' | 'datetime' | 'time'
+  precision?: 'date' | 'datetime'
+  /** The `timeZone` field of the same record or block whose zone the field is entered and shown in; `null` there means the site time zone. */
+  zoneField?: string
 }
 
 export type DateRangeFieldDefOptions = {
@@ -84,6 +86,8 @@ export type DateRangeFieldDefOptions = {
    * ends are a valid range.
    */
   mode?: 'datetime' | 'date' | 'time'
+  /** The `timeZone` field of the same record or block whose zone both ends are entered and shown in; refused in mode `time`. */
+  zoneField?: string
   /** The label of the start input; default the admin's own "From". */
   fromLabel?: Localized
   /** The label of the end input; default the admin's own "To". */
@@ -113,6 +117,8 @@ export type FieldDef =
   | (BaseFieldDef & { type: 'boolean' })
   | (BaseFieldDef & { type: 'datetime'; options?: DatetimeFieldDefOptions })
   | (BaseFieldDef & { type: 'dateRange'; options?: DateRangeFieldDefOptions })
+  | (BaseFieldDef & { type: 'time'; options?: { step?: number } })
+  | (BaseFieldDef & { type: 'timeZone' })
   | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
   | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept; max?: number } })

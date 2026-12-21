@@ -12,6 +12,7 @@ import fieldTypes from "#kestrel/field-types";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
+import { collectionZoneFieldProblems } from "../../field-types";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
 import { bodyLimits } from "../utils/body-limits";
@@ -92,6 +93,8 @@ export function getKestrel(): Promise<Kestrel> {
       if (unwired !== undefined) throw new Error(unwired);
       const layoutProblems = collectionLayoutProblems(contentTypes, collectionsUi);
       if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
+      const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
+      if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env) }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);

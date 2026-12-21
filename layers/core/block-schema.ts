@@ -3,7 +3,7 @@ import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl"
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
-import { dateRangeMode, dateRangeSchema, type FieldTypes } from "./field-types";
+import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
 
 type Schema = Record<string, unknown>;
@@ -46,8 +46,14 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "slug":
       return nullable({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
     case "number":
-    case "datetime":
       return nullable({ type: "number" });
+    case "datetime":
+      if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
+      return nullable({ type: "number" });
+    case "time":
+      return nullable({ type: "string", pattern: TIME_OF_DAY_PATTERN });
+    case "timeZone":
+      return nullable({ type: "string", format: TIME_ZONE_FORMAT });
     case "dateRange":
       return nullable(dateRangeSchema(field.required, dateRangeMode(field.options)));
     case "boolean":
@@ -114,7 +120,29 @@ export function blockConditionProblems(blocks: readonly SerializedBlock[]): Bloc
   return problems;
 }
 
+/** A `zoneField` of a block that `blockSchema()` refuses: the block, the prop (a repeater's prop as `rows.start`), the problem code and the message the build fails with. */
+export interface BlockZoneFieldProblem extends ZoneFieldProblem {
+  block: string;
+}
+
+function collectZoneProblems(fields: Record<string, SerializedField>, block: string, where: string, prefix: string, into: BlockZoneFieldProblem[]): void {
+  for (const problem of zoneFieldProblems(fields, where, prefix)) into.push({ ...problem, block });
+  for (const [name, field] of Object.entries(fields)) {
+    const nested = repeaterFields(field);
+    if (nested !== undefined) collectZoneProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into);
+  }
+}
+
+/** Every `zoneField` of `blocks` that names no usable field, one entry per block and prop, in the words the build fails with. */
+export function blockZoneFieldProblems(blocks: readonly SerializedBlock[]): BlockZoneFieldProblem[] {
+  const problems: BlockZoneFieldProblem[] = [];
+  for (const block of blocks) collectZoneProblems(block.fields, block.name, `Block "${block.name}"`, "", problems);
+  return problems;
+}
+
 function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string): Schema {
+  const zone = zoneFieldProblems(fields, where, "")[0];
+  if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
   const conditional: Schema[] = [];

@@ -28,6 +28,8 @@ export interface BodyViolation {
   /** The JSON pointer of the mismatch inside its node (`/props/cta/url`), or inside the body when it is outside any node. */
   at: string;
   message: string;
+  /** The stored value at the mismatch, kept when it is a finite number. */
+  stored?: number;
 }
 
 /** Every violation found and the number of documents that hold at least one. */
@@ -101,6 +103,16 @@ function nodeAt(body: unknown, pointer: string): { type?: string; at: string } {
   return { ...(type === undefined ? {} : { type }), at: rest.length === 0 ? "/" : `/${rest.join("/")}` };
 }
 
+function valueAt(body: unknown, pointer: string): unknown {
+  let current: unknown = body;
+  for (const part of segments(pointer)) {
+    if (Array.isArray(current)) current = current[Number(part)];
+    else if (isRecord(current)) current = current[part];
+    else return undefined;
+  }
+  return current;
+}
+
 const UNKNOWN_TYPE = /^unknown type /;
 const UNEXPECTED_PROPERTY = /^unexpected property "(.*)"$/;
 
@@ -114,7 +126,8 @@ function violationsOf(body: unknown, validation: Validation, where: { collection
     if (UNKNOWN_TYPE.test(problem.message) && at === "/type") return { ...where, ...node, kind: "unknown-type", at, message: problem.message };
     const prop = UNEXPECTED_PROPERTY.exec(problem.message)?.[1];
     if (prop !== undefined && at === "/props" && type !== undefined) return { ...where, ...node, kind: "unexpected-prop", prop, at, message: problem.message };
-    return { ...where, ...node, kind: "other", at, message: problem.message };
+    const stored = valueAt(body, problem.path);
+    return { ...where, ...node, kind: "other", at, message: problem.message, ...(typeof stored === "number" && Number.isFinite(stored) ? { stored } : {}) };
   });
 }
 

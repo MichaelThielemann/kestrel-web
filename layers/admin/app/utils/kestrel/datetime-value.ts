@@ -1,6 +1,7 @@
 import { fromDate, parseDate, parseDateTime } from '@internationalized/date'
 import type { DatetimeFieldOptions } from '#kestrel-core/app/utils/field-factories'
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
+import { zoneFieldName } from './zone-field'
 
 type DatetimePrecision = NonNullable<DatetimeFieldOptions['precision']>
 
@@ -23,7 +24,7 @@ function partsIn(ms: number, zone: string): Parts {
   return { year: z.year, month: z.month, day: z.day, hour: z.hour, minute: z.minute }
 }
 
-/** The picker text for a stored value (`YYYY-MM-DD`, `HH:mm` or `YYYY-MM-DDTHH:mm`) in `zone`. */
+/** The picker text for a stored value (`YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`) in `zone`. */
 export function storedToIso(ms: unknown, precision: DatetimePrecision, zone: string): string | null {
   if (typeof ms !== 'number' || !Number.isFinite(ms)) return null
   let p: Parts
@@ -35,25 +36,24 @@ export function storedToIso(ms: unknown, precision: DatetimePrecision, zone: str
   const date = `${p.year}-${pad(p.month)}-${pad(p.day)}`
   const time = `${pad(p.hour)}:${pad(p.minute)}`
   if (precision === 'date') return date
-  if (precision === 'time') return time
   return `${date}T${time}`
 }
 
-/** The stored milliseconds for a picker text read in `zone`; a time is that time on the first day of the epoch. */
+/** The stored milliseconds for a picker text read in `zone`. */
 export function isoToStored(iso: string | null | undefined, precision: DatetimePrecision, zone: string): number | null {
   if (!iso) return null
   try {
-    const value = precision === 'date' ? parseDate(iso) : parseDateTime(precision === 'time' ? `1970-01-01T${iso}` : iso)
+    const value = precision === 'date' ? parseDate(iso) : parseDateTime(iso)
     return value.toDate(zone).getTime()
   } catch {
     return null
   }
 }
 
-/** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone. */
+/** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone: one without a `zoneField`. */
 export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
   return Object.values(fields).some((field) =>
-    isDatetimeField(field) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
+    (isDatetimeField(field) && zoneFieldName(field) === undefined) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time' && zoneFieldName(field) === undefined) || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
 }
 
 const STORED_TEXT_MAX = 80

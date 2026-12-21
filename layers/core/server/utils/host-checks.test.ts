@@ -159,6 +159,17 @@ describe("layerHostProblems", () => {
     expect(layerHostProblems(input({ configModules: matching, collectionsUi, contentTypes, fieldTypes: {} }))).toEqual([]);
   });
 
+  it("reports a zone field that names no timeZone field of the collection, one error per field with its code", () => {
+    const contentTypes = {
+      events: { kind: "multi" as const, fields: { starts: { type: "date" }, ends: { type: "date" }, period: { type: "dateRange" }, label: { type: "text" }, zone: { type: "timeZone" } } },
+    };
+    const collectionsUi = { events: { fieldOverrides: { starts: { options: { zoneField: "zone" } }, ends: { options: { zoneField: "gone" } }, period: { options: { zoneField: "label" } } } } };
+    const problems = layerHostProblems(input({ contentTypes, collectionsUi, fieldTypes: {} }));
+    expect(problems.map((p) => [p.code, p.severity, p.owner])).toEqual([["zone-field-missing", "error", "kestrel-web"], ["zone-field-type", "error", "kestrel-web"]]);
+    expect(problems[0]?.reason).toContain('"ends"');
+    expect(problems[1]?.reason).toContain('"period"');
+  });
+
   it("skips the date range comparison without the project's field types", () => {
     const contentTypes = { news: { kind: "multi" as const, fields: { hours: { type: "dateRange" } } } };
     const collectionsUi = { news: { fieldOverrides: { hours: { options: { mode: "time" } } } } };

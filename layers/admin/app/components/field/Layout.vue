@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import FieldRenderer from './Renderer.vue'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '../../utils/localized'
+import type { FieldZone } from '../../utils/field-component'
 import type { RowErrorMap } from '../../utils/row-errors'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -27,7 +29,22 @@ const nodes = computed<LayoutNode[]>(() =>
 interface RenderRow { fields: string[]; cols: string }
 type RenderNode = { kind: 'row'; row: RenderRow } | { kind: 'group'; label: Localized; hint?: Localized; rows: RenderRow[] }
 
-const isVisible = (name: string) => !!props.fields[name] && isFieldVisible(props.fields[name], props.values)
+const zoneOwned = computed(() => zoneFieldsOf(props.fields))
+const isVisible = (name: string) => !!props.fields[name] && !zoneOwned.value.has(name) && isFieldVisible(props.fields[name], props.values)
+
+function zoneOf(name: string): FieldZone | undefined {
+  const field = props.fields[name]
+  const zone = field === undefined ? undefined : zoneFieldName(field)
+  if (zone === undefined || !zoneOwned.value.has(zone)) return undefined
+  const value = props.values[zone]
+  return { value: typeof value === 'string' ? value : null, required: !!props.fields[zone]?.required, error: props.errors?.[zone] || null }
+}
+
+function setZone(name: string, zone: string | null) {
+  const field = props.fields[name]
+  const sibling = field === undefined ? undefined : zoneFieldName(field)
+  if (sibling !== undefined) emit('update', sibling, zone)
+}
 const CHOICE_CHROME_CH = 5
 const longestChoice = (field: FieldDef | undefined): number | undefined => {
   if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons') return undefined
@@ -79,7 +96,9 @@ const renderNodes = computed<RenderNode[]>(() =>
             :error="errors?.[fname] || null"
             :row-errors="rowErrors?.[fname]"
             :model-value="values[fname]"
+            :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
+            @update:zone="(zone) => setZone(fname, zone)"
           />
         </div>
       </div>
@@ -95,7 +114,9 @@ const renderNodes = computed<RenderNode[]>(() =>
           :error="errors?.[fname] || null"
           :row-errors="rowErrors?.[fname]"
           :model-value="values[fname]"
+          :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
+          @update:zone="(zone) => setZone(fname, zone)"
         />
       </div>
     </div>

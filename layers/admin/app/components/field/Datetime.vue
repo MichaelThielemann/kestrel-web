@@ -2,30 +2,34 @@
 import { computed, nextTick, ref } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiField from '../ui/Field.vue'
-import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
+import DateZone from './DateZone.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
-import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { datetimePrecision, isoToStored, storedToIso, storedValueText } from '../../utils/kestrel/datetime-value'
+import { isKnownZone } from '../../utils/time-zones'
+import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
+const emit = defineEmits<{ 'update:zone': [zone: string | null] }>()
 
 const model = defineModel<unknown>()
 
-const cfg = computed(() => ({ precision: datetimePrecision(props.field) }))
+const precision = computed(() => datetimePrecision(props.field))
 const required = computed(() => !!props.field.required)
-const isTime = computed(() => cfg.value.precision === 'time')
-const pickerPrecision = computed<'date' | 'datetime'>(() => (cfg.value.precision === 'date' ? 'date' : 'datetime'))
 
-const zone = siteTimeZone()
-const zoneName = zone.state === 'set' ? zone.name : 'UTC'
-const zoneBlocks = zone.state !== 'set'
+const zone = useDateZone(() => props.zone)
+const zoneBlocks = computed(() => zone.blocked.value)
+const shownHint = computed(() => (zone.own.value ? [props.hint, t('field.zone.moves')].filter(Boolean).join(' ') : props.hint))
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
-const notice = computed(() => (zoneBlocks ? t('field.datetime.zone_unavailable') : undefined))
+const notice = computed(() => {
+  if (zone.needsChoice.value) return t('field.zone.chooseFirst')
+  if (zoneBlocks.value) return t('field.datetime.zone_unavailable')
+  return zone.unknown.value === null ? undefined : t('field.zone.unknownFallback', { zone: zone.unknown.value, site: zone.name.value })
+})
 const shownError = computed(() => (unreadable.value ? t('field.datetime.unreadable', { value: storedValueText(model.value) }) : typedInvalid.value || incomplete.value ? null : props.error))
 const root = ref<HTMLElement | null>(null)
 function clearStored() {
@@ -41,30 +45,37 @@ function onIncomplete(value: boolean) {
 }
 
 const single = computed<string | null>({
-  get: () => (zoneBlocks ? null : storedToIso(model.value, cfg.value.precision, zoneName)),
-  set: (v) => { if (!zoneBlocks) model.value = isoToStored(v, cfg.value.precision, zoneName) },
+  get: () => (zoneBlocks.value ? null : storedToIso(model.value, precision.value, zone.name.value)),
+  set: (v) => { if (!zoneBlocks.value) model.value = isoToStored(v, precision.value, zone.name.value) },
 })
+
+function changeZone(chosen: string | null | undefined) {
+  const next = chosen ?? null
+  const wallClock = zoneBlocks.value ? null : storedToIso(model.value, precision.value, zone.name.value)
+  emit('update:zone', next)
+  const nextName = next !== null && isKnownZone(next) ? next : zone.site
+  if (wallClock !== null && nextName !== null) model.value = isoToStored(wallClock, precision.value, nextName)
+}
 </script>
 
 <template>
   <div ref="root" class="field-datetime">
-    <UiField class="field-datetime__field" :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required">
+    <UiField class="field-datetime__field" :id="id" :label="name" :hint="shownHint" :warning="notice" :error="shownError" :required="required">
       <template #default="f">
-        <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneBlocks" v-bind="f" @invalid="typedInvalid = $event" />
         <UiDatePicker
-          v-else
           v-model="single"
-          :precision="pickerPrecision"
+          :precision="precision"
           :disabled="disabled || zoneBlocks"
           :aria-label="name"
           :locale="lang"
-          :time-zone="zoneName"
+          :time-zone="zone.name.value"
           :describedby="f['aria-describedby']"
           :invalid="f['aria-invalid'] === 'true'"
           :required="!!f.required"
           :reveal="!!error"
           @incomplete="onIncomplete"
         />
+        <DateZone v-if="props.zone" :model-value="props.zone.value" :required="props.zone.required" :error="props.zone.error" :name="name" :site-zone="zone.site" :disabled="disabled" @update:model-value="changeZone" />
       </template>
     </UiField>
     <UiButton v-if="unreadable && !disabled" type="button" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>

@@ -771,7 +771,33 @@
         },
         "type": "datetime",
         "options": {
-          "precision": "datetime"
+          "precision": "datetime",
+          "zoneField": "zone"
+        }
+      },
+      "zone": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Time zone",
+          "de": "Zeitzone"
+        },
+        "type": "timeZone",
+        "storageType": "text"
+      },
+      "doors": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Doors open",
+          "de": "Einlass"
+        },
+        "type": "time",
+        "storageType": "text",
+        "options": {
+          "step": 15
         }
       },
       "period": {
@@ -853,6 +879,24 @@
         "kind": "row",
         "fields": [
           "starts"
+        ],
+        "tracks": [
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "zone"
+        ],
+        "tracks": [
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "doors"
         ],
         "tracks": [
           1

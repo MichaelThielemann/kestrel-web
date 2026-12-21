@@ -10,6 +10,8 @@ import FieldRelation from '../../components/field/Relation.vue'
 import FieldLink from '../../components/field/Link.vue'
 import FieldSlug from '../../components/field/Slug.vue'
 import FieldMedia from '../../components/field/Media.vue'
+import FieldTime from '../../components/field/Time.vue'
+import FieldTimeZone from '../../components/field/TimeZone.vue'
 
 const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
   text: FieldText,
@@ -21,6 +23,8 @@ const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
   relation: FieldRelation,
   link: FieldLink,
   media: FieldMedia,
+  time: FieldTime,
+  timeZone: FieldTimeZone,
 
   datetime: defineAsyncComponent(() => import('../../components/field/Datetime.vue')),
   dateRange: defineAsyncComponent(() => import('../../components/field/DateRange.vue')),

@@ -28,11 +28,18 @@ describe("formatFieldDate", () => {
     }
   });
 
-  it("writes the time of a datetime and of a time in the site time zone", async () => {
+  it("writes the time of a datetime in the site time zone", async () => {
     process.env.TZ = "UTC";
     const { formatFieldDate } = await load("Europe/Berlin");
     expect(formatFieldDate(Date.UTC(2026, 11, 1, 17, 30), "de-DE", "datetime")).toBe("01.12.2026, 18:30");
-    expect(formatFieldDate(Date.UTC(1970, 0, 1, 17, 30), "de-DE", "time")).toBe("18:30");
+  });
+
+  it("writes a date in the zone of its zone field, an empty zone meaning UTC and none the site zone", async () => {
+    const { formatFieldDate } = await load("Europe/Berlin");
+    const noon = Date.UTC(2026, 6, 1, 23, 30);
+    expect(formatFieldDate(noon, "de-DE", "datetime", undefined, "Asia/Tokyo")).toBe("02.07.2026, 08:30");
+    expect(formatFieldDate(noon, "de-DE", "datetime", undefined, "America/New_York")).toBe("01.07.2026, 19:30");
+    expect(formatFieldDate(noon, "de-DE", "datetime", undefined, undefined)).toBe("02.07.2026, 01:30");
   });
 
   it("formats in UTC without a site time zone, so that server and browser agree", async () => {
@@ -153,5 +160,47 @@ describe("formatFieldDateRange", () => {
     for (const value of [null, undefined, 1_000, "2026-11-24", { from: null, to: null }, { from: "x", to: Number.NaN }]) {
       expect(formatFieldDateRange(value, "de-DE")).toBe("");
     }
+  });
+});
+
+describe("formatFieldTime", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (processZone === undefined) delete process.env.TZ;
+    else process.env.TZ = processZone;
+  });
+
+  it("writes an HH:mm text in the locale, whatever the site and the process zone are", async () => {
+    const { formatFieldTime } = await load("Asia/Tokyo");
+    for (const zone of ["UTC", "America/Los_Angeles", "Pacific/Auckland"]) {
+      process.env.TZ = zone;
+      expect(formatFieldTime("13:30", "de-DE"), zone).toBe("13:30");
+      expect(formatFieldTime("13:30", "en-US"), zone).toBe("1:30 PM");
+      expect(formatFieldTime("00:05", "en-US"), zone).toBe("12:05 AM");
+    }
+  });
+
+  it("needs no site time zone", async () => {
+    const { formatFieldTime } = await load("");
+    expect(formatFieldTime("09:00", "en-GB")).toBe("09:00");
+  });
+
+  it("takes the options of the caller", async () => {
+    const { formatFieldTime } = await load("");
+    expect(formatFieldTime("13:30", "en-US", { hour: "numeric", hour12: false, minute: "2-digit" })).toBe("13:30");
+  });
+
+  it("gives an empty string for anything that is not an HH:mm text", async () => {
+    const { formatFieldTime } = await load("");
+    for (const value of [null, undefined, 930, "9:30", "24:00", "09:60", "09:30:00", "", { from: "09:00" }]) expect(formatFieldTime(value, "en"), String(value)).toBe("");
+  });
+
+  it("falls back to English for a locale it does not know", async () => {
+    const { formatFieldTime } = await load("");
+    expect(formatFieldTime("13:30", "not a locale")).toBe("1:30 PM");
   });
 });

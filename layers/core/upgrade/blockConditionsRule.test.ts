@@ -63,6 +63,17 @@ describe("blockConditionsRule", () => {
     expect(findings.some((finding) => finding.id === "blocks/condition:teaser.code")).toBe(true);
   });
 
+  it("reports a zone field that names no time zone prop of its block, with the code of the problem as the rule", async () => {
+    const ctx = contextOf(VALID);
+    writeFileSync(join(ctx.root, "app", "blocks", "Zoned.vue"), "<script setup lang=\"ts\">\ndefineProps({\n  starts: datetimeField({ zoneField: 'zone' }),\n  ends: datetimeField({ zoneField: 'title' }),\n  title: textField(),\n})\ndefineBlock({ label: 'Zoned' })\n</script>\n<template><p /></template>\n");
+    const findings = await blockConditionsRule.check(ctx);
+    expect(findings.map((finding) => [finding.id, finding.rule, finding.severity])).toEqual([
+      ["blocks/condition:zone-field-missing:zoned.starts", "zone-field-missing", "error"],
+      ["blocks/condition:zone-field-type:zoned.ends", "zone-field-type", "error"],
+    ]);
+    expect(findings[0]?.message).toBe('Block "zoned": the field "starts" takes its time zone from zoneField "zone", but the same block declares no field "zone"');
+  });
+
   it("is quiet about blocks whose conditions the build accepts, required props included", async () => {
     expect(await blockConditionsRule.check(contextOf(VALID))).toEqual([]);
   });

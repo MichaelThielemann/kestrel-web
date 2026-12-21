@@ -3,7 +3,7 @@ import { boundaryCast } from "#kestrel/cast";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { blockSchema } from "./block-schema";
-import { BUILTIN_FIELD_TYPE_NAMES, BUILTIN_FIELD_TYPES, customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, siteZoneBlockFields, siteZoneCollectionFields, stampBlockFieldTypes } from "./field-types";
+import { BUILTIN_FIELD_TYPE_NAMES, BUILTIN_FIELD_TYPES, collectionZoneFieldProblems, customFieldTypes, defineFieldTypes, fieldTypeSchemas, resolveStorageTypes, siteZoneBlockFields, siteZoneCollectionFields, stampBlockFieldTypes, zoneFieldProblems } from "./field-types";
 import type { FieldTypes } from "./field-types";
 import type { SerializedBlock } from "./app/types/kestrel";
 
@@ -129,7 +129,7 @@ describe("fields that read and write in the site time zone", () => {
         label: "Event",
         fields: {
           heading: field("text"),
-          at: field("datetime", { precision: "time" }),
+          at: field("datetime", { precision: "datetime" }),
           day: field("day"),
           period: field("dateRange"),
           hours: field("dateRange", { mode: "time" }),
@@ -252,5 +252,130 @@ describe("the built-in dateRange type", () => {
     const props = boundaryCast<{ properties: Record<string, unknown> }>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs.event?.properties.props, "json");
     expect(props.properties.period).toEqual({ anyOf: [fieldTypeSchemas(events, {})["events.period"], { type: "null" }] });
     expect(props.properties.run).toEqual(fieldTypeSchemas(events, {})["events.run"]);
+  });
+});
+
+describe("the built-in time and timeZone types", () => {
+  const model = {
+    events: { kind: "multi" as const, fields: { title: { type: "text" }, opens: { type: "time" }, closes: { type: "time", required: true }, zone: { type: "timeZone" } } },
+  };
+
+  it("are stored as text and keep their names for the admin", () => {
+    const resolved = resolveStorageTypes(model, {}, "presetModuleConfig");
+    expect(resolved.events?.fields.opens).toEqual({ type: "text" });
+    expect(resolved.events?.fields.closes).toEqual({ type: "text", required: true });
+    expect(resolved.events?.fields.zone).toEqual({ type: "text" });
+    expect(customFieldTypes(model, {})).toEqual({ events: { opens: "time", closes: "time", zone: "timeZone" } });
+    expect(BUILTIN_FIELD_TYPES.time).toMatchObject({ storage: "text", empty: null });
+    expect(BUILTIN_FIELD_TYPES.timeZone).toMatchObject({ storage: "text", empty: null });
+  });
+
+  async function check(target: string, value: unknown): Promise<boolean> {
+    const validator = await createValidator({ schemas: fieldTypeSchemas(model, {}), maxDepth: 8, maxNodes: 100 }, process.cwd(), silentLogger);
+    try {
+      return validator.check(target, value).ok;
+    } finally {
+      validator.close();
+    }
+  }
+
+  it.each(["00:00", "09:30", "23:59", null])("accepts the time %j", async (value) => {
+    expect(await check("events.opens", value)).toBe(true);
+  });
+
+  it.each(["24:00", "9:00", "09:60", "09:30:00", "0930", " 09:30", 930, true, {}])("refuses the time %j", async (value) => {
+    expect(await check("events.opens", value)).toBe(false);
+  });
+
+  it.each(["Europe/Berlin", "America/New_York", "UTC", "Europe/Kiev", null])("accepts the time zone %j", async (value) => {
+    expect(await check("events.zone", value)).toBe(true);
+  });
+
+  it.each(["Mars/Olympus_Mons", "Berlin", "", "+02:00", " UTC", 2, false])("refuses the time zone %j", async (value) => {
+    expect(await check("events.zone", value)).toBe(false);
+  });
+
+  function propsOf(blocks: SerializedBlock[], name: string): { properties: Record<string, unknown> } {
+    return boundaryCast<{ properties: Record<string, unknown> }>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs[name]?.properties.props, "json");
+  }
+
+  it("gives a block prop the same checks, null only while it is optional", () => {
+    const blocks: SerializedBlock[] = [{ name: "hours", fields: { opens: { type: "time", required: false, unique: false }, closes: { type: "time", required: true, unique: false }, zone: { type: "timeZone", required: false, unique: false } } }];
+    const props = propsOf(blocks, "hours");
+    expect(props.properties.opens).toEqual({ anyOf: [{ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, { type: "null" }] });
+    expect(props.properties.closes).toEqual({ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" });
+    expect(props.properties.zone).toEqual({ anyOf: [{ type: "string", format: "timezone" }, { type: "null" }] });
+  });
+
+  it("refuses the removed precision time of a date field when the block schema is built", () => {
+    const blocks: SerializedBlock[] = [{ name: "hours", fields: { opens: { type: "datetime", required: false, unique: false, options: { precision: "time" } } } }];
+    expect(() => blockSchema(blocks)).toThrow('Block "hours", field "opens": the precision "time" of a date field was removed');
+  });
+});
+
+describe("zoneField", () => {
+  const field = (type: string, extra: Record<string, unknown> = {}) => ({ type, required: false, unique: false, ...extra });
+
+  it("is satisfied by a timeZone sibling with the same localized setting", () => {
+    expect(zoneFieldProblems({ starts: field("datetime", { options: { zoneField: "zone" } }), zone: field("timeZone") }, 'Block "event"', "")).toEqual([]);
+  });
+
+  it("names a sibling that does not exist, is no timeZone field, or differs in localized", () => {
+    const problems = zoneFieldProblems(
+      {
+        a: field("datetime", { options: { zoneField: "nope" } }),
+        b: field("dateRange", { options: { zoneField: "label" } }),
+        c: field("datetime", { options: { zoneField: "zone" }, localized: true }),
+        label: field("text"),
+        zone: field("timeZone"),
+      },
+      'Block "event"',
+      "",
+    );
+    expect(problems.map((p) => [p.code, p.field])).toEqual([["zone-field-missing", "a"], ["zone-field-type", "b"], ["zone-field-localized-mismatch", "c"]]);
+    expect(problems[0]?.message).toBe('Block "event": the field "a" takes its time zone from zoneField "nope", but the same block declares no field "nope"');
+  });
+
+  it("refuses a zone on a range of times of day, which has none", () => {
+    const problems = zoneFieldProblems({ hours: field("dateRange", { options: { mode: "time", zoneField: "zone" } }), zone: field("timeZone") }, 'Block "hours"', "");
+    expect(problems.map((p) => p.code)).toEqual(["zone-field-mode"]);
+  });
+
+  it("checks the date fields of a collection with the type and options its collectionsUi override gives", () => {
+    const types = { events: { kind: "multi" as const, fields: { starts: "date", period: "dateRange", zone: { type: "timeZone" }, tag: "text" } } };
+    const ui = { events: { fieldOverrides: { starts: { options: { zoneField: "zone" } }, period: { options: { zoneField: "tag" } } } } };
+    const problems = collectionZoneFieldProblems(types, {}, ui);
+    expect(problems.map((p) => [p.code, p.field])).toEqual([["zone-field-type", "events.period"]]);
+    expect(problems[0]?.message).toBe('collection "events": the field "period" takes its time zone from zoneField "tag", but "tag" is a "text" field; declare it as a timeZone field');
+    expect(collectionZoneFieldProblems(types, {}, { events: { fieldOverrides: { starts: { options: { zoneField: "gone" } } } } })[0]?.code).toBe("zone-field-missing");
+  });
+
+  it("stops the block schema build and names the field", () => {
+    const blocks: SerializedBlock[] = [{ name: "event", fields: { starts: field("datetime", { options: { zoneField: "zone" } }) } }];
+    expect(() => blockSchema(blocks)).toThrow('Block "event": the field "starts" takes its time zone from zoneField "zone"');
+  });
+
+  it("counts a date field as covered by its zone field only when that field is required", () => {
+    const blocks: SerializedBlock[] = [
+      {
+        name: "event",
+        fields: {
+          fixed: field("datetime", { options: { zoneField: "must" } }),
+          open: field("datetime", { options: { zoneField: "may" } }),
+          range: field("dateRange", { options: { zoneField: "must" } }),
+          plain: field("datetime"),
+          must: field("timeZone", { required: true }),
+          may: field("timeZone"),
+          rows: field("repeater", { options: { fields: { at: field("datetime", { options: { zoneField: "z" } }), z: field("timeZone", { required: true }), bare: field("datetime", { options: { zoneField: "must" } }) } } }),
+        },
+      },
+    ];
+    expect(siteZoneBlockFields(stampBlockFieldTypes(blocks, {}))).toEqual(["event.open", "event.plain", "event.rows"]);
+  });
+
+  it("applies the same rule to the collection fields", () => {
+    const types = { events: { kind: "multi" as const, fields: { starts: "date", period: "dateRange", loose: "date", must: { type: "timeZone", required: true }, may: "timeZone" } } };
+    const ui = { events: { fieldOverrides: { starts: { options: { zoneField: "must" } }, period: { options: { zoneField: "may" } }, loose: { options: { zoneField: "must" } } } } };
+    expect(siteZoneCollectionFields(types, {}, ui)).toEqual(["events.period"]);
   });
 });

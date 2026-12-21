@@ -14,7 +14,7 @@ import { syntheticCollectionsUi } from "./__fixtures__/synthetic-collections-ui"
 const describedTypes: Record<string, ContentType> = {
   ...contentTypes,
   pages: { ...contentTypes.pages, fields: { ...contentTypes.pages.fields, accent: { type: "text" }, blockAliases: { type: "json" } } },
-  blog: { ...contentTypes.blog, fields: { ...contentTypes.blog.fields, period: { type: "json" }, hours: { type: "json" }, days: { type: "json" }, blockAliases: { type: "json" } } },
+  blog: { ...contentTypes.blog, fields: { ...contentTypes.blog.fields, zone: { type: "text" }, doors: { type: "text" }, period: { type: "json" }, hours: { type: "json" }, days: { type: "json" }, blockAliases: { type: "json" } } },
   settings: { ...contentTypes.settings, fields: { ...contentTypes.settings.fields, mounts: { type: "json" } } },
 };
 const playgroundCustomTypes = customFieldTypes(contentTypes, fieldTypes);
@@ -161,6 +161,20 @@ describe("serializeCollections validation", () => {
     };
     const talks = serializeCollections(richTypes, ui, { talks: { routed: false, published: false } }).find((collection) => collection.name === "talks");
     expect(talks?.fields.description).toMatchObject({ type: "richtext", options: { headings: [2, 3], formats: ["bold", "link"] } });
+  });
+
+  it("throws for the removed precision time of a date field override and names the field", () => {
+    const dated: Record<string, ContentType> = { events: { kind: "multi", fields: { title: { type: "text" }, opens: { type: "date" } } } };
+    const ui: Record<string, CollectionUi> = { events: { label: { singular: "e", plural: "e" }, fieldOverrides: { opens: { options: { precision: "time" } } } } };
+    expect(() => serializeCollections(dated, ui, { events: { routed: false, published: false } })).toThrow('collections: "events" field "opens": the precision "time" of a date field was removed');
+  });
+
+  it("serializes a time zone field as a timeZone field stored as text and keeps the zone field option of a date", () => {
+    const dated: Record<string, ContentType> = { events: { kind: "multi", fields: { title: { type: "text" }, starts: { type: "date" }, zone: { type: "text", required: true } } } };
+    const ui: Record<string, CollectionUi> = { events: { label: { singular: "e", plural: "e" }, fieldOverrides: { starts: { options: { zoneField: "zone" } } } } };
+    const events = serializeCollections(dated, ui, { events: { routed: false, published: false } }, { events: { zone: "timeZone" } }).find((collection) => collection.name === "events");
+    expect(events?.fields.zone).toMatchObject({ type: "timeZone", storageType: "text", required: true });
+    expect(events?.fields.starts).toMatchObject({ type: "datetime", options: { precision: "datetime", zoneField: "zone" } });
   });
 
   it("throws when a richtext override names an unknown format or heading level", () => {

@@ -2,10 +2,12 @@
 import { computed, reactive, ref } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
+import DateZone from './DateZone.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { resolveLocalized } from '../../utils/localized'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
-import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
+import { isKnownZone } from '../../utils/time-zones'
+import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
@@ -13,6 +15,7 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
+const emit = defineEmits<{ 'update:zone': [zone: string | null] }>()
 
 const model = defineModel<unknown>()
 const viewOnly = useViewOnly()
@@ -25,12 +28,18 @@ const labels = computed(() => {
 })
 const required = computed(() => !!props.field.required)
 
-const zone = siteTimeZone()
-const zoneName = zone.state === 'set' ? zone.name : 'UTC'
-const zoneBlocks = computed(() => zone.state !== 'set' && mode.value !== 'time')
+const zone = useDateZone(() => props.zone)
+const zoneName = computed(() => zone.name.value)
+const zoneBlocks = computed(() => zone.blocked.value && mode.value !== 'time')
+const shownHint = computed(() => (zone.own.value ? [props.hint, t('field.zone.moves')].filter(Boolean).join(' ') : props.hint))
 
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
-const notice = computed(() => (zoneBlocks.value ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
+const notice = computed(() => {
+  if (zone.needsChoice.value) return t('field.zone.chooseFirst')
+  if (zoneBlocks.value) return t('field.datetime.zone_unavailable')
+  if (zone.unknown.value !== null) return t('field.zone.unknownFallback', { zone: zone.unknown.value, site: zone.name.value })
+  return unreadable.value ? t('field.datetime.unreadable') : undefined
+})
 const typedInvalid = reactive({ from: false, to: false })
 const incomplete = ref(false)
 const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('dateRange.incomplete'))
@@ -41,9 +50,9 @@ function onIncomplete(value: boolean) {
 const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
-  get: () => (zoneBlocks.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, zoneName)),
+  get: () => (zoneBlocks.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, zoneName.value)),
   set: (next) => {
-    if (!zoneBlocks.value) model.value = textToDateRange(next, mode.value, zoneName, model.value)
+    if (!zoneBlocks.value) model.value = textToDateRange(next, mode.value, zoneName.value, model.value)
   },
 })
 
@@ -63,13 +72,21 @@ function invalidPart(ariaInvalid: string | undefined): boolean | 'from' | 'to' {
   return true
 }
 
+function changeZone(chosen: string | null | undefined) {
+  const next = chosen ?? null
+  const wallClock = zoneBlocks.value ? null : dateRangeToText(model.value, mode.value, zoneName.value)
+  emit('update:zone', next)
+  const nextName = next !== null && isKnownZone(next) ? next : zone.site
+  if (wallClock !== null && nextName !== null && isDateRange(model.value, mode.value)) model.value = textToDateRange(wallClock, mode.value, nextName, undefined)
+}
+
 function onInvalid(end: 'from' | 'to', invalid: boolean) {
   typedInvalid[end] = invalid
 }
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
+  <UiField :id="id" :label="name" :hint="shownHint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
     <template #default="f">
       <UiDateRangePicker
         v-model="text"
@@ -89,6 +106,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
         :reveal="!!error"
         @incomplete="onIncomplete"
       />
+      <DateZone v-if="props.zone && mode !== 'time'" :model-value="props.zone.value" :required="props.zone.required" :error="props.zone.error" :name="name" :site-zone="zone.site" :disabled="disabled" @update:model-value="changeZone" />
     </template>
   </UiField>
 </template>

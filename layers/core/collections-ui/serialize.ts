@@ -1,5 +1,5 @@
 import type { LayoutNode, SerializedField, SerializedCollection } from "../app/types/kestrel";
-import type { CustomFieldTypes } from "../field-types";
+import { TIME_PRECISION_REMOVED, type CustomFieldTypes } from "../field-types";
 import { duplicateLayoutFields, layoutFieldNames, layoutGaps, quoteNames } from "../field-layout";
 import { MOUNTS_FIELD } from "../mount-path";
 import { richtextOptionsProblem } from "../richtext-options";
@@ -260,6 +260,9 @@ function validateUiFields(collection: string, def: ContentType, u: CollectionUi)
   }
 
   for (const [field, override] of Object.entries(u.fieldOverrides ?? {})) {
+    if ((override.options as { precision?: unknown } | undefined)?.precision === "time") {
+      throw new Error(`collections: "${collection}" field "${field}": ${TIME_PRECISION_REMOVED}`);
+    }
     if (def.fields[field]?.type !== "slug") continue;
     const slugFrom = (override.options as { from?: string } | undefined)?.from;
     if (slugFrom && !known.has(slugFrom)) {

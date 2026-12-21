@@ -1,7 +1,7 @@
 import { relative } from "node:path";
 import { loadNuxtConfig } from "@nuxt/kit";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { blockConditionProblems } from "../block-schema";
+import { blockConditionProblems, blockZoneFieldProblems } from "../block-schema";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { docsAnchor } from "./ruleHelpers";
 
@@ -40,6 +40,9 @@ async function check(ctx: SourceRuleContext): Promise<Finding[]> {
     for (const item of blockConditionProblems(blocks)) {
       findings.push(finding(`${item.block}.${item.field}`, path, item.message, "rewrite the pattern so it is valid with the u flag (for example \\- outside a character class becomes -), write the condition in the condition shape, or give the required prop a condition the block schema can state"));
     }
+    for (const item of blockZoneFieldProblems(blocks)) {
+      findings.push({ ...finding(`${item.code}:${item.block}.${item.field}`, path, item.message, "name a timeZoneField prop of the same block or repeater row in zoneField, or drop the option"), rule: item.code });
+    }
   }
   return findings;
 }
@@ -47,7 +50,7 @@ async function check(ctx: SourceRuleContext): Promise<Finding[]> {
 /**
  * A block prop whose `condition` the build refuses: one the admin cannot evaluate (not of the condition shape, or a
  * `regexp` that is not valid with the `u` flag), on any prop, or a condition of a required prop that the block
- * schema cannot state. It runs the build's own check over the blocks of every Nuxt layer of the project, one error
+ * schema cannot state, and a `zoneField` that names no time zone field of its block. It runs the build's own check over the blocks of every Nuxt layer of the project, one error
  * per block and prop, and a block file that cannot be read as a block is an error of its own. Being a source rule,
  * it reports even when `nuxt prepare`, and with it every later tier, fails on these blocks.
  */

@@ -8,7 +8,6 @@ import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import UiDatePicker from '../ui/DatePicker.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
-import UiTimeInput from '../ui/TimeInput.vue'
 import FieldDatetime from './Datetime.vue'
 import DateRange from './DateRange.vue'
 import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
@@ -155,34 +154,6 @@ describe('field/Datetime in the site time zone', () => {
     expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 17, 30))
     await wrapper.setProps({ modelValue: Date.UTC(2026, 11, 1, 17, 30) })
     expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01T18:30')
-    wrapper.unmount()
-  })
-
-  it.each(['UTC', 'America/Los_Angeles'])('stores and shows a time on 1970-01-01 in the site time zone while the process runs in %s', async (processTimeZone) => {
-    useZones('Europe/Berlin', processTimeZone)
-    const wrapper = await mountField({ precision: 'time' })
-    await wrapper.getComponent(UiTimeInput).setValue('18:30')
-    expect(emittedValue(wrapper)).toBe(Date.UTC(1970, 0, 1, 17, 30))
-    await wrapper.setProps({ modelValue: Date.UTC(1970, 0, 1, 17, 30) })
-    expect(wrapper.getComponent(UiTimeInput).props('modelValue')).toBe('18:30')
-    wrapper.unmount()
-  })
-
-  it('shows only the format message while a typed time is no time of day, not the field error', async () => {
-    useZones('UTC', 'UTC')
-    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'Start', required: true, options: { precision: 'time' } }, 'json')
-    const wrapper = await mountSuspended(FieldDatetime, { props: { field, name: 'Start', locale: 'en', modelValue: null, error: 'Choose a time.' } })
-    expect(wrapper.get('.ui-field__error').text()).toContain('Choose a time.')
-    const input = wrapper.get('input')
-    await input.setValue('25:00')
-    await input.trigger('blur')
-    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
-    expect(wrapper.get('.ui-time__invalid').text()).toContain('HH:MM')
-    await input.setValue('08:00')
-    await input.trigger('blur')
-    await wrapper.setProps({ modelValue: Date.UTC(1970, 0, 1, 8) })
-    expect(wrapper.find('.ui-time__invalid').exists()).toBe(false)
-    expect(wrapper.get('.ui-field__error').text()).toContain('Choose a time.')
     wrapper.unmount()
   })
 

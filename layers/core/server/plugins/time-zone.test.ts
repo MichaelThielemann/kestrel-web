@@ -57,6 +57,18 @@ describe("time zone plugin", () => {
     await expect(start(undefined)).rejects.toThrow("these fields read and write dates in it: block event.period");
   });
 
+  it("starts without a time zone when every date field takes its zone from a required zone field", async () => {
+    consumer.contentTypes = { events: { kind: "multi", fields: { starts: "date", period: "dateRange", zone: { type: "timeZone", required: true } } } };
+    consumer.collectionsUi = { events: { fieldOverrides: { starts: { options: { zoneField: "zone" } }, period: { options: { zoneField: "zone" } } } } };
+    await expect(start("")).resolves.toBeUndefined();
+  });
+
+  it("still stops the start without a time zone when the zone field of a date field is optional, since null means the site zone", async () => {
+    consumer.contentTypes = { events: { kind: "multi", fields: { starts: "date", zone: { type: "timeZone" } } } };
+    consumer.collectionsUi = { events: { fieldOverrides: { starts: { options: { zoneField: "zone" } } } } };
+    await expect(start("")).rejects.toThrow("because these fields read and write dates in it: events.starts");
+  });
+
   it("starts with a time zone when fields read dates in it", async () => {
     consumer.contentTypes = { events: { kind: "multi", fields: { starts: "date" } } };
     consumer.blockFields = ["event.period"];
