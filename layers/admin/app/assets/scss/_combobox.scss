@@ -167,6 +167,9 @@
         inline-size: calc(100vw - 2 * var(--k-space-8));
       }
     }
+    &__content--anchored {
+      inline-size: max(var(--reka-popper-anchor-width), 12rem);
+    }
     &__panel {
       display: flex;
       flex-direction: column;

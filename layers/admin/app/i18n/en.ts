@@ -1072,7 +1072,7 @@ export const en = {
   'field.datetime.zone_unavailable': 'Not available, see the notice above.',
   'field.datetime.zone_hint': 'Site time zone: {zone}',
   'field.zone.label': 'Time zone',
-  'field.zone.labelFor': 'Time zone of {name}',
+  'field.zone.forFields': 'for {names}',
   'field.zone.site': 'Site default ({zone})',
   'field.zone.siteUnset': 'Site default',
   'field.zone.other': 'Other',

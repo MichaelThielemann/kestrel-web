@@ -8,7 +8,7 @@ const RULE = "model/builtin-field-type-name";
 
 /**
  * A type declared in `shared/field-types.ts` under the name of a field type the layer now builds in, such as
- * `dateRange`: `defineFieldTypes()` refuses it, so the build stops until the project's type is renamed.
+ * `dateRange`, `time` or `timeZone`: `defineFieldTypes()` refuses it, so the build stops until the project's type is renamed.
  */
 export const builtinFieldTypeNameRule: SourceRule = {
   id: RULE,

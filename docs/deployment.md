@@ -122,7 +122,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `NUXT_KESTREL_SITE_CSP_REPORT_ONLY` | no | a Content Security Policy the site's pages rendered by the process and the editor's preview under `/_preview` send as `Content-Security-Policy-Report-Only`; empty (default) sends no header, and `/admin` never gets it. The browser blocks nothing and reports what the policy would block, to the `report-uri` or `report-to` endpoint the policy names, which you provide; without one the reports only show in the browser's console. A value with a line break or a character beyond Latin-1 (such as a typographic quote) stops the start. A `Content-Security-Policy-Report-Only` the app sets itself (route rule `headers`) wins. A statically exported site served by another host never sees it (§7, "Response headers") |
 | `KESTREL_STEP_LOG` | no | which pipeline steps write a `step` log line (§11): `all` (unset or empty means `all`), `errors` for the steps whose outcome is not `ok`, or `off`; read by `envStepLog()` (from `#kestrel/config`), so it applies only where `kestrel.config.ts` passes `stepLog: envStepLog()` to `defineConfig`, and there any other value stops the config from loading. Without that call every step writes its line. The `error` lines, the `http` lines, Insights and the audit log are the same in every mode. `errors` or `off` saves one synchronous log write per step under load; keep `all` while debugging |
 | `KESTREL_STORAGE_MIGRATIONS` | no | `check` or `apply` for the `storageMigrations` of `media-default`, `images-default` and `authn-multi`, read by `envStorageMigrations()`. Unset or empty means `check`: a start on data in an older storage shape refuses to boot and names the migration, and any other value stops the config from loading. `apply` runs at start only the migrations that write no blobs: `authn-multi:username-key`, and `images-default:variant-slots` once the migration of `media-default` is done. `media-default:id-key-layout` writes blobs and never runs at start, only through `kestrel update` or `kestrel upgrade migrate`. It is independent of `KESTREL_MIGRATIONS` (`docs/migrations.md`) |
-| `KESTREL_MIGRATIONS` | no | the switch for content migrations, only if your `kestrel.config.ts` wires it to the migrations module's `mode` (`docs/migrations.md`). The preset passes no mode of its own, so a project that neither reads the variable nor sets `migrations.mode`, such as one from the starter template, applies pending content migrations at every start (the module's default `apply`), and `kestrel update` reports no content switch for it |
+| `KESTREL_MIGRATIONS` | no | the switch for content migrations, only if your `kestrel.config.ts` wires it to the migrations module's `mode` (`docs/migrations.md`). The preset passes no mode of its own, so a project that neither reads the variable nor sets `migrations.mode`, such as one from the starter template, applies pending content migrations at every start (the module's default `apply`), and `kestrel update` reports no content switch for it. The migrations of the layer itself read the variable in a project without the `migrations` feature: unset, they are checked in production (a pending one stops the start) and applied under `nuxt dev` |
 
 The `KESTREL_*` rows only apply where `kestrel.config.ts` actually calls the `#kestrel/config` helpers.
 `playground/kestrel.config.ts` hard-codes a filesystem blobstore and the development hash so `nuxt build`
@@ -1453,7 +1453,9 @@ answers:
   migrations when the `features` include `migrations` or cannot be read statically (a value that is no array literal,
   or an element that is neither a string literal nor a spread of an array declared in the same file; a spread of
   the `features` export of `shared/model` counts as read); the hook fails with the file's name for a migration
-  without a literal `id` and for a `migrationsDir` that is no string literal.
+  without a literal `id` and for a `migrationsDir` that is no string literal;
+- the ids of the content migrations the layer itself brings, such as `kestrel-web.block-time-of-day-pages`, whether or
+  not the `features` include `migrations` (`docs/migrations.md`).
 
 It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
 read.
@@ -1466,9 +1468,11 @@ Two migration kinds run in an update, each on the copy of the database before it
 migrations** of the release's module packages, such as the media layout that 6.0 changes, run first, by the update itself
 and whatever `KESTREL_STORAGE_MIGRATIONS` says; the switch only decides what a start does, and the local start sets it to
 `check`, since they have run on the copy by then. The **content migrations** of
-`migrations/` run through a local start of the release on the copy, so the ledger of the promoted database
+`migrations/` and of the layer run through a local start of the release on the copy, so the ledger of the promoted database
 already holds them when the production start comes, also where `KESTREL_MIGRATIONS` is `check` in production
-(`docs/migrations.md`).
+(`docs/migrations.md`). A production start that finds a layer migration pending, such as the first start of a new
+project whose blocks hold a `time` prop, refuses to run and names the migration and both ways out: `kestrel update`,
+or one start with `KESTREL_MIGRATIONS=apply`.
 
 A release with pending content migrations needs the `update.localBoot` block of the environment, which starts
 the `.output` server the way the build wrote it:

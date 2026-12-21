@@ -6,6 +6,7 @@ import { linkDataFindings } from "./linkData";
 import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedContentModel, prepareLayerProject } from "./load";
 import { layerLocateModelFields, layerLocateSteps } from "./locators";
 import { layerMediaWiring } from "./mediaWiring";
+import { withLayerMigrationIds } from "./layerMigrationIds";
 import { layerOpsFacts } from "./ops";
 import { layerRules } from "./rules";
 import { layerIdempotentPipelines, layerSwitchEdits } from "./switchEdits";
@@ -65,6 +66,6 @@ export function createLayerPlugin(): UpgradePlugin {
     idempotentPipelines: layerIdempotentPipelines,
     mediaWiring: layerMediaWiring,
     hostChecks: layerHostChecks,
-    ops: layerOpsFacts,
+    ops: async (root) => withLayerMigrationIds(layerOpsFacts(root), root),
   };
 }

@@ -150,7 +150,7 @@ defineBlock({ label: 'Event' })
     }
   });
 
-  it("reports the milliseconds stored in a time prop with a migration that converts them, and no other number in a text prop", async () => {
+  it("reports the milliseconds stored in a time prop as a notice that the layer's migration converts them, and no other number in a text prop", async () => {
     const root = project({
       "app/blocks/Hours.vue": `<script setup lang="ts">
 defineProps({ opens: timeField({ label: 'Opens' }), note: textField({ label: 'Note' }), rows: repeaterField({ fields: { at: timeField() } }) })
@@ -171,13 +171,16 @@ defineBlock({ label: 'Hours' })
       const findings = await blockBodyFindings(db, root, model);
       const byId = new Map(findings.map((f) => [f.id, f]));
       const opens = byId.get("data/block-body:pages.body:time-of-day:hours:opens");
+      expect(opens?.severity).toBe("info");
+      expect(opens?.fix).toEqual({ kind: "none" });
       expect(opens?.message).toContain('time prop "opens" of blocks of type "hours"');
       expect(opens?.message).toContain("p1 (de)");
-      expect(opens?.suggestion).toContain('mapBlocks(document, "hours"');
-      expect(opens?.suggestion).toContain('hourCycle: "h23"');
-      expect(byId.get("data/block-body:pages.body:time-of-day:hours:rows.at")?.suggestion).toContain("each row");
+      expect(opens?.suggestion).toContain("kestrel-web.block-time-of-day-pages");
+      expect(opens?.suggestion).toContain("KESTREL_MIGRATIONS=apply");
+      expect(byId.get("data/block-body:pages.body:time-of-day:hours:rows.at")?.severity).toBe("info");
       const note = findings.find((f) => f.id.includes("hours/props/note") || f.message.includes("/props/note"));
       expect(note?.id).not.toContain("time-of-day");
+      expect(note?.severity).toBe("warning");
       expect(findings.some((f) => f.message.includes("p3"))).toBe(false);
     } finally {
       db.close();

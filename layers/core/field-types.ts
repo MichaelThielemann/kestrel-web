@@ -1,8 +1,8 @@
 import { boundaryCast } from "./app/utils/cast";
-import { ADMIN_FIELD_TYPES, BUILTIN_FIELD_TYPE_NAMES } from "./field-type-names";
+import { ADMIN_FIELD_TYPES, BUILTIN_FIELD_TYPE_NAMES, TIME_OF_DAY_PATTERN } from "./field-type-names";
 import type { FieldType, SerializedBlock, SerializedField } from "./app/types/kestrel";
 
-export { BUILTIN_FIELD_TYPE_NAMES };
+export { BUILTIN_FIELD_TYPE_NAMES, TIME_OF_DAY_PATTERN };
 
 export const STORAGE_FIELD_TYPES = ["text", "richtext", "number", "boolean", "date", "slug", "json", "enum", "ref"] as const;
 
@@ -30,9 +30,6 @@ export type BuiltinFieldType = (typeof BUILTIN_FIELD_TYPE_NAMES)[number];
 
 /** What a `dateRange` field holds: points in time with or without the time of day, or times of day without a date. */
 export type DateRangeMode = "datetime" | "date" | "time";
-
-/** The text of a time of day a `dateRange` field in mode `time` stores, `HH:mm`. */
-export const TIME_OF_DAY_PATTERN = "^([01][0-9]|2[0-3]):[0-5][0-9]$";
 
 /** The mode of a `dateRange` field from its options; anything but `date` and `time` is `datetime`. */
 export function dateRangeMode(options: unknown): DateRangeMode {

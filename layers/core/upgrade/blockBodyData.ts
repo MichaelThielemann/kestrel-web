@@ -6,7 +6,9 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockSchema } from "../block-schema";
-import { TIME_OF_DAY_PATTERN, stampBlockFieldTypes } from "../field-types";
+import { timeOfDayProps } from "../block-time-props";
+import { blockTimeMigrationId } from "../layer-migrations";
+import { stampBlockFieldTypes } from "../field-types";
 import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { kestrelAliases } from "./aliases";
@@ -44,40 +46,6 @@ function located(violation: BodyViolation): string {
   return violation.locale === null ? violation.id : `${violation.id} (${violation.locale})`;
 }
 
-type Schema = Record<string, unknown>;
-
-function isSchema(value: unknown): value is Schema {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function unwrapNullable(schema: unknown): Schema | undefined {
-  if (!isSchema(schema)) return undefined;
-  if (!Array.isArray(schema.anyOf)) return schema;
-  return schema.anyOf.find((branch): branch is Schema => isSchema(branch) && branch.type !== "null");
-}
-
-function timePathsOf(props: unknown, prefix: string, into: Set<string>): void {
-  if (!isSchema(props) || !isSchema(props.properties)) return;
-  for (const [name, raw] of Object.entries(props.properties)) {
-    const inner = unwrapNullable(raw);
-    if (inner === undefined) continue;
-    if (inner.pattern === TIME_OF_DAY_PATTERN) into.add(`${prefix}${name}`);
-    else if (inner.type === "array") timePathsOf(inner.items, `${prefix}${name}.`, into);
-  }
-}
-
-/** The props of the block schema that hold a time of day, as `<block type>:<prop>` (a repeater's prop as `rows.start`). */
-export function timeOfDayProps(schema: Record<string, unknown>): Set<string> {
-  const found = new Set<string>();
-  const defs = isSchema(schema.$defs) ? schema.$defs : {};
-  for (const [type, block] of Object.entries(defs)) {
-    const paths = new Set<string>();
-    if (isSchema(block) && isSchema(block.properties)) timePathsOf(block.properties.props, "", paths);
-    for (const path of paths) found.add(`${type}:${path}`);
-  }
-  return found;
-}
-
 function propPath(violation: BodyViolation): string | undefined {
   const match = /^\/props\/(.+)$/.exec(violation.at);
   return match === null || violation.type === undefined ? undefined : `${violation.type}:${match[1]!.split("/").filter((part) => !/^\d+$/.test(part)).join(".")}`;
@@ -102,15 +70,17 @@ function groupFinding(key: string, first: BodyViolation, where: readonly string[
   const documents = `${where.length} stored document(s)`;
   if (isStoredMilliseconds(first, timeProps)) {
     const prop = (propPath(first) ?? "").split(":")[1] ?? "";
-    const recipe = prop.includes(".")
-      ? `convert the value of each row with new Intl.DateTimeFormat("en-GB", { timeZone: "<site time zone>", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(milliseconds) in a migration (mapBlocks from ${HELPERS}), with the site time zone the admin entered the times in`
-      : `convert it in a migration: mapBlocks(document, ${type}, (block) => ({ ...block, props: { ...block.props, ${JSON.stringify(prop)}: typeof block.props?.${prop} === "number" ? new Intl.DateTimeFormat("en-GB", { timeZone: "<site time zone>", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(block.props.${prop}) : block.props?.${prop} } })) from ${HELPERS}, with the site time zone the admin entered the times in`;
-    return finding(
-      key,
-      `${documents} hold a number in the time prop "${prop}" of blocks of type ${type} in "${field}", the milliseconds of a date field with the removed precision "time", where a time of day as HH:mm is stored now: ${listed(where)}`,
-      `${recipe}; until then these blocks fail the block schema and the documents cannot be saved`,
-      field,
-    );
+    const migration = blockTimeMigrationId(first.collection);
+    return {
+      ...finding(
+        key,
+        `${documents} hold a number in the time prop "${prop}" of blocks of type ${type} in "${field}", the milliseconds of a date field with the removed precision "time", where a time of day as HH:mm is stored now: ${listed(where)}`,
+        `no change needed: the migration ${migration} of this layer converts the numbers in the site time zone (public.kestrelTimeZone), \`kestrel update\` applies it to the copy of the database, or start once with KESTREL_MIGRATIONS=apply`,
+        field,
+      ),
+      severity: "info",
+      fix: { kind: "none" },
+    };
   }
   if (first.kind === "unknown-type") {
     return finding(

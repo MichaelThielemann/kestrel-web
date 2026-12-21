@@ -207,7 +207,7 @@ Two kinds of migration run in a kestrel-web app, with a switch each:
 | values | `apply`, `check`, `off` | `check`, `apply`; unset or empty means `check`, anything else stops the config from loading |
 | at start | `apply` applies what is pending, `check` refuses to boot and lists it | `check` refuses to boot on data in an older shape and names the migration; `apply` runs only migrations that write no blobs: at start that is `authn-multi:username-key`, and `images-default:variant-slots` once the migration of `media-default` is done |
 
-`KESTREL_MIGRATIONS` is yours to wire. The preset passes no content migrations mode of its own: a project
+`KESTREL_MIGRATIONS` is yours to wire for your own migrations; only the layer's migrations (below) read it themselves. The preset passes no content migrations mode of its own: a project
 whose `kestrel.config.ts` does not read the variable, such as one from the starter template, and does not set
 `migrations.mode` has the migrations module apply pending content migrations at every start (its default `apply`), and `kestrel update` reports
 no content switch for it. `KESTREL_STORAGE_MIGRATIONS` needs no wiring in a project that uses
@@ -226,6 +226,33 @@ Which one runs when:
 - **`kestrel upgrade migrate`** runs the storage migrations offline on a copy of the database and of the blob
   store as a local directory (`--blobs-dir`); it is the offline path for the one-time conversion when moving from
   5.x to 6.0, for an app without `kestrel-ops`.
+
+## Content migrations of the layer
+
+A release of kestrel-web can bring content migrations of its own, with an id of the form `kestrel-web.<name>`. They run
+through the same module and ledger as yours, but only for a project whose model and blocks call for them, so a
+project without such a case sees no entry and no change. The first one is `kestrel-web.block-time-of-day-<collection>`,
+for each collection whose block body holds a `time` prop: it converts the milliseconds that the removed date precision
+`"time"` of 3.x stored there into the text `HH:mm`, in the site time zone (`public.kestrelTimeZone`), and leaves
+every text as it is. Without a site time zone it fails on the first number and names the setting.
+
+The mode follows the project:
+
+- A project with the `migrations` feature keeps the mode of its own migrations module; the layer's migrations are
+  added to its list, after yours.
+- Any other project gets the migrations module with the layer's migrations only. Its mode is `KESTREL_MIGRATIONS` when
+  set (`apply`, `check` or `off`), else `check` in a production build and `apply` under `nuxt dev`.
+
+In `check` mode a production start with a pending migration refuses to run and names the migration and both ways
+out: `kestrel update` applies it to a copy of the database before it promotes it, or one start with
+`KESTREL_MIGRATIONS=apply` applies it in place. A new 4.0 project with a `time` prop sees the migration pending at its
+first production start in the same way; start it once with `KESTREL_MIGRATIONS=apply`, or let `kestrel update` do it.
+
+Where a layer migration is wired, the restore pipeline of its collection runs `migrations.upgrade:<collection>`
+after `revisions.restore:<collection>` also without the `migrations` feature, so an older revision that still
+holds milliseconds is converted when it is restored. An import does not convert: the check of an export file from
+3.x reports an entry with milliseconds in a `time` prop as invalid. `kestrel update` reads the ids from the ops hook
+of the layer, with or without the feature.
 
 ## Routes
 

@@ -30,6 +30,7 @@ const props = withDefaults(
     describedby?: string
     required?: boolean
     clearable?: boolean
+    contentClass?: string
   }>(),
   { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true },
 )
@@ -213,6 +214,7 @@ function moveChip(from: number, to: number) {
     <PopoverPortal :to="portalTarget">
       <PopoverContent
         class="ui-combobox__content"
+        :class="contentClass"
         align="start"
         :side-offset="4"
         :collision-padding="8"

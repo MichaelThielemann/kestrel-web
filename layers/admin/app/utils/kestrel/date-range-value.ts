@@ -1,4 +1,5 @@
 import { parseDate } from '@internationalized/date'
+import { TIME_OF_DAY_PATTERN } from '#kestrel-core/field-type-names'
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 import { formatFieldDateRange } from '#kestrel-core/app/utils/field-date'
 import { isoToStored, storedToIso } from './datetime-value'
@@ -18,7 +19,7 @@ export interface DateRangeText {
 
 export type DateRangeMode = 'datetime' | 'date' | 'time'
 
-const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
+const TIME_OF_DAY = new RegExp(TIME_OF_DAY_PATTERN)
 
 function isEnd(value: unknown, mode: DateRangeMode): boolean {
   if (value === null) return true

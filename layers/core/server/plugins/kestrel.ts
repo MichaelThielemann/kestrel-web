@@ -30,10 +30,14 @@ import { reportBootFailure, stopAfterFailedBoot, type KestrelState, type Kestrel
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
 import { migrationsNotWired } from "../utils/migrations-wiring";
+import { layerMigrationsMode, withLayerMigrationHint } from "../utils/layer-migrations";
+import { layerMigrationPlan, layerMigrations } from "../../layer-migrations";
+import { isKnownTimeZone, timeZoneSetting } from "../../time-zone";
 import { warnAboutStoredBodies } from "../utils/stored-bodies";
 import type { ProbeDetailsAccess } from "../utils/probe-details";
 import { accessLists, probeDetailsSetting } from "./access";
 
+const PAGES_BODY_SCHEMA = "pages.body";
 const IMAGES_REGISTER_PIPELINE = "registerImageSizesBoot";
 const CONTENT_LIST_STEP = "content.list";
 
@@ -55,6 +59,18 @@ async function registerImageSizes(kestrel: Kestrel): Promise<void> {
   if (!pipelines.some((pipeline) => pipeline.name === IMAGES_REGISTER_PIPELINE)) return;
   const run = await kestrel.run(IMAGES_REGISTER_PIPELINE, { trigger: { kind: "event", name: "boot" }, payload: { sizes: imageSizes } });
   if (run.status >= 400) consoleLogger.error("images: the declared sizes could not be registered", { status: run.status, reason: run.error ?? "" });
+}
+
+function siteZoneForMigrations(): string {
+  const name = timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone);
+  if (isKnownTimeZone(name)) return name;
+  throw new Error("migration of the stored times of day: public.kestrelTimeZone (NUXT_PUBLIC_KESTREL_TIME_ZONE) must name the site time zone, an IANA name such as \"Europe/Berlin\", the zone the numbers stored in the time props were entered in");
+}
+
+function projectLayerMigrations(): { migrations: ReturnType<typeof layerMigrations>; mode: ReturnType<typeof layerMigrationsMode> } {
+  const schemas = bundledSchemas.schemas;
+  const plan = layerMigrationPlan({ types: contentTypes, locales }, schemas[PAGES_BODY_SCHEMA], (collection) => collection !== "pages" && `${collection}.body` in schemas);
+  return { migrations: layerMigrations(plan, siteZoneForMigrations), mode: layerMigrationsMode(process.env, import.meta.dev) };
 }
 
 let instance: Promise<Kestrel> | undefined;
@@ -95,7 +111,7 @@ export function getKestrel(): Promise<Kestrel> {
       if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env) }), logger: consoleLogger });
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: projectLayerMigrations() }), logger: consoleLogger });
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
@@ -107,7 +123,7 @@ export function getKestrel(): Promise<Kestrel> {
       state = "ready";
       return kestrel;
     } catch (err) {
-      const hinted = withPipelineEntryHint(withFieldGrantHint(err));
+      const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)));
       if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, consoleLogger);
       recordBootFailure(hinted);
       throw hinted;

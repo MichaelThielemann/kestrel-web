@@ -3,7 +3,10 @@ import { computed } from 'vue'
 import FieldRenderer from './Renderer.vue'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
-import { zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
+import DateZone from './DateZone.vue'
+import { dateInstantOf, dateZoneName, moveDateToZone, zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
+import { humanizeFieldName } from '../../utils/humanize'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldZone } from '../../utils/field-component'
@@ -20,13 +23,13 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()
-const { lang } = useT()
+const { t, lang } = useT()
 
 const nodes = computed<LayoutNode[]>(() =>
   props.layout ?? Object.keys(props.fields).map((f) => ({ kind: 'row', fields: [f], tracks: [1] })),
 )
 
-interface RenderRow { fields: string[]; cols: string }
+interface RenderRow { fields: string[]; cols: string; zone?: string }
 type RenderNode = { kind: 'row'; row: RenderRow } | { kind: 'group'; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const zoneOwned = computed(() => zoneFieldsOf(props.fields))
@@ -37,14 +40,47 @@ function zoneOf(name: string): FieldZone | undefined {
   const zone = field === undefined ? undefined : zoneFieldName(field)
   if (zone === undefined || !zoneOwned.value.has(zone)) return undefined
   const value = props.values[zone]
-  return { value: typeof value === 'string' ? value : null, required: !!props.fields[zone]?.required, error: props.errors?.[zone] || null }
+  return { value: typeof value === 'string' ? value : null, required: !!props.fields[zone]?.required }
 }
 
-function setZone(name: string, zone: string | null) {
-  const field = props.fields[name]
-  const sibling = field === undefined ? undefined : zoneFieldName(field)
-  if (sibling !== undefined) emit('update', sibling, zone)
+const site = siteTimeZone()
+const siteName = site.state === 'set' ? site.name : null
+
+function zoneUsers(zone: string): string[] {
+  return Object.keys(props.fields).filter((name) => zoneFieldName(props.fields[name]!) === zone && isVisible(name))
 }
+
+const zoneInfo = computed(() => {
+  const info: Record<string, { label: string; at: number | undefined }> = {}
+  for (const zone of zoneOwned.value) {
+    const users = zoneUsers(zone)
+    const names = users.map((name) => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
+    const base = resolveLocalized(props.fields[zone]?.label, lang.value) ?? t('field.zone.label')
+    const at = users.map((name) => dateInstantOf(props.fields[name]!, props.values[name])).find((instant) => instant !== undefined)
+    info[zone] = { label: `${base} (${t('field.zone.forFields', { names: new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(names) })})`, at }
+  }
+  return info
+})
+
+function zoneValue(zone: string): string | null {
+  const value = props.values[zone]
+  return typeof value === 'string' ? value : null
+}
+
+function changeZone(zone: string, next: string | null | undefined) {
+  const chosen = next ?? null
+  const required = !!props.fields[zone]?.required
+  const from = dateZoneName(zoneValue(zone), required, siteName)
+  const to = dateZoneName(chosen, required, siteName)
+  emit('update', zone, chosen)
+  if (from === null || to === null) return
+  for (const name of Object.keys(props.fields)) {
+    if (zoneFieldName(props.fields[name]!) !== zone) continue
+    const moved = moveDateToZone(props.fields[name]!, props.values[name], from, to)
+    if (moved !== props.values[name]) emit('update', name, moved)
+  }
+}
+
 const CHOICE_CHROME_CH = 5
 const longestChoice = (field: FieldDef | undefined): number | undefined => {
   if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons') return undefined
@@ -65,13 +101,23 @@ function pruneRow(fields: string[], tracks: LayoutTrack[] = []): RenderRow {
   return { fields: kept, cols: cols.join(' ') || '1fr' }
 }
 
-const renderNodes = computed<RenderNode[]>(() =>
-  nodes.value.map((node) =>
+const renderNodes = computed<RenderNode[]>(() => {
+  const placed = new Set<string>()
+  const withZones = (row: RenderRow): RenderRow[] => {
+    const zones = row.fields.flatMap((name) => {
+      const zone = zoneFieldName(props.fields[name]!)
+      if (zone === undefined || !zoneOwned.value.has(zone) || placed.has(zone)) return []
+      placed.add(zone)
+      return [{ fields: [], cols: '1fr', zone }]
+    })
+    return [...zones, row]
+  }
+  return nodes.value.flatMap((node): RenderNode[] =>
     node.kind === 'group'
-      ? { kind: 'group', label: node.label, ...(node.hint ? { hint: node.hint } : {}), rows: node.rows.map((r) => pruneRow(r.fields, r.tracks)) }
-      : { kind: 'row', row: pruneRow(node.fields, node.tracks) },
-  ),
-)
+      ? [{ kind: 'group', label: node.label, ...(node.hint ? { hint: node.hint } : {}), rows: node.rows.flatMap((r) => withZones(pruneRow(r.fields, r.tracks))) }]
+      : withZones(pruneRow(node.fields, node.tracks)).map((row): RenderNode => ({ kind: 'row', row })),
+  )
+})
 </script>
 
 <template>
@@ -98,7 +144,19 @@ const renderNodes = computed<RenderNode[]>(() =>
             :model-value="values[fname]"
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
-            @update:zone="(zone) => setZone(fname, zone)"
+          />
+        </div>
+        <div v-if="row.zone" class="ui-field-cell">
+          <DateZone
+            :model-value="zoneValue(row.zone)"
+            :label="zoneInfo[row.zone]!.label"
+            :hint="t('field.zone.moves')"
+            :required="!!fields[row.zone]?.required"
+            :error="errors?.[row.zone] || null"
+            :site-zone="siteName"
+            :at="zoneInfo[row.zone]!.at"
+            :disabled="disabled"
+            @update:model-value="(v) => changeZone(row.zone!, v)"
           />
         </div>
       </div>
@@ -116,7 +174,19 @@ const renderNodes = computed<RenderNode[]>(() =>
           :model-value="values[fname]"
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
-          @update:zone="(zone) => setZone(fname, zone)"
+        />
+      </div>
+      <div v-if="node.row.zone" class="ui-field-cell">
+        <DateZone
+          :model-value="zoneValue(node.row.zone)"
+          :label="zoneInfo[node.row.zone]!.label"
+          :hint="t('field.zone.moves')"
+          :required="!!fields[node.row.zone]?.required"
+          :error="errors?.[node.row.zone] || null"
+          :site-zone="siteName"
+          :at="zoneInfo[node.row.zone]!.at"
+          :disabled="disabled"
+          @update:model-value="(v) => changeZone(node.row.zone!, v)"
         />
       </div>
     </div>

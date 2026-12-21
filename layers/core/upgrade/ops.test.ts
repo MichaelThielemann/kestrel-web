@@ -6,6 +6,7 @@ import type { OpsFacts } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { envBlobstore, kestrelDataDir } from "../config";
 import { DEVELOPMENT_ADMIN_PASSWORD_HASH, DEVELOPMENT_MFA_KEY } from "../config/development";
 import { presetModuleConfig } from "../pipelines/config";
+import { layerMigrationIdsOf } from "./layerMigrationIds";
 import { contentModel, features } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { layerOpsFacts } from "./ops";
@@ -48,7 +49,9 @@ describe("the layer's operations facts", () => {
     const plugin = createLayerPlugin();
     expect(plugin.ops).toBeTypeOf("function");
     const answered = await plugin.ops?.(ROOT);
-    expect(JSON.stringify(answered)).toBe(JSON.stringify(facts()));
+    const { contentMigrations, ...rest } = answered ?? {};
+    expect(JSON.stringify(rest)).toBe(JSON.stringify(facts()));
+    expect(contentMigrations ?? []).toEqual(await layerMigrationIdsOf(ROOT));
   });
 
   it("name the second-factor and device keys as the secrets the stored data depends on", () => {

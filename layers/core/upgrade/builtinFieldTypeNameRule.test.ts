@@ -34,6 +34,19 @@ function projectWith(files: Record<string, string>): SourceRuleContext {
 }
 
 describe("builtinFieldTypeNameRule", () => {
+  it("reports a project's own time and timeZone types as well", async () => {
+    const ctx = projectWith({
+      "shared/field-types.ts": 'export default defineFieldTypes({\n  time: { storage: "text", schema: {} },\n  timeZone: { storage: "text", schema: {} },\n});\n',
+    });
+
+    const findings = await builtinFieldTypeNameRule.check(ctx);
+
+    expect(findings.map((finding) => [finding.id, finding.severity])).toEqual([
+      ["model/builtin-field-type-name:time", "error"],
+      ["model/builtin-field-type-name:timeZone", "error"],
+    ]);
+  });
+
   it("reports a project's own dateRange type with its line", async () => {
     const ctx = projectWith({
       "shared/field-types.ts": 'export default defineFieldTypes({\n  rating: { storage: "number", schema: {} },\n  dateRange: { storage: "json", schema: {} },\n});\n',

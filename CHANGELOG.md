@@ -38,9 +38,18 @@
 - The precision `"time"` of `datetimeField()` and of a collection field's `fieldOverrides` option is removed; use
   the new `time` field type (`timeField()`), which stores a time of day as the text `HH:mm` and is independent of
   any zone. The build of a block and the start of the server refuse the removed precision and name the field. A
-  block prop is rewritten by the upgrade rule `model/datetime-time-precision`; values already stored in a block are not
-  converted, `kestrel upgrade data` reports them as `data/block-body:<field>:time-of-day:<block>:<prop>` with a
-  migration recipe. A collection field needs a new `time` field and a content migration by hand.
+  block prop is rewritten by the upgrade rule `model/datetime-time-precision`; values already stored in a block are
+  converted by the content migration `kestrel-web.block-time-of-day-<collection>` of the layer, in the site time zone
+  (see "Content migrations of the layer" in `docs/migrations.md`), which `kestrel upgrade data` reports as a notice
+  `data/block-body:<field>:time-of-day:<block>:<prop>`. A collection field needs a new `time` field and a content
+  migration by hand.
+- `time` and `timeZone` are built-in field type names now, next to `dateRange`: `defineFieldTypes()` refuses a type of
+  your own under either name, so the build stops. Upgrade rule: `model/builtin-field-type-name` reports the declaration;
+  rename your type, or move its fields to the built-in one.
+- `formatFieldDate()` no longer takes the precision `"time"`: its `precision` is `"date"` or `"datetime"`, and a time of
+  day is written by the new `formatFieldTime(value, locale, options?)` from the `HH:mm` text of a `timeField`. Upgrade
+  rule: none, by hand; a call `formatFieldDate(value, locale, "time")` on a point in time becomes
+  `formatFieldDate(value, locale, "datetime", { hour: "2-digit", minute: "2-digit" })`.
 - Every content write of the preset requires the stored version. `content.set:`, `content.update:` and
   `content.removeTranslation:` of each pipeline served over HTTP (`update<Name>`, `set<Name>`, `restore<Name>Revision`,
   `delete<Name>Translation`, `setSettings`, `setRedirects`) run as `<step>?expectedUpdatedAt=required`: a request
@@ -539,6 +548,15 @@
 - System → Delivery names the pages taken offline when the delivered types or languages last changed: the time, and
   per type and language the number of pages, in the editor's language and without an empty language for a site that
   has none (`status.undelivered` of `pagesStaleStatus`). New admin strings `delivery.undelivered*`.
+- Content migrations of the layer, with ids `kestrel-web.<name>`, wired through `kestrel-migrations-default` for the
+  collections whose model and blocks call for them, with or without the `migrations` feature. The first one,
+  `kestrel-web.block-time-of-day-<collection>`, converts the milliseconds in a block's `time` props to `HH:mm` in the site
+  time zone. A project with the `migrations` feature keeps the mode of its own migrations module; any other project
+  runs them in the mode `KESTREL_MIGRATIONS` names, else `check` in a production build and `apply` under `nuxt dev`.
+  A production start with a pending migration refuses to run and names it with both ways out (`kestrel update`, or
+  one start with `KESTREL_MIGRATIONS=apply`); a new project whose blocks hold a `time` prop sees it at its first
+  production start. The restore pipeline of such a collection runs `migrations.upgrade:<collection>` also without the
+  feature, and the `ops` hook of the upgrade plugin reports the ids, so `kestrel update` applies them on the copy.
 - Field types `time` and `timeZone`, with the factories `timeField({ step? })` and `timeZoneField()`, usable as a block
   prop and as a collection field (`{ type: "time" }`, `{ type: "timeZone" }`, stored as `text`). `time` holds `HH:mm`
   and is checked by a pattern; `timeZone` holds an IANA name and is checked by the `timezone` format of

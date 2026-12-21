@@ -9,7 +9,6 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<unknown>()
-const emit = defineEmits<{ 'update:zone': [zone: string | null] }>()
 const { t, lang } = useT()
 
 const registered = computed(() => fieldComponentFor(props.field.type))
@@ -35,7 +34,6 @@ const hint = computed(() => resolveLocalized(props.field.hint, lang.value) || un
     :row-errors="rowErrors"
     :disabled="disabled"
     :zone="zone"
-    @update:zone="emit('update:zone', $event)"
   />
   <p v-if="fallback" class="field-fallback-note" role="note">
     {{ t('field.customType.unregistered', { type: field.type }) }}

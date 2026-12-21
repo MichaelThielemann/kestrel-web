@@ -26,14 +26,13 @@ export interface FieldComponentProps {
   rowErrors?: RowErrorMap
   disabled?: boolean
   id?: string
-  /** The `timeZone` field a date field names in `zoneField`; absent for a field without one. The date field reports a change of the zone with `update:zone`. */
+  /** The `timeZone` field a date field names in `zoneField`; absent for a field without one. The form draws the zone control once, above the first date field that names it. */
   zone?: FieldZone
 }
 
-/** The `timeZone` field beside a date field, which the date field draws inside its own control. */
+/** The `timeZone` field beside a date field, as far as the date field needs it to read the date. */
 export interface FieldZone {
   /** The stored zone, an IANA name; `null` for the site time zone, or for no zone chosen yet when `required`. */
   value: string | null
   required: boolean
-  error?: string | null
 }

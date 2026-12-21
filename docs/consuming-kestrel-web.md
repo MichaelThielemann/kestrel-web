@@ -2208,8 +2208,8 @@ with the same code.
 
 Render such a value with `formatFieldDate(ms, locale, precision?, options?, timeZone?)` (auto-imported): it formats
 with `Intl.DateTimeFormat` in the site time zone, so the server render, a static export and the browser show the
-same day and time, whatever zone the process runs in. `precision` (`"date"`, `"datetime"` or `"time"`, default
-`"datetime"`) picks a medium date, a short time or both (`"time"` writes the time of a point in time; a time of day without a date is a `timeField`, formatted by `formatFieldTime`); `options` replace that format, and the time zone stays the
+same day and time, whatever zone the process runs in. `precision` (`"date"` or `"datetime"`, default
+`"datetime"`) picks a medium date or a medium date with a short time (a time of day without a date is a `timeField`, formatted by `formatFieldTime`); `options` replace that format, and the time zone stays the
 site's. `timeZone` names the zone in place of the runtime config, for a caller outside a Nuxt app context, such as a
 server route or a script, where `useRuntimeConfig()` of the app is not available. A value that is not a finite
 number gives `""`, and without a site time zone it formats in UTC. `siteTimeZone()` reads the setting as `{ state: "unset" }`, `{ state: "set", name }` or
@@ -4098,9 +4098,10 @@ component of a built-in type directly (`KestrelFieldText` and its siblings).
 #### model-builtin-field-type-name
 
 `model/builtin-field-type-name` (error, manual) reports a type declared in `shared/field-types.ts` under the name
-of a field type kestrel-web now builds in, `dateRange`. `defineFieldTypes()` refuses such a name, so the build stops.
-Rename your type in `shared/field-types.ts` and in every collection field and block prop that names it, or move those
-fields to the built-in `dateRange` type (§5, "Date ranges") and convert their stored values to `{ from, to }`.
+of a field type kestrel-web now builds in: `dateRange`, `time` or `timeZone`. `defineFieldTypes()` refuses such a name, so
+the build stops. Rename your type in `shared/field-types.ts` and in every collection field and block prop that names it,
+or move those fields to the built-in type (`dateRange`: §5, "Date ranges"; `time` and `timeZone`: §5, "Time of day" and
+"Time zone of a date") and convert their stored values to its shape.
 
 #### model-datetime-time-precision
 
@@ -4114,11 +4115,14 @@ become an `HH:mm` text by hand, and a template that formats the prop with `forma
 it with a content migration (the old column holds milliseconds on 1970-01-01 in the site time zone), drop the old
 field and its override.
 
-Values already stored in a block are not rewritten. `kestrel upgrade data` reports each such prop as
-`data/block-body:<field>:time-of-day:<block>:<prop>` and prints a ready migration recipe for it: it reads the
-milliseconds in the site time zone and writes the `HH:mm` text with `mapBlocks` from
-`@michaelthielemann/kestrel-migrations-default/helpers`. Run the recipe as a migration before the first save of
-the affected records, since the admin refuses to save a time field that holds a number.
+Values already stored in a block are converted by a content migration of the layer, `kestrel-web.block-time-of-day-<collection>`
+for each collection whose block body holds a `time` prop (see "Content migrations of the layer" in `docs/migrations.md`):
+it reads each number in a `time` prop, also inside a repeater row or a nested block, as milliseconds in the site time
+zone and writes the `HH:mm` text; a text stays, so it runs again without a change. Without a site time zone the
+migration fails on the first number and names `public.kestrelTimeZone`. `kestrel upgrade data` reports each such prop
+as the notice `data/block-body:<field>:time-of-day:<block>:<prop>`, which says that the migration converts it; it asks
+for no change. A restored older revision that still holds milliseconds is converted when it is restored, and an
+import of a 3.x export file is not converted: its check reports the entry as invalid.
 
 #### config-site-time-zone
 
@@ -4235,8 +4239,8 @@ in which case the load and boot checks do not run. A block file it cannot read a
 and the other blocks are still checked. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
 character class becomes `-`), write the condition in the condition shape, or give the required prop a condition the
 block schema can state, then run `check` again. The same rule reports a `datetimeField` or `dateRangeField` whose
-`zoneField` the build refuses, with the code of the problem as the rule name (`zone-field-missing`,
-`zone-field-type`, `zone-field-localized-mismatch`, `zone-field-mode`): name a `timeZoneField` prop of the same block, or
+`zoneField` the build refuses, under the same rule, with the code of the problem in the finding id
+(`zone-field-missing`, `zone-field-type`, `zone-field-localized-mismatch`, `zone-field-mode`): name a `timeZoneField` prop of the same block, or
 of the same repeater row, in `zoneField`.
 
 #### preset-problem

@@ -27,12 +27,14 @@ describe('a date field with a zoneField', () => {
     useRuntimeConfig().public.kestrelTimeZone = SITE_ZONE
   })
 
-  it('lists the zone field only inside the date control', async () => {
+  it('lists the zone field once, above the date field, labelled with the fields it serves', async () => {
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: NOON_UTC, zone: null })
-    expect(wrapper.findAll('.ui-field-cell')).toHaveLength(1)
+    const cells = wrapper.findAll('.ui-field-cell')
+    expect(cells).toHaveLength(2)
+    expect(cells[0]?.findComponent(DateZone).exists()).toBe(true)
+    expect(cells[1]?.findComponent(UiDatePicker).exists()).toBe(true)
     expect(wrapper.findAll('[role="combobox"]')).toHaveLength(1)
-    expect(wrapper.get('.field-date-zone').text()).toContain('Time zone')
-    expect(wrapper.get('[role="combobox"]').attributes('aria-label')).toBe('Time zone of Starts')
+    expect(wrapper.get('.field-date-zone label').text()).toContain('Zone (for Starts)')
     wrapper.unmount()
   })
 
@@ -56,17 +58,62 @@ describe('a date field with a zoneField', () => {
     wrapper.unmount()
   })
 
-  it('names the zone in the hint of the field', async () => {
+  it('puts the rule that a zone moves the point in time into the hint of the zone control', async () => {
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: NOON_UTC, zone: null })
-    expect(wrapper.text()).toContain('keeps the entered date and time')
+    expect(wrapper.get('.field-date-zone').text()).toContain('keeps the entered date and time')
     wrapper.unmount()
   })
 
-  it('takes no date until a required zone is chosen and shows the error of the hidden zone field', async () => {
+  it('serves several date fields with one zone control and moves every one of them when the zone changes', async () => {
+    const period = field({ type: 'dateRange', label: 'Period', options: { zoneField: 'zone' } })
+    const doors = field({ type: 'datetime', label: 'Doors', options: { precision: 'datetime', zoneField: 'zone' } })
+    const wrapper = await mountLayout(
+      { starts, period, doors, zone: zone() },
+      { starts: NOON_UTC, period: { from: NOON_UTC, to: NOON_UTC + 7_200_000 }, doors: null, zone: null },
+    )
+    expect(wrapper.findAllComponents(DateZone)).toHaveLength(1)
+    expect(wrapper.findAll('[role="combobox"]')).toHaveLength(1)
+    expect(wrapper.get('.field-date-zone label').text()).toContain('Zone (for Starts, Period, and Doors)')
+    await wrapper.getComponent(DateZone).getComponent(UiCombobox).setValue('Asia/Tokyo')
+    const updates = wrapper.emitted('update') ?? []
+    const moved = Date.UTC(2026, 6, 1, 5, 0)
+    expect(updates).toContainEqual(['zone', 'Asia/Tokyo'])
+    expect(updates).toContainEqual(['starts', moved])
+    expect(updates).toContainEqual(['period', { from: moved, to: moved + 7_200_000 }])
+    expect(updates.some(([name]) => name === 'doors')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('leaves the dates as they are when the zone is chosen for the first time and no date is blocked on it', async () => {
+    const wrapper = await mountLayout({ starts, zone: zone(true) }, { starts: null, zone: null })
+    await wrapper.getComponent(DateZone).getComponent(UiCombobox).setValue('Asia/Tokyo')
+    const updates = wrapper.emitted('update') ?? []
+    expect(updates).toEqual([['zone', 'Asia/Tokyo']])
+    wrapper.unmount()
+  })
+
+  it('reads the offsets of the zone list at the date of the field', async () => {
+    const winter = Date.UTC(2026, 0, 15, 12, 0)
+    const wrapper = await mountLayout({ starts, zone: zone() }, { starts: winter, zone: null })
+    const hintOfNewYork = (): string | undefined => {
+      const options: unknown = wrapper.getComponent(DateZone).getComponent(UiCombobox).props('options')
+      const found: unknown = Array.isArray(options) ? options.find((option: unknown) => typeof option === 'object' && option !== null && Reflect.get(option, 'value') === 'America/New_York') : undefined
+      const hint: unknown = typeof found === 'object' && found !== null ? Reflect.get(found, 'hint') : undefined
+      return typeof hint === 'string' ? hint : undefined
+    }
+    expect(hintOfNewYork()).toBe('UTC' + '-05:00')
+    await wrapper.setProps({ values: { starts: Date.UTC(2026, 6, 15, 12, 0), zone: null } })
+    expect(hintOfNewYork()).toBe('UTC' + '-04:00')
+    wrapper.unmount()
+  })
+
+  it('takes no date until a required zone is chosen, with the zone control above the date and its error on it', async () => {
     const wrapper = await mountLayout({ starts, zone: zone(true) }, { starts: null, zone: null }, { zone: 'Required.' })
     expect(wrapper.getComponent(UiDatePicker).props('disabled')).toBe(true)
     expect(wrapper.get('.ui-field__warning').text()).toContain('Choose the time zone first')
-    expect(wrapper.get('.field-date-zone__error').text()).toContain('Required.')
+    const cells = wrapper.findAll('.ui-field-cell')
+    expect(cells[0]?.findComponent(DateZone).exists()).toBe(true)
+    expect(cells[0]?.get('.ui-field__error').text()).toContain('Required.')
     wrapper.unmount()
   })
 
@@ -88,11 +135,11 @@ describe('a date field with a zoneField', () => {
     const range = field({ type: 'dateRange', label: 'Period', options: { zoneField: 'zone' } })
     const wrapper = await mountLayout({ period: range, zone: zone() }, { period: { from: NOON_UTC, to: NOON_UTC + 3_600_000 }, zone: 'Asia/Tokyo' })
     expect(wrapper.getComponent(UiDateRangePicker).props('timeZone')).toBe('Asia/Tokyo')
-    expect(wrapper.findAll('.ui-field-cell')).toHaveLength(1)
+    expect(wrapper.findAll('.ui-field-cell')).toHaveLength(2)
     wrapper.unmount()
     const hours = field({ type: 'dateRange', label: 'Hours', options: { mode: 'time', zoneField: 'zone' } })
     const timed = await mountLayout({ hours, zone: zone() }, { hours: { from: '09:00', to: '17:00' }, zone: null })
-    expect(timed.find('.field-date-zone').exists()).toBe(false)
+    expect(timed.findComponent(DateZone).exists()).toBe(false)
     expect(timed.findAll('.ui-field-cell')).toHaveLength(2)
     timed.unmount()
   })
@@ -101,7 +148,7 @@ describe('a date field with a zoneField', () => {
     const plain = field({ type: 'datetime', label: 'Starts' })
     const wrapper = await mountLayout({ starts: plain, zone: zone() }, { starts: NOON_UTC, zone: null })
     expect(wrapper.findAll('.ui-field-cell')).toHaveLength(2)
-    expect(wrapper.find('.field-date-zone').exists()).toBe(false)
+    expect(wrapper.findComponent(DateZone).exists()).toBe(false)
     wrapper.unmount()
   })
 })

@@ -1,4 +1,5 @@
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
+import { TIME_OF_DAY_PATTERN } from '#kestrel-core/field-type-names'
 import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
 import type { CatalogKey } from '../../i18n/define'
@@ -21,7 +22,7 @@ const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime'
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
 const INVALID_TIME: ValidationProblem = { key: 'validation.invalidTime' }
 const INVALID_TIME_ZONE: ValidationProblem = { key: 'validation.invalidTimeZone' }
-const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/
+const TIME_OF_DAY = new RegExp(TIME_OF_DAY_PATTERN)
 
 const DATE_RANGE_PROBLEMS = {
   required: REQUIRED,

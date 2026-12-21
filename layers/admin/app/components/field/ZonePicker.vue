@@ -12,6 +12,7 @@ const props = defineProps<{
   invalid?: boolean
   describedby?: string
   required?: boolean
+  at?: number
 }>()
 
 const model = defineModel<string | null>()
@@ -19,8 +20,8 @@ const { t } = useT()
 const term = ref('')
 
 const siteLabel = computed(() => (props.siteZone === null ? t('field.zone.siteUnset') : t('field.zone.site', { zone: props.siteZone })))
-const options = computed(() => zoneOptions(term.value, props.required ? null : siteLabel.value, t('field.zone.other')))
-const selected = computed(() => (props.required && model.value == null ? [] : [zoneSelection(model.value ?? null, siteLabel.value)]))
+const options = computed(() => zoneOptions(term.value, props.required ? null : siteLabel.value, t('field.zone.other'), props.at))
+const selected = computed(() => (props.required && model.value == null ? [] : [zoneSelection(model.value ?? null, siteLabel.value, props.at)]))
 const chosen = computed<string | string[] | null>({
   get: () => model.value ?? (props.required ? null : SITE_ZONE_VALUE),
   set: (value) => { model.value = typeof value === 'string' && value !== SITE_ZONE_VALUE ? value : null },
@@ -28,18 +29,32 @@ const chosen = computed<string | string[] | null>({
 </script>
 
 <template>
-  <UiCombobox
-    v-model="chosen"
-    :options="options"
-    :selected="selected"
-    :disabled="disabled"
-    :input-id="inputId"
-    :aria-label="ariaLabel"
-    :invalid="invalid"
-    :describedby="describedby"
-    :required="required"
-    :clearable="false"
-    :placeholder="t('field.zone.choose')"
-    @search="term = $event"
-  />
+  <div class="zone-picker">
+    <UiCombobox
+      v-model="chosen"
+      :options="options"
+      :selected="selected"
+      :disabled="disabled"
+      :input-id="inputId"
+      :aria-label="ariaLabel"
+      :invalid="invalid"
+      :describedby="describedby"
+      :required="required"
+      :clearable="false"
+      :placeholder="t('field.zone.choose')"
+      content-class="ui-combobox__content--anchored"
+      @search="term = $event"
+    />
+  </div>
 </template>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .zone-picker .ui-combobox__value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+</style>

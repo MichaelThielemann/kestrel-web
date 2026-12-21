@@ -85,7 +85,7 @@ test.describe("a server started on an empty data directory without a site URL", 
     mkdirSync(dataDir, { recursive: true });
     const port = await freePort();
     const base = `http://127.0.0.1:${String(port)}`;
-    const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: String(port), NITRO_PORT: String(port), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: dataDir, NUXT_PUBLIC_SITE_URL: "" };
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: String(port), NITRO_PORT: String(port), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: dataDir, KESTREL_MIGRATIONS: "apply", NUXT_PUBLIC_SITE_URL: "" };
     delete env.TEST;
     const log = openSync(join(workDir, "server.log"), "w");
     server = spawn(process.execPath, [join(REPO_ROOT, "playground", ".output", "server", "index.mjs")], { stdio: ["ignore", log, log], env });
