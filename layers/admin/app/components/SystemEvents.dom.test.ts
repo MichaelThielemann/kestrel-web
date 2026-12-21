@@ -102,6 +102,34 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  it('shows no blocked run while none is blocked, and names each blocked run of the main loop and of a lane', async () => {
+    const answers = { current: status }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => answers.current }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+    expect(wrapper.text()).not.toContain(en['events.blockedTitle'])
+
+    answers.current = {
+      ...status,
+      worker: { ...status.worker, blocked: { id: 'e1', event: 'page.saved', pipeline: 'rebuildIndexes', startedAt: Date.UTC(2026, 8, 19, 9, 30, 0) } },
+      lanes: { media: { pending: 2, running: 1, oldestPendingAt: null, blocked: { id: 'e2', event: 'media.uploaded', pipeline: '', startedAt: Date.UTC(2026, 8, 19, 9, 45, 0) } } },
+    }
+    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['events.blockedTitle']))
+    const rows = wrapper.findAll('.events-blocked__run').map((row) => row.text())
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toContain(en['events.blockedMain'])
+    expect(rows[0]).toContain('page.saved in rebuildIndexes, running since')
+    expect(rows[1]).toContain('Queue “media”')
+    expect(rows[1]).toContain('media.uploaded, running since')
+    expect(wrapper.findAll('.events-blocked__name').map((name) => name.text())).toEqual(['page.saved', 'rebuildIndexes', 'media.uploaded'])
+    expect(wrapper.text()).toContain('2 blocked')
+    expect(wrapper.get('.ui-alert--warning').attributes('role')).toBe('alert')
+    wrapper.unmount()
+  })
+
   it('names the pipeline and the run each dead-letter row belongs to', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))

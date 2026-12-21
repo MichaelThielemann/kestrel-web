@@ -1926,6 +1926,13 @@ export const en = {
   'events.queueTitle': 'Event queue',
   'events.pillRunning': 'Worker running here',
   'events.pillStopped': 'Worker stopped here',
+  'events.pillBlocked': '{n} blocked',
+  'events.blockedTitle': 'Blocked runs',
+  'events.blockedIntro': 'These runs on this server have gone on longer than the run limit. Each holds up its queue until it ends; the run itself keeps going.',
+  'events.blockedMain': 'Main queue',
+  'events.blockedLane': 'Queue “{lane}”',
+  'events.blockedIn': 'in',
+  'events.blockedSince': 'running since {at}',
   'events.pillFailed': '{n} failed',
   'events.pillNone': 'None failed',
 

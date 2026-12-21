@@ -1928,6 +1928,13 @@ export const de: Record<CatalogKey, string> = {
   'events.queueTitle': 'Event-Warteschlange',
   'events.pillRunning': 'Worker läuft hier',
   'events.pillStopped': 'Worker hier gestoppt',
+  'events.pillBlocked': '{n} blockiert',
+  'events.blockedTitle': 'Blockierte Läufe',
+  'events.blockedIntro': 'Diese Läufe auf diesem Server dauern länger als die Laufzeitgrenze. Jeder hält seine Warteschlange auf, bis er endet; der Lauf selbst läuft weiter.',
+  'events.blockedMain': 'Hauptwarteschlange',
+  'events.blockedLane': 'Warteschlange „{lane}“',
+  'events.blockedIn': 'in',
+  'events.blockedSince': 'läuft seit {at}',
   'events.pillFailed': '{n} fehlgeschlagen',
   'events.pillNone': 'Keine fehlgeschlagen',
 

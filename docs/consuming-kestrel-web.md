@@ -1334,6 +1334,9 @@ With `eventsQueue`, the System link in the admin rail also carries a badge with 
 job shows without opening System → Events; retrying the events lowers it at once. The badge shows only for
 `scope: "store"`: without `eventsQueue` the count covers this process alone and a retry cannot lower it, so the rail
 stays plain, and an editor without access to the status route never triggers a request.
+With `eventsQueue` and `runTimeoutSeconds`, System → Events also names a run of this process that has gone on past
+that limit (`blocked` of `worker` for the main loop, of a `lanes` entry for a lane) in a warning below the queue
+counters, with its event, pipeline and start time, until the run ends.
 
 **`images` details:** routes `listImageSizes`, `syncImages`, `pruneImages`, `retryFailedImages`,
 `imagesStatus`; boot step `registerImageSizesBoot` (no trigger — the Nitro plugin runs it at boot to

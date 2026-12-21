@@ -440,6 +440,9 @@
   `preset/audit-changes-unused`, a value that is not a boolean or another key under `audit` `preset/audit-option`.
   `kestrel upgrade` treats the new pipelines as idempotent when it switches a project
   to the event queue.
+- System → Events names the runs of the events queue that have gone past `runTimeoutSeconds` and hold up the main
+  loop or a lane (`blocked` of the queue status): a warning panel below the counters with the queue, the event, the
+  pipeline and the start time. New admin strings `events.blocked*` and `events.pillBlocked`.
 - System → Delivery names the pages taken offline when the delivered types or languages last changed: the time, and
   per type and language the number of pages, in the editor's language and without an empty language for a site that
   has none (`status.undelivered` of `pagesStaleStatus`). New admin strings `delivery.undelivered*`.
