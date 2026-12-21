@@ -141,6 +141,6 @@ describe('the limit a route serves', () => {
     expect(resolver.verbMaxLimit('pages', 'update')).toBeUndefined()
     expect(resolver.maxLimit('listMedia')).toBe(500)
     expect(resolver.maxLimit('deleteUser')).toBeUndefined()
-    expect(resolver.maxLimit('missing')).toBeUndefined()
+    expect(resolver.maxLimit('leaveRedirectsPresence')).toBeUndefined()
   })
 })
