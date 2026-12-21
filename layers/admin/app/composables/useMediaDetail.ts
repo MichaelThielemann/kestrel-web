@@ -9,6 +9,8 @@ import { draftChanged, draftOf, draftSave, emptyDraft, type MediaDetailDraft } f
 import type { MediaSelection } from './useMediaSelection'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { originsForSave, storedOriginsOf } from '../utils/text-origin'
 
 export interface UseMediaDetailOptions {
   /** Only the library page shows the column; elsewhere nothing is selected for it and no leave guard is set. */
@@ -29,6 +31,7 @@ export interface UseMediaDetailOptions {
 /** The file the detail column shows, the draft of its name and alt text, and the save flow. While the draft holds unsaved input the column stays on that file when the selection moves; the draft lives here so it outlasts the column switching between side panel and dialog. A save renames first, then writes the alt text of the default language. */
 export function useMediaDetail(opts: UseMediaDetailOptions) {
   const { primary } = useContentLocales()
+  const { schema } = useSchema()
   const base = ref<MediaDetailDraft>(emptyDraft())
   const draft = ref<MediaDetailDraft>(emptyDraft())
   const pinned = shallowRef<MediaItem | null>(null)
@@ -101,7 +104,8 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
       ok = result.ok
     }
     if (ok && changes.alt !== undefined) {
-      const result = await runAction(setMediaMeta, { deps, id: target.id, locale: primary.value, fields: { alt: changes.alt }, ops, refresh })
+      const origins = schema.value?.mediaTextOrigin === true ? originsForSave({ alt: changes.alt }, {}, { alt: storedOriginsOf(target).alt }) : {}
+      const result = await runAction(setMediaMeta, { deps, id: target.id, locale: primary.value, fields: { alt: changes.alt }, origins, ops, refresh })
       toastUnexpected(deps, result)
       ok = result.ok
     }

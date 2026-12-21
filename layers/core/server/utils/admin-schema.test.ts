@@ -195,6 +195,14 @@ describe("buildAdminSchema", () => {
     expect(off.mediaTrash).toBeUndefined();
   });
 
+  it("reports that the media update accepts a text origin only when a booted step names it among its input", () => {
+    const update = (properties: Record<string, unknown>) => [{ name: "updateMedia", steps: [{ spec: "media.update", description: { input: { type: "object", properties } } }] }];
+    expect(buildAdminSchema({ ...sources, pipelines: update({ alt: { type: "string" }, textOrigin: { type: "object" } }) }).mediaTextOrigin).toBe(true);
+    expect(buildAdminSchema({ ...sources, pipelines: update({ alt: { type: "string" } }) }).mediaTextOrigin).toBeUndefined();
+    expect(buildAdminSchema({ ...sources, pipelines: [{ name: "listMedia", steps: [{ spec: "media.list", description: { input: { properties: { textOrigin: {} } } } }] }] }).mediaTextOrigin).toBeUndefined();
+    expect(buildAdminSchema(sources).mediaTextOrigin).toBeUndefined();
+  });
+
   it("reports llms-full.txt only when delivery-static writes it", () => {
     expect(buildAdminSchema({ ...sources, llmsFull: true }).llmsFull).toBe(true);
     expect(buildAdminSchema({ ...sources, llmsFull: false }).llmsFull).toBeUndefined();

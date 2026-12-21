@@ -444,6 +444,8 @@ export interface AdminSchema {
   maxCascade?: number
   /** The site composes the media trash, whether or not the caller may reach its pipelines; a delete in the admin then moves media to the trash and never deletes for good. */
   mediaTrash?: boolean
+  /** The served `updateMedia` names `textOrigin` in its input; the admin sends the origin of a text only then, since an earlier server answers a request that carries one with `400`. */
+  mediaTextOrigin?: boolean
   /** delivery-static writes llms-full.txt (`llms.full`); absent otherwise. */
   llmsFull?: boolean
   /** delivery-static writes robots.txt (`robots` is not `false`); absent otherwise. */

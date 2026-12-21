@@ -48,7 +48,7 @@ export interface AdminSchemaSources {
   /** Which broken-links and broken-references reports leave out the rows of collections the caller may not report on (`reportScopeOf`). */
   reports?: AdminReports | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
-  pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown> } }[] }[];
+  pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown> } }[] }[];
 }
 
 function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
@@ -72,6 +72,15 @@ export function listLimitsOf(pipelines: NonNullable<AdminSchemaSources["pipeline
     }
   }
   return limits;
+}
+
+/** Whether a step of the booted `updateMedia` names `textOrigin` among the properties of its input, so a request that carries one is accepted. */
+export function acceptsMediaTextOrigin(pipelines: NonNullable<AdminSchemaSources["pipelines"]>): boolean {
+  const update = pipelines.find((pipeline) => pipeline.name === "updateMedia");
+  return update?.steps.some((step) => {
+    const properties = step.description?.input?.properties;
+    return isRecord(properties) && "textOrigin" in properties;
+  }) ?? false;
 }
 
 export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines }: AdminSchemaSources): AdminSchema {
@@ -107,6 +116,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     capabilities: capabilities.global,
     ...(maxCascade === undefined ? {} : { maxCascade }),
     ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
+    ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(robots === true ? { robots: true } : {}),
     ...(robotsPolicy === undefined ? {} : { robotsPolicy }),

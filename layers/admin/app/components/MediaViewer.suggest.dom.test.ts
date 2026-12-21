@@ -1,0 +1,554 @@
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, nextTick } from 'vue'
+import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
+import { clearTextSuggestionProviders, registerTextSuggestionProvider, TextSuggestionError, type SuggestionRequest, type TextSuggestionProvider } from '../utils/text-suggestions'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import MediaViewer from './MediaViewer.vue'
+
+const { schema } = vi.hoisted(() => {
+  const schema: AdminSchema = {
+    locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: { getMedia: { method: 'GET', path: '/media/:id' } },
+    mediaTextOrigin: true,
+  }
+  return { schema }
+})
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+mockNuxtImport('useAdminApi', () => () => (_route: { method: string, path: string }, opts?: { query?: Record<string, unknown> }) =>
+  Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null }))
+
+function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
+  return {
+    id, filename: `${id}.png`, folder: '', contentType: 'image/png', size: 1024, path: `/media/${id}/${id}.png`, available: true,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 10, height: 10,
+    alt: null, title: null, description: null,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    variants: [],
+    ...over,
+  }
+}
+
+const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
+const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
+const altInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[0]
+const descriptionInput = () => q<HTMLTextAreaElement>('.media-viewer__meta textarea')
+const click = async (selector: string) => { q<HTMLButtonElement>(selector)?.click(); await nextTick() }
+const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.save'])
+const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
+
+async function type(input: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
+  if (!input) throw new Error('input not found')
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+}
+
+interface Pending { request: SuggestionRequest, resolve: (texts: Partial<Record<'alt' | 'title' | 'description', string>>) => void, reject: (error: unknown) => void }
+
+function fakeProvider(over: Partial<TextSuggestionProvider> = {}) {
+  const calls: Pending[] = []
+  const provider: TextSuggestionProvider = {
+    id: 'fake', tool: 'Fake tool', model: 'fake-1', locales: ['en'], contentTypes: ['image/*'],
+    suggest: (request) => new Promise((resolve, reject) => { calls.push({ request, resolve, reject }) }),
+    ...over,
+  }
+  registerTextSuggestionProvider(provider)
+  return calls
+}
+
+const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({ open: true, file: f, canSave: true, canDelete: false, ...over })
+const mountViewer = (f: MediaItem = file('f1')) => mountSuspended(MediaViewer, { props: props(f), attachTo: document.body })
+const last = (calls: Pending[]) => calls[calls.length - 1]
+
+describe('MediaViewer text suggestions', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    schema.mediaTextOrigin = true
+    clearTextSuggestionProviders()
+  })
+  afterEach(() => {
+    clearTextSuggestionProviders()
+    vi.restoreAllMocks()
+  })
+
+  describe('when to offer it', () => {
+    it('shows nothing without a provider', async () => {
+      const wrapper = await mountViewer()
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('shows the button for a language and file type the provider names', async () => {
+      fakeProvider()
+      const wrapper = await mountViewer()
+      expect(q('[data-test="suggest-request"]')?.textContent?.trim()).toBe(en['mediaSuggest.request'])
+      wrapper.unmount()
+    })
+
+    it('hides it for a language the provider does not write in', async () => {
+      fakeProvider()
+      const wrapper = await mountViewer()
+      localeButton('DE')?.click()
+      await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('hides it for a file type the provider does not take and for a viewer that cannot save', async () => {
+      fakeProvider({ contentTypes: ['application/pdf'] })
+      const wrapper = await mountViewer()
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      wrapper.unmount()
+      clearTextSuggestionProviders()
+      fakeProvider()
+      const readOnly = await mountSuspended(MediaViewer, { props: props(file('f1'), { canSave: false }), attachTo: document.body })
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      readOnly.unmount()
+    })
+
+    it('hides it when the server cannot record where a text came from', async () => {
+      schema.mediaTextOrigin = false
+      fakeProvider()
+      const wrapper = await mountViewer()
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
+  describe('before and while it loads', () => {
+    it('shows the download size and asks before anything is requested', async () => {
+      const calls = fakeProvider({ pendingDownload: () => 5 * 1024 * 1024 })
+      const wrapper = await mountViewer()
+
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(q('[data-test="suggest-confirm"]')).not.toBeNull())
+      expect(q('[data-test="suggest-confirm"]')?.textContent).toContain('5')
+      expect(calls).toHaveLength(0)
+      expect(q('[data-test="suggest-request"]')).toBeNull()
+
+      await click('[data-test="suggest-cancel"]')
+      expect(q('[data-test="suggest-confirm"]')).toBeNull()
+      expect(q('[data-test="suggest-request"]')).not.toBeNull()
+      expect(calls).toHaveLength(0)
+      wrapper.unmount()
+    })
+
+    it('starts after the editor confirms, shows the progress and aborts on cancel', async () => {
+      const calls = fakeProvider({ pendingDownload: () => 1000 })
+      const wrapper = await mountViewer()
+
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(q('[data-test="suggest-confirm-go"]')).not.toBeNull())
+      await click('[data-test="suggest-confirm-go"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      expect(calls[0]?.request).toMatchObject({ locale: 'en', fields: ['alt', 'description'], file: { id: 'f1', contentType: 'image/png', url: '/media/f1/f1.png' } })
+
+      calls[0]?.request.onProgress({ loaded: 250, total: 1000 })
+      await nextTick()
+      const bar = q('[data-test="suggest-loading"] [role="progressbar"]')
+      expect(bar?.getAttribute('aria-valuenow')).toBe('25')
+
+      await click('[data-test="suggest-cancel"]')
+      expect(calls[0]?.request.signal.aborted).toBe(true)
+      expect(q('[data-test="suggest-loading"]')).toBeNull()
+      expect(q('[data-test="suggest-request"]')).not.toBeNull()
+      expect(altInput()?.value).toBe('')
+      wrapper.unmount()
+    })
+
+    it('does not fill a field from a request the editor cancelled', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      await click('[data-test="suggest-cancel"]')
+      calls[0]?.resolve({ alt: 'Late answer' })
+      await nextTick()
+      expect(altInput()?.value).toBe('')
+      wrapper.unmount()
+    })
+
+    it('aborts a running request when the viewer goes away', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      wrapper.unmount()
+      expect(calls[0]?.request.signal.aborted).toBe(true)
+    })
+  })
+
+  describe('the answer', () => {
+    it('fills an empty field as an unsaved edit, marks it and says it can be wrong', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      expect(saveButton()?.disabled).toBe(true)
+
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier', description: 'A small boat is tied to a wooden pier.' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+
+      expect(descriptionInput()?.value).toBe('A small boat is tied to a wooden pier.')
+      expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.ai'], en['mediaSuggest.origin.ai']])
+      expect(q('[data-test="suggest-note"]')?.textContent).toContain(en['mediaSuggest.note'])
+      expect(q('[data-test="suggest-note"]')?.classList.contains('ui-alert--info')).toBe(true)
+      expect(saveButton()?.disabled).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('saves a suggestion taken over unchanged as ai and an edited one as mixed', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier', description: 'A small boat is tied to a wooden pier.' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+
+      await type(descriptionInput(), 'A small red boat is tied to a wooden pier.')
+      expect(qa('[data-origin="mixed"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.mixed']])
+      saveButton()?.click()
+      await nextTick()
+
+      expect(wrapper.emitted('save')).toEqual([[{
+        meta: {
+          locale: 'en',
+          fields: { alt: 'A boat at the pier', description: 'A small red boat is tied to a wooden pier.' },
+          origins: { alt: { kind: 'ai', tool: 'Fake tool', model: 'fake-1' }, description: { kind: 'mixed', tool: 'Fake tool', model: 'fake-1' } },
+        },
+      }]])
+      wrapper.unmount()
+    })
+
+    it('leaves a filled field alone and offers the text until the editor takes it', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer(file('f1', { alt: 'Harbour', description: null }))
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier', description: 'A small boat.' })
+      await vi.waitFor(() => expect(q('[data-test="suggest-offer"]')).not.toBeNull())
+
+      expect(altInput()?.value).toBe('Harbour')
+      expect(descriptionInput()?.value).toBe('A small boat.')
+      expect(q('[data-test="suggest-offer"]')?.textContent).toContain('A boat at the pier')
+      expect(q('[data-test="suggest-offer"]')?.getAttribute('aria-label')).toBe('Suggestion for Alt text')
+      expect(saveButton()?.disabled).toBe(false)
+
+      await click('[data-test="suggest-accept"]')
+      expect(altInput()?.value).toBe('A boat at the pier')
+      expect(q('[data-test="suggest-offer"]')).toBeNull()
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ meta: { fields: { alt: 'A boat at the pier', description: 'A small boat.' }, origins: { alt: { kind: 'ai' }, description: { kind: 'ai' } } } })
+      wrapper.unmount()
+    })
+
+    it('drops an offer the editor dismisses and records no origin for the text kept', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer(file('f1', { alt: 'Harbour' }))
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(q('[data-test="suggest-offer"]')).not.toBeNull())
+
+      await click('[data-test="suggest-dismiss"]')
+      expect(q('[data-test="suggest-offer"]')).toBeNull()
+      expect(altInput()?.value).toBe('Harbour')
+      expect(saveButton()?.disabled).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('says so when the provider has nothing usable', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: '  ' })
+      await vi.waitFor(() => expect(q('[data-test="suggest-empty"]')).not.toBeNull())
+      expect(q('[data-test="suggest-empty"]')?.textContent).toContain(en['mediaSuggest.empty'])
+      expect(q('[data-test="suggest-request"]')).not.toBeNull()
+      expect(saveButton()?.disabled).toBe(true)
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['storage', new TextSuggestionError('storage'), en['mediaSuggest.failure.storage']],
+      ['unsupported', new TextSuggestionError('unsupported'), en['mediaSuggest.failure.unsupported']],
+      ['memory', new TextSuggestionError('memory'), en['mediaSuggest.failure.memory']],
+    ])('shows %s as an expected refusal in a warning without an error id', async (_name, error, text) => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.reject(error)
+      await vi.waitFor(() => expect(q('[data-test="suggest-refused"]')).not.toBeNull())
+      expect(q('[data-test="suggest-refused"]')?.classList.contains('ui-alert--warning')).toBe(true)
+      expect(q('[data-test="suggest-refused"]')?.textContent?.trim()).toBe(text)
+      expect(q('[data-test="suggest-failed"]')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('disables the request for a browser that cannot create suggestions and names the reason', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.reject(new TextSuggestionError('unsupported'))
+      await vi.waitFor(() => expect(q('[data-test="suggest-refused"]')).not.toBeNull())
+      expect(q<HTMLButtonElement>('[data-test="suggest-request"]')?.disabled).toBe(true)
+      const reason = q('#media-suggest-refusal')
+      expect(q('[data-test="suggest-request"]')?.getAttribute('aria-describedby')).toBe('media-suggest-refusal')
+      expect(reason?.textContent).toContain(en['mediaSuggest.failure.unsupported'])
+      expect(qa('[data-test="suggest-refused"]')).toHaveLength(1)
+      expect(q('[data-test="suggest-request"]')?.textContent?.trim()).toBe(en['mediaSuggest.request'])
+      await vi.waitFor(() => expect(document.activeElement).toBe(reason))
+      wrapper.unmount()
+    })
+
+    it('tells an unknown failure in plain words and invents no error id', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.reject(new Error('boom 0x12'))
+      await vi.waitFor(() => expect(q('[data-test="suggest-failed"]')).not.toBeNull())
+      const alert = q('[data-test="suggest-failed"]')
+      expect(alert?.classList.contains('ui-alert--error')).toBe(true)
+      expect(alert?.textContent?.trim()).toBe(en['mediaSuggest.failure.unavailable'])
+      expect(alert?.textContent).not.toContain('0x12')
+      expect(error).toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('names the error id of a failed request of the provider\'s route', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.reject(new ApiError(500, 'internal', 'INTERNAL', false, 'abc123def456'))
+      await vi.waitFor(() => expect(q('[data-test="suggest-failed"]')).not.toBeNull())
+      const text = q('[data-test="suggest-failed"]')?.textContent ?? ''
+      expect(text).toContain(en['mediaSuggest.failure.unavailable'])
+      expect(text).toMatch(/ID\s+abc123def456/)
+      wrapper.unmount()
+    })
+
+    it('can be asked again after a failure', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.reject(new Error('down'))
+      await vi.waitFor(() => expect(q('[data-test="suggest-failed"]')).not.toBeNull())
+      expect(q('[data-test="suggest-request"]')?.textContent?.trim()).toBe(en['mediaSuggest.retry'])
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(2))
+      expect(q('[data-test="suggest-failed"]')).toBeNull()
+      last(calls)?.resolve({ alt: 'Second try' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('Second try'))
+      wrapper.unmount()
+    })
+  })
+
+  describe('loading', () => {
+    it('names the download with its percent and size, then the writing, and shows no percent without a total', async () => {
+      const calls = fakeProvider({ pendingDownload: () => 1024 * 1024 })
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(q('[data-test="suggest-confirm-go"]')).not.toBeNull())
+      await click('[data-test="suggest-confirm-go"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+
+      expect(q('[data-test="suggest-loading"]')?.textContent).toContain(en['mediaSuggest.loadingDownload'])
+      calls[0]?.request.onProgress({ loaded: 512 * 1024, total: 1024 * 1024, stage: 'download' })
+      await nextTick()
+      const loading = q('[data-test="suggest-loading"]')
+      expect(loading?.textContent).toContain(en['mediaSuggest.loadingDownload'])
+      expect(loading?.textContent).toMatch(/512(\.0)? KB.*1(\.0)? MB/)
+      expect(loading?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('50')
+      expect(loading?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuetext')).toContain('50 %')
+
+      calls[0]?.request.onProgress({ loaded: 700 * 1024, stage: 'download' })
+      await nextTick()
+      expect(q('[data-test="suggest-loading"] [role="progressbar"]')?.hasAttribute('aria-valuenow')).toBe(false)
+      expect(q('[data-test="suggest-loading"] [role="progressbar"]')?.classList.contains('ui-progress--indeterminate')).toBe(true)
+
+      calls[0]?.request.onProgress({ loaded: 0, stage: 'suggest' })
+      await nextTick()
+      expect(q('[data-test="suggest-loading"]')?.textContent).toContain(en['mediaSuggest.loadingSuggest'])
+      expect(q('[data-test="suggest-loading"]')?.textContent).not.toContain(en['mediaSuggest.loadingDownload'])
+      wrapper.unmount()
+    })
+  })
+
+  describe('focus and announcements', () => {
+    const active = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+
+    it('moves focus along the confirm panel, the cancel button and back to the request button', async () => {
+      const calls = fakeProvider({ pendingDownload: () => 1000 })
+      const wrapper = await mountViewer()
+      q<HTMLButtonElement>('[data-test="suggest-request"]')?.focus()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(active()?.getAttribute('data-test')).toBe('suggest-confirm-go'))
+
+      await click('[data-test="suggest-cancel"]')
+      await vi.waitFor(() => expect(active()?.getAttribute('data-test')).toBe('suggest-request'))
+
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(active()?.getAttribute('data-test')).toBe('suggest-confirm-go'))
+      await click('[data-test="suggest-confirm-go"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      await vi.waitFor(() => expect(active()?.getAttribute('data-test')).toBe('suggest-cancel'))
+      await click('[data-test="suggest-cancel"]')
+      await vi.waitFor(() => expect(active()?.getAttribute('data-test')).toBe('suggest-request'))
+      wrapper.unmount()
+    })
+
+    it('moves focus to the filled field when the answer arrives, but not out of a field the editor is in', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat' })
+      await vi.waitFor(() => expect(active()?.id).toBe('media-viewer-alt'))
+
+      await type(altInput(), '')
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(2))
+      descriptionInput()?.focus()
+      calls[1]?.resolve({ alt: 'Again' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('Again'))
+      expect(active()).toBe(descriptionInput())
+      wrapper.unmount()
+    })
+
+    it('moves focus to the field after an offer is accepted or dismissed and announces the accepted one', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer(file('f1', { alt: 'Harbour', description: 'Old' }))
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat', description: 'A small boat.' })
+      await vi.waitFor(() => expect(qa('[data-test="suggest-offer"]')).toHaveLength(2))
+      expect(q('[role="status"]')?.textContent).toContain(en['mediaSuggest.announce.offered'])
+
+      q<HTMLButtonElement>('[data-test="suggest-offer"] [data-test="suggest-dismiss"]')?.focus()
+      await click('[data-test="suggest-offer"] [data-test="suggest-dismiss"]')
+      await vi.waitFor(() => expect(active()?.id).toBe('media-viewer-alt'))
+      expect(altInput()?.value).toBe('Harbour')
+
+      await click('[data-test="suggest-accept"]')
+      await vi.waitFor(() => expect(active()?.tagName).toBe('TEXTAREA'))
+      await vi.waitFor(() => expect(qa('[role="status"]').map((e) => e.textContent).join(' ')).toContain(en['mediaSuggest.announce.accepted']))
+      wrapper.unmount()
+    })
+
+    it('announces a filled field politely', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat' })
+      await vi.waitFor(() => expect(qa('.ui-live-status').map((e) => e.textContent).join(' ')).toContain(en['mediaSuggest.announce.filled']))
+      expect(q('.ui-live-status')?.getAttribute('aria-live')).toBe('polite')
+      wrapper.unmount()
+    })
+  })
+
+  describe('with the unsaved-changes guard', () => {
+    it('asks before closing over a suggestion that filled a field', async () => {
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+
+      q<HTMLButtonElement>('[data-test="dialog-close"]')?.click()
+      await nextTick()
+      expect(ask).toHaveBeenCalledWith(en['editor.discardConfirm'])
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('forgets the suggestion marks when the content language changes', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const calls = fakeProvider({ locales: ['en', 'de'] })
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(qa('[data-origin="ai"]')).toHaveLength(1))
+
+      localeButton('DE')?.click()
+      await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
+      expect(qa('[data-origin]')).toHaveLength(0)
+      expect(q('[data-test="suggest-note"]')).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
+  describe('a text the server already marks', () => {
+    const marked = () => file('f1', { alt: 'A boat', textOrigin: { alt: { kind: 'ai', tool: 'Earlier tool', model: 'earlier-1' }, description: null, title: null } })
+
+    it('shows the mark without any provider and sends nothing for an unchanged text', async () => {
+      const wrapper = await mountViewer(marked())
+      expect(qa('[data-origin="ai"]')).toHaveLength(1)
+      await type(descriptionInput(), 'Written by hand')
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { description: 'Written by hand' } } })
+      wrapper.unmount()
+    })
+
+    it('shows the mark in a viewer that cannot save', async () => {
+      const readOnly = await mountSuspended(MediaViewer, { props: props(marked(), { canSave: false }), attachTo: document.body })
+      expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.ai']])
+      expect(q('[data-test="media-suggest"]')).toBeNull()
+      readOnly.unmount()
+    })
+
+    it('reads an item without textOrigin as unmarked', async () => {
+      const plain = file('f1', { alt: 'A boat' })
+      Reflect.deleteProperty(plain, 'textOrigin')
+      const wrapper = await mountViewer(plain)
+      expect(qa('[data-origin]')).toHaveLength(0)
+      await type(altInput(), 'A boat at sunrise')
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' } } })
+      wrapper.unmount()
+    })
+
+    it('keeps the origin as mixed when an editor changes the text, and sends none when the server cannot take it', async () => {
+      const wrapper = await mountViewer(marked())
+      await type(altInput(), 'A boat at sunrise')
+      expect(qa('[data-origin="mixed"]')).toHaveLength(1)
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, origins: { alt: { kind: 'mixed', tool: 'Earlier tool', model: 'earlier-1' } } } })
+      wrapper.unmount()
+
+      schema.mediaTextOrigin = false
+      const old = await mountViewer(marked())
+      await type(altInput(), 'A boat at sunrise')
+      saveButton()?.click()
+      await nextTick()
+      expect(old.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' } } })
+      old.unmount()
+    })
+  })
+})

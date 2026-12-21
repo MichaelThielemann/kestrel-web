@@ -10,6 +10,7 @@ import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import type { OpItem } from '../utils/ops'
 import { referrersOf } from '../utils/references'
 import { pluralRule } from '../utils/validation-text'
+import type { MediaTextOrigins } from '../utils/text-origin'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
@@ -433,6 +434,8 @@ export interface SetMediaMetaInput extends WithDeps {
   id: string
   locale: string
   fields: { alt?: string | null, title?: string | null, description?: string | null }
+  /** The origin recorded with each changed text; omitted when the server does not take one. */
+  origins?: MediaTextOrigins
   ops: BusyPort
   refresh: RefreshPort
 }
@@ -449,7 +452,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
   steps: [
     opsBusy<SetMediaMetaInput, MediaItem>(true),
     apiRequest<SetMediaMetaInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) } }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps

@@ -1,0 +1,45 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it } from 'vitest'
+import type { MediaItem } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
+import MediaDetail from './MediaDetail.vue'
+
+function file(over: Partial<MediaItem> = {}): MediaItem {
+  return {
+    id: 'f1', filename: 'f1.png', folder: '', contentType: 'image/png', size: 1024, path: '/media/f1/f1.png', available: true,
+    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 10, height: 10,
+    alt: 'A boat', title: null, description: null,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    variants: [],
+    ...over,
+  }
+}
+
+const mark = { kind: 'ai' as const, tool: 'Test tool', model: 'test-1' }
+const mountDetail = (item: MediaItem, alt = item.alt ?? '') =>
+  mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt }, dirty: false, canSave: true, canDelete: false } })
+const badges = (wrapper: Awaited<ReturnType<typeof mountDetail>>) => wrapper.findAll('[data-origin]')
+
+describe('MediaDetail text origin mark', () => {
+  it('marks a stored ai text and turns the mark into the edited one once the text changes', async () => {
+    const item = file({ textOrigin: { alt: mark, title: null, description: null } })
+    const unchanged = await mountDetail(item)
+    expect(badges(unchanged).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([['ai', en['mediaSuggest.origin.ai']]])
+    unchanged.unmount()
+
+    const edited = await mountDetail(item, 'A boat at sunrise')
+    expect(badges(edited).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([['mixed', en['mediaSuggest.origin.mixed']]])
+    edited.unmount()
+  })
+
+  it('shows no mark for a text without an origin or an item without textOrigin', async () => {
+    const plain = await mountDetail(file())
+    expect(badges(plain)).toHaveLength(0)
+    plain.unmount()
+    const withoutOrigin = file()
+    Reflect.deleteProperty(withoutOrigin, 'textOrigin')
+    const old = await mountDetail(withoutOrigin)
+    expect(badges(old)).toHaveLength(0)
+    old.unmount()
+  })
+})

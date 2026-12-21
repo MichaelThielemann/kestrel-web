@@ -4,6 +4,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
+import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -28,6 +29,7 @@ const { formatSize, formatDateTime } = useAdminFormat()
 
 const filename = computed({ get: () => draft.value.filename, set: (filename: string) => { draft.value = { ...draft.value, filename } } })
 const alt = computed({ get: () => draft.value.alt, set: (value: string) => { draft.value = { ...draft.value, alt: value } } })
+const altOrigin = computed(() => originKind(draft.value.alt, undefined, storedOriginsOf(props.file).alt, props.file.alt))
 const nameEmpty = computed(() => draft.value.filename.trim() === '')
 const isImage = computed(() => props.file.contentType.startsWith('image/'))
 const altMissing = computed(() => isImage.value && draft.value.alt.trim() === '')
@@ -75,6 +77,7 @@ function submit() {
         </template>
       </KestrelUiField>
       <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
+        <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
         <template #default="f">
           <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!canSave" v-bind="f" />
         </template>

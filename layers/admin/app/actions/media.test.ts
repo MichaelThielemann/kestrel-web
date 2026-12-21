@@ -901,6 +901,18 @@ describe('setMediaMeta', () => {
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 
+  it('sends the origins of the changed texts, and none when there are none', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'f1' }, { id: 'f1' }])
+
+    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, origins: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } }, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, origins: {}, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+
+    expect(calls.map((call) => call.body)).toEqual([
+      { locale: 'en', alt: 'a photo', textOrigin: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } } },
+      { locale: 'en', alt: 'a photo' },
+    ])
+  })
+
   it('reports the error and skips the refresh on failure', async () => {
     const { deps } = fakeDeps([apiError(500, 'boom')])
     const ops = fakeOps()

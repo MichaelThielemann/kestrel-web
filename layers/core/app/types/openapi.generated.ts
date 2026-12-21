@@ -2245,6 +2245,36 @@ export interface components {
                 tool?: string;
             };
             size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
             title: string | null;
             variants: {
                 /** @description the crop of the oriented original that the bytes at path show; null for the whole image or the centred cut of the size's ratio, up to a pixel per edge */
@@ -2555,6 +2585,36 @@ export interface components {
                     tool?: string;
                 };
                 size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
                 title: string | null;
                 variants: {
                     /** @description the crop of the oriented original that the bytes at path show; null for the whole image or the centred cut of the size's ratio, up to a pixel per edge */
@@ -3053,6 +3113,36 @@ export interface components {
                 tool?: string;
             };
             size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
             title: string | null;
             variants: {
                 /** @description the crop of the oriented original that the bytes at path show; null for the whole image or the centred cut of the size's ratio, up to a pixel per edge */

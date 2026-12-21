@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
 import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
+import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { failureText } from '#kestrel-admin/utils/api-failure'
@@ -11,6 +12,8 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -21,6 +24,7 @@ const { formatSize, formatDateTime } = useAdminFormat()
 const { locales, primary } = useContentLocales()
 const api = useAdminApi()
 const capabilities = useCapabilities()
+const { schema } = useSchema()
 const mediaUrl = computed(() => props.file?.path ?? null)
 
 const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? false)
@@ -55,12 +59,40 @@ const metaLoading = ref(false)
 const metaError = ref('')
 
 const loaded = ref<{ alt: string | null; title: string | null; description: string | null }>({ alt: null, title: null, description: null })
+const storedOrigins = ref(storedOriginsOf({}))
 const alt = ref('')
 const title = ref('')
 const description = ref('')
 const metaFields = computed(() => changedMetaFields(loaded.value, { alt: alt.value, title: title.value, description: description.value }))
 const metaDirty = computed(() => Object.keys(metaFields.value).length > 0)
 const metaLocked = computed(() => metaLoading.value || metaError.value !== '')
+const details = ref<HTMLElement | null>(null)
+const FOCUS_SELECTORS = { request: '[data-test="suggest-request"]', confirm: '[data-test="suggest-confirm-go"]', cancel: '[data-test="suggest-cancel"]' } as const
+
+function focusSuggest(target: SuggestionFocus, byEditor: boolean) {
+  void nextTick(() => {
+    const root = details.value
+    if (!root) return
+    const active = document.activeElement
+    const inside = root.querySelector('[data-test="media-suggest"]')?.contains(active) ?? false
+    const elsewhere = active instanceof HTMLElement && !inside && active.matches('input, textarea, select, button, a[href], [contenteditable]')
+    if (!byEditor && elsewhere) return
+    const el = root.querySelector<HTMLElement>(typeof target === 'string' ? FOCUS_SELECTORS[target] : `#media-viewer-${target.field}`)
+    const reachable = el instanceof HTMLButtonElement && el.disabled ? root.querySelector<HTMLElement>('#media-suggest-refusal') : el
+    reachable?.focus()
+  })
+}
+const suggest = useTextSuggestions({
+  file: () => props.file,
+  locale: () => metaLocale.value,
+  active: () => props.open && props.canSave && !metaLocked.value,
+  recordable: () => schema.value?.mediaTextOrigin === true,
+  loaded: () => loaded.value,
+  stored: () => storedOrigins.value,
+  texts: { alt, title, description },
+  focus: focusSuggest,
+})
+const announcement = computed(() => (suggest.announcement ? t(`mediaSuggest.announce.${suggest.announcement}`) : ''))
 const placeholderFor = (value: string | null) => (value == null && !metaLocked.value ? t('mediaViewer.notTranslated') : '')
 const altPlaceholder = computed(() => placeholderFor(loaded.value.alt))
 const titlePlaceholder = computed(() => placeholderFor(loaded.value.title))
@@ -77,6 +109,7 @@ async function loadMeta(locale: string) {
     metaError.value = ''
     if (fromFile) {
       loaded.value = { alt: f.alt, title: f.title, description: f.description }
+      storedOrigins.value = storedOriginsOf(f)
       alt.value = f.alt ?? ''; title.value = f.title ?? ''; description.value = f.description ?? ''
     }
     return
@@ -84,11 +117,13 @@ async function loadMeta(locale: string) {
   metaLoading.value = true
   metaError.value = ''
   loaded.value = { alt: null, title: null, description: null }
+  storedOrigins.value = storedOriginsOf({})
   alt.value = ''; title.value = ''; description.value = ''
   try {
     const item = await api<MediaItem>(capabilities.route('getMedia', { id: f.id }), { query: { locale } })
     if (mine !== metaRequest) return
     loaded.value = { alt: item.alt, title: item.title, description: item.description }
+    storedOrigins.value = storedOriginsOf(item)
     alt.value = item.alt ?? ''; title.value = item.title ?? ''; description.value = item.description ?? ''
   } catch (e) {
     if (mine !== metaRequest) return
@@ -137,6 +172,10 @@ function save() {
   }
   if (metaDirty.value) {
     payload.meta = { locale: metaLocale.value, fields: metaFields.value }
+    if (schema.value?.mediaTextOrigin === true) {
+      const origins = suggest.originsFor(metaFields.value)
+      if (Object.keys(origins).length > 0) payload.meta.origins = origins
+    }
   }
   emit('save', payload)
 }
@@ -151,7 +190,7 @@ function save() {
         <span v-else class="media-viewer__ext" aria-hidden="true"><KestrelUiIcon name="file-text" :size="32" /></span>
         <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
       </div>
-      <aside class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
+      <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
         <dl class="media-viewer__info">
           <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
           <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
@@ -173,21 +212,41 @@ function save() {
             />
           </div>
           <KestrelUiAlert v-if="metaError" variant="error"><KestrelUiMessageLines :text="metaError" /></KestrelUiAlert>
-          <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
+          <KestrelMediaSuggest
+            v-if="suggest.available"
+            :phase="suggest.phase"
+            :failure="suggest.failure"
+            :progress="suggest.progress"
+            :stage="suggest.stage"
+            :bytes="suggest.pendingBytes"
+            :note="suggest.hasSuggestions"
+            :refused="suggest.refused"
+            :announcement="announcement"
+            @request="suggest.request"
+            @confirm="suggest.confirm"
+            @cancel="suggest.cancel"
+          />
+          <KestrelUiField id="media-viewer-alt" :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
+            <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('alt')" /></template>
             <template #default="f">
               <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
-          <KestrelUiField :label="t('mediaViewer.titleLabel')">
+          <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
+          <KestrelUiField id="media-viewer-title" :label="t('mediaViewer.titleLabel')">
+            <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('title')" /></template>
             <template #default="f">
               <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="metaLocked || !canSave" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
-          <KestrelUiField :label="t('mediaViewer.descriptionLabel')">
+          <KestrelMediaSuggestOffer v-if="suggest.offers.title" :field="t('mediaViewer.titleLabel')" :text="suggest.offers.title.text" @accept="suggest.accept('title')" @dismiss="suggest.dismiss('title')" />
+          <KestrelUiField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')">
+            <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('description')" /></template>
             <template #default="f">
               <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="metaLocked || !canSave" v-bind="f" />
             </template>
           </KestrelUiField>
+          <KestrelMediaSuggestOffer v-if="suggest.offers.description" :field="t('mediaViewer.descriptionLabel')" :text="suggest.offers.description.text" @accept="suggest.accept('description')" @dismiss="suggest.dismiss('description')" />
         </div>
 
         <div class="media-viewer__provenance">

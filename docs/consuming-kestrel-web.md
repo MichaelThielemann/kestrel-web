@@ -922,6 +922,75 @@ Creating or deleting the file needs a dev restart, like the other optional consu
 [`admin-i18n.md`](admin-i18n.md) has the whole mechanism, including how the initial language is picked
 from `navigator.languages`.
 
+### Suggesting texts for media files
+
+The media viewer can offer a suggested alt text and description for an image. The layer ships no source of
+suggestions: a project registers a provider, and without one the viewer looks exactly as before. Register it from a
+Nuxt plugin, the way `registerFieldComponent` is used:
+
+```ts
+// app/plugins/media-suggestions.client.ts
+export default defineNuxtPlugin(() => {
+  registerTextSuggestionProvider({
+    id: "describe-service",
+    tool: "Describe service",
+    model: "describe-2",
+    locales: ["en", "de"],
+    contentTypes: ["image/*"],
+    async suggest({ file, locale, fields, signal }) {
+      const answer = await $fetch<{ alt: string; description: string }>("/api/describe", {
+        method: "POST",
+        body: { id: file.id, locale, fields },
+        signal,
+      });
+      return { alt: answer.alt, description: answer.description };
+    },
+  });
+});
+```
+
+The example sends the media id, not a path or a URL, to a route of the project's own; nothing like it ships with the
+layer. That route must require the admin session and the permission to edit media, look the file up by its id on the
+server, and be the only place that calls the model service, so a caller cannot make the server fetch an address of its
+choosing and no API key reaches the browser. `tool` and `model` are recorded with every text taken from the provider;
+the server checks them, like the texts, when the editor saves, and shows its refusal as it is. A provider that runs in
+the browser reports what it still has to download with `pendingDownload`, and `suggest` receives `onProgress`, with
+`stage` set to `download` while it fetches and to `suggest` while it writes, to report the loading; a `total` it
+cannot name leaves the bar without a percentage.
+
+What the editor sees:
+
+- **When.** A button "Suggest texts" in the viewer's texts section, only for a content language and a content type the
+  provider names, only for someone who may save, and only when the server accepts a text origin (see below). The
+  button asks per file and language; nothing runs on upload or for several files at once.
+- **Download.** When `pendingDownload` answers more than `0`, the editor sees the size and confirms before anything is
+  fetched. Loading shows "Downloading" with the percent and the size, then "Creating a suggestion", and can be cancelled; leaving the file, switching the language or closing the
+  viewer cancels it too, and the provider's `AbortSignal` fires.
+- **The answer.** An empty field is filled as an unsaved edit and marked "AI text"; the unsaved-changes guard
+  applies. A field that already holds text is left as it is: the suggestion appears below it, labelled "Suggestion", and
+  replaces the text only when the editor takes it. A standing note says the texts can be wrong. The viewer never
+  shortens or drops a suggestion; a text the server refuses on saving, for its length for instance, comes back with the
+  server's own message. After each action focus moves to the field or the button that stays, and a polite live region
+  announces the result.
+- **Failures.** A provider that throws `TextSuggestionError` with `unsupported`, `storage` or `memory` reports a refusal
+  the editor can act on: the viewer shows it as a warning, and for `unsupported` it disables the button and says why.
+  `unavailable`, and any other error, reads as a plain sentence; when the failure came from a request of the provider's
+  route that carries an error id, the id follows the sentence with a copy button. The error itself is written to the
+  browser console. An answer without a usable text says so.
+
+Each text keeps where it came from. A suggestion saved as it was written is recorded as `ai`; one the editor changed
+before saving, and a stored `ai` text an editor changes later, as `mixed`; a text written by hand, or changed without a
+suggestion behind it, records none. The viewer and the library's detail column show the mark ("AI text", "AI text, edited") beside the text, and
+visitors receive it as `textOrigin` on the media item. The admin sends `textOrigin` only when the served `updateMedia`
+names it. `kestrel-media-default` accepts it since Kestrel 6.1.0; a server on 6.0.x, or one whose `updateMedia` was
+replaced, answers a request that carries one with `400`, so the viewer offers no suggestions there. The file-level
+origin of the viewer ("File origin") is a separate record about the whole file. Nothing is recorded about the editor who took a
+suggestion.
+
+A project that replaced the derived `roles.anonymousFields.media` grant needs `textOrigin` in it, or visitors cannot
+tell such a text from one an editor wrote (§4, "What a visitor without a session receives"; the upgrade rule
+`preset/media-text-origin-grant` reports the gap).
+
 ## 4. Write the pipelines
 
 `layers/core` ships every standard pipeline, its triggers, and the `pages.body`/`redirects.rules` schema
@@ -1071,7 +1140,7 @@ only: `authz-roles` refuses to start with `*`, `<type>.*` or any permission othe
 | each content type | `id` and every field of the model (the workflow's status field included), plus `_locales` and `_translations` when the model has locales |
 | `pages`, additionally | `_locale` (with locales), `_links`, and `redirect` with the `redirects` feature |
 | `settings`, additionally | `_links` |
-| `media` | `id`, `path`, `filename`, `contentType`, `size`, `width`, `height`, `alt`, `title`, `description`, `provenance`; with `images` also `focus`, `variants[].size`, `.width`, `.height`, `.format`, `.path`, `.crop`, and `framing.width`, `.height` |
+| `media` | `id`, `path`, `filename`, `contentType`, `size`, `width`, `height`, `alt`, `title`, `description`, `provenance`, `textOrigin`; with `images` also `focus`, `variants[].size`, `.width`, `.height`, `.format`, `.path`, `.crop`, and `framing.width`, `.height` |
 | `mediaFile` | the headers `cache-control` and `x-content-provenance`; with `images` also `x-kestrel-variant` |
 | `redirectRules` | `from`, `pattern`, `target`, `status` (with `redirects`) |
 | `indexFile` | the headers `etag` and `cache-control` (with `delivery`) |
@@ -1100,7 +1169,7 @@ for `news`, which no pipeline cuts any more, and the message names the resource 
 The model is the public contract: a field you add to a content type is public on every published
 document. To keep a field from visitors, narrow the grant of its resource in `roles.anonymousFields` —
 the list replaces the derived one field by field, and an empty list removes the resource. The example
-keeps every derived `pages` field except `layout`, and gives visitors a smaller media item:
+keeps every derived `pages` field except `layout`, and gives visitors a smaller media item that still says whether its alt text is machine-written:
 
 ```ts
 roles: {
@@ -1108,7 +1177,7 @@ roles: {
   anonymous: ["pages.read", "settings.read", "media.read"],
   anonymousFields: {
     pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "_locales", "_translations", "_locale", "_links", "redirect"],
-    media: ["id", "path", "alt", "width", "height", "focus", "variants[].size", "variants[].path", "variants[].width", "variants[].height", "variants[].crop", "framing.width", "framing.height"],
+    media: ["id", "path", "alt", "textOrigin.alt", "width", "height", "focus", "variants[].size", "variants[].path", "variants[].width", "variants[].height", "variants[].crop", "framing.width", "framing.height"],
   },
   fields: { reviewer: { pages: ["createdAt", "updatedAt"] } },
 },
@@ -4056,6 +4125,15 @@ An entry without any `dependencies` config, and without a queue, is not reported
 90 days, where Kestrel 6 answered `400`; the preset's own `pruneAudit` runs only once `audit: { retentionDays }` is set,
 so without a pipeline of your own nothing is pruned and nothing is reported. Set `audit: { retentionDays }` to the
 period your policy names. An entry written in `kestrel.config.ts` itself is Kestrel's `audit/retention-days`.
+
+#### preset-media-text-origin-grant
+
+`preset/media-text-origin-grant` (warning, manual) reports a `roles.anonymousFields.media` grant of your own that keeps
+`alt`, `title` or `description` for visitors but not `textOrigin`. The origin records, per text and locale, that a tool
+suggested the text and an editor accepted it (`ai`) or changed it afterwards (`mixed`), with the tool and model. The
+derived grant keeps it; a grant that replaces the derived one without it leaves visitors unable to tell such a text
+from one an editor wrote. Nothing is changed: add `"textOrigin"` (or `"textOrigin.alt"`, `"textOrigin.title"` and
+`"textOrigin.description"` one by one) to the grant.
 
 #### preset-migrate-on-restore
 

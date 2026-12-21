@@ -469,6 +469,22 @@
   (`GET /admin/events/running`, the events a worker claimed and has not finished, with the process that holds them) and
   `eventsAbandon` (`POST /admin/events/:id/abandon`, moves a pending or running event to the dead-letter state, where
   `eventsRetryOne` can requeue it). Both need `system.manage`, as `eventsDead` does.
+- Text suggestions for media in the viewer. A project registers a provider with `registerTextSuggestionProvider()`
+  from a Nuxt plugin: it names its languages and content types, receives an `AbortSignal` and reports its loading
+  progress, and may state a download that the editor confirms first (`pendingDownload`). The viewer then offers
+  "Suggest texts" per file and language: an empty field is filled as an unsaved edit and marked "AI text", a filled field is left
+  alone until the editor takes the suggestion, and a standing note says the texts can be wrong. Loading shows the
+  download with its percent and size, then the writing; refusals (`unsupported`, `storage`, `memory`) read as warnings,
+  other failures as a plain sentence with an error id; focus follows each action and a polite live region announces the
+  result. The file-level origin select is now labelled "File origin". A suggestion saved
+  unchanged is recorded as `ai`, one edited before saving or a stored `ai` text edited later as `mixed`, through the
+  `textOrigin` of `updateMedia`, which the admin sends only when the served schema names it (`mediaTextOrigin` of the
+  admin schema); the viewer and the library's detail column show the mark beside the text, and the detail column keeps the
+  origin as `mixed` when an editor changes a marked alt text. Without a provider nothing changes. The playground registers a test provider
+  with canned texts. New icon `sparkles`.
+- `textOrigin` is part of the derived visitor grant of `media`, so the public media item carries the origin of its
+  texts. The upgrade rule `preset/media-text-origin-grant` (warning) reports a hand-written `roles.anonymousFields.media`
+  that keeps `alt`, `title` or `description` without it.
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every

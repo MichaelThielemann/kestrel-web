@@ -63,7 +63,7 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
       ok = result.ok
     }
     if (ok && save.meta) {
-      const result = await runAction(setMediaMeta, { deps, id: f.id, locale: save.meta.locale, fields: save.meta.fields, ops, refresh })
+      const result = await runAction(setMediaMeta, { deps, id: f.id, locale: save.meta.locale, fields: save.meta.fields, ...(save.meta.origins === undefined ? {} : { origins: save.meta.origins }), ops, refresh })
       toastUnexpected(deps, result)
       ok = result.ok
     }

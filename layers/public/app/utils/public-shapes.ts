@@ -17,7 +17,7 @@ export type ImageMedia = Omit<PublicMediaItem, 'focus'> & { focus?: PublicMediaI
 /** A media answer for any caller: the anonymous fields, and the focus and variants only when the images feature adds them. */
 export type MediaAnswer = Omit<PublicMediaItem, 'variants' | 'focus'> & { variants?: readonly PublicMediaVariant[]; focus?: PublicMediaItem['focus'] }
 
-/** Reduces a media item to its public fields: no library folder, no timestamps, no variant counts, no variant state, of the framing only the oriented `width` and `height`; an item without variants gets an empty list, one without a focus a `null` focus, and a variant keeps its `crop` and the item its `framing` when the answer carries them. */
+/** Reduces a media item to its public fields: no library folder, no timestamps, no variant counts, no variant state, the text origins as they are, of the framing only the oriented `width` and `height`; an item without variants gets an empty list, one without a focus a `null` focus, and a variant keeps its `crop` and the item its `framing` when the answer carries them. */
 export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
   return {
     id: item.id,
@@ -31,6 +31,7 @@ export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
     title: item.title,
     description: item.description,
     provenance: item.provenance,
+    textOrigin: item.textOrigin,
     focus: item.focus ?? null,
     ...(item.framing === undefined ? {} : { framing: { width: item.framing.width, height: item.framing.height } }),
     variants: (item.variants ?? []).map((variant) => ({
