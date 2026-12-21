@@ -21,12 +21,13 @@ credential ever reaches a scaffolded file. `.env.example` carries placeholders o
 
 Preselected features: `sanitizeSvg`, `references`, `links`, `delivery`, `redirects`,
 `images`, `audit`, `insights`, `eventsQueue`, `revisions`. The rest of what the preset knows can be switched on:
-`replication`, `migrations`, `mfa`, `presence`. The feature list recommends `mfa` when the admin is reachable from the internet; it is not preselected.
+`replication`, `migrations`, `mfa`, `presence`, `transfer`. The feature list recommends `mfa` when the admin is reachable from the internet; it is not preselected.
 
 Every project limits sign-in requests per client address (20 per minute, every request counts), failed
 sign-ins per account and password checks; the preset includes the rate limits whatever the feature list says, and
 `.env` gets a fresh `KESTREL_DEVICE_KEY` for the cookies of known devices. Choosing `delivery` always brings `sanitizeSvg`
-along, since every uploaded file is then published next to the site.
+along, since every uploaded file is then published next to the site, and choosing `transfer` brings `eventsQueue`,
+whose background worker runs the import and export.
 
 With `eventsQueue`, work that follows a write runs in a background worker: an upload answers as soon as
 the file is stored and its image variants follow shortly after; publishing a page still completes before

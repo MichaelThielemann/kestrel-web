@@ -13,6 +13,7 @@ export const ALL_FEATURES = [
   "revisions",
   "mfa",
   "presence",
+  "transfer",
 ];
 
 export const DEFAULT_FEATURES = ["sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"];
@@ -32,6 +33,7 @@ export const FEATURE_SUMMARY = {
   revisions: "version history for every multi collection",
   mfa: "a second sign-in factor (authenticator app codes) every account sets up at its first sign-in; recommended when the admin is reachable from the internet",
   presence: "every editor names the other people editing the same record (held in memory, per process)",
+  transfer: "import and export the whole site as a file from System → Import and export (adds eventsQueue)",
 };
 
 export const INSIGHTS_FEATURE = "insights";
@@ -40,7 +42,7 @@ export const MFA_FEATURE = "mfa";
 export const REDIRECTS_FEATURE = "redirects";
 export const REPLICATION_FEATURE = "replication";
 
-const IMPLIED_FEATURES = { delivery: ["sanitizeSvg"] };
+const IMPLIED_FEATURES = { delivery: ["sanitizeSvg"], transfer: ["eventsQueue"] };
 const BASE_FEATURES = new Set(["ratelimit"]);
 
 export function normalizeFeatures(requested) {

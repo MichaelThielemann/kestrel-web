@@ -52,8 +52,8 @@ function text(map: Map<string, string>, path: string) {
 }
 
 describe("the feature list", () => {
-  it("is exactly what the preset knows, without ratelimit, which every preset includes, and transfer, which the scaffold does not offer", () => {
-    expect(ALL_FEATURES).toEqual(featureOrder.filter((feature) => feature !== "ratelimit" && feature !== "transfer"));
+  it("is exactly what the preset knows, without ratelimit, which every preset includes", () => {
+    expect(ALL_FEATURES).toEqual(featureOrder.filter((feature) => feature !== "ratelimit"));
   });
 
   it("preselects the default feature set", () => {
@@ -311,6 +311,12 @@ describe("projectFiles", () => {
   it("accepts ratelimit as a requested feature without listing it, since every preset limits sign-ins", () => {
     expect(ALL_FEATURES).not.toContain("ratelimit");
     expect(normalizeFeatures(["ratelimit", "mfa"])).toEqual({ features: ["mfa"], unknown: [] });
+  });
+
+  it("offers import and export as a feature that is not preselected and brings the event queue it runs in", () => {
+    expect(DEFAULT_FEATURES).not.toContain("transfer");
+    expect(normalizeFeatures(["transfer"])).toEqual({ features: ["eventsQueue", "transfer"], unknown: [] });
+    expect(text(files({ features: normalizeFeatures(["transfer"]).features }), "shared/model.ts")).toMatch(/"eventsQueue",\s*"transfer"/);
   });
 
   it("offers the second factor as a feature that is not preselected", () => {
