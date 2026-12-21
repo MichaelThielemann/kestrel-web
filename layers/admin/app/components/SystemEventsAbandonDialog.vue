@@ -70,10 +70,10 @@ async function confirm() {
 
 <template>
   <KestrelUiDialog :open="open" :title="t('events.abandonRun')" :locked="busy" @update:open="(v) => { if (!v) close() }">
-    <div class="ui-dialog__stack events-abandon">
+    <div class="ui-dialog__stack">
       <template v-if="!gone">
-        <p v-if="run && run.pipeline !== ''">{{ t('events.abandonConfirmIn', { event: run.event, pipeline: run.pipeline }) }}</p>
-        <p v-else-if="run">{{ t('events.abandonConfirm', { event: run.event }) }}</p>
+        <KestrelSystemEventsNamed v-if="run && run.pipeline !== ''" text-key="events.abandonConfirmIn" :names="{ event: run.event, pipeline: run.pipeline }" />
+        <KestrelSystemEventsNamed v-else-if="run" text-key="events.abandonConfirm" :names="{ event: run.event }" />
         <p>{{ t('events.abandonEffect', { list: t('events.dead') }) }}</p>
         <p>{{ t('events.abandonStillRuns') }}</p>
         <p>{{ t('events.abandonRetryLater') }}</p>
@@ -91,13 +91,3 @@ async function confirm() {
     </template>
   </KestrelUiDialog>
 </template>
-
-<style lang="scss">
-@use '../assets/scss/scope' as *;
-
-#{$root} {
-  .events-abandon {
-    overflow-wrap: anywhere;
-  }
-}
-</style>

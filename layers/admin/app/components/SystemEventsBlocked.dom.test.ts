@@ -94,6 +94,8 @@ describe('SystemEvents, abandoning a blocked run', () => {
     expect(text).toContain('page.saved')
     expect(text).toContain('rebuildIndexes')
     expect(text).toContain(en['events.abandonEffect'].replace('{list}', en['events.dead']))
+    expect([...dialog()?.querySelectorAll('code') ?? []].map((code) => code.textContent)).toEqual(['page.saved', 'rebuildIndexes'])
+    expect(dialog()?.querySelectorAll('code wbr').length).toBeGreaterThan(2)
     expect(text).toContain(en['events.abandonStillRuns'])
     expect(text).toContain(en['events.abandonRetryLater'])
 
