@@ -6,9 +6,9 @@ import fieldTypes from "../../../playground/shared/field-types";
 import { checkPreset, definePreset, hiddenBlockFields, presetModuleConfig, presetTransferConfig, transferQueueConfig, withTransferRights } from "./index";
 import type { CollectionModel, Feature, ModuleEntry, PresetEntry } from "./index";
 import type { PresetStep } from "../module-registry";
+import { withTransferPipelines } from "./transfer";
 
 type ProjectStep = PresetStep | "project.narrow";
-import { withTransferPipelines } from "./transfer";
 
 const TRANSFER = "@michaelthielemann/kestrel-transfer-default";
 const QUEUE = "@michaelthielemann/kestrel-events-queue";
@@ -192,7 +192,7 @@ describe("checkPreset with the transfer feature", () => {
 
   it("reads, reports and cancels import jobs through the import steps and exports through the export steps", () => {
     const preset = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true });
-    const steps = (name: string): unknown[] => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? [];
+    const steps = (name: string): readonly unknown[] => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? [];
     expect(steps("readTransferJob")).toContain("transfer.readJob:import");
     expect(steps("readTransferReport")).toContain("transfer.readReport:import");
     expect(steps("cancelTransferJob")).toContain("transfer.cancelJob:import");
