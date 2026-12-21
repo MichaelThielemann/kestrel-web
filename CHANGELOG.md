@@ -1121,7 +1121,7 @@
   generation and the file name as code, and the hint adds that a restore from the command line leaves originals and
   the delivery prefix as they are. The command stands on its own line and never breaks inside the time; the
   generation in the status strip and the restore points table is shown as code. A restore point picked in the list is
-  rounded up to whole seconds in the confirmation and the command. The admin strings `replication.restoreHint`,
+  shown and passed to the command exactly, with milliseconds when it has them. The admin strings `replication.restoreHint`,
   `replication.restoreHintCommand`, `replication.restoreDone`, `replication.pendingRestore` and
   `replication.confirmRestoreHint` have new wording; `replication.restoreHintScope` and
   `replication.restoreCommandTime` are new. `KestrelUiStat` takes `mono` to set its value in the monospace font.
