@@ -8,7 +8,7 @@ import type { Kestrel, ModuleDefinition } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { ok } from "@michaelthielemann/kestrel/result";
 import { EVENTS } from "@michaelthielemann/kestrel-contracts/events";
-import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence";
+import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import rendererNuxt from "@michaelthielemann/kestrel-renderer-nuxt";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
@@ -189,7 +189,7 @@ describe("the workflow feature on a booted preset", () => {
     expect(asRecord(published.result)).toHaveProperty("_workflow");
 
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected persistence@1");
+    if (persistence === undefined) throw new Error("expected persistence@2");
     const entries = await persistence.findMany("revisions_entries", { documentId: id });
     if (!isOk(entries)) throw new Error("expected the revisions query to succeed");
     expect(entries.value.items.length).toBeGreaterThan(1);
@@ -226,7 +226,7 @@ describe("the workflow feature on a booted preset", () => {
     expect(planned.status, planned.error).toBe(200);
 
     const persistence = kestrel.contracts.find(PERSISTENCE);
-    if (persistence === undefined) throw new Error("expected persistence@1");
+    if (persistence === undefined) throw new Error("expected persistence@2");
     const moved = await persistence.updateMany("workflow_schedules", { documentId: id }, { at: Date.now() - 1000 });
     if (!isOk(moved)) throw new Error("expected moving the schedule to succeed");
 
