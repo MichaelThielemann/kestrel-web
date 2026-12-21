@@ -193,15 +193,17 @@ describe('saveRecord', () => {
     expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
   })
 
-  it('sends nothing while the write carries a list above its maximum, and leaves the notice about it to the form', async () => {
+  it('sends nothing while the write carries a list above its maximum, and says so in a warning beside the notice of the form', async () => {
     const { deps, calls, toast } = fakeDeps([doc()])
+    const warning = vi.fn()
     const { form, state } = fakeForm({ limitsBlock: () => true })
 
-    const result = await runAction(saveRecord, { deps, form })
+    const result = await runAction(saveRecord, { deps: { ...deps, toast: { ...toast, warning } }, form })
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
     expect(state.formError).toBe('')
+    expect(warning).toHaveBeenCalledWith('editor.limit.refused')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -1122,15 +1124,17 @@ describe('duplicateRecord', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('names the field whose file the server refused for its type', async () => {
-    const refused = Object.assign(apiError(400, 'pages: shareImage accepts only images', { fields: [{ field: 'title', message: 'accepts only images' }] }), { data: { error: 'refused', code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, details: { fields: [{ field: 'title', message: 'accepts only images' }] } } })
+  it('names the field and the file type the server refused for a copy', async () => {
+    const details = { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] }
+    const refused = Object.assign(apiError(400, 'refused', details), { data: { error: 'refused', code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, details } })
     const { deps, toast } = fakeDeps([source(), refused])
     const { input } = duplicateInput(deps)
 
     const result = await runAction(duplicateRecord, input)
 
     expect(result.ok).toBe(false)
-    expect(toast.error).toHaveBeenCalledWith('duplicate.fieldInvalid:{"field":"Title"}')
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('duplicate.fieldInvalid:{"field":"Title"}'))
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('field.media.typeNotAccepted'))
   })
 
   it('keeps the support reference of an unexpected failure but not the server text', async () => {

@@ -27,6 +27,7 @@ import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { lookUpMedia } from '#kestrel-admin/composables/useMediaPick'
 
 export interface UseEditFormOptions {
   collection: string
@@ -79,6 +80,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
+    mediaTypes: async (ids) => {
+      if (!capabilities.has('listMedia')) return {}
+      const items = await lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value)
+      return Object.fromEntries(items.map((item) => [item.id, item.contentType]))
+    },
   })
 
   const {

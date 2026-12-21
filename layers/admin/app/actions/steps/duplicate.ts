@@ -7,6 +7,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, numberedSlug, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
 import { fieldErrorsFromDetails } from '../../utils/edit-form'
 import { humanizeFieldName } from '../../utils/humanize'
+import { mediaTypeText } from '../../utils/media-type-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, ApiFailure, Translate, WithDeps } from '../types'
 import { toastFailure, withNote } from './notify'
@@ -40,10 +41,14 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
   switch (failure.code) {
     case 'NOT_FOUND': return t('duplicate.gone')
     case 'FORBIDDEN': return t('duplicate.forbidden')
-    case 'VALIDATION':
-    case 'MEDIA_TYPE_NOT_ACCEPTED': {
+    case 'VALIDATION': {
       const first = fieldErrorsFromDetails(failure.details, Object.keys(fields))[0]
       return first ? t('duplicate.fieldInvalid', { field: fieldLabel(fields, first.field, lang) }) : t('duplicate.failed')
+    }
+    case 'MEDIA_TYPE_NOT_ACCEPTED': {
+      const ref = (failure.details?.refs ?? []).find((entry) => entry.contentType !== undefined && entry.accept !== undefined)
+      if (!ref) return t('duplicate.failed')
+      return `${t('duplicate.fieldInvalid', { field: fieldLabel(fields, ref.field, lang) })} ${mediaTypeText(t, ref.accept ?? [], ref.contentType ?? '')}`
     }
     default: return t('duplicate.failed')
   }

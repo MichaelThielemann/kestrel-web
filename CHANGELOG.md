@@ -481,7 +481,7 @@
   media or choice field stays readable and is delivered; the editor names it when the entry opens (a notice above the
   form with a link to each place, a mark on the block) and refuses up front only a write that carries the field: a
   changed field of the collection, a block field once its blocks changed, any field when the entry is created or a single
-  document is saved. A change to other fields and a status change go through, also with a stored text above its `maxLength` or number above its `max`. A refused restore or import names the block and field by the labels the editor shows, and the restore dialog disables the version that cannot be restored. A multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
+  document is saved. A change to other fields and a status change go through, also with a stored text above its `maxLength` or a number beyond its `min` or `max`, and a stored file of a type its field no longer accepts is listed in the same notice and refused up front only under the same rule. A refused restore or import names the block and field by the labels the editor shows, and the restore dialog disables the version that cannot be restored. A multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
   `validate-jsonschema` entry without or with another schema for a bounded field) and `preset/references-needs-accept`
   (a hand-written `references-default` entry that lists other media types). Upgrade rules: `kestrel upgrade data`
   lists stored content above a bound as `data/field-bounds` and a stored file of another type as `data/media-type`; page bodies

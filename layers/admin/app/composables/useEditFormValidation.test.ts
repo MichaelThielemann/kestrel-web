@@ -117,7 +117,7 @@ describe('useEditFormValidation', () => {
 
   it('writes the limit of a problem in the number format of the admin language', () => {
     const defs = { title: field('text', { options: { minLength: 10000 } }), count: field('number', { options: { min: 1.5 } }) }
-    const { values, validation } = setup(defs, 'de')
+    const { values, validation } = setup(defs, 'de', () => Object.keys(defs))
     values.title = 'kurz'
     values.count = 1
 
@@ -195,14 +195,42 @@ describe('useEditFormValidation stored limits', () => {
     expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Images', 'Other'])
   })
 
-  it('lets a text above its maximum pass validateAll unless the write carries it', () => {
+  it('lets a stored value beyond a bound the server enforces pass validateAll unless the write carries it', () => {
     const written = ref<string[]>(['status'])
-    const { values, validation } = setup({ title: field('text', { options: { maxLength: 5 } }) }, 'en', () => written.value)
+    const defs = { title: field('text', { options: { maxLength: 5 } }), score: field('number', { options: { min: 3, max: 5 } }) }
+    const { values, validation } = setup(defs, 'en', () => written.value)
     values.title = 'far too long'
+    values.score = 9
     expect(validation.validateAll()).toBe(true)
-    written.value = ['title']
+    values.score = 1
+    expect(validation.validateAll()).toBe(true)
+    written.value = ['title', 'score']
     expect(validation.validateAll()).toBe(false)
     expect(validation.errors.title).toBe('Must be at most 5 characters.')
+    expect(validation.errors.score).toBe('Must be at least 3.')
+  })
+
+  it('keeps refusing a text below its minimum length although the write does not carry it', () => {
+    const { values, validation } = setup({ title: field('text', { options: { minLength: 3 } }) }, 'en', () => [])
+    values.title = 'ab'
+    expect(validation.validateAll()).toBe(false)
+  })
+
+  it('lists a stored file of a type its field does not accept, and blocks only when the write carries the field', async () => {
+    const written = ref<string[]>(['title'])
+    const defs = { title: field('text'), cover: field('media', { label: 'Cover', options: { accept: 'image' } }) }
+    const fieldsRef = ref(defs)
+    const values = reactive<Record<string, unknown>>({ title: '', cover: 'f1' })
+    const mediaTypes = vi.fn(() => Promise.resolve({ f1: 'application/pdf' }))
+    const validation = useEditFormValidation({ fields: fieldsRef, values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => written.value, mediaTypes })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(1))
+    expect(mediaTypes).toHaveBeenCalledWith(['f1'])
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ field: 'cover', where: 'Cover', kind: 'type', blocking: false })])
+    expect(validation.limitBlocked.value).toBe(false)
+    written.value = ['title', 'cover']
+    expect(validation.limitBlocked.value).toBe(true)
+    values.cover = null
+    expect(validation.limitPlaces.value).toEqual([])
   })
 
   it('blocks only a place the write carries', () => {
@@ -230,5 +258,15 @@ describe('useEditFormValidation stored limits', () => {
     expect(validation.limitBlocked.value).toBe(false)
     written.value = ['body']
     expect(validation.limitBlocked.value).toBe(true)
+  })
+
+  it('lists the stored file of a block field that its field no longer accepts, whether or not the block is shown', async () => {
+    blocks.definitions.length = 0
+    blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { image: field('media', { label: 'Image', options: { accept: 'image' } }) } })
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'h1', type: 'hero', props: { image: 'f1' } }] })
+    const mediaTypes = () => Promise.resolve({ f1: 'application/pdf' })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'], mediaTypes })
+    await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF. Choose another file.']))
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero › Image', kind: 'type', blocking: true })])
   })
 })

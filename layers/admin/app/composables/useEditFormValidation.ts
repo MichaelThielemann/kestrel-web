@@ -1,13 +1,15 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
 import { asFieldDef, blocksOf } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
+import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
+import { mediaTypeText } from '../utils/media-type-text'
 import { resolveLocalized } from '../utils/localized'
 import type { RowErrorMap } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -29,6 +31,8 @@ export interface UseEditFormValidationOptions {
   lang?: () => string
   /** The keys of the fields the next write carries. */
   written: () => readonly string[]
+  /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
+  mediaTypes?: (ids: string[]) => Promise<Record<string, string>>
 }
 
 /** A place where stored content holds more than its field allows. */
@@ -40,12 +44,14 @@ export interface LimitPlace {
   message: string
   field?: string
   blockId?: string
+  /** What the place breaks: the maximum of its list, or the file types its field accepts. */
+  kind: 'limit' | 'type'
   /** Whether the next write carries this place, so the server would refuse it. */
   blocking: boolean
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
-  const { fields, values, blocksField, t, lang, written } = opts
+  const { fields, values, blocksField, t, lang, written, mediaTypes } = opts
 
   const errors = reactive<Record<string, string>>({})
   const errorReasons = reactive<Record<string, string>>({})
@@ -75,12 +81,12 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
 
-  const UPPER_BOUND_KEYS: readonly string[] = ['validation.maxLength', 'validation.max']
+  const SERVER_BOUND_KEYS: readonly string[] = ['validation.maxLength', 'validation.max', 'validation.min']
 
   function problemText(field: SerializedField, value: unknown, carrier?: string): string {
     const problem = validateField(asFieldDef(field), value)
     if (!problem || OVER_LIMIT_KEYS.includes(problem.key)) return ''
-    if (carrier !== undefined && UPPER_BOUND_KEYS.includes(problem.key) && !written().includes(carrier)) return ''
+    if (carrier !== undefined && SERVER_BOUND_KEYS.includes(problem.key) && !written().includes(carrier)) return ''
     return validationText(t, lang?.(), problem)
   }
 
@@ -138,28 +144,57 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
   const fieldName = (name: string, field: SerializedField) => resolveLocalized(field.label, lang?.() ?? 'en') ?? humanizeFieldName(name)
 
-  const limitPlaces = computed(() => {
-    const found: LimitPlace[] = []
-    const writtenKeys = new Set(written())
+  interface Spot { name: string, field: SerializedField, value: unknown, block?: BlockRow, def?: SerializedBlock }
+
+  function spots(): Spot[] {
+    const found: Spot[] = []
     for (const [name, field] of Object.entries(fields.value)) {
-      const message = name === blocksField.value || !isFieldVisible(field, values) ? undefined : overLimit(field, values[name])
-      if (message !== undefined) found.push({ key: name, field: name, where: fieldName(name, field), message, blocking: writtenKeys.has(name) })
+      if (name !== blocksField.value && isFieldVisible(field, values)) found.push({ name, field, value: values[name] })
     }
     if (!blocksField.value) return found
-    const blocksWritten = writtenKeys.has(blocksField.value)
     const byName = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d]))
     const walk = (list: BlockRow[]) => {
       for (const block of list) {
         const def = byName[block.type]
         const props = block.props ?? {}
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          const message = isFieldVisible(field, props) ? overLimit(field, props[name]) : undefined
-          if (message !== undefined) found.push({ key: `${block.id}/${name}`, blockId: block.id, where: `${blockTypeLabel(block, def, lang?.() ?? 'en')} › ${fieldName(name, field)}`, message, blocking: blocksWritten })
+          if (isFieldVisible(field, props)) found.push({ name, field, value: props[name], block, def })
         }
         if (block.slots) for (const sub of Object.values(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }
     }
     walk(blocksOf(values, blocksField.value))
+    return found
+  }
+
+  const contentTypes = reactive(new Map<string, string | null>())
+  const asked = new Set<string>()
+  const mediaIds = computed(() => [...new Set(spots().flatMap((spot) => mediaRefsOf(spot.field, spot.value).flatMap((refs) => refs.ids)))])
+  watch(mediaIds, (ids) => {
+    const missing = ids.filter((id) => !asked.has(id))
+    if (!missing.length || !mediaTypes) return
+    for (const id of missing) asked.add(id)
+    mediaTypes(missing).then((found) => {
+      for (const id of missing) contentTypes.set(id, found[id] ?? null)
+    }, () => {
+      for (const id of missing) asked.delete(id)
+    })
+  }, { immediate: true })
+
+  const limitPlaces = computed(() => {
+    const found: LimitPlace[] = []
+    const writtenKeys = new Set(written())
+    const blocksWritten = blocksField.value !== '' && writtenKeys.has(blocksField.value)
+    for (const spot of spots()) {
+      const { block, def, name, field } = spot
+      const where = block ? `${blockTypeLabel(block, def, lang?.() ?? 'en')} › ${fieldName(name, field)}` : fieldName(name, field)
+      const place = { where, blocking: block ? blocksWritten : writtenKeys.has(name), ...(block ? { blockId: block.id } : { field: name }) }
+      const key = block ? `${block.id}/${name}` : name
+      const message = overLimit(field, spot.value)
+      if (message !== undefined) found.push({ ...place, key, message, kind: 'limit' })
+      const refused = refusedMedia(mediaRefsOf(field, spot.value), contentTypes)
+      if (refused) found.push({ ...place, key: `${key}/type`, message: mediaTypeText(t, refused.patterns, refused.contentType), kind: 'type' })
+    }
     return found
   })
   const blockReveal = ref<{ id: string, n: number } | null>(null)

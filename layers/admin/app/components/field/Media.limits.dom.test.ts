@@ -151,3 +151,19 @@ describe('field/Media file limit', () => {
     plain.unmount()
   })
 })
+
+describe('field/Media stored file of another type', () => {
+  afterEach(() => {
+    apiHandler.fn = () => Promise.resolve({ items: [], total: 0 })
+    document.body.innerHTML = ''
+  })
+
+  it('warns that a stored file is not of a type its field accepts, naming both', async () => {
+    apiHandler.fn = (_path, options) => Promise.resolve({ items: idsOf(options).map((id) => ({ ...mediaItem(id), filename: `${id}.pdf`, contentType: 'application/pdf' })), total: 0 })
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: { field: { type: 'media', label: 'Cover', options: { accept: 'image' } } satisfies FieldDef, name: 'Cover', fieldKey: 'cover', locale: 'en', modelValue: 'f1' },
+      attachTo: document.body,
+    })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(interpolate(en['field.media.typeNotAccepted'], { types: 'images', type: 'PDF' })))
+  })
+})

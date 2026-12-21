@@ -20,6 +20,8 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
+import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
+import { mediaTypeText } from '#kestrel-admin/utils/media-type-text'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
@@ -102,6 +104,12 @@ const limitWarning = computed(() => {
   if (!multiple.value || viewOnly.value || max.value === undefined) return undefined
   if (limit.value.over) return t('field.media.over_limit', { n: ids.value.length, max: max.value })
   return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+})
+const typeWarning = computed(() => {
+  if (viewOnly.value) return null
+  const patterns = mediaAcceptPatterns(accept.value)
+  const refused = resolved.value.find((r) => r.item !== null && !matchesMediaAccept(r.item.contentType, patterns))
+  return refused?.item ? mediaTypeText(t, patterns ?? [], refused.item.contentType) : null
 })
 const altMissing = (id: string) => {
   const item = meta.value[id]
@@ -219,7 +227,7 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="limitWarning" :required="required" :counter="counter">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="limitWarning ?? typeWarning ?? undefined" :required="required" :counter="counter">
     <template #default="f">
       <div class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
