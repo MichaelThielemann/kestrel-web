@@ -1,0 +1,235 @@
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
+import { fileParts, isTransferProblem, isTransferRunning, transferRefusalText, type TransferConflictMode, type TransferJob, type TransferMode, type TransferReportItem, type TransferReportPage } from '../utils/transfer'
+import { useActionDeps } from './useActionDeps'
+import { useTransferTracker } from './useTransferTracker'
+import { useUploadLimit } from './useUploadLimit'
+import { useUploadTransport } from './useUploadTransport'
+
+export type ImportStep = 'choose' | 'uploading' | 'staged' | 'checking' | 'checked' | 'importing' | 'finished' | 'failed' | 'cancelled'
+
+/** What the editor chose before confirming an import. */
+export interface ImportChoice {
+  conflictMode: TransferConflictMode
+  includeBroken: boolean
+  removeHiddenBlocks: boolean
+}
+
+const PART_BYTES = 4 * 1024 * 1024
+const POLL_MS = 1500
+const REPORT_PAGE = 500
+const REPORT_SHOWN = 1000
+
+async function sha256(file: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** The import of a transfer file: upload in parts, check, confirm, follow and report, resumed from the import this browser follows. */
+export function useTransferImport(areaOf: (area: string) => string) {
+  const deps = useActionDeps()
+  const send = useUploadTransport()
+  const uploadLimit = useUploadLimit()
+  const t = deps.t
+  const { id, job, track } = useTransferTracker()
+  const file = shallowRef<File | null>(null)
+  const sent = ref(0)
+  const uploading = ref(false)
+  const busy = ref(false)
+  const error = ref<DisplayText | null>(null)
+  const items = ref<TransferReportItem[]>([])
+  const problems = computed(() => items.value.filter(isTransferProblem))
+  const reportTotal = ref(0)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let abort: AbortController | null = null
+  let disposed = false
+
+  const step = computed<ImportStep>(() => {
+    if (uploading.value) return 'uploading'
+    const phase = job.value?.phase
+    if (phase === undefined || phase === 'uploading' || phase === 'uploaded') return 'choose'
+    if (phase === 'staging' || phase === 'staged') return 'staged'
+    if (phase === 'relinking') return 'importing'
+    if (phase === 'exporting' || phase === 'packing') return 'choose'
+    return phase
+  })
+
+  const refusal = computed(() => (job.value?.failure ? transferRefusalText(job.value.failure, t, areaOf) : null))
+
+  function stopPolling() {
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+  }
+
+  async function read(background = false): Promise<void> {
+    if (id.value === null) return
+    job.value = await deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: id.value }), { background })
+  }
+
+  function poll() {
+    stopPolling()
+    if (disposed) return
+    timer = setTimeout(() => { void tick() }, POLL_MS)
+  }
+
+  async function tick() {
+    try {
+      await read(true)
+    } catch (e) {
+      if (apiErrorCode(e) === 'NOT_FOUND') return track(null)
+    }
+    if (job.value !== null && isTransferRunning(job.value.phase)) poll()
+    else await loadProblems()
+  }
+
+  function fail(e: unknown, lead: string) {
+    const reason = apiErrorDetails(e)?.reason
+    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf) : apiErrorDisplay(t, e, lead)
+  }
+
+  async function run(action: () => Promise<void>, lead: string) {
+    if (busy.value) return
+    busy.value = true
+    error.value = null
+    try {
+      await action()
+    } catch (e) {
+      fail(e, lead)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function upload(): Promise<void> {
+    const chosen = file.value
+    if (chosen === null) return
+    uploading.value = true
+    sent.value = 0
+    error.value = null
+    abort = new AbortController()
+    try {
+      const created = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), { body: { size: chosen.size, sha256: await sha256(chosen) } })
+      track(created.id)
+      job.value = created
+      await uploadLimit.ensure()
+      const partBytes = Math.min(PART_BYTES, uploadLimit.maxUploadBytes.value ?? PART_BYTES)
+      for (const [index, part] of fileParts(chosen.size, partBytes).entries()) {
+        const body = new FormData()
+        body.append('part', String(index))
+        body.append('file', chosen.slice(part.start, part.end), chosen.name)
+        await send(deps.capabilities.route('uploadTransferPart', { id: created.id }), body, {
+          signal: abort.signal,
+          onProgress: (progress) => { sent.value = part.start + progress.loaded },
+        })
+        sent.value = part.end
+      }
+      uploading.value = false
+      job.value = await deps.api<TransferJob>(deps.capabilities.route('stageTransfer', { id: created.id }))
+    } catch (e) {
+      const status = toApiError(e).status
+      if (status === 413) error.value = t('transfer.error.tooLarge')
+      else if (status === 409 && job.value === null) error.value = t('transfer.error.openUploads')
+      else if (apiErrorCode(e) === 'ABORTED') error.value = null
+      else {
+        await read().catch(() => undefined)
+        if (job.value?.phase !== 'failed') fail(e, t('transfer.error.upload'))
+      }
+    } finally {
+      uploading.value = false
+      abort = null
+    }
+  }
+
+  const check = (mode: TransferMode, omitHiddenBlocks: boolean) => run(async () => {
+    if (id.value === null) return
+    job.value = await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } })
+    poll()
+  }, t('transfer.error.check'))
+
+  const confirm = (choice: ImportChoice) => run(async () => {
+    if (id.value === null) return
+    job.value = await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } })
+    items.value = []
+    poll()
+  }, t('transfer.error.confirm'))
+
+  const cancel = () => run(async () => {
+    if (id.value === null) return
+    stopPolling()
+    job.value = await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value }))
+    await loadProblems()
+  }, t('transfer.error.cancel'))
+
+  const retry = () => run(async () => {
+    if (id.value === null) return
+    job.value = await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value }))
+    items.value = []
+    poll()
+  }, t('transfer.error.retry'))
+
+  async function reportPages(limit: number): Promise<TransferReportItem[]> {
+    const items: TransferReportItem[] = []
+    if (id.value === null) return items
+    for (let offset = 0; offset < limit; offset += REPORT_PAGE) {
+      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferReport', { id: id.value }), { query: { limit: REPORT_PAGE, offset } })
+      items.push(...page.items)
+      reportTotal.value = page.total
+      if (offset + REPORT_PAGE >= page.total) break
+    }
+    return items
+  }
+
+  async function loadProblems(): Promise<void> {
+    const phase = job.value?.phase
+    if (phase !== 'checked' && phase !== 'finished' && phase !== 'cancelled') return
+    try {
+      items.value = await reportPages(REPORT_SHOWN)
+    } catch (e) {
+      fail(e, t('transfer.error.report'))
+    }
+  }
+
+  async function reportFile(): Promise<Blob> {
+    const items = await reportPages(Number.MAX_SAFE_INTEGER)
+    return new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
+  }
+
+  function reset() {
+    stopPolling()
+    abort?.abort()
+    track(null)
+    file.value = null
+    sent.value = 0
+    error.value = null
+    items.value = []
+  }
+
+  async function resume(): Promise<void> {
+    const current = job.value
+    if (current !== null && isTransferRunning(current.phase)) poll()
+    else await loadProblems()
+  }
+
+  onMounted(async () => {
+    if (id.value !== null && job.value === null) {
+      try {
+        await read()
+      } catch (e) {
+        if (apiErrorCode(e) === 'NOT_FOUND') track(null)
+        else fail(e, t('transfer.error.load'))
+        return
+      }
+    }
+    await resume()
+  })
+
+  onUnmounted(() => {
+    disposed = true
+    stopPolling()
+    abort?.abort()
+  })
+
+  return { job, file, sent, uploading, busy, error, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, reset, reportFile }
+}

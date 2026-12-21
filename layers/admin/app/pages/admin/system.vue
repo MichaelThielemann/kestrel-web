@@ -142,6 +142,7 @@ async function setTab(value: unknown) {
       <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
         <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
+          <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
           <KestrelSystemReferences v-else-if="tab === 'references'" />
           <KestrelSystemDelivery v-else-if="tab === 'delivery'" />
           <KestrelSystemPaths v-else-if="tab === 'paths'" />

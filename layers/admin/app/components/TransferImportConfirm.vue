@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import type { ImportChoice } from '#kestrel-admin/composables/useTransferImport'
+import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import type { TransferMode, TransferReportItem } from '#kestrel-admin/utils/transfer'
+
+const props = defineProps<{
+  open: boolean
+  mode: TransferMode
+  choice: ImportChoice
+  replaced: number
+  replacements: readonly TransferReportItem[]
+  areaOf: (area: string) => string
+  broken: number
+  hiddenBlocks: number
+  revisions: boolean
+  busy: boolean
+  error: DisplayText | null
+}>()
+const emit = defineEmits<{ close: [], confirm: [] }>()
+
+const { t } = useT()
+const understood = ref(false)
+const overwrites = computed(() => props.choice.conflictMode === 'overwrite' && props.replaced > 0)
+const plural = (key: string, n: number) => t(n === 1 ? `${key}_one` : `${key}_other`, { n })
+
+watch(() => props.open, (open) => { if (open) understood.value = false })
+
+function onOpenChange(open: boolean) {
+  if (!open && !props.busy) emit('close')
+}
+</script>
+
+<template>
+  <KestrelUiDialog :open="open" :title="t('transfer.confirm.title')" :description="t('transfer.confirm.description')" :locked="busy" @update:open="onOpenChange">
+    <div class="ui-dialog__stack">
+      <KestrelUiAlert v-if="overwrites" variant="warning" live="off">
+        <template #title>{{ plural('transfer.confirm.replaced', replaced) }}</template>
+        {{ revisions ? t('transfer.confirm.replacedRevisions') : t('transfer.confirm.replacedLost') }}
+        {{ t('transfer.confirm.parallelEditors') }}
+      </KestrelUiAlert>
+      <section v-if="overwrites && replacements.length" class="transfer-confirm__list" tabindex="0" :aria-label="t('transfer.confirm.replacedList')">
+        <h3 class="transfer-confirm__heading">{{ t('transfer.confirm.replacedList') }}</h3>
+        <KestrelTransferEntryList :items="replacements" :total="replaced" :area-of="areaOf" />
+      </section>
+      <KestrelUiAlert v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" variant="warning" live="off">
+        {{ choice.removeHiddenBlocks ? plural('transfer.confirm.hiddenBlocksRemoved', hiddenBlocks) : plural('transfer.confirm.hiddenBlocksSkipped', hiddenBlocks) }}
+      </KestrelUiAlert>
+      <KestrelUiAlert v-if="broken > 0" variant="warning" live="off">
+        {{ choice.includeBroken ? plural('transfer.confirm.brokenIncluded', broken) : plural('transfer.confirm.brokenSkipped', broken) }}
+      </KestrelUiAlert>
+      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">
+        {{ t('transfer.confirm.migrationDates') }} {{ t('transfer.confirm.migrationStates') }}
+      </KestrelUiAlert>
+      <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
+      <label v-if="overwrites" class="transfer-confirm__tick">
+        <KestrelUiCheckbox v-model="understood" :disabled="busy" />
+        <span>{{ plural('transfer.confirm.tick', replaced) }}</span>
+      </label>
+      <p class="transfer-confirm__text">{{ t('transfer.confirm.password') }}</p>
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    </div>
+    <template #footer>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton :variant="overwrites ? 'danger-primary' : 'primary'" :disabled="overwrites && !understood" :loading="busy" @click="emit('confirm')">{{ t('transfer.confirm.start') }}</KestrelUiButton>
+    </template>
+  </KestrelUiDialog>
+</template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .transfer-confirm__text {
+    margin: 0;
+  }
+
+  .transfer-confirm__list {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: var(--k-space-8);
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-md);
+  }
+
+  .transfer-confirm__heading {
+    margin: 0 0 var(--k-space-6);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+    font-weight: var(--k-weight-semibold);
+  }
+
+  .transfer-confirm__tick {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--k-space-6);
+  }
+}
+</style>

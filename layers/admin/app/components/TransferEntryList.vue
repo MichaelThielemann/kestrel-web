@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useT } from '#kestrel-admin/composables/useT'
+import { contentArea, transferEntryReason, type TransferNote, type TransferReportItem } from '#kestrel-admin/utils/transfer'
+import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
+
+const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string }>()
+
+const { t, lang } = useT()
+const { collections } = useCollections()
+const SHOWN = 50
+
+const shown = computed(() => props.items.slice(0, SHOWN))
+
+function areaKey(item: TransferReportItem): string {
+  return item.area === 'content' && item.collection !== null ? contentArea(item.collection) : item.area
+}
+
+function title(item: TransferReportItem): string {
+  const label = item.label ?? t('transfer.entry.untitled')
+  return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
+}
+
+function hasReason(item: TransferReportItem): boolean {
+  if (item.outcome === 'failed' || item.outcome === 'skipped') return true
+  return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || (item.problems.broken?.length ?? 0) > 0)
+}
+
+function hiddenBlocks(item: TransferReportItem): string | null {
+  const counts = item.problems.hiddenBlocks ?? []
+  if (counts.length === 0) return null
+  if (counts.some((entry) => entry.count === null)) return t('transfer.entry.hiddenBlocksUnknown')
+  const n = counts.reduce((sum, entry) => sum + (entry.count ?? 0), 0)
+  return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
+}
+
+function noteText(item: TransferReportItem, note: TransferNote): string {
+  if (note.reason !== 'state-not-kept') return t('transfer.note.other')
+  const collection = collections.value.find((entry) => entry.name === item.collection)
+  const choices = collection === undefined ? [] : statusChoices(collection, (key) => t(key))
+  const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusLabel(choices, value, lang.value))
+  return t('transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
+}
+</script>
+
+<template>
+  <ul class="transfer-entries">
+    <li v-for="item in shown" :key="item.entry" class="transfer-entries__item">
+      <span class="transfer-entries__head">
+        <span class="transfer-entries__title">{{ title(item) }}</span>
+        <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
+      </span>
+      <span v-if="hasReason(item)" class="transfer-entries__reason">{{ transferEntryReason(item, t, areaOf(areaKey(item))) }}</span>
+      <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
+      <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
+    </li>
+  </ul>
+  <p v-if="total > shown.length" class="transfer-entries__more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</p>
+</template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .transfer-entries {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-md);
+
+    &__item {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-2);
+      padding: var(--k-space-6) var(--k-space-8);
+
+      & + .transfer-entries__item {
+        border-block-start: var(--k-line) solid var(--k-border);
+      }
+    }
+
+    &__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--k-space-2) var(--k-space-8);
+      align-items: baseline;
+    }
+
+    &__title {
+      font-weight: var(--k-weight-semibold);
+      overflow-wrap: anywhere;
+    }
+
+    &__area,
+    &__more {
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
+    &__reason {
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+    }
+
+    &__more {
+      margin: 0;
+    }
+  }
+}
+</style>

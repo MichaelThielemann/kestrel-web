@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 
-export const SYSTEM_FEATURE_TAB_IDS = ['users', 'references', 'delivery', 'paths', 'replication', 'migrations', 'events', 'images'] as const
+export const SYSTEM_FEATURE_TAB_IDS = ['users', 'transfer', 'references', 'delivery', 'paths', 'replication', 'migrations', 'events', 'images'] as const
 export type SystemFeatureTabId = typeof SYSTEM_FEATURE_TAB_IDS[number]
 
 export function isSystemFeatureTab(id: string): id is SystemFeatureTabId {
@@ -21,6 +21,7 @@ export function useSystemTabs() {
   const canEventsQueue = computed(() => capabilities.has('eventsQueueStatus'))
   const canImages = computed(() => capabilities.has('imagesStatus'))
   const canPaths = computed(() => capabilities.has('rebuildPaths'))
+  const canTransfer = computed(() => capabilities.has('startTransferExport') || capabilities.has('createTransferUpload'))
 
   const systemCollections = computed(() => collections.value.filter((entry) => entry.mode === 'single' && entry.placement === 'system'))
   const collectionTabIds = computed(() => {
@@ -37,6 +38,7 @@ export function useSystemTabs() {
 
   const visibleTabs = computed<string[]>(() => tabIds.value.filter((id) => {
     if (id === 'users') return capabilities.has('listUsers')
+    if (id === 'transfer') return canTransfer.value
     if (id === 'references') return hasReferences.value
     if (id === 'delivery') return canDeliver.value
     if (id === 'paths') return canPaths.value
@@ -63,5 +65,6 @@ export function useSystemTabs() {
     canEventsQueue,
     canImages,
     canPaths,
+    canTransfer,
   }
 }

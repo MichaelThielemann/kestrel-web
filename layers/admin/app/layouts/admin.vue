@@ -107,7 +107,7 @@ useHead(() => ({
     </aside>
 
     <KestrelAdminProgress />
-    <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><KestrelIdleSessionEnded v-if="authenticated" /><slot /></main>
+    <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><KestrelIdleSessionEnded v-if="authenticated" /><KestrelTransferImportNotice v-if="framed && capabilities.has('readTransferJob')" /><slot /></main>
     <KestrelUiToasts />
   </div>
 </template>
