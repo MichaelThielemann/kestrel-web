@@ -6,6 +6,7 @@ import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors } from '../utils/edit-form'
 import { blockImageSizesKey } from '../utils/media-crop'
+import type { FieldSource } from '../utils/field-source'
 import { fieldScopeKey } from '../utils/editor-form-context'
 import { localizedSubFields } from '../utils/field-lang'
 import { blockScopeKey } from '../composables/useEditFormValidation'
@@ -20,6 +21,7 @@ const props = defineProps<{
   aliasable?: boolean
   hideable?: boolean
   localized?: boolean
+  source?: { locale: string; props: Record<string, unknown> }
   disabled?: boolean
 
   errors?: { field?: string; message: string; path?: string[]; alias?: true }[]
@@ -60,6 +62,11 @@ const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter
 
 const blockLayout = computed(() => props.def?.fieldLayout)
 const blockValues = computed(() => readonly(props.block.props))
+const fieldSource = computed<FieldSource | undefined>(() => {
+  const source = props.source
+  if (!source) return undefined
+  return { locale: source.locale, values: source.props, copy: (name) => emit('update', name, structuredClone(source.props[name])) }
+})
 provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
 
@@ -114,6 +121,7 @@ function onHiddenChange(hidden: boolean): void {
         :row-errors="fieldRowErrors"
         :locale="locale"
         :disabled="disabled"
+        :source="fieldSource"
         @update="(key, value) => emit('update', key, value)"
       />
       <p v-if="!Object.keys(subFields).length" class="block-fields__empty">{{ t('blocks.noFields') }}</p>

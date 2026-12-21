@@ -463,6 +463,12 @@
       "site.attachPaths:blog?reachable",
       "authz.fields:blog?shape=list"
     ],
+    "listBlogTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.translationStates:blog"
+    ],
     "listImageSizes": [
       "authn.requireUser",
       "authz.requireRole",
@@ -496,6 +502,12 @@
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=list"
     ],
+    "listPagesTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationStates:pages"
+    ],
     "listUsers": [
       "authn.requireUser",
       "authz.requireRole",
@@ -517,6 +529,18 @@
       "authn.logout",
       "events.emit:auth.loggedOut",
       "events.relay"
+    ],
+    "markBlogTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.markTranslationCurrent:blog?expectedUpdatedAt=required"
+    ],
+    "markPageTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
     ],
     "me": [
       "authn.requireUser",
@@ -690,6 +714,12 @@
       "site.attachPaths:blog?reachable",
       "authz.fields:blog?shape=item"
     ],
+    "readBlogTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.translationState:blog"
+    ],
     "readPage": [
       "authn.identifyUser",
       "authz.require:pages.read",
@@ -697,6 +727,12 @@
       "site.omitHiddenBlocks:pages?field=body",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=item"
+    ],
+    "readPageTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationState:pages"
     ],
     "reassignRevisionAuthor": [
       "authn.verifyUser:result.reassignTo",
@@ -1369,6 +1405,18 @@
       "pipeline": "deletePage"
     },
     {
+      "http": "GET /admin/translations/of/pages",
+      "pipeline": "listPagesTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/pages/:id",
+      "pipeline": "readPageTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/pages/:id/:locale/current",
+      "pipeline": "markPageTranslationCurrent"
+    },
+    {
       "http": "DELETE /pages/:id/translations/:locale",
       "pipeline": "deletePageTranslation"
     },
@@ -1635,6 +1683,18 @@
     {
       "http": "DELETE /blog/:id",
       "pipeline": "deleteBlog"
+    },
+    {
+      "http": "GET /admin/translations/of/blog",
+      "pipeline": "listBlogTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/blog/:id",
+      "pipeline": "readBlogTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/blog/:id/:locale/current",
+      "pipeline": "markBlogTranslationCurrent"
     },
     {
       "http": "DELETE /blog/:id/translations/:locale",

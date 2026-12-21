@@ -14,6 +14,7 @@ import { useListSearch } from '#kestrel-admin/composables/useListSearch'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
+import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
@@ -55,6 +56,9 @@ const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRow
 
   onLoaded: () => clearSelection(),
 })
+
+const rowIds = computed(() => rows.value.map((row) => String(row.id)))
+const { staleIds } = useStaleTranslations(() => collection.value, () => props.locale, rowIds)
 
 const search = ref('')
 function setView(next: string | string[] | null | undefined) {
@@ -207,6 +211,7 @@ await fetchRows()
           :workflow="workflow"
           :can-duplicate="canDuplicate"
           :duplicating-id="duplicatingId"
+          :stale-ids="staleIds"
           @sort="setSort"
           @toggle-row="toggleRow"
           @toggle-all="toggleAll"

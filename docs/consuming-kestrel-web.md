@@ -1788,7 +1788,17 @@ to `<name>.write`. A `multi` type with at least one `localized: true` field also
 gets `delete<Name>Translation` (`<name>.delete`, `content.removeTranslation:<name>`, then
 `events.emit:<event>.translationRemoved`) and `DELETE /<name>/:id/translations/:locale` — it clears one
 locale's fields instead of removing the document; the backend answers 409 on the last remaining
-translation. `pages` goes through the same generator but is special-cased twice: its pipelines carry
+translation. The same `multi` type also gets the translation-state pipelines of `kestrel-content-default`:
+`read<Name>TranslationState` (`<name>.manage`, `content.translationState:<name>`, `GET /admin/translations/of/<name>/:id`),
+`list<Plural>TranslationStates` (`<name>.manage`, `content.translationStates:<name>`,
+`GET /admin/translations/of/<name>?ids=a,b`, at most 200 ids) and `mark<Name>TranslationCurrent` (`<name>.write`,
+`content.markTranslationCurrent:<name>`, `POST /admin/translations/of/<name>/:id/:locale/current`), which confirms
+one translation as up to date and, like the other writes, needs `?expectedUpdatedAt=`. A `single` type with a
+localized field gets `read<Plural>TranslationState` on `GET /admin/translations/of/<name>` and
+`mark<Plural>TranslationCurrent` on `POST /admin/translations/of/<name>/:locale/current`. The admin reads them to mark
+outdated translations. The settings single has no marks, only the source view. A translation stored before the update counts as current until its
+primary language changes, and a write by an older version after a downgrade records no stamps.
+`pages` goes through the same generator but is special-cased twice: its pipelines carry
 singular names (`readPage`, not `readPages`) and singular event names (`page.created`), and it is the
 only collection that gets `resolvePage` and the `delivery`/`references`/`links` feature patches, which
 are pinned to the name `pages`. `deletePageTranslation` gets the same delivery/links/references patches
@@ -1976,8 +1986,8 @@ use it, and that the new file must be of the same type; only then does it ask fo
   only there. The recording ties accounts to deletions and changes: clear it with the employee representation, where
   one exists, before switching it on.
 - `lastWriteWins` — the collections, single documents by their name and the base's `settings` and `redirects` among
-  them, whose writes may go without the stored version. Every other `content.set:`, `content.update:` and
-  `content.removeTranslation:` step of a pipeline served over HTTP, and run by no event or schedule, runs as
+  them, whose writes may go without the stored version. Every other `content.set:`, `content.update:`,
+  `content.removeTranslation:` and `content.markTranslationCurrent:` step of a pipeline served over HTTP, and run by no event or schedule, runs as
   `<step>?expectedUpdatedAt=required`: a request without `?expectedUpdatedAt=` is refused with `400 VALIDATION` naming
   `$.expectedUpdatedAt`, and one whose value is not the stored `updatedAt` with `409 CONFLICT` (`reason: "stale"`), so
   a save never silently replaces what another editor saved meanwhile. The admin always sends it, `0` for a single
@@ -2033,8 +2043,8 @@ stay checked alongside your addition.
   `preset/override-drops-write-companion`, naming the pipeline and the step.
 - A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
   always adds it.
-- A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:` or
-  `content.removeTranslation:` without `?expectedUpdatedAt=required` for a collection not in `lastWriteWins` →
+- A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:`,
+  `content.removeTranslation:` or `content.markTranslationCurrent:` without `?expectedUpdatedAt=required` for a collection not in `lastWriteWins` →
   throws `preset/write-without-precondition`, naming the pipeline and the step. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,

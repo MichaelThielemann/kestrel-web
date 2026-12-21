@@ -31,6 +31,7 @@ const props = defineProps<{
   workflow?: Workflow
   canDuplicate?: boolean
   duplicatingId?: string
+  staleIds?: ReadonlySet<string>
 }>()
 const emit = defineEmits<{
   sort: [key: string]
@@ -139,6 +140,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <template #content>{{ t('list.missingTranslation') }}</template>
             </KestrelUiTooltip>
             <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.noTranslation') }}</span>
+            <KestrelUiTooltip v-else-if="staleIds?.has(String(row.id))" touch>
+              <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
+              <template #content>{{ t('list.translationStaleHint') }}</template>
+            </KestrelUiTooltip>
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="c in secondaryColumns" :key="c.key">
                 <KestrelUiBadge v-if="c.key === 'status' && workflow" :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
@@ -213,6 +218,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
   .list-table__untitled {
     color: var(--k-text-muted);
     font-style: italic;
+  }
+
+  .list-table__stale {
+    margin-block-start: var(--k-space-2);
   }
 
   .list-table__missing {

@@ -11,6 +11,7 @@ const props = defineProps<{
   current: string
 
   translations?: Record<string, boolean>
+  stale?: Record<string, boolean>
   disabled?: boolean
 }>()
 
@@ -22,6 +23,7 @@ const locked = computed(() => props.disabled === true && !viewOnly.value)
 const base = computed(() => (props.mode === 'single' ? `/admin/${props.collection}` : `/admin/${props.collection}/${props.id}`))
 const linkTo = (loc: string): string => `${base.value}?locale=${encodeURIComponent(loc)}`
 const translated = (loc: string): boolean => props.mode === 'single' || props.translations?.[loc] !== false
+const stale = (loc: string): boolean => props.mode === 'multi' && props.stale?.[loc] === true
 const up = (s: string) => s.toUpperCase()
 </script>
 
@@ -31,9 +33,9 @@ const up = (s: string) => s.toUpperCase()
       <span
         v-if="loc === current"
         class="locale-bar__item locale-bar__item--active"
-        :class="{ 'locale-bar__item--missing': !translated(loc) }"
+        :class="{ 'locale-bar__item--missing': !translated(loc), 'locale-bar__item--stale': stale(loc) }"
         aria-current="true"
-      ><KestrelUiIcon name="check" :size="14" />{{ up(loc) }}</span>
+      ><KestrelUiIcon name="check" :size="14" />{{ up(loc) }}<template v-if="stale(loc)"><KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><span class="locale-bar__stale-text">{{ t('localeBar.stale', { loc: up(loc) }) }}</span></template></span>
 
       <span
         v-else-if="locked"
@@ -42,6 +44,15 @@ const up = (s: string) => s.toUpperCase()
         aria-disabled="true"
         :aria-label="up(loc)"
       >{{ up(loc) }}</span>
+
+      <KestrelUiTooltip v-else-if="translated(loc) && stale(loc)" side="bottom">
+        <NuxtLink
+          class="locale-bar__item locale-bar__btn locale-bar__btn--stale"
+          :to="linkTo(loc)"
+          :aria-label="t(viewOnly ? 'localeBar.showLocaleStale' : 'localeBar.editLocaleStale', { loc: up(loc) })"
+        >{{ up(loc) }}<KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><KestrelUiIcon v-if="!viewOnly" name="pencil" :size="14" /></NuxtLink>
+        <template #content>{{ t('localeBar.stale', { loc: up(loc) }) }}</template>
+      </KestrelUiTooltip>
 
       <NuxtLink
         v-else-if="translated(loc)"
@@ -105,6 +116,21 @@ const up = (s: string) => s.toUpperCase()
         border-style: dashed;
         box-shadow: none;
       }
+
+      &--stale {
+        border-color: var(--k-warning-icon);
+        box-shadow: inset 0 0 0 1px var(--k-warning-icon);
+      }
+    }
+    &__stale {
+      flex: 0 0 auto;
+      color: var(--k-warning-icon);
+    }
+    &__stale-text {
+      @include mixins.sr-only;
+    }
+    &__btn--stale {
+      border-color: var(--k-warning-icon);
     }
     &__btn {
       display: inline-flex;

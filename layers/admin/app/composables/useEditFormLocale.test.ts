@@ -98,7 +98,7 @@ describe('useEditFormLocale', () => {
       contentLocales: ref(['en', 'fr']),
     })
 
-    await form.loadPrimaryTitle()
+    await form.loadTranslationContext()
 
     expect(api).not.toHaveBeenCalled()
     expect(form.primaryTitle.value).toBe('')
@@ -117,8 +117,133 @@ describe('useEditFormLocale', () => {
       contentLocales: ref(['en', 'fr']),
     })
 
-    await form.loadPrimaryTitle()
+    await form.loadTranslationContext()
 
     expect(form.primaryTitle.value).toBe('Hello')
+  })
+
+  it('keeps the whole primary-locale document as the source of a translation', async () => {
+    const api = vi.fn().mockImplementation((_route: unknown, options?: { query?: { locale?: string } }) => Promise.resolve(options?.query?.locale === 'en' ? { id: 'p1', title: 'Hello', teaser: 'Hi' } : { locales: {} }))
+    const form = useEditFormLocale({
+      deps: deps({ api }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(form.source.value).toMatchObject({ title: 'Hello', teaser: 'Hi' })
+  })
+
+  it('says when the source could not be read and still has no source then', async () => {
+    const api = vi.fn().mockRejectedValue(new Error('offline'))
+    const form = useEditFormLocale({
+      deps: deps({ api }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(form.source.value).toBeNull()
+    expect(form.sourceFailure.value).toContain('editor.translationSourceFailed')
+  })
+
+  it('treats a source that does not exist as no source, not as a failure, and reads it again on request', async () => {
+    const missing = Object.assign(new Error('not found'), { statusCode: 404, data: { error: 'not found', code: 'NOT_FOUND', retryable: false } })
+    const api = vi.fn().mockRejectedValueOnce(missing).mockResolvedValue({ id: 'p1', title: 'Hello' })
+    const form = useEditFormLocale({
+      deps: deps({ api }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+    expect(form.source.value).toBeNull()
+    expect(form.sourceFailure.value).toBe('')
+
+    await form.retrySource()
+    expect(form.source.value).toMatchObject({ title: 'Hello' })
+  })
+
+  it('reports which locales are older than the primary language, and none when the state cannot be read', async () => {
+    const state = { id: 'p1', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, changedAt: 1, basedOn: 1, stale: true } } }
+    const api = vi.fn().mockResolvedValueOnce(state).mockRejectedValueOnce(new Error('offline'))
+    const form = useEditFormLocale({
+      deps: deps({ api }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.refreshState()
+    expect(form.staleByLocale.value).toEqual({ en: false, fr: true })
+    expect(form.currentStale.value).toBe(true)
+
+    await form.refreshState()
+    expect(form.staleByLocale.value).toEqual({})
+    expect(form.currentStale.value).toBe(false)
+  })
+
+  it('does not ask for a state when the server has no such verb', async () => {
+    const api = vi.fn()
+    const form = useEditFormLocale({
+      deps: deps({ api, capabilities: { ...deps().capabilities, hasVerb: vi.fn((_collection: string, verb: string) => verb !== 'translationState') } }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.refreshState()
+
+    expect(api).not.toHaveBeenCalled()
+    expect(form.currentStale.value).toBe(false)
+  })
+
+  it('reads the source and the state of a single collection by its own routes', async () => {
+    const state = { id: 'site', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, changedAt: 1, basedOn: 1, stale: true } } }
+    const verbs: string[] = []
+    const api = vi.fn().mockImplementation((route: { path: string }) => Promise.resolve(route.path.includes('translations') ? state : { title: 'Site', updatedAt: 1 }))
+    const verbRoute = vi.fn((_collection: string, verb: string) => { verbs.push(verb); return { method: 'GET' as const, path: verb === 'translationState' ? '/admin/translations/of/site' : '/admin/site' } })
+    const form = useEditFormLocale({
+      deps: deps({ api, capabilities: { ...deps().capabilities, hasVerb: vi.fn(() => true), verbRoute } }),
+      collection: 'site',
+      id: 'site',
+      mode: ref('single'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(verbs).toContain('getAny')
+    expect(verbs).toContain('translationState')
+    expect(form.primaryTitle.value).toBe('Site')
+    expect(form.currentStale.value).toBe(true)
   })
 })

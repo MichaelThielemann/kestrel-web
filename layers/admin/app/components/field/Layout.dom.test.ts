@@ -31,3 +31,24 @@ describe('the columns of a field row', () => {
     expect(await columns(choice({ multiple: true }))).toBe('2fr 1fr')
   })
 })
+
+describe('the source of a localized field', () => {
+  const title: FieldDef = { type: 'text', required: true, unique: false, label: 'Title', localized: true }
+  const source = (values: Record<string, unknown>) => ({ locale: 'de', values, copy: () => undefined })
+  const mountWith = (own: string, values: Record<string, unknown>) =>
+    mountSuspended(Layout, { props: { layout: [{ kind: 'row', fields: ['title'], tracks: [1] }], fields: { title }, values: { title: own }, locale: 'en', source: source(values) } })
+
+  it('is shown with its text and a takeover that is off while the field already equals it', async () => {
+    const same = await mountWith('Hallo', { title: 'Hallo' })
+    expect(same.get('.field-source__text').text()).toBe('Hallo')
+    expect(same.get('.field-source button').attributes('disabled')).toBeDefined()
+    const other = await mountWith('Hello', { title: 'Hallo' })
+    expect(other.get('.field-source button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('is shown as empty, without a takeover, when the primary language holds nothing in the field', async () => {
+    const wrapper = await mountWith('Hello', {})
+    expect(wrapper.find('.field-source__empty').exists()).toBe(true)
+    expect(wrapper.find('.field-source button').exists()).toBe(false)
+  })
+})

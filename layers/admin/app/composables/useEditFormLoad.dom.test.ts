@@ -45,7 +45,7 @@ function loader(verbs: CollectionVerb[]) {
     rowErrors: reactive({}),
     resetHistory: () => {},
     setTranslations: () => {},
-    loadPrimaryTitle: () => Promise.resolve(),
+    loadTranslationContext: () => Promise.resolve(),
     loadDelivery: () => Promise.resolve(),
   })
   return { load, requested }

@@ -775,6 +775,18 @@
         "leavePresence": {
           "method": "DELETE",
           "path": "/pages/:id/presence"
+        },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/pages/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/pages"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/pages/:id/:locale/current"
         }
       }
     },
@@ -1141,6 +1153,18 @@
         "leavePresence": {
           "method": "DELETE",
           "path": "/blog/:id/presence"
+        },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/blog/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/blog"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/blog/:id/:locale/current"
         }
       }
     }

@@ -6,11 +6,11 @@ import type { PresetEntry } from "./compose";
 export const PRECONDITION_REQUIRED = "expectedUpdatedAt=required";
 
 /** The content writes `content-default` can make refuse a request without `expectedUpdatedAt`. */
-export type GuardedWriteStep = `content.${"set" | "update" | "removeTranslation"}:${string}`;
+export type GuardedWriteStep = `content.${"set" | "update" | "removeTranslation" | "markTranslationCurrent"}:${string}`;
 
-const GUARDED_WRITE = /^content\.(?:set|update|removeTranslation):([^?]+)(\?.*)?$/;
+const GUARDED_WRITE = /^content\.(?:set|update|removeTranslation|markTranslationCurrent):([^?]+)(\?.*)?$/;
 
-/** The collection a `content.set:`, `content.update:` or `content.removeTranslation:` step writes, read by the part before `?`; `undefined` for any other step. */
+/** The collection a `content.set:`, `content.update:`, `content.removeTranslation:` or `content.markTranslationCurrent:` step writes, read by the part before `?`; `undefined` for any other step. */
 export function guardedWriteTarget(step: string): string | undefined {
   return GUARDED_WRITE.exec(step)?.[1];
 }

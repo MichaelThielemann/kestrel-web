@@ -116,6 +116,16 @@ export interface Document extends PublicDocument {
   updatedAt: number
 }
 
+/** Where each locale of a record stands against the primary language, as `translationState` answers it. */
+export interface TranslationState {
+  id: string
+  /** The primary language. */
+  source: string
+  /** When the localized content of the primary language last changed; `null` if never recorded. */
+  sourceChangedAt: number | null
+  locales: Record<string, { translated: boolean; changedAt: number | null; basedOn: number | null; stale: boolean }>
+}
+
 export type PageStatus = 'draft' | 'finished' | 'published'
 
 export interface PageSeo {

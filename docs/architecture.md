@@ -495,6 +495,22 @@ additionally gets `delete<Name>Translation` (`authn.requireUser`, `authz.require
 `DELETE /<name>/:id/translations/:locale`, so a single locale's fields can be cleared without removing
 the document — the backend answers 409 when it is the last remaining translation.
 
+The same collections get three translation-state pipelines: `read<Name>TranslationState` (`GET /admin/translations/of/<name>/:id`,
+`<name>.manage`), `list<Name>TranslationStates` (`GET /admin/translations/of/<name>?ids=a,b`, at most 200 ids) and
+`mark<Name>TranslationCurrent` (`POST /admin/translations/of/<name>/:id/:locale/current`, `<name>.write`, with
+`expectedUpdatedAt` required, answering the new state). A single collection with a localized field gets the first and
+the last on `GET /admin/translations/of/<name>` and `POST /admin/translations/of/<name>/:locale/current`. The state lives in system columns of `content-default`, outside the `content@1`
+document. The admin reads it into `useEditFormLocale` (`staleByLocale`, `currentStale`) to mark outdated languages in
+`LocaleBar.vue`, to show `TranslationStaleBanner.vue` with its confirm action (disabled while the form has unsaved
+changes; a refusal stays in the banner) and, through `useStaleTranslations`, to badge outdated rows in the tree and the
+list. In a non-primary locale `useEditFormLocale` keeps the primary-locale document as
+`source`; `useTranslationSource` and `useBlockSource` turn it into the read-only source regions
+(`field/Source.vue`, `BlocksSource.vue`) and their copy actions: a field's source replaces the field, and
+"Insert missing blocks" (`insertMissingBlocks` in `block-source.ts`) adds only the source blocks the translation has no
+block id for, next to their source neighbour, leaving the translation's own blocks as they are. Meta title and meta
+description of a localized `seo` field show their source in `SeoFields.vue`; single collections read their source
+through `get`/`getAny` of the primary locale.
+
 `triggers.ts` holds one ordered list, each entry optionally tagged with the feature that gates it;
 `definePreset` filters it by the enabled features, splices the `pages` collection's 7 routes in right
 after `resolvePage`'s (reproducing their original position exactly) when `pages` is in `collections`,

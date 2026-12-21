@@ -54,4 +54,16 @@ describe('CollectionListTable', () => {
     expect(cell.find('.list-table__missing').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('marks a translation that is older than its source with a badge beside the title', async () => {
+    const rows = [
+      { id: 'a', title: 'Hello', _translations: { en: true } },
+      { id: 'b', title: 'World', _translations: { en: true } },
+    ]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, staleIds: new Set(['a']) } })
+    const cells = wrapper.findAll('td.list-table__col--title')
+    expect(cells[0]!.get('.list-table__stale').text()).toBe(en['list.translationStale'])
+    expect(cells[1]!.find('.list-table__stale').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

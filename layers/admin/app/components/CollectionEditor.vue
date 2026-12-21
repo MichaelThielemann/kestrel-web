@@ -13,6 +13,11 @@ import { withStatusWords } from '#kestrel-admin/utils/workflow-status'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useEditForm } from '#kestrel-admin/composables/useEditForm'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useTranslationSource } from '#kestrel-admin/composables/useTranslationSource'
+import { useTranslationCurrent } from '#kestrel-admin/composables/useTranslationCurrent'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { homeSlugOf } from '#kestrel-admin/utils/collections'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
@@ -41,6 +46,17 @@ const {
 } = f
 
 const noChangesId = useId()
+const { marking, refusal, confirmCurrent } = useTranslationCurrent({
+  collection: props.collection,
+  id: props.id,
+  locale: f.locale,
+  stale: f.currentStale,
+  expectedUpdatedAt: f.expectedUpdatedAt,
+  checkFreshness: f.checkFreshness,
+  applyState: f.applyState,
+})
+const capabilities = useCapabilities()
+const canConfirmCurrent = computed(() => canWrite.value && capabilities.hasVerb(props.collection, 'markTranslationCurrent'))
 
 const lastWarning = ref<DisplayText>('')
 watch(formError, (text) => {
@@ -50,6 +66,14 @@ const heldNotice = computed(() => (!formError.value && saving.value && conflict.
 const fieldValues = readonly(f.values)
 
 const { primary: primaryLocale } = useContentLocales()
+const { schema } = useSchema()
+const { translationSource, copyFromSource } = useTranslationSource({
+  source: f.source,
+  primaryLocale,
+  fields: f.fields,
+  homeSlug: () => homeSlugOf(schema.value),
+  setField: f.setField,
+})
 
 const renderable = computed(() =>
   Object.fromEntries(Object.entries(f.renderableFields.value).map(([name, field]) => [name, asFieldDef(withStatusWords(name, field, workflow.value, t))])),
@@ -65,7 +89,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: fieldValues, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value,
+  values: fieldValues, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -99,6 +123,8 @@ provide(editorFormContextKey, {
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
+  translationSource,
+  copyFromSource,
 })
 
 defineExpose({
@@ -200,8 +226,19 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
-      <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" :dirty="dirty" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
+      <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
       <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
+      <KestrelTranslationSourceFailed v-if="f.sourceFailure.value" :text="f.sourceFailure.value" @retry="f.retrySource" />
+      <KestrelTranslationStaleBanner
+        v-if="f.currentStale.value"
+        :source-locale="primaryLocale"
+        :can-confirm="canConfirmCurrent"
+        :can-write="canWrite"
+        :dirty="dirty"
+        :busy="marking"
+        :refusal="refusal"
+        @confirm="confirmCurrent"
+      />
       <KestrelTranslationCopyBanner
         v-if="showCopyTranslation && canWrite"
         :locale="locale"

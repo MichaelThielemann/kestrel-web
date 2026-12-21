@@ -81,9 +81,9 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const {
-    translations, primaryTitle,
+    translations, primaryTitle, source, sourceFailure, retrySource, staleByLocale, currentStale, applyState, refreshState,
     missingTranslation, copySourceLocales, copySourceDefault, showCopyTranslation,
-    setTranslations, loadPrimaryTitle, markCopied,
+    setTranslations, loadTranslationContext, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
   const { delivery, deliveryLoading, deliveryWait, loadDelivery, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
@@ -104,7 +104,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadPrimaryTitle, loadDelivery,
+    setTranslations, loadTranslationContext, loadDelivery,
   })
 
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
@@ -224,6 +224,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function applySaved(record: Document) {
     setTranslations(record)
     rebaseline(record)
+    void refreshState()
     draft.afterSave()
   }
 
@@ -306,7 +307,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     locale: () => locale.value,
     baseline: () => baseline.value,
     readStored: () => readStored(true),
-    apply: (record) => rebaseOnto(record, {}),
+    apply: (record) => {
+      rebaseOnto(record, {})
+      void refreshState()
+    },
     adopt: (updatedAt) => {
       loadedUpdatedAt.value = updatedAt
     },
@@ -350,6 +354,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     deliveryWait,
     translations,
     primaryTitle,
+    source,
+    sourceFailure,
+    retrySource,
+    staleByLocale,
+    currentStale,
+    applyState,
     missingTranslation,
     copySourceLocales,
     copySourceDefault,

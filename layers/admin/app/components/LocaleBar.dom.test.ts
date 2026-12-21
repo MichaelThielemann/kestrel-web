@@ -71,4 +71,17 @@ describe('LocaleBar', () => {
     expect(wrapper.findAll('a')).toHaveLength(0)
     expect(wrapper.findAll('[aria-disabled="true"]').map((el) => el.text())).toEqual(['EN', 'FR'])
   })
+
+  it('marks a translation that is older than its source by icon and in words, on the link and on the current language', async () => {
+    const outdated = await mountSuspended(LocaleBar, { props: { ...props, stale: { fr: true } } })
+    const link = outdated.get('a.locale-bar__btn--stale')
+    expect(link.attributes('aria-label')).toBe(en['localeBar.editLocaleStale'].replace('{loc}', 'FR'))
+    expect(link.find('.locale-bar__stale').exists()).toBe(true)
+    const current = await mountSuspended(LocaleBar, { props: { ...props, current: 'fr', stale: { fr: true } } })
+    const active = current.get('[aria-current="true"]')
+    expect(active.find('.locale-bar__stale').exists()).toBe(true)
+    expect(active.get('.locale-bar__stale-text').text()).toBe(en['localeBar.stale'].replace('{loc}', 'FR'))
+    const fresh = await mountSuspended(LocaleBar, { props })
+    expect(fresh.find('.locale-bar__stale').exists()).toBe(false)
+  })
 })

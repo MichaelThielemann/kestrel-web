@@ -1,7 +1,9 @@
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
-import type { Document } from '#kestrel-admin/types/api'
+import type { Document, TranslationState } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { failureText, isAnsweredRefusal } from '../utils/api-failure'
 
 export interface UseEditFormLocaleOptions {
   deps: ActionDeps
@@ -20,7 +22,10 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
 
   const translations = ref<Record<string, boolean>>({})
   const copied = ref(false)
-  const primaryTitle = ref('')
+  const source = shallowRef<Document | null>(null)
+  const sourceFailure = ref('')
+  const staleByLocale = ref<Record<string, boolean>>({})
+  const primaryTitle = computed(() => (typeof source.value?.title === 'string' ? source.value.title : ''))
 
   const missingTranslation = computed(
     () => mode.value === 'multi' && id !== 'new' && translatable.value && translations.value[locale.value] === false,
@@ -43,16 +48,43 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     translations.value = readTranslations(row)
   }
 
-  async function loadPrimaryTitle() {
-    primaryTitle.value = ''
-    if (mode.value !== 'multi' || id === 'new' || !translatable.value || locale.value === primaryLocale.value) return
+  async function readSource() {
+    source.value = null
+    sourceFailure.value = ''
+    if (!translatable.value || locale.value === primaryLocale.value || (mode.value === 'multi' && id === 'new')) return
+    const route = mode.value === 'single'
+      ? capabilities.verbRoute(collection, capabilities.hasVerb(collection, 'getAny') ? 'getAny' : 'get')
+      : capabilities.verbRoute(collection, 'readAny', { id })
     try {
-      const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: primaryLocale.value } })
-      primaryTitle.value = typeof row.title === 'string' ? row.title : ''
-    } catch {
-      primaryTitle.value = ''
+      source.value = await api<Document>(route, { query: { locale: primaryLocale.value } })
+    } catch (error) {
+      source.value = null
+      const failure = toApiError(error)
+      if (!isAnsweredRefusal(failure)) sourceFailure.value = failureText(deps.t, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }), failure)
     }
   }
+
+  function applyState(state: TranslationState) {
+    staleByLocale.value = Object.fromEntries(Object.entries(state.locales).map(([loc, entry]) => [loc, entry.stale]))
+  }
+
+  async function refreshState() {
+    if ((mode.value === 'multi' && id === 'new') || !translatable.value || !capabilities.hasVerb(collection, 'translationState')) {
+      staleByLocale.value = {}
+      return
+    }
+    try {
+      applyState(await api<TranslationState>(capabilities.verbRoute(collection, 'translationState', { id })))
+    } catch {
+      staleByLocale.value = {}
+    }
+  }
+
+  function loadTranslationContext() {
+    return Promise.all([readSource(), refreshState()]).then(() => undefined)
+  }
+
+  const currentStale = computed(() => staleByLocale.value[locale.value] === true)
 
   function markCopied() {
     copied.value = true
@@ -61,13 +93,20 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   return {
     translations,
     copied,
+    source,
+    sourceFailure,
+    retrySource: readSource,
+    staleByLocale,
+    currentStale,
+    applyState,
+    refreshState,
     primaryTitle,
     missingTranslation,
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,
     setTranslations,
-    loadPrimaryTitle,
+    loadTranslationContext,
     markCopied,
   }
 }

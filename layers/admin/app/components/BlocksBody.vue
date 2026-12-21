@@ -11,6 +11,7 @@ import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
 import { useBlockClipboard } from '#kestrel-admin/composables/useBlockClipboard'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
+import { useBlockSource } from '#kestrel-admin/composables/useBlockSource'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
 import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
@@ -42,6 +43,7 @@ const tree = useBlockTree(
   aliasBinding?.setAliases,
 )
 const { selectedId, selectedBlock } = tree
+const blockSource = useBlockSource(ctx, key, byName, selectedBlock, content)
 const selectedKept = computed(() => (selectedBlock.value ? ctx.keptBlocks?.value.get(selectedBlock.value.id) : undefined))
 useInvalidInputNotice(selectedId, ctx)
 
@@ -118,6 +120,13 @@ function setHidden(id: string, hidden: boolean): void {
   if (!block || !ctx.canWrite.value || (hidden && !hideable.value)) return
   tree.setHidden(id, hidden)
   announce(t(hidden ? 'blocks.hiddenAnnounce' : 'blocks.shownAnnounce', { name: blockDisplayName(block, byName.value[block.type], lang.value) }))
+}
+
+function insertMissing(): void {
+  const { inserted, firstId } = blockSource.insertMissing()
+  if (inserted === 0) return
+  announce(t(inserted === 1 ? 'translationSource.blocksInserted' : 'translationSource.blocksInsertedPlural', { n: inserted }))
+  if (firstId) jumpTo(firstId)
 }
 
 function jumpTo(id: string): void {
@@ -231,6 +240,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :readonly="!ctx.canWrite.value"
         :focus-request="focusRequest"
       />
+      <KestrelBlocksSource v-if="blockSource.source.value && blockSource.sourceOnly.value.length" :locale="blockSource.source.value.locale" :blocks="blockSource.sourceOnly.value" :can-copy="!readOnly" @copy="insertMissing" />
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 
@@ -246,6 +256,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :aliasable="aliasBinding !== null"
         :hideable="hideable"
         :localized="bodyLocalized"
+        :source="blockSource.counterpart.value"
         :disabled="readOnly"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
         :position="selectedPosition"

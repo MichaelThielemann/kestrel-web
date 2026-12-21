@@ -166,6 +166,12 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
     },
   };
   if (hasLocalizedField(model)) {
+    pipelines.translationState = { name: `read${singular}TranslationState`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.translationState:${name}`] };
+    pipelines.translationStates = { name: `list${plural}TranslationStates`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.translationStates:${name}`] };
+    pipelines.markTranslationCurrent = {
+      name: `mark${singular}TranslationCurrent`,
+      steps: ["authn.requireUser", `authz.require:${name}.write`, `content.markTranslationCurrent:${name}`],
+    };
     pipelines.deleteTranslation = {
       name: `delete${singular}Translation`,
       steps: [
@@ -190,6 +196,10 @@ export function singleCollectionPipelines(name: string, model: CollectionModel, 
     },
   };
   if (statusQuery !== "") pipelines.getAny = { name: `getAny${plural}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.get:${name}`] };
+  if (hasLocalizedField(model)) {
+    pipelines.translationState = { name: `read${plural}TranslationState`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.translationState:${name}`] };
+    pipelines.markTranslationCurrent = { name: `mark${plural}TranslationCurrent`, steps: ["authn.requireUser", `authz.require:${name}.write`, `content.markTranslationCurrent:${name}`] };
+  }
   return pipelines;
 }
 
@@ -207,6 +217,9 @@ export function multiCollectionTriggers(name: string, model: CollectionModel): T
   if (pipelines.create) triggers.push({ http: `POST /${name}`, pipeline: pipelines.create.name });
   if (pipelines.update) triggers.push({ http: `PATCH /${name}/:id`, pipeline: pipelines.update.name });
   if (pipelines.delete) triggers.push({ http: `DELETE /${name}/:id`, pipeline: pipelines.delete.name });
+  if (pipelines.translationStates) triggers.push({ http: `GET /admin/translations/of/${name}`, pipeline: pipelines.translationStates.name });
+  if (pipelines.translationState) triggers.push({ http: `GET /admin/translations/of/${name}/:id`, pipeline: pipelines.translationState.name });
+  if (pipelines.markTranslationCurrent) triggers.push({ http: `POST /admin/translations/of/${name}/:id/:locale/current`, pipeline: pipelines.markTranslationCurrent.name });
   if (pipelines.deleteTranslation) triggers.push({ http: `DELETE /${name}/:id/translations/:locale`, pipeline: pipelines.deleteTranslation.name });
   return triggers;
 }
@@ -217,6 +230,8 @@ export function singleCollectionTriggers(name: string, model: CollectionModel, u
   if (pipelines.get) triggers.push({ http: `GET /${name}`, pipeline: pipelines.get.name });
   if (pipelines.getAny) triggers.push({ http: `GET /admin/${name}`, pipeline: pipelines.getAny.name });
   if (pipelines.set) triggers.push({ http: `PUT /${name}`, pipeline: pipelines.set.name });
+  if (pipelines.translationState) triggers.push({ http: `GET /admin/translations/of/${name}`, pipeline: pipelines.translationState.name });
+  if (pipelines.markTranslationCurrent) triggers.push({ http: `POST /admin/translations/of/${name}/:locale/current`, pipeline: pipelines.markTranslationCurrent.name });
   return triggers;
 }
 

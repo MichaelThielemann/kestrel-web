@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import FieldRenderer from './Renderer.vue'
+import FieldSourceView from './Source.vue'
+import { sourceText } from '../../utils/translation-source'
+import type { FieldSource } from '../../utils/field-source'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import DateZone from './DateZone.vue'
@@ -21,6 +24,7 @@ const props = defineProps<{
   rowErrors?: Record<string, RowErrorMap>
   locale: string
   disabled?: boolean
+  source?: FieldSource
 }>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()
 const { t, lang } = useT()
@@ -81,6 +85,20 @@ function changeZone(zone: string, next: string | null | undefined) {
   }
 }
 
+const holdsNothing = (value: unknown): boolean =>
+  value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+const canonical = (value: unknown): string => JSON.stringify(value ?? null)
+
+interface SourceView { text: string, empty: boolean, same: boolean }
+const sourceFor = (name: string): SourceView | null => {
+  const field = props.fields[name]
+  if (!props.source || !field?.localized) return null
+  const raw = props.source.values[name]
+  const text = sourceText(t, lang.value, field, raw)
+  if (text !== '') return { text, empty: false, same: canonical(props.values[name]) === canonical(raw) }
+  return holdsNothing(raw) ? { text, empty: true, same: false } : null
+}
+const fieldLabel = (name: string): string => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
 const CHOICE_CHROME_CH = 5
 const longestChoice = (field: FieldDef | undefined): number | undefined => {
   if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons') return undefined
@@ -145,6 +163,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
           />
+          <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!disabled" @copy="source!.copy(fname)" />
         </div>
         <div v-if="row.zone" class="ui-field-cell">
           <DateZone
@@ -176,6 +195,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
         />
+        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!disabled" @copy="source!.copy(fname)" />
       </div>
       <div v-if="node.row.zone" class="ui-field-cell">
         <DateZone

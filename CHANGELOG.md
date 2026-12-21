@@ -525,6 +525,21 @@
   `mediaFile` grant, and `lanesFor()` takes `replaceOriginals` in its wiring and then puts `refreshImageVariants` in the
   lane of `generateImageVariants`. `checkPreset()` reports a grant without the header (`preset/replace-etag-grant`)
   and a lane that splits the two pipelines (`preset/replace-variants-lane`).
+- The translation editor shows what a translation is based on and when it is out of date. In every language but the
+  primary one, each localized field has a collapsed, read-only "Source (DE)" region beneath it with the whole text of
+  the primary language and a button that writes it into the field, one undoable step; a block shows its own
+  source beside it, matched by block id, and source blocks without a counterpart in the translation are listed
+  below the blocks with one button that inserts them at their source position, one undoable step. A translation whose source changed
+  after it was saved is marked in the language bar (icon and text, not colour alone), by a banner in the editor with
+  the action "Translation is up to date" for writers, and by a "Outdated" badge in the entry list. New pipelines
+  `read<Name>TranslationState` (`GET /admin/translations/of/<name>/:id`), `list<Name>TranslationStates`
+  (`GET /admin/translations/of/<name>?ids=`, at most 200 ids) and `mark<Name>TranslationCurrent`
+  (`POST /admin/translations/of/<name>/:id/:locale/current?expectedUpdatedAt=`, permission `<name>.write`) on every
+  multi collection with a localized field, and `read<Name>TranslationState` and `mark<Name>TranslationCurrent` on
+  every single collection with one; they need `@michaelthielemann/kestrel-content-default` with translation state.
+  The settings single shows the source but has no marks. `content.markTranslationCurrent` joins the steps that run with
+  `?expectedUpdatedAt=required` unless the collection is in `lastWriteWins`. A translation stored before the update
+  counts as current until its primary language changes.
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every

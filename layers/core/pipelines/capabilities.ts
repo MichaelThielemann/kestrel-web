@@ -9,12 +9,12 @@ import { revisionPipelineNames } from "./features/revisions";
 import { presencePipelineNames } from "./features/presence";
 
 export const MULTI_VERBS = [
-  "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation",
+  "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll",
   "presence", "leavePresence",
 ] as const;
 
-export const SINGLE_VERBS = ["get", "getAny", "set", "presence", "leavePresence"] as const;
+export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence"] as const;
 
 export type MultiVerb = (typeof MULTI_VERBS)[number];
 export type SingleVerb = (typeof SINGLE_VERBS)[number];

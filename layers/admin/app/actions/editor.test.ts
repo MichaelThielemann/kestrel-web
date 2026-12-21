@@ -4,7 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { BlockRow } from '../utils/block-tree'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
+import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, markTranslationCurrent, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
@@ -836,6 +836,55 @@ describe('deleteTranslation', () => {
     expect(result).toEqual({ ok: false, error: 'en is the last translation – remove the document' })
     expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.translationDeleteFailed', 'en is the last translation – remove the document'), 409))
     expect(navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('markTranslationCurrent', () => {
+  const state = { id: 'p1', source: 'de', sourceChangedAt: 5, locales: { de: { translated: true, changedAt: 5, basedOn: null, stale: false }, en: { translated: true, changedAt: 2, basedOn: 5, stale: false } } }
+
+  function input(deps: ActionDeps) {
+    let busy = false
+    const ops = { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn() }
+    const onDone = vi.fn()
+    const onStale = vi.fn()
+    return { input: { deps, collection: 'pages', id: 'p1', locale: 'en', expectedUpdatedAt: 7, ops, onDone, onStale }, ops, onDone, onStale }
+  }
+
+  it('confirms the translation with the updatedAt the editor holds and hands over the new state', async () => {
+    const { deps, calls, toast } = fakeDeps([state])
+    const run = input(deps)
+
+    const result = await runAction(markTranslationCurrent, run.input)
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/translations/of/pages/p1/en/current' }, body: undefined, query: { expectedUpdatedAt: 7 } }])
+    expect(run.onDone).toHaveBeenCalledWith(state)
+    expect(toast.success).toHaveBeenCalledWith('toast.translationCurrent')
+    expect(run.ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('says the entry changed elsewhere on a stale answer and asks the editor to look again', async () => {
+    const { deps, toast } = fakeDeps([apiError(409, 'pages/p1 was changed since it was read', { reason: 'stale', updatedAt: 9 })])
+    const run = input(deps)
+
+    const result = await runAction(markTranslationCurrent, run.input)
+
+    expect(result.ok).toBe(false)
+    expect(run.ops.setError).toHaveBeenCalledWith('editor.translationCurrentStale', 'warning')
+    expect(run.onStale).toHaveBeenCalled()
+    expect(run.onDone).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('toasts what failed with the answer of the server and keeps the state', async () => {
+    const { deps, toast } = fakeDeps([apiError(404, 'pages/p1 has no en translation')])
+    const run = input(deps)
+
+    const result = await runAction(markTranslationCurrent, run.input)
+
+    expect(result.ok).toBe(false)
+    expect(toast.error).toHaveBeenCalled()
+    expect(run.onDone).not.toHaveBeenCalled()
   })
 })
 

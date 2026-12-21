@@ -5,6 +5,8 @@ import type { PageSeo } from '#kestrel-admin/types/api'
 import { layoutSelectOptions } from '#kestrel-core/app/utils/layouts'
 import { splitLayoutAfter } from '../utils/layout-split'
 import { pathPreviewKey } from '../composables/usePathPreview'
+import { editorFormContextKey } from '../utils/editor-form-context'
+import type { FieldSource } from '../utils/field-source'
 import type { RowErrorMap } from '../utils/row-errors'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -43,6 +45,21 @@ const showLayout = computed(() => !!props.layoutField && (kestrelLayouts.length 
 const layoutSplit = computed(() => splitLayoutAfter(props.fieldLayout ?? [], ['slug', 'status']))
 const viewOnly = useViewOnly()
 const layoutLabel = computed(() => layoutOptions.value.find((o) => o.value === storedLayout.value)?.label ?? storedLayout.value)
+const form = inject(editorFormContextKey, null)
+const fieldSource = computed<FieldSource | undefined>(() => {
+  const source = form?.translationSource?.value
+  const copy = form?.copyFromSource
+  return source && copy ? { locale: source.locale, values: source.doc, copy } : undefined
+})
+const stringOf = (record: object, key: string) => {
+  const value: unknown = Object.entries(record).find(([name]) => name === key)?.[1]
+  return typeof value === 'string' ? value : undefined
+}
+const seoSource = computed(() => {
+  const source = form?.translationSource?.value
+  const seo: unknown = source?.doc.seo
+  return source && props.seoLocalized ? { locale: source.locale, seo: typeof seo === 'object' && seo !== null ? { title: stringOf(seo, 'title'), description: stringOf(seo, 'description') } : undefined } : undefined
+})
 const paths = inject(pathPreviewKey, null)
 const previewPath = computed(() => paths?.preview.value?.path || undefined)
 </script>
@@ -58,6 +75,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :row-errors="rowErrors"
     :locale="locale"
     :disabled="disabled"
+    :source="fieldSource"
     @update="(name, value) => emit('update', name, value)"
   />
 
@@ -89,6 +107,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :row-errors="rowErrors"
     :locale="locale"
     :disabled="disabled"
+    :source="fieldSource"
     @update="(name, value) => emit('update', name, value)"
   />
 
@@ -101,6 +120,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :locale="locale"
     :localized="seoLocalized"
     :disabled="disabled"
+    :source="seoSource"
     @update="(v) => emit('update', 'seo', v)"
   >
     <KestrelFieldLayout
@@ -112,6 +132,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
       :row-errors="rowErrors"
       :locale="locale"
       :disabled="disabled"
+      :source="fieldSource"
       @update="(name, value) => emit('update', name, value)"
     />
   </KestrelSeoFields>

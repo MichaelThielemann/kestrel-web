@@ -12,6 +12,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import type { MenuItem } from './ui/Menu.vue'
 
@@ -87,6 +88,9 @@ const canDuplicateRow = (row: PageTreeRow): boolean => props.canDuplicate === tr
 const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}${props.localeQuery}`
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
 const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
+const nodeIds = computed(() => rows.value.map((row) => row.node.id))
+const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds)
+const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
 
 async function focusRow(id: string | null | undefined) {
@@ -181,6 +185,10 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
               <KestrelUiTooltip v-if="fallbackOf(row)" touch>
                 <span class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</span>
                 <template #content>{{ t('list.missingTranslation') }}</template>
+              </KestrelUiTooltip>
+              <KestrelUiTooltip v-if="staleOf(row)" touch>
+                <KestrelUiBadge variant="warning" class="collection-tree__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
+                <template #content>{{ t('list.translationStaleHint') }}</template>
               </KestrelUiTooltip>
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
@@ -298,6 +306,9 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__unknown {
       color: var(--k-text-muted);
+    }
+    &__stale {
+      margin-inline-start: var(--k-space-6);
     }
     &__fallback {
       display: inline-block;

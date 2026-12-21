@@ -16,6 +16,7 @@ const props = defineProps<{
   locale: string
   localized?: boolean
   disabled?: boolean
+  source?: { locale: string, seo: PageSeo | null | undefined }
 }>()
 const emit = defineEmits<{ update: [seo: PageSeo] }>()
 const { t } = useT()
@@ -49,6 +50,9 @@ const previewUrl = computed(() => {
   return `${siteUrl.value || (import.meta.client ? window.location.host : '')}${path}`
 })
 
+const sourceTitle = computed(() => (props.source?.seo?.title ?? '').trim())
+const sourceDescription = computed(() => (props.source?.seo?.description ?? '').trim())
+
 const textLang = computed(() => (props.localized ? props.locale : undefined))
 const titleLen = computed(() => (props.value.title ?? '').length)
 const descLen = computed(() => (props.value.description ?? '').length)
@@ -78,6 +82,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
+    <KestrelFieldSource v-if="source" :name="t('seo.metaTitle')" :locale="source.locale" :text="sourceTitle" :empty="sourceTitle === ''" :same="(value.title ?? '').trim() === sourceTitle" :can-copy="!disabled" @copy="patch({ title: sourceTitle })" />
 
     <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
       <template #default="f">
@@ -93,6 +98,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
+    <KestrelFieldSource v-if="source" :name="t('seo.metaDescription')" :locale="source.locale" :text="sourceDescription" :empty="sourceDescription === ''" :same="(value.description ?? '').trim() === sourceDescription" :can-copy="!disabled" @copy="patch({ description: sourceDescription })" />
 
     <KestrelUiField v-if="viewOnly" :label="t('seo.noindexLabel')">
       <template #default="f">

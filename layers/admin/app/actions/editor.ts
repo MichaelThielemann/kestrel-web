@@ -1,4 +1,4 @@
-import type { EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
+import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay } from '../utils/api-failure'
@@ -71,6 +71,18 @@ export interface DeleteTranslationInput extends WithDeps {
   navigate: NavigatePort
   bypassGuard: () => void
   to: string
+}
+
+export interface MarkTranslationCurrentInput extends WithDeps {
+  collection: string
+  id: string
+  locale: string
+  /** The `updatedAt` of the record as the editor holds it; the confirmation is refused when the record was stored since. */
+  expectedUpdatedAt: number | null
+  ops: BusyPort
+  /** Called when the confirmation was refused because the record was stored elsewhere since the editor read it. */
+  onStale?: RefreshPort
+  onDone: (state: TranslationState) => void
 }
 
 export interface CopyTranslationInput extends WithDeps {
@@ -265,6 +277,34 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
     toastSuccess<DeleteTranslationInput, undefined>(() => ({ key: 'toast.translationDeleted' })),
   ],
   always: [opsBusy<DeleteTranslationInput, undefined>(false)],
+})
+
+export const markTranslationCurrent = defineAction<MarkTranslationCurrentInput, undefined>({
+  name: 'markTranslationCurrent',
+  steps: [
+    opsBusy<MarkTranslationCurrentInput, undefined>(true),
+    apiRequest<MarkTranslationCurrentInput, undefined, TranslationState>('api.request', {
+      call: (ctx) => {
+        const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'markTranslationCurrent', { id: ctx.input.id, locale: ctx.input.locale })
+        return query === undefined ? { route } : { route, query }
+      },
+      onSuccess: (ctx, state) => ctx.input.onDone(state),
+      onError: (ctx, err) => {
+        const { t } = ctx.input.deps
+        if (isStaleConflict(err)) {
+          ctx.input.ops.setError?.(t('editor.translationCurrentStale'), 'warning')
+          void ctx.input.onStale?.()
+          ctx.fail(err.message)
+          return
+        }
+        toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationCurrentFailed')), err)
+        ctx.fail(err.message)
+      },
+    }),
+    toastSuccess<MarkTranslationCurrentInput, undefined>(() => ({ key: 'toast.translationCurrent' })),
+  ],
+  always: [opsBusy<MarkTranslationCurrentInput, undefined>(false)],
 })
 
 export const copyTranslation = defineAction<CopyTranslationInput, undefined>({

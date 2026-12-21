@@ -36,7 +36,7 @@ export interface UseEditFormLoadOptions {
   rowErrors: RowErrors
   resetHistory: () => void
   setTranslations: (row: Document | null) => void
-  loadPrimaryTitle: () => Promise<void>
+  loadTranslationContext: () => Promise<void>
   loadDelivery: () => Promise<void>
 }
 
@@ -45,7 +45,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadPrimaryTitle, loadDelivery,
+    setTranslations, loadTranslationContext, loadDelivery,
   } = opts
   const { api, capabilities } = deps
 
@@ -137,7 +137,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     const row = await loadRow()
     setTranslations(row)
     rebaseline(row)
-    await Promise.all([loadPrimaryTitle(), loadDelivery()])
+    await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
   async function init() {
@@ -155,7 +155,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     const row = await loadRow()
     setTranslations(row)
     rebaseline(row)
-    await Promise.all([loadPrimaryTitle(), loadDelivery()])
+    await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
   return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration }

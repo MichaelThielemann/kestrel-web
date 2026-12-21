@@ -285,6 +285,12 @@
       "content.list:news?status=published",
       "authz.fields:news?shape=list"
     ],
+    "listNewsTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:news.manage",
+      "content.translationStates:news"
+    ],
     "listPages": [
       "authn.identifyUser",
       "authz.require:pages.read",
@@ -292,6 +298,12 @@
       "site.omitHiddenBlocks:pages?field=body",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=list"
+    ],
+    "listPagesTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationStates:pages"
     ],
     "listUsers": [
       "authn.requireUser",
@@ -312,6 +324,24 @@
       "authn.logout",
       "events.emit:auth.loggedOut",
       "events.relay"
+    ],
+    "markNewsTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:news.write",
+      "content.markTranslationCurrent:news?expectedUpdatedAt=required"
+    ],
+    "markPageTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
+    ],
+    "markProfileTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:profile.write",
+      "content.markTranslationCurrent:profile?expectedUpdatedAt=required"
     ],
     "me": [
       "authn.requireUser",
@@ -351,6 +381,12 @@
       "content.get:news?status=published",
       "authz.fields:news?shape=item"
     ],
+    "readNewsTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:news.manage",
+      "content.translationState:news"
+    ],
     "readPage": [
       "authn.identifyUser",
       "authz.require:pages.read",
@@ -358,6 +394,18 @@
       "site.omitHiddenBlocks:pages?field=body",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=item"
+    ],
+    "readPageTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.translationState:pages"
+    ],
+    "readProfileTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:profile.manage",
+      "content.translationState:profile"
     ],
     "rebuildPaths": [
       "authn.requireUser",
@@ -669,6 +717,18 @@
       "pipeline": "deletePage"
     },
     {
+      "http": "GET /admin/translations/of/pages",
+      "pipeline": "listPagesTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/pages/:id",
+      "pipeline": "readPageTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/pages/:id/:locale/current",
+      "pipeline": "markPageTranslationCurrent"
+    },
+    {
       "http": "DELETE /pages/:id/translations/:locale",
       "pipeline": "deletePageTranslation"
     },
@@ -785,6 +845,18 @@
       "pipeline": "deleteNews"
     },
     {
+      "http": "GET /admin/translations/of/news",
+      "pipeline": "listNewsTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/news/:id",
+      "pipeline": "readNewsTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/news/:id/:locale/current",
+      "pipeline": "markNewsTranslationCurrent"
+    },
+    {
       "http": "DELETE /news/:id/translations/:locale",
       "pipeline": "deleteNewsTranslation"
     },
@@ -795,6 +867,14 @@
     {
       "http": "PUT /profile",
       "pipeline": "setProfile"
+    },
+    {
+      "http": "GET /admin/translations/of/profile",
+      "pipeline": "readProfileTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/profile/:locale/current",
+      "pipeline": "markProfileTranslationCurrent"
     },
     {
       "http": "GET /notifications",

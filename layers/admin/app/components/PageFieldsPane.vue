@@ -19,7 +19,7 @@ const layoutField = computed(() => def.value?.layoutField ?? false)
   <div class="page-fields-pane u-stack">
     <div v-if="translatable" class="ui-field">
       <span class="ui-field__label">{{ t('localeBar.fieldLabel') }}</span>
-      <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :translations="translations" :disabled="disabled" />
+      <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :translations="translations" :stale="stale" :disabled="disabled" />
     </div>
     <KestrelPageFields
       :fields="fields"

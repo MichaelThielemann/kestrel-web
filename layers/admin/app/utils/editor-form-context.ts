@@ -21,6 +21,16 @@ export interface PageFieldsBindings {
   disabled?: boolean
 
   translations?: Record<string, boolean>
+  /** The locales whose translation is older than the primary language. */
+  stale?: Record<string, boolean>
+}
+
+/** The stored document of the primary language that a translation is written against. */
+export interface TranslationSourceView {
+  /** The language the document is read in. */
+  locale: string
+  /** The document as the read route answers it. */
+  doc: Record<string, unknown>
 }
 
 export interface EditorFormContext {
@@ -67,6 +77,10 @@ export interface EditorFormContext {
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string) => void
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
+  /** The primary-language document of the record while a translation is open, else `null`. */
+  translationSource?: ComputedRef<TranslationSourceView | null>
+  /** Writes the source's value of the field `name` into the form, as an edit that can be undone. */
+  copyFromSource?: (name: string) => void
   /** The blocks a save conflict kept although one version deleted them, by id, with the reason each stays, until the next save. */
   keptBlocks?: Ref<ReadonlyMap<string, KeptReason>>
 }
