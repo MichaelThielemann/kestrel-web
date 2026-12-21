@@ -1364,6 +1364,21 @@ describe('eventsRetryOne', () => {
     expect(refreshCalls.length).toBe(0)
   })
 
+  it('warns that the run is still going on a 409 RUN_ALIVE, without an error id, and skips the reload', async () => {
+    const refusal = Object.assign(apiError(409, 'events/queue: the abandoned run of event "evt-1" is still going', { reason: 'run-alive' }), { data: { error: 'still going', code: 'RUN_ALIVE', retryable: false, runId: 'run-5', details: { reason: 'run-alive' } } })
+    const { deps, toast } = fakeMigrationsOrEventsDeps([refusal])
+    const warning = vi.fn()
+    const { ops } = fakeOps()
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+
+    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1' })
+
+    expect(result.ok).toBe(false)
+    expect(warning).toHaveBeenCalledWith('events.retryRunAlive')
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(refreshCalls.length).toBe(0)
+  })
+
   it('toasts what failed with the error message on any other error', async () => {
     const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(500, 'boom')])
     const { ops } = fakeOps()

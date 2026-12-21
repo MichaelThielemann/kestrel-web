@@ -2071,6 +2071,7 @@ export const de: Record<CatalogKey, string> = {
   'events.retriedAll_other': '{count} Ereignisse erneut eingereiht.',
   'events.retriedOne': 'Ereignis erneut eingereiht.',
   'events.retryNotFound': 'Diese fehlgeschlagene Zustellung gibt es nicht mehr.',
+  'events.retryRunAlive': 'Der aufgegebene Lauf dieser Zustellung läuft noch. Bitte versuchen Sie es erneut, sobald er beendet ist.',
   'events.retryFailed': 'Erneuter Versuch fehlgeschlagen.',
   'events.colEvent': 'Ereignis',
   'events.colPipeline': 'Pipeline',

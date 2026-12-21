@@ -1999,6 +1999,9 @@
 
 ### Fixed
 
+- System → Events: retrying a failed delivery whose abandoned run is still going shows a warning that the run has not ended yet,
+  instead of a failure with an error id. The refusal comes from `events-queue` (`RUN_ALIVE`, 409); the admin does not repeat
+  the check.
 - Saving an entry that was published or taken back elsewhere since it was opened no longer carries the new status
   over unasked: the conflict dialog says it was published ("saving puts your changes live at once") or taken back
   meanwhile, and names what each status does after saving (stays live, takes the entry offline, goes live, stays

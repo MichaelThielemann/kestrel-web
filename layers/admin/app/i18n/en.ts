@@ -2069,6 +2069,7 @@ export const en = {
   'events.retriedAll_other': '{count} events retried.',
   'events.retriedOne': 'Event retried.',
   'events.retryNotFound': 'This failed delivery no longer exists.',
+  'events.retryRunAlive': 'The abandoned run of this delivery is still going. Try again once it has ended.',
   'events.retryFailed': 'Retry failed.',
   'events.colEvent': 'Event',
   'events.colPipeline': 'Pipeline',
