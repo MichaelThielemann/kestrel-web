@@ -23,6 +23,7 @@ interface ListSearchOptions {
   rows: Ref<Row[]>
   total: Ref<number>
   fallbackTitles: Ref<Record<string, string>>
+  titleKey?: () => string | undefined
 }
 
 /**
@@ -153,7 +154,9 @@ export function useListSearch(opts: ListSearchOptions) {
   const results = computed<Row[]>(() => {
     const q = query.value
     if (q === '') return opts.rows.value
-    return pool.value.filter((row) => searchMatches(q, [row.title ?? titles.value[String(row.id)], row.slug]))
+    const key = opts.titleKey?.()
+    const own = key === undefined || key === 'title' ? undefined : key
+    return pool.value.filter((row) => searchMatches(q, [row.title ?? titles.value[String(row.id)], row.slug, own === undefined ? undefined : row[own]]))
   })
 
   const progress = computed(() => ({ done: Math.min(loaded.value.length, opts.total.value), total: opts.total.value }))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isSearchShortcut, matchRank, selectEntries, titleKeyOf, type SearchEntry } from './admin-search'
+import { isSearchShortcut, matchRank, selectEntries, type SearchEntry } from './admin-search'
+import { titleKeyOf } from './record-title'
 
 const entry = (key: string, label: string, group = 'Pages', detail?: string): SearchEntry => ({ key, group, label, to: `/admin/${key}`, ...(detail ? { detail } : {}) })
 

@@ -1,6 +1,8 @@
 import { violations } from "../../support/axe.ts";
+import { treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { chooseOption } from "../../support/select.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -94,5 +96,24 @@ test("the admin search has no WCAG 2.2 AA violation, empty, with results and wit
   expect(await violations(page)).toEqual([]);
   await search.fill("qqqq");
   await expect(page.getByText("Keine Treffer für „qqqq“")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test("the record list of the internal link picker has no WCAG 2.2 AA violation while loading and with no match", async ({ page, seed }) => {
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await treeBlock(page, "Fließtext").click();
+  await page.getByRole("button", { name: "Weitere Formatierungen" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Interner Link" }).click();
+  await page.route(/\/api\/admin\/pages\?/, async (route) => {
+    await new Promise<void>((resolve) => { setTimeout(resolve, 2500); });
+    await route.continue().catch(() => undefined);
+  });
+  await chooseOption(page, page.getByRole("combobox", { name: "Sammlung" }), "Seiten");
+  await page.getByRole("combobox", { name: "Eintrag wählen…" }).click();
+  await expect(page.locator(".ui-combobox__note")).toHaveText("Wird geladen…");
+  expect(await violations(page)).toEqual([]);
+  await expect(page.getByRole("option", { name: /Unveröffentlichter Entwurf/ })).toBeVisible();
+  await page.getByRole("combobox", { name: "Suchen" }).fill("qqqq");
+  await expect(page.locator(".ui-combobox__note")).toHaveText("Keine Ergebnisse");
   expect(await violations(page)).toEqual([]);
 });

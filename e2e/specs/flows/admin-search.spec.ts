@@ -9,7 +9,7 @@ const searchField = (page: Page) => page.getByRole("combobox", { name: "Einträg
 
 test("the search is used with the keyboard alone: Ctrl+K, type, Enter opens the entry and Escape gives the focus back", async ({ page, seed }) => {
   await page.goto("/admin");
-  const trigger = page.getByRole("button", { name: "Suchen Strg/⌘ K" });
+  const trigger = page.getByRole("button", { name: "Suchen Strg K" });
   await trigger.focus();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
@@ -29,7 +29,7 @@ test("the search is used with the keyboard alone: Ctrl+K, type, Enter opens the 
 
 test("the search finds a media file by name and opens it in the library", async ({ page, seed }) => {
   await page.goto("/admin/pages");
-  await page.getByRole("button", { name: "Suchen Strg/⌘ K" }).click();
+  await page.getByRole("button", { name: "Suchen Strg K" }).click();
   await searchField(page).fill("gruppenfoto");
   const file = page.getByRole("option", { name: /Gruppenfoto\.png/ });
   await expect(file).toBeVisible();
@@ -45,14 +45,14 @@ test("Ctrl+K stays with a rich text editor and the button still reaches the sear
   await page.locator(".ProseMirror").first().click();
   await page.keyboard.press("Control+k");
   await expect(searchField(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Suchen Strg/⌘ K" }).click();
+  await page.getByRole("button", { name: "Suchen Strg K" }).click();
   await expect(searchField(page)).toBeFocused();
 });
 
 test("on a phone the search is an icon in the header and its dialog stays inside the viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/admin/pages");
-  const trigger = page.getByRole("button", { name: "Suchen Strg/⌘ K" });
+  const trigger = page.getByRole("button", { name: "Suchen Strg K" });
   await expect(trigger).toBeVisible();
   await expect(trigger).not.toContainText("Suchen");
   await trigger.click();

@@ -2,14 +2,13 @@
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useRailCollections } from '#kestrel-admin/composables/useRailCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
-const { collections } = useCollections()
 const capabilities = useCapabilities()
-const railCollections = computed(() => collections.value
-  .filter((c) => c.nav !== false && c.placement === 'rail' && capabilities.hasVerb(c.name, 'listAll'))
+const railEntries = useRailCollections()
+const railCollections = computed(() => railEntries.value
   .map((c) => ({ name: c.name, icon: c.icon ?? 'file-text', label: resolveLocalized(c.label?.plural, lang.value) ?? humanizeFieldName(c.name) })))
 </script>
 

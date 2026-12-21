@@ -11,6 +11,7 @@ const props = defineProps<{
   title: string
   description?: string
   size?: 'md' | 'lg' | 'xl' | 'screen'
+  anchor?: 'center' | 'top'
   nested?: boolean
   persistent?: boolean
   locked?: boolean
@@ -83,7 +84,7 @@ function onKeydown(e: KeyboardEvent) {
       <DialogOverlay class="ui-dialog__overlay" :class="{ 'ui-dialog__overlay--nested': nested }" />
       <DialogContent
         class="ui-dialog__content"
-        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested }]"
+        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested, 'ui-dialog__content--top': anchor === 'top' }]"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @keydown="onKeydown"
         @open-auto-focus="emit('openAutoFocus', $event)"
@@ -150,6 +151,17 @@ function onKeydown(e: KeyboardEvent) {
     max-width: 1600px;
     max-height: none;
     margin-inline: auto;
+  }
+  .ui-dialog__content--top {
+    top: max(var(--k-space-16), 12svh);
+    transform: translateX(-50%);
+    max-height: calc(100svh - max(var(--k-space-16), 12svh) - var(--k-space-16));
+  }
+  @media (max-width: 40rem) {
+    .ui-dialog__content--top {
+      top: var(--k-space-8);
+      max-height: calc(100svh - var(--k-space-16));
+    }
   }
   .ui-dialog__header,
   .ui-dialog__desc,

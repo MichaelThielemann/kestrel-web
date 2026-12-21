@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery } from 'h3'
+import { createError, getQuery, setResponseHeader } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
@@ -25,7 +25,7 @@ const schema: AdminSchema = {
     collection('private', 'Private', { capabilities: {} }),
   ],
   features: [],
-  capabilities: { listMedia: { method: 'GET', path: '/media' } },
+  capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' } },
 }
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
@@ -39,15 +39,16 @@ mockNuxtImport('navigateTo', () => (to: string) => { navigated.push(to) })
 
 const initialRows = {
   pages: [
-    { id: 'p1', title: 'Contact', slug: 'contact' },
-    { id: 'p2', title: 'About the company', slug: 'about' },
-    { id: 'p3', title: 'Careers', slug: 'jobs' },
+    { id: 'p1', title: 'Contact', slug: 'contact', _paths: { en: '/contact' } },
+    { id: 'p2', title: 'About the company', slug: 'about', _paths: { en: '/company/about' } },
+    { id: 'p3', title: 'Careers', slug: 'jobs', _paths: { en: '/jobs' } },
   ],
   posts: [{ id: 'n1', title: 'Company news', slug: 'company-news' }],
 }
-const rows: Record<string, { id: string; title: string; slug: string }[]> = structuredClone(initialRows)
-const file = (id: string, filename: string): MediaItem => ({
-  id, filename, folder: 'brand', contentType: 'image/png', size: 10, path: `/media/${id}/${filename}`, available: true,
+type Row = { id: string; title: string; slug: string; _paths?: Record<string, string> }
+const rows: Record<string, Row[]> = structuredClone(initialRows)
+const file = (id: string, filename: string, folder = 'brand'): MediaItem => ({
+  id, filename, folder, contentType: 'image/png', size: 10, path: `/media/${id}/${filename}`, available: true,
   createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
   description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 })
@@ -64,9 +65,12 @@ beforeEach(() => {
   for (const name of ['pages', 'posts', 'private']) {
     unregisterAll.push(registerEndpoint(`/api/${name}`, {
       method: 'GET',
-      handler: () => {
+      handler: (event) => {
         requested.push(name)
-        if (failing.has(name)) throw createError({ statusCode: 500, statusMessage: 'down' })
+        if (failing.has(name)) {
+          setResponseHeader(event, 'x-request-id', 'req-1234')
+          throw createError({ statusCode: 500, statusMessage: 'down' })
+        }
         const items = rows[name] ?? []
         return { items, total: items.length }
       },
@@ -77,7 +81,7 @@ beforeEach(() => {
     handler: (event) => {
       const q = String(getQuery(event).q ?? '')
       if (failing.has('media')) throw createError({ statusCode: 500, statusMessage: 'down' })
-      const items = [file('m1', 'company-logo.png'), file('m2', 'team.jpg')].filter((item) => item.filename.includes(q))
+      const items = [file('m1', 'company-logo.png'), file('m2', 'team.jpg'), file('m3', 'company-root.png', '')].filter((item) => item.filename.includes(q))
       return { items, total: items.length }
     },
   }))
@@ -123,6 +127,11 @@ describe('the admin search', () => {
     expect(options()).toEqual(['Overview', 'Pages', 'Posts', 'Media'])
   })
 
+  it('stays anchored to the top of the window so that it does not move while the results change', async () => {
+    await open()
+    expect(document.body.querySelector('[role="dialog"]')?.classList.contains('ui-dialog__content--top')).toBe(true)
+  })
+
   it('also opens with Cmd+K and closes again with the same key', async () => {
     await mountSearch()
     shortcut(document.body, { ctrlKey: false, metaKey: true })
@@ -162,7 +171,7 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     expect(groups()).toEqual(['Pages', 'Posts', 'Media'])
-    expect(options()).toEqual(['About the company about', 'Company news company-news', 'company-logo.png brand'])
+    expect(options()).toEqual(['About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png'])
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(navigated).toEqual(['/admin/posts/n1']))
@@ -177,26 +186,50 @@ describe('the admin search', () => {
     await vi.waitFor(() => expect(navigated).toEqual(['/admin/media?file=m1']))
   })
 
-  it('searches only collections the caller may list', async () => {
+  it('reads no collection before there is search text, and then only those the caller may list', async () => {
     await open()
+    await nextTick()
+    expect(requested).toEqual([])
+    await type('c')
     await vi.waitFor(() => expect(requested.sort()).toEqual(['pages', 'posts']))
   })
 
-  it('says so when nothing matches, with no empty listbox left behind', async () => {
+  it('makes the first result active again after every change of the results', async () => {
+    await open()
+    await type('company')
+    await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
+    const active = () => document.getElementById(input()?.getAttribute('aria-activedescendant') ?? '')?.textContent?.replace(/\s+/g, ' ').trim()
+    expect(active()).toBe('About the company /company/about')
+    input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active()).toBe('Company news company-news')
+    await type('compan')
+    await vi.waitFor(() => expect(active()).toBe('About the company /company/about'))
+    await type('team')
+    await vi.waitFor(() => expect(options()).toEqual(['team.jpg brand']))
+    expect(active()).toBe('team.jpg brand')
+  })
+
+  it('says so when nothing matches, outside a listbox that stays for the field to control', async () => {
     await open()
     await type('zzz')
     await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__note')?.textContent).toBe('No results for “zzz”'))
-    expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+    const list = document.body.querySelector('[role="listbox"]')
+    expect(list?.id).toBe(input()?.getAttribute('aria-controls'))
+    expect(list?.children).toHaveLength(0)
+    expect(list?.getAttribute('aria-label')).toBe('Search results')
   })
 
   it('names a source that failed, keeps the results of the others and searches it again on retry', async () => {
     failing.add('posts')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts'))
-    expect(options()).toContain('About the company about')
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts could not be searched.'))
+    expect(document.body.querySelector('.admin-search__alert')?.textContent).toMatch(/Error ID\s+[0-9a-f]+/)
+    expect(options()).toContain('About the company /company/about')
     failing.delete('posts')
-    document.body.querySelector<HTMLElement>('.admin-search__alert button')?.click()
+    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) => button.textContent?.includes('Retry'))
+    retry?.click()
     await vi.waitFor(() => expect(options()).toContain('Company news company-news'))
     expect(document.body.querySelector('.admin-search__alert')).toBeNull()
   })
@@ -204,8 +237,8 @@ describe('the admin search', () => {
   it('says so when a collection holds more entries than the search reads', async () => {
     rows.posts = Array.from({ length: 2000 }, (_, n) => ({ id: `n${n}`, title: `Post ${n}`, slug: `post-${n}` }))
     await open()
+    await type('post')
     await vi.waitFor(() => expect(requested).toContain('posts'))
-    expect(document.body.querySelector('.admin-search__alert')).toBeNull()
     await type('post 19')
     await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts'))
     expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('2000')
@@ -215,8 +248,16 @@ describe('the admin search', () => {
     failing.add('media')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media'))
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media could not be searched.'))
     expect(options()).toContain('Company news company-news')
+  })
+
+  it('names several failed sources in one sentence, with each error id', async () => {
+    failing.add('posts')
+    failing.add('media')
+    await open()
+    await type('company')
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts, Media could not be searched.'))
   })
 
   it('clears the text when it is closed', async () => {

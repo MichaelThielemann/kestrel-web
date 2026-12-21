@@ -69,8 +69,9 @@ export function isRichtextTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('.ProseMirror') !== null
 }
 
-/** The key of a collection's title field: `title` when it is a text field, otherwise the first text field. */
-export function titleKeyOf(fields: Record<string, { type: string }>): string | undefined {
-  const entries = Object.entries(fields)
-  return (entries.find(([key, field]) => key === 'title' && field.type === 'text') ?? entries.find(([, field]) => field.type === 'text'))?.[0]
+/** Whether the browser runs on an Apple platform, where the shortcut uses Cmd instead of Ctrl. */
+export function isApplePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const hint = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform
+  return /Mac|iPhone|iPad|iPod/.test(hint ?? navigator.platform ?? '')
 }

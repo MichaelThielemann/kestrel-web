@@ -1,27 +1,28 @@
 <script setup lang="ts">
-import { useAdminSearch } from '#kestrel-admin/composables/useAdminSearch'
+import { useAdminSearch, useSearchKey } from '#kestrel-admin/composables/useAdminSearch'
 import { useT } from '#kestrel-admin/composables/useT'
 import AdminRailTip from './AdminRailTip.vue'
 
 defineProps<{ rail?: boolean }>()
 const { t } = useT()
 const { open, show } = useAdminSearch()
+const { keys, shortcut } = useSearchKey()
 </script>
 
 <template>
-  <AdminRailTip v-if="rail" :label="`${t('search.label')} ${t('search.key')}`">
+  <AdminRailTip v-if="rail" :label="`${t('search.label')} ${keys}`">
     <KestrelUiButton
       variant="bare"
       class="rail__item admin-search-trigger"
       aria-haspopup="dialog"
       :aria-expanded="open"
-      aria-keyshortcuts="Control+K Meta+K"
+      :aria-keyshortcuts="shortcut"
       data-test="admin-search-trigger"
       @click="show"
     >
       <KestrelUiIcon name="search" class="rail__icon" :size="20" />
       <span class="rail__label">{{ t('search.label') }}</span>{{ ' ' }}
-      <span class="rail__label admin-search-trigger__keys"><KestrelUiKbd>{{ t('search.key') }}</KestrelUiKbd></span>
+      <span class="rail__label admin-search-trigger__keys"><KestrelUiKbd>{{ keys }}</KestrelUiKbd></span>
     </KestrelUiButton>
   </AdminRailTip>
   <KestrelUiTooltip v-else side="bottom">
@@ -30,14 +31,14 @@ const { open, show } = useAdminSearch()
       size="sm"
       icon="search"
       class="admin-search-trigger"
-      :aria-label="`${t('search.label')} ${t('search.key')}`"
+      :aria-label="`${t('search.label')} ${keys}`"
       aria-haspopup="dialog"
       :aria-expanded="open"
-      aria-keyshortcuts="Control+K Meta+K"
+      :aria-keyshortcuts="shortcut"
       data-test="admin-search-trigger"
       @click="show"
     />
-    <template #content>{{ t('search.label') }} <KestrelUiKbd>{{ t('search.key') }}</KestrelUiKbd></template>
+    <template #content>{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template>
   </KestrelUiTooltip>
 </template>
 

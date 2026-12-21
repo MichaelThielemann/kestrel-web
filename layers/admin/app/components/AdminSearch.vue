@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { FieldOption } from '../utils/field-component'
 import { isRichtextTarget, isSearchShortcut, SEARCH_MAX_LISTED } from '../utils/admin-search'
+import { apiErrorDisplay } from '../utils/api-failure'
+import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { pluralRule } from '../utils/validation-text'
 import { useAdminSearch } from '#kestrel-admin/composables/useAdminSearch'
 import { useSearchSources } from '#kestrel-admin/composables/useSearchSources'
@@ -29,6 +31,12 @@ const labels = computed(() => ({
   loading: t('search.searching'),
   empty: failed.value.length > 0 ? t('search.noneSearched') : t('search.none', { query: query.value.trim() }),
 }))
+const failure = computed<DisplayText>(() => {
+  const lead = t(`search.failed_${pluralRule(lang.value, failed.value.length)}`, { sources: failed.value.map((source) => source.name).join(', ') })
+  const [only] = failed.value
+  if (failed.value.length === 1 && only !== undefined) return apiErrorDisplay(t, only.error, lead)
+  return compactText({ message: lead, technical: failed.value.flatMap((source) => technicalOf(apiErrorDisplay(t, source.error, ''))) })
+})
 const listText = (names: string[]) => names.join(', ')
 
 const statusText = computed(() => {
@@ -72,7 +80,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <KestrelUiDialog v-model:open="open" :title="t('search.title')" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog v-model:open="open" anchor="top" :title="t('search.title')" @open-auto-focus="onOpenAutoFocus">
     <div class="admin-search">
       <KestrelUiComboboxList
         ref="list"
@@ -84,6 +92,8 @@ onUnmounted(() => {
         :query="query"
         :count="0"
         :labels="labels"
+        stacked
+        active-first
         @update:query="query = $event"
         @pick="pick"
       />
@@ -93,7 +103,7 @@ onUnmounted(() => {
       </p>
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">
-        {{ t('search.failed', { sources: listText(failed) }) }}
+        <KestrelUiMessageLines :text="failure" />
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="truncated.length > 0 && query.trim() !== ''" variant="info" class="admin-search__alert">

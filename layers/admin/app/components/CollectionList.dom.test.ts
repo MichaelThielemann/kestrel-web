@@ -431,6 +431,16 @@ describe('CollectionList bulk bar', () => {
       wrapper.unmount()
     })
 
+    it('searches the first text field of a collection that has no title field', async () => {
+      const named = Array.from({ length: 40 }, (_, index) => ({ id: `r${index + 1}`, name: index === 30 ? 'Zeppelin' : `Room ${index + 1}`, updatedAt: 0 }))
+      serve(() => named)
+      const byName: SerializedCollection = { ...widgetsCollection, fields: { name: titleField } }
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: byName } })
+      await wrapper.get('input[type="search"]').setValue('zeppelin')
+      await vi.waitFor(() => expect(titles(wrapper)).toHaveLength(1))
+      wrapper.unmount()
+    })
+
     it('stops reading further pages when the search is cleared', async () => {
       const many = Array.from({ length: 250 }, (_, index) => ({ id: `m${index + 1}`, title: `Entry ${index + 1}`, updatedAt: 0 }))
       let release = (): void => {}

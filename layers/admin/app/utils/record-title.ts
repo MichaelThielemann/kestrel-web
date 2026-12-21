@@ -1,8 +1,13 @@
 
-export function recordTitle(fields: Record<string, { type: string }>, values: Record<string, unknown>): string {
+/** The key of a collection's title field: `title` when it is a text field, otherwise the first text field. */
+export function titleKeyOf(fields: Record<string, { type: string }>): string | undefined {
   const entries = Object.entries(fields)
-  const pick = entries.find(([k, f]) => k === 'title' && f.type === 'text') ?? entries.find(([, f]) => f.type === 'text')
-  if (!pick) return ''
-  const v = values[pick[0]]
+  return (entries.find(([key, field]) => key === 'title' && field.type === 'text') ?? entries.find(([, field]) => field.type === 'text'))?.[0]
+}
+
+export function recordTitle(fields: Record<string, { type: string }>, values: Record<string, unknown>): string {
+  const key = titleKeyOf(fields)
+  if (key === undefined) return ''
+  const v = values[key]
   return typeof v === 'string' ? v.trim() : ''
 }

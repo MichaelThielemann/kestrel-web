@@ -19,6 +19,8 @@ const props = defineProps<{
   query: string
   count: number
   labels?: { input?: string; placeholder?: string; list?: string; loading?: string; empty?: string }
+  stacked?: boolean
+  activeFirst?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -43,8 +45,8 @@ function resetActive() {
   const first = flat.value.find((o) => props.chosen.includes(o.value)) ?? flat.value[0]
   activeValue.value = first?.value ?? null
 }
-watch(flat, () => {
-  if (!flat.value.some((o) => o.value === activeValue.value)) resetActive()
+watch(() => flat.value.map((o) => o.value).join('\0'), () => {
+  if (props.activeFirst === true || !flat.value.some((o) => o.value === activeValue.value)) resetActive()
 }, { immediate: true })
 
 function move(step: number) {
@@ -93,9 +95,8 @@ defineExpose({ focus: () => search.value?.focus() })
         @keydown="onKeydown"
       >
     </div>
-    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" :role="note === null ? 'listbox' : undefined" :aria-multiselectable="note === null && multiple ? true : undefined" :aria-label="note === null ? (labels?.list ?? t('combobox.options')) : undefined">
-      <p v-if="note" class="ui-combobox__note" role="presentation">{{ note }}</p>
-      <template v-else>
+    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="labels?.list ?? t('combobox.options')" :aria-busy="loading || undefined">
+      <template v-if="note === null">
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
           <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>
           <div
@@ -103,7 +104,7 @@ defineExpose({ focus: () => search.value?.focus() })
             :id="optionId(o.value)"
             :key="o.value"
             class="ui-combobox__item"
-            :class="{ 'is-multiple': multiple }"
+            :class="{ 'is-multiple': multiple, 'is-stacked': stacked }"
             role="option"
             :aria-selected="chosen.includes(o.value)"
             :aria-label="optionName(o)"
@@ -115,7 +116,7 @@ defineExpose({ focus: () => search.value?.focus() })
           >
             <span v-if="multiple" class="ui-combobox__box" aria-hidden="true"><UiIcon v-if="chosen.includes(o.value)" name="check" :size="12" /></span>
             <span class="ui-combobox__option">
-              <span>
+              <span class="ui-combobox__title">
                 <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
               </span>{{ ' ' }}
               <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>{{ ' ' }}
@@ -126,6 +127,7 @@ defineExpose({ focus: () => search.value?.focus() })
         </div>
       </template>
     </div>
+    <p v-if="note" class="ui-combobox__note">{{ note }}</p>
     <div v-if="loadFailed && !loading" class="ui-combobox__failure" role="alert">
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
       <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>

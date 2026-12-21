@@ -1436,26 +1436,28 @@ from `pnpm storybook:axe`.
 The rail starts with a Search button (`AdminSearchTrigger.vue`; on a phone the header carries an icon button instead, because the rail is a closed drawer there), and Ctrl+K or Cmd+K opens the same search from any
 admin page (`AdminSearch.vue`, mounted by the admin layout). The search is a kit `Dialog` around the kit's
 `ComboboxList`: a field with `role="combobox"` that keeps the focus, a listbox of options grouped by heading, arrow
-keys to move, Enter to jump, Escape to close. Its results are announced in a polite live region, settled after 500 ms
+keys to move, Enter to jump, Escape to close. The first result is active again after every change of the results, and
+the dialog is anchored to the top (`anchor="top"` of the kit `Dialog`) so that it does not move while the list grows. Its results are announced in a polite live region, settled after 500 ms
 so that typing does not announce every letter. The shortcut is ignored inside a rich text editor and while another
 dialog is open, and it closes the search when it is open. The editor keeps Ctrl/Cmd+K to itself, so a link shortcut
 can be added to it later without a clash; the button reaches the search from there.
 
 What is searched depends on the caller's capabilities, and nothing about a route is written into the admin:
 
-- Admin sections: the dashboard, every collection with a `listAll` (or, for a single document, `get`) capability
-  that is shown in the navigation, Media with `listMedia`, Insights with `insightsManifest`, and the visible System
-  tabs. With no text typed these are the only entries.
-- Entries: each multi collection shown in the navigation with a `listAll` capability. The list pipeline is read in
-  pages of up to 100 entries, newest change first, through the shared record lists of `utils/record-lists.ts` (reused
-  for 30 seconds unless the admin wrote something), and matched in the browser by title, falling back to the slug,
-  and by slug. A collection is read up to 2000 entries; the dialog says when it was cut short. Opening an entry goes
+- Admin sections: the dashboard, the collections the rail links to (`useRailCollections`, shared with the navigation),
+  Media with `listMediaFolders`, Insights with `insightsManifest`, and the visible System tabs. With no text typed these
+  are the only entries, and no collection is read.
+- Entries: each multi collection shown in the navigation with a `listAll` capability, read when the first text is
+  typed. The list pipeline is read in pages of up to 100 entries, newest change first, through the shared record lists
+  of `utils/record-lists.ts` (reused for 30 seconds unless the admin wrote something), and matched in the browser by
+  title (`titleKeyOf`, as the list search does), falling back to the slug, and by path or slug. The line below a title
+  holds the status chip and the path as the list's Path column shows it. A collection is read up to 2000 entries; the dialog says when it was cut short. Opening an entry goes
   to `/admin/<collection>/<id>`.
 - Media: the `q` parameter of `listMedia` matches file names on the server; the request starts 250 ms after the last
   keystroke, shows the first 8 files and opens one in the library's viewer (`/admin/media?file=<id>`).
 
 Each group shows its 8 best matches (a title that starts with the text first, then a word start, then any occurrence,
-then the slug) and the dialog says that more exist. A source that fails is named with a Retry button while the
+then the slug) and the dialog says that more exist. A source that fails is named, with its error id, and offers a Retry button while the
 others keep their results.
 
 ### Admin CSS isolation

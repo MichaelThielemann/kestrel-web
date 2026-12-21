@@ -316,6 +316,13 @@
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-regular);
     }
+    &__item.is-stacked {
+      align-items: flex-start;
+      padding-block: var(--k-space-6);
+
+      .ui-combobox__title { flex: 1 0 100%; }
+      .ui-combobox__check { margin-block-start: var(--k-space-2); }
+    }
     &__check { color: var(--k-accent); }
   }
 }

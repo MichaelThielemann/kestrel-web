@@ -2,6 +2,7 @@
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { stringOrEmpty } from '../utils/list-cell'
+import { titleKeyOf } from '../utils/record-title'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -70,6 +71,7 @@ const { results: filteredRows, scope: searchScope, progress: searchProgress, tit
   rows,
   total,
   fallbackTitles,
+  titleKey: () => titleKeyOf(props.schema.fields),
 })
 const searchAcross = computed(() => searchScope.value === 'loading' || (searchScope.value === 'all' && total.value > perPage.value))
 const searchFailed = computed(() => searchScope.value === 'page' && !error.value)
