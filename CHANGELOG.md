@@ -10,7 +10,7 @@
   `persistence@1` fails the start with a message that names the `persistence@2` provider; rebuild it against
   `@michaelthielemann/kestrel-contracts` 7, change its import to `persistence2` and pass `withTotal: true` where it
   reads `total`. The stored data is unchanged and the new indexes are built once, at the first start. Upgrade rule:
-  none, by hand.
+  `contracts/persistence-v2` (Kestrel, error, manual) for a module of your own whose `use` is a path or a package.
 - The instance lock of the database file is held by the operating system, since Kestrel 7: `kestrel.db.instance-lock`
   with its holder record `kestrel.db.instance-lock.info` replaces the heartbeat file `kestrel.db.instance`. A crash,
   a power loss, a hard reset and a container restarted on a persistent volume leave nothing to wait for, so the next
@@ -23,8 +23,8 @@
 - A `replication` feature without a `siteId` stops the start: `definePreset()` reports `preset/replica-site-id-unset`
   as an error, where it only warned, because `kestrel-replication-sqlite` 7 requires the key and has no default. The
   preset takes the value from `replication: { siteId }`, which `envReplication()` reads from `KESTREL_REPLICA_SITE_ID`;
-  it is still never derived from the site URL. `create-kestrel` writes the variable into `.env` and leaves it empty,
-  with a note that it is required, in `.env.example`. Give every environment its own value, set before its first
+  it is still never derived from the site URL. `create-kestrel` sets `KESTREL_REPLICA_SITE_ID=<project name>-local` in `.env`
+  and lists the variable empty in `.env.example`, with a note that it is required. Give every environment its own value, set before its first
   start; the first start writes it into the replica as `replica.json` and takes over a replica that has none. Upgrade
   rule: `preset/problem`, which reports the missing value as `preset/replica-site-id-unset`.
 - The layer requires Kestrel 7: every `@michaelthielemann/kestrel*` dependency is `^7.0.0`, the `kestrel` field declares

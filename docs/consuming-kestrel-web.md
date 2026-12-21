@@ -3756,29 +3756,31 @@ layer declares the layer version in which the change it reports arrived, and a r
 version has already passed: with `--from-host 3.0.1`, only what arrived after 3.0.1 is reported. A rule that
 compares the project with the installed layer (`preset/problem`, `preset/override-drift`) has no such version
 and always runs. Without `--from-host` every rule runs. The flag needs
-`@michaelthielemann/kestrel-cli` 6.1 or later.
+`@michaelthielemann/kestrel-cli` 6.1 or later; layer 4 needs `@michaelthielemann/kestrel-cli` 7, which loads its
+plugin.
 
 ### 3.x → 4.0
 
 `kestrel upgrade`, the command of `@michaelthielemann/kestrel-cli`, runs this layer's rules through the plugin the
 layer registers in its `package.json` (the `kestrel` field), so the layer has to be installed first:
 
-1. `pnpm add @michaelthielemann/kestrel-web@^4` in a branch, together with the Kestrel packages the layer asks for.
+1. `pnpm add @michaelthielemann/kestrel-web@^4` in a branch, together with the Kestrel packages the layer asks for;
+   `@michaelthielemann/kestrel-cli` moves to `^7` with them, since version 6 of the command refuses the layer's plugin.
 2. `pnpm exec kestrel upgrade check --from <kestrel version> --from-host <layer version>` (for example
    `--from 6.0.1 --from-host 3.0.1`) reports what arrived after the versions you name, in the layer and in Kestrel.
    Without the two flags every rule runs. `fix --write` applies what it can with a preview; the rest is yours.
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`; `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
-Three checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
+Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a
-declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs, and
+declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs,
 `status-filter` for a pipeline of your own that an HTTP trigger reaches and that reads a collection with a workflow
-without its filter. A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file, and
+without its filter, and `preset/replica-site-id-unset` for a `replication` feature without a `siteId` (below). A block whose `fieldLayout` leaves out a field fails `nuxt build`, naming the block file, and
 `kestrel check` reports it as `block-layout`.
 
 `preset/problem` carries three refusals that 3.x let through: an override that drops a guard step
