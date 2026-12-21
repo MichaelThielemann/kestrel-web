@@ -66,6 +66,8 @@ export interface EditorExpose {
   checkFreshness: () => Promise<void>
   /** The record was deleted while it was edited and saving creates it again. */
   gone: boolean
+  /** A newer version of the record was stored elsewhere than the one the form was read from, and the form does not show it. */
+  behind?: boolean
   /** Whether the account may create the record again, by the collection's `create` or, for a single type, `set`. */
   canRecreate: boolean
   /** The id of the editor's form, which a submit button outside the form names in its `form` attribute. */
@@ -75,7 +77,7 @@ export interface EditorExpose {
 /** What `KestrelSingletonActions` reads from an editor: its history, its save state and the form its save button submits. */
 export type SingletonActionsEditor = Pick<EditorExpose,
   'dirty' | 'canSave' | 'canWrite' | 'saving' | 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'workflow' | 'savedStatus' | 'gone' | 'canRecreate' | 'formId'>
-  & Partial<Pick<EditorExpose, 'expectedUpdatedAt'>>
+  & Partial<Pick<EditorExpose, 'expectedUpdatedAt' | 'behind'>>
 
 /** Whether `value` is an editor `KestrelSingletonActions` can act on, as a singleton editor exposes it once loaded. */
 export function isSingletonActionsEditor(value: unknown): value is SingletonActionsEditor {

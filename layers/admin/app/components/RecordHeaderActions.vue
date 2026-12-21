@@ -23,6 +23,7 @@ const props = defineProps<{
   published: boolean
   publishBlocked: boolean
   dirty: boolean
+  behind?: boolean
   status?: string
   savedAt?: number | null
   deliveryEnabled: boolean
@@ -138,6 +139,7 @@ function onOverflowSelect(value: string) {
         steady
         compact
         :dirty="dirty"
+        :behind="behind"
         :saving="saving"
         :workflow="workflow"
         :status="status"

@@ -23,8 +23,8 @@ const OVERDUE_POLL_MS = 60_000
 /** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
 export type DeliveryWait = 'pending' | 'overdue' | null
 
-function sameEntry(a: PublishStatusEntry | null, b: PublishStatusEntry | null): boolean {
-  return a?.state === b?.state && a?.publishedAt === b?.publishedAt && a?.updatedAt === b?.updatedAt && a?.error === b?.error
+function writtenSince(entry: PublishStatusEntry | null, savedAt: number | null): boolean {
+  return entry !== null && savedAt !== null && entry.updatedAt >= savedAt
 }
 
 export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
@@ -48,14 +48,10 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const mine = ++fetches
     if (!quiet) deliveryLoading.value = true
-    try {
-      const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet })
-      if (mine === fetches) delivery.value = answer
-    } catch {
-      if (!quiet && mine === fetches) delivery.value = null
-    } finally {
-      if (mine === fetches) deliveryLoading.value = false
-    }
+    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet }).catch(() => null)
+    if (mine !== fetches) return
+    if (answer !== null) delivery.value = answer
+    deliveryLoading.value = false
   }
 
   const loadDelivery = (): Promise<void> => fetchDelivery(false)
@@ -85,11 +81,11 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
-  function trackDelivery(before: PublishStatusEntry | null, queued: boolean): void {
+  function trackDelivery(savedAt: number | null, queued: boolean): void {
     stopFollowing()
     if (!queued) return
     const current = deliveryEntry()
-    if (!sameEntry(before, current)) {
+    if (writtenSince(current, savedAt)) {
       settledEarly = true
       if (current?.state === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
       return
@@ -114,7 +110,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       await fetchDelivery(true)
       if (mine !== follow) return
       const entry = deliveryEntry()
-      if (!sameEntry(before, entry) || entry?.staleFailed === true) {
+      if (writtenSince(entry, savedAt) || entry?.staleFailed === true) {
         const failed = entry?.state === 'error' || entry?.staleFailed === true
         stopFollowing()
         if (failed) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)

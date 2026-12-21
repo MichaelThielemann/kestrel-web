@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
 import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
@@ -72,11 +72,6 @@ export function lastFailureRefused(report: EachReport<unknown>): boolean {
   return last !== undefined && isAnsweredRefusal(last)
 }
 
-/** Toasts the failure of `item` as `lead`, see `lastFailureText`. */
-export function toastItemFailure(deps: ToastDeps, item: EachItemResult<unknown>, lead: ItemLead): void {
-  toastFailure(deps, answeredMessage(deps.t, item, itemLead(deps.t, lead, item.id)), item)
-}
-
 /**
  * Toasts, for a run that partly succeeded, how many records went through, followed by the last failed item of the
  * report that `skip` does not exclude; a run where nothing succeeded reports through the inline error instead.
@@ -99,27 +94,17 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
   return report !== undefined && report.results.some((item) => !item.ok && !skip?.(item))
 }
 
-/**
- * Toasts the failed items of the report once per distinct reason: a single item as `lead`, several with the same reason
- * as `manyKey` with their count `n`, so that a run over many records does not stack one toast per record.
- */
-export function toastFailureSummary<I extends WithDeps>(lead: (input: I) => ItemLead, manyKey: string): ActionStep<I, EachReport<unknown>> {
-  return defineUiStep<I, EachReport<unknown>>('toast.failureSummary', (ctx) => {
-    const report = ctx.result
-    if (!report || report.failed === 0) return
-    const { t } = ctx.input.deps
-    const groups = new Map<string, EachItemResult<unknown>[]>()
-    for (const item of report.results) {
-      if (item.ok) continue
-      const reason = answeredMessage(t, item, '')
-      groups.set(reason, [...(groups.get(reason) ?? []), item])
-    }
-    for (const items of groups.values()) {
-      const first = items[0]!
-      if (items.length === 1) toastItemFailure(ctx.input.deps, first, lead(ctx.input))
-      else toastFailure(ctx.input.deps, answeredMessage(t, first, t(manyKey, { n: items.length })), first)
-    }
-  })
+/** Why `item` failed, as one sentence without its error id: the refusal, the request to try again, or the failed request. */
+export function itemReason(t: Translate, item: EachItemResult<unknown>): string {
+  if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
+  return failureText(t, answeredMessage(t, item, ''), item, { id: false })
+}
+
+/** `itemReason` with the error id of a failure that is not an expected refusal as its technical segment. */
+export function itemReasonDisplay(t: Translate, item: EachItemResult<unknown>): DisplayText {
+  const reason = itemReason(t, item)
+  const id = isAnsweredRefusal(item) ? undefined : errorIdPart(t, item)
+  return id ? { message: reason, technical: [id] } : reason
 }
 
 /** `text` followed by `note` as a sentence of its own. */

@@ -20,10 +20,10 @@ export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<
     const outcome = saveOutcome(ctx, 'delivery.refresh')
     const { form } = ctx.input
     if (outcome.failed || !form.deliveryEnabled) return
-    const before = form.deliveryEntry()
     await form.loadDelivery()
     const own = form.hasDelivery ? ownDeliveryStatus(outcome.events) : undefined
-    form.trackDelivery(before, own !== undefined && isQueuedDelivery(own))
+    const savedAt = outcome.record?.updatedAt
+    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own))
   })
 }
 

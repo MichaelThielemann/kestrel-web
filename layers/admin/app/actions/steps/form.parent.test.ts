@@ -44,7 +44,6 @@ function run(failure: SaveFailure) {
     marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
-    deliveryEntry: () => null,
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},

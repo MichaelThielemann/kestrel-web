@@ -2,7 +2,9 @@ import { computed, ref, type ComputedRef } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
-import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import type { EachReport } from '../actions/types'
+import { isAnsweredRefusal } from '../utils/api-failure'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -11,6 +13,9 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 /** A record the server refused to delete, with the records that refer to it. */
 export interface DeleteConflict { id: string; refs: ReferenceTo[] }
+
+/** An entry the publish dialog could not publish: why, and whether that is an expected refusal such as a missing permission. */
+export interface PublishFailure { id: string; reason: DisplayText; refused: boolean }
 
 export function useListBatchActions(
   collection: ComputedRef<string>,
@@ -61,12 +66,54 @@ export function useListBatchActions(
     if (r.ok && !deleteConflicts.value.length) deleteOpen.value = false
   }
 
-  async function setStatus(ids: string[], live: boolean, locale?: string) {
+  const publishOpen = ref(false)
+  const publishIds = ref<string[]>([])
+  const publishLocale = ref<string | undefined>(undefined)
+  const publishFailures = ref<PublishFailure[]>([])
+
+  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean): Promise<EachReport<unknown> | null> {
     const current = workflow.value
-    if (!current) return
-    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, locale, names, ops, refresh: refetch })
+    if (!current) return null
+    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: live, locale, names, ops, refresh: refetch })
     toastUnexpected(deps, r)
+    return r.ok ? (r.result ?? null) : null
   }
 
-  return { busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete, setStatus }
+  async function setStatus(ids: string[], live: boolean, locale?: string) {
+    if (!workflow.value || !ids.length) return
+    if (!live) {
+      await runSetStatus(ids, false, locale, false)
+      return
+    }
+    publishIds.value = ids
+    publishLocale.value = locale
+    publishFailures.value = []
+    publishOpen.value = true
+  }
+
+  async function confirmPublish() {
+    const before = publishFailures.value
+    const refused = before.filter((failure) => failure.refused)
+    const ids = before.length ? before.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
+    if (!ids.length) return
+    publishFailures.value = refused
+    const report = await runSetStatus(ids, true, publishLocale.value, true)
+    if (report === null) {
+      publishFailures.value = before
+      return
+    }
+    if (report.succeeded > 0) {
+      publishOpen.value = false
+      return
+    }
+    const failed = report.results
+      .filter((item) => !item.ok)
+      .map((item) => ({ id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isAnsweredRefusal(item) }))
+    publishFailures.value = publishIds.value.flatMap((id) => [...refused, ...failed].filter((failure) => failure.id === id))
+  }
+
+  return {
+    busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
+    setStatus, publishOpen, publishIds, publishLocale, publishFailures, confirmPublish,
+  }
 }

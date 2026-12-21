@@ -3,12 +3,16 @@ import type { StoredChange } from '../composables/useEditFormFreshness'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ change: StoredChange }>()
+const props = defineProps<{ change: StoredChange, dirty?: boolean }>()
 const emit = defineEmits<{ reload: []; dismiss: [] }>()
 
 const { t } = useT()
 const { formatDateTime } = useAdminFormat()
 
+const text = computed(() => {
+  if (props.change.reloaded) return 'editor.storedChangeReloaded'
+  return props.dirty === false ? 'editor.storedChangeOlder' : 'editor.storedChangeKept'
+})
 const when = computed(() => {
   const date = formatDateTime(props.change.at)
   return props.change.author ? t('editor.storedChangeWhenBy', { date, author: props.change.author }) : date
@@ -18,7 +22,7 @@ const when = computed(() => {
 <template>
   <KestrelUiAlert variant="info" class="stored-change">
     <template #title>{{ t('editor.storedChangeTitle') }}</template>
-    <p class="stored-change__text">{{ t(change.reloaded ? 'editor.storedChangeReloaded' : 'editor.storedChangeKept', { when }) }}</p>
+    <p class="stored-change__text">{{ t(text, { when }) }}</p>
     <div class="stored-change__actions">
       <KestrelUiButton v-if="!change.reloaded" type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="x" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>

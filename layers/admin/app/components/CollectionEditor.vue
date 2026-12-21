@@ -113,6 +113,7 @@ defineExpose({
   expectedUpdatedAt: f.expectedUpdatedAt,
   checkFreshness: f.checkFreshness,
   gone: f.gone,
+  behind: f.behind,
   canRecreate: f.canRecreate,
   formId: toRef(props, 'formId'),
 } satisfies EditorExposeSource)
@@ -198,7 +199,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       </KestrelUiAlert>
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
-      <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
+      <KestrelEditorStoredChange v-if="storedChange && canWrite" :change="storedChange" :dirty="dirty" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
       <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
       <KestrelTranslationCopyBanner
         v-if="showCopyTranslation && canWrite"
@@ -235,6 +236,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :busy="saving"
       :can-recreate="f.canRecreate.value"
       :has-revisions="f.hasRevisions.value"
+      :workflow="workflow"
       @resolve="onResolveConflict"
       @take-stored="f.takeStored"
       @save-mine="onSaveMine"

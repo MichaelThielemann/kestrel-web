@@ -3,8 +3,21 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { fakeDeps, ledFailure, referencedFailure } from './__fixtures__/fake-deps'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
 import type { DisplayText } from '../utils/display-text'
+import { en } from '../i18n/en'
+import { interpolate } from '../i18n/translate'
+
+function englishDeps(responses: Array<unknown | Error>) {
+  const made = fakeDeps(responses)
+  made.deps.t = (key: string, params?: Record<string, unknown>) => interpolate((en as Record<string, string>)[key] ?? key, params)
+  return made
+}
+
+const titled = (id: string) => `Page ${id}`
+
+const unavailable = () => new ApiError(503, 'busy', 'TRANSIENT', true, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -32,12 +45,12 @@ const DEFAULT_WORKFLOW: Workflow = { field: 'status', live: 'published', draft: 
 const pagesReferrers = { method: 'GET' as const, path: '/admin/references/to/pages/:id' }
 
 describe('bulkSetStatus', () => {
-  it('publishes every id and toasts once', async () => {
+  it('publishes every id and toasts once with the count', async () => {
     const { deps, calls, toast } = fakeDeps([null, null, null])
     const ops = fakeOps()
     const refresh = vi.fn()
 
-    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, ops, refresh })
+    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([
@@ -45,7 +58,7 @@ describe('bulkSetStatus', () => {
       { route: { method: 'PATCH', path: '/pages/b' }, body: { status: 'published' }, query: undefined },
       { route: { method: 'PATCH', path: '/pages/c' }, body: { status: 'published' }, query: undefined },
     ])
-    expect(toast.success).toHaveBeenCalledWith('toast.published')
+    expect(toast.success).toHaveBeenCalledWith('list.publishDone:{"n":3}')
     expect(ops.errorLog).toEqual([null])
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
@@ -55,60 +68,61 @@ describe('bulkSetStatus', () => {
     const { deps, calls } = fakeDeps([null])
     const ops = fakeOps()
 
-    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: false, locale: 'de', ops, refresh: vi.fn() })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, locale: 'de', ops, refresh: vi.fn() })
 
     expect(calls[0]).toMatchObject({ body: { status: 'draft', locale: 'de' } })
   })
 
-  it('continues past a failed item, toasts it with the document it failed for, and skips the success toast', async () => {
-    const { deps, calls, toast } = fakeDeps([null, apiError(400, 'slug must be unique'), null])
+  it('continues past a failed item, toasts both counts and why the entry failed, and skips the success toast', async () => {
+    const { deps, calls, toast } = englishDeps([null, apiError(400, 'slug must be unique'), null])
     const ops = fakeOps()
     const refresh = vi.fn()
 
-    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, ops, refresh })
+    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops, refresh })
 
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
-    const shown = referencedFailure(ledFailure('list.statusFailed:{"id":"b"}', 'slug must be unique'), 400)
-    expect(toast.error).toHaveBeenCalledWith(shown)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('2 published, 1 not published – “Page b”: slug must be unique')
     expect(toast.success).not.toHaveBeenCalled()
-    expect(ops.setError).not.toHaveBeenCalledWith(shown)
+    expect(ops.errorLog).toEqual([null])
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it('remembers the last message when every item fails', async () => {
-    const { deps, toast } = fakeDeps([apiError(400, 'first'), apiError(400, 'second'), apiError(400, 'third')])
-    const ops = fakeOps()
-    const refresh = vi.fn()
+  it('groups the failed entries by reason in one toast that keeps the error id', async () => {
+    const { deps, toast } = englishDeps([apiError(403, 'forbidden'), unavailable(), apiError(403, 'forbidden'), null])
 
-    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, ops, refresh })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c', 'd'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(result.ok).toBe(true)
-    expect(toast.error).toHaveBeenCalledTimes(3)
-    expect(toast.error).toHaveBeenLastCalledWith(referencedFailure(ledFailure('list.statusFailed:{"id":"c"}', 'third'), 400))
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('1 taken back, 3 not taken back – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again (error ID a1b2c3d4e5f6)', 0)
   })
 
-  it('summarises failures that share a reason in one toast, as a warning for a refusal', async () => {
-    const { deps, toast } = fakeDeps([apiError(403, 'forbidden'), apiError(403, 'forbidden'), apiError(403, 'forbidden')])
+  it('toasts a run that only met refusals as a warning, naming at most three entries', async () => {
+    const { deps, toast } = englishDeps(Array.from({ length: 5 }, () => apiError(403, 'forbidden')))
     const warning = vi.fn()
     deps.toast.warning = warning
 
-    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, ops: fakeOps(), refresh: vi.fn() })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a', 'b', 'c', 'd', 'e'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(warning).toHaveBeenCalledTimes(1)
-    expect(warning).toHaveBeenCalledWith(ledFailure('list.statusFailedMany:{"n":3}', 'error.status.403'))
+    expect(warning).toHaveBeenCalledExactlyOnceWith('0 published, 5 not published – “Page a”, “Page b”, “Page c” and 2 more: You do not have permission for this.')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('names the document by its title, or reads as nameless without one', async () => {
-    const named = fakeDeps([apiError(403, 'forbidden')])
-    await runAction(bulkSetStatus, { deps: named.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => 'About', ops: fakeOps(), refresh: vi.fn() })
-    expect(named.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailed:{"id":"About"}', 'error.status.403'))
+  it('leaves the reasons and error ids to the dialog when none went through, and toasts nothing', async () => {
+    const refused = englishDeps([apiError(403, 'forbidden'), apiError(403, 'forbidden')])
+    refused.deps.toast.warning = vi.fn()
+    await runAction(bulkSetStatus, { deps: refused.deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, inline: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
+    expect(refused.toast.error).not.toHaveBeenCalled()
+    expect(refused.deps.toast.warning).not.toHaveBeenCalled()
 
-    const nameless = fakeDeps([apiError(403, 'forbidden')])
-    await runAction(bulkSetStatus, { deps: nameless.deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(nameless.toast.error).toHaveBeenCalledWith(ledFailure('list.statusFailedUnnamed', 'error.status.403'))
+    const failing = englishDeps([unavailable(), apiError(403, 'forbidden')])
+    await runAction(bulkSetStatus, { deps: failing.deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, inline: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
+    expect(failing.toast.error).not.toHaveBeenCalled()
+  })
+
+  it('reads an entry without a title as untitled', async () => {
+    const { deps, toast } = englishDeps([apiError(400, 'invalid')])
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
+    expect(toast.error).toHaveBeenCalledWith('0 published, 1 not published – “Untitled”: invalid')
   })
 
   it('writes the field and values of a custom workflow', async () => {
@@ -116,12 +130,12 @@ describe('bulkSetStatus', () => {
     const { deps, calls, toast } = fakeDeps([null, null])
     const ops = fakeOps()
 
-    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow, live: true, ops, refresh: vi.fn() })
-    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['b'], workflow, live: false, ops, refresh: vi.fn() })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow, live: true, confirmed: true, ops, refresh: vi.fn() })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['b'], workflow, live: false, confirmed: false, ops, refresh: vi.fn() })
 
     expect(calls.map((c) => c.body)).toEqual([{ status: 'live' }, { status: 'entwurf' }])
-    expect(toast.success).toHaveBeenNthCalledWith(1, 'toast.published')
-    expect(toast.success).toHaveBeenNthCalledWith(2, 'toast.unpublished')
+    expect(toast.success).toHaveBeenNthCalledWith(1, 'list.publishDone:{"n":1}')
+    expect(toast.success).toHaveBeenNthCalledWith(2, 'list.unpublishDone:{"n":1}')
   })
 
   it('writes a workflow that names another field entirely', async () => {
@@ -129,9 +143,24 @@ describe('bulkSetStatus', () => {
     const { deps, calls } = fakeDeps([null])
     const ops = fakeOps()
 
-    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow, live: true, locale: 'de', ops, refresh: vi.fn() })
+    await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow, live: true, confirmed: true, locale: 'de', ops, refresh: vi.fn() })
 
     expect(calls[0]).toMatchObject({ body: { state: 'live', locale: 'de' } })
+  })
+
+  it('publishes nothing until the person confirmed, and takes entries back without asking', async () => {
+    const { deps, calls } = fakeDeps([null])
+    const ops = fakeOps()
+    const refresh = vi.fn()
+
+    const refused = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: false, ops, refresh })
+    expect(refused).toEqual({ ok: false, error: 'dialog.confirm' })
+    expect(calls).toEqual([])
+    expect(refresh).not.toHaveBeenCalled()
+
+    const taken = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, ops, refresh })
+    expect(taken.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/pages/a' }, body: { status: 'draft' }, query: undefined }])
   })
 
   it('fails on an empty selection without a request or a refresh', async () => {
@@ -139,7 +168,7 @@ describe('bulkSetStatus', () => {
     const ops = fakeOps()
     const refresh = vi.fn()
 
-    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: [], workflow: DEFAULT_WORKFLOW, live: true, ops, refresh })
+    const result = await runAction(bulkSetStatus, { deps, collection: 'pages', ids: [], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, ops, refresh })
 
     expect(result).toEqual({ ok: false, error: 'guard.selection' })
     expect(calls).toEqual([])

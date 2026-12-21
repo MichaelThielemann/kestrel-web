@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
+import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
+import { useT } from '#kestrel-admin/composables/useT'
+import { noticeIcon } from '../utils/notice-icon'
+
+export interface PublishEntry {
+  id: string
+  name: string
+  updatedAt: number | null
+  to: string
+}
+
+const props = withDefaults(defineProps<{
+  open: boolean
+  entries: readonly PublishEntry[]
+  locale?: string
+  busy?: boolean
+  failures?: readonly PublishFailure[]
+}>(), { busy: false, failures: () => [] })
+const emit = defineEmits<{ confirm: []; 'update:open': [boolean] }>()
+
+const { t } = useT()
+const { formatDateTime } = useAdminFormat()
+
+const first = computed(() => props.entries[0])
+const title = computed(() => (props.entries.length === 1 && first.value ? t('list.publishTitle', { name: first.value.name }) : t('list.publishTitlePlural', { n: props.entries.length })))
+const items = computed(() => props.entries.map((entry) => ({
+  key: entry.id,
+  label: entry.name,
+  to: entry.to,
+  detail: entry.updatedAt === null ? t('list.publishChangedUnknown') : formatDateTime(entry.updatedAt),
+  detailLabel: t('list.publishChangedLabel'),
+})))
+const allRefused = computed(() => props.failures.length > 0 && props.failures.every((failure) => failure.refused))
+const tone = computed(() => (allRefused.value ? 'warning' : 'error'))
+const rows = computed(() => items.value.map((item) => {
+  const failure = props.failures.find((f) => f.id === item.key)
+  return { item, reason: failure?.reason, tone: failure?.refused ? 'warning' as const : 'error' as const }
+}))
+
+const listEl = ref<HTMLElement | null>(null)
+const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
+</script>
+
+<template>
+  <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
+    <div class="ui-dialog__stack">
+      <p>{{ t('list.publishIntro') }}</p>
+      <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
+      <div>
+        <p class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
+        <div ref="listEl" class="collection-publish__list">
+          <ul v-if="failures.length" class="collection-publish__rows" role="list">
+            <li v-for="row in rows" :key="row.item.key" class="collection-publish__row">
+              <KestrelUiReferenceList :items="[row.item]" />
+              <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
+                <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
+              </p>
+            </li>
+          </ul>
+          <KestrelUiReferenceList v-else :items="items" />
+        </div>
+        <p v-if="below > 0" class="collection-publish__more">{{ t('list.publishMore', { n: below }) }}</p>
+      </div>
+      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ t('list.publishNoneDone', { n: failures.length }) }}</KestrelUiAlert>
+    </div>
+    <template #footer>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t(allRefused ? 'common.close' : 'common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="emit('confirm')">{{ t('common.retry') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="!failures.length" variant="primary" icon="upload" :loading="busy" @click="emit('confirm')">{{ t('list.bulkPublish') }}</KestrelUiButton>
+    </template>
+  </KestrelUiDialog>
+</template>
+
+<style lang="scss" scoped>
+.collection-publish__lead {
+  margin: 0 0 var(--k-space-6);
+  color: var(--k-text-secondary);
+}
+
+.collection-publish__list {
+  position: relative;
+  max-block-size: min(40vh, 20rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.collection-publish__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-publish__reason {
+  display: flex;
+  gap: var(--k-space-4);
+  margin: var(--k-space-4) 0 0;
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+}
+
+.collection-publish__icon {
+  flex: none;
+  margin-block-start: var(--k-space-2);
+}
+
+.collection-publish__reason[data-tone='warning'] .collection-publish__icon {
+  color: var(--k-warning-icon);
+}
+
+.collection-publish__reason[data-tone='error'] .collection-publish__icon {
+  color: var(--k-danger);
+}
+
+.collection-publish__more {
+  margin: var(--k-space-6) 0 0;
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+}
+</style>

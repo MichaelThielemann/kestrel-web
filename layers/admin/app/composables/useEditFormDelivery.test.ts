@@ -69,13 +69,19 @@ describe('useEditFormDelivery', () => {
     expect(deliveryLoading.value).toBe(false)
   })
 
-  it('clears delivery entries when the request fails', async () => {
-    const api = vi.fn().mockRejectedValue(new Error('network error'))
-    const { loadDelivery, delivery } = useEditFormDelivery({ deps: deps({ api }), collection: 'pages', id: 'p1' })
+  it('keeps the last known entries when a reload fails, and knows none when the first load fails', async () => {
+    const entries = [entry()]
+    const api = vi.fn().mockRejectedValueOnce(new Error('network error')).mockResolvedValueOnce(entries).mockRejectedValueOnce(new Error('network error'))
+    const { loadDelivery, delivery, deliveryLoading } = useEditFormDelivery({ deps: deps({ api }), collection: 'pages', id: 'p1' })
 
     await loadDelivery()
-
     expect(delivery.value).toBeNull()
+    expect(deliveryLoading.value).toBe(false)
+
+    await loadDelivery()
+    await loadDelivery()
+    expect(delivery.value).toEqual(entries)
+    expect(deliveryLoading.value).toBe(false)
   })
 })
 
@@ -90,7 +96,9 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  async function followed(answers: Array<PublishStatusEntry | Error>, before: PublishStatusEntry | null = entry(), overduePollMs = 60_000) {
+  const SAVED_AT = 5
+
+  async function followed(answers: Array<PublishStatusEntry | Error>, savedAt: number | null = SAVED_AT, overduePollMs = 60_000) {
     const api = vi.fn().mockImplementation(() => {
       const next = answers.shift()
       return next instanceof Error ? Promise.reject(next) : Promise.resolve(next === undefined ? [] : [next])
@@ -99,12 +107,12 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     const testDeps = deps({ api, toast })
     const form = useEditFormDelivery({ deps: testDeps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000, 2000], giveUpAfterMs: 20_000, overduePollMs })
     await form.loadDelivery()
-    form.trackDelivery(before, true)
+    form.trackDelivery(savedAt, true)
     return { ...form, api, toast }
   }
 
-  it('shows the delivery as pending until the entry differs, polling with the given pauses', async () => {
-    const { deliveryWait, api } = await followed([entry(), entry(), entry(), entry({ publishedAt: 2 })])
+  it('shows the delivery as pending until the entry is written after the save, polling with the given pauses', async () => {
+    const { deliveryWait, api } = await followed([entry(), entry(), entry(), entry({ publishedAt: 6, updatedAt: 6 })])
     expect(deliveryWait.value).toBe('pending')
     await vi.advanceTimersByTimeAsync(1000)
     expect(api).toHaveBeenCalledTimes(2)
@@ -119,22 +127,48 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
   })
 
   it('is not pending when the lane has already run by the time the status is loaded', async () => {
-    const { deliveryWait } = await followed([entry({ publishedAt: 2 })])
+    const { deliveryWait } = await followed([entry({ publishedAt: 5, updatedAt: 5 })])
     expect(deliveryWait.value).toBeNull()
   })
 
-  it('treats a first publish and an unpublish as a change of state', async () => {
-    const first = await followed([entry({ state: 'draft', publishedAt: null }), entry({ state: 'live', publishedAt: 5 })], entry({ state: 'draft', publishedAt: null }))
+  it('keeps waiting while the entry only shows a delivery that ran before the save, such as one started elsewhere meanwhile', async () => {
+    const { deliveryWait, toast } = await followed([entry({ state: 'live', publishedAt: 3, updatedAt: 3 }), entry({ state: 'live', publishedAt: 4, updatedAt: 4 }), entry({ state: 'draft', updatedAt: 7 })])
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(deliveryWait.value).toBeNull()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('counts no entry as written after a save whose updatedAt is unknown, and says the delivery is overdue in the end', async () => {
+    const { deliveryWait } = await followed(Array.from({ length: 20 }, () => entry({ publishedAt: 99, updatedAt: 99 })), null)
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(deliveryWait.value).toBe('overdue')
+  })
+
+  it('waits for a page that was never rendered until its entry appears', async () => {
+    const { deliveryWait } = await followed([Error('missing'), entry({ state: 'live', publishedAt: 6, updatedAt: 6 })])
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(deliveryWait.value).toBeNull()
+  })
+
+  it('treats a first publish and an unpublish as written by the save', async () => {
+    const first = await followed([entry({ state: 'draft', publishedAt: null }), entry({ state: 'live', publishedAt: 6, updatedAt: 6 })])
     expect(first.deliveryWait.value).toBe('pending')
     await vi.advanceTimersByTimeAsync(1000)
     expect(first.deliveryWait.value).toBeNull()
-    const withdrawn = await followed([entry(), entry({ state: 'draft' })])
+    const withdrawn = await followed([entry(), entry({ state: 'draft', updatedAt: 6 })])
     await vi.advanceTimersByTimeAsync(1000)
     expect(withdrawn.deliveryWait.value).toBeNull()
   })
 
   it('shows the error toast once when the lane ends in an error, and stops', async () => {
-    const { deliveryWait, toast, api } = await followed([entry(), entry({ state: 'error', error: 'boom' })])
+    const { deliveryWait, toast, api } = await followed([entry(), entry({ state: 'error', error: 'boom', updatedAt: 6 })])
     await vi.advanceTimersByTimeAsync(1000)
     expect(deliveryWait.value).toBeNull()
     expect(toast.error).toHaveBeenCalledTimes(1)
@@ -157,9 +191,9 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(deliveryWait.value).toBe('overdue')
   })
 
-  it('keeps checking every minute once overdue, and ends the wait when the entry changes', async () => {
-    const answers = [...Array.from({ length: 16 }, () => entry()), entry({ publishedAt: 3 })]
-    const { deliveryWait, api, toast } = await followed(answers, entry(), 60_000)
+  it('keeps checking every minute once overdue, and ends the wait when the entry is written', async () => {
+    const answers = [...Array.from({ length: 16 }, () => entry()), entry({ publishedAt: 9, updatedAt: 9 })]
+    const { deliveryWait, api, toast } = await followed(answers, SAVED_AT, 60_000)
     await vi.advanceTimersByTimeAsync(30_000)
     expect(deliveryWait.value).toBe('overdue')
     const calls = api.mock.calls.length
@@ -172,17 +206,13 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('ends in the error toast when a page that was already in error fails again, with a new message or only a new update time', async () => {
+  it('ends in the error toast when a page that was already in error fails again after the save', async () => {
     const failing = entry({ state: 'error', error: 'boom' })
-    const again = await followed([failing, entry({ ...failing, error: 'other' })], failing)
+    const again = await followed([failing, entry({ ...failing, updatedAt: 6 })])
     expect(again.deliveryWait.value).toBe('pending')
     await vi.advanceTimersByTimeAsync(1000)
     expect(again.deliveryWait.value).toBeNull()
     expect(again.toast.error).toHaveBeenCalledTimes(1)
-    const sameMessage = await followed([failing, entry({ ...failing, updatedAt: 9 })], failing)
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(sameMessage.deliveryWait.value).toBeNull()
-    expect(sameMessage.toast.error).toHaveBeenCalledTimes(1)
   })
 
   it('drops an answer that arrives after a newer request was made', async () => {
@@ -201,20 +231,20 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
   })
 
   it('takes the announcing toast down before the result shows, and at once when the lane had run already', async () => {
-    const { trackDelivery, noteDeliveryToast, toast } = await followed([entry(), entry({ state: 'error', error: 'boom' })])
+    const { trackDelivery, noteDeliveryToast, toast } = await followed([entry(), entry({ state: 'error', error: 'boom', updatedAt: 6 })])
     const dismiss = toast.dismiss
     noteDeliveryToast(7)
     await vi.advanceTimersByTimeAsync(1000)
     expect(dismiss).toHaveBeenCalledWith(7)
     expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(toast.error.mock.invocationCallOrder[0] ?? 0)
-    trackDelivery(entry({ publishedAt: 0 }), true)
+    trackDelivery(6, true)
     noteDeliveryToast(8)
     expect(dismiss).toHaveBeenLastCalledWith(8)
   })
 
   it('follows nothing for a delivery that is not queued, and a new save ends the earlier follow', async () => {
     const { trackDelivery, deliveryWait, api } = await followed([entry(), entry()])
-    trackDelivery(entry(), false)
+    trackDelivery(SAVED_AT, false)
     expect(deliveryWait.value).toBeNull()
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api).toHaveBeenCalledTimes(1)

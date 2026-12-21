@@ -5,9 +5,11 @@ import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { namedLead, opsBusy, toastFailureSummary, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
+import { itemReason, opsBusy, toastFailure, toastPartialFailure, toastSummary, toastSuccess, type ItemNames } from './steps/notify'
 import { listRefresh } from './steps/route'
-import type { BusyPort, EachReport, RefreshPort, WithDeps } from './types'
+import { isAnsweredRefusal } from '../utils/api-failure'
+import { defineUiStep } from './define'
+import type { BusyPort, EachItemResult, EachReport, RefreshPort, Translate, WithDeps } from './types'
 
 function eachReport<I, T>(ctx: ActionContext<I, EachReport<T>>, step: string): EachReport<T> {
   if (ctx.result === undefined) throw new Error(`api.each must run before ${step}`)
@@ -19,9 +21,13 @@ export interface BulkStatusInput extends WithDeps {
   ids: readonly string[]
   workflow: Workflow
   live: boolean
+  /** Publishing runs only once the person confirmed it; taking entries back needs no confirmation. */
+  confirmed: boolean
   locale?: string
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
+  /** The confirming dialog lists the reasons beside its entries when none went through, and nothing is toasted then. */
+  inline?: boolean
   ops: BusyPort
   refresh: RefreshPort
 }
@@ -43,12 +49,42 @@ export interface BulkDeleteInput extends WithDeps {
   onConflict?: (id: string, refs: ReferenceTo[]) => void
 }
 
-const statusLead = (input: { names?: ItemNames }) => namedLead('list.statusFailed', 'list.statusFailedUnnamed', input.names)
+const NAMES_SHOWN = 3
+
+function namesOf(t: Translate, items: readonly EachItemResult<unknown>[], names: ItemNames | undefined): string {
+  const quoted = items.slice(0, NAMES_SHOWN).map((item) => t('list.outcomeName', { name: names?.(item.id) ?? t('common.untitled') })).join(', ')
+  return items.length > NAMES_SHOWN ? t('list.outcomeMore', { names: quoted, n: items.length - NAMES_SHOWN }) : quoted
+}
+
+function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): string {
+  const head = t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', { done: report.succeeded, failed: report.failed })
+  const groups = new Map<string, EachItemResult<unknown>[]>()
+  for (const item of report.results) {
+    if (item.ok) continue
+    const reason = itemReason(t, item)
+    groups.set(reason, [...(groups.get(reason) ?? []), item])
+  }
+  const reasons = [...groups].map(([reason, items]) => t('list.outcomeGroup', { names: namesOf(t, items, input.names), reason })).join(' ')
+  return t('list.statusOutcome', { head, reasons })
+}
+
+function toastStatusOutcome() {
+  return defineUiStep<BulkStatusInput, EachReport<unknown>>('toast.statusOutcome', (ctx) => {
+    const report = eachReport(ctx, 'toast.statusOutcome')
+    if (report.failed === 0) return
+    if (ctx.input.inline && report.succeeded === 0) return
+    const { deps } = ctx.input
+    const failed = report.results.filter((item) => !item.ok)
+    const trace = failed.find((item) => !isAnsweredRefusal(item)) ?? failed[0]
+    if (trace) toastFailure(deps, statusOutcomeText(deps.t, report, ctx.input), trace)
+  })
+}
 
 export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>({
   name: 'bulkSetStatus',
   steps: [
     guardSelection<BulkStatusInput, EachReport<unknown>>((ctx) => ctx.input.ids),
+    dialogConfirm<BulkStatusInput, EachReport<unknown>>((ctx) => !ctx.input.live || ctx.input.confirmed),
     opsBusy<BulkStatusInput, EachReport<unknown>>(true),
     apiEach<BulkStatusInput, EachReport<unknown>>('api.each', {
       items: (ctx) => ctx.input.ids,
@@ -61,10 +97,11 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
         ctx.result = report
       },
     }),
-    toastFailureSummary<BulkStatusInput>(statusLead, 'list.statusFailedMany'),
+    toastStatusOutcome(),
     toastSummary<BulkStatusInput, EachReport<unknown>>((ctx) => ({
       report: eachReport(ctx, 'toastSummary'),
-      successKey: ctx.input.live ? 'toast.published' : 'toast.unpublished',
+      successKey: ctx.input.live ? 'list.publishDone' : 'list.unpublishDone',
+      params: { n: ctx.input.ids.length },
     })),
     listRefresh<BulkStatusInput, EachReport<unknown>>(),
   ],

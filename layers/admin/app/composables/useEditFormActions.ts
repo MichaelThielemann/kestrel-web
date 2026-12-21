@@ -46,7 +46,6 @@ export interface UseEditFormActionsOptions {
   validateBlocksClientSide: () => boolean
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
-  deliveryEntry: EditFormPort['deliveryEntry']
   trackDelivery: EditFormPort['trackDelivery']
   noteDeliveryToast: EditFormPort['noteDeliveryToast']
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
@@ -65,7 +64,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, applySaved, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, applySaved, loadDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -144,19 +143,19 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       marksInput: () => Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
       loadDelivery,
-      deliveryEntry,
       trackDelivery,
       noteDeliveryToast,
       revealError,
       expectedUpdatedAt: () => loadedUpdatedAt.value,
       readStored,
-      rebasePlan: (stored) => planRebase({
+      rebasePlan: (stored, options) => planRebase({
         fieldKeys: fieldKeys(),
         baseline: baseline.value,
         values: snapshotValues(values),
         stored: stored.values,
         blocksField: blocksField.value,
         locale: locale.value,
+        ...(statusField.value ? { status: { field: statusField.value, publishing: options?.publishing === true } } : {}),
       }),
       rebaseOnto,
       showConflict: (next) => {
@@ -207,9 +206,20 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result
   }
 
-  function setStatus(next: string): Promise<SubmitResult> {
+  let statusBeforeConflict: { field: string, value: string } | null = null
+
+  async function setStatus(next: string): Promise<SubmitResult> {
     const form = port()
-    return write(() => runAction(setStatusAction, { deps: trackedDeps, form, status: next, previousStatus: form.status() }))
+    const previousStatus = form.status()
+    const result = await write(() => runAction(setStatusAction, { deps: trackedDeps, form, status: next, previousStatus }))
+    statusBeforeConflict = conflict.value?.kind === 'overlap' && statusField.value ? { field: statusField.value, value: previousStatus } : null
+    return result
+  }
+
+  function forgetPendingStatus(): { field: string, value: string } | null {
+    const pending = statusBeforeConflict
+    statusBeforeConflict = null
+    return pending
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {
@@ -222,6 +232,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   async function resolveOverlap(mine: readonly string[], mineBlocks: readonly string[] = []): Promise<SubmitResult> {
     const open = conflict.value
     if (open?.kind !== 'overlap' || open.blocks) return { ok: false }
+    forgetPendingStatus()
     const own = snapshotValues(values)
     const merged = open.blockChoices
       ? mergedBlockValues(open.blockChoices.resolve(new Set(mineBlocks)), { fieldKeys: fieldKeys(), stored: open.stored.values, blocksField: blocksField.value, locale: locale.value })
@@ -237,16 +248,20 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const open = conflict.value
     if (open?.kind !== 'overlap') return null
     const own = snapshotValues(values)
-    const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in open.keep)).map((key) => [key, own[key]]))
+    const pending = forgetPendingStatus()
+    const keep = { ...open.keep }
+    if (pending) Reflect.deleteProperty(keep, pending.field)
+    const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in keep) && key !== pending?.field).map((key) => [key, own[key]]))
     conflict.value = null
     keptBlocks.value = new Map()
-    rebaseOnto(open.stored, open.keep)
+    rebaseOnto(open.stored, keep)
     return dropped
   }
 
   async function saveMine(): Promise<SubmitResult> {
     const open = conflict.value
     if (open?.kind !== 'overlap') return { ok: false }
+    forgetPendingStatus()
     rebaseOnto(open.stored, ownVersionOver(open, snapshotValues(values), blocksField.value, locale.value))
     const result = await submit()
     if (conflict.value === open) conflict.value = null
@@ -264,6 +279,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   function dismissConflict(): void {
     conflict.value = null
+    const pending = forgetPendingStatus()
+    if (pending) writeField(pending.field, pending.value)
   }
 
   return { submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }

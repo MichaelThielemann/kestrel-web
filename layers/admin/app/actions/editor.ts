@@ -103,13 +103,13 @@ export interface SwitchTabInput {
   query: Record<string, QueryValue>
 }
 
-function saveSteps<I extends SaveInput>(): ActionStep<I, SaveOutcome>[] {
+function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): ActionStep<I, SaveOutcome>[] {
   return [
     formReset<I>(),
     formValidate<I>(),
     formSaving<I, SaveOutcome>(true),
     apiWrite<I>(),
-    formRebase<I>(),
+    formRebase<I>(publishing),
     deliveryRefresh<I>(),
     deliveryToast<I>(),
     formRebaseline<I>(),
@@ -158,7 +158,7 @@ export const setStatus = defineAction<SetStatusInput, SaveOutcome>({
   steps: [
     guardStatus<SetStatusInput, SaveOutcome>(),
     formSetStatus<SetStatusInput, SaveOutcome>(),
-    ...saveSteps<SetStatusInput>(),
+    ...saveSteps<SetStatusInput>((input) => input.status === input.form.workflow()?.live),
   ],
   always: [formRestoreStatus<SetStatusInput>(), ...saveAlways<SetStatusInput>((input) => statusFailedLead(input.deps.t, input.form, input.status, input.previousStatus))],
 })

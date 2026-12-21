@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { useToast } from '../composables/useToast'
 import CollectionList from './CollectionList.vue'
 
 const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: false, label: 'Title' }
@@ -41,6 +42,7 @@ mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
 
@@ -108,6 +110,126 @@ describe('CollectionList bulk bar', () => {
       expect(toolbar.text()).not.toContain(en['list.bulkPublish'])
       expect(toolbar.text()).not.toContain(en['list.bulkUnpublish'])
 
+      wrapper.unmount()
+    })
+
+    it('asks before publishing, naming each entry with its last change, and sends nothing until confirmed', async () => {
+      const changed = Date.UTC(2026, 10, 3, 14, 30)
+      const patched: unknown[] = []
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: changed }, { id: 'w2', title: 'Two', updatedAt: changed }], total: 2 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => { patched.push(['w1', await readBody(event)]); return {} } }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w2', { method: 'PATCH', handler: async (event) => { patched.push(['w2', await readBody(event)]); return {} } }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      const dialogButton = (name: string) => [...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === name)
+      const publish = () => wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])
+
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await publish()?.trigger('click')
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishTitlePlural'].replace('{n}', '2')))
+      expect(dialog()?.textContent).toContain('One')
+      expect(dialog()?.textContent).toContain('Two')
+      expect(dialog()?.textContent).toContain(en['list.publishChangedLead'])
+      expect(dialog()?.textContent).toContain('2026')
+      expect(patched).toEqual([])
+
+      dialogButton(en['common.cancel'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(patched).toEqual([])
+
+      await publish()?.trigger('click')
+      await vi.waitFor(() => expect(dialogButton(en['list.bulkPublish'])).toBeDefined())
+      dialogButton(en['list.bulkPublish'])?.click()
+      await vi.waitFor(() => expect(patched).toEqual([['w1', { status: 'published' }], ['w2', { status: 'published' }]]))
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      wrapper.unmount()
+    })
+
+    it('keeps the publish dialog open when none of the entries went live, with the reason beside each entry and a warning for a refusal', async () => {
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 0 }], total: 1 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: (event) => { setResponseStatus(event, 403); return { error: 'forbidden', code: 'FORBIDDEN', retryable: false } } }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])?.trigger('click')
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+      ;[...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === en['list.bulkPublish'])?.click()
+
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishNoneDone'].replace('{n}', '1')))
+      const row = dialog()?.querySelector('.collection-publish__row')
+      expect(row?.textContent).toContain('One')
+      expect(row?.querySelector('.collection-publish__reason')?.textContent?.trim()).toBe(en['error.status.403'])
+      expect(dialog()?.querySelector('.ui-alert--warning')).not.toBeNull()
+      expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
+      const footer = [...(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? [])].map((button) => button.textContent?.trim())
+      expect(footer).toEqual([en['common.close']])
+      wrapper.unmount()
+    })
+
+    it('tones each failed entry by its reason and retries only the entries that may still go through', async () => {
+      let attempts = 0
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 0 }, { id: 'w2', title: 'Two', updatedAt: 0 }], total: 2 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          attempts += 1
+          if (attempts > 1) return {}
+          setResponseStatus(event, 503)
+          return { error: 'busy', code: 'TRANSIENT', retryable: true }
+        },
+      }))
+      let refusals = 0
+      unregisterAll.push(registerEndpoint('/api/widgets/w2', { method: 'PATCH', handler: (event) => { refusals += 1; setResponseStatus(event, 403); return { error: 'forbidden', code: 'FORBIDDEN', retryable: false } } }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      const dialog = () => document.body.querySelector('.ui-dialog__content')
+      const dialogButton = (name: string) => [...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === name)
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkPublish'])?.trigger('click')
+      await vi.waitFor(() => expect(dialogButton(en['list.bulkPublish'])).toBeDefined())
+      dialogButton(en['list.bulkPublish'])?.click()
+
+      await vi.waitFor(() => expect(dialog()?.querySelectorAll('.collection-publish__reason')).toHaveLength(2))
+      const tones = [...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))
+      expect(tones).toEqual(['error', 'warning'])
+      expect(dialog()?.querySelector('.collection-publish__reason .ui-message-lines__part--id')).not.toBeNull()
+      expect(dialog()?.querySelector('.ui-alert--error')).not.toBeNull()
+      expect(dialogButton(en['list.bulkPublish'])).toBeUndefined()
+      expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
+
+      dialogButton(en['common.retry'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(attempts).toBe(2)
+      expect(refusals).toBe(1)
+      expect(useToast().items.map((toast) => toast.message)).toContain(en['list.publishDone'].replace('{n}', '1'))
+      wrapper.unmount()
+    })
+
+    it('takes entries back without asking', async () => {
+      const patched: unknown[] = []
+      unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', updatedAt: 0 }], total: 1 }),
+      }))
+      unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => { patched.push(await readBody(event)); return {} } }))
+
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: workflowCollection }, attachTo: document.body })
+      await wrapper.get('thead input[type="checkbox"]').setValue(true)
+      await wrapper.get('[role="toolbar"]').findAll('button').find((button) => button.text() === en['list.bulkUnpublish'])?.trigger('click')
+
+      await vi.waitFor(() => expect(patched).toEqual([{ status: 'draft' }]))
+      expect(document.body.querySelector('.ui-dialog__content')).toBeNull()
       wrapper.unmount()
     })
 

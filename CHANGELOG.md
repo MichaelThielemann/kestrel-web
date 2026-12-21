@@ -57,6 +57,25 @@
   `kestrel upgrade check` reports the file as a `site/raw-html` error with a manual fix. A project created before the
   `Prose.vue` of this layer stops building until it renders through `<KestrelRichtext :html="…" />`. There is no
   marker to exempt a file. Upgrade rule: `site/raw-html` (error, manual).
+- Bulk publishing in a collection list asks first: a dialog lists every selected entry, in a list that scrolls,
+  with the time each was last changed, and says that the saved version goes live with every change saved so far;
+  only "Publish" in it sends the writes. Below a list longer than the dialog shows, "and N more" says how many
+  entries are still to scroll to. When none of the entries went live the dialog stays open and gives the reason
+  beside each entry, with its error id, marked as a warning for a refusal and as an error otherwise, and nothing is
+  toasted; "Retry" then sends again only the entries that were not refused, and when every entry was refused only
+  "Close" is left. A bulk publish or take-back that failed for some entries toasts both counts and the reasons by
+  entry ("3 published, 1 not published – "Directions": You do not have permission for this."), one toast instead
+  of one per reason; one that went through for every entry toasts the count ("3 published"). Taking entries back still runs at once. The admin action `bulkSetStatus` gains
+  the required input `confirmed`, a `dialog.confirm` step that stops a publish without it, the input `inline` and
+  the step `toast.statusOutcome` in place of `toast.failureSummary`; the helper `toastFailureSummary` is removed and
+  `itemReason` and `itemReasonDisplay` added. `useListBatchActions().setStatus(ids, true)` opens the dialog (`publishOpen`, `publishIds`,
+  `publishLocale`, `publishFailures`) and `confirmPublish()` runs it. New admin composable `useHiddenBelow` and
+  strings `list.publishTitle`, `list.publishTitlePlural`, `list.publishIntro`, `list.publishLocale`,
+  `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`, `list.publishNoneDone`,
+  `list.publishMore`, `list.publishDone`, `list.unpublishDone`, `list.publishOutcome`, `list.unpublishOutcome`,
+  `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
+  `list.statusFailedMany`, `list.statusFailedUnnamed`, `toast.published` and `toast.unpublished` are removed. Upgrade rule: none, by hand; code that runs `bulkSetStatus` itself passes
+  `confirmed: true` once the person agreed to publish, and an override of a removed string moves to the new ones.
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
@@ -1693,6 +1712,32 @@
 
 ### Fixed
 
+- Saving an entry that was published or taken back elsewhere since it was opened no longer carries the new status
+  over unasked: the conflict dialog says it was published ("saving puts your changes live at once") or taken back
+  meanwhile, and names what each status does after saving (stays live, takes the entry offline, goes live, stays
+  offline). A publish whose entry was saved elsewhere meanwhile in the same language lists the fields stored
+  meanwhile that would go live with it and asks the same way, instead of publishing changes the person has not
+  seen; keeping on editing from that dialog puts the previous status back. After "Keep editing" in any conflict
+  dialog the header no longer reads "Saved": it reads "Older version", and the notice above the form offers to
+  load the stored version. `planRebase` returns a `status` (`StatusConflict`) with an overlap, the editor exposes
+  `behind`, and `KestrelEditorStatus` and `KestrelRecordHeaderActions` take a `behind` prop. New admin component
+  `KestrelEditorConflictStatus` and strings `editor.conflictStatusPublishedBody`,
+  `editor.conflictStatusUnpublishedBody`, `editor.conflictStatusChangedBody`, `editor.conflictPublishUnseenBody`,
+  `editor.conflictUnseenBlocks`, `editor.conflictStatusStored`, `editor.conflictStatusLoaded`,
+  `editor.conflictStatusChoose`, `editor.conflictStatusStaysLive`, `editor.conflictStatusGoesLive`,
+  `editor.conflictStatusGoesOffline`, `editor.conflictStatusStaysOffline`, `editor.storedChangeOlder`,
+  `editorStatus.word.behind` and `editorStatus.detail.behind`.
+- After a save that the events queue delivers later, the header shows the delivery as waiting until the delivery
+  entry of the edited language was written after that save. It used to stop waiting as soon as the entry differed
+  from the one loaded when the editor opened, so a delivery started elsewhere meanwhile (such as a publish that
+  came with a conflict) left a stale "Live" next to a page just taken offline. `EditFormPort.trackDelivery` takes
+  the `updatedAt` of the save instead of the earlier entry, and `EditFormPort.deliveryEntry` is removed. The header
+  no longer reads "Unknown" for the delivery: a page without a delivery entry yet reads "Not delivered yet" in a
+  neutral lamp when its stored status is live and as not live otherwise, a delivery status that could not be loaded
+  shows no lamp, and a failed reload keeps the entries known before. A save that answers no `updatedAt` is followed
+  without any entry counting as written after it, so the lamp stays waiting until the follow gives up;
+  `trackDelivery` takes `null` for it. New strings `editorStatus.delivery.firstPending` and
+  `editorStatus.word.notDelivered`; `editorStatus.word.unknown` is removed.
 - A publish or unpublish in the editor that fails (a field the save refuses, a server that does not answer) puts
   the status back in the form. Until now the form kept the new status as an unsaved change while the header showed
   the old one, so the next "Save" published or took the entry offline unasked. The notice above the form now leads
@@ -2203,6 +2248,10 @@
   `undefined`.
 - Replace every `v-html` and `innerHTML` in `app/blocks/`, `app/layouts/` and `app/components/global/` with
   `<KestrelRichtext :html="…" />`; the build refuses them (see Breaking).
+- Code that runs the admin action `bulkSetStatus` itself passes `confirmed: true` once the person agreed to publish;
+  without it a publish stops at `dialog.confirm`. A list screen of your own that called
+  `useListBatchActions().setStatus(ids, true)` renders `CollectionPublishDialog` with `publishOpen` and
+  `confirmPublish`, as `CollectionList.vue` does.
 - Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
   override of it to those keys.
 - Admin string: `media.remove.trashHint` now applies to exactly one file; an override of it must also set

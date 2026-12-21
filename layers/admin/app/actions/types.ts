@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, Document, EventRelayStatus, PublishStatusEntry, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document, EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -110,10 +110,12 @@ export interface EditFormPort {
   marksInput: () => boolean
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
-  /** The delivery entry of the locale being edited, as last loaded; `null` before the first load or for a page that was never rendered. */
-  deliveryEntry: () => PublishStatusEntry | null
-  /** Follows a delivery the queue still owes: while `queued`, the editor shows it as waiting and reloads the status until it differs from `before`; `false` ends any earlier follow. */
-  trackDelivery: (before: PublishStatusEntry | null, queued: boolean) => void
+  /**
+   * Follows a delivery the queue still owes: while `queued`, the editor shows it as waiting and reloads the status
+   * until the entry of the locale being edited was written at or after `savedAt`, the `updatedAt` of the save; with
+   * `savedAt` `null` no entry counts as written after the save. `false` ends any earlier follow.
+   */
+  trackDelivery: (savedAt: number | null, queued: boolean) => void
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
   revealError: () => void
@@ -121,8 +123,8 @@ export interface EditFormPort {
   expectedUpdatedAt: () => number | null
   /** Reads the record as stored now; `null` when it no longer exists or was never stored. */
   readStored: () => Promise<StoredRecord | null>
-  /** How the form's own edits meet `stored`. */
-  rebasePlan: (stored: StoredRecord) => RebasePlan
+  /** How the form's own edits meet `stored`; `publishing` marks a write that puts the record live. */
+  rebasePlan: (stored: StoredRecord, options?: { publishing?: boolean }) => RebasePlan
   /** Takes `stored` as the record the form was read from and puts the values of `keep` back into the form. */
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
   /** Hands a conflict the editor cannot resolve on its own to the person editing. */

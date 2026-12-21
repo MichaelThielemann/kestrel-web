@@ -4,7 +4,7 @@ import type { ActionContext } from '#kestrel-core/app/utils/actions'
 import type { EventRelayStatus } from '#kestrel-admin/types/api'
 import type { EditFormPort, SaveOutcome, WithDeps } from '../types'
 import { fakeDeps } from '../__fixtures__/fake-deps'
-import { deliveryToast, retrySuffix } from './delivery'
+import { deliveryRefresh, deliveryToast, retrySuffix } from './delivery'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -40,7 +40,6 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
-    deliveryEntry: () => null,
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},
@@ -124,5 +123,29 @@ describe('deliveryToast', () => {
     }
     await deliveryToast<Input>().run(ctx)
     expect(noted).toEqual([41])
+  })
+})
+
+describe('deliveryRefresh', () => {
+  async function tracked(record: SaveOutcome['record']): Promise<Array<[number | null, boolean]>> {
+    const { deps } = fakeDeps()
+    const calls: Array<[number | null, boolean]> = []
+    const form: EditFormPort = { ...fakeForm(true), trackDelivery: (savedAt, queued) => { calls.push([savedAt, queued]) } }
+    const ctx: ActionContext<Input, SaveOutcome> = {
+      input: { deps, form },
+      result: { record, events: ownDeliveryEvents('queued'), failure: null, failed: false },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    }
+    await deliveryRefresh<Input>().run(ctx)
+    return calls
+  }
+
+  it('follows the delivery from the updatedAt of the save', async () => {
+    expect(await tracked({ id: 'p1', createdAt: 1, updatedAt: 42 })).toEqual([[42, true]])
+  })
+
+  it('follows it without a time to settle by when the save answered no updatedAt', async () => {
+    expect(await tracked(null)).toEqual([[null, true]])
   })
 })

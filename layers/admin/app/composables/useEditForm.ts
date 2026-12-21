@@ -86,7 +86,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadPrimaryTitle, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
-  const { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
+  const { delivery, deliveryLoading, deliveryWait, loadDelivery, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
@@ -269,7 +269,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateBlocksClientSide,
     applySaved,
     loadDelivery,
-    deliveryEntry,
     trackDelivery,
     noteDeliveryToast,
     setInFlightSnapshot,
@@ -321,6 +320,20 @@ export function useEditForm(opts: UseEditFormOptions) {
   watch(conflict, (open) => {
     if (open) freshness.dismiss()
   })
+
+  const newerStoredAt = ref<number | null>(null)
+  watch(freshness.change, (change) => {
+    if (change && !change.reloaded) newerStoredAt.value = Math.max(newerStoredAt.value ?? 0, change.at)
+  })
+  const behind = computed(() => newerStoredAt.value !== null && (loadedUpdatedAt.value ?? 0) < newerStoredAt.value)
+
+  function dismissConflict(): void {
+    const open = conflict.value
+    actions.dismissConflict()
+    if (open?.kind !== 'overlap') return
+    formError.value = ''
+    void freshness.notice(open.stored.updatedAt)
+  }
 
   return {
     collection,
@@ -385,7 +398,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     gone,
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
-    dismissConflict: actions.dismissConflict,
+    dismissConflict,
+    behind,
     storedChange: freshness.change,
     checkFreshness: freshness.check,
     reloadStored: freshness.reload,

@@ -24,11 +24,24 @@ export type BlockChoices = Extract<BlockMergePlan, { kind: 'choose' }>
  */
 export type RebasePlan =
   | { kind: 'merge', keep: Record<string, unknown> }
-  | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices }
+  | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices, status?: StatusConflict }
+
+/**
+ * Why an overlap asks for the workflow status, which `fields` then lists too. `changed`: the stored status differs
+ * from the one the form was read with. `publishing`: the write puts the entry live while other fields were stored
+ * meanwhile, which `unseen` names (the blocks and their aliases as the blocks field) and which go live with it.
+ * `loaded` is the status the form was read with.
+ */
+export interface StatusConflict {
+  field: string
+  reason: 'changed' | 'publishing'
+  loaded: unknown
+  unseen: string[]
+}
 
 /** A save the editor cannot finish on its own: the stored record differs from the one the form was read from in a field the form changed too, or no longer exists. */
 export type SaveConflict =
-  | { kind: 'overlap', stored: StoredRecord, keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices }
+  | { kind: 'overlap', stored: StoredRecord, keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices, status?: StatusConflict }
   | { kind: 'gone' }
 
 export interface RebaseInput {
@@ -41,6 +54,12 @@ export interface RebaseInput {
   stored: Record<string, unknown>
   blocksField: string
   locale: string
+  /**
+   * The workflow status field, and whether the write publishes. The status gets a choice of its own when it changed
+   * meanwhile and the form holds another one, or when the write publishes over other fields changed meanwhile that
+   * the overlap does not list already.
+   */
+  status?: { field: string, publishing: boolean }
 }
 
 function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
@@ -110,8 +129,30 @@ export function planRebase(input: RebaseInput): RebasePlan {
     }
   }
 
-  if (fields.length > 0 || blocks || blockChoices) return { kind: 'overlap', keep, fields, blocks, ...(blockChoices ? { blockChoices } : {}) }
+  const status = statusConflict(input, fields, blocks || blockChoices !== undefined)
+  if (status) {
+    if (!fields.includes(status.field)) fields.push(status.field)
+    Reflect.deleteProperty(keep, status.field)
+  }
+
+  if (fields.length > 0 || blocks || blockChoices) return { kind: 'overlap', keep, fields, blocks, ...(blockChoices ? { blockChoices } : {}), ...(status ? { status } : {}) }
   return { kind: 'merge', keep }
+}
+
+function statusConflict(input: RebaseInput, fields: readonly string[], blocksShown: boolean): StatusConflict | null {
+  const { status, baseline, values, stored, locale } = input
+  if (!status || !input.fieldKeys.includes(status.field)) return null
+  const field = status.field
+  const same = (key: string, a: unknown, b: unknown): boolean => sameFieldValue(key, a, b, locale)
+  if (same(field, values[field], stored[field])) return null
+  const loaded = baseline[field]
+  if (!same(field, stored[field], loaded)) return { field, reason: 'changed', loaded, unseen: [] }
+  if (!status.publishing) return null
+  const unit = new Set([input.blocksField, BLOCK_ALIASES_FIELD])
+  const unseen = [...new Set(input.fieldKeys
+    .filter((key) => key !== field && !fields.includes(key) && !(blocksShown && unit.has(key)) && !same(key, stored[key], baseline[key]))
+    .map((key) => (key === BLOCK_ALIASES_FIELD && input.blocksField ? input.blocksField : key)))]
+  return unseen.length ? { field, reason: 'publishing', loaded, unseen } : null
 }
 
 /**

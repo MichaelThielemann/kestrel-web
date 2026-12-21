@@ -143,6 +143,54 @@ describe('planRebase', () => {
   })
 })
 
+describe('planRebase with the workflow status', () => {
+  const status = (publishing: boolean) => ({ status: { field: 'status', publishing } })
+  const base = { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
+
+  it('asks for the status when it was published meanwhile and the form still holds the draft, keeping the own edits', () => {
+    const plan = planRebase(input({ ...status(false), values: { ...base, title: 'Mine' }, stored: { ...base, status: 'published' } }))
+    expect(plan).toEqual({ kind: 'overlap', keep: { title: 'Mine' }, fields: ['status'], blocks: false, status: { field: 'status', reason: 'changed', loaded: 'draft', unseen: [] } })
+  })
+
+  it('asks for the status when it was taken back meanwhile and the form still holds the live one', () => {
+    const live = { ...base, status: 'published' }
+    const plan = planRebase(input({ ...status(false), baseline: live, values: { ...live, teaser: 'Mine' }, stored: base }))
+    expect(plan).toEqual({ kind: 'overlap', keep: { teaser: 'Mine' }, fields: ['status'], blocks: false, status: { field: 'status', reason: 'changed', loaded: 'published', unseen: [] } })
+  })
+
+  it('merges a status set meanwhile to the value the form holds too', () => {
+    const plan = planRebase(input({ ...status(true), values: { ...base, status: 'published' }, stored: { ...base, status: 'published' } }))
+    expect(plan).toEqual({ kind: 'merge', keep: { status: 'published' } })
+  })
+
+  it('asks for the status when a publish meets other fields of the locale changed meanwhile, and names them', () => {
+    const plan = planRebase(input({ ...status(true), values: { ...base, status: 'published' }, stored: { ...base, teaser: 'Theirs' } }))
+    expect(plan).toEqual({ kind: 'overlap', keep: {}, fields: ['status'], blocks: false, status: { field: 'status', reason: 'publishing', loaded: 'draft', unseen: ['teaser'] } })
+  })
+
+  it('names blocks or their aliases changed meanwhile once, as the blocks, among what a publish puts live', () => {
+    const plan = planRebase(input({ ...status(true), values: { ...base, status: 'published' }, stored: { ...base, title: 'Theirs', blockAliases: { de: { b1: 'opening' } } } }))
+    expect(plan.kind === 'overlap' && plan.status?.unseen).toEqual(['title', 'body'])
+  })
+
+  it('leaves a field both sides changed out of what a publish puts live unseen, since the dialog shows it already', () => {
+    const plan = planRebase(input({ ...status(true), values: { ...base, title: 'Mine', status: 'published' }, stored: { ...base, title: 'Theirs', teaser: 'Theirs' } }))
+    expect(plan).toMatchObject({ kind: 'overlap', fields: ['title', 'status'], status: { reason: 'publishing', unseen: ['teaser'] } })
+  })
+
+  it('carries a publish over when nothing of the locale changed meanwhile, and a plain save or a take-back over other changes', () => {
+    expect(planRebase(input({ ...status(true), values: { ...base, status: 'published' } }))).toEqual({ kind: 'merge', keep: { status: 'published' } })
+    expect(planRebase(input({ ...status(false), values: { ...base, title: 'Mine' }, stored: { ...base, teaser: 'Theirs' } }))).toEqual({ kind: 'merge', keep: { title: 'Mine' } })
+    const live = { ...base, status: 'published' }
+    expect(planRebase(input({ ...status(false), baseline: live, values: base, stored: { ...live, teaser: 'Theirs' } }))).toEqual({ kind: 'merge', keep: { status: 'draft' } })
+  })
+
+  it('lists the status once when both sides changed it to different values', () => {
+    const plan = planRebase(input({ ...status(true), values: { ...base, status: 'published' }, stored: { ...base, status: 'finished' } }))
+    expect(plan).toEqual({ kind: 'overlap', keep: {}, fields: ['status'], blocks: false, status: { field: 'status', reason: 'changed', loaded: 'draft', unseen: [] } })
+  })
+})
+
 describe('sameFieldValue', () => {
   it('compares the block aliases of the edited locale only, and every other field as a whole', () => {
     const aliases = (de: string, en: string) => ({ de: { b1: de }, en: { b1: en } })

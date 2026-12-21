@@ -17,6 +17,8 @@ const props = defineProps<{
   dirty: boolean
   saving?: boolean
 
+  behind?: boolean
+
   workflow?: Workflow
 
   status?: string
@@ -43,7 +45,7 @@ const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
-type SaveState = 'saving' | 'unsaved' | 'saved-now' | 'rest'
+type SaveState = 'saving' | 'unsaved' | 'behind' | 'saved-now' | 'rest'
 
 const toneIcon: Partial<Record<Tone | 'red', IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
@@ -103,6 +105,7 @@ const saveWords = computed(() => {
   return [...new Set([
     t('editorStatus.word.saving'),
     t('editorStatus.word.unsaved'),
+    t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
     ...samples.map((age) => savedWord(at - age, at)),
   ])]
@@ -119,6 +122,7 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
 const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string; when?: string }>(() => {
   if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
+  if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value
@@ -151,9 +155,11 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
   if (props.deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
   if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), icon: noticeIcon.warning, detail: t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) }
   if (!entry) {
-    return props.deliveryLoading
-      ? { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
-      : { tone: 'neutral', word: t('editorStatus.word.unknown'), detail: t('editorStatus.live.unknown') }
+    if (props.deliveryLoading) return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
+    if (!props.delivery) return null
+    return props.workflow !== undefined && props.status === props.workflow.live
+      ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
+      : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
   if (entry.state !== 'draft' && entry.staleFailed)
   {
@@ -190,7 +196,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
         <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="save.when ? `${save.when} — ${save.detail}` : `${save.word} — ${save.detail}`">
           <KestrelUiMark v-if="save.state === 'saving'" :size="14" busy class="editor-status__mark" />
           <KestrelUiIcon v-else-if="save.state === 'saved-now'" :name="noticeIcon.success" :size="14" class="editor-status__mark" />
-          <span v-else-if="save.state === 'unsaved'" class="editor-status__dot" aria-hidden="true" />
+          <span v-else-if="save.state === 'unsaved' || save.state === 'behind'" class="editor-status__dot" aria-hidden="true" />
           <span v-if="steady" class="editor-status__word editor-status__overlap">
             <span>{{ save.word }}</span>
             <span v-for="word in saveWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>

@@ -1809,7 +1809,7 @@ listed name is never registered.
 | `toast.summary` | `steps/notify.ts` | One success toast for a per-item loop, only when nothing failed. |
 | `ops.busy` | `steps/notify.ts` | `ops.busy:on` / `ops.busy:off`; the `:on` variant also clears the inline error, `:off` only fires while `busy()` is still true. |
 | `toast.partialFailure` | `steps/notify.ts` | After a delete that partly succeeded: one toast for the last failed record, named by its title and followed by how many of the records were deleted; records the refused view reports (`details.referrers`) are left out. |
-| `toast.failureSummary` | `steps/notify.ts` | One toast per distinct reason for the failed items of a per-item loop: a single record by its title, several with the same reason as a count; a 4xx refusal shows as a warning toast. |
+| `toast.statusOutcome` | `actions/list.ts` | One toast for the failed items of `bulkSetStatus`: how many changed and how many did not, then each reason (`itemReason`) after the titles of its entries, at most three named; a warning when every failure is a 4xx refusal, else an error with the error id. With `inline` and nothing changed it toasts nothing, since the dialog lists the reasons and error ids beside the entries. |
 | `route.navigate` | `steps/route.ts` | Awaits the `NavigatePort` with a path or a query destination. |
 | `list.refresh` | `steps/route.ts` | Awaits the `RefreshPort`. |
 | `data.reload` | `steps/route.ts` | The same factory under the name the media and system screens use. |
@@ -1820,7 +1820,7 @@ listed name is never registered.
 | `user.validate` | `actions/system.ts` | Field validation before the request; declared separately, under the same name, in `userCreate` (username + password) and `userUpdate` (username, plus the password only when one was typed). |
 | `user.patch` / `user.active` / `user.password` | `actions/system.ts` | The three halves of `userUpdate`: `PATCH /users/{id}` with only the changed fields, `POST /users/{id}/deactivate` or `/activate`, `PUT /users/{id}/password`. Each is a no-op when its part did not change, and each maps the failure through `utils/user-errors.ts` into the inline error. |
 | `user.delete` | `actions/system.ts` | `DELETE /users/{id}`, with the same error mapping. |
-| `delivery.refresh` | `steps/delivery.ts` | When the caller has the collection's `publishStatus` capability, reloads `GET /admin/publish-status/{collection}/{id}` after a successful save, so the live lamp reflects the authoritative per-locale state in both delivery modes. |
+| `delivery.refresh` | `steps/delivery.ts` | When the caller has the collection's `publishStatus` capability, reloads `GET /admin/publish-status/{collection}/{id}` after a successful save, so the live lamp reflects the authoritative per-locale state in both delivery modes. When the queue still owes the save's own delivery, `form.trackDelivery` shows it as waiting and reloads until the entry of the edited locale was written at or after the save's `updatedAt`; an entry written by an earlier delivery, such as one started elsewhere meanwhile, keeps it waiting. A save that answered no `updatedAt` passes `null`, and no entry ends the wait. The entry carries no version of the document it rendered, only when it was written, so a render of an earlier save that commits after this save ends the wait as well. |
 | `delivery.toast` | `steps/delivery.ts` | For a collection the schema reports as `published` (independent of the caller's own access), toasts when the write response's `_events.status` is `"error"` or `"pending"`, naming the retry route for the active delivery mode. |
 | `delivery.deleteToast` | `actions/editor.ts` | For a collection the schema reports as `published`, toasts that the record was deleted but is still online when `_events.status` of the delete response is `"error"`. |
 | `api.request:register` | `actions/system.ts` | Inline step (not the `api.request` factory): a no-op when the declared size list is empty, otherwise `PUT /admin/images/sizes`; a 409 (name collision with a `source: "config"` size) returns silently, the same as the empty-list case — nothing is written to `ctx.result` either way. Used by `imagesRegisterAndSync`. |
@@ -1856,6 +1856,18 @@ too; that is why the editor never stops at the `409` alone:
 3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
    stored and the own value of each such field (`conflictValuePair`: long texts from where they part, how
    many entries of a list or which parts of an object differ) and saves only after a choice per field.
+   The workflow status is never carried over unasked: it joins these fields when the stored status of the
+   edited language changed meanwhile and the form holds another one, and when `setStatus` publishes while
+   other fields of that language were stored meanwhile, which the person publishing has not seen
+   (`planRebase` returns `status`, a `StatusConflict`; `form.rebase` passes `publishing`).
+   `EditorConflictStatus.vue` then says what happened (published or taken back meanwhile, or, for a
+   publish, which fields stored meanwhile go live with it), names the stored status and the form's (the one it
+   was opened with, unless the person editing chose another), and says what each does: stays live, goes live,
+   takes the entry offline or stays offline. Keeping on editing from such a dialog puts the status the form
+   held before the publish back; loading the stored version takes the stored status.
+   Keeping on editing from any overlap leaves the form on the version it was read from: the notice "Changed
+   meanwhile" (`EditorStoredChange.vue`) offers to load the stored version, and the save state in the header
+   reads "Older version" (`behind` on the editor) instead of "Saved" until the form holds the stored version.
 4. When the blocks or their aliases were changed on both sides, `mergeBlockTrees` (`utils/block-merge.ts`)
    merges them by block id. A block counts as changed when its type, props, hidden state or alias in the
    edited language differ from the baseline; the blocks in its slots are blocks of their own. A block changed
@@ -1915,7 +1927,7 @@ These writes carry no token:
 | `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}?expectedUpdatedAt=`; a stale 409 shows a warning in the dialog and asks the editor to check the record again; any other 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
 | `copyTranslation` | `actions/editor.ts` | `dialog.confirm` (only required when the form is dirty — the caller passes `confirmed`), `api.request` (`GET /admin/{collection}/{id}?locale={source}`; on success runs `translationSourceValues` and writes each entry through `form.setField`; toasts and fails on error), `toast.success` | `useEditForm.copyTranslation`, from `TranslationCopyBanner.vue`'s copy button |
 | `switchSystemTab` | `actions/editor.ts` | `guard.tab`, `guard.unsaved`, `route.navigate` | `pages/admin/system.vue::setTab` |
-| `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `ops.busy:on`, `api.each`, `toast.failureSummary`, `toast.summary`, `list.refresh`; always `ops.busy:off` | the list's bulk bar |
+| `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `dialog.confirm` (publishing passes only with `confirmed`; taking entries back needs none), `ops.busy:on`, `api.each`, `toast.statusOutcome`, `toast.summary`, `list.refresh`; always `ops.busy:off` | `useListBatchActions.setStatus` (taking back) and `confirmPublish`, after `CollectionPublishDialog.vue` listed the selected entries with their last change; the dialog stays open when none went live and shows `publishFailures` beside the entries, and a second `confirmPublish` retries only the entries that were not refused |
 | `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck` | `useListBatchActions.askDelete` |
 | `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `guard.anySucceeded`, `toast.partialFailure`, `list.refresh`, `toast.success`; always `ops.busy:off` | `useListBatchActions.confirmDelete` |
 | `createFolder` | `actions/media.ts` | `ops.busy:on`, `api.request`, `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, new folder and drop |
@@ -1980,7 +1992,7 @@ and has to become a visible failure at the end; `form.outcome` is the only one.
 
 `meta.unexpected` (see **The runner**) is attached by `runAction` itself, after every step — main and
 `always` — has already run, so no step can inspect it to decide whether to toast. `useEditForm`'s
-`submit`/`setStatus`/`copyTranslation`, `useListBatchActions`'s `askDelete`/`confirmDelete`/`setStatus`,
+`submit`/`setStatus`/`copyTranslation`, `useListBatchActions`'s `askDelete`/`confirmDelete`/`setStatus`/`confirmPublish`,
 `useMediaUpload`'s upload, and every other `runAction` call site under `layers/admin` — the system-screen
 components, the record editor's save/delete/discard/leave flow, the user dialogs and the media library and
 its viewer — call `toastUnexpected(deps, result, lead?)` (`layers/admin/app/actions/steps/notify.ts`) right after

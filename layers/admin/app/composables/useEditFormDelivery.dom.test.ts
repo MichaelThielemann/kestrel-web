@@ -39,7 +39,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }))
     await followed?.loadDelivery()
-    followed?.trackDelivery(entry, true)
+    followed?.trackDelivery(5, true)
     expect(followed?.deliveryWait.value).toBe('pending')
     wrapper.unmount()
     await vi.advanceTimersByTimeAsync(10_000)
@@ -47,7 +47,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
   })
 
   it('checks at once when the tab becomes visible while overdue, and stops listening once the editor is left', async () => {
-    const changed: PublishStatusEntry = { ...entry, publishedAt: 9 }
+    const changed: PublishStatusEntry = { ...entry, publishedAt: 9, updatedAt: 9 }
     const answers: PublishStatusEntry[][] = [[entry], ...Array.from({ length: 8 }, () => [entry]), [changed]]
     const api = vi.fn().mockImplementation(() => Promise.resolve(answers.shift() ?? [changed]))
     const deps: ActionDeps = {
@@ -75,7 +75,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }))
     await followed?.loadDelivery()
-    followed?.trackDelivery(entry, true)
+    followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(8000)
     expect(followed?.deliveryWait.value).toBe('overdue')
     expect(add).toHaveBeenCalledWith('visibilitychange', expect.any(Function), { passive: true })
@@ -117,7 +117,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }))
     await followed?.loadDelivery()
-    followed?.trackDelivery(entry, true)
+    followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(1000)
     expect(api.mock.calls.map((call: unknown[]) => call[1])).toEqual([{ background: false }, { background: true }])
     wrapper.unmount()
@@ -149,7 +149,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }))
     await followed?.loadDelivery()
-    followed?.trackDelivery(entry, true)
+    followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(6000)
     expect(followed?.deliveryWait.value).toBe('overdue')
     wrapper.unmount()

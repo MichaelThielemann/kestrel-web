@@ -216,6 +216,20 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   it('stays live without a mark', async () => {
     expect((await liveLamp(entry())).word).toBe(en['editorStatus.word.live'])
   })
+
+  it('reads a page without an entry by its stored status, and shows no lamp while the status could not be loaded', async () => {
+    const props = { dirty: false, deliveryEnabled: true, locale: 'en', workflow: CUSTOM }
+    const lamp = async (extra: { status: string, delivery: DeliveryEntry[] | null }) => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { ...props, ...extra } })
+      const node = wrapper.find('.editor-status-live')
+      const seen = node.exists() ? { tone: node.attributes('data-tone'), label: node.attributes('aria-label') } : null
+      wrapper.unmount()
+      return seen
+    }
+    expect(await lamp({ status: 'live', delivery: [] })).toEqual({ tone: 'neutral', label: `${en['editorStatus.word.notDelivered']} — ${en['editorStatus.delivery.firstPending']}` })
+    expect(await lamp({ status: 'entwurf', delivery: [] })).toEqual({ tone: 'blue', label: `${en['editorStatus.word.notLive']} — ${en['editorStatus.live.draft']}` })
+    expect(await lamp({ status: 'live', delivery: null })).toBeNull()
+  })
 })
 
 describe('EditorStatus while the queue still owes the delivery', () => {
@@ -333,17 +347,26 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 })
 
 describe('a steady save status', () => {
+  it('says the form shows an older version than the stored one instead of calling it saved, and an own edit still reads as unsaved', async () => {
+    const behind = await mountSuspended(EditorStatus, { props: { dirty: false, behind: true, steady: true } })
+    expect(behind.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.behind']} — ${en['editorStatus.detail.behind']}`)
+    behind.unmount()
+    const edited = await mountSuspended(EditorStatus, { props: { dirty: true, behind: true, steady: true } })
+    expect(edited.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
+    edited.unmount()
+  })
+
   it('reserves the width of every save word it can show, hidden from assistive technology', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf' } })
     const word = wrapper.get('.editor-status__word')
     const ghosts = word.findAll('.editor-status__ghost')
     const ago = (time: string) => en['editorStatus.word.savedAgo'].replace('{time}', time)
     const texts = ghosts.map((ghost) => ghost.text())
-    expect(texts.slice(0, 6)).toEqual([
-      en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.saved'],
+    expect(texts.slice(0, 7)).toEqual([
+      en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.behind'], en['editorStatus.word.saved'],
       ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
     ])
-    expect(texts).toHaveLength(6)
+    expect(texts).toHaveLength(7)
     expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
     wrapper.unmount()

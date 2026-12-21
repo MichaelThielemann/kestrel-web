@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { SaveConflict } from '../utils/save-conflict'
+import type { UnseenRow } from './EditorConflictStatus.vue'
 import { conflictValuePair } from '../utils/conflict-values'
 import { blockConflictRows } from '../utils/conflict-blocks'
 import { humanizeFieldName } from '../utils/humanize'
@@ -19,6 +20,7 @@ const props = defineProps<{
   busy: boolean
   canRecreate: boolean
   hasRevisions: boolean
+  workflow?: Workflow
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -46,7 +48,7 @@ const blockRows = computed(() => {
 })
 
 const BLOCK_KEY = 'block:'
-const rows = computed(() => {
+const allRows = computed(() => {
   const open = props.conflict
   if (open.kind !== 'overlap') return []
   return [
@@ -57,6 +59,18 @@ const rows = computed(() => {
     })),
     ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: null })),
   ]
+})
+const statusInfo = computed(() => (props.conflict.kind === 'overlap' && props.workflow ? props.conflict.status : undefined))
+const rows = computed(() => allRows.value.filter((row) => row.name !== statusInfo.value?.field))
+const statusRow = computed(() => allRows.value.find((row) => row.name === statusInfo.value?.field))
+const unseen = computed<UnseenRow[]>(() => {
+  const open = props.conflict
+  if (open.kind !== 'overlap' || !statusInfo.value) return []
+  return statusInfo.value.unseen.map((name) => ({
+    name,
+    label: label(name),
+    value: name === props.blocksField ? t('editor.conflictUnseenBlocks') : conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]).stored,
+  }))
 })
 const kept = computed(() => blockRows.value.kept)
 const body = computed(() => {
@@ -71,7 +85,7 @@ const affected = computed(() => {
   if (open.kind !== 'overlap') return ''
   return [...(open.blocks ? [t('editor.conflictBlocks')] : []), ...open.fields.map(label)].join(', ')
 })
-const openCount = computed(() => rows.value.filter((row) => choices.value[row.name] === undefined).length)
+const openCount = computed(() => allRows.value.filter((row) => choices.value[row.name] === undefined).length)
 const complete = computed(() => openCount.value === 0)
 const hint = computed(() => {
   const ask = t(blockRows.value.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint')
@@ -93,7 +107,7 @@ function choose(name: string, value: string | string[] | null | undefined): void
 }
 
 function apply(): void {
-  const mine = rows.value.filter((row) => choices.value[row.name] === 'mine').map((row) => row.name)
+  const mine = allRows.value.filter((row) => choices.value[row.name] === 'mine').map((row) => row.name)
   emit('resolve', mine.filter((name) => !name.startsWith(BLOCK_KEY)), mine.filter((name) => name.startsWith(BLOCK_KEY)).map((name) => name.slice(BLOCK_KEY.length)))
 }
 
@@ -118,7 +132,7 @@ function onOpen(open: boolean): void {
         <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
-        <p>{{ body }}</p>
+        <p v-if="rows.length || kept.length || !statusRow">{{ body }}</p>
         <h3 v-if="rows.length && kept.length" class="conflict__heading">{{ t('editor.conflictChooseHeading') }}</h3>
         <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">
@@ -143,6 +157,21 @@ function onOpen(open: boolean): void {
             />
           </li>
         </ul>
+        <KestrelEditorConflictStatus
+          v-if="statusRow && statusInfo && workflow"
+          :status="statusInfo"
+          :live="workflow.live"
+          :label="statusRow.label"
+          :stored-value="conflict.kind === 'overlap' ? conflict.stored.values[statusInfo.field] : undefined"
+          :mine-value="values[statusInfo.field]"
+          :stored-text="statusRow.stored"
+          :mine-text="statusRow.mine"
+          :unseen="unseen"
+          :choice="choices[statusInfo.field]"
+          :busy="busy"
+          :class="{ 'conflict__status--after': rows.length }"
+          @choose="choose(statusInfo.field, $event)"
+        />
         <section v-if="kept.length" class="conflict__kept" :class="{ 'conflict__kept--after': rows.length }" :aria-labelledby="keptId">
           <h3 :id="keptId" class="conflict__heading">{{ t('editor.conflictKeptHeading') }}</h3>
           <p v-if="rows.length" class="conflict__note">{{ t('editor.conflictKeptExplain') }}</p>
@@ -237,6 +266,7 @@ function onOpen(open: boolean): void {
   flex-direction: column;
   gap: var(--k-space-6);
 }
+.conflict__status--after,
 .conflict__kept--after {
   margin-top: var(--k-space-4);
   padding-top: var(--k-space-12);

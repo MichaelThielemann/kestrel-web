@@ -43,7 +43,7 @@ interface FormState {
   values: Record<string, unknown>
   applied: Document[]
   deliveryLoads: number
-  tracked: boolean[]
+  tracked: Array<[number | null, boolean]>
   revealed: number
   cleared: number
   sessionExpired: boolean
@@ -98,8 +98,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     marksInput: () => opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
-    deliveryEntry: () => null,
-    trackDelivery: (_before, queued) => { state.tracked.push(queued) },
+    trackDelivery: (savedAt, queued) => { state.tracked.push([savedAt, queued]) },
     noteDeliveryToast: () => {},
     revealError: () => { state.revealed++ },
     ...noConflict(2),
@@ -369,7 +368,7 @@ describe('saveRecord', () => {
   })
 
   it('shows one info toast for a delivery the queue still owes, no success toast beside it, and follows the delivery', async () => {
-    const { deps, toast } = fakeDeps([doc({ _events: { status: 'pending', pipelines: [relayEntry('publishPage', 'pending')] } })])
+    const { deps, toast } = fakeDeps([doc({ updatedAt: 42, _events: { status: 'pending', pipelines: [relayEntry('publishPage', 'pending')] } })])
     const { form, state } = fakeForm()
 
     await runAction(saveRecord, { deps, form })
@@ -378,7 +377,7 @@ describe('saveRecord', () => {
     expect(toast.info).toHaveBeenCalledWith('editorStatus.delivery.pending', 6000)
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
-    expect(state.tracked).toEqual([true])
+    expect(state.tracked).toEqual([[42, true]])
   })
 
   it('keeps the success toast and follows nothing when the delivery is done', async () => {
@@ -388,7 +387,7 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(toast.success).toHaveBeenCalledWith('toast.saved')
-    expect(state.tracked).toEqual([false])
+    expect(state.tracked).toEqual([[2, false]])
   })
 
   it('does not toast when the delivery status is done', async () => {
@@ -1217,6 +1216,27 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(state.applied).toEqual([doc({ updatedAt: 10 })])
     expect(toast.success).toHaveBeenCalledWith('toast.savedMerged')
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('tells the plan whether the stale write publishes, and keeps the status a conflict dialog asks about', async () => {
+    const asked: Array<boolean | undefined> = []
+    const overlap: RebasePlan = { kind: 'overlap', keep: {}, fields: ['status'], blocks: false }
+    for (const [run, sent] of [
+      [(deps: ActionDeps, form: EditFormPort) => runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' }), [['status', 'published']]],
+      [(deps: ActionDeps, form: EditFormPort) => runAction(setStatus, { deps, form, status: 'draft', previousStatus: 'published' }), [['status', 'draft']]],
+      [(deps: ActionDeps, form: EditFormPort) => runAction(saveRecord, { deps, form }), []],
+    ] as const) {
+      const { deps } = fakeDeps([stale(9)])
+      const { form, state, shown } = conflictForm(overlap)
+      state.values.status = asked.length === 1 ? 'published' : 'draft'
+      form.rebasePlan = (_stored, options) => { asked.push(options?.publishing); return overlap }
+      const written: unknown[] = []
+      form.writeField = (name, value) => { written.push([name, value]) }
+      await run(deps, form)
+      expect(shown).toHaveLength(1)
+      expect(written).toEqual(sent)
+    }
+    expect(asked).toEqual([true, false, false])
   })
 
   it('sends nothing more when the stored record already holds every own edit', async () => {

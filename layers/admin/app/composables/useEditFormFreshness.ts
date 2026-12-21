@@ -74,6 +74,16 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     }
   }
 
+  async function notice(at: number): Promise<void> {
+    change.value = { at, author: null, reloaded: false }
+    try {
+      const author = await opts.author()
+      if (!disposed && change.value?.at === at) change.value = { ...change.value, author }
+    } catch {
+      return
+    }
+  }
+
   async function reload(): Promise<void> {
     if (!opts.confirmDiscard()) return
     change.value = null
@@ -97,5 +107,5 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     onVisibility = null
   })
 
-  return { change, check, reload, dismiss }
+  return { change, check, notice, reload, dismiss }
 }

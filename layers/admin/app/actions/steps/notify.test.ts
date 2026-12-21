@@ -101,7 +101,7 @@ describe('notify steps', () => {
 
     for (const [report, expected] of [[clean, 1], [dirty, 0]] as const) {
       const { deps, toast } = fakeDeps()
-      const action = defineAction<WithDeps>({ name: 'n', steps: [toastSummary<WithDeps>(() => ({ report, successKey: 'toast.published' }))] })
+      const action = defineAction<WithDeps>({ name: 'n', steps: [toastSummary<WithDeps>(() => ({ report, successKey: 'list.publishDone' }))] })
       await runAction(action, { deps })
       expect(toast.success).toHaveBeenCalledTimes(expected)
     }
