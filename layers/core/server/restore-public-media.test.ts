@@ -41,6 +41,7 @@ async function start(): Promise<{ kestrel: Kestrel; pipelines: readonly { name: 
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
     model: contentModel,
     features: FEATURES,
+    replication: { siteId: "test-site" },
     fieldTypes,
     roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
     bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },

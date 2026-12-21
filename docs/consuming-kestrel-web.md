@@ -397,7 +397,7 @@ calls them before it has read a schema at all.
 | `transfer` | no | `{ blockFields: hiddenBlockFields(…) }` of the declared collections — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. Recording deletions and changes is not a module setting: it is `definePreset({ audit: { recordChanges } })` (§4), and `presetModuleConfig()` refuses it. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
-| `replication` | no | — `{ siteId? }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it the preset warns (`preset/replica-site-id-unset`); with it and without the feature the composition throws |
+| `replication` | with the `replication` feature | — `{ siteId }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it `definePreset()` stops the start with `preset/replica-site-id-unset`; with it and without the feature the composition throws |
 | `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; `definePreset()` takes it from there (§4) |
 | `prefixPrimary` | no | `false` — `shared/model`'s `prefixPrimary`, passed to `site-default` and `delivery-static`, so the `_paths` of every answer, internal links, the exported paths and the sitemap match the site's URLs |
 | `paths` | no | `{ maxCascade: 1000 }` — the most paths (documents × locales) one save may move ([`paths.md`](paths.md)) |
@@ -617,7 +617,7 @@ filtered, so deleting a medium still names every use. A hand-written entry sets 
 `definePreset()` warns about one without it (`preset/report-verb-unset`), and `overrides` change the verb.
 
 A hand-written `replication-sqlite` entry takes its `siteId` from `envReplication()` (`...envReplication()` in its
-config); without one the replica carries no name and `definePreset()` warns.
+config); without one `definePreset()` stops the start with `preset/replica-site-id-unset`.
 
 A hand-written list reads `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` only where its
 `authn-multi` and `mfa-totp` entries take the same `recovery` from `envRecovery()` of `#kestrel/config`:
@@ -3770,6 +3770,15 @@ limits are part of the base (§4, "Features"). It also reports an override whose
 stored version (`preset/write-without-precondition`): every content write of the preset refuses a request without
 `?expectedUpdatedAt=` since 4.0, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
+
+A project with the `replication` feature has to name each environment's replica: `replication-sqlite` 7 refuses to start
+without a `siteId`, and `preset/problem` reports `preset/replica-site-id-unset` for an entry without one, with the
+`replication` feature on and `KESTREL_REPLICA_SITE_ID` unset or empty, or with a hand-written entry that leaves it
+out. Pass `replication: envReplication()` to `presetModuleConfig()` and set `KESTREL_REPLICA_SITE_ID` in every
+environment to a value of its own, read from a setting that is not part of the blobstore's credentials, as
+`create-kestrel` does. The first start of an environment writes it into the replica as `replica.json` and takes over
+a replica that has none, so the environment that owns an existing replica starts first; `docs/deployment.md` §9 has the
+rest.
 
 A 2.x project upgrades to 3.x first, with `@michaelthielemann/kestrel-web@^3` and
 `npx @michaelthielemann/kestrel-cli@6 upgrade`: the rules for that step are not part of this version, and the 3.0.0

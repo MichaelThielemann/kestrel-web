@@ -45,6 +45,7 @@ async function main(): Promise<void> {
         features,
         collectionsUi,
         fieldTypes,
+        replication: { siteId: "openapi" },
         audit: { retentionDays: 365 },
         migrations: { migrations: [] },
         eventsQueue: {},

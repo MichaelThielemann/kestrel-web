@@ -44,6 +44,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     collectionsUi,
     fieldTypes,
     roles,
+    replication: { siteId: "test-site" },
     bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
     ...(options.mfa === undefined ? {} : { mfa: options.mfa }),
     ...(options.session === undefined ? {} : { session: options.session }),

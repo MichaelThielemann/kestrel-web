@@ -46,6 +46,7 @@ describe("an override of a public resolve pipeline", () => {
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
       model: contentModel,
       features,
+      replication: { siteId: "test-site" },
       collectionsUi,
       fieldTypes,
       roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },

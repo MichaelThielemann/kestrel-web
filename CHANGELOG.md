@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- A `replication` feature without a `siteId` stops the start: `definePreset()` reports `preset/replica-site-id-unset`
+  as an error, where it only warned, because `kestrel-replication-sqlite` 7 requires the key and has no default. The
+  preset takes the value from `replication: { siteId }`, which `envReplication()` reads from `KESTREL_REPLICA_SITE_ID`;
+  it is still never derived from the site URL. `create-kestrel` writes the variable into `.env` and leaves it empty,
+  with a note that it is required, in `.env.example`. Give every environment its own value, set before its first
+  start; the first start writes it into the replica as `replica.json` and takes over a replica that has none. Upgrade
+  rule: `preset/problem`, which reports the missing value as `preset/replica-site-id-unset`.
 - The layer requires Kestrel 7: every `@michaelthielemann/kestrel*` dependency is `^7.0.0`, the `kestrel` field declares
   `engine: "^7.0.0"` and plugin API 9. `presetModules()` returns a record keyed by the `use` of each `config.modules`
   entry instead of a list in the order of the entries, and `layerBootInput()`, `boot()` and the upgrade plugin's

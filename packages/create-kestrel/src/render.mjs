@@ -82,7 +82,7 @@ export function templateValues(answers, versions) {
     ADMIN_USER: JSON.stringify(answers.adminUser),
     CONFIG_IMPORTS: replication ? "adminPasswordHash, envBlobstore, envReplication, envRobots, kestrelDataDir" : "adminPasswordHash, envBlobstore, envRobots, kestrelDataDir",
     ENV_REPLICATION: replication ? "envReplication()" : null,
-    REPLICA_SITE_ID_NOTE: replication ? "The name of this environment's replica: give every environment its own, so that one never restores or overwrites another's data" : null,
+    REPLICA_SITE_ID_NOTE: replication ? "Required: the name of this environment's replica. Give every environment its own value, so that one never restores or overwrites another's data; the server does not start without it" : null,
     REPLICA_SITE_ID: replication ? "" : null,
     BLOBSTORE: answers.blobstore,
     S3_BUCKET: s3 ? S3_PLACEHOLDERS.S3_BUCKET : null,

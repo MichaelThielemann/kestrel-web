@@ -245,7 +245,7 @@ describe("dependents: rendering the marked pages outside the request", () => {
   it("checks for a database restore directly before the build check, with the module that restores the database file", () => {
     const database = { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file: "data/kestrel.db" } };
     const withModules = (extra: ModuleList): Preset => definePreset({ modules: [...modulesFor(["delivery"]), database, ...extra], features: ["delivery"], collections });
-    expect(stepsOf(withModules([{ use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "data/kestrel.db" } }]), "deliveryBuildCheck")).toEqual([
+    expect(stepsOf(withModules([{ use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "data/kestrel.db", siteId: "test-site" } }]), "deliveryBuildCheck")).toEqual([
       "replication.checkRestored",
       "delivery.checkBuild",
       "delivery.requestIndexes",

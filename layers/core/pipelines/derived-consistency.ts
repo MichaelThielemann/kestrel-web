@@ -38,13 +38,13 @@ export function validatePixelLimits(modules: ModuleList, sink: PresetSink): void
 }
 
 /**
- * Warns about a replication-sqlite entry without `siteId`: the replica carries no name, so a start with the storage
- * credentials of another environment restores that environment's data.
+ * Reports a replication-sqlite entry without `siteId`: a replica needs the name of the site it belongs to, or the
+ * module refuses to start, and there is no default and no derivation from the site URL or the storage credentials.
  */
 export function validateReplicaSiteId(modules: ModuleList, sink: PresetSink): void {
   const config = configOf(modules, REPLICATION_MODULE);
-  if (config === undefined || typeof config.siteId === "string") return;
-  sink.warn({ code: "preset/replica-site-id-unset", message: `preset: module "${REPLICATION_MODULE}" has no siteId, so the replica carries no name and a start with the storage credentials of another environment restores that environment's data – set replication.siteId, one value per environment (KESTREL_REPLICA_SITE_ID with envReplication())` });
+  if (config === undefined || (typeof config.siteId === "string" && config.siteId !== "")) return;
+  sink.report({ code: "preset/replica-site-id-unset", message: `preset: module "${REPLICATION_MODULE}" has no siteId, and the replica refuses to start without the name of the site it belongs to – set replication.siteId, one value per environment (KESTREL_REPLICA_SITE_ID with envReplication())` });
 }
 
 /**

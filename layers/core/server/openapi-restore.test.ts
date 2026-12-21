@@ -54,6 +54,7 @@ describe("the restore response keeps `restore` in both delivery modes", () => {
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
       model: contentModel,
       features: activeFeatures,
+      replication: { siteId: "test-site" },
       collectionsUi,
       fieldTypes,
       audit: { retentionDays: 365 },

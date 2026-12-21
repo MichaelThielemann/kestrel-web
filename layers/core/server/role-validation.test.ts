@@ -42,6 +42,7 @@ describe("createUser and updateUser reject an unknown role name before writing a
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
       model: contentModel,
       features,
+      replication: { siteId: "test-site" },
       collectionsUi,
       fieldTypes,
       roles: { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] },

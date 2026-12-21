@@ -336,6 +336,7 @@ describe("definePreset relay pipeline selection over feature combinations", () =
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/tmp/relay-matrix-all/blobs" } },
         model: { types: relayCollections },
         features,
+        replication: { siteId: "test-site" },
         audit: { retentionDays: 365 },
         migrations: { migrations: [] },
         mfa: { secretKey: "5a".repeat(32) },
@@ -349,7 +350,7 @@ describe("definePreset relay pipeline selection over feature combinations", () =
       { use: "@michaelthielemann/kestrel-references-default", config: {} },
       { use: "@michaelthielemann/kestrel-links-default", config: {} },
       { use: "@michaelthielemann/kestrel-redirects-default", config: {} },
-      { use: "@michaelthielemann/kestrel-replication-sqlite", config: {} },
+      { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
       { use: "@michaelthielemann/kestrel-sanitize-svg", config: {} },
       { use: "@michaelthielemann/kestrel-migrations-default", config: {} },
       { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
@@ -1291,7 +1292,7 @@ describe("definePreset user deletion", () => {
         return entry;
       }),
       { use: "@michaelthielemann/kestrel-redirects-default" },
-      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
       { use: "@michaelthielemann/kestrel-migrations-default" },
     ];
     const collections = { pages: { kind: "multi" as const, fields: { slug: {}, title: { localized: true } } }, news: { kind: "multi" as const, fields: { title: {} } } };
@@ -1327,7 +1328,7 @@ describe("definePreset user deletion", () => {
     const modules = [
       ...auditModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } } : entry)),
       { use: "@michaelthielemann/kestrel-redirects-default" },
-      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
       { use: "@michaelthielemann/kestrel-migrations-default" },
     ];
     const features = ["audit", "redirects", "replication", "migrations"] as const;
@@ -1363,7 +1364,7 @@ describe("definePreset user deletion", () => {
     const modules = [
       ...auditModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } } : entry)),
       { use: "@michaelthielemann/kestrel-redirects-default" },
-      { use: "@michaelthielemann/kestrel-replication-sqlite" },
+      { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
       { use: "@michaelthielemann/kestrel-migrations-default" },
     ];
     const names = (preset: ReturnType<typeof definePreset>) => preset.pipelines.map((pipeline) => pipeline.name);

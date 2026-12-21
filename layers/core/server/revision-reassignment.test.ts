@@ -54,6 +54,7 @@ describe("reassignRevisionAuthor and retryReassignRevisionAuthor verify the targ
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
       model: contentModel,
       features,
+      replication: { siteId: "test-site" },
       collectionsUi,
       fieldTypes,
       roles: { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] },

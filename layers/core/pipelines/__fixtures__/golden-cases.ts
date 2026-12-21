@@ -14,7 +14,7 @@ export const allFeatures: readonly Feature[] = featureOrder.filter((feature) => 
 
 export const allModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
-  { use: "@michaelthielemann/kestrel-replication-sqlite" },
+  { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
   { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },

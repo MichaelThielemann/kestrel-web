@@ -82,6 +82,7 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(root, "blobs") } },
       model: contentModel,
       features,
+      ...replicationFor(features),
       collectionsUi,
       fieldTypes,
       roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
@@ -102,6 +103,10 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+function replicationFor(features: readonly string[]): { replication?: { siteId: string } } {
+  return features.includes("replication") ? { replication: { siteId: "test-site" } } : {};
 }
 
 describe("boot", () => {
@@ -206,6 +211,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
         model: contentModel,
         features: eventsQueueFeatures,
+        ...replicationFor(eventsQueueFeatures),
         collectionsUi,
         fieldTypes,
         audit: { retentionDays: 365 },
@@ -246,6 +252,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
         model: contentModel,
         features: eventsQueueFeatures,
+        ...replicationFor(eventsQueueFeatures),
         collectionsUi,
         fieldTypes,
         audit: { retentionDays: 365 },
@@ -340,6 +347,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
         model: contentModel,
         features,
+        ...replicationFor(features),
         collectionsUi,
         fieldTypes,
         robots: { policy: "allow" },
@@ -396,6 +404,7 @@ describe("boot", () => {
           blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(loginRoot, "blobs") } },
           model: contentModel,
           features,
+          ...replicationFor(features),
           collectionsUi,
           fieldTypes,
           roles: { roles: { admin: ["*"] }, anonymous: ["media.read"] },
@@ -469,6 +478,7 @@ describe("boot", () => {
           blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(negativeRoot, "blobs") } },
           model: contentModel,
           features,
+          ...replicationFor(features),
           collectionsUi,
           fieldTypes,
           roles: { roles: { admin: ["*"] }, anonymous: [] },
@@ -576,6 +586,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
         model: contentModel,
         features: eventsQueueFeatures,
+        ...replicationFor(eventsQueueFeatures),
         collectionsUi,
         fieldTypes,
         audit: { retentionDays: 365 },
@@ -653,14 +664,18 @@ describe("boot", () => {
     it("fails boot with a KestrelBootError naming the cycle through replication, the custom blobstore and persistence", async () => {
       const config = defineConfig({
         modules: [
-          { use: "@michaelthielemann/kestrel-replication-sqlite", config: {} },
+          { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
           { use: "@michaelthielemann/kestrel-persistence-sqlite", config: {} },
           { use: "kestrel-blobstore-fake", config: {} },
         ],
         triggers: [],
         http: null,
       });
-      const modules = [replicationSqlite, persistenceSqlite, fakeBlobstoreRequiringPersistence()];
+      const modules = {
+        "@michaelthielemann/kestrel-replication-sqlite": replicationSqlite,
+        "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
+        "kestrel-blobstore-fake": fakeBlobstoreRequiringPersistence(),
+      };
 
       await expect(boot({ config, modules, pipelines: [], logger: collectingLogger() })).rejects.toThrow(KestrelBootError);
       await expect(boot({ config, modules, pipelines: [], logger: collectingLogger() })).rejects.toThrow(
@@ -693,6 +708,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
         model: contentModel,
         features,
+        ...replicationFor(features),
         collectionsUi,
         fieldTypes,
         audit: { retentionDays: 365 },
@@ -731,6 +747,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-plain") } },
         model: { types },
         features,
+        ...replicationFor(features),
         roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read", "news.read", "profile.read", "redirects.read"] },
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
         overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
@@ -768,6 +785,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-html") } },
         model: { types },
         features,
+        ...replicationFor(features),
         roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "media.read"] },
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
         overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
@@ -886,8 +904,8 @@ describe("boot", () => {
     const config = defineConfig({ modules: [], triggers: [], http: null });
     const pipelines = [definePipeline({ name: "broken", steps: ["totally.not.a.step"] })];
 
-    await expect(boot({ config, modules: [], pipelines, logger: collectingLogger() })).rejects.toThrow(KestrelBootError);
-    await expect(boot({ config, modules: [], pipelines, logger: collectingLogger() })).rejects.toThrow(/totally\.not\.a\.step/);
+    await expect(boot({ config, modules: {}, pipelines, logger: collectingLogger() })).rejects.toThrow(KestrelBootError);
+    await expect(boot({ config, modules: {}, pipelines, logger: collectingLogger() })).rejects.toThrow(/totally\.not\.a\.step/);
   });
 
   describe("config origin in the booted manifest", () => {
@@ -914,6 +932,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-config-origin") } },
         model: { types },
         features,
+        ...replicationFor(features),
         roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read"] },
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
         overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { busyTimeoutMs: 20000 } },
@@ -947,6 +966,7 @@ describe("boot", () => {
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-builder-option") } },
         model: { types },
         features,
+        ...replicationFor(features),
         roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read"] },
         bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
         audit: { retentionDays: 90 },

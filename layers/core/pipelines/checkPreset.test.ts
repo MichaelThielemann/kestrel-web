@@ -347,14 +347,14 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
 });
 
 describe("private blob prefixes", () => {
-  const replication = (config: Record<string, unknown>) => ({ use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "data/kestrel.db", ...config } });
+  const replication = (config: Record<string, unknown>) => ({ use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "data/kestrel.db", siteId: "test-site", ...config } });
 
   function problemCodes(modules: readonly { use: string; config?: unknown }[]): string[] {
     return checkPreset({ modules: [...baseModules, ...modules], features: [] }).problems.map((problem) => problem.code);
   }
 
   it("follows the prefix replication-sqlite's own schema defaults to, so a changed backend default is checked against the public tree", () => {
-    const defaultPrefix = replicationSqliteConfig.parse({ file: "data/kestrel.db" }).prefix;
+    const defaultPrefix = replicationSqliteConfig.parse({ file: "data/kestrel.db", siteId: "test-site" }).prefix;
     const deliveryUnderDefault = { use: "@michaelthielemann/kestrel-delivery-static", config: { prefix: defaultPrefix } };
     expect(problemCodes([deliveryUnderDefault, replication({})])).toContain("preset/private-prefix-public");
     expect(problemCodes([deliveryUnderDefault, replication({ prefix: "other/replica/" })])).not.toContain("preset/private-prefix-public");
@@ -437,14 +437,16 @@ describe("references-default schemas on a hand-written module list", () => {
     expect(warnings).toEqual([{ code: "preset/references-needs-schemas", message }]);
   });
 
-  it("warns about a replication-sqlite entry without siteId, and not with one", () => {
+  it("reports a replication-sqlite entry without siteId as a problem, and not with one", () => {
     const replicating = (config: Record<string, unknown>): PresetOptions => {
       const options = withReferences({ targets, schemas: validated });
       return { ...options, modules: [...options.modules, { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "kestrel.db", ...config } }], features: ["references", "replication"] };
     };
-    const unnamed = checkPreset(replicating({})).warnings.filter((warning) => warning.code === "preset/replica-site-id-unset");
-    expect(unnamed.map((warning) => warning.message)).toEqual([expect.stringContaining('module "@michaelthielemann/kestrel-replication-sqlite" has no siteId')]);
-    expect(warningCodes(replicating({ siteId: "production" }))).not.toContain("preset/replica-site-id-unset");
+    const unnamed = checkPreset(replicating({})).problems.filter((problem) => problem.code === "preset/replica-site-id-unset");
+    expect(unnamed.map((problem) => problem.message)).toEqual([expect.stringContaining('module "@michaelthielemann/kestrel-replication-sqlite" has no siteId')]);
+    expect(checkPreset(replicating({ siteId: "" })).problems.map((problem) => problem.code)).toContain("preset/replica-site-id-unset");
+    expect(checkPreset(replicating({ siteId: "production" })).problems.map((problem) => problem.code)).not.toContain("preset/replica-site-id-unset");
+    expect(warningCodes(replicating({}))).not.toContain("preset/replica-site-id-unset");
   });
 
   it("warns about a links-default or references-default entry without reportVerb, and not with one", () => {
