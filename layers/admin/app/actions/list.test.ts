@@ -60,6 +60,15 @@ describe('bulkSetStatus with a workflow step', () => {
       { route: { method: 'POST', path: '/pages/b/transitions/publish' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } },
     ])
   })
+
+  it('sends the comment with every entry and names the step in the toast', async () => {
+    const { deps, calls, toast } = fakeDeps([null])
+    const result = await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: true, transition, action: 'Withdraw', comment: 'Outdated', ops: fakeOps(), refresh: vi.fn() })
+
+    expect(result.ok).toBe(true)
+    expect(calls[0]?.body).toEqual({ comment: 'Outdated' })
+    expect(toast.success).toHaveBeenCalledWith('list.stepDone:{"action":"Withdraw","n":1}')
+  })
 })
 
 describe('bulkSetStatus', () => {

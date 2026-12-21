@@ -1,4 +1,4 @@
-import { INSIGHTS_FEATURE, MFA_FEATURE, MIGRATIONS_FEATURE, REDIRECTS_FEATURE, REPLICATION_FEATURE } from "./features.mjs";
+import { INSIGHTS_FEATURE, MFA_FEATURE, MIGRATIONS_FEATURE, REDIRECTS_FEATURE, REPLICATION_FEATURE, WORKFLOW_FEATURE } from "./features.mjs";
 
 const TOKEN_PATTERN = /__[A-Z0-9_]+__/g;
 
@@ -79,6 +79,7 @@ export function templateValues(answers, versions) {
     MFA_KEY: answers.features.includes(MFA_FEATURE) ? "" : null,
     DEVICE_KEY: "",
     REDIRECTS_TYPE: answers.features.includes(REDIRECTS_FEATURE) ? '{ kind: "single", fields: { rules: { type: "json" } } }' : null,
+    PAGES_EDITOR_GRANTS: answers.features.includes(WORKFLOW_FEATURE) ? '"pages.read", "pages.write", "pages.manage", "pages.publish"' : '"pages.read", "pages.write", "pages.manage"',
     ADMIN_USER: JSON.stringify(answers.adminUser),
     CONFIG_IMPORTS: replication ? "adminPasswordHash, envBlobstore, envReplication, envRobots, kestrelDataDir" : "adminPasswordHash, envBlobstore, envRobots, kestrelDataDir",
     ENV_REPLICATION: replication ? "envReplication()" : null,

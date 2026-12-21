@@ -2,6 +2,7 @@
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 const props = defineProps<{
   request: WorkflowDialogRequest | null
@@ -14,12 +15,12 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
-const { t, lang } = useT()
+const { t } = useT()
+const { formatMoment } = useAdminFormat()
 const comment = ref('')
 const when = ref<string | null>(null)
 const incomplete = ref(false)
 const attempted = ref(false)
-const replacing = ref(false)
 const zone = getLocalTimeZone()
 
 const open = computed(() => props.request !== null)
@@ -48,18 +49,10 @@ const whenProblem = computed(() => {
 })
 const commentProblem = computed(() => (attempted.value && props.request?.comment === 'required' && comment.value.trim() === '' ? t('workflow.commentMissing') : null))
 
-function words(ms: number): string {
-  try {
-    return new Intl.DateTimeFormat(lang.value, { dateStyle: 'full', timeStyle: 'short', timeZone: zone }).format(new Date(ms))
-  } catch {
-    return new Date(ms).toLocaleString()
-  }
-}
-const result = computed(() => (at.value === null || past.value ? '' : t('workflow.scheduleResult', { when: words(at.value) })))
-const existingWords = computed(() => (props.request?.existingAt === undefined ? '' : words(props.request.existingAt)))
+const result = computed(() => (at.value === null || past.value ? '' : t('workflow.scheduleResult', { when: formatMoment(at.value) })))
+const existingWords = computed(() => (props.request?.existingAt === undefined ? '' : formatMoment(props.request.existingAt)))
 
 const title = computed(() => {
-  if (replacing.value) return t('workflow.scheduleReplaceTitle')
   const action = props.request?.action ?? ''
   return scheduling.value ? t('workflow.scheduleTitle', { action }) : t('workflow.runTitle', { action })
 })
@@ -69,17 +62,12 @@ watch(() => props.request, () => {
   when.value = null
   incomplete.value = false
   attempted.value = false
-  replacing.value = false
 })
 
 function confirm(): void {
   attempted.value = true
   if (scheduling.value) {
     if (at.value === null || past.value || incomplete.value) return
-    if (props.request?.existingAt !== undefined && !replacing.value) {
-      replacing.value = true
-      return
-    }
     emit('schedule', at.value)
     return
   }
@@ -87,21 +75,14 @@ function confirm(): void {
   emit('run', comment.value.trim())
 }
 
-function back(): void {
-  if (replacing.value) replacing.value = false
-  else emit('cancel')
-}
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="title" @update:open="(value) => { if (!value && !busy) emit('cancel') }" @open-auto-focus="focusFirstField">
     <div v-if="request" ref="body" class="ui-dialog__stack">
-      <template v-if="replacing">
-        <KestrelUiAlert variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
-        <p v-if="result">{{ result }}</p>
-      </template>
-      <template v-else-if="scheduling">
+      <template v-if="scheduling">
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
         <KestrelUiField v-slot="fieldProps" :label="t('workflow.scheduleWhen')" :hint="t('workflow.scheduleZone', { zone })" hint-visible :error="whenProblem" required>
           <KestrelUiDatePicker
             v-model="when"
@@ -111,11 +92,12 @@ function back(): void {
             :describedby="fieldProps['aria-describedby']"
             :invalid="whenProblem !== null || (attempted && incomplete)"
             :reveal="attempted"
+            :date-missing-text="t('workflow.scheduleDateMissing')"
+            :time-missing-text="t('workflow.scheduleTimeMissing')"
             @incomplete="incomplete = $event"
           />
         </KestrelUiField>
         <p v-if="result" class="workflow-dialog__result" aria-live="polite">{{ result }}</p>
-        <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
       </template>
       <template v-else>
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
@@ -125,8 +107,8 @@ function back(): void {
       </template>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="back">{{ replacing ? t('workflow.scheduleBack') : t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :loading="busy" @click="confirm">{{ replacing ? t('workflow.scheduleReplaceConfirm') : scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

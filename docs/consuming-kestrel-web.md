@@ -1778,6 +1778,11 @@ Each transition gets its own routes and permission:
 | `GET /admin/<c>/:id/workflow` | `<name>Workflow` | `<c>.manage` |
 | `GET /admin/<c>/:id/workflow/history` | `<name>WorkflowHistory` | `<c>.manage` |
 
+Every transition pipeline runs `content.expect:<c>` before `workflow.apply:<c>`: a request must carry
+`?expectedUpdatedAt=` (`400` without it, `409` when the document changed since), as a save must. A collection in
+`lastWriteWins` goes without the step. A pipeline of your own that runs `workflow.apply:<c>` puts `"content.expect:<c>"`
+before it, as a write of your own carries `expectedUpdatedAt=required`.
+
 A role that holds `pages.write` but not `pages.publish` can edit a draft and cannot publish it. Give the
 permission to the roles that should publish; `preset/workflow-permission-unheld` warns when no role holds one.
 `emitDueTransitions` (cron, every minute) hands the schedules that are due to `runScheduled<Name>Transition`, which
@@ -1832,8 +1837,16 @@ Compose errors: `preset/workflow-module-missing` (the feature without the module
 `preset/workflow-label` (a state or transition without a built-in text and without `workflowLabels`),
 `preset/workflow-ui-mismatch` (`collectionsUi[x].workflow` names another field or live state than the definition),
 `preset/workflow-complete-when` (the content type has a `completeWhen` of its own; the workflow sets it on the live state
-when the status field is localized), `preset/workflow-schedule-comment` (a schedulable transition that requires a
-comment: a scheduled run has no one to write it) and `preset/workflow-transition-name`.
+when the status field is localized), `preset/workflow-transition-name`, `preset/workflow-delivery-differs` and
+`preset/workflow-complete-when-differs` (see below). A schedulable transition that requires a
+comment stops the boot instead, as `workflow-default` refuses it: a scheduled run has no one to write the comment.
+
+A module entry you write by hand instead of taking it from `presetModuleConfig()` has to say the same about what is
+live as the workflow does: the `delivery-static` type of each workflow collection needs `statusField` and
+`publishedValue` set to the field and the live state of the definition (`workflowLiveValues(definitions)` from
+`#kestrel/pipelines` returns the pairs), and the `content-default` type needs `completeWhen: { field, equals: <live> }`
+when that field is localized and none otherwise. `checkPreset()` compares them and reports
+`preset/workflow-delivery-differs` and `preset/workflow-complete-when-differs`.
 
 #### Who else is editing (`presence`)
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your

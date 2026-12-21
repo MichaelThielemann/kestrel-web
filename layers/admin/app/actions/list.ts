@@ -25,6 +25,10 @@ export interface BulkStatusInput extends WithDeps {
   live: boolean
   /** The workflow step that takes the entries live or back to draft; without it the status field is written. */
   transition?: AdminTransition
+  /** The step's name in the admin language, which the messages use instead of "published" and "taken back". */
+  action?: string
+  /** The comment every entry's history records with the step. */
+  comment?: string
   /** Publishing runs only once the person confirmed it; taking entries back needs no confirmation. */
   confirmed: boolean
   locale?: string
@@ -68,7 +72,8 @@ function namesOf(t: Translate, items: readonly EachItemResult<unknown>[], names:
 }
 
 function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): string {
-  const head = t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', { done: report.succeeded, failed: report.failed })
+  const counts = { done: report.succeeded, failed: report.failed }
+  const head = input.action === undefined ? t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', counts) : t('list.stepOutcome', { ...counts, action: input.action })
   const groups = new Map<string, EachItemResult<unknown>[]>()
   for (const item of report.results) {
     if (item.ok) continue
@@ -106,7 +111,8 @@ function toastStatusDone() {
     const report = eachReport(ctx, 'toast.summary')
     if (report.succeeded === 0 || (report.failed > 0 && !ctx.input.inline)) return
     const { t, toast } = ctx.input.deps
-    toast.success(t(ctx.input.live ? 'list.publishDone' : 'list.unpublishDone', { n: report.succeeded }))
+    const { action, live } = ctx.input
+    toast.success(action === undefined ? t(live ? 'list.publishDone' : 'list.unpublishDone', { n: report.succeeded }) : t('list.stepDone', { action, n: report.succeeded }))
   })
 }
 
@@ -120,9 +126,9 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
       items: (ctx) => ctx.input.ids,
       refuse: (ctx, id) => (ctx.input.updatedAtOf(id) === null ? versionUnknown : null),
       call: (ctx, id) => {
-        const { transition, locale } = ctx.input
+        const { transition, locale, comment } = ctx.input
         const expected = ctx.input.updatedAtOf(id)
-        if (transition?.run) return { route: routeFrom(transition.run, { id }), query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) } }
+        if (transition?.run) return { route: routeFrom(transition.run, { id }), query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) }, ...(comment ? { body: { comment } } : {}) }
         const query = withExpectedUpdatedAt(undefined, expected)
         const call = { route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }), body: statusBody(ctx.input) }
         return query === undefined ? call : { ...call, query }

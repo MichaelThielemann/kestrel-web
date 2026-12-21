@@ -55,12 +55,18 @@ describe('CollectionListBulkBar', () => {
     wrapper.unmount()
   })
 
-  it('shows only the steps of a workflow defined by the project that the caller may run, whatever the update permission', async () => {
-    const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: false, canDelete: false, busy: false, steps: { publish: true, unpublish: false } } })
+  it('shows every step of a workflow defined by the project that the caller may run, whatever the update permission', async () => {
+    const run = { method: 'POST' as const, path: '/x' }
+    const steps = [
+      { transition: { name: 'publish', from: ['draft'], to: 'published', comment: 'none' as const, run }, label: 'Publish', toLive: true },
+      { transition: { name: 'unpublish', from: ['published'], to: 'draft', comment: 'required' as const, run }, label: 'Take back', toLive: false },
+    ]
+    const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: false, canDelete: false, busy: false, steps } })
 
-    const labels = wrapper.findAll('button').map((b) => b.text())
-    expect(labels).toContain(en['list.bulkPublish'])
-    expect(labels).not.toContain(en['list.bulkUnpublish'])
+    const labels = wrapper.findAll('button').map((b) => b.text()).filter((text) => text !== '')
+    expect(labels).toEqual(['Publish', 'Take back'])
+    await wrapper.findAll('button')[1]?.trigger('click')
+    expect(wrapper.emitted('step')).toEqual([['unpublish']])
     wrapper.unmount()
   })
 })

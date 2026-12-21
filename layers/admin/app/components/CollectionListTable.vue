@@ -29,6 +29,7 @@ const props = defineProps<{
   statusChoices: StatusChoice[]
 
   workflow?: Workflow
+  schedules?: Record<string, { text: string, missed: boolean } | undefined>
   canDuplicate?: boolean
   duplicatingId?: string
   staleIds?: ReadonlySet<string>
@@ -150,6 +151,9 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
                 <span v-else :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
               </template>
             </span>
+            <span v-if="schedules?.[String(row.id)]" class="list-table__scheduled" :data-missed="schedules[String(row.id)]?.missed || undefined">
+              <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
+            </span>
           </template>
           <KestrelUiBadge v-else-if="c.key === 'status' && workflow" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row) !== '—'" :path="cellText(c, row)" />
@@ -179,6 +183,20 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 #{$root} {
   .list-table__sub {
     display: none;
+  }
+
+  .list-table__scheduled {
+    display: flex;
+    align-items: center;
+    gap: var(--k-space-4);
+    margin-block-start: var(--k-space-2);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+    color: var(--k-text-secondary);
+
+    &[data-missed] {
+      color: var(--k-warning-text);
+    }
   }
 
   .list-table__col--updatedAt,

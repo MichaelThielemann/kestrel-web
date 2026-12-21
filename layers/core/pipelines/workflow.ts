@@ -141,6 +141,55 @@ export function workflowLiveValues(definitions: WorkflowDefinitions): Record<str
   return Object.fromEntries(Object.entries(definitions).map(([name, definition]) => [name, { field: definition.field, live: liveStateOf(definition) }]));
 }
 
+const CONTENT_MODULE = "@michaelthielemann/kestrel-content-default";
+const DELIVERY_MODULE = "@michaelthielemann/kestrel-delivery-static";
+
+function typesOf(modules: readonly { use: string; config?: unknown }[], use: string): Record<string, unknown> {
+  const entry = modules.find((candidate) => candidate.use === use);
+  const config: unknown = entry === undefined ? undefined : effectiveModuleConfig(entry);
+  const types = isRecord(config) ? config.types : undefined;
+  return isRecord(types) ? types : {};
+}
+
+function localizedStatus(model: CollectionModel | undefined, field: string): boolean {
+  const definition = model?.fields[field];
+  return typeof definition === "object" && definition !== null && Reflect.get(definition, "localized") === true;
+}
+
+/**
+ * The places a hand-written module entry has to agree with the workflow about what is live: the `statusField` and
+ * `publishedValue` of a delivery-static type, and the `completeWhen` of a content-default type whose status is localized.
+ */
+export function workflowConsistencyFindings(
+  modules: readonly { use: string; config?: unknown }[],
+  definitions: WorkflowDefinitions,
+  collections: Readonly<Record<string, CollectionModel>>,
+): WorkflowFinding[] {
+  const findings: WorkflowFinding[] = [];
+  const delivery = typesOf(modules, DELIVERY_MODULE);
+  const content = typesOf(modules, CONTENT_MODULE);
+  for (const [collection, { field, live }] of Object.entries(workflowLiveValues(definitions))) {
+    const routed = delivery[collection];
+    if (isRecord(routed) && (routed.statusField !== field || routed.publishedValue !== live)) {
+      findings.push({
+        code: "preset/workflow-delivery-differs",
+        message: `preset: delivery-static type "${collection}" has statusField ${JSON.stringify(routed.statusField)} and publishedValue ${JSON.stringify(routed.publishedValue)}, but the workflow of "${collection}" makes "${live}" of "${field}" live – set statusField: ${JSON.stringify(field)} and publishedValue: ${JSON.stringify(live)} (presetModuleConfig() does)`,
+      });
+    }
+    const stored = content[collection];
+    if (!isRecord(stored)) continue;
+    const expected = localizedStatus(collections[collection], field) ? { field, equals: live } : undefined;
+    const written = stored.completeWhen;
+    if (JSON.stringify(written) !== JSON.stringify(expected)) {
+      findings.push({
+        code: "preset/workflow-complete-when-differs",
+        message: `preset: content-default type "${collection}" has completeWhen ${JSON.stringify(written) ?? "unset"}, but the workflow of "${collection}" needs ${JSON.stringify(expected) ?? "none"} – a translation counts as complete when it is in the live state of "${field}" (presetModuleConfig() sets it)`,
+      });
+    }
+  }
+  return findings;
+}
+
 export interface WorkflowFinding {
   code: string;
   message: string;
@@ -193,13 +242,7 @@ export function workflowProblems(
     const model = types[collection];
     if (model === undefined) continue;
     const ui = collectionsUi?.[collection];
-    for (const [transition, entry] of Object.entries(definition.transitions)) {
-      if (entry.schedulable && entry.comment === "required") {
-        findings.push({
-          code: "preset/workflow-schedule-comment",
-          message: `preset: transition "${transition}" of "${collection}" is schedulable and requires a comment, but a scheduled run has no one to write it – make the comment "optional" or the transition not schedulable`,
-        });
-      }
+    for (const transition of Object.keys(definition.transitions)) {
       if (!TRANSITION_NAME.test(transition)) {
         findings.push({
           code: "preset/workflow-transition-name",

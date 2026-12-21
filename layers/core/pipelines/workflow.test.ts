@@ -2,10 +2,12 @@ import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { describe, expect, it } from "vitest";
 import { checkPreset, definePreset } from "./index";
-import type { Feature, PresetEntry } from "./index";
+import type { Feature, PresetEntry, PresetStep } from "./index";
 import { presetModuleConfig } from "./config";
 import type { ModuleEntry, PresetModuleConfigOptions } from "./config";
 import type { CollectionModel } from "./collections";
+import { isRecord } from "./module-config";
+import { unguardedWrites } from "./precondition";
 import { WORKFLOW_MODULE } from "./workflow";
 
 const status = { type: "enum", options: ["draft", "finished", "published"], required: true, localized: true };
@@ -45,6 +47,28 @@ function stepsOf(result: ReturnType<typeof checkPreset>, pipeline: string): Pres
 function flat(entries: readonly PresetEntry[]): string[] {
   return entries.flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]));
 }
+
+describe("the transitions require the version the editor read", () => {
+  const transition = "transitionPagePublish";
+
+  it("puts content.expect before workflow.apply in every transition pipeline, except for a collection in lastWriteWins", () => {
+    const steps = flat(stepsOf(composed(["workflow"]), transition));
+    expect(steps.indexOf("content.expect:pages")).toBeGreaterThan(-1);
+    expect(steps.indexOf("content.expect:pages")).toBeLessThan(steps.indexOf("workflow.apply:pages?transition=publish"));
+    expect(flat(stepsOf(composed(["workflow"], {}, types), "transitionNewsPublish"))).toContain("content.expect:news");
+    const modules = presetModuleConfig(options(["workflow"]));
+    const exempt = checkPreset({ modules, features: ["workflow"], collections: types, lastWriteWins: ["pages"] });
+    expect(flat(stepsOf(exempt, transition))).not.toContain("content.expect:pages");
+    expect(flat(stepsOf(exempt, "transitionNewsPublish"))).toContain("content.expect:news");
+  });
+
+  it("counts a transition step without content.expect before it as an unguarded write, unless its collection is in lastWriteWins", () => {
+    const apply: PresetEntry<PresetStep> = { atomic: ["workflow.apply:pages?transition=publish"] };
+    expect(unguardedWrites(["authz.requireRole", apply], new Set())).toEqual(["workflow.apply:pages?transition=publish"]);
+    expect(unguardedWrites(["authz.requireRole", "content.expect:pages", apply], new Set())).toEqual([]);
+    expect(unguardedWrites(["authz.requireRole", apply], new Set(["pages"]))).toEqual([]);
+  });
+});
 
 describe("presetModuleConfig with the workflow option", () => {
   it("adds the workflow module with the default definition for every collection that has a status", () => {
@@ -221,9 +245,7 @@ describe("compose checks of the workflow", () => {
 
   it("refuses a schedulable transition that requires a comment", () => {
     const asking = { ...definition, transitions: { ...definition.transitions, release: { ...definition.transitions.release, schedulable: true, comment: "required" as const } } };
-    const found = problems({ workflow: { articles: asking } }, { articles: { workflowLabels: { states: { legal: { de: "Rechtsprüfung", en: "Legal review" } }, transitions: { check: { de: "Prüfen", en: "Check" }, release: { de: "Freigeben", en: "Release" } } } } });
-    expect(found).toEqual([expect.stringContaining("preset/workflow-schedule-comment")]);
-    expect(found[0]).toContain('"release"');
+    expect(() => problems({ workflow: { articles: asking } }, { articles: { workflowLabels: { states: { legal: { de: "Rechtsprüfung", en: "Legal review" } }, transitions: { check: { de: "Prüfen", en: "Check" }, release: { de: "Freigeben", en: "Release" } } } } })).toThrow(/"release" is schedulable and requires a comment/);
   });
 
   it("refuses a collectionsUi workflow that names another live state than the definition", () => {
@@ -264,6 +286,22 @@ describe("delivery and content config of the workflow", () => {
     const modules = presetModuleConfig(options(["workflow"]));
     const content = effectiveModuleConfig(modules.find((entry) => entry.use === "@michaelthielemann/kestrel-content-default") ?? { use: "" });
     expect(content).toMatchObject({ types: { pages: { completeWhen: { field: "status", equals: "published" } } } });
+  });
+
+  it("reports a hand-written delivery-static or content-default entry that disagrees with the workflow about what is live", () => {
+    const composedModules = presetModuleConfig(options(["workflow", "delivery", "sanitizeSvg"]));
+    const edited = (use: string, change: (types: Record<string, unknown>) => Record<string, unknown>): ModuleEntry[] => composedModules.map((entry) => {
+      if (entry.use !== use) return entry;
+      const config = effectiveModuleConfig(entry);
+      if (!isRecord(config)) return entry;
+      return { use, config: { ...config, types: change(isRecord(config.types) ? { ...config.types } : {}) } };
+    });
+    const codes = (modules: ModuleEntry[]): string[] => checkPreset({ modules, features: ["workflow", "delivery", "sanitizeSvg"], collections: types }).problems.map((problem) => problem.code);
+    expect(codes(composedModules)).not.toContain("preset/workflow-delivery-differs");
+    expect(codes(composedModules)).not.toContain("preset/workflow-complete-when-differs");
+    expect(codes(edited("@michaelthielemann/kestrel-delivery-static", (found) => ({ ...found, pages: { ...(isRecord(found.pages) ? found.pages : {}), publishedValue: "online" } })))).toContain("preset/workflow-delivery-differs");
+    expect(codes(edited("@michaelthielemann/kestrel-delivery-static", (found) => ({ ...found, pages: {} })))).toContain("preset/workflow-delivery-differs");
+    expect(codes(edited("@michaelthielemann/kestrel-content-default", (found) => ({ ...found, pages: { ...(isRecord(found.pages) ? found.pages : {}), completeWhen: { field: "status", equals: "online" } } })))).toContain("preset/workflow-complete-when-differs");
   });
 
   it("composes only the shared pipelines when every collection is left out", () => {

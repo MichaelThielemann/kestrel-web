@@ -1418,6 +1418,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "content.expect:blog",
       {
         "atomic": [
           "workflow.apply:blog?transition=finish",
@@ -1433,6 +1434,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "content.expect:blog",
       {
         "atomic": [
           "workflow.apply:blog?transition=publish",
@@ -1448,6 +1450,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "content.expect:blog",
       {
         "atomic": [
           "workflow.apply:blog?transition=reopen",
@@ -1463,6 +1466,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "content.expect:blog",
       {
         "atomic": [
           "workflow.apply:blog?transition=unpublish",
@@ -1478,6 +1482,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "content.expect:pages",
       {
         "atomic": [
           "workflow.apply:pages?transition=finish",
@@ -1493,6 +1498,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "content.expect:pages",
       {
         "atomic": [
           "workflow.apply:pages?transition=publish",
@@ -1508,6 +1514,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "content.expect:pages",
       {
         "atomic": [
           "workflow.apply:pages?transition=reopen",
@@ -1523,6 +1530,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "content.expect:pages",
       {
         "atomic": [
           "workflow.apply:pages?transition=unpublish",

@@ -53,9 +53,9 @@ import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
-import { WORKFLOW_MODULE, resolveWorkflowDefinitions, unheldPermissions, workflowProblems } from "./workflow";
+import { WORKFLOW_MODULE, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowProblems } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
-import { guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, unguardedWrites, withPreconditions } from "./precondition";
+import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
 
 export type { CollectionModel } from "./collections";
 
@@ -656,6 +656,7 @@ function checkWorkflow(
     return;
   }
   for (const finding of workflowProblems(resolved.definitions, collections, collectionsUi)) sink.report(finding);
+  for (const finding of workflowConsistencyFindings(modules, resolved.definitions, collections)) sink.report(finding);
   for (const { collection, transition, permission } of unheldPermissions(modules, resolved.definitions)) {
     sink.warn({ code: "preset/workflow-permission-unheld", message: `preset: no role holds "${permission}", which transition "${transition}" of "${collection}" requires – only a role with "*" can run it` });
   }
@@ -1462,11 +1463,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, entries] of Object.entries(pipelines)) {
     if (!servedPipelines.has(name)) continue;
     for (const step of unguardedWrites(entries, lastWriteWins)) {
-      const target = guardedWriteTarget(step) ?? "";
+      const transition = transitionTarget(step);
+      const target = transition ?? guardedWriteTarget(step) ?? "";
+      const fix = transition === undefined ? `write "${step}?${PRECONDITION_REQUIRED}" (requirePrecondition())` : `put "${expectStep(transition)}" before it`;
       sink.report({
         code: "preset/write-without-precondition",
         pipeline: name,
-        message: `preset: "${name}" runs "${step}" without requiring expectedUpdatedAt – a save would silently replace what another editor saved meanwhile; write "${step}?${PRECONDITION_REQUIRED}" (requirePrecondition()), or list "${target}" in lastWriteWins`,
+        message: `preset: "${name}" runs "${step}" without requiring expectedUpdatedAt – a save would silently replace what another editor saved meanwhile; ${fix}, or list "${target}" in lastWriteWins`,
       });
     }
   }

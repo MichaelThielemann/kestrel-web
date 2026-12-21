@@ -48,6 +48,25 @@ export function guardedWriteTargets(pipelines: Partial<Record<string, readonly P
   }));
 }
 
+const TRANSITION_WRITE = /^workflow\.apply:([^?]+)\?/;
+
+/** The step that makes a workflow transition of `collection` refuse a request without `expectedUpdatedAt`, or one for another version. */
+export function expectStep(collection: string): string {
+  return `content.expect:${collection}`;
+}
+
+/** The collection a `workflow.apply:` step runs a transition of; `undefined` for any other step. */
+export function transitionTarget(step: string): string | undefined {
+  return TRANSITION_WRITE.exec(step)?.[1];
+}
+
+function transitionsOf(entry: PresetEntry): string[] {
+  return (isAtomicGroup(entry) ? [...entry.atomic] : [entry]).flatMap((step) => {
+    const target = transitionTarget(step);
+    return target === undefined ? [] : [target];
+  });
+}
+
 function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
   const target = guardedWriteTarget(step);
   if (target === undefined || lastWriteWins.has(target) || step.includes("?")) return step;
@@ -62,16 +81,23 @@ function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
 export function withPreconditions(pipelines: Record<string, PresetEntry[]>, lastWriteWins: ReadonlySet<string>, served: ReadonlySet<string>): Record<string, PresetEntry[]> {
   return Object.fromEntries(Object.entries(pipelines).map(([name, entries]) => [
     name,
-    served.has(name) ? entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map((step) => guarded(step, lastWriteWins)) } : guarded(entry, lastWriteWins))) : entries,
+    served.has(name) ? entries.flatMap((entry): PresetEntry[] => withExpect(isAtomicGroup(entry) ? { atomic: entry.atomic.map((step) => guarded(step, lastWriteWins)) } : guarded(entry, lastWriteWins), entries, lastWriteWins)) : entries,
   ]));
+}
+
+function withExpect(entry: PresetEntry, all: readonly PresetEntry[], lastWriteWins: ReadonlySet<string>): PresetEntry[] {
+  const before = all.slice(0, all.indexOf(entry)).flatMap((other) => (isAtomicGroup(other) ? [...other.atomic] : [other]));
+  const missing = transitionsOf(entry).filter((target) => !lastWriteWins.has(target) && !before.includes(expectStep(target)));
+  return [...[...new Set(missing)].map(expectStep), entry];
 }
 
 /** The guarded content writes of `entries` whose collection is not in `lastWriteWins` and that do not require `expectedUpdatedAt`. */
 export function unguardedWrites(entries: readonly PresetEntry[], lastWriteWins: ReadonlySet<string>): string[] {
-  return entries
-    .flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]))
-    .filter((step) => {
-      const target = guardedWriteTarget(step);
-      return target !== undefined && !lastWriteWins.has(target) && !requiresPrecondition(step);
-    });
+  const steps = entries.flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]));
+  return steps.filter((step, index) => {
+    const transition = transitionTarget(step);
+    if (transition !== undefined) return !lastWriteWins.has(transition) && !steps.slice(0, index).includes(expectStep(transition));
+    const target = guardedWriteTarget(step);
+    return target !== undefined && !lastWriteWins.has(target) && !requiresPrecondition(step);
+  });
 }

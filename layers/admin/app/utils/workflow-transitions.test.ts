@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
-import { bulkTransition, layoutTransitions, stateLabel, transitionLabel, transitionViews } from './workflow-transitions'
+import { bulkSteps, layoutTransitions, stateLabel, transitionLabel, transitionViews } from './workflow-transitions'
 
 const t = (key: string, params?: Record<string, unknown>): string => {
   const text = (en as Record<string, string>)[key] ?? key
@@ -91,20 +91,19 @@ describe('layoutTransitions', () => {
   })
 })
 
-describe('bulkTransition', () => {
-  it('finds the step into the live state and the step back to draft that need no comment', () => {
-    const simple = { workflow, transitions: [transition('publish', ['draft'], 'published'), transition('unpublish', ['published'], 'draft')] }
-    expect(bulkTransition(simple, true)?.name).toBe('publish')
-    expect(bulkTransition(simple, false)?.name).toBe('unpublish')
+describe('bulkSteps', () => {
+  it('offers every step the caller may run and marks the ones that take entries live', () => {
+    const steps = bulkSteps(collection, t, 'en')
+    expect(steps.map((step) => [step.transition.name, step.toLive])).toEqual(collection.transitions.filter((entry) => entry.run !== undefined).map((entry) => [entry.name, entry.to === 'published']))
   })
 
-  it('finds the step into the live state when it starts in a state other than draft', () => {
-    expect(bulkTransition(collection, true)?.name).toBe('approve')
-    expect(bulkTransition(collection, false)?.name).toBe('unpublish')
-  })
-
-  it('skips a step that requires a comment', () => {
+  it('keeps a step that asks for a comment', () => {
     const asking = { workflow, transitions: [transition('publish', ['draft'], 'published', { comment: 'required' })] }
-    expect(bulkTransition(asking, true)).toBeUndefined()
+    expect(bulkSteps(asking, t, 'en').map((step) => step.transition.name)).toEqual(['publish'])
+  })
+
+  it('leaves out a step the caller may not run', () => {
+    const limited = { workflow, transitions: [{ ...transition('publish', ['draft'], 'published'), run: undefined }] }
+    expect(bulkSteps(limited, t, 'en')).toEqual([])
   })
 })

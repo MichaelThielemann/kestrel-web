@@ -681,17 +681,27 @@
   `revisions.record` follows each transition, and a transition run by a schedule is recorded with the author `schedule`.
   New `collectionsUi` option `workflowLabels` for the admin texts of states and transitions of your own definition, new
   compose errors `preset/workflow-module-missing`, `preset/workflow-label`, `preset/workflow-ui-mismatch`,
-  `preset/workflow-complete-when`, `preset/workflow-schedule-comment` and `preset/workflow-transition-name`, and the warning `preset/workflow-permission-unheld`.
+  `preset/workflow-complete-when`, `preset/workflow-transition-name`, `preset/workflow-delivery-differs` and
+  `preset/workflow-complete-when-differs` (a hand-written delivery-static or content-default entry that disagrees with the
+  workflow about what is live; `workflowLiveValues()` is exported from `#kestrel/pipelines`), and the warning
+  `preset/workflow-permission-unheld`.
+  A transition pipeline runs `content.expect:<collection>` before `workflow.apply`, so a request without
+  `?expectedUpdatedAt=` is answered `400` and one with a stale value `409`, as for a save; a collection in
+  `lastWriteWins` goes without it. A schedulable transition that requires a comment stops the boot, since a scheduled
+  run carries no comment. Both need the `kestrel` release that adds `content.expect`.
 - With the feature on, the admin offers the transitions of the definition instead of Publish and Take offline: a button
   for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
   server blocks disabled with its reason, a comment dialog (required where the transition requires it) and the saving
   of unsaved changes first. A schedulable transition can be planned for a date and time in the browser's time zone, with
   the zone and the result in words, a confirmation before an existing plan is replaced, "Cancel schedule", and a
   schedule that was not carried out shown as a warning with its reason and a "Remove" button. The bulk publish and
-  take-back of the list run the transition. The version drawer gets a "Status history" tab with who took which step
+  take-back of the list offer every step the selection supports, with one comment for the batch where the step asks for
+  one, and count only the entries the step can change. A clock marker in the list shows an entry with a planned or missed
+  schedule. The version drawer gets a "Status history" tab with who took which step
   when, the comment and "Schedule" for a scheduled run, the author of a scheduled revision reads "Schedule", and the
   delete dialogs say that history and schedules go with the entry and that a live translation is taken offline first.
-  New playground switch `KESTREL_PLAYGROUND_WORKFLOW=1`.
+  New playground switch `KESTREL_PLAYGROUND_WORKFLOW=1`. `create-kestrel` offers the feature and then gives the
+  editor role `pages.publish`, since publishing is a permission of its own with it.
 
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries

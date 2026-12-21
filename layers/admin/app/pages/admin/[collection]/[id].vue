@@ -4,9 +4,7 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { findCollection } from '#kestrel-admin/utils/collections'
 import { localePath } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
-import type { BatchDeleteReport } from '#kestrel-admin/utils/collection-ops'
-import type { DeleteConflict } from '../../../composables/useListBatchActions'
-import { deleteRecord, deleteTranslation, discardRecord, leaveEditor, previewDeleteRecord } from '#kestrel-admin/actions/editor'
+import { discardRecord, leaveEditor } from '#kestrel-admin/actions/editor'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { boundaryCast } from '#kestrel/cast'
@@ -14,6 +12,7 @@ import { confirmDiscard, useUnsavedGuard } from '#kestrel-admin/composables/useU
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useRecordDelete } from '#kestrel-admin/composables/useRecordDelete'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
@@ -22,7 +21,6 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useWorkflowControls } from '#kestrel-admin/composables/useWorkflowControls'
-import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, foldRail: true, key: (route) => route.fullPath })
 
@@ -91,19 +89,16 @@ watch(() => [editorRef.value?.locale, def.value?.name] as const, () => { void st
 const skipGuard = ref(false)
 const bypassGuard = () => { skipGuard.value = true }
 
-const deleting = ref(false)
-const deleteError = ref<DisplayText | null>(null)
-const deleteErrorTone = ref<'warning' | null>(null)
-const deleteConflicts = ref<DeleteConflict[]>([])
-const deleteSessionExpired = ref(false)
-const deleteOpen = ref(false)
-const deleteReport = ref<BatchDeleteReport | null>(null)
-const deleteOps = {
-  setBusy: (on: boolean) => { deleting.value = on },
-  busy: () => deleting.value,
-  setError: (message: DisplayText | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
-  setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
-}
+const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, confirmDelete, confirmDeleteTranslation } = useRecordDelete({
+  collection, id, navigate, bypassGuard,
+  listPath: () => listPath.value,
+  referrers: () => def.value?.capabilities.referrers,
+  editor: () => editorRef.value,
+  recordName: () => recordName.value,
+  locale: () => currentLocale.value,
+  primary: () => primaryLocale.value,
+  others: () => otherTranslations.value,
+})
 
 const canDeleteWhole = computed(() => id !== 'new' && capabilities.hasVerb(collection, 'delete'))
 const canDeleteTranslation = computed(() =>
@@ -178,47 +173,6 @@ async function toList() {
   toastUnexpected(deps, result)
 }
 
-async function onDelete() {
-  deleteError.value = null
-  deleteConflicts.value = []
-  deleteSessionExpired.value = false
-  const r = await runAction(previewDeleteRecord, { deps, collection, ids: [id], capability: def.value?.capabilities.referrers })
-  toastUnexpected(deps, r)
-  deleteReport.value = r.ok ? (r.result ?? null) : null
-  deleteOpen.value = true
-}
-
-async function confirmDelete() {
-  const r = await runAction(deleteRecord, {
-    deps,
-    collection,
-    ids: [id],
-    confirmed: true,
-    hasDelivery: editorRef.value?.hasDelivery ?? false,
-    names: () => recordName.value || undefined,
-    onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
-    ops: deleteOps,
-    navigate,
-    bypassGuard,
-    to: listPath.value,
-  })
-  toastUnexpected(deps, r)
-  if (r.ok) deleteOpen.value = false
-}
-
-async function confirmDeleteTranslation() {
-  const others = otherTranslations.value
-  const target = others.includes(primaryLocale.value) ? primaryLocale.value : others[0]
-  if (!target) return
-  const r = await runAction(deleteTranslation, {
-    deps, collection, id, locale: currentLocale.value, confirmed: true, ops: deleteOps, navigate, bypassGuard,
-    expectedUpdatedAt: editorRef.value?.expectedUpdatedAt ?? null,
-    onStale: () => editorRef.value?.checkFreshness(),
-    to: `/admin/${collection}/${id}?locale=${target}`,
-  })
-  toastUnexpected(deps, r)
-  if (r.ok) deleteOpen.value = false
-}
 </script>
 
 <template>

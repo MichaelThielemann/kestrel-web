@@ -123,7 +123,13 @@ onUnmounted(() => {
         <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
-      <p v-if="workflow && report && !blocked">{{ t('list.deleteWorkflowNote') }}</p>
+      <template v-if="workflow && report && !blocked">
+        <ul v-if="canDeleteTranslationOnly" class="collection-delete__choices">
+          <li>{{ t('list.deleteWorkflowTranslation', { locale: localeLabel }) }}</li>
+          <li v-if="canDeleteAll">{{ t('list.deleteWorkflowAll') }}</li>
+        </ul>
+        <p v-else>{{ t('list.deleteWorkflowNote') }}</p>
+      </template>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
           <p>{{ plainWarn }}</p>
@@ -160,6 +166,11 @@ onUnmounted(() => {
 </template>
 
 <style lang="scss" scoped>
+.collection-delete__choices {
+  margin: 0;
+  padding-inline-start: var(--k-space-16);
+}
+
 .collection-delete__warn {
   p { margin: 0; }
   p + p { margin-block-start: var(--k-space-6); }

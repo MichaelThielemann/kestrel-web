@@ -6,11 +6,13 @@ import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/s
 import type { EachItemResult, EachReport } from '../actions/types'
 import { isAnsweredRefusal } from '../utils/api-failure'
 import { isVersionUnknown } from '../utils/save-conflict'
-import { bulkTransition } from '../utils/workflow-transitions'
+import { bulkSteps, stateLabel, type BulkStep } from '../utils/workflow-transitions'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 /** A record the server refused to delete, with the records that refer to it. */
@@ -28,12 +30,21 @@ export function useListBatchActions(
   names?: ItemNames,
   updatedAtOf: (id: string) => number | null = () => null,
   open?: (id: string) => void,
+  stateOf: (id: string) => string | undefined = () => undefined,
 ) {
   const deps = useActionDeps()
+  const { t, lang } = useT()
   const { schema } = useSchema()
 
   const def = computed(() => schema.value?.collections.find((c) => c.name === collection.value))
-  const steps = computed(() => (def.value?.transitions === undefined ? undefined : { publish: bulkTransition(def.value, true), unpublish: bulkTransition(def.value, false) }))
+  const steps = computed(() => (def.value?.transitions === undefined ? undefined : bulkSteps(def.value, t, lang.value)))
+  const step = ref<BulkStep | null>(null)
+  const stepAlready = ref(0)
+  const alreadyText = computed(() => {
+    const current = step.value
+    if (current === null || stepAlready.value === 0 || def.value === undefined) return ''
+    return t(`list.stepAlready_${pluralRule(lang.value, stepAlready.value)}`, { n: stepAlready.value, state: stateLabel(def.value, current.transition.to, t, lang.value) })
+  })
 
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
@@ -83,26 +94,20 @@ export function useListBatchActions(
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
 
-  function transitionFor(live: boolean) {
-    const transition = live ? steps.value?.publish : steps.value?.unpublish
-    return transition === undefined ? {} : { transition }
-  }
-
-  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean): Promise<EachReport<unknown> | null> {
+  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean, comment = ''): Promise<EachReport<unknown> | null> {
     const current = workflow.value
     if (!current) return null
-    const versionOf = live ? publishUpdatedAt : updatedAtOf
-    const r = await runAction(bulkSetStatus, { deps, collection: collection.value, ids, workflow: current, live, confirmed, ...transitionFor(live), inline: live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch })
+    const chosen = step.value
+    const versionOf = chosen === null ? (live ? publishUpdatedAt : updatedAtOf) : publishUpdatedAt
+    const r = await runAction(bulkSetStatus, {
+      deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: chosen !== null || live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch,
+      ...(chosen === null ? {} : { transition: chosen.transition, action: chosen.label, comment }),
+    })
     toastUnexpected(deps, r)
     return r.ok ? (r.result ?? null) : null
   }
 
-  async function setStatus(ids: string[], live: boolean, locale?: string) {
-    if (!workflow.value || !ids.length) return
-    if (!live) {
-      await runSetStatus(ids, false, locale, false)
-      return
-    }
+  function openDialog(ids: string[], locale: string | undefined) {
     publishIds.value = ids
     publishVersions.value = Object.fromEntries(ids.map((id) => [id, updatedAtOf(id)]))
     publishLocale.value = locale
@@ -111,11 +116,34 @@ export function useListBatchActions(
     publishOpen.value = true
   }
 
-  async function confirmPublish() {
+  function askStep(ids: string[], name: string, locale?: string) {
+    const chosen = steps.value?.find((candidate) => candidate.transition.name === name)
+    if (chosen === undefined || !ids.length) return
+    const changeable = ids.filter((id) => {
+      const state = stateOf(id)
+      return state === undefined || chosen.transition.from.includes(state)
+    })
+    step.value = chosen
+    stepAlready.value = ids.length - changeable.length
+    openDialog(changeable, locale)
+  }
+
+  async function setStatus(ids: string[], live: boolean, locale?: string) {
+    if (!workflow.value || !ids.length) return
+    step.value = null
+    stepAlready.value = 0
+    if (!live) {
+      await runSetStatus(ids, false, locale, false)
+      return
+    }
+    openDialog(ids, locale)
+  }
+
+  async function confirmPublish(comment = '') {
     const refused = publishFailures.value.filter((failure) => failure.refused)
     const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
     if (!ids.length) return
-    const report = await runSetStatus(ids, true, publishLocale.value, true)
+    const report = await runSetStatus(ids, step.value?.toLive ?? true, publishLocale.value, true, comment)
     if (report === null) return
     publishDone.value += report.succeeded
     const failed = report.results
@@ -130,6 +158,6 @@ export function useListBatchActions(
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    steps, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+    steps, step, stepAlready, alreadyText, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
   }
 }

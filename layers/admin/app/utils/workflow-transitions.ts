@@ -126,14 +126,20 @@ export function transitionViews(
     })
 }
 
-/** The transition a bulk action runs to take entries live (`to` is the live state) or back to draft; `undefined` when there is none or it asks for a comment. */
-export function bulkTransition(collection: Pick<AdminCollection, 'transitions' | 'workflow'>, live: boolean): AdminTransition | undefined {
-  const workflow = collection.workflow
-  if (workflow === undefined) return undefined
-  return (collection.transitions ?? []).find((transition) =>
-    transition.run !== undefined
-    && transition.comment !== 'required'
-    && (live ? transition.to === workflow.live && !transition.from.includes(workflow.live) : transition.from.includes(workflow.live) && transition.to === workflow.draft))
+/** A step the list's bulk bar offers for a selection: a transition the caller may run, with whether it takes entries live. */
+export interface BulkStep {
+  transition: AdminTransition
+  label: string
+  /** The step makes the entries live, so the dialog lists what goes public. */
+  toLive: boolean
+}
+
+/** Every transition of the collection the caller may run, in the order of the definition. */
+export function bulkSteps(collection: Pick<AdminCollection, 'transitions' | 'workflow' | 'workflowLabels'>, t: AdminWord, lang: string): BulkStep[] {
+  const live = collection.workflow?.live
+  return (collection.transitions ?? [])
+    .filter((transition) => transition.run !== undefined)
+    .map((transition) => ({ transition, label: transitionLabel(collection, transition.name, t, lang), toLive: transition.to === live && !transition.from.includes(live) }))
 }
 
 export interface TransitionLayout {

@@ -349,9 +349,27 @@ describe('RecordHeaderActions', () => {
       const buttons = wrapper.findAll('.record-transitions button')
       expect(buttons[0]?.text()).toBe('Publish')
       expect(wrapper.findAll('button').filter((el) => el.text() === en['common.publish'])).toHaveLength(1)
-      await wrapper.get('.record-transitions').find(`[aria-label="${en['workflow.stepsMenu']}"]`).trigger('keydown', { key: 'ArrowDown' })
+      const triggers = wrapper.findAll(`[aria-label="${en['editor.moreActions']}"]`)
+      expect(triggers).toHaveLength(1)
+      expect(triggers[0]?.text()).toBe(en['editor.moreShort'])
+      await triggers[0]?.trigger('keydown', { key: 'ArrowDown' })
       await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
       expect(Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)).toEqual(['Mark as finished'])
+    })
+
+    it('folds the other actions and the steps into the one menu on a narrow screen', async () => {
+      stubMatchMedia('compact')
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      const triggers = wrapper.findAll(`[aria-label="${en['editor.moreActions']}"]`)
+      expect(triggers).toHaveLength(1)
+      await triggers[0]?.trigger('keydown', { key: 'ArrowDown' })
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      const items = Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)
+      expect(items).toContain(en['revisions.open'])
+      expect(items).toContain('Mark as finished')
     })
 
     it('emits the name of the step that was chosen', async () => {

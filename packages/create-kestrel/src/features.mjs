@@ -47,6 +47,7 @@ export const MIGRATIONS_FEATURE = "migrations";
 export const MFA_FEATURE = "mfa";
 export const REDIRECTS_FEATURE = "redirects";
 export const REPLICATION_FEATURE = "replication";
+export const WORKFLOW_FEATURE = "workflow";
 
 const IMPLIED_FEATURES = { delivery: ["sanitizeSvg"], transfer: ["eventsQueue"] };
 const BASE_FEATURES = new Set(["ratelimit"]);

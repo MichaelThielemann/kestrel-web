@@ -288,6 +288,12 @@ describe("projectFiles", () => {
     expect(config).toMatch(/admin: \["\*"\]/);
   });
 
+  it("gives the editor role pages.publish only with the workflow feature, which makes publishing a permission of its own", () => {
+    const grantsOf = (features: string[]): unknown => JSON.parse(/editor: (\[[^\]]*\])/.exec(text(files({ features }), "kestrel.config.ts"))?.[1] ?? "[]");
+    expect(grantsOf(["workflow"])).toEqual(expect.arrayContaining(["pages.read", "pages.write", "pages.manage", "pages.publish"]));
+    expect(grantsOf(["images"])).not.toContain("pages.publish");
+  });
+
   it("keeps the redirects collection only with the redirects feature", () => {
     expect(text(files({}), "shared/model.ts")).toContain('redirects: { kind: "single", fields: { rules: { type: "json" } } },');
     expect(text(files({ features: ["images"] }), "shared/model.ts")).not.toContain("redirects:");

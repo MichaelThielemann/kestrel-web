@@ -36,6 +36,8 @@ const props = withDefaults(
     warning?: boolean
     required?: boolean
     reveal?: boolean
+    dateMissingText?: string
+    timeMissingText?: string
   }>(),
   { precision: 'datetime', disabled: false, readonly: false },
 )
@@ -196,7 +198,7 @@ function clear() {
           />
         </div>
         <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
-        <p v-if="missingShown" :id="inlineMissingId" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ inlineMissing === 'time' ? t('datePicker.timeMissing') : t('datePicker.dateMissing') }}</p>
+        <p v-if="missingShown" :id="inlineMissingId" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ inlineMissing === 'time' ? (timeMissingText ?? t('datePicker.timeMissing')) : (dateMissingText ?? t('datePicker.dateMissing')) }}</p>
       </template>
     </div>
 

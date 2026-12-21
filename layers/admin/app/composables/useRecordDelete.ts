@@ -1,0 +1,93 @@
+import type { BatchDeleteReport } from '#kestrel-admin/utils/collection-ops'
+import type { Capability } from '#kestrel-admin/types/kestrel'
+import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { deleteRecord, deleteTranslation, previewDeleteRecord } from '#kestrel-admin/actions/editor'
+import type { NavigatePort } from '#kestrel-admin/actions/types'
+import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import type { DeleteConflict } from '#kestrel-admin/composables/useListBatchActions'
+
+export interface RecordDeleteInput {
+  collection: string
+  id: string
+  listPath: () => string
+  referrers: () => Capability | undefined
+  editor: () => EditorExpose | null
+  recordName: () => string
+  locale: () => string
+  primary: () => string
+  others: () => readonly string[]
+  navigate: NavigatePort
+  bypassGuard: () => void
+}
+
+/** The state and the three actions of the delete dialog of one record: the preview, deleting the record, deleting one translation. */
+export function useRecordDelete(input: RecordDeleteInput) {
+  const deps = useActionDeps()
+  const deleting = ref(false)
+  const deleteError = ref<DisplayText | null>(null)
+  const deleteErrorTone = ref<'warning' | null>(null)
+  const deleteConflicts = ref<DeleteConflict[]>([])
+  const deleteSessionExpired = ref(false)
+  const deleteOpen = ref(false)
+  const deleteReport = ref<BatchDeleteReport | null>(null)
+  const ops = {
+    setBusy: (on: boolean) => { deleting.value = on },
+    busy: () => deleting.value,
+    setError: (message: DisplayText | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
+    setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
+  }
+
+  async function onDelete() {
+    deleteError.value = null
+    deleteConflicts.value = []
+    deleteSessionExpired.value = false
+    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers() })
+    toastUnexpected(deps, r)
+    deleteReport.value = r.ok ? (r.result ?? null) : null
+    deleteOpen.value = true
+  }
+
+  async function confirmDelete() {
+    const r = await runAction(deleteRecord, {
+      deps,
+      collection: input.collection,
+      ids: [input.id],
+      confirmed: true,
+      hasDelivery: input.editor()?.hasDelivery ?? false,
+      names: () => input.recordName() || undefined,
+      onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
+      ops,
+      navigate: input.navigate,
+      bypassGuard: input.bypassGuard,
+      to: input.listPath(),
+    })
+    toastUnexpected(deps, r)
+    if (r.ok) deleteOpen.value = false
+  }
+
+  async function confirmDeleteTranslation() {
+    const others = input.others()
+    const target = others.includes(input.primary()) ? input.primary() : others[0]
+    if (!target) return
+    const r = await runAction(deleteTranslation, {
+      deps,
+      collection: input.collection,
+      id: input.id,
+      locale: input.locale(),
+      confirmed: true,
+      ops,
+      navigate: input.navigate,
+      bypassGuard: input.bypassGuard,
+      expectedUpdatedAt: input.editor()?.expectedUpdatedAt ?? null,
+      onStale: () => input.editor()?.checkFreshness(),
+      to: `/admin/${input.collection}/${input.id}?locale=${target}`,
+    })
+    toastUnexpected(deps, r)
+    if (r.ok) deleteOpen.value = false
+  }
+
+  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, confirmDelete, confirmDeleteTranslation }
+}

@@ -10,6 +10,7 @@ import { useCollectionTrashCount } from '#kestrel-admin/composables/useCollectio
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
+import { useListSchedules } from '#kestrel-admin/composables/useListSchedules'
 import { useListRows } from '#kestrel-admin/composables/useListRows'
 import { useListSearch } from '#kestrel-admin/composables/useListSearch'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
@@ -112,14 +113,20 @@ function rowName(id: string): string | undefined {
   const row = rowOf(id)
   return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
 }
+function rowState(id: string): string | undefined {
+  const field = workflow.value?.field
+  const value = field === undefined ? undefined : rowOf(id)?.[field]
+  return typeof value === 'string' ? value : undefined
+}
 function rowUpdatedAt(id: string): number | null {
   const row = rowOf(id)
   return row && typeof row.updatedAt === 'number' ? row.updatedAt : null
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-  steps: bulkSteps, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`))
+  steps: bulkSteps, step: bulkStep, alreadyText, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState)
+const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
 const publishEntries = computed(() => publishIds.value.map((id) => {
   return { id, name: rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), to: `/admin/${collection.value}/${id}${localeQuery.value}` }
@@ -215,6 +222,7 @@ await fetchRows()
           :header-indeterminate="headerIndeterminate"
           :status-choices="statusChoices"
           :workflow="workflow"
+          :schedules="scheduleMarkers"
           :can-duplicate="canDuplicate"
           :duplicating-id="duplicatingId"
           :stale-ids="staleIds"
@@ -258,8 +266,9 @@ await fetchRows()
         :can-update="canBulkUpdate"
         :can-delete="canBulkDelete"
         :busy="opsBusy"
-        :steps="bulkSteps && { publish: bulkSteps.publish !== undefined, unpublish: bulkSteps.unpublish !== undefined }"
+        :steps="bulkSteps"
         @set-status="(live) => setStatus([...selected], live, locale)"
+        @step="(name) => askStep([...selected], name, locale)"
         @delete="askDelete([...selected])"
         @clear="clearSelection"
       />
@@ -300,6 +309,7 @@ await fetchRows()
         :busy="opsBusy"
         :failures="publishFailures"
         :done="publishDone"
+        :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, comment: bulkStep.transition.comment, already: alreadyText } : undefined"
         @update:open="publishOpen = $event"
         @confirm="confirmPublish"
       />

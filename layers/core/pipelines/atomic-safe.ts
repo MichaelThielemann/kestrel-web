@@ -19,6 +19,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "content.translationStates",
   "content.markTranslationCurrent",
   "content.describeModel",
+  "content.expect",
   "content.planImport",
   "inbox.list",
   "inbox.unread",

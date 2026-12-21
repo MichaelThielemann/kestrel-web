@@ -148,6 +148,25 @@ describe("the workflow feature on a booted preset", () => {
     expect(asRecord(read.result).status).toBe("draft");
   });
 
+  it("refuses a transition without the version the editor read, or with an older one, and leaves the state alone", async () => {
+    const id = await createPage("version-check");
+    const run = (query: Record<string, string>): ReturnType<Kestrel["run"]> => kestrel.run("transitionPagePublish", {
+      trigger: { kind: "http", name: "POST /admin/pages/:id/transitions/publish" },
+      headers: publisher,
+      params: { id },
+      query,
+      body: {},
+    });
+    const stored = await updatedAt(id);
+    expect((await run({ locale: "de" })).status).toBe(400);
+    const stale = await run({ locale: "de", expectedUpdatedAt: String(stored - 1) });
+    expect(stale.status).toBe(409);
+    expect(asRecord(asRecord(stale.details)).reason ?? asRecord(stale).reason).toBeDefined();
+    const read = await kestrel.run("readAnyPage", { trigger: { kind: "http", name: "GET /admin/pages/:id" }, headers: admin, params: { id }, query: { locale: "de" } });
+    expect(asRecord(read.result).status).toBe("draft");
+    expect((await run({ locale: "de", expectedUpdatedAt: String(stored) })).status).toBe(200);
+  });
+
   it("renders a page once a transition puts it in the live state and withdraws it when another takes it out", async () => {
     const id = await createPage("on-air");
     expect(exported().some((file) => file.includes("on-air"))).toBe(false);

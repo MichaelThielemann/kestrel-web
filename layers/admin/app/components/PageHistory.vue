@@ -101,7 +101,7 @@ async function onLabel(label: string | null): Promise<void> {
     :open="open"
     size="screen"
     :title="t('revisions.title')"
-    :description="statusHistory && tab === 'status' ? undefined : t('revisions.intro')"
+    :description="statusHistory && tab === 'status' ? t('revisions.statusIntro') : t('revisions.intro')"
     :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
