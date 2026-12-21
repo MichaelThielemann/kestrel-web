@@ -118,22 +118,6 @@
         "steps": [
           "authn.requireUser",
           "authz.requireRole",
-          "authz.require:pages.write",
-          "content.removeTranslation:pages",
-          "revisions.removeTranslation:pages",
-          "references.index:pages",
-          "links.extract:pages",
-          "site.indexPath:pages",
-          "site.announcePaths",
-          "events.emit:page.translationRemoved",
-          "events.relay"
-        ],
-        "until": "7.0.0"
-      },
-      {
-        "steps": [
-          "authn.requireUser",
-          "authz.requireRole",
           "authz.require:pages.delete",
           "content.removeTranslation:pages",
           "revisions.removeTranslation:pages",
