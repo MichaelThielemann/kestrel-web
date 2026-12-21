@@ -8,6 +8,6 @@ const collapsed = inject(RAIL_COLLAPSED, ref(false))
 <template>
   <KestrelUiTooltip side="right" :disabled="!collapsed && !force">
     <slot />
-    <template #content>{{ label }}</template>
+    <template #content><slot name="label">{{ label }}</slot></template>
   </KestrelUiTooltip>
 </template>

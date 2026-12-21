@@ -63,9 +63,9 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
   const documents = shallowRef<Record<string, Source>>({})
   let generation = 0
 
-  function pathLine(collection: AdminCollection, path: string, slug: string, title: string): Partial<SearchEntry> {
+  function pathLine(collection: AdminCollection, path: string, slug: string, title: string, live: boolean): Partial<SearchEntry> {
     if (path) return { detail: path, ...(slug ? { alias: slug } : {}) }
-    if (collection.routed) return { note: t('search.notPublished'), ...(slug ? { alias: slug } : {}) }
+    if (collection.routed) return { note: live ? t('tree.noPath') : t('search.notPublished'), ...(slug ? { alias: slug } : {}) }
     return slug && slug !== title ? { detail: slug } : {}
   }
 
@@ -78,12 +78,15 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
       const slug = text(record.slug)
       const path = pathIn(record._paths, locale)
       const hint = statusHint(collection, record, lang.value, t)
+      const line = pathLine(collection, path, slug, title, hint === undefined)
+      const status = collection.workflow === undefined ? undefined : record[collection.workflow.field]
+      const draft = collection.workflow !== undefined && (status === undefined || status === '' || status === collection.workflow.draft)
       return {
         key: `document:${collection.name}:${record.id}`,
         group,
         label: title || slug || t('common.untitled'),
-        ...pathLine(collection, path, slug, title),
-        ...(hint === undefined ? {} : { hint }),
+        ...line,
+        ...(hint === undefined || (line.note !== undefined && draft) ? {} : { hint }),
         to: `/admin/${encodeURIComponent(collection.name)}/${encodeURIComponent(record.id)}`,
       }
     })
@@ -143,7 +146,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
         key: `media:${file.id}`,
         group,
         label: file.filename,
-        ...(folderOrigin(file.folder, '') ? { detail: folderOrigin(file.folder, '') } : {}),
+        detail: folderOrigin(file.folder, t('media.topLevel')),
         to: `/admin/media?file=${encodeURIComponent(file.id)}`,
       }))
       media.value = { query: text, status: 'done', entries, capped: page.items.length > SEARCH_PER_GROUP }

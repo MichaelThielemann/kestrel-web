@@ -24,6 +24,7 @@ const { keys, shortcut } = useSearchKey()
       <span class="rail__label">{{ t('search.label') }}</span>{{ ' ' }}
       <span class="rail__label admin-search-trigger__keys"><KestrelUiKbd>{{ keys }}</KestrelUiKbd></span>
     </KestrelUiButton>
+    <template #label>{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template>
   </AdminRailTip>
   <KestrelUiTooltip v-else side="bottom">
     <KestrelUiButton

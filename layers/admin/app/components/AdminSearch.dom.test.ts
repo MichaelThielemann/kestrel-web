@@ -20,7 +20,7 @@ function collection(name: string, plural: string, extra: Partial<AdminCollection
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [
-    collection('pages', 'Pages', { routed: true }),
+    collection('pages', 'Pages', { routed: true, workflow: { field: 'status', live: 'published', draft: 'draft' } }),
     collection('posts', 'Posts'),
     collection('private', 'Private', { capabilities: {} }),
   ],
@@ -39,14 +39,15 @@ mockNuxtImport('navigateTo', () => (to: string) => { navigated.push(to) })
 
 const initialRows = {
   pages: [
-    { id: 'p1', title: 'Contact', slug: 'contact', _paths: { en: '/contact' } },
-    { id: 'p2', title: 'About the company', slug: 'about', _paths: { en: '/company/about' } },
-    { id: 'p3', title: 'Careers', slug: 'jobs', _paths: { en: '/jobs' } },
-    { id: 'p4', title: 'Company outing', slug: 'outing' },
+    { id: 'p1', title: 'Contact', slug: 'contact', status: 'published', _paths: { en: '/contact' } },
+    { id: 'p2', title: 'About the company', slug: 'about', status: 'published', _paths: { en: '/company/about' } },
+    { id: 'p3', title: 'Careers', slug: 'jobs', status: 'published', _paths: { en: '/jobs' } },
+    { id: 'p4', title: 'Company outing', slug: 'outing', status: 'draft' },
+    { id: 'p5', title: 'Company archive', slug: 'archive', status: 'published' },
   ],
   posts: [{ id: 'n1', title: 'Company news', slug: 'company-news' }],
 }
-type Row = { id: string; title: string; slug: string; _paths?: Record<string, string> }
+type Row = { id: string; title: string; slug: string; status?: string; _paths?: Record<string, string> }
 const rows: Record<string, Row[]> = structuredClone(initialRows)
 const file = (id: string, filename: string, folder = 'brand'): MediaItem => ({
   id, filename, folder, contentType: 'image/png', size: 10, path: `/media/${id}/${filename}`, available: true,
@@ -172,8 +173,8 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     expect(groups()).toEqual(['Pages', 'Posts', 'Media'])
-    expect(options()).toEqual(['Company outing Not published yet', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png'])
-    for (let step = 0; step < 2; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    expect(options()).toEqual(['Company outing Not published yet', 'Company archive no path', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png All media'])
+    for (let step = 0; step < 3; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(navigated).toEqual(['/admin/posts/n1']))
     await vi.waitFor(() => expect(input()).toBeNull())
@@ -203,7 +204,7 @@ describe('the admin search', () => {
     expect(active()).toBe('Company outing Not published yet')
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     await nextTick()
-    expect(active()).toBe('About the company /company/about')
+    expect(active()).toBe('Company archive no path')
     await type('compan')
     await vi.waitFor(() => expect(active()).toBe('Company outing Not published yet'))
     await type('team')
