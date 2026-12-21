@@ -1017,9 +1017,8 @@ export const en = {
 
   'nav.collections': 'Collections',
 
-  'field.datetime.range_start': 'Start',
-  'field.datetime.range_end': 'End',
-  'field.datetime.unreadable': 'The stored value cannot be shown here; a new entry replaces it.',
+  'field.datetime.unreadable': 'The stored value cannot be shown here; a new entry replaces it. Stored: {value}',
+  'field.datetime.clearStored': 'Remove the stored value',
   'field.datetime.zone_unknown': 'This browser does not know the site time zone "{zone}", so fields with a date cannot be shown or changed here; fields with only a time of day still work. Use a current browser or ask the site operator to check the time zone setting.',
   'field.datetime.zone_unavailable': 'Not available, see the notice above.',
   'field.datetime.zone_hint': 'Site time zone: {zone}',

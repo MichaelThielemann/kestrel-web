@@ -122,6 +122,34 @@ describe("stored bodies checked against the block schema", () => {
     }
   });
 
+  it("reports a datetime prop that holds a string or an object instead of milliseconds", async () => {
+    const root = project({
+      "app/blocks/Event.vue": `<script setup lang="ts">
+defineProps({ starts: datetimeField({ label: 'Starts' }), range: datetimeField({ label: 'Range' }) })
+defineBlock({ label: 'Event' })
+</script>
+
+<template><p /></template>
+`,
+    });
+    const db = await seeded(root, {
+      pages: [
+        { id: "p1", slug__de: "a", body__de: [{ type: "event", props: { starts: "2026-03-04" } }] },
+        { id: "p2", slug__de: "b", body__de: [{ type: "event", props: { range: { start: 1, end: 2 } } }] },
+        { id: "p3", slug__de: "c", body__de: [{ type: "event", props: { starts: 1_767_225_600_000, range: null } }] },
+      ],
+    });
+    try {
+      const findings = await blockBodyFindings(db, root, model);
+      expect(findings.map((f) => f.where.path)).toEqual(["pages.body", "pages.body"]);
+      expect(findings.map((f) => f.message).join("\n")).toContain("at /props/starts");
+      expect(findings.map((f) => f.message).join("\n")).toContain("at /props/range");
+      expect(findings.map((f) => f.message).join("\n")).not.toContain("p3");
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports nothing for bodies that match, including a prop of a field type from shared/field-types.ts", async () => {
     const root = project({});
     const db = await seeded(root, {

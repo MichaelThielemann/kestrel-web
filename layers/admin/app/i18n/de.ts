@@ -1019,9 +1019,8 @@ export const de: Record<CatalogKey, string> = {
 
   'nav.collections': 'Sammlungen',
 
-  'field.datetime.range_start': 'Start',
-  'field.datetime.range_end': 'Ende',
-  'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn.',
+  'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn. Gespeichert: {value}',
+  'field.datetime.clearStored': 'Gespeicherten Wert entfernen',
   'field.datetime.zone_unknown': 'Dieser Browser kennt die Zeitzone der Website „{zone}“ nicht, daher lassen sich Felder mit Datum hier weder anzeigen noch ändern; Felder nur mit Uhrzeit funktionieren weiter. Nutzen Sie einen aktuellen Browser oder bitten Sie den Betreiber der Website, die Zeitzone zu prüfen.',
   'field.datetime.zone_unavailable': 'Nicht verfügbar, siehe Hinweis oben.',
   'field.datetime.zone_hint': 'Zeitzone der Website: {zone}',

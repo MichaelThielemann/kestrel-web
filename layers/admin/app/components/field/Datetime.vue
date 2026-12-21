@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import UiButton from '../ui/Button.vue'
 import UiField from '../ui/Field.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
-import { datetimePrecision, isoToStored, storedToIso } from '../../utils/kestrel/datetime-value'
+import { datetimePrecision, isoToStored, storedToIso, storedValueText } from '../../utils/kestrel/datetime-value'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 
@@ -24,7 +25,13 @@ const zoneName = zone.state === 'set' ? zone.name : 'UTC'
 const zoneBlocks = zone.state !== 'set'
 
 const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
-const notice = computed(() => (zoneBlocks ? t('field.datetime.zone_unavailable') : unreadable.value ? t('field.datetime.unreadable') : undefined))
+const notice = computed(() => (zoneBlocks ? t('field.datetime.zone_unavailable') : undefined))
+const shownError = computed(() => (unreadable.value ? t('field.datetime.unreadable', { value: storedValueText(model.value) }) : typedInvalid.value || incomplete.value ? null : props.error))
+const root = ref<HTMLElement | null>(null)
+function clearStored() {
+  model.value = null
+  void nextTick(() => root.value?.querySelector<HTMLElement>('.ui-datepicker__segment, input')?.focus())
+}
 const typedInvalid = ref(false)
 const incomplete = ref(false)
 const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('datePicker.incomplete'))
@@ -40,23 +47,31 @@ const single = computed<string | null>({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :warning="notice" :error="typedInvalid || incomplete ? null : error" :required="required">
-    <template #default="f">
-      <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneBlocks" v-bind="f" @invalid="typedInvalid = $event" />
-      <UiDatePicker
-        v-else
-        v-model="single"
-        :precision="pickerPrecision"
-        :disabled="disabled || zoneBlocks"
-        :aria-label="name"
-        :locale="lang"
-        :time-zone="zoneName"
-        :describedby="f['aria-describedby']"
-        :invalid="f['aria-invalid'] === 'true'"
-        :required="!!f.required"
-        :reveal="!!error"
-        @incomplete="onIncomplete"
-      />
-    </template>
-  </UiField>
+  <div ref="root" class="field-datetime">
+    <UiField class="field-datetime__field" :id="id" :label="name" :hint="hint" :warning="notice" :error="shownError" :required="required">
+      <template #default="f">
+        <UiTimeInput v-if="isTime" v-model="single" :disabled="disabled || zoneBlocks" v-bind="f" @invalid="typedInvalid = $event" />
+        <UiDatePicker
+          v-else
+          v-model="single"
+          :precision="pickerPrecision"
+          :disabled="disabled || zoneBlocks"
+          :aria-label="name"
+          :locale="lang"
+          :time-zone="zoneName"
+          :describedby="f['aria-describedby']"
+          :invalid="f['aria-invalid'] === 'true'"
+          :required="!!f.required"
+          :reveal="!!error"
+          @incomplete="onIncomplete"
+        />
+      </template>
+    </UiField>
+    <UiButton v-if="unreadable && !disabled" type="button" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
+  </div>
 </template>
+
+<style lang="scss" scoped>
+.field-datetime { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
+.field-datetime__field { align-self: stretch; }
+</style>

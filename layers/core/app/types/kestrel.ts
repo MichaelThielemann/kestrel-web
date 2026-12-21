@@ -74,8 +74,6 @@ export type LayoutNode = LayoutRow | LayoutGroup
 
 export type DatetimeFieldDefOptions = {
   precision?: 'date' | 'datetime' | 'time'
-  /** @deprecated Has no effect: a datetime field always stores one point in time. */
-  range?: boolean
 }
 
 export type DateRangeFieldDefOptions = {

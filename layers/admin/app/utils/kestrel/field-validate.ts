@@ -65,15 +65,7 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
   }
 
   if (fieldIs(field, 'datetime')) {
-    const dt = field.options
-    const p = dt?.precision ?? 'datetime'
-    const re = p === 'date'
-      ? /^\d{4}-\d{2}-\d{2}$/
-      : p === 'time'
-        ? /^\d{2}:\d{2}(:\d{2})?$/
-        : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
-    if (typeof value === 'number') return Number.isFinite(value) ? null : INVALID_DATE_TIME
-    return typeof value === 'string' && value && !re.test(value) ? INVALID_DATE_TIME : null
+    return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
   }
 
   if (fieldIs(field, 'choice')) {

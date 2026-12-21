@@ -5,6 +5,7 @@ import { resetLocalTimeZone } from '@internationalized/date'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import UiDatePicker from '../ui/DatePicker.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
@@ -67,8 +68,8 @@ describe('field/Datetime', () => {
     wrapper.unmount()
   })
 
-  it('renders the single picker and writes a number when the range option is set', async () => {
-    const wrapper = await mountField({ range: true })
+  it('renders the single picker and writes a number', async () => {
+    const wrapper = await mountField({})
     expect(wrapper.findComponent(UiDateRangePicker).exists()).toBe(false)
     await wrapper.getComponent(UiDatePicker).setValue('2026-03-04T10:30')
     const emitted = wrapper.emitted('update:modelValue')
@@ -78,20 +79,38 @@ describe('field/Datetime', () => {
   })
 
   it.each([
-    ['a stored range object', { start: 1, end: 2 }],
-    ['a stored string', '2026-03-04'],
-    ['a number that is not finite', Number.NaN],
-  ])('says that %s cannot be shown', async (_name, stored) => {
+    ['a stored range object', { start: 1, end: 2 }, '{"start":1,"end":2}'],
+    ['a stored string', '2026-03-04', '2026-03-04'],
+    ['a number that is not finite', Number.NaN, 'NaN'],
+  ])('says as an error that %s cannot be shown, names it and offers to remove it', async (_name, stored, shown) => {
     const wrapper = await mountField({}, stored)
-    const notice = wrapper.get('.ui-field__warning')
-    expect(notice.text()).toBe(en['field.datetime.unreadable'])
-    expect(wrapper.get('[aria-describedby]').attributes('aria-describedby')).toContain(notice.attributes('id'))
+    const error = wrapper.get('.ui-field__error')
+    expect(error.text()).toBe(interpolate(en['field.datetime.unreadable'], { value: shown }))
+    expect(wrapper.get('[aria-describedby]').attributes('aria-describedby')).toContain(error.attributes('id'))
+    const remove = wrapper.get('[data-test="datetime-clear-stored"]')
+    expect(remove.text()).toBe(en['field.datetime.clearStored'])
+    await remove.trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null])
     wrapper.unmount()
   })
 
-  it.each([[null], [''], [1_767_225_600_000]])('shows no notice for %s', async (stored) => {
+  it('cuts a long stored value and moves focus to the date input after it is removed', async () => {
+    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
+    const wrapper = await mountSuspended(FieldDatetime, { attachTo: document.body, props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>('x'.repeat(200), 'json') } })
+    expect(wrapper.get('.ui-field__error').text()).toContain(`${'x'.repeat(80)}…`)
+    await wrapper.get('[data-test="datetime-clear-stored"]').trigger('click')
+    await wrapper.setProps({ modelValue: null })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.classList.contains('ui-datepicker__segment')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([[null], [''], [1_767_225_600_000]])('shows no notice and no remove button for %s', async (stored) => {
     const wrapper = await mountField({}, stored)
     expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.find('[data-test="datetime-clear-stored"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

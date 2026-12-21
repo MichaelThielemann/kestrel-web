@@ -37,18 +37,13 @@ describe('validateField for a datetime field', () => {
   it('reports an empty required field and nothing for an empty optional one', () => {
     expect(validateField(datetime({}, true), null)).toEqual({ key: 'validation.required' })
     expect(validateField(datetime(), null)).toBeNull()
+    expect(validateField(datetime(), '')).toBeNull()
   })
 
-  it('keeps accepting a stored range object and a matching string', () => {
-    expect(validateField(datetime(), { start: 1, end: 2 })).toBeNull()
-    expect(validateField(datetime({ precision: 'date' }), '2026-03-04')).toBeNull()
-    expect(validateField(datetime({ precision: 'date' }), '04.03.2026')).toEqual({ key: 'validation.invalidDateTime' })
-  })
-
-  it('treats a range option like any other datetime field', () => {
-    expect(validateField(datetime({ range: true }, true), null)).toEqual({ key: 'validation.required' })
-    expect(validateField(datetime({ range: true }), 1_767_225_600_000)).toBeNull()
-    expect(validateField(datetime({ range: true }), Number.NaN)).toEqual({ key: 'validation.invalidDateTime' })
+  it('refuses a string and an object, which no datetime field stores', () => {
+    expect(validateField(datetime(), { start: 1, end: 2 })).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(datetime({ precision: 'date' }), '2026-03-04')).toEqual({ key: 'validation.invalidDateTime' })
+    expect(validateField(datetime({ precision: 'time' }), '10:30')).toEqual({ key: 'validation.invalidDateTime' })
   })
 })
 

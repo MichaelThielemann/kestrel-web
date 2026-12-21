@@ -15,6 +15,16 @@
   for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
   module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
   status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
+- The admin refuses to save a datetime field whose value is not a finite number: a string (`'2026-03-04'`, `'10:30'`)
+  or an object (`{ start, end }`) is reported as "The stored value cannot be shown here", with the stored value in the
+  text, and blocks saving; a "Remove the stored value" button under the field clears it (new admin string
+  `field.datetime.clearStored`; `field.datetime.unreadable` now carries the value and is shown as the error). A datetime
+  field of every `precision` stores milliseconds since the epoch and the block schema accepts nothing else, so a record
+  written through the admin is not affected; a record written through the API or an import with a string in such a
+  field can no longer be saved in the editor until the value is fixed. Upgrade rule: `kestrel upgrade data` reports
+  such a stored block value as a `data/block-body` warning (the block schema never accepted it); a string in the
+  `date` column of a collection is not reported by any rule, because `data/column-type` compares the declared column
+  type, not the stored values. Store a point in time as a number, and use a `dateRange` field for a period.
 - A `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself (`v-html`, a
   binding of `innerHTML`, an assignment to `innerHTML`, …) fails `nuxt build` with its path, the form and the line; it
   was a warning. `nuxt prepare` and the dev server still start and print the same message as a warning, and
@@ -1595,12 +1605,13 @@
 - `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
   kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
   warning about pipelines of your own.
-- `range` in the options of a datetime field (`FieldDef`, typed or set through `collectionsUi.fieldOverrides`) is
-  deprecated and has no effect; `field.datetime.range_start` and `field.datetime.range_end` are removed in
-  kestrel-web 4 together with it. A period is a `dateRange` field.
 
 ### Removed
 
+- `range` in the options of a datetime field (`DatetimeFieldDefOptions`, `FieldDef`) and the admin strings
+  `field.datetime.range_start` and `field.datetime.range_end`. The option had no effect: a datetime field stores one
+  point in time, and a period is a `dateRange` field, which keeps `KestrelUiDateRangePicker`. A project that sets
+  `range: true` on a datetime field fails typecheck; an override of either string no longer applies.
 - `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`).
   The server never sent `blocks.allowed`, so `blocksAllowed` was always `undefined` and the block picker has always
   offered every block. Code that reads either member stops compiling: delete the read; the picker's behaviour does
@@ -2086,6 +2097,9 @@
 
 ### Upgrading
 
+- Remove `range: true` from the options of a datetime field (and from `collectionsUi` `fieldOverrides`); it had no
+  effect, and a period is a `dateRange` field. Delete an override of `field.datetime.range_start` or
+  `field.datetime.range_end` in `shared/admin-i18n.ts`.
 - Delete reads of `blocks.allowed` and `useEditorFormContext().blocksAllowed`; both are removed and were always
   `undefined`.
 - Replace every `v-html` and `innerHTML` in `app/blocks/`, `app/layouts/` and `app/components/global/` with

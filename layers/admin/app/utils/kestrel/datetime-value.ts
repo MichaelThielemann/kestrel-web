@@ -55,3 +55,11 @@ export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
   return Object.values(fields).some((field) =>
     isDatetimeField(field) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
 }
+
+const STORED_TEXT_MAX = 80
+
+/** Plain text for a stored datetime value that is not a finite number, cut to a length that fits a notice. */
+export function storedValueText(value: unknown): string {
+  const text = typeof value === 'string' ? value : typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return text.length > STORED_TEXT_MAX ? `${text.slice(0, STORED_TEXT_MAX)}…` : text
+}

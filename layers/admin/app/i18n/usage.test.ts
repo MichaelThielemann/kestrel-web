@@ -83,8 +83,6 @@ const UNREFERENCED = [
   'editorStatus.word.notBuilt',
   'editorStatus.word.notPublished',
   'editorStatus.word.outdated',
-  'field.datetime.range_end',
-  'field.datetime.range_start',
   'field.linkPicker.loadError',
   'field.media.move_earlier',
   'field.media.move_later',
