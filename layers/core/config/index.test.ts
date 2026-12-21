@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminPasswordHash, deviceKeys, envBlobstore, envRecovery, envRobots, envStepLog, envStorageMigrations, kestrelDataDir, requiredEnv } from "./index";
+import { adminPasswordHash, deviceKeys, envBlobstore, envRecovery, envReplication, envRobots, envStepLog, envStorageMigrations, kestrelDataDir, requiredEnv } from "./index";
 
 const DEVELOPMENT_ADMIN_PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -246,6 +246,20 @@ describe("requiredEnv with an environment map", () => {
     vi.stubEnv("KESTREL_S3_BUCKET", "from-process");
     expect(requiredEnv("KESTREL_S3_BUCKET", { KESTREL_S3_BUCKET: "from-map" })).toBe("from-map");
     expect(() => requiredEnv("KESTREL_S3_BUCKET", {})).toThrow("kestrel.config: KESTREL_S3_BUCKET must be set in this environment");
+  });
+});
+
+describe("envReplication", () => {
+  it("passes no siteId while KESTREL_REPLICA_SITE_ID is unset or empty", () => {
+    expect(envReplication()).toEqual({});
+    vi.stubEnv("KESTREL_REPLICA_SITE_ID", "");
+    expect(envReplication()).toEqual({});
+  });
+
+  it("passes the variable through as siteId, from the given map or the process environment", () => {
+    vi.stubEnv("KESTREL_REPLICA_SITE_ID", "production");
+    expect(envReplication()).toEqual({ siteId: "production" });
+    expect(envReplication({ KESTREL_REPLICA_SITE_ID: "staging" })).toEqual({ siteId: "staging" });
   });
 });
 

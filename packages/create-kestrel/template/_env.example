@@ -9,6 +9,8 @@ KESTREL_S3_ACCESS_KEY_ID=__S3_ACCESS_KEY_ID__
 KESTREL_S3_SECRET_ACCESS_KEY=__S3_SECRET_ACCESS_KEY__
 NUXT_PUBLIC_SITE_URL=
 KESTREL_ROBOTS_POLICY=
+# __REPLICA_SITE_ID_NOTE__
+KESTREL_REPLICA_SITE_ID=__REPLICA_SITE_ID__
 # Addresses or CIDR ranges, comma separated, that may reach /admin and sign in; empty means open to everyone
 # NUXT_KESTREL_ACCESS_ADMIN=
 # Behind a reverse proxy, so the client address (sign-in limits, allowlists) is the visitor's and not the proxy's

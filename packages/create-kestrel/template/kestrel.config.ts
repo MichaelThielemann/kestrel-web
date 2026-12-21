@@ -1,5 +1,5 @@
 import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
-import { adminPasswordHash, envBlobstore, envRobots, kestrelDataDir } from "#kestrel/config";
+import { __CONFIG_IMPORTS__ } from "#kestrel/config";
 import { __MIGRATIONS_IMPORT__ } from "#kestrel/migrations";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { PresetPipelineChanges } from "#kestrel/pipelines";
@@ -19,6 +19,7 @@ const modules = presetModuleConfig({
   homeSlug,
   prefixPrimary,
   robots: envRobots(),
+  replication: __ENV_REPLICATION__,
   roles: {
     roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"] },
     anonymous: ["pages.read", "settings.read", "media.read"],

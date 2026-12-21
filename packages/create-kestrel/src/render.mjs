@@ -1,4 +1,4 @@
-import { INSIGHTS_FEATURE, MFA_FEATURE, MIGRATIONS_FEATURE, REDIRECTS_FEATURE } from "./features.mjs";
+import { INSIGHTS_FEATURE, MFA_FEATURE, MIGRATIONS_FEATURE, REDIRECTS_FEATURE, REPLICATION_FEATURE } from "./features.mjs";
 
 const TOKEN_PATTERN = /__[A-Z0-9_]+__/g;
 
@@ -45,6 +45,7 @@ export function orderedLocales(defaultLocale, locales) {
 export function templateValues(answers, versions) {
   const insights = answers.features.includes(INSIGHTS_FEATURE);
   const s3 = answers.blobstore === "s3";
+  const replication = answers.features.includes(REPLICATION_FEATURE);
   const locales = orderedLocales(answers.defaultLocale, answers.locales);
 
   return {
@@ -79,6 +80,10 @@ export function templateValues(answers, versions) {
     DEVICE_KEY: "",
     REDIRECTS_TYPE: answers.features.includes(REDIRECTS_FEATURE) ? '{ kind: "single", fields: { rules: { type: "json" } } }' : null,
     ADMIN_USER: JSON.stringify(answers.adminUser),
+    CONFIG_IMPORTS: replication ? "adminPasswordHash, envBlobstore, envReplication, envRobots, kestrelDataDir" : "adminPasswordHash, envBlobstore, envRobots, kestrelDataDir",
+    ENV_REPLICATION: replication ? "envReplication()" : null,
+    REPLICA_SITE_ID_NOTE: replication ? "The name of this environment's replica: give every environment its own, so that one never restores or overwrites another's data" : null,
+    REPLICA_SITE_ID: replication ? "" : null,
     BLOBSTORE: answers.blobstore,
     S3_BUCKET: s3 ? S3_PLACEHOLDERS.S3_BUCKET : null,
     S3_ENDPOINT: s3 ? S3_PLACEHOLDERS.S3_ENDPOINT : null,
@@ -97,6 +102,7 @@ export function envFile(answers, passwordHash, mfaKey, deviceKey) {
   const lines = [`KESTREL_ADMIN_PASSWORD_HASH=${passwordHash}`, `KESTREL_BLOBSTORE=${answers.blobstore}`];
   if (answers.features.includes(MFA_FEATURE)) lines.push(`KESTREL_MFA_KEY=${mfaKey}`);
   lines.push(`KESTREL_DEVICE_KEY=${deviceKey}`);
+  if (answers.features.includes(REPLICATION_FEATURE)) lines.push(`KESTREL_REPLICA_SITE_ID=${answers.name}-local`);
   if (answers.blobstore === "s3") {
     lines.push(
       `KESTREL_S3_BUCKET=${S3_PLACEHOLDERS.S3_BUCKET}`,

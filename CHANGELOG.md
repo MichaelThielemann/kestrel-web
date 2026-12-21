@@ -330,6 +330,16 @@
 
 ### Added
 
+- `presetModuleConfig` takes `replication: { siteId }` and passes it to `kestrel-replication-sqlite`: the first start
+  writes the name into the replica as `replica.json`, and a start whose replica names another site stops at boot
+  instead of restoring that site's data; a replica without the file takes the name over, so a project that already
+  runs does not fail. The value is never derived from `NUXT_PUBLIC_SITE_URL` and has no default; give each
+  environment its own. `envReplication()` from `#kestrel/config` reads it from the new variable
+  `KESTREL_REPLICA_SITE_ID`. A replication-sqlite entry without `siteId` draws the preset warning
+  `preset/replica-site-id-unset`, in the boot warnings and in `kestrel check`, for the builder and a hand-written list.
+  `create-kestrel` wires `replication: envReplication()` with the `replication` feature, lists `KESTREL_REPLICA_SITE_ID=` in `.env.example` and sets
+  `<project name>-local` in `.env` when the feature is chosen. Upgrading: set `KESTREL_REPLICA_SITE_ID` per environment
+  and pass `replication: envReplication()` (`docs/deployment.md` §9).
 - The server warns when a request carries `X-Forwarded-For` while neither `NUXT_KESTREL_ACCESS_TRUST_PROXY` nor
   `NUXT_KESTREL_ACCESS_TRUSTED_HEADER` is set: the header is ignored, every user behind the proxy shares one login
   budget, and the IP allowlists judge the proxy's address. The line, one per peer and hour, names both variables

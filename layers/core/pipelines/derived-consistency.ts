@@ -9,6 +9,7 @@ const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
 const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const CONTENT_MODULE = "@michaelthielemann/kestrel-content-default";
 const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
+const REPLICATION_MODULE = "@michaelthielemann/kestrel-replication-sqlite";
 
 function configOf(modules: ModuleList, use: string): Record<string, unknown> | undefined {
   const entry = modules.find((candidate) => candidate.use === use);
@@ -33,6 +34,16 @@ export function validatePixelLimits(modules: ModuleList, sink: PresetSink): void
   } else if (maxPixels > limit) {
     sink.report({ code: "preset/pixel-limit-differs", message: `preset: media-default accepts images up to maxPixels ${maxPixels}, but images-default decodes only up to limitInputPixels ${limit} – an image in between is stored without variants; set maxPixels to at most ${limit} or raise limitInputPixels` });
   }
+}
+
+/**
+ * Warns about a replication-sqlite entry without `siteId`: the replica carries no name, so a start with the storage
+ * credentials of another environment restores that environment's data.
+ */
+export function validateReplicaSiteId(modules: ModuleList, sink: PresetSink): void {
+  const config = configOf(modules, REPLICATION_MODULE);
+  if (config === undefined || typeof config.siteId === "string") return;
+  sink.warn({ code: "preset/replica-site-id-unset", message: `preset: module "${REPLICATION_MODULE}" has no siteId, so the replica carries no name and a start with the storage credentials of another environment restores that environment's data – set replication.siteId, one value per environment (KESTREL_REPLICA_SITE_ID with envReplication())` });
 }
 
 function conditionsOf(value: unknown): Record<string, unknown> {

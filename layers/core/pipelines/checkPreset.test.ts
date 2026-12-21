@@ -437,6 +437,16 @@ describe("references-default schemas on a hand-written module list", () => {
     expect(warnings).toEqual([{ code: "preset/references-needs-schemas", message }]);
   });
 
+  it("warns about a replication-sqlite entry without siteId, and not with one", () => {
+    const replicating = (config: Record<string, unknown>): PresetOptions => {
+      const options = withReferences({ targets, schemas: validated });
+      return { ...options, modules: [...options.modules, { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "kestrel.db", ...config } }], features: ["references", "replication"] };
+    };
+    const unnamed = checkPreset(replicating({})).warnings.filter((warning) => warning.code === "preset/replica-site-id-unset");
+    expect(unnamed.map((warning) => warning.message)).toEqual([expect.stringContaining('module "@michaelthielemann/kestrel-replication-sqlite" has no siteId')]);
+    expect(warningCodes(replicating({ siteId: "production" }))).not.toContain("preset/replica-site-id-unset");
+  });
+
   it("accepts an entry with the body schema alone while the validator carries more json field schemas without x-kestrel-ref", () => {
     const more = {
       ...validated,

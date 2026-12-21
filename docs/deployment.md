@@ -102,6 +102,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `KESTREL_BLOBSTORE` | in production | `s3` or `filesystem`; `envBlobstore()` throws in production when it is neither |
 | `KESTREL_S3_BUCKET`, `KESTREL_S3_ENDPOINT`, `KESTREL_S3_REGION`, `KESTREL_S3_ACCESS_KEY_ID`, `KESTREL_S3_SECRET_ACCESS_KEY` | with `KESTREL_BLOBSTORE=s3` | the S3 blobstore, `forcePathStyle: true`; each missing one throws naming itself |
 | `KESTREL_S3_ALLOW_INSECURE_ENDPOINT` | no | `true` lets `KESTREL_S3_ENDPOINT` be plain `http://` outside loopback (`localhost`, `127.0.0.0/8`, `[::1]`), with a warning at every boot; otherwise such an endpoint stops the boot, since credentials, objects and replica snapshots would cross the network unencrypted |
+| `KESTREL_REPLICA_SITE_ID` | no, but expected with `replication` | the name of the site the replica belongs to, one value per environment, read by `envReplication()` into `presetModuleConfig`'s `replication.siteId`; a start whose replica names another site stops at boot (§9). Unset: the replica carries no name and the preset warns (`preset/replica-site-id-unset`) |
 | `NUXT_PUBLIC_SITE_URL` | no, but expected with `delivery` | the public site's absolute URL, with a base path when the site lives below the host's root; the editor's preview links, every exported page's `<link rel="canonical">` and `og:url`, `sitemap.xml`, the `Sitemap:` line of `robots.txt` and the URLs in `llms.txt` are built from it. Empty in a production build: no canonical link, no `sitemap.xml`, paths in `llms.txt`, and a warning at boot; empty under `nuxt dev`: the dev server's own origin, such as `http://localhost:3000`. A change re-renders every page at the next start. The Node server answers `/sitemap.xml` from the export, and so does a host that serves the export's `site/` prefix (§7, "Index files") |
 | `NUXT_PUBLIC_KESTREL_TIME_ZONE` | with date fields | the site time zone (`runtimeConfig.public.kestrelTimeZone`), an IANA name such as `Europe/Berlin`, in which editors enter dates and `formatFieldDate` renders them; usually set in `nuxt.config.ts` instead. Empty (default) is allowed only without date fields; with them, as with a name the server does not know, the start stops |
 | `NUXT_PUBLIC_KESTREL_ROUTE_FOCUS` | no | `false` switches off the public layer's focus move to `#site-main` after a client-side navigation (`runtimeConfig.public.kestrelRouteFocus`), for a project that manages focus itself. Default `true` |
@@ -1341,6 +1342,15 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   `overrides["@michaelthielemann/kestrel-replication-sqlite"]` (§3 of the consuming guide); the prefix
   defaults to `replica/` and must stay outside `site/` (§3). With an S3 blobstore this puts database and
   blobs in the same off-host place, which is why that bucket must never be readable beyond `site/*`.
+- **Replica site name.** Give every environment its own `replication.siteId` (`KESTREL_REPLICA_SITE_ID` with
+  `envReplication()`, set by `create-kestrel`). The first start writes it into the replica as `replica.json`, next to
+  `gen/`; a later start whose replica names another site stops at boot with an error that names the file and the
+  expected value, instead of restoring or overwriting the other site's data. A replica without the file takes the name
+  of the first process that starts on it, so set the value before an environment first runs; for a replica that
+  already holds data, the environment that owns it must start first. The name is not derived from
+  `NUXT_PUBLIC_SITE_URL`: a changed site address would otherwise stop every start. After a deliberate move to another
+  name, replace `replica.json` with `{ "siteId": "<new name>" }`. Without a `siteId` the replica carries no name and
+  the preset warns (`preset/replica-site-id-unset`).
 - **Restore-on-start ordering.** `replication-sqlite` and `backup-blobstore` declare a `before` edge on
   `persistence@1`, so the backend sets either one up before `persistence-sqlite` opens the database file
   — regardless of the order modules are listed in. A custom blobstore module you write yourself must not

@@ -396,6 +396,7 @@ calls them before it has read a schema at all.
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays? }`, passed through to `audit-persistence`; used only with the `audit` feature. It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
+| `replication` | no | — `{ siteId? }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it the preset warns (`preset/replica-site-id-unset`); with it and without the feature the composition throws |
 | `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; `definePreset()` takes it from there (§4) |
 | `prefixPrimary` | no | `false` — `shared/model`'s `prefixPrimary`, passed to `site-default` and `delivery-static`, so the `_paths` of every answer, internal links, the exported paths and the sitemap match the site's URLs |
 | `paths` | no | `{ maxCascade: 1000 }` — the most paths (documents × locales) one save may move ([`paths.md`](paths.md)) |
@@ -542,7 +543,7 @@ not a recommendation to write one.
 ```ts
 const modules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs") } },
-  { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: resolve(dataDir, "kestrel.db") } },
+  { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: resolve(dataDir, "kestrel.db"), ...envReplication() } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file: resolve(dataDir, "kestrel.db") } },
   { use: "@michaelthielemann/kestrel-sanitize-svg", config: {} },
   { use: "@michaelthielemann/kestrel-media-default", config: { prefix: "media/", publicPath: "/media", allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], maxBytes: 5242880, locales: ["de", "en"], defaultLocale: "de", publicCopy: { prefix: "site/" }, storageMigrations: envStorageMigrations(), trashRetentionDays: 30, maxPixels: 52000000 } },
@@ -607,6 +608,8 @@ through `envRobots()` from `#kestrel/config`, as above; without it, the variable
 for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-default entries read only through
 `envStorageMigrations()` from `#kestrel/config`, and for `KESTREL_DATABASE_FILE`, which the literal `file`
 above ignores.
+A hand-written `replication-sqlite` entry takes its `siteId` from `envReplication()` (`...envReplication()` in its
+config); without one the replica carries no name and `definePreset()` warns.
 
 A hand-written list reads `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` only where its
 `authn-multi` and `mfa-totp` entries take the same `recovery` from `envRecovery()` of `#kestrel/config`:
@@ -625,6 +628,7 @@ A second alias, independent of the preset, for what every deployment needs anywa
 | `adminPasswordHash()` | In production `KESTREL_ADMIN_PASSWORD_HASH`, required. Otherwise that variable when set, else the built-in development hash of `change-me`, with one `console.warn`. |
 | `envBlobstore(dataDir, env?)` | Picks the blobstore module from `KESTREL_BLOBSTORE`; see the list below the table for the exact variables each choice reads. |
 | `envRecovery(env?)` | `{ username, passwordHash }` from `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH`, `undefined` while neither is set; one without the other throws naming the missing variable. The hash is not checked there; the module refuses a malformed one at boot, naming `recovery.passwordHash`. `presetModuleConfig()` uses it as the default of its `recovery` option. |
+| `envReplication(env?)` | `{ siteId }` from `KESTREL_REPLICA_SITE_ID`, `{}` while it is unset or empty. Pass it as the `replication` option. |
 | `envStorageMigrations(env?)` | `check` or `apply` from `KESTREL_STORAGE_MIGRATIONS`; unset or empty means `check`, any other value throws. `presetModuleConfig()` passes it to media-default, images-default and authn-multi as `storageMigrations`. |
 
 `env` is a map of variable names to values, `process.env` when it is left out; the helpers read nothing

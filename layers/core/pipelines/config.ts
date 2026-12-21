@@ -131,6 +131,16 @@ export interface PresetAudit {
   retentionDays?: number;
 }
 
+export interface PresetReplication {
+  /**
+   * Names the site the replica belongs to, passed to `kestrel-replication-sqlite` as `siteId`: a start whose replica
+   * names another site refuses to run, and a replica without a name takes this one at the first start. Give each
+   * environment its own value; `envReplication()` reads it from `KESTREL_REPLICA_SITE_ID`. Needs the `replication`
+   * feature. Without it the replica carries no name and a warning at boot says so.
+   */
+  siteId?: string;
+}
+
 export interface PresetMigrations {
   migrations: unknown[];
   mode?: string;
@@ -185,6 +195,7 @@ export interface PresetModuleConfigOptions {
   mfa?: PresetMfa;
   revisions?: PresetRevisions;
   audit?: PresetAudit;
+  replication?: PresetReplication;
   session?: PresetSession;
   eventsQueue?: PresetEventsQueue;
   /** The slug served at a locale's root; the same value `definePreset()` takes as `homeSlug`. Default `"home"`. */
@@ -490,6 +501,14 @@ function renderDependencies(queued: boolean, queue: PresetEventsQueue | undefine
 
 let warnedWithoutSiteUrl = false;
 
+function replicaSiteId(options: PresetModuleConfigOptions, replicating: boolean): string | undefined {
+  const siteId = options.replication?.siteId;
+  if (siteId === undefined) return undefined;
+  if (typeof siteId !== "string" || siteId === "") throw new Error(`presetModuleConfig: replication.siteId must be a non-empty string, not ${JSON.stringify(siteId)}`);
+  if (!replicating) throw new Error('presetModuleConfig: replication.siteId needs the "replication" feature');
+  return siteId;
+}
+
 function assertNoLlmsSiteUrl(llms: PresetLlms | undefined): void {
   if (llms !== undefined && "siteUrl" in llms) {
     throw new Error("presetModuleConfig: llms.siteUrl is gone – sitemap.xml, llms.txt and every page's canonical link, og:url and og:image take the site URL from NUXT_PUBLIC_SITE_URL; remove llms.siteUrl and set NUXT_PUBLIC_SITE_URL instead");
@@ -587,7 +606,10 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
 
   const modules: ModuleEntry[] = [{ use: blobstore.use, config: blobstore.config }];
 
-  if (enabled.has("replication")) modules.push(preset("@michaelthielemann/kestrel-replication-sqlite", { file: databaseFile }));
+  const siteId = replicaSiteId(options, enabled.has("replication"));
+  if (enabled.has("replication")) {
+    modules.push(preset("@michaelthielemann/kestrel-replication-sqlite", { file: databaseFile, ...(siteId === undefined ? {} : { siteId }) }, { ...options.replication }));
+  }
   modules.push(preset("@michaelthielemann/kestrel-persistence-sqlite", { file: databaseFile }));
   if (enabled.has("sanitizeSvg")) modules.push({ use: SANITIZE_SVG_MODULE, config: {} });
 

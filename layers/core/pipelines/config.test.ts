@@ -212,6 +212,28 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
     expect(audit?.defaults?.values).not.toHaveProperty("retentionDays");
   });
 
+  it("passes a replication siteId to replication-sqlite as config, next to the file in its defaults, and nothing without one", () => {
+    const named = entryOf(presetModuleConfig({ ...playgroundOptions(), replication: { siteId: "production" } }), "replication-sqlite");
+    expect(named?.config).toEqual({ siteId: "production" });
+    expect(named?.defaults?.values).toEqual({ file: DATABASE_FILE });
+
+    const unnamed = entryOf(presetModuleConfig(playgroundOptions()), "replication-sqlite");
+    expect(unnamed?.config).toBeUndefined();
+    expect(unnamed?.defaults?.values).toEqual({ file: DATABASE_FILE });
+    expect(entryOf(presetModuleConfig({ ...playgroundOptions(), replication: {} }), "replication-sqlite")?.config).toBeUndefined();
+  });
+
+  it("does not derive the replication siteId from the site URL", () => {
+    vi.stubEnv("NUXT_PUBLIC_SITE_URL", "https://example.test");
+    expect(entryOf(presetModuleConfig(playgroundOptions()), "replication-sqlite")?.config).toBeUndefined();
+  });
+
+  it("refuses an empty replication siteId, and one without the replication feature", () => {
+    expect(() => presetModuleConfig({ ...playgroundOptions(), replication: { siteId: "" } })).toThrow("presetModuleConfig: replication.siteId must be a non-empty string");
+    expect(() => presetModuleConfig({ ...playgroundOptions(), features: features.filter((feature) => feature !== "replication"), replication: { siteId: "production" } })).toThrow('presetModuleConfig: replication.siteId needs the "replication" feature');
+  });
+
+
   it("puts the second factor's enforce, issuer and keys into config when the options give them", () => {
     const modules = presetModuleConfig({
       ...playgroundOptions(),

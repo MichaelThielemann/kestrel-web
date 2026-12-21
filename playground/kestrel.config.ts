@@ -28,6 +28,7 @@ const modules = presetModuleConfig({
   prefixPrimary,
   fieldTypes,
   audit: { retentionDays: 365 },
+  replication: { siteId: "playground" },
   robots: { policy: process.env.KESTREL_PLAYGROUND_ROBOTS === "allow" ? "allow" : "disallow" },
   ...(ratelimit === undefined ? {} : { ratelimit }),
   ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),

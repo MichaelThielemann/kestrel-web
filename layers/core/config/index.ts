@@ -109,6 +109,15 @@ export function envRobots(env: EnvMap = process.env): { policy?: "allow" | "disa
 }
 
 /**
+ * presetModuleConfig's `replication` option from `KESTREL_REPLICA_SITE_ID`: the name of the site the replica belongs to,
+ * one value per environment. Unset or empty, no `siteId` is passed. Read from `env`, `process.env` by default.
+ */
+export function envReplication(env: EnvMap = process.env): { siteId?: string } {
+  const value = envValue("KESTREL_REPLICA_SITE_ID", env);
+  return value === undefined ? {} : { siteId: value };
+}
+
+/**
  * defineConfig's `stepLog` option from `KESTREL_STEP_LOG`: `all` writes a log line for every step, `errors` for every
  * step whose result is not ok, `off` for none. Unset or empty means `all`. Any other value throws.
  */

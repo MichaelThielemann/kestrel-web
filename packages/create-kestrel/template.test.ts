@@ -393,6 +393,19 @@ describe("projectFiles", () => {
     expect(text(map, ".env")).not.toContain("KESTREL_ROBOTS_POLICY");
   });
 
+  it("names the replica of each environment through KESTREL_REPLICA_SITE_ID, empty in .env.example and set in .env, only with the replication feature", () => {
+    const map = files({ features: [...DEFAULT_FEATURES, "replication"] });
+    expect(text(map, "kestrel.config.ts")).toContain("replication: envReplication(),");
+    expect(text(map, "kestrel.config.ts")).toContain('import { adminPasswordHash, envBlobstore, envReplication, envRobots, kestrelDataDir } from "#kestrel/config";');
+    expect(text(map, ".env.example")).toContain("KESTREL_REPLICA_SITE_ID=\n");
+    expect(text(map, ".env")).toMatch(/^KESTREL_REPLICA_SITE_ID=my-site-local$/m);
+    const without = files({});
+    expect(text(without, "kestrel.config.ts")).not.toContain("envReplication");
+    expect(text(without, "kestrel.config.ts")).not.toContain("replication:");
+    expect(text(without, ".env.example")).not.toContain("KESTREL_REPLICA_SITE_ID");
+    expect(text(without, ".env")).not.toContain("KESTREL_REPLICA_SITE_ID");
+  });
+
   it("leaves the password hash out of .env.example", () => {
     expect(text(files({}), ".env.example")).toContain("KESTREL_ADMIN_PASSWORD_HASH=\n");
     expect(text(files({}), ".env.example")).not.toMatch(/scrypt2?\$/);

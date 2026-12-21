@@ -44,6 +44,7 @@ export type {
   PresetMigrations,
   PresetModuleConfigOptions,
   PresetRateLimit,
+  PresetReplication,
   PresetRobots,
   PresetPaths,
   PresetRevisions,
