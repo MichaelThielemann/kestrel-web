@@ -29,7 +29,7 @@ function title(item: TransferReportItem): string {
 function hasReason(item: TransferReportItem): boolean {
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped') return true
-  return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || (item.problems.broken?.length ?? 0) > 0)
+  return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
 }
 
 function importedBroken(item: TransferReportItem): boolean {
@@ -60,7 +60,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
     <li v-for="item in shown" :key="item.entry" class="transfer-entries__item">
       <span class="transfer-entries__head">
         <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
-        <span v-if="!single(item)" class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
+        <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
       <span v-if="hasReason(item)" class="transfer-entries__reason">{{ transferEntryReason(item, t, areaOf(areaKey(item))) }}</span>
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
@@ -103,8 +103,9 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
     }
 
     &__title {
+      min-width: 0;
       font-weight: var(--k-weight-semibold);
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
       hyphens: auto;
     }
 

@@ -2,7 +2,7 @@ import { onUnmounted, ref } from 'vue'
 import { apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
-import type { TransferExportJob } from '../types/api'
+import type { TransferExportDescription, TransferExportJob } from '../types/api'
 import { isTransferRunning, transferRefusalText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
 
@@ -16,6 +16,17 @@ export interface ExportChoice {
 }
 
 const POLL_MS = 1500
+const DESCRIBE_MS = 250
+
+function exportBody(choice: ExportChoice) {
+  return {
+    ...(choice.content.length > 0 ? { content: choice.content } : {}),
+    ...(choice.media ? { media: true } : {}),
+    ...(choice.users ? { users: true } : {}),
+    ...(choice.locales.length > 0 ? { locales: choice.locales } : {}),
+    ...(choice.omitHiddenBlocks ? { omitHiddenBlocks: true } : {}),
+  }
+}
 
 function saveBlob(blob: Blob, name: string) {
   if (!import.meta.client) return
@@ -35,7 +46,12 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const busy = ref(false)
   const downloaded = ref(0)
   const error = ref<DisplayText | null>(null)
+  const omittable = ref<TransferExportDescription['omittableBlockFields']>({})
   let timer: ReturnType<typeof setTimeout> | null = null
+  let describeTimer: ReturnType<typeof setTimeout> | null = null
+  let described = 0
+  let waiting: ExportChoice | null = null
+  let answering: Promise<void> = Promise.resolve()
   let disposed = false
 
   function stopPolling() {
@@ -70,15 +86,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     busy.value = true
     error.value = null
     try {
-      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), {
-        body: {
-          ...(choice.content.length > 0 ? { content: choice.content } : {}),
-          ...(choice.media ? { media: true } : {}),
-          ...(choice.users ? { users: true } : {}),
-          ...(choice.locales.length > 0 ? { locales: choice.locales } : {}),
-          ...(choice.omitHiddenBlocks ? { omitHiddenBlocks: true } : {}),
-        },
-      })
+      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), { body: exportBody(choice) })
       poll()
     } catch (e) {
       fail(e, t('transfer.error.exportStart'))
@@ -120,6 +128,43 @@ export function useTransferExport(areaOf: (area: string) => string) {
     }
   }
 
+  async function askOmittable(choice: ExportChoice, round: number) {
+    try {
+      const answer = await deps.api<TransferExportDescription>(deps.capabilities.route('describeTransferExport'), { body: exportBody({ ...choice, omitHiddenBlocks: false }), background: true })
+      if (round === described) omittable.value = answer.omittableBlockFields
+    } catch {
+      if (round === described) omittable.value = {}
+    }
+  }
+
+  function ask(choice: ExportChoice) {
+    describeTimer = null
+    waiting = null
+    answering = askOmittable(choice, described)
+  }
+
+  function describe(choice: ExportChoice | null) {
+    if (describeTimer !== null) clearTimeout(describeTimer)
+    describeTimer = null
+    described += 1
+    waiting = null
+    omittable.value = {}
+    if (choice === null || !deps.capabilities.has('describeTransferExport')) {
+      omittable.value = {}
+      return
+    }
+    waiting = choice
+    describeTimer = setTimeout(() => ask(choice), DESCRIBE_MS)
+  }
+
+  async function settled() {
+    if (describeTimer !== null && waiting !== null) {
+      clearTimeout(describeTimer)
+      ask(waiting)
+    }
+    await answering
+  }
+
   function reset() {
     stopPolling()
     job.value = null
@@ -130,7 +175,9 @@ export function useTransferExport(areaOf: (area: string) => string) {
   onUnmounted(() => {
     disposed = true
     stopPolling()
+    if (describeTimer !== null) clearTimeout(describeTimer)
+    described += 1
   })
 
-  return { job, busy, downloaded, error, start, cancel, download, reset, saveBlob }
+  return { job, busy, downloaded, error, omittable, start, cancel, download, reset, describe, settled, saveBlob }
 }

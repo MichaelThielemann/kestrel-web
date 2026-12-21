@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isExpectedRefusal, isTransferProblem, isTransferReplacement, memberArea, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText } from './transfer'
+import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText } from './transfer'
 import type { TransferReportItem } from '../types/api'
 
 const t = (key: string, params?: Record<string, unknown>) => translate(en, en, key, params)
 const pages: Pick<AdminCollection, 'name' | 'label'> = { name: 'pages', label: { plural: { en: 'Pages', de: 'Seiten' } } }
 
 function item(changes: Partial<TransferReportItem>): TransferReportItem {
-  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'About', check: 'new', outcome: 'created', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, ...changes }
+  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'About', check: 'new', outcome: 'created', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, overwrite: null, ...changes }
 }
 
 describe('transfer texts', () => {
@@ -69,22 +69,27 @@ describe('transfer counts', () => {
 })
 
 describe('transfer replacements', () => {
-  const overwrite = { conflictMode: 'overwrite', includeBroken: false, removeHiddenBlocks: false }
+  const neither = { includeBroken: false, removeHiddenBlocks: false }
 
-  it('counts a changed or colliding stored entry as replaced only when the editor chose to overwrite', () => {
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed' }), overwrite)).toBe(true)
-    expect(isTransferReplacement(item({ outcome: null, check: 'conflict', reason: 'conflict' }), overwrite)).toBe(true)
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed' }), { ...overwrite, conflictMode: 'skip' })).toBe(false)
-    expect(isTransferReplacement(item({ outcome: null, check: 'new' }), overwrite)).toBe(false)
+  it('follows what the check says an overwrite does with the entry, never the verdict alone', () => {
+    expect(replacesUnder(item({ check: 'changed', overwrite: { action: 'replace', reason: null, requires: [] } }), neither)).toBe(true)
+    expect(replacesUnder(item({ check: 'changed', overwrite: { action: 'skip', reason: 'no-route', requires: [] } }), neither)).toBe(false)
+    expect(replacesUnder(item({ check: 'new', overwrite: { action: 'write', reason: null, requires: [] } }), neither)).toBe(false)
+    expect(replacesUnder(item({ check: 'changed', overwrite: null }), neither)).toBe(false)
   })
 
-  it('leaves out entries the import skips anyway', () => {
-    expect(isTransferReplacement(item({ outcome: null, check: 'conflict', reason: 'path-duplicate' }), overwrite)).toBe(false)
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }), overwrite)).toBe(false)
-    expect(isTransferReplacement(item({ outcome: null, check: 'changed', problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }), { ...overwrite, includeBroken: true })).toBe(true)
-    const hidden = item({ outcome: null, check: 'changed', problems: { hiddenBlocks: [{ field: 'body', count: 1 }] } })
-    expect(isTransferReplacement(hidden, overwrite)).toBe(false)
-    expect(isTransferReplacement(hidden, { ...overwrite, removeHiddenBlocks: true })).toBe(true)
+  it('replaces only when the editor turned on every option the check names', () => {
+    const both = item({ check: 'changed', overwrite: { action: 'replace', reason: null, requires: ['includeBroken', 'removeHiddenBlocks'] } })
+    expect(replacesUnder(both, neither)).toBe(false)
+    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: false })).toBe(false)
+    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: true })).toBe(true)
+  })
+
+  it('picks the count of the options the editor chose', () => {
+    expect(overwriteCountKey(neither)).toBe('neither')
+    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: false })).toBe('includeBroken')
+    expect(overwriteCountKey({ includeBroken: false, removeHiddenBlocks: true })).toBe('removeHiddenBlocks')
+    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: true })).toBe('both')
   })
 })
 

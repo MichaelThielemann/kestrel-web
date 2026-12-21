@@ -6,7 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferImport, type ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { TransferMode } from '#kestrel-admin/types/api'
-import { fileSummary, isExpectedRefusal, isTransferReplacement, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
+import { fileSummary, isExpectedRefusal, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -28,15 +28,19 @@ const cancelling = ref(false)
 const modeOptions = computed(() => [{ value: 'migration', label: t('transfer.mode.migration') }, { value: 'import', label: t('transfer.mode.import') }])
 const conflictOptions = computed(() => (['skip', 'overwrite', 'stop'] as const).map((value) => ({ value, label: t(`transfer.conflict.${value}`) })))
 const staged = computed(() => fileSummary(job.value?.counts ?? null))
-const blockCollections = computed(() => collections.value.filter((entry) => entry.blocks.hideable === true || entry.blocks.publicReadsOmitHidden === true).map((entry) => entry.name))
-const offersOmit = computed(() => Object.keys(job.value?.counts?.content ?? {}).some((name) => blockCollections.value.includes(name)))
-const replacements = computed(() => items.value.filter((item) => isTransferReplacement(item, choice)))
-const replaced = computed(() => (reportTotal.value > items.value.length ? summaryTotal(job.value?.summary ?? null, 'changed', 'conflict') : replacements.value.length))
+const offersOmit = computed(() => Object.keys(job.value?.omittableBlockFields ?? {}).length > 0)
+const overwrites = computed(() => choice.conflictMode === 'overwrite')
+const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
+const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
 const cut = computed(() => reportTotal.value > items.value.length)
-const broken = computed(() => problems.value.filter((item) => (item.problems.broken?.length ?? 0) > 0).length)
+const broken = computed(() => job.value?.broken?.total ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
-const blocked = computed(() => choice.conflictMode === 'stop' && summaryTotal(job.value?.summary ?? null, 'changed', 'conflict', 'invalid') > 0)
-const progress = computed(() => job.value?.progress ?? null)
+const blocking = computed(() => job.value?.blocking ?? 0)
+const blocked = computed(() => choice.conflictMode === 'stop' && job.value?.stopBlocked === true)
+const stepText = computed(() => (job.value?.step ? t('transfer.importing.step', { current: job.value.step.current, total: job.value.step.total }) : null))
+const relinking = computed(() => job.value?.phase === 'relinking')
+const progress = computed(() => (relinking.value ? null : job.value?.progress ?? null))
+const progressLabel = computed(() => (relinking.value ? t('transfer.relinking.label') : t(`transfer.${step.value}.label`)))
 const percent = computed(() => (progress.value === null || progress.value.total === 0 ? undefined : (progress.value.settled / progress.value.total) * 100))
 const failedCount = computed(() => summaryTotal(job.value?.summary ?? null, 'failed'))
 const cancelKind = computed(() => (step.value === 'importing' ? 'import' : step.value === 'checking' ? 'check' : 'discard'))
@@ -129,10 +133,10 @@ async function downloadReport() {
     </template>
 
     <template v-else-if="step === 'checking' || step === 'importing'">
-      <KestrelUiProgress :value="percent" :label="t(`transfer.${step}.label`)" :value-text="progress ? t('transfer.progressText', { settled: progress.settled, total: progress.total }) : undefined" />
+      <KestrelUiProgress :value="percent" :label="progressLabel" :value-text="progress ? t('transfer.progressText', { settled: progress.settled, total: progress.total }) : undefined" />
       <p class="transfer-import__muted" aria-hidden="true">
-        {{ progress ? t('transfer.progressText', { settled: progress.settled, total: progress.total }) : t(`transfer.${step}.label`) }}
-        <template v-if="step === 'importing' && job?.wave !== null && job?.wave !== undefined"> · {{ t('transfer.importing.wave', { n: job.wave + 1 }) }}</template>
+        {{ progress ? t('transfer.progressText', { settled: progress.settled, total: progress.total }) : progressLabel }}
+        <template v-if="step === 'importing' && stepText"> · {{ stepText }}</template>
       </p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-import__actions">
@@ -153,8 +157,8 @@ async function downloadReport() {
       </KestrelUiField>
       <label v-if="broken > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.includeBroken" :disabled="busy" /><span>{{ t('transfer.checked.includeBroken') }}</span></label>
       <label v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeHiddenBlocks" :disabled="busy" /><span>{{ t('transfer.checked.removeHiddenBlocks') }}</span></label>
-      <KestrelUiAlert v-if="choice.conflictMode === 'overwrite' && replaced > 0" variant="warning" live="off">{{ t(replaced === 1 ? 'transfer.confirm.replaced_one' : 'transfer.confirm.replaced_other', { n: replaced }) }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="blocked" variant="warning" live="off">{{ t('transfer.checked.stopBlocked') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="overwrites && replaced > 0" variant="warning" live="off">{{ t(replaced === 1 ? 'transfer.confirm.replaced_one' : 'transfer.confirm.replaced_other', { n: replaced }) }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="blocked" variant="warning" live="off">{{ t(blocking === 1 ? 'transfer.checked.stopBlocked_one' : 'transfer.checked.stopBlocked_other', { n: blocking }) }}</KestrelUiAlert>
       <div class="transfer-import__actions">
         <KestrelUiButton variant="primary" :disabled="blocked" @click="confirming = true">{{ t('transfer.checked.import') }}</KestrelUiButton>
         <KestrelUiButton variant="ghost" :disabled="busy" @click="cancelling = true">{{ t(cancelKey('open')) }}</KestrelUiButton>

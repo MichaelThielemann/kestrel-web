@@ -319,6 +319,9 @@ export type TransferJob = ResponseOf<'readTransferJob', 200>
 /** A transfer job of kind export as `readTransferExport` answers it. */
 export type TransferExportJob = ResponseOf<'readTransferExport', 200>
 
+/** What `describeTransferExport` answers for an export choice: per collection, the block fields leaving hidden blocks out applies to. */
+export type TransferExportDescription = ResponseOf<'describeTransferExport', 200>
+
 export type TransferPhase = TransferJob['phase']
 
 export type TransferMode = NonNullable<TransferJob['mode']>
@@ -334,6 +337,17 @@ export type TransferReportItem = TransferReportPage['items'][number]
 
 /** A line of the report a step adds for what it did not take from the file. */
 export type TransferNote = TransferReportItem['notes'][number]
+
+/** What the check found an import with `conflictMode: "overwrite"` does with an entry; `null` before the check pass. */
+export type TransferOverwritePlan = NonNullable<TransferReportItem['overwrite']>
+
+/** How many entries an overwrite replaces under each choice of `includeBroken` and `removeHiddenBlocks`. */
+export type TransferOverwriteCounts = NonNullable<TransferJob['overwrite']>['total']
+
+/** The jobs of one kind that have not ended yet, oldest first, as `readRunningTransferJobs` and `readRunningTransferExports` answer them. */
+export type TransferRunning = ResponseOf<'readRunningTransferJobs', 200>
+
+export type TransferRunningJob = TransferRunning['items'][number]
 
 export type MediaReconcileReport = ResponseOf<'reconcileMediaReport', 200>
 

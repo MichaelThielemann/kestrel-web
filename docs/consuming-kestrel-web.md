@@ -1273,9 +1273,16 @@ nothing. Turn `sanitizeSvg` on, or add `image/svg+xml` to `media.deniedTypes`. `
 `cancelTransferJob`, `retryTransferJob` and `readTransferReport` under `/admin/transfer/jobs/:id` for an import
 (`transfer.import`), and `startTransferExport` (`POST /admin/transfer/exports`), `readTransferExport`,
 `downloadTransferExport` (`GET /admin/transfer/exports/:id/parts?part=n`) and `cancelTransferExport` for an export
-(`transfer.export`). The roles the bootstrap user gets are given both permissions. The body of `startTransferExport`
+(`transfer.export`). `readRunningTransferJobs` (`GET /admin/transfer/jobs/running`) and `readRunningTransferExports`
+(`GET /admin/transfer/exports/running`) list the imports or exports that have not ended yet, with their phase, their start and whether the caller started
+them (`mine`), to every account with the right; both run after `authn.requireUser`, since the step reads the caller.
+The admin shows that an import or export runs or waits and its phase. The roles the
+bootstrap user gets are given both permissions. The body of `startTransferExport`
 and of `checkTransferJob` takes `omitHiddenBlocks`, which needs the collection's block fields in the export route's
-`blockFields`. `presetModuleConfig()` names an import route per save pipeline (`importCreate<Name>`,
+`blockFields`. `describeTransferExport` (`POST /admin/transfer/exports/describe`, `transfer.export`) takes the body of
+`startTransferExport` without starting anything and answers `omittableBlockFields`, the block fields `omitHiddenBlocks`
+applies to for that choice; an empty object means the export would refuse it. An import job carries the same
+`omittableBlockFields` once it is staged. `presetModuleConfig()` names an import route per save pipeline (`importCreate<Name>`,
 `importUpdate<Name>`, `importSet<Name>`, `importMedia`, `importMediaDetails`, `importMediaFraming` with `images`,
 `importUser`, `importUpdateUser`, `importActivateUser`, `importDeactivateUser`) and an export route per admin read
 (`export<Name>`, `exportMediaItems`, `exportUsers`); `presetTransferConfig()` returns the same lists for a
@@ -1297,9 +1304,10 @@ turns on `richtextLinks`, so an import finds links inside rich text. An export o
 An override of `getAnySettings` has no effect: the feature builds that pipeline from the steps of `getSettings`, replaces
 the override and warns with `preset/transfer-settings-read-override`; override `getSettings` to narrow both.
 
-Each job route reads only jobs of its own kind: `readTransferJob`, `cancelTransferJob` and `readTransferReport` run
-`transfer.readJob:import`, `transfer.cancelJob:import` and `transfer.readReport:import`, and `readTransferExport` and
-`cancelTransferExport` run `transfer.readJob:export` and `transfer.cancelJob:export`. An export id on an import route
+Each job route reads only jobs of its own kind: `readTransferJob`, `readRunningTransferJobs`, `cancelTransferJob` and
+`readTransferReport` run `transfer.readJob:import`, `transfer.readRunning:import`, `transfer.cancelJob:import` and
+`transfer.readReport:import`, and `readTransferExport`, `readRunningTransferExports` and `cancelTransferExport` run
+`transfer.readJob:export`, `transfer.readRunning:export` and `transfer.cancelJob:export`. An export id on an import route
 answers 404, and so does an import id on an export route. An override of one of these pipelines keeps the scoped
 step; `checkPreset()` refuses one that runs the unscoped step with `preset/transfer-unscoped-step`.
 

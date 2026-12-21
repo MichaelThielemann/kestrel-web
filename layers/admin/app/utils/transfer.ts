@@ -1,6 +1,6 @@
 import type { Translate } from '../actions/types'
 import type { DisplayText } from './display-text'
-import type { TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
+import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
@@ -55,12 +55,23 @@ export function isTransferProblem(item: TransferReportItem): boolean {
   return item.notes.length > 0 || (item.problems.broken?.length ?? 0) > 0
 }
 
-/** Whether the import replaces this stored entry with the content of the file under the given choice. */
-export function isTransferReplacement(item: TransferReportItem, choice: { conflictMode: string, includeBroken: boolean, removeHiddenBlocks: boolean }): boolean {
-  if (choice.conflictMode !== 'overwrite' || item.outcome !== null) return false
-  if (item.check !== 'changed' && !(item.check === 'conflict' && item.reason !== 'path-duplicate')) return false
-  if ((item.problems.broken?.length ?? 0) > 0 && !choice.includeBroken) return false
-  return (item.problems.hiddenBlocks?.length ?? 0) === 0 || choice.removeHiddenBlocks
+/** The options of an overwrite import that decide which entries it replaces. */
+export interface OverwriteOptions {
+  includeBroken: boolean
+  removeHiddenBlocks: boolean
+}
+
+/** The key of `overwrite.total` and `overwrite.areas` that counts the entries replaced under these options. */
+export function overwriteCountKey(options: OverwriteOptions): keyof TransferOverwriteCounts {
+  if (options.includeBroken && options.removeHiddenBlocks) return 'both'
+  if (options.includeBroken) return 'includeBroken'
+  return options.removeHiddenBlocks ? 'removeHiddenBlocks' : 'neither'
+}
+
+/** Whether the check says an overwrite import with these options writes over the stored entry: `action` `replace` and every option of `requires` on. */
+export function replacesUnder(item: TransferReportItem, options: OverwriteOptions): boolean {
+  const plan = item.overwrite
+  return plan !== null && plan.action === 'replace' && plan.requires.every((option) => options[option])
 }
 
 /** What a failed job shows: the refusal alone when the editor can act on it, else with the job id as the error id a support report names. */
@@ -84,6 +95,7 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   if (item.reason !== null) return t(`transfer.reason.${KNOWN_REASONS.has(item.reason) ? item.reason : 'other'}`, { area: areaLabel })
   if (item.check === 'conflict') return t('transfer.reason.conflict')
   if ((item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
+  if (item.check === 'changed') return t('transfer.reason.changed')
   return t('transfer.reason.other')
 }
 

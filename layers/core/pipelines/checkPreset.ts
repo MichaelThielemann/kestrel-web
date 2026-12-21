@@ -99,8 +99,8 @@ export const staticPipelineNames = [
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
-  "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
-  "startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
+  "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
+  "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];

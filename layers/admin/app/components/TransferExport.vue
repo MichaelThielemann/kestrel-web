@@ -4,17 +4,17 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
-import { useTransferExport } from '#kestrel-admin/composables/useTransferExport'
+import { useTransferExport, type ExportChoice } from '#kestrel-admin/composables/useTransferExport'
 import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferRefusalText } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
-const { formatSize, formatDateTime } = useAdminFormat()
+const { formatSize, formatDateMinute } = useAdminFormat()
 const capabilities = useCapabilities()
 const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, error } = exporter
+const { job, busy, downloaded, error, omittable } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
 const media = ref(capabilities.has('listMedia'))
@@ -24,20 +24,28 @@ const omitHiddenBlocks = ref(false)
 
 const contentOptions = computed(() => collections.value.map((entry) => ({ value: entry.name, label: areaOf(contentArea(entry.name)) })))
 const localeOptions = computed(() => locales.value.map((locale) => ({ value: locale, label: locale.toUpperCase() })))
-const blockCollections = computed(() => collections.value.filter((entry) => entry.blocks.hideable === true || entry.blocks.publicReadsOmitHidden === true).map((entry) => entry.name))
-const offersHiddenBlocks = computed(() => content.value.some((name) => blockCollections.value.includes(name)))
 const nothingChosen = computed(() => content.value.length === 0 && !media.value && !users.value)
+const offersHiddenBlocks = computed(() => Object.keys(omittable.value).length > 0)
 const running = computed(() => job.value !== null && isTransferRunning(job.value.phase))
 const progress = computed(() => job.value?.progress ?? null)
 const percent = computed(() => (job.value?.phase === 'packing' || progress.value === null || progress.value.total === 0 ? undefined : (progress.value.settled / progress.value.total) * 100))
+const refused = computed(() => { const failure = job.value?.failure; return failure !== null && failure !== undefined && isExpectedRefusal(failure) })
 const refusal = computed(() => {
   const failed = job.value
   return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'export'), failed.id, t) : null
 })
 
-function start() {
+function choice(omit: boolean): ExportChoice {
   const allLocales = chosenLocales.value.length === locales.value.length
-  void exporter.start({ content: content.value, media: media.value, users: users.value, locales: allLocales ? [] : chosenLocales.value, omitHiddenBlocks: offersHiddenBlocks.value && omitHiddenBlocks.value })
+  return { content: [...content.value], media: media.value, users: users.value, locales: allLocales ? [] : [...chosenLocales.value], omitHiddenBlocks: omit }
+}
+
+const stopDescribing = watch(() => (job.value === null && !nothingChosen.value && chosenLocales.value.length > 0 ? JSON.stringify(choice(false)) : null), (key) => exporter.describe(key === null ? null : choice(false)), { immediate: true })
+onUnmounted(stopDescribing)
+
+async function start() {
+  await exporter.settled()
+  await exporter.start(choice(offersHiddenBlocks.value && omitHiddenBlocks.value))
 }
 </script>
 
@@ -78,10 +86,10 @@ function start() {
     <template v-else>
       <KestrelUiAlert v-if="job.phase === 'finished'" variant="success">
         <template #title>{{ t('transfer.export.ready') }}</template>
-        {{ job.expiresAt ? t('transfer.export.readyUntil', { size: formatSize(job.size), until: formatDateTime(job.expiresAt) }) : t('transfer.export.readyText', { size: formatSize(job.size) }) }}
+        {{ job.expiresAt ? t('transfer.export.readyUntil', { size: formatSize(job.size), until: formatDateMinute(job.expiresAt) }) : t('transfer.export.readyText', { size: formatSize(job.size) }) }}
       </KestrelUiAlert>
-      <KestrelUiAlert v-else-if="job.phase === 'failed'" :variant="job.failure && isExpectedRefusal(job.failure) ? 'warning' : 'error'">
-        <template #title>{{ t('transfer.export.failed') }}</template>
+      <KestrelUiAlert v-else-if="job.phase === 'failed'" :variant="refused ? 'warning' : 'error'">
+        <template #title>{{ refused ? t('transfer.export.refused') : t('transfer.export.failed') }}</template>
         <KestrelUiMessageLines :text="refusal ?? t('transfer.refused.other')" />
       </KestrelUiAlert>
       <KestrelUiAlert v-else variant="info">{{ t('transfer.export.cancelled') }}</KestrelUiAlert>

@@ -35,11 +35,11 @@ export const TRANSFER_FINISHED_EVENT = "transfer.finished";
 /** The events of the transfer routes the `audit` feature records. */
 export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
 
-/** The routes of the `transfer` feature behind `transfer.import`; they read, report and cancel jobs through the `:import` steps. */
-export const TRANSFER_IMPORT_ROUTES = ["createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport"] as const;
-/** The routes of the `transfer` feature behind `transfer.export`; they read and cancel exports through the `:export` steps. */
-export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "readTransferExport", "downloadTransferExport", "cancelTransferExport"] as const;
-const UNSCOPED_STEPS: Readonly<Record<string, string>> = { "transfer.job": "transfer.readJob", "transfer.report": "transfer.readReport", "transfer.cancel": "transfer.cancelJob" };
+/** The routes of the `transfer` feature behind `transfer.import`; they read, list, report and cancel jobs through the `:import` steps. */
+export const TRANSFER_IMPORT_ROUTES = ["createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport"] as const;
+/** The routes of the `transfer` feature behind `transfer.export`; they read, list and cancel exports through the `:export` steps. */
+export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport"] as const;
+const UNSCOPED_STEPS: Readonly<Record<string, string>> = { "transfer.job": "transfer.readJob", "transfer.report": "transfer.readReport", "transfer.cancel": "transfer.cancelJob", "transfer.running": "transfer.readRunning" };
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
@@ -288,7 +288,7 @@ function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]
       const scoped = UNSCOPED_STEPS[entry];
       if (scoped === undefined) continue;
       const replacement = kind === undefined ? `"${scoped}:import" or "${scoped}:export"` : `"${scoped}:${kind}"`;
-      sink.report({ code: "preset/transfer-unscoped-step", pipeline: name, message: `preset: override for "${name}" runs "${entry}", which serves import and export jobs alike – a holder of one transfer permission would read or cancel the jobs of the other; run ${replacement} instead` });
+      sink.report({ code: "preset/transfer-unscoped-step", pipeline: name, message: `preset: override for "${name}" runs "${entry}", which serves import and export jobs alike – a holder of one transfer permission would read, list or cancel the jobs of the other; run ${replacement} instead` });
     }
   }
 }

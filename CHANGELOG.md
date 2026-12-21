@@ -669,25 +669,31 @@
   module list, and `checkPreset()` reports a queue without that lane or with too few attempts, and a save or read
   pipeline with a step that reads the request. The preset raises the queue's `maxAttempts` above the module's. An
   export and an import check take `omitHiddenBlocks` for the block fields `hiddenBlockFields()` names, or those
-  `presetModuleConfig({ transfer: { blockFields } })` sets instead. With `references` the preset turns on
+  `presetModuleConfig({ transfer: { blockFields } })` sets instead; `describeTransferExport`
+  (`POST /admin/transfer/exports/describe`) answers for an export choice which block fields that applies to, and an
+  import job carries the same once staged. With `references` the preset turns on
   `richtextLinks`. The feature adds `getAnySettings`, `getSettings` without its link resolution, which the settings
   export reads; a project override of it is replaced, and `definePreset()` warns with
   `preset/transfer-settings-read-override`. The
-  job routes are bound to their kind: the import routes run `transfer.readJob:import`, `transfer.cancelJob:import`
-  and `transfer.readReport:import`, the export routes `transfer.readJob:export` and `transfer.cancelJob:export`, so
+  job routes are bound to their kind: the import routes run `transfer.readJob:import`, `transfer.cancelJob:import`,
+  `transfer.readRunning:import` and `transfer.readReport:import`, the export routes `transfer.readJob:export`,
+  `transfer.readRunning:export` and `transfer.cancelJob:export`, so
   an export id on an import route answers 404 and the other way round; `checkPreset()` reports an override that runs
   the unscoped step with `preset/transfer-unscoped-step`. The routes emit `transfer.started`, `transfer.confirmed`
   and `transfer.cancelled`, which the `audit` feature records, and the `auditFinishedTransfers` pipeline records
   `transfer.finished` with the user who started the job.
   - The admin's System area has an **Import and export** tab for an account with either right. Export picks the
-    collections, the media library, the users and the languages, can leave hidden blocks out, shows its progress and
+    collections, the media library, the users and the languages, can leave hidden blocks out where the server says the
+    choice allows it, shows its progress and
     downloads the file in parts. Import uploads a file in parts with its progress, says what it holds, checks it as a
     migration (identities kept) or an import (new identities), and shows the result per area with the entries that
     need attention and why, in the admin language. Before an import that replaces stored entries, the confirmation
     names each of them, says whether the version history keeps the old content, and starts only after the editor
-    ticks that it understood; it also says what happens to hidden blocks, broken links, dates and publishing states.
-    A running import or check can be cancelled; failed entries can be retried and the full report downloaded. Every
-    admin page says when an import started in this browser still runs. An account with only one of the two rights
+    ticks that it understood; the entries it names and counts are the ones the server's check says an overwrite
+    replaces under the chosen options. It also says what happens to hidden blocks, broken links, dates
+    and publishing states. A running import shows its step among the steps it planned; it or a check can be
+    cancelled; failed entries can be retried and the full report downloaded. Every admin page tells an account with
+    either right that an import or export runs or waits, and in which phase. An account with only one of the two rights
     sees the other half with a note on the missing right. New admin strings under `transfer.*` and
     `system.tabs.transfer`.
   - `create-kestrel` offers `transfer` among the features it does not preselect; choosing it brings `eventsQueue`.

@@ -190,7 +190,7 @@ describe("checkPreset with the transfer feature", () => {
     expect(codes(FEATURES, modules).warnings).toEqual(["preset/transfer-no-role", "preset/transfer-no-role", "preset/transfer-richtext-links"]);
   });
 
-  it("reads, reports and cancels import jobs through the import steps and exports through the export steps", () => {
+  it("reads, lists, reports and cancels import jobs through the import steps and exports through the export steps", () => {
     const preset = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true });
     const steps = (name: string): readonly unknown[] => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? [];
     expect(steps("readTransferJob")).toContain("transfer.readJob:import");
@@ -198,18 +198,28 @@ describe("checkPreset with the transfer feature", () => {
     expect(steps("cancelTransferJob")).toContain("transfer.cancelJob:import");
     expect(steps("readTransferExport")).toContain("transfer.readJob:export");
     expect(steps("cancelTransferExport")).toContain("transfer.cancelJob:export");
-    const unscoped = new Set(["transfer.job", "transfer.report", "transfer.cancel"]);
+    expect(steps("readRunningTransferJobs")).toEqual(expect.arrayContaining(["authz.require:transfer.import", "transfer.readRunning:import"]));
+    expect(steps("readRunningTransferExports")).toEqual(expect.arrayContaining(["authz.require:transfer.export", "transfer.readRunning:export"]));
+    expect(steps("describeTransferExport")).toEqual(expect.arrayContaining(["authz.require:transfer.export", "transfer.describeExport"]));
+    const running: [string, string][] = [["readRunningTransferJobs", "transfer.readRunning:import"], ["readRunningTransferExports", "transfer.readRunning:export"]];
+    for (const [name, step] of running) {
+      expect(steps(name).indexOf("authn.requireUser")).toBeGreaterThanOrEqual(0);
+      expect(steps(name).indexOf("authn.requireUser")).toBeLessThan(steps(name).indexOf(step));
+    }
+    const unscoped = new Set(["transfer.job", "transfer.report", "transfer.cancel", "transfer.running"]);
     expect(preset.pipelines.filter((pipeline) => pipeline.steps.some((step) => typeof step === "string" && unscoped.has(step))).map((pipeline) => pipeline.name)).toEqual([]);
   });
 
   it("refuses an override of a transfer route that runs a step serving both kinds of job, and names the scoped one", () => {
     const readTransferJob: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.import", "transfer.job"];
     const cancelTransferExport: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.export", "transfer.cancel", "events.emit:transfer.cancelled"];
-    const { problems } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { readTransferJob, cancelTransferExport } });
+    const readRunningTransferJobs: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:transfer.import", "transfer.running"];
+    const { problems } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { readTransferJob, cancelTransferExport, readRunningTransferJobs } });
     const refused = problems.filter((problem) => problem.code === "preset/transfer-unscoped-step");
-    expect(refused.map((problem) => problem.pipeline)).toEqual(["readTransferJob", "cancelTransferExport"]);
+    expect(refused.map((problem) => problem.pipeline)).toEqual(["readTransferJob", "cancelTransferExport", "readRunningTransferJobs"]);
     expect(refused[0]?.message).toContain('"transfer.readJob:import"');
     expect(refused[1]?.message).toContain('"transfer.cancelJob:export"');
+    expect(refused[2]?.message).toContain('"transfer.readRunning:import"');
   });
 
   it("accepts an override of a transfer route that keeps the scoped step", () => {

@@ -16,7 +16,7 @@ const schema: AdminSchema = {
 }
 
 function item(changes: Partial<TransferReportItem>): TransferReportItem {
-  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'Contact', check: 'changed', outcome: 'skipped', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, ...changes }
+  return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'Contact', check: 'changed', outcome: 'skipped', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, overwrite: null, ...changes }
 }
 
 const areaOf = (area: string) => (area === 'content.settings' ? 'Site settings' : 'Pages')
@@ -29,13 +29,14 @@ afterEach(() => {
 })
 
 describe('TransferEntryList', () => {
-  it('names an entry of a single collection after the collection instead of calling it untitled', async () => {
+  it('names an entry of a single collection after the collection, with its area and reason like any other entry', async () => {
     unregister = registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema })
     await useSchema().load()
-    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ collection: 'settings', label: null, locale: 'de', outcome: null })], total: 1, areaOf } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ collection: 'settings', label: null, locale: 'de', outcome: null, check: 'changed' })], total: 1, areaOf } })
     expect(wrapper.find('.transfer-entries__title').text()).toBe('Site settings (DE)')
     expect(wrapper.text()).not.toContain(en['transfer.entry.untitled'])
-    expect(wrapper.find('.transfer-entries__area').exists()).toBe(false)
+    expect(wrapper.find('.transfer-entries__area').text()).toBe('Site settings')
+    expect(wrapper.find('.transfer-entries__reason').text()).toBe(en['transfer.reason.changed'])
     wrapper.unmount()
   })
 

@@ -991,6 +991,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/transfer/exports/describe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → What transfer.startExport would do with the same body, without starting it: per chosen collection whose export route names blockFields, those fields, the ones omitHiddenBlocks leaves the hidden blocks out of. An empty omittableBlockFields means transfer.startExport refuses omitHiddenBlocks for that choice; every validation refusal (400) of transfer.startExport answers here the same; the running-export limit (409) is not predicted */
+        post: operations["describeTransferExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/exports/running": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → The transfer jobs of kind export that have not ended yet, as transfer.running lists them */
+        get: operations["readRunningTransferExports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/transfer/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1104,6 +1138,23 @@ export interface paths {
         put?: never;
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Read the caller's complete upload params.id as a transfer file (ZIP archive or JSON) with every safety check of the format and stage one entry per document locale, media item, framing and user; a refused file fails the job and names the reason */
         post: operations["stageTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/transfer/jobs/running": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → The transfer jobs of kind import that have not ended yet, as transfer.running lists them */
+        get: operations["readRunningTransferJobs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8155,6 +8206,15 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8190,6 +8250,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8201,6 +8282,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -8286,6 +8374,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8321,6 +8418,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8332,6 +8450,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -8430,6 +8555,15 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8465,6 +8599,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8476,6 +8631,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -8641,6 +8803,156 @@ export interface operations {
             };
         };
     };
+    describeTransferExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    content?: string[];
+                    locales?: string[];
+                    media?: boolean;
+                    omitHiddenBlocks?: boolean;
+                    users?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description nothing chosen, a collection, media or users no export pipeline reads, a locale the site does not have, or omitHiddenBlocks without a chosen collection whose export route names blockFields */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.export */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readRunningTransferExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            createdAt: number;
+                            id: string;
+                            /** @enum {string} */
+                            kind: "import" | "export";
+                            mine: boolean;
+                            /** @enum {string} */
+                            phase: "uploading" | "uploaded" | "staging" | "staged" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing";
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.export */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     readTransferJob: {
         parameters: {
             query?: never;
@@ -8659,6 +8971,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8694,6 +9015,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8705,6 +9047,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -8803,6 +9152,15 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8838,6 +9196,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8849,6 +9228,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -8951,6 +9337,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -8986,6 +9381,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -8997,6 +9413,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -9113,6 +9536,15 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -9148,6 +9580,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -9159,6 +9612,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -9284,6 +9744,13 @@ export interface operations {
                             }[];
                             /** @enum {string|null} */
                             outcome: "created" | "updated" | "unchanged" | "skipped" | "failed" | "cancelled" | "deferred" | null;
+                            /** @description After the check pass of an import: what an import with conflictMode overwrite does with the entry. With every option of requires on, action replace writes over the stored entry, write writes one not stored yet, unchanged and skip (with reason) leave it alone; without one of requires it is skipped instead */
+                            overwrite: {
+                                /** @enum {string} */
+                                action: "replace" | "write" | "unchanged" | "skip";
+                                reason: string | null;
+                                requires: ("includeBroken" | "removeHiddenBlocks")[];
+                            } | null;
                             passes: ("check" | "import" | "relink")[];
                             problems: {
                                 broken?: {
@@ -9392,6 +9859,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -9427,6 +9903,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -9438,6 +9935,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -9532,6 +10036,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -9567,6 +10080,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -9578,6 +10112,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -9663,6 +10204,75 @@ export interface operations {
             };
         };
     };
+    readRunningTransferJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            createdAt: number;
+                            id: string;
+                            /** @enum {string} */
+                            kind: "import" | "export";
+                            mine: boolean;
+                            /** @enum {string} */
+                            phase: "uploading" | "uploaded" | "staging" | "staged" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing";
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission transfer.import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     createTransferUpload: {
         parameters: {
             query?: never;
@@ -9699,6 +10309,15 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -9734,6 +10353,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -9745,6 +10385,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
@@ -9847,6 +10494,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
+                        blocking: number | null;
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        broken: {
+                            areas: {
+                                [key: string]: number;
+                            };
+                            total: number;
+                        } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
                         counts: {
@@ -9882,6 +10538,27 @@ export interface operations {
                             step: string;
                         }[];
                         omitHiddenBlocks: boolean;
+                        /** @description Per collection, the block fields omitHiddenBlocks applies to, resolved as the server's refusal resolves them: for an import once staged, the json fields of the file's collections that their export routes name in blockFields (transfer.check refuses omitHiddenBlocks while it is empty); for an export, the blockFields of its chosen collections, resolved when it started; null before an import is staged */
+                        omittableBlockFields: {
+                            [key: string]: string[];
+                        } | null;
+                        /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                        overwrite: {
+                            areas: {
+                                [key: string]: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            total: {
+                                both: number;
+                                includeBroken: number;
+                                neither: number;
+                                removeHiddenBlocks: number;
+                            };
+                        } | null;
                         parts: number;
                         /** @enum {string} */
                         phase: "uploading" | "uploaded" | "staging" | "staged" | "failed" | "checking" | "checked" | "importing" | "relinking" | "exporting" | "packing" | "finished" | "cancelled";
@@ -9893,6 +10570,13 @@ export interface operations {
                         removeHiddenBlocks: boolean;
                         sha256?: string | null;
                         size: number;
+                        /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
+                        step: {
+                            current: number;
+                            total: number;
+                        } | null;
+                        /** @description In phase checked: whether transfer.confirm with conflictMode stop refuses to start, because blocking is above 0; null in every other phase and for an export */
+                        stopBlocked: boolean | null;
                         summary: {
                             [key: string]: {
                                 [key: string]: number;
