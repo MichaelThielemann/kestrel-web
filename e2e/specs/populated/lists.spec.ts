@@ -74,5 +74,5 @@ test("the media library pages through more files than one page holds and finds a
   await expect(page.getByText(`Seite 1 von 2 · ${total} gesamt`)).toBeVisible();
   await page.getByRole("searchbox").fill("Zebrastreifen");
   await expect(page.getByRole("button", { name: new RegExp(NEEDLE_FILE) })).toBeVisible();
-  await expect(page.getByText(/Seite \d+ von/)).toBeHidden();
+  await expect(page.getByText("Seite 1 von 1 · 1 gesamt")).toBeVisible();
 });
