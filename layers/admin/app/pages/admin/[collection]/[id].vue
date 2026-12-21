@@ -210,6 +210,7 @@ async function toList() {
         :dirty="editorRef?.dirty ?? false"
         :behind="editorRef?.behind ?? false"
         :status="editorRef?.savedStatus"
+        :state-word="steps.stateWord.value"
         :saved-at="editorRef?.expectedUpdatedAt"
         :delivery-enabled="(editorRef?.deliveryEnabled ?? false) && id !== 'new'"
         :delivery="editorRef?.delivery ?? null"

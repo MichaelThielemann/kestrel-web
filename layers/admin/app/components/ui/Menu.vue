@@ -9,6 +9,8 @@ export interface MenuItem {
   value: string
   danger?: boolean
   disabled?: boolean
+  /** A second line under the label, for example why the entry is disabled. */
+  hint?: string
   separatorBefore?: boolean
   /** Whether the entry is chosen; shown only while the menu has a `selection`. */
   checked?: boolean
@@ -47,7 +49,7 @@ function choose(event: Event, value: string) {
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          >{{ it.label }}</ContextMenuItem>
+          ><span class="ui-menu__label">{{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span></span></ContextMenuItem>
         </template>
       </ContextMenuContent>
     </ContextMenuPortal>
@@ -86,6 +88,12 @@ function choose(event: Event, value: string) {
     margin-inline-start: auto;
   }
   .ui-menu__label { flex: 1; min-inline-size: 0; }
+  .ui-menu__hint {
+    display: block;
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+  }
   .ui-menu__box {
     flex: none;
     display: inline-flex;

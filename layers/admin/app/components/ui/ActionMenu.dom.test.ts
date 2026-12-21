@@ -83,6 +83,25 @@ describe('ActionMenu separators', () => {
   })
 })
 
+describe('ActionMenu hints', () => {
+  it('writes the hint of an entry under its label and leaves other entries without one', async () => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items: [{ label: 'Publish', value: 'publish', disabled: true, hint: 'Required fields are empty.' }, { label: 'Edit', value: 'edit' }], label: 'Actions' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => menu.unmount())
+
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const [publish, edit] = Array.from(document.querySelectorAll('.ui-menu [role="menuitem"]'))
+    expect(publish?.querySelector('.ui-menu__hint')?.textContent).toBe('Required fields are empty.')
+    expect(publish?.getAttribute('data-disabled')).not.toBeNull()
+    expect(edit?.querySelector('.ui-menu__hint')).toBeNull()
+  })
+})
+
 describe('ActionMenu with a selection', () => {
   async function openMenu(items: MenuItem[], selection: 'single' | 'multiple') {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })

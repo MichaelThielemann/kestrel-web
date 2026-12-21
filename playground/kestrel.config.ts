@@ -17,18 +17,7 @@ const workflow = workflowMode === "1" || workflowMode === "review";
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(workflow ? ["workflow" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
 
 const workflowEntries: Record<string, WorkflowEntry> = {
-  blog: workflowMode === "review" ? {
-    template: "default",
-    transitions: {
-      publish: false,
-      finish: false,
-      reopen: false,
-      unpublish: { from: "published", to: "draft", permission: "blog.approve" },
-      submit: { from: "draft", to: "finished", permission: "blog.submit" },
-      approve: { from: "finished", to: "published", permission: "blog.approve", when: ["complete", { notBy: ["submit"] }], schedulable: true },
-      reject: { from: "finished", to: "draft", permission: "blog.approve", comment: "required" },
-    },
-  } : {
+  blog: workflowMode === "review" ? "review" : {
     template: "default",
     transitions: {
       publish: { from: ["draft", "finished"], to: "published", when: ["complete"], schedulable: true, comment: "optional" },

@@ -11,6 +11,8 @@ export const previewBanner = true;
 
 export const homeSlug = "home";
 
+export const reviewWorkflow = process.env.KESTREL_PLAYGROUND_WORKFLOW === "review";
+
 export type Locale = (typeof locales)[number];
 
 export const contentTypes = {
@@ -52,7 +54,7 @@ export const contentTypes = {
       title: { type: "text", required: true, localized: true },
       body: { type: "json", localized: true },
       seo: { type: "json", localized: true },
-      status: { type: "enum", options: ["draft", "finished", "published"], required: true, localized: true },
+      status: { type: "enum", options: reviewWorkflow ? ["draft", "review", "published"] : ["draft", "finished", "published"], required: true, localized: true },
       starts: { type: "date" },
       zone: { type: "timeZone" },
       doors: { type: "time" },

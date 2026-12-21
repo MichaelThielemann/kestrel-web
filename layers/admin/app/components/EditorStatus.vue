@@ -23,6 +23,8 @@ const props = defineProps<{
 
   status?: string
 
+  stateWord?: string
+
   deliveryEnabled?: boolean
 
   delivery?: DeliveryEntry[] | null
@@ -116,7 +118,7 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
   if (props.status === workflow.draft) return { word: t('editorStatus.word.draft'), detail: t('editorStatus.detail.draft') }
   if (workflow.done !== undefined && props.status === workflow.done) return { word: t('editorStatus.word.finished'), detail: t('editorStatus.detail.finished') }
   if (props.status === workflow.live) return { word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
-  return null
+  return props.stateWord === undefined ? null : { word: props.stateWord, detail: t('editorStatus.detail.state') }
 })
 
 const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string; when?: string }>(() => {

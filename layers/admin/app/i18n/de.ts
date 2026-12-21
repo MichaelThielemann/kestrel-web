@@ -1499,6 +1499,7 @@ export const de: Record<CatalogKey, string> = {
   'common.unpublish': 'Zurückziehen',
   'editorStatus.word.finished': 'Fertig',
   'editorStatus.detail.finished': 'Als fertig gespeichert — geprüft, aber noch nicht öffentlich.',
+  'editorStatus.detail.state': 'In diesem Zustand gespeichert — noch nicht öffentlich.',
 
   'login.username': 'Benutzername',
   'login.tooMany': 'Zu viele Versuche — bitte kurz warten und erneut versuchen.',

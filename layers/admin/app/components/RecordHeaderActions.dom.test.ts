@@ -413,5 +413,19 @@ describe('RecordHeaderActions', () => {
       await nextTick()
       expect(wrapper.emitted('transition')).toEqual([['publish']])
     })
+
+    it('writes the reason under a blocked step in the menu on a phone', async () => {
+      stubMatchMedia(true)
+      const blocked = [view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' })]
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.startsWith('Publish'))
+      expect(item?.getAttribute('data-disabled')).not.toBeNull()
+      expect(item?.querySelector('.ui-menu__hint')?.textContent).toBe('Another person has to do this step.')
+    })
   })
 })

@@ -26,6 +26,7 @@ const props = defineProps<{
   dirty: boolean
   behind?: boolean
   status?: string
+  stateWord?: string
   savedAt?: number | null
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
@@ -70,7 +71,7 @@ const transitionLayout = computed(() => (props.transitions === undefined ? undef
 const stepsBusy = computed(() => props.saving || props.gone === true || props.running !== null && props.running !== undefined)
 
 const stepMenuItems = computed(() => [
-  ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available })),
+  ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
   ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
 ])
 const foldedMenu = computed(() => !isPhone.value && isCompact.value && compactItems.value.length > 1)
@@ -88,7 +89,7 @@ const publishFirst = computed(() => props.transitions === undefined
   : props.transitions.some((view) => view.transition.to === props.workflow?.live && view.available))
 
 const transitionItems = computed(() => [
-  ...(props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available })),
+  ...(props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
   ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
 ])
 
@@ -171,6 +172,7 @@ function onOverflowSelect(value: string) {
         :saving="saving"
         :workflow="workflow"
         :status="status"
+        :state-word="stateWord"
         :saved-at="savedAt"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"

@@ -1,5 +1,5 @@
 import { defineCollectionsUi, presetCollectionsUi } from "#kestrel/collections-ui";
-import { contentTypes, features } from "./model";
+import { contentTypes, features, reviewWorkflow } from "./model";
 
 const BLOCKS_FIELD = "body";
 const SEO_FIELD = "seo";
@@ -59,6 +59,7 @@ export default defineCollectionsUi({
     ],
     fieldLabels: { title: { en: "Title", de: "Titel" }, slug: "Slug", status: "Status", starts: { en: "Starts", de: "Beginn" }, zone: { en: "Time zone", de: "Zeitzone" }, doors: { en: "Doors open", de: "Einlass" }, period: { en: "Event period", de: "Veranstaltungszeitraum" }, hours: { en: "Opening hours", de: "Öffnungszeiten" }, days: { en: "Market days", de: "Markttage" }, body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
     editorOwned: ["body", "seo"],
+    ...(reviewWorkflow ? { workflow: { field: "status", live: "published", draft: "draft" } } : {}),
     fieldOverrides: {
       title: { hint: { en: "Shown in the browser tab and in search results.", de: "Erscheint im Browser-Tab und in den Suchergebnissen." } },
       slug: { required: false, options: { from: "title" } },
@@ -66,7 +67,7 @@ export default defineCollectionsUi({
         options: {
           choices: [
             { value: "draft", label: { en: "Draft", de: "Entwurf" } },
-            { value: "finished", label: { en: "Finished", de: "Fertig" } },
+            reviewWorkflow ? { value: "review", label: { en: "In review", de: "In Prüfung" } } : { value: "finished", label: { en: "Finished", de: "Fertig" } },
             { value: "published", label: { en: "Published", de: "Veröffentlicht" } },
           ],
           display: "select",

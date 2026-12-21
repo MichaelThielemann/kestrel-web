@@ -1497,6 +1497,7 @@ export const en = {
   'common.unpublish': 'Unpublish',
   'editorStatus.word.finished': 'Finished',
   'editorStatus.detail.finished': 'Saved as finished — reviewed, but not public yet.',
+  'editorStatus.detail.state': 'Saved in this state — not public yet.',
 
   'login.username': 'Username',
   'login.tooMany': 'Too many attempts — please wait a moment and try again.',

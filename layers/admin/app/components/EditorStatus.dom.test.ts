@@ -22,7 +22,7 @@ afterEach(() => {
 
 const CUSTOM: Workflow = { field: 'status', live: 'live', draft: 'entwurf' }
 
-async function light(props: { workflow?: Workflow, status?: string, savedAt?: number | null }) {
+async function light(props: { workflow?: Workflow, status?: string, stateWord?: string, savedAt?: number | null }) {
   const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, ...props } })
   const result = { pill: wrapper.find('.editor-status-pill').exists() ? wrapper.find('.editor-status-pill').text() : null, save: wrapper.find('.editor-status__word').text() }
   wrapper.unmount()
@@ -46,6 +46,16 @@ describe('EditorStatus with a custom workflow', () => {
   it('shows the done word only for a workflow that declares one', async () => {
     expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig' })).pill).toBe(en['editorStatus.word.finished'])
     expect((await light({ workflow: CUSTOM, status: '' })).pill).toBeNull()
+  })
+
+  it('names a state that is neither draft, live nor done by the word it is given', async () => {
+    expect((await light({ workflow: CUSTOM, status: 'pruefung', stateWord: 'In review' })).pill).toBe('In review')
+    expect((await light({ workflow: CUSTOM, status: 'pruefung' })).pill).toBeNull()
+  })
+
+  it('keeps the draft, live and done words ahead of a given state word', async () => {
+    expect((await light({ workflow: CUSTOM, status: 'live', stateWord: 'In review' })).pill).toBe(en['editorStatus.word.published'])
+    expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig', stateWord: 'In review' })).pill).toBe(en['editorStatus.word.finished'])
   })
 
   it('shows no pill at all without a workflow', async () => {

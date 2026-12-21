@@ -32,6 +32,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const busy = computed(() => running.value !== null || (request.value !== null && dialogBusy.value))
 
   const savedState = computed(() => opts.editor()?.savedStatus || state.status.value?.state)
+  const stateWord = computed(() => (opts.collection.value === null || !active.value || !savedState.value ? undefined : stateLabel(opts.collection.value, savedState.value, t, lang.value)))
   const views = computed<TransitionView[]>(() => {
     const collection = opts.collection.value
     if (collection === null || !active.value) return []
@@ -152,7 +153,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   }
 
   return {
-    active, views, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
+    active, views, stateWord, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
     reload: state.reload, actionOf, canCancel,
     run: (name: string) => ask('run', name),
     schedule: (name: string) => ask('schedule', name),

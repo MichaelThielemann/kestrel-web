@@ -51,7 +51,7 @@ function choose(event: Event, value: string) {
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          >{{ it.label }}</DropdownMenuItem>
+          ><span class="ui-menu__label">{{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span></span></DropdownMenuItem>
         </template>
       </DropdownMenuContent>
     </DropdownMenuPortal>

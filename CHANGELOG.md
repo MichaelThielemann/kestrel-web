@@ -691,7 +691,7 @@
   run carries no comment. Both need the `kestrel` release that adds `content.expect`.
 - With the feature on, the admin offers the transitions of the definition instead of Publish and Take offline: a button
   for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
-  server blocks disabled with its reason, a comment dialog (required where the transition requires it) and the saving
+  server blocks disabled with its reason (written under the entry in the menu), a comment dialog (required where the transition requires it) and the saving
   of unsaved changes first. A schedulable transition can be planned for a date and time in the browser's time zone, with
   the zone and the result in words, a confirmation before an existing plan is replaced, "Cancel schedule", and a
   schedule that was not carried out shown as a warning with its reason and a "Remove" button. The bulk publish and
@@ -700,7 +700,7 @@
   schedule. The version drawer gets a "Status history" tab with who took which step
   when, the comment and "Schedule" for a scheduled run, the author of a scheduled revision reads "Schedule", and the
   delete dialogs say that history and schedules go with the entry and that a live translation is taken offline first.
-  New playground switch `KESTREL_PLAYGROUND_WORKFLOW=1`. `create-kestrel` offers the feature and then gives the
+  New playground switches `KESTREL_PLAYGROUND_WORKFLOW=1` and, for the `review` template with a `review` status, `=review`. `create-kestrel` offers the feature and then gives the
   editor role `pages.publish`, since publishing is a permission of its own with it.
 
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
