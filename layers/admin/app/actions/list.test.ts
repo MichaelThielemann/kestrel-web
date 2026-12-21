@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
-import { fakeDeps, ledFailure, referencedFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
 import type { DisplayText } from '../utils/display-text'
@@ -295,8 +295,16 @@ describe('bulkDelete', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(calls[0]).toMatchObject({ route: { method: 'DELETE', path: '/pages/a' } })
-    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
+    expect(toast.success).toHaveBeenCalledWith('toast.movedToTrash')
     expect(order).toEqual(['refresh', 'toast'])
+  })
+
+  it('says deleted, not moved to the trash, where no trash catches the entries', async () => {
+    const { deps, toast } = fakeDeps([null], noTrashCapabilities)
+
+    await runAction(bulkDelete, { deps, collection: 'pages', ids: ['a'], confirmed: true, ops: fakeOps(), refresh: vi.fn() })
+
+    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
   })
 
   it('toasts a partial failure once, by the record name and not by its id', async () => {

@@ -124,6 +124,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { cron: "30 3 * * *", pipeline: "reconcileMedia" } },
   { trigger: { cron: "45 3 * * *", pipeline: "syncPublicMedia" }, feature: "delivery" },
   { trigger: { cron: "0 4 * * *", pipeline: "purgeExpiredMedia" }, mediaTrash: true },
+  { trigger: { cron: "10 4 * * *", pipeline: "purgeExpiredTrash" }, feature: "trash" },
   { trigger: { cron: "*/5 * * * *", pipeline: "resumeStalePages" }, feature: "delivery" },
   { trigger: { cron: "* * * * *", pipeline: "replicate" }, feature: "replication" },
   { trigger: { cron: "15 4 * * *", pipeline: "purgeEvents" }, feature: "eventsQueue" },

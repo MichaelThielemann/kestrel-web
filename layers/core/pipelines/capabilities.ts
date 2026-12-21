@@ -7,11 +7,13 @@ import { REDIRECTS_PIPELINES } from "./features/redirects";
 import { PATH_PIPELINES, parentFieldOf } from "./paths";
 import { revisionPipelineNames } from "./features/revisions";
 import { presencePipelineNames } from "./features/presence";
+import { trashPipelineNames } from "./features/trash";
 
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll",
   "presence", "leavePresence",
+  "trash", "restoreFromTrash", "restoreTranslationFromTrash", "purgeTrash", "emptyTrash",
 ] as const;
 
 export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence"] as const;
@@ -60,6 +62,12 @@ export function collectionVerbs(
     verbs.revision = revisionNames.revision;
     verbs.labelRevision = revisionNames.labelRevision;
     verbs.restoreRevision = revisionNames.restoreRevision;
+    const trashNames = trashPipelineNames(name);
+    verbs.trash = trashNames.list;
+    verbs.restoreFromTrash = trashNames.restore;
+    verbs.restoreTranslationFromTrash = trashNames.restoreTranslation;
+    verbs.purgeTrash = trashNames.purge;
+    verbs.emptyTrash = trashNames.empty;
     const routed = routedPipelineNames(name);
     verbs.referrers = routed.referrers;
     verbs.referrersMany = routed.referrersMany;

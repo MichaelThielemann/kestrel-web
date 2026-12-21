@@ -27,6 +27,7 @@ const capabilities = useCapabilities()
 const def = computed(() => collections.value.find((c) => c.name === collection) ?? null)
 const hasCapability = computed(() => def.value !== null && capabilities.hasVerb(collection, def.value.mode === 'single' ? 'get' : 'listAll'))
 
+const showTrash = computed(() => def.value?.mode === 'multi' && route.query.trash === '1' && capabilities.hasVerb(collection, 'trash'))
 const listLocale = computed(() => (def.value?.translatable ? (localeParam.value || primary.value) : undefined))
 const pluralTitle = computed(() => resolveLocalized(def.value?.label?.plural, lang.value) ?? humanizeFieldName(collection))
 const singletonTitle = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
@@ -51,6 +52,8 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
       <KestrelSingletonEditor v-if="def.placement !== 'system'" :collection="collection" :title="singletonTitle" :locale-param="def.translatable ? localeParam : undefined" />
     </template>
 
+    <KestrelCollectionTrash v-else-if="showTrash" :collection="collection" :plural="pluralTitle" :locale="listLocale" />
+
     <KestrelCollectionList v-else :schema="def" :locale="listLocale" :title="pluralTitle" />
   </section>
 </template>
@@ -66,12 +69,20 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     min-height: 0;
     overflow: hidden;
 
-    &:has(> .admin-bar, > .list) {
+    &:has(> .admin-bar, > .list, > .collection-trash) {
       @include mixins.page-frame;
     }
 
-    &:not(:has(> .admin-bar, > .list)) {
+    &:not(:has(> .admin-bar, > .list, > .collection-trash)) {
       @include mixins.focus-room;
+    }
+
+    > .collection-trash {
+      padding: 0 var(--k-space-12) var(--k-space-12);
+
+      > .admin-bar {
+        margin-inline: calc(-1 * var(--k-space-12));
+      }
     }
 
     &__missing {

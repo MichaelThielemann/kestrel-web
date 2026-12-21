@@ -147,6 +147,11 @@ export interface PresetRevisions {
   maxLimit?: number;
 }
 
+export interface PresetTrash {
+  /** Days a deleted document, or a removed translation, stays in the trash before the nightly run removes it for good, revision history included; default 30. */
+  retentionDays?: number;
+}
+
 export interface PresetAudit {
   retentionDays?: number;
   /**
@@ -221,6 +226,8 @@ export interface PresetModuleConfigOptions {
   /** The second-factor settings of the `mfa` feature. */
   mfa?: PresetMfa;
   revisions?: PresetRevisions;
+  /** The settings of the `trash` feature. */
+  trash?: PresetTrash;
   audit?: PresetAudit;
   replication?: PresetReplication;
   session?: PresetSession;
@@ -274,6 +281,7 @@ const PRESET_SOURCE = "preset";
 
 const DEFAULT_MEDIA_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_MEDIA_TRASH_RETENTION_DAYS = 30;
+const DEFAULT_TRASH_RETENTION_DAYS = 30;
 const DEFAULT_MEDIA_ALLOWED_TYPES = ["image/*", "application/pdf"];
 const DEFAULT_MEDIA_DENIED_TYPES = ["text/html", "application/xhtml+xml"];
 const SVG_CONTENT_TYPE = "image/svg+xml";
@@ -306,6 +314,12 @@ function trashRetention(media: PresetMediaPolicy | undefined): Record<string, nu
   const days = media?.trashRetentionDays ?? DEFAULT_MEDIA_TRASH_RETENTION_DAYS;
   if (!Number.isInteger(days) || days < 0) throw new Error("presetModuleConfig: media.trashRetentionDays must be a whole number of days, 0 to turn the trash off");
   return days === 0 ? {} : { [MEDIA_TRASH_RETENTION_KEY]: days };
+}
+
+function collectionTrashRetention(trash: PresetTrash | undefined): number {
+  const days = trash?.retentionDays ?? DEFAULT_TRASH_RETENTION_DAYS;
+  if (!Number.isInteger(days) || days < 1) throw new Error("presetModuleConfig: trash.retentionDays must be a whole number of days, at least 1");
+  return days;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -719,6 +733,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     types: contentTypesOf(types),
     ...contentIndexes(types),
     ...contentLiveWhen(types, options.collectionsUi),
+    ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash) } : {}),
   }));
   modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options), {
     prefixPrimary: options.prefixPrimary,

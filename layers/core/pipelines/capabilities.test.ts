@@ -18,7 +18,7 @@ const playgroundModules = [
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
-  { use: "@michaelthielemann/kestrel-content-default" },
+  { use: "@michaelthielemann/kestrel-content-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-references-default", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
   { use: "@michaelthielemann/kestrel-links-default" },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },

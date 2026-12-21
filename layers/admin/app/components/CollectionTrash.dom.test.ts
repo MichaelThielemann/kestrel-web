@@ -1,0 +1,208 @@
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { getQuery, readBody, setResponseStatus, type H3Event } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { computed } from 'vue'
+import type { VueWrapper } from '@vue/test-utils'
+import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
+import type { AdminSchema, CollectionTrashItem } from '#kestrel-admin/types/api'
+import CollectionTrash from './CollectionTrash.vue'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useToast } from '#kestrel-admin/composables/useToast'
+
+const verbs = {
+  trash: { method: 'GET', path: '/admin/pages/trash' },
+  restoreFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore' },
+  restoreTranslationFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore-translation' },
+  purgeTrash: { method: 'POST', path: '/admin/pages/trash/purge' },
+  emptyTrash: { method: 'POST', path: '/admin/pages/trash/empty' },
+  readAny: { method: 'GET', path: '/admin/pages/:id' },
+}
+const schema: AdminSchema = boundaryCast<AdminSchema>({
+  locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false },
+  collections: [{ name: 'pages', capabilities: { ...verbs } }],
+  features: [],
+  capabilities: {},
+}, 'json')
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+const DAY = 86_400_000
+
+function entry(id: string, title: string, over: Partial<CollectionTrashItem> = {}): CollectionTrashItem {
+  const deletedAt = Date.now() - DAY
+  return boundaryCast<CollectionTrashItem>({
+    id, type: 'pages', documentId: `d-${id}`, kind: 'document', locale: 'en', fields: { title }, deletedAt, deletedBy: { id: 'u1', name: 'Ada' }, expiresAt: deletedAt + 30 * DAY,
+    translations: [{ id: `${id}-de`, locale: 'de' }], ...over,
+  }, 'json')
+}
+
+const text = (key: keyof typeof en, params: Record<string, string | number> = {}) =>
+  Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
+
+const unregisterAll: (() => void)[] = []
+const posted: { path: string, body: unknown, query: unknown }[] = []
+let items: CollectionTrashItem[] = []
+let refuse: Record<string, { status: number, data: unknown }> = {}
+
+function post(path: string, answer: (body: unknown, event: H3Event) => unknown) {
+  unregisterAll.push(registerEndpoint(`/api${path}`, {
+    method: 'POST',
+    handler: async (event) => {
+      const body: unknown = await readBody(event).catch(() => undefined)
+      posted.push({ path, body, query: getQuery(event) })
+      return answer(body, event)
+    },
+  }))
+}
+
+beforeEach(async () => {
+  posted.length = 0
+  refuse = {}
+  items = [entry('e1', 'Home'), entry('e2', 'About', { translations: [] })]
+  useToast().clear()
+  unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+  unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+  for (const item of ['e1', 'e2']) {
+    post(`/admin/pages/trash/${item}/restore`, (_body, event) => {
+      const refusal = refuse[item]
+      if (refusal) {
+        setResponseStatus(event, refusal.status)
+        return refusal.data
+      }
+      items = items.filter((row) => row.id !== item)
+      return { id: `d-${item}`, updatedAt: 10 }
+    })
+  }
+  post('/admin/pages/trash/e1-de/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
+  post('/admin/pages/trash/purge', (body) => {
+    const { ids } = boundaryCast<{ ids: string[] }>(body, 'json')
+    items = items.filter((row) => !ids.includes(row.id))
+    return { ids, skipped: [] }
+  })
+  post('/admin/pages/trash/empty', () => {
+    const ids = items.map((row) => row.id)
+    items = []
+    return { ids, skipped: [] }
+  })
+  await useSchema().load()
+})
+
+afterEach(() => {
+  unregisterAll.splice(0).forEach((unregister) => unregister())
+})
+
+async function mountTrash() {
+  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(items.length))
+  return wrapper
+}
+
+async function select(wrapper: VueWrapper, name: string) {
+  const box = wrapper.findAll<HTMLInputElement>('tbody input[type="checkbox"]').find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name }))
+  await box?.setValue(true)
+}
+
+const button = (wrapper: VueWrapper, label: string) => wrapper.findAll('button').find((b) => b.text() === label || b.attributes('aria-label') === label)
+const dialog = () => document.body.querySelector('.ui-dialog__content')
+const dialogButton = (label: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((b) => b.textContent?.trim() === label)
+
+describe('CollectionTrash', () => {
+  it('lists each entry by its title with its languages and who deleted it', async () => {
+    const wrapper = await mountTrash()
+    const first = wrapper.findAll('tbody tr')[0]
+    expect(first?.text()).toContain('Home')
+    expect(first?.text()).toContain('EN, DE')
+    expect(first?.text()).toContain(text('trash.deletedBy', { name: 'Ada' }))
+    expect(first?.find('time').text()).toBe(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(29, 'day'))
+  })
+
+  it('shows a translation on its own as such', async () => {
+    items = [entry('t1', 'Home', { kind: 'translation', locale: 'de', translations: [] })]
+    const wrapper = await mountTrash()
+    expect(wrapper.find('tbody').text()).toContain(text('trash.kindTranslation', { locale: 'DE' }))
+  })
+
+  it('restores an entry, then its translations with the updatedAt of the write before', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(posted.map((p) => p.path)).toEqual(['/admin/pages/trash/e1/restore', '/admin/pages/trash/e1-de/restore-translation'])
+    expect(posted[1]?.query).toEqual({ expectedUpdatedAt: '10' })
+    expect(useToast().items.some((item) => item.message === en['trash.restored'])).toBe(true)
+  })
+
+  it('tells why an entry could not come back and keeps it in the list', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(text('trash.refusal.path', { path: '/home' }))
+    expect(dialog()?.textContent).toContain('Home')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('warns before it deletes entries for good and names what goes with them', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.dialog.purgeWarn'])
+    expect(dialog()?.textContent).toContain(en['trash.dialog.history'])
+    expect(posted).toEqual([])
+
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(posted).toEqual([{ path: '/admin/pages/trash/purge', body: { ids: ['e2'] }, query: {} }])
+  })
+
+  it('leaves the trash alone when the person cancels', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    dialogButton(en['common.cancel'])?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(posted).toEqual([])
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('empties the whole trash after a warning with the count', async () => {
+    const wrapper = await mountTrash()
+    await button(wrapper, en['trash.emptyAll'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(text('trash.dialog.emptyWarn', { n: 2 }))
+    dialogButton(en['trash.emptyAll'])?.click()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['trash.empty']))
+    expect(posted.map((p) => p.path)).toEqual(['/admin/pages/trash/empty'])
+  })
+
+  it('offers neither delete nor empty to a caller who may only restore', async () => {
+    schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', capabilities: { trash: verbs.trash, restoreFromTrash: verbs.restoreFromTrash, restoreTranslationFromTrash: verbs.restoreTranslationFromTrash, readAny: verbs.readAny } }, 'json')]
+    onTestFinished(() => { schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', capabilities: { ...verbs } }, 'json')] })
+    const wrapper = await mountTrash()
+
+    expect(button(wrapper, en['trash.emptyAll'])).toBeUndefined()
+    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label')?.startsWith('Delete'))).toBe(false)
+  })
+
+  it('says so when the trash is empty', async () => {
+    items = []
+    const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['trash.empty']))
+  })
+})

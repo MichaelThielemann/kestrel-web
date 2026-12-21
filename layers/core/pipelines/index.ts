@@ -53,6 +53,7 @@ export type {
   PresetRobots,
   PresetPaths,
   PresetRevisions,
+  PresetTrash,
   PresetRoles,
   PresetSession,
 } from "./config";

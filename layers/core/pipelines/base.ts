@@ -52,6 +52,10 @@ export interface PresetContext {
   replicationEnabled?: boolean;
   /** Whether the `migrations` feature is enabled; set once by `definePreset` before the features are built. */
   migrationsEnabled?: boolean;
+  /** Whether the `revisions` feature is enabled; set once by `definePreset` before the features are built. */
+  revisionsRecorded?: boolean;
+  /** Whether the `trash` feature is enabled, so deleting keeps the document and its revisions; set once by `definePreset` before the features are built. */
+  trashEnabled?: boolean;
   /** Whether the `redirects` feature is enabled; set once by `definePreset` before the features are built. */
   redirectsEnabled?: boolean;
   /** Whether something in front of the server limits sign-ins, so `login` and `setupSecondFactor` run no rate-limit steps; set once by `definePreset` before the features are built. */

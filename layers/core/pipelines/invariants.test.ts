@@ -29,6 +29,7 @@ const allFeaturesRecord = {
   presence: 1,
   inbox: 1,
   transfer: 1,
+  trash: 1,
 } satisfies Record<Feature, 1>;
 
 const allModules = [
@@ -40,7 +41,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi", config: { idleTimeoutSeconds: 900 } },
   { use: "@michaelthielemann/kestrel-authz-roles" },
-  { use: "@michaelthielemann/kestrel-content-default" },
+  { use: "@michaelthielemann/kestrel-content-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-references-default", config: { richtextLinks: true } },
   { use: "@michaelthielemann/kestrel-links-default" },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },

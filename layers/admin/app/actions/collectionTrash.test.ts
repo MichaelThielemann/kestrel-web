@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { CollectionTrashItem } from '#kestrel-admin/types/api'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
+import { fakeDeps } from './__fixtures__/fake-deps'
+
+const apiError = (status: number, code: string, message: string, details?: Record<string, unknown>) => Object.assign(new Error(message), {
+  status, name: 'ApiError', data: { error: message, code, retryable: false, ...(details ? { details } : {}) },
+})
+
+function row(over: Partial<CollectionTrashItem> = {}): CollectionTrashItem {
+  return boundaryCast<CollectionTrashItem>({
+    id: 'e1', type: 'pages', documentId: 'd1', kind: 'document', locale: 'en', fields: { title: 'Home' }, deletedAt: 1, deletedBy: { id: 'u', name: 'Ada' }, expiresAt: 2, translations: [], ...over,
+  }, 'json')
+}
+
+const stored = (updatedAt: number) => ({ id: 'd1', updatedAt })
+
+describe('restoreTrash', () => {
+  it('restores a document, then each translation with the updatedAt of the write before it', async () => {
+    const { deps, calls } = fakeDeps([stored(10), stored(20), stored(30)])
+    const refresh = vi.fn(() => undefined)
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh })
+
+    expect(calls.map((c) => c.route)).toEqual([
+      { method: 'POST', path: '/admin/pages/trash/e1/restore' },
+      { method: 'POST', path: '/admin/pages/trash/e2/restore-translation' },
+      { method: 'POST', path: '/admin/pages/trash/e3/restore-translation' },
+    ])
+    expect(calls[1]?.query).toEqual({ expectedUpdatedAt: 10 })
+    expect(calls[2]?.query).toEqual({ expectedUpdatedAt: 20 })
+    expect(result.ok && result.result?.outcomes).toEqual([{ id: 'e1', restored: true, locales: ['en', 'de', 'fr'], kept: [], lines: [] }])
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the stored entry for its updatedAt before it restores a removed translation', async () => {
+    const { deps, calls } = fakeDeps([stored(40), stored(50)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ kind: 'translation', locale: 'de' })], refresh: vi.fn(() => undefined) })
+
+    expect(calls[0]?.route).toEqual({ method: 'GET', path: '/admin/pages/d1' })
+    expect(calls[0]?.query).toEqual({ locale: 'de' })
+    expect(calls[1]?.query).toEqual({ expectedUpdatedAt: 40 })
+    expect(result.ok && result.result?.outcomes[0]?.restored).toBe(true)
+  })
+
+  it('reports a refused path with the path and carries on with the next row', async () => {
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about' }), stored(10)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ id: 'a' }), row({ id: 'b' })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes.map((o) => [o.id, o.restored, o.refusal, o.path])).toEqual([['a', false, 'path', '/about'], ['b', true, undefined, undefined]])
+  })
+
+  it.each([
+    ['unique', apiError(409, 'CONFLICT', 'dup', { reason: 'unique' })],
+    ['exists', apiError(409, 'CONFLICT', 'there', { reason: 'exists' })],
+    ['gone', apiError(404, 'NOT_FOUND', 'gone')],
+    ['other', apiError(500, 'INTERNAL', 'boom')],
+  ])('classifies a %s refusal', async (reason, error) => {
+    const { deps } = fakeDeps([error])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: reason })
+  })
+
+  it('keeps a translation in the trash when its write is refused, and reports it', async () => {
+    const { deps } = fakeDeps([stored(10), apiError(404, 'NOT_FOUND', 'gone'), stored(30)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row({ translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: true, locales: ['en', 'fr'], kept: [{ locale: 'de', refusal: 'gone' }] })
+  })
+
+  it('hands its report out before the reload', async () => {
+    const { deps } = fakeDeps([stored(10)])
+    const report = vi.fn()
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row()], report, refresh: () => Promise.reject(new Error('reload failed')) })
+
+    expect(result.ok).toBe(false)
+    expect(report).toHaveBeenCalledWith({ outcomes: [expect.objectContaining({ id: 'e1', restored: true })] })
+  })
+})
+
+describe('purgeTrash', () => {
+  it('sends the ids in blocks of 200 and adds up what was deleted', async () => {
+    const ids = Array.from({ length: 201 }, (_, i) => `e${i}`)
+    const { deps, calls } = fakeDeps([{ ids: ids.slice(0, 200), skipped: [] }, { ids: ['e200'], skipped: [] }])
+    const progress = vi.fn()
+
+    const result = await runAction(purgeTrash, { deps, collection: 'pages', ids, refresh: vi.fn(() => undefined), onProgress: progress })
+
+    expect(calls.map((c) => c.route.path)).toEqual(['/admin/pages/trash/purge', '/admin/pages/trash/purge'])
+    expect(calls[1]?.body).toEqual({ ids: ['e200'] })
+    expect(progress.mock.calls).toEqual([[1, 2], [2, 2]])
+    expect(result.ok && result.result).toEqual({ purged: 201, skipped: 0, failure: null, cancelled: false })
+  })
+
+  it('stops at the first failing block and reports it', async () => {
+    const ids = Array.from({ length: 201 }, (_, i) => `e${i}`)
+    const { deps, calls } = fakeDeps([apiError(500, 'INTERNAL', 'boom')])
+
+    const result = await runAction(purgeTrash, { deps, collection: 'pages', ids, refresh: vi.fn(() => undefined) })
+
+    expect(calls).toHaveLength(1)
+    expect(result.ok && result.result).toMatchObject({ purged: 0, failure: 'boom' })
+  })
+
+  it('stops between blocks once the signal aborted', async () => {
+    const controller = new AbortController()
+    const ids = Array.from({ length: 450 }, (_, i) => `e${i}`)
+    const { deps, calls } = fakeDeps([{ ids: ids.slice(0, 200), skipped: [] }])
+
+    const result = await runAction(purgeTrash, { deps, collection: 'pages', ids, refresh: vi.fn(() => undefined), signal: controller.signal, onProgress: () => controller.abort() })
+
+    expect(calls).toHaveLength(1)
+    expect(result.ok && result.result).toMatchObject({ purged: 200, cancelled: true })
+  })
+})
+
+describe('emptyCollectionTrash', () => {
+  it('empties the trash with one request and reports the count', async () => {
+    const { deps, calls } = fakeDeps([{ ids: ['a', 'b'], skipped: [{ id: 'c' }] }])
+
+    const result = await runAction(emptyCollectionTrash, { deps, collection: 'pages', refresh: vi.fn(() => undefined) })
+
+    expect(calls[0]?.route).toEqual({ method: 'POST', path: '/admin/pages/trash/empty' })
+    expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, failure: null, cancelled: false })
+  })
+})

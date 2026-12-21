@@ -6,6 +6,7 @@ import { titleKeyOf } from '../utils/record-title'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useCollectionTrashCount } from '#kestrel-admin/composables/useCollectionTrash'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
@@ -32,6 +33,9 @@ const label = computed(() => resolveLocalized(props.schema.label?.singular, lang
 
 const newLabel = computed(() => resolveLocalized(props.schema.label?.new, lang.value) ?? t('common.new', { label: label.value }))
 const localeQuery = computed(() => (props.locale ? `?locale=${props.locale}` : ''))
+const hasTrash = computed(() => capabilities.hasVerb(collection.value, 'trash'))
+const trashCount = useCollectionTrashCount(collection)
+const trashLink = computed(() => `/admin/${collection.value}?${props.locale ? `locale=${props.locale}&` : ''}trash=1`)
 
 const columns = listColumns(props.schema)
 const hasTree = computed(() => capabilities.hasVerb(collection.value, 'tree'))
@@ -88,6 +92,7 @@ async function refresh() {
   invalidateSearch()
   await fetchRows()
   await treeRef.value?.load()
+  await trashCount.refresh()
 }
 const liveLabel = computed(() => {
   const live = workflow.value?.live
@@ -161,6 +166,7 @@ await fetchRows()
           <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
         </label>
 
+        <KestrelUiButton v-if="hasTrash" :to="trashLink" variant="ghost" size="sm" icon="trash" class="list__trash">{{ trashCount.count.value === null ? t('trash.title') : t('trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
       </div>
 
       <KestrelUiAlert v-if="error" variant="error" class="list__error">
@@ -353,6 +359,7 @@ await fetchRows()
       align-items: center;
       gap: var(--k-space-8);
     }
+    &__trash { margin-inline-start: auto; }
     &__search {
       display: inline-flex;
       align-items: center;

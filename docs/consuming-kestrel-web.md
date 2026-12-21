@@ -415,6 +415,7 @@ calls them before it has read a schema at all.
 | `transfer` | no | `{ blockFields: hiddenBlockFields(…) }` of the declared collections — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
 | `inbox` | no | `{ retentionDays: 30, maxPerUser: 100 }` — `{ retentionDays?, maxPerUser? }`, used only with the `inbox` feature: how many days a message is kept, read or not, and how many messages one account holds before its oldest is pushed out |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
+| `trash` | no | `{}` — `{ retentionDays? }`, whole days a deleted document stays in the trash, default 30; written as `trashRetentionDays` into the `content-default` entry only with the `trash` feature |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. Recording deletions and changes is not a module setting: it is `definePreset({ audit: { recordChanges } })` (§4), and `presetModuleConfig()` refuses it, as it does `recordTransferFailures`. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
 | `replication` | with the `replication` feature | — `{ siteId }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it `definePreset()` stops the start with `preset/replica-site-id-unset`; with it and without the feature the composition throws |
 | `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; `definePreset()` takes it from there (§4) |
@@ -1345,6 +1346,7 @@ or a retry actually runs.
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne`, `eventsRunning`, `eventsAbandon` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
+| `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
 | `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
 | `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
@@ -1628,6 +1630,21 @@ to label and restore); plus `pruneRevisions` (cron), `reassignRevisionAuthor` (o
 steps directly after `content.create`, `content.update`, `content.remove` and
 `content.removeTranslation`. With the `migrations` feature, `restore<C>Revision` runs `migrations.upgrade:<c>`
 directly after `revisions.restore:<c>`; `migrateOnRestore: false` leaves it out.
+
+**`trash` details:** with the feature, `delete<Name>` keeps the document with every language, and
+`delete<Name>Translation` the removed language, in the trash before the removal, in the same atomic group; the
+version history stays until the entry is gone, so `revisions.remove` is not composed. Per `multi` collection
+`<c>`: `list<Names>Trash` (`GET /admin/<c>/trash`, `<c>.write`), `restore<Name>FromTrash`
+(`POST /admin/<c>/trash/:entry/restore`, `<c>.write`), `restore<Name>TranslationFromTrash` for a translatable
+collection (`POST /admin/<c>/trash/:entry/restore-translation`, `<c>.write`; the `content.update` of it requires
+`?expectedUpdatedAt` like every other write), `purge<Names>Trash` (`POST /admin/<c>/trash/purge` with `{ ids }`) and
+`empty<Names>Trash` (`POST /admin/<c>/trash/empty`), both `<c>.delete`; plus `purgeExpiredTrash` (cron
+`10 4 * * *`, rescheduled through `schedules`) for every collection. Deleting needs `<c>.delete` whether a trash
+catches it or not. A restore writes the document back under its old id through `content.createWithId` and the
+checks an import runs (`content.planImport`, `site.planImport` for a routed collection, `references.check`);
+a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The restored
+document keeps its stored status and raises `<event>.restored`, which republishes a published page. The
+`content-default` option `trashRetentionDays` has no default: without it the `trash` feature is refused.
 
 #### Version history (`revisions`)
 Turn it on by adding `"revisions"` to `features` and
@@ -1973,6 +1990,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
   `authn.requireUser` in every override itself.
 
   The same holds for the **write companions** of a content write: `revisions.record` and `revisions.remove`,
+  `content.trash` and `content.trashTranslation` (with the `trash` feature),
   `references.index` and `references.unindex`, `links.extract` and `links.unextract`. An override that leaves
   out one the preset put into the composed pipeline stops `definePreset()` with
   `preset/override-drops-write-companion`, once per step, naming the pipeline and the step: without

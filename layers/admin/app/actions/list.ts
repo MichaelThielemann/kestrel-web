@@ -157,7 +157,7 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
     guardAnySucceeded<BulkDeleteInput>(deleteLead),
     toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
-    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: 'toast.deleted' })),
+    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' })),
   ],
   always: [opsBusy<BulkDeleteInput, EachReport<unknown>>(false)],
 })

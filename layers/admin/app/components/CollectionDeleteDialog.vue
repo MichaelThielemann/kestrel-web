@@ -4,6 +4,7 @@ import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { uniquePages } from '../utils/media-removal'
 import { isMountReferrer } from '../utils/referrer-label'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -31,6 +32,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
+const capabilities = useCapabilities()
+const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
 const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
@@ -57,6 +60,13 @@ const refusedText = computed(() => {
   if (mountOnlyRefusals.value === n) return n === 1 ? t('list.deleteRefusedMounted') : t('list.deleteRefusedMountedPlural', { n })
   const generic = n === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n })
   return someMountRefusal.value ? `${generic} ${t('list.deleteRefusedMountedSome')}` : generic
+})
+
+const summary = computed(() => {
+  const count = props.report?.count ?? 0
+  if (trash.value) return count === 1 ? t('list.trashSummary') : t('list.trashSummaryPlural', { n: count })
+  if (count === 1) return props.name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')
+  return t('list.deleteSummaryPlural', { n: count })
 })
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
@@ -99,10 +109,10 @@ onUnmounted(() => {
     <div v-else class="ui-dialog__stack">
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
-        <p v-if="canDeleteTranslationOnly">{{ t('list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t(collection === 'pages' ? 'list.deleteLastTranslationNote' : 'list.deleteLastTranslationNoteEntry') }}</KestrelUiAlert>
       </template>
-      <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ report.count === 1 ? (name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')) : t('list.deleteSummaryPlural', { n: report.count }) }}</p>
+      <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ summary }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
           <p>{{ report.count === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount }) }}</p>

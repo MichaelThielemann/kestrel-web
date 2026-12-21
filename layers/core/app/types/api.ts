@@ -239,6 +239,12 @@ export type MediaRestoreResponse = ResponseOf<'restoreMedia', 200>
 /** The answer of `POST /media/trash/purge` and `POST /media/trash/empty`; a referenced item is skipped with reason `referenced`. */
 export type MediaPurgeResponse = ResponseOf<'purgeMedia', 200>
 
+/** One page of `GET /admin/<collection>/trash`, newest first. */
+export type CollectionTrashPage = Omit<ResponseOf<'listPagesTrash', 200>, 'items'> & { items: CollectionTrashItem[] }
+
+/** One trash entry: a deleted document, or a translation taken from a stored one; `fields` holds its plain field values. */
+export type CollectionTrashItem = Omit<ResponseOf<'listPagesTrash', 200>['items'][number], 'fields'> & { fields: Record<string, unknown> }
+
 export interface ReferenceTo {
   type: string
   field: string

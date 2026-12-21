@@ -7,7 +7,7 @@ import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 const BASE_MODULES = [
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
-  { use: "@michaelthielemann/kestrel-content-default" },
+  { use: "@michaelthielemann/kestrel-content-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
   { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },

@@ -21,6 +21,7 @@ import insights from "./features/insights";
 import eventsQueue from "./features/eventsQueue";
 import revisions from "./features/revisions";
 import transfer from "./features/transfer";
+import trash from "./features/trash";
 import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentTypes } from "../../../playground/shared/model";
 import playgroundFieldTypes from "../../../playground/shared/field-types";
@@ -93,7 +94,7 @@ describe("golden: synthetic collections (news multi, profile system single, noti
 describe("canonicalTriggers consistency", () => {
   const collections = { pages: { kind: "multi" as const, fields: { parent: { type: "ref", to: "pages" } } } };
   const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, mediaReplace: true, idleSession: true };
-  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, revisions, transfer };
+  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, revisions, trash, transfer };
   const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)));
   const featurePipelineNames = new Map(
     Object.entries(featureFactories).map(([feature, factory]) => [feature, new Set(Object.keys(factory(context).pipelines))]),

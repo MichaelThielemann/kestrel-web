@@ -11,6 +11,15 @@ export const fullAccessSchema: AdminSchema = boundaryCast<AdminSchema>(fullAcces
 
 export const fullAccessCapabilities: CapabilityResolver = capabilityResolver(fullAccessSchema)
 
+/** The capabilities of a deployment without the trash feature: the playground schema with every trash verb removed. */
+export const noTrashCapabilities: CapabilityResolver = capabilityResolver({
+  ...fullAccessSchema,
+  collections: fullAccessSchema.collections.map((collection) => ({
+    ...collection,
+    capabilities: Object.fromEntries(Object.entries(collection.capabilities ?? {}).filter(([verb]) => !/trash/i.test(verb))),
+  })),
+})
+
 export interface Call { route: ApiRoute, body?: unknown, query?: unknown }
 
 export function fakeApi(responses: Array<unknown | Error>) {

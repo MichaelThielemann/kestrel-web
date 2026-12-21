@@ -9,7 +9,7 @@ import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
-import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
@@ -689,8 +689,17 @@ describe('deleteRecord', () => {
     expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1' }, body: undefined, query: undefined }])
     expect(bypassGuard).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages' })
-    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
+    expect(toast.success).toHaveBeenCalledWith('toast.movedToTrash')
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('says deleted, not moved to the trash, where no trash catches the entry', async () => {
+    const { deps, toast } = fakeDeps([null], noTrashCapabilities)
+    const { input } = deleteInput(deps, ['p1'])
+
+    await runAction(deleteRecord, input)
+
+    expect(toast.success).toHaveBeenCalledWith('toast.deleted')
   })
 
   it('reports a lone failure inline and stays in the editor', async () => {
@@ -813,6 +822,15 @@ describe('deleteTranslation', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('says translation deleted where no trash catches it', async () => {
+    const { deps, toast } = fakeDeps([null], noTrashCapabilities)
+    const { input } = translationInput(deps)
+
+    await runAction(deleteTranslation, input)
+
+    expect(toast.success).toHaveBeenCalledWith('toast.translationDeleted')
+  })
+
   it('deletes the translation, toasts and navigates to the remaining locale', async () => {
     const { deps, calls, toast } = fakeDeps([null])
     const { input, ops, navigate, bypassGuard } = translationInput(deps)
@@ -823,7 +841,7 @@ describe('deleteTranslation', () => {
     expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1/translations/en' }, body: undefined, query: { expectedUpdatedAt: 7 } }])
     expect(bypassGuard).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages/p1?locale=de' })
-    expect(toast.success).toHaveBeenCalledWith('toast.translationDeleted')
+    expect(toast.success).toHaveBeenCalledWith('toast.translationMovedToTrash')
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 

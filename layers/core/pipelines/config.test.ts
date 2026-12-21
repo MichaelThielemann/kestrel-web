@@ -127,7 +127,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       },
       {
         use: "@michaelthielemann/kestrel-content-default",
-        ...preset({ ...contentModel, types: storedTypes, liveWhen: { pages: { status: "published" }, blog: { status: "published" } } }),
+        ...preset({ ...contentModel, types: storedTypes, liveWhen: { pages: { status: "published" }, blog: { status: "published" } }, trashRetentionDays: 30 }),
       },
       {
         use: "@michaelthielemann/kestrel-site-default",
@@ -820,6 +820,7 @@ describe("feature gating", () => {
       sanitizeSvg: ["@michaelthielemann/kestrel-sanitize-svg"],
       insights: ["@michaelthielemann/kestrel-insights"],
       revisions: ["@michaelthielemann/kestrel-revisions-default"],
+      trash: [],
       presence: ["@michaelthielemann/kestrel-presence-memory"],
       inbox: ["@michaelthielemann/kestrel-inbox-default"],
     });
@@ -1141,6 +1142,26 @@ describe("site URL, sitemap, robots and llms", () => {
     expect(fieldOf(configFor(modules, "delivery-static"), "sitemap")).toBe(false);
     expect(fieldOf(configFor(modules, "delivery-static"), "robots")).toEqual({ policy: "disallow", extra: ["Disallow: /preview/"] });
     expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
+  });
+});
+
+describe("collection trash retention", () => {
+  it("writes no retention into content-default without the trash feature", () => {
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), features: [] }), "content-default"), "trashRetentionDays")).toBeUndefined();
+  });
+
+  it("keeps trashed entries 30 days by default once the feature is on", () => {
+    const modules = presetModuleConfig({ ...playgroundOptions(), features: ["trash"] });
+    expect(fieldOf(configFor(modules, "content-default"), "trashRetentionDays")).toBe(30);
+  });
+
+  it("takes the retention from the options", () => {
+    const modules = presetModuleConfig({ ...playgroundOptions(), features: ["trash"], trash: { retentionDays: 7 } });
+    expect(fieldOf(configFor(modules, "content-default"), "trashRetentionDays")).toBe(7);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])("refuses a retention of %s days", (retentionDays) => {
+    expect(() => presetModuleConfig({ ...playgroundOptions(), features: ["trash"], trash: { retentionDays } })).toThrow(/retention/i);
   });
 });
 

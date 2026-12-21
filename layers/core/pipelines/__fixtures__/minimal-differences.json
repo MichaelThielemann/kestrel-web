@@ -98,14 +98,49 @@
       }
     ]
   },
-  "deletePageTranslation": {
-    "reason": "removing a translation deletes that language's content and version history for good, so the preset requires pages.delete; the preset requires expectedUpdatedAt on the write",
+  "deletePage": {
+    "reason": "the trash feature keeps the deleted document before it is removed and no longer removes its revisions",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "references.guard:pages",
+      "content.trash:pages",
+      "content.remove:pages",
+      "references.unindex:pages",
+      "links.unextract:pages",
+      "site.indexPath:pages",
+      "site.announcePaths",
+      "events.emit:page.deleted",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.delete",
+          "references.guard:pages",
+          "content.remove:pages",
+          "revisions.remove:pages",
+          "references.unindex:pages",
+          "links.unextract:pages",
+          "site.indexPath:pages",
+          "site.announcePaths",
+          "events.emit:page.deleted",
+          "events.relay"
+        ]
+      }
+    ]
+  },
+  "deletePageTranslation": {
+    "reason": "removing a translation deletes that language's content and version history for good, so the preset requires pages.delete; the preset requires expectedUpdatedAt on the write; the trash feature keeps the removed translation before it is removed and no longer removes its revisions",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.trashTranslation:pages",
       "content.removeTranslation:pages?expectedUpdatedAt=required",
-      "revisions.removeTranslation:pages",
       "references.index:pages",
       "links.extract:pages",
       "site.indexPath:pages",

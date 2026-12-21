@@ -38,6 +38,7 @@ import insights from "./features/insights";
 import audit, { AUDIT_CHANGE_PIPELINES, AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDIT_RETENTION_KEY } from "./features/audit";
 import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
+import trash, { contentTrashConfigured, trashPipelineNames, trashedCollections } from "./features/trash";
 import mfa from "./features/mfa";
 import presence, { presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
@@ -57,7 +58,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "inbox" | "transfer";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "inbox" | "transfer" | "trash";
 
 export interface FeatureModule {
   modules: string[];
@@ -100,6 +101,7 @@ export const staticPipelineNames = [
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "eventsRunning", "eventsAbandon", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
+  "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash",
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
@@ -114,7 +116,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers";
+export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers";
 
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
   modules: readonly { use: string; config?: unknown }[];
@@ -278,6 +280,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   insights,
   eventsQueue,
   revisions,
+  trash,
   mfa,
   presence,
   inbox,
@@ -537,6 +540,8 @@ export function isGuardStep(step: string): boolean {
 const WRITE_COMPANIONS: Readonly<Record<string, string>> = {
   "revisions.record": "a save through it records no revision",
   "revisions.remove": "a delete through it leaves the item's revisions behind",
+  "content.trash": "a delete through it keeps nothing in the trash",
+  "content.trashTranslation": "removing a translation through it keeps nothing in the trash",
   "references.index": "the reference index keeps the references from before a save, so the delete guard decides on stale entries until the index is rebuilt",
   "references.unindex": "the reference index keeps the references of a deleted item until it is rebuilt",
   "links.extract": "the link index misses the links a save adds or removes until it is rebuilt",
@@ -680,6 +685,7 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
   return reasons;
 }
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
+const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
 const SITE_DEFAULT_MODULE = "@michaelthielemann/kestrel-site-default";
 
 function anonymousPermissions(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
@@ -838,6 +844,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
   context.redirectsEnabled = enabledFeatures.has("redirects");
+  context.revisionsRecorded = enabledFeatures.has("revisions");
+  context.trashEnabled = enabledFeatures.has("trash");
   context.migrateOnRestore = options.migrateOnRestore !== false && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
@@ -885,7 +893,20 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       composablePipelineNames.add(names.revision);
       composablePipelineNames.add(names.labelRevision);
       composablePipelineNames.add(names.restoreRevision);
+      const trashNames = trashPipelineNames(name);
+      for (const pipeline of [trashNames.list, trashNames.restore, trashNames.restoreTranslation, trashNames.purge, trashNames.empty]) composablePipelineNames.add(pipeline);
     }
+  }
+
+  if (enabledFeatures.has("trash")) {
+    if (trashedCollections(collections).length === 0) {
+      sink.report({ code: "preset/trash-without-collection", message: 'preset: feature "trash" needs a multi collection whose deleted documents it can keep' });
+    }
+    if (!contentTrashConfigured(options.modules)) {
+      sink.report({ code: "preset/trash-needs-retention", message: `preset: feature "trash" needs "trashRetentionDays" in the config of module "${CONTENT_DEFAULT_MODULE}" – use presetModuleConfig()` });
+    }
+  } else if (contentTrashConfigured(options.modules)) {
+    sink.warn({ code: "preset/trash-retention-without-feature", message: `preset: module "${CONTENT_DEFAULT_MODULE}" has "trashRetentionDays" but feature "trash" is not enabled – deleting still removes for good and nothing reads the trash; enable the feature, or use presetModuleConfig()` });
   }
 
   const featureTriggers: TriggerConfig[] = [];

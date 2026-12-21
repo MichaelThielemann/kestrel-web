@@ -82,9 +82,9 @@ export default function revisions(context: PresetContext): FeatureModule {
     patches.push(
       { pipeline: `create${singular}`, steps: [`revisions.record:${name}`], at: "after", anchor: `content.create:${name}` },
       { pipeline: `update${singular}`, steps: [`revisions.record:${name}`], at: "after", anchor: `content.update:${name}` },
-      { pipeline: `delete${singular}`, steps: [`revisions.remove:${name}`], at: "after", anchor: `content.remove:${name}` },
     );
-    if (hasLocalizedField(model)) {
+    if (context.trashEnabled !== true) patches.push({ pipeline: `delete${singular}`, steps: [`revisions.remove:${name}`], at: "after", anchor: `content.remove:${name}` });
+    if (hasLocalizedField(model) && context.trashEnabled !== true) {
       patches.push({
         pipeline: `delete${singular}Translation`,
         steps: [`revisions.removeTranslation:${name}`],

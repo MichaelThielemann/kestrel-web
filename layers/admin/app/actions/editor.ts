@@ -243,7 +243,7 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
     toastPartialFailure<DeleteRecordInput>(deleteLead, isReferenced),
     guardBypass<DeleteRecordInput, DeleteReport>(),
     routeNavigate<DeleteRecordInput, DeleteReport>((ctx) => ({ kind: 'path', to: ctx.input.to })),
-    toastSuccess<DeleteRecordInput, DeleteReport>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: 'toast.deleted' })),
+    toastSuccess<DeleteRecordInput, DeleteReport>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' })),
   ],
   always: [opsBusy<DeleteRecordInput, DeleteReport>(false)],
 })
@@ -274,7 +274,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
     }),
     guardBypass<DeleteTranslationInput, undefined>(),
     routeNavigate<DeleteTranslationInput, undefined>((ctx) => ({ kind: 'path', to: ctx.input.to })),
-    toastSuccess<DeleteTranslationInput, undefined>(() => ({ key: 'toast.translationDeleted' })),
+    toastSuccess<DeleteTranslationInput, undefined>((ctx) => ({ key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.translationMovedToTrash' : 'toast.translationDeleted' })),
   ],
   always: [opsBusy<DeleteTranslationInput, undefined>(false)],
 })
