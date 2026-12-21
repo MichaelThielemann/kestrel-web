@@ -5,6 +5,7 @@ import UiComboboxDetail from './ComboboxDetail.vue'
 import UiSpinner from './Spinner.vue'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
+import UiBreakableText from './BreakableText.vue'
 import type { FieldOption } from '../../utils/field-component'
 import { groupOptions } from '../../utils/option-groups'
 import { matchParts } from '../../utils/match-parts'
@@ -23,6 +24,7 @@ const props = defineProps<{
   labels?: { input?: string; placeholder?: string; list?: string; loading?: string; empty?: string }
   stacked?: boolean
   activeFirst?: boolean
+  breakNames?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -119,7 +121,7 @@ defineExpose({ focus: () => search.value?.focus() })
             <span v-if="multiple" class="ui-combobox__box" aria-hidden="true"><UiIcon v-if="chosen.includes(o.value)" name="check" :size="12" /></span>
             <span class="ui-combobox__option">
               <span class="ui-combobox__title">
-                <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+                <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match"><UiBreakableText :text="part.text" :breaks="breakNames" /></mark><UiBreakableText v-else :text="part.text" :breaks="breakNames" /></template>
               </span>{{ ' ' }}
               <span v-if="stacked" class="ui-combobox__meta">
                 <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>

@@ -3,6 +3,7 @@ import { computed, ref, watch, nextTick, useId } from 'vue'
 import UiBadge from './Badge.vue'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
+import UiBreakableText from './BreakableText.vue'
 import ComboboxList from './ComboboxList.vue'
 import { PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import type { FieldOption } from '../../utils/field-component'
@@ -31,8 +32,9 @@ const props = withDefaults(
     required?: boolean
     clearable?: boolean
     contentClass?: string
+    breakNames?: boolean
   }>(),
-  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true },
+  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true, breakNames: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -195,7 +197,7 @@ function moveChip(from: number, to: number) {
             :aria-describedby="triggerDescribedby"
             @keydown="openFromKey"
           >
-            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }">{{ triggerText }}</span>
+            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }"><UiBreakableText :text="triggerText" :breaks="breakNames" /></span>
             <UiBadge v-if="current?.hint" class="ui-combobox__hint">{{ current.hint }}</UiBadge>
             <UiIcon name="chevron-down" :size="14" class="ui-combobox__chevron" />
           </button>
@@ -231,6 +233,7 @@ function moveChip(from: number, to: number) {
           :load-failed="loadFailed"
           :load-error="loadError"
           :count="chosen.length"
+          :break-names="breakNames"
           @pick="pick"
           @clear="clear"
           @retry="emit('retry')"

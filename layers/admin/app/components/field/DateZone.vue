@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
-import UiTextInput from '../ui/TextInput.vue'
+import UiBreakableText from '../ui/BreakableText.vue'
 import ZonePicker from './ZonePicker.vue'
 import { isKnownZone, zoneLabel, zoneOffset } from '../../utils/time-zones'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -43,7 +43,7 @@ const warning = computed(() => {
 <template>
   <UiField class="field-date-zone" :label="label" :hint="hint" :warning="warning" :error="error" :required="required">
     <template #default="f">
-      <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
+      <output v-if="viewOnly" :id="f.id" class="field-date-zone__readonly" :aria-describedby="f['aria-describedby']"><UiBreakableText :text="shown" /></output>
       <ZonePicker
         v-else
         v-model="model"
@@ -58,3 +58,23 @@ const warning = computed(() => {
     </template>
   </UiField>
 </template>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root} {
+  .field-date-zone__readonly {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--k-h-control);
+    padding: var(--k-space-8);
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-subtle);
+    color: var(--k-text);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+  }
+}
+</style>

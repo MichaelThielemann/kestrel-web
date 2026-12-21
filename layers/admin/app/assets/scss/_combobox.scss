@@ -175,10 +175,9 @@
       justify-content: space-between;
       gap: var(--k-space-8);
 
-      > span:first-child {
+      > .ui-combobox__title {
         flex: 1 1 auto;
         min-inline-size: 0;
-        overflow-wrap: anywhere;
       }
       > .ui-badge {
         flex: none;

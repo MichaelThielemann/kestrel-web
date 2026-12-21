@@ -24,15 +24,15 @@ describe('field/DateZone', () => {
   it('shows the zone as read-only text, not a disabled control, for an account that may only read', async () => {
     const wrapper = await mountZone({ modelValue: 'Asia/Tokyo' }, true)
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
-    const input = wrapper.get('input')
-    expect((input.element as HTMLInputElement).value).toBe('Asia/Tokyo · UTC+09:00')
-    expect(input.attributes('readonly')).toBeDefined()
+    expect(wrapper.get('output').text()).toBe('Asia/Tokyo · UTC+09:00')
+    expect(wrapper.get('output').findAll('wbr').length).toBeGreaterThan(0)
+    expect(wrapper.find('input').exists()).toBe(false)
     wrapper.unmount()
   })
 
   it('shows the site zone with its offset for null in the read-only text', async () => {
     const wrapper = await mountZone({ modelValue: null }, true)
-    expect((wrapper.get('input').element as HTMLInputElement).value).toMatch(/^Europe\/Berlin · UTC\+0[12]:00$/)
+    expect(wrapper.get('output').text()).toMatch(/^Europe\/Berlin · UTC\+0[12]:00$/)
     wrapper.unmount()
   })
 

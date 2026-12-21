@@ -41,6 +41,7 @@ const chosen = computed<string | string[] | null>({
       :describedby="describedby"
       :required="required"
       :clearable="false"
+      break-names
       :placeholder="t('field.zone.choose')"
       content-class="ui-combobox__content--anchored"
       @search="term = $event"
@@ -54,7 +55,6 @@ const chosen = computed<string | string[] | null>({
 #{$root} {
   .zone-picker .ui-combobox__value {
     white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 </style>

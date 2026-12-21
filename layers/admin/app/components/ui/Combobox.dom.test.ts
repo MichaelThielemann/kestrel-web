@@ -59,6 +59,20 @@ describe('KestrelUiCombobox trigger and list', () => {
     expect(wrapper.get('.ui-combobox__trigger').attributes('aria-label')).toBe('Search entries')
   })
 
+  it('offers a line break after the slashes and underscores of a name when asked to', async () => {
+    const zones: FieldOption[] = [{ value: 'a', label: 'America/Argentina/La_Rioja' }]
+    await mountOpen({ options: zones, selected: zones, modelValue: 'a', breakNames: true })
+    const option = items()[0]!
+    expect(option.textContent).toContain('America/Argentina/La_Rioja')
+    expect(option.querySelectorAll('wbr')).toHaveLength(4)
+    expect(document.body.querySelector('.ui-combobox__value')!.querySelectorAll('wbr')).toHaveLength(4)
+  })
+
+  it('keeps the names whole without that', async () => {
+    await mountOpen()
+    expect(items()[0]!.querySelectorAll('wbr')).toHaveLength(0)
+  })
+
   it('shows the placeholder while nothing is chosen, in a muted tone', async () => {
     const wrapper = await mountBox({ placeholder: 'Search records…' })
     expect(wrapper.get('.ui-combobox__value').text()).toBe('Search records…')
