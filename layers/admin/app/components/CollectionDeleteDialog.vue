@@ -43,7 +43,7 @@ const title = computed(() => {
   if (blocked.value && !refused.value && !declined.value) return t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
-  return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
+  return props.outcome && props.outcome.done > 0 ? t(trash.value ? 'list.trashSomeTitle' : 'list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
 
 const mountRefs = computed(() => (props.report?.references ?? []).filter(isMountReferrer))

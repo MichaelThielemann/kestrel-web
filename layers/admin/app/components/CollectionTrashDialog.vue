@@ -15,6 +15,7 @@ const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
 const onlyServerErrors = computed(() => (props.state?.problems ?? []).every((problem) => problem.server === true))
+const onlyTranslations = computed(() => (props.state?.rows ?? []).length > 0 && (props.state?.rows ?? []).every((row) => row.translation === true))
 const running = computed(() => props.busy && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
 const title = computed(() => {
@@ -55,7 +56,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
-          <p>{{ countMessage(t, 'trash.restoreDialog.warn', rowCount) }}</p>
+          <p>{{ countMessage(t, onlyTranslations ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn', rowCount) }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>

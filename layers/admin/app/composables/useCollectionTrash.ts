@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, type Ref } from 'vue'
 import type { CollectionTrashPage } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type TrashPurgeReport, type TrashRestoreOutcome } from '../actions/collectionTrash'
@@ -36,7 +37,7 @@ export function useCollectionTrashCount(collection: Ref<string>) {
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, or how far a delete for good got before it stopped or failed. */
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome'
-  rows: { id: string, name: string, locales: string[] }[]
+  rows: { id: string, name: string, locales: string[], translation?: boolean }[]
   total: number
   /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
   attempted: number
@@ -54,7 +55,7 @@ function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogSt
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
-export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void } = {}) {
+export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void, fields?: Ref<Record<string, SerializedField> | undefined> } = {}) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const deps = useActionDeps()
@@ -129,7 +130,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     restoring.value = true
     remember()
     const reported: { outcomes?: TrashRestoreOutcome[] } = {}
-    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }).finally(() => { busy.value = false; restoring.value = false })
+    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }).finally(() => { busy.value = false; restoring.value = false })
     toastUnexpected(deps, r)
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
     if (!outcomes) return
@@ -139,7 +140,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (unconfirmed.length) {
       pending = unconfirmed.map((outcome) => outcome.id)
       carry = settled
-      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => ({ id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(chosen.find((item) => item.id === outcome.id) ?? { locale: null, translations: [] }) })), total: unconfirmed.length, restored: restoredCount(settled) })
+      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => ({ id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(chosen.find((item) => item.id === outcome.id) ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation' })), total: unconfirmed.length, restored: restoredCount(settled) })
       return
     }
     finishRestore(settled)

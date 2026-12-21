@@ -18,6 +18,7 @@ let focusTimer: ReturnType<typeof setTimeout> | null = null
 const workflow = computed(() => props.schema?.workflow)
 const choices = computed(() => (props.schema === undefined ? [] : statusChoices(props.schema, t)))
 const trash = useCollectionTrash(computed(() => props.collection), {
+  fields: computed(() => props.schema?.fields),
   onSettled: () => {
     void nextTick(() => {
       if (focusTimer) clearTimeout(focusTimer)

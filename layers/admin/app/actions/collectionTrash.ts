@@ -1,4 +1,6 @@
 import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
@@ -46,6 +48,8 @@ export interface TrashRestoreInput extends WithDeps {
   items: readonly CollectionTrashItem[]
   /** Whether the person confirmed that entries which were live come back live; without it the server refuses them. */
   confirmed: boolean
+  /** The collection's fields, to name a refused field by its label. */
+  fields?: Record<string, SerializedField>
   refresh?: RefreshPort
   report?: (report: TrashRestoreReport) => void
 }
@@ -76,14 +80,14 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function problemLines(details: ReturnType<typeof toApiError>['details']): string[] {
-  const fields = [...new Set((details?.refs ?? []).map((ref) => humanizeFieldName(ref.field)))]
-  return [...restoreProblems(details === undefined ? undefined : { ...details, refs: [] }, {}), ...fields]
+function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>): string[] {
+  const labels = [...new Set((details?.refs ?? []).map((ref) => resolveLocalized(fields[ref.field]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(ref.field)))]
+  return [...restoreProblems(details === undefined ? undefined : { ...details, refs: [] }, {}), ...labels]
 }
 
-function refusalOf(deps: ActionDeps, e: unknown): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
+function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
   const err = toApiError(e)
-  const lines = problemLines(err.details)
+  const lines = problemLines(deps, err.details, fields)
   const message = apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
   if (err.status === 404) return { refusal: 'gone', lines, message }
   if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
@@ -111,7 +115,7 @@ async function holderOf(deps: ActionDeps, collection: string, id: string): Promi
   }
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean): Promise<TrashRestoreOutcome> {
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, fields: Record<string, SerializedField>): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
@@ -124,7 +128,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       updatedAt = (await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)).updatedAt
     }
   } catch (e) {
-    const { refusal, path, holderId, lines, message } = refusalOf(deps, e)
+    const { refusal, path, holderId, lines, message } = refusalOf(deps, e, fields)
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
     return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
@@ -136,7 +140,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       updatedAt = (await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)).updatedAt
       outcome.locales.push(sibling.locale)
     } catch (e) {
-      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e).refusal })
+      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, fields).refusal })
     }
   }
   return outcome
@@ -147,10 +151,10 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
   name: 'restoreTrash',
   steps: [
     defineUiStep<TrashRestoreInput, TrashRestoreReport>('trash.restore', async (ctx) => {
-      const { deps, collection, items, confirmed } = ctx.input
+      const { deps, collection, items, confirmed, fields = {} } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed))
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, fields))
       ctx.input.report?.(report)
     }),
     dataReload<TrashRestoreInput, TrashRestoreReport>(),

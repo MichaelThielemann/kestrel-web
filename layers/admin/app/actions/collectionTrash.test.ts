@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
 import { fakeDeps } from './__fixtures__/fake-deps'
@@ -73,6 +74,15 @@ describe('restoreTrash', () => {
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'references', lines: ['Hero'] })
+  })
+
+  it('names a missing reference by the label of its field', async () => {
+    const { deps } = fakeDeps([apiError(422, 'VALIDATION', 'missing', { refs: [{ field: 'hero', to: 'media', id: '3f2a' }] })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ hero: { type: 'media', label: { en: 'Header image' } } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, fields, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ lines: ['Header image'] })
   })
 
   it('keeps a translation in the trash when its write is refused, and reports it', async () => {

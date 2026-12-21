@@ -18,6 +18,9 @@
     "anonymizeAuditUser": [
       "audit.anonymize"
     ],
+    "anonymizeTrashActor": [
+      "content.anonymizeTrashActor"
+    ],
     "auditAuth": [
       "audit.record"
     ],
@@ -176,8 +179,8 @@
       {
         "atomic": [
           "references.guard:blog",
+          "content.trash:blog",
           "content.remove:blog",
-          "revisions.remove:blog",
           "references.unindex:blog",
           "links.unextract:blog",
           "events.emit:blog.deleted",
@@ -193,8 +196,8 @@
       "authz.require:blog.delete",
       {
         "atomic": [
+          "content.trashTranslation:blog",
           "content.removeTranslation:blog?expectedUpdatedAt=required",
-          "revisions.removeTranslation:blog",
           "references.index:blog",
           "links.extract:blog",
           "events.emit:blog.translationRemoved",
@@ -232,8 +235,8 @@
       {
         "atomic": [
           "references.guard:pages",
+          "content.trash:pages",
           "content.remove:pages",
-          "revisions.remove:pages",
           "references.unindex:pages",
           "links.unextract:pages",
           "events.emit:page.deleted",
@@ -249,8 +252,8 @@
       "authz.require:pages.delete",
       {
         "atomic": [
+          "content.trashTranslation:pages",
           "content.removeTranslation:pages?expectedUpdatedAt=required",
-          "revisions.removeTranslation:pages",
           "references.index:pages",
           "links.extract:pages",
           "events.emit:page.translationRemoved",
@@ -283,6 +286,18 @@
       "media.download",
       "authz.fields:mediaFile?shape=file"
     ],
+    "emptyBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      "content.selectAllTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
     "emptyMediaTrash": [
       "authn.requireUser",
       "authz.requireRole",
@@ -293,6 +308,18 @@
       "images.removeMany",
       "events.emit:media.deleted",
       "events.relay"
+    ],
+    "emptyPagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.selectAllTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      }
     ],
     "eventsAbandon": [
       "authn.requireUser",
@@ -488,6 +515,12 @@
       "authz.require:blog.manage",
       "content.translationStates:blog"
     ],
+    "listBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.listTrash:blog"
+    ],
     "listImageSizes": [
       "authn.requireUser",
       "authz.requireRole",
@@ -526,6 +559,12 @@
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.translationStates:pages"
+    ],
+    "listPagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.listTrash:pages"
     ],
     "listUsers": [
       "authn.requireUser",
@@ -697,6 +736,18 @@
       "delivery.publish:pages",
       "delivery.requestIndexes"
     ],
+    "purgeBlogTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      "content.selectTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
     "purgeEvents": [
       "events.purgeDone"
     ],
@@ -708,6 +759,22 @@
       "events.emit:media.deleted",
       "events.relay"
     ],
+    "purgeExpiredTrash": [
+      "content.selectExpiredTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      },
+      "content.selectExpiredTrash:blog",
+      {
+        "atomic": [
+          "revisions.removeTrashed:blog",
+          "content.purgeTrash:blog"
+        ]
+      }
+    ],
     "purgeMedia": [
       "authn.requireUser",
       "authz.requireRole",
@@ -718,6 +785,18 @@
       "images.removeMany",
       "events.emit:media.deleted",
       "events.relay"
+    ],
+    "purgePagesTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "content.selectTrash:pages",
+      {
+        "atomic": [
+          "revisions.removeTrashed:pages",
+          "content.purgeTrash:pages"
+        ]
+      }
     ],
     "readAnyBlog": [
       "authn.requireUser",
@@ -922,6 +1001,37 @@
       "site.resolveLinks:pages?home=home&status=published&fallback=true",
       "authz.fields:pages?shape=item"
     ],
+    "restoreBlogFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.loadTrash:blog?kind=document",
+      "content.planImport:blog",
+      "site.planImport:blog",
+      "content.requireRestorable:blog?liveField=status&live=published",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "content.createWithId:blog",
+          "content.dropTrash:blog",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "events.emit:blog.restoredFromTrash",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.relay"
+    ],
     "restoreBlogRevision": [
       "authn.requireUser",
       "authz.requireRole",
@@ -950,6 +1060,35 @@
       "events.relay",
       "revisions.reportRestore"
     ],
+    "restoreBlogTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "content.loadTrash:blog?kind=translation",
+      "content.requireRestorable:blog?liveField=status&live=published",
+      "validate.check:blog.body",
+      "validate.sanitize:blog.body",
+      "validate.check:blog.body",
+      "validate.check:blog.days",
+      "validate.check:blog.doors",
+      "validate.check:blog.hours",
+      "validate.check:blog.period",
+      "validate.check:blog.zone",
+      {
+        "atomic": [
+          "references.check:blog",
+          "content.update:blog?expectedUpdatedAt=required",
+          "content.dropTrash:blog",
+          "revisions.record:blog",
+          "references.index:blog",
+          "links.extract:blog",
+          "events.emit:blog.updated",
+          "site.indexPath:blog"
+        ]
+      },
+      "site.announcePaths",
+      "events.relay"
+    ],
     "restoreMedia": [
       "authn.requireUser",
       "authz.requireRole",
@@ -957,6 +1096,33 @@
       "media.restore",
       "images.showMany",
       "events.emit:media.restored",
+      "events.relay"
+    ],
+    "restorePageFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.loadTrash:pages?kind=document",
+      "content.planImport:pages",
+      "site.planImport:pages",
+      "content.requireRestorable:pages?liveField=status&live=published",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "content.createWithId:pages",
+          "content.dropTrash:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "events.emit:page.restoredFromTrash",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
       "events.relay"
     ],
     "restorePageRevision": [
@@ -982,6 +1148,31 @@
       "site.announcePaths",
       "events.relay",
       "revisions.reportRestore"
+    ],
+    "restorePageTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "content.loadTrash:pages?kind=translation",
+      "content.requireRestorable:pages?liveField=status&live=published",
+      "validate.check:pages.body",
+      "validate.sanitize:pages.body",
+      "validate.check:pages.body",
+      "validate.check:pages.accent",
+      {
+        "atomic": [
+          "references.check:pages",
+          "content.update:pages?expectedUpdatedAt=required",
+          "content.dropTrash:pages",
+          "revisions.record:pages",
+          "references.index:pages",
+          "links.extract:pages",
+          "events.emit:page.updated",
+          "site.indexPath:pages"
+        ]
+      },
+      "site.announcePaths",
+      "events.relay"
     ],
     "resumeImages": [
       "images.resume"
@@ -1660,6 +1851,10 @@
       "pipeline": "purgeExpiredMedia"
     },
     {
+      "cron": "10 4 * * *",
+      "pipeline": "purgeExpiredTrash"
+    },
+    {
       "cron": "*/5 * * * *",
       "pipeline": "resumeStalePages"
     },
@@ -1756,6 +1951,10 @@
       "pipeline": "publishPage"
     },
     {
+      "event": "page.restoredFromTrash",
+      "pipeline": "publishPage"
+    },
+    {
       "event": "page.deleted",
       "pipeline": "unpublishPage"
     },
@@ -1788,6 +1987,10 @@
       "pipeline": "publishBlog"
     },
     {
+      "event": "blog.restoredFromTrash",
+      "pipeline": "publishBlog"
+    },
+    {
       "event": "blog.deleted",
       "pipeline": "unpublishBlog"
     },
@@ -1812,6 +2015,10 @@
       "pipeline": "pageDependents"
     },
     {
+      "event": "page.restoredFromTrash",
+      "pipeline": "pageDependents"
+    },
+    {
       "event": "page.translationRemoved",
       "pipeline": "pageDependents"
     },
@@ -1829,6 +2036,10 @@
     },
     {
       "event": "blog.restored",
+      "pipeline": "blogDependents"
+    },
+    {
+      "event": "blog.restoredFromTrash",
       "pipeline": "blogDependents"
     },
     {
@@ -2002,6 +2213,50 @@
     {
       "http": "POST /admin/blog/:id/revisions/:revisionId/restore",
       "pipeline": "restoreBlogRevision"
+    },
+    {
+      "http": "GET /admin/pages/trash",
+      "pipeline": "listPagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/purge",
+      "pipeline": "purgePagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/empty",
+      "pipeline": "emptyPagesTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/:entry/restore",
+      "pipeline": "restorePageFromTrash"
+    },
+    {
+      "http": "POST /admin/pages/trash/:entry/restore-translation",
+      "pipeline": "restorePageTranslationFromTrash"
+    },
+    {
+      "http": "GET /admin/blog/trash",
+      "pipeline": "listBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/purge",
+      "pipeline": "purgeBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/empty",
+      "pipeline": "emptyBlogTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/:entry/restore",
+      "pipeline": "restoreBlogFromTrash"
+    },
+    {
+      "http": "POST /admin/blog/trash/:entry/restore-translation",
+      "pipeline": "restoreBlogTranslationFromTrash"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "anonymizeTrashActor"
     },
     {
       "http": "POST /login/second-factor",

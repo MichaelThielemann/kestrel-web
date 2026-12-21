@@ -787,6 +787,26 @@
         "markTranslationCurrent": {
           "method": "POST",
           "path": "/admin/translations/of/pages/:id/:locale/current"
+        },
+        "trash": {
+          "method": "GET",
+          "path": "/admin/pages/trash"
+        },
+        "restoreFromTrash": {
+          "method": "POST",
+          "path": "/admin/pages/trash/:entry/restore"
+        },
+        "restoreTranslationFromTrash": {
+          "method": "POST",
+          "path": "/admin/pages/trash/:entry/restore-translation"
+        },
+        "purgeTrash": {
+          "method": "POST",
+          "path": "/admin/pages/trash/purge"
+        },
+        "emptyTrash": {
+          "method": "POST",
+          "path": "/admin/pages/trash/empty"
         }
       }
     },
@@ -1165,6 +1185,26 @@
         "markTranslationCurrent": {
           "method": "POST",
           "path": "/admin/translations/of/blog/:id/:locale/current"
+        },
+        "trash": {
+          "method": "GET",
+          "path": "/admin/blog/trash"
+        },
+        "restoreFromTrash": {
+          "method": "POST",
+          "path": "/admin/blog/trash/:entry/restore"
+        },
+        "restoreTranslationFromTrash": {
+          "method": "POST",
+          "path": "/admin/blog/trash/:entry/restore-translation"
+        },
+        "purgeTrash": {
+          "method": "POST",
+          "path": "/admin/blog/trash/purge"
+        },
+        "emptyTrash": {
+          "method": "POST",
+          "path": "/admin/blog/trash/empty"
         }
       }
     }
@@ -1182,6 +1222,7 @@
     "sanitizeSvg",
     "insights",
     "revisions",
+    "trash",
     "presence",
     "inbox"
   ],
