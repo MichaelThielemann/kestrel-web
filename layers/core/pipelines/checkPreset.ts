@@ -93,7 +93,7 @@ export const staticPipelineNames = [
   "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "resumeImages", "setMediaFraming",
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
   "listMigrations", "applyMigrations",
-  "auditAuth", "auditUsers", "auditUserRepairs", "anonymizeAuditUser", "setupSecondFactor", "secondFactorUsers", "resetSecondFactor", "forgetSecondFactor", "retryAnonymizeAuditUser", "pruneAudit",
+  "auditAuth", "auditUsers", "auditUserRepairs", "anonymizeAuditUser", "setupSecondFactor", "secondFactorUsers", "secondFactorStates", "resetSecondFactor", "forgetSecondFactor", "retryAnonymizeAuditUser", "pruneAudit",
   "auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations",
   "insightsManifest", "insightsStats",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "eventsRunning", "eventsAbandon", "purgeEvents",

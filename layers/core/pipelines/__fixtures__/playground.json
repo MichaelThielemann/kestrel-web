@@ -888,6 +888,12 @@
     "scanReferences": [
       "references.scan"
     ],
+    "secondFactorStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "mfa.listFactorStates"
+    ],
     "secondFactorUsers": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1782,6 +1788,10 @@
     {
       "http": "GET /users/second-factor",
       "pipeline": "secondFactorUsers"
+    },
+    {
+      "http": "GET /users/second-factor/states",
+      "pipeline": "secondFactorStates"
     },
     {
       "http": "DELETE /users/:id/second-factor",

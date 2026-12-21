@@ -81,10 +81,13 @@ describe("the mfa feature asks for a second factor at sign-in", () => {
     const bobId = boundaryCast<{ id: string }>(created.result, "host").id;
     await enroll(preset, "bob", "correct horse battery");
     const enrolled = async () => boundaryCast<string[]>((await call("secondFactorUsers", "GET /users/second-factor", { headers: admin.headers })).result, "host");
+    const state = async () => boundaryCast<Record<string, string>>((await call("secondFactorStates", "GET /users/second-factor/states", { headers: admin.headers })).result, "host")[bobId];
+    expect(await state()).toBe("confirmed");
 
     const first = await call("resetSecondFactor", "DELETE /users/:id/second-factor", { headers: admin.headers, params: { id: bobId } });
     const lost = boundaryCast<{ enrollmentCode: string }>(first.result, "host").enrollmentCode;
     expect(await enrolled()).not.toContain(bobId);
+    expect(await state()).toBe("pending");
     const again = await call("resetSecondFactor", "DELETE /users/:id/second-factor", { headers: admin.headers, params: { id: bobId } });
     expect(again.status).toBe(200);
     const issued = boundaryCast<{ enrollmentCode: string }>(again.result, "host").enrollmentCode;
@@ -99,6 +102,7 @@ describe("the mfa feature asks for a second factor at sign-in", () => {
     expect(confirmed.status).toBe(200);
     expect(boundaryCast<{ recoveryCodes: string[] }>(confirmed.result, "host").recoveryCodes).toHaveLength(10);
     expect(await enrolled()).toContain(bobId);
+    expect(await state()).toBe("confirmed");
     expect(await call("setupSecondFactor", "POST /login/second-factor", { ip: nextIp(), body: { username: "bob", password: "correct horse battery", enrollmentCode: issued } })).toMatchObject({ status: 409 });
   }, 60_000);
 

@@ -415,6 +415,10 @@ export type InsightsRecentFailure = InsightsStatsBody['recentFailures'][number]
 
 export type InsightsStats = InsightsStatsBody
 
+/** The second-factor state of every user with a stored factor, by user id: `pending` is a factor set up or reset and not confirmed yet; a user missing from the answer has none. */
+export type SecondFactorStates = ResponseOf<'secondFactorStates', 200>
+export type SecondFactorState = SecondFactorStates[string]
+
 export type EventsQueueStatus = ResponseOf<'eventsQueueStatus', 200>
 
 export type DeadEventsResponse = ResponseOf<'eventsDead', 200>

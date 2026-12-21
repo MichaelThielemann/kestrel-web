@@ -459,6 +459,12 @@
   `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
   `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is
   built once per locale. No index exists unless a collection declares it.
+- With the `mfa` feature, the pipeline `secondFactorStates` (`GET /users/second-factor/states`, `users.manage`) answers the
+  state of every account's second factor, and System → Users shows a factor that was set up or reset and is not
+  confirmed yet as "Setup pending" (`users.secondFactorPending`) instead of "Not set up". `secondFactorUsers` stays;
+  the admin falls back to it when a preset has no `secondFactorStates` or the call fails, and then shows the confirmed
+  accounts and "State unknown" (`users.secondFactorUnknown`) for the others. When neither call can be read, the list drops
+  the column and says so above the table (`users.secondFactorLoadFailed`). The list of users loads without either call.
 - With the `eventsQueue` feature, two admin pipelines for events a crashed or stuck run left behind: `eventsRunning`
   (`GET /admin/events/running`, the events a worker claimed and has not finished, with the process that holds them) and
   `eventsAbandon` (`POST /admin/events/:id/abandon`, moves a pending or running event to the dead-letter state, where

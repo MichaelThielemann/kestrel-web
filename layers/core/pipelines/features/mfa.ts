@@ -15,6 +15,7 @@ export default function mfa(context: PresetContext): FeatureModule {
     pipelines: {
       setupSecondFactor: ["mfa.startSetup"],
       secondFactorUsers: ["authn.requireUser", "authz.require:users.manage", "mfa.listEnrolled"],
+      secondFactorStates: ["authn.requireUser", "authz.require:users.manage", "mfa.listFactorStates"],
       resetSecondFactor: ["authn.requireUser", "authz.require:users.manage", REQUIRE_RECENT_AUTH, "authn.endSessions", "mfa.reset", `events.emit:${SECOND_FACTOR_RESET_EVENT}`],
       forgetSecondFactor: ["mfa.forget"],
     },
@@ -25,6 +26,7 @@ export default function mfa(context: PresetContext): FeatureModule {
     triggers: [
       { http: "POST /login/second-factor", pipeline: "setupSecondFactor" },
       { http: "GET /users/second-factor", pipeline: "secondFactorUsers" },
+      { http: "GET /users/second-factor/states", pipeline: "secondFactorStates" },
       { http: "DELETE /users/:id/second-factor", pipeline: "resetSecondFactor" },
       { event: "user.deleted", pipeline: "forgetSecondFactor" },
     ],

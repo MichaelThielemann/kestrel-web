@@ -1,4 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
@@ -43,6 +44,54 @@ describe('SystemUsers status columns', () => {
     expect(pills(rows[1]!)).toEqual([[en['users.inactive'], 'muted'], [en['users.secondFactorOff'], 'muted']])
     expect(pills(rows[2]!)).toEqual([[en['users.active'], 'success'], [en['users.secondFactorOn'], 'success']])
     expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(6)
+    wrapper.unmount()
+  })
+
+  it('reads the state of each factor from secondFactorStates and marks a factor that is set up but not confirmed as pending', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, secondFactorStates: { method: 'GET', path: '/admin/users/second-factor/states' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor/states', { method: 'GET', handler: () => ({ u2: 'pending', u3: 'confirmed' }) }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    const rows = wrapper.findAll('tbody tr')
+    const factor = (row: (typeof rows)[number]) => row.findAll('.ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])[1]
+
+    expect(factor(rows[0]!)).toEqual([en['users.secondFactorOff'], 'muted'])
+    expect(factor(rows[1]!)).toEqual([en['users.secondFactorPending'], 'warning'])
+    expect(factor(rows[2]!)).toEqual([en['users.secondFactorOn'], 'success'])
+    wrapper.unmount()
+  })
+
+  it('shows the list when secondFactorStates fails, with the confirmed accounts from secondFactorUsers and no state for the others', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, secondFactorStates: { method: 'GET', path: '/admin/users/second-factor/states' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor/states', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'broken', code: 'INTERNAL' } } }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => ['u3'] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(wrapper.find('.ui-alert').exists()).toBe(false)
+    expect(rows[2]!.findAll('.ui-badge').map((pill) => pill.text())).toEqual([en['users.active'], en['users.secondFactorOn']])
+    expect(rows[0]!.findAll('.ui-badge').map((pill) => pill.text())).toEqual([en['users.active'], en['users.secondFactorUnknown']])
+    expect(rows[1]!.findAll('.ui-badge').map((pill) => pill.text())).toEqual([en['users.inactive'], en['users.secondFactorUnknown']])
+    expect(wrapper.text()).not.toContain(en['users.secondFactorLoadFailed'])
+    wrapper.unmount()
+  })
+
+  it('shows the list without a second-factor column but with a hint when no state can be read at all', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, secondFactorStates: { method: 'GET', path: '/admin/users/second-factor/states' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor/states', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'broken', code: 'INTERNAL' } } }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'broken', code: 'INTERNAL' } } }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.find('.ui-alert').text()).toBe(en['users.secondFactorLoadFailed'])
+    expect(wrapper.text()).not.toContain(en['users.colSecondFactor'])
     wrapper.unmount()
   })
 })

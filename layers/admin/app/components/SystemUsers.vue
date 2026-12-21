@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { User } from '#kestrel-admin/types/api'
+import type { SecondFactorState, SecondFactorStates, User } from '#kestrel-admin/types/api'
 import { CREATE_PANEL, type CreatePanel } from '../utils/system-bar'
 import { userToggle } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
@@ -16,15 +16,41 @@ const deps = useActionDeps()
 const { identity } = useAuth()
 
 const users = ref<User[]>([])
-const enrolled = ref<ReadonlySet<string> | null>(null)
+const factors = ref<ReadonlyMap<string, SecondFactorState> | null>(null)
+const factorsExact = ref(true)
+const factorsFailed = ref(false)
 const loadError = ref<string | null>(null)
 const busyId = ref<string | null>(null)
+
+async function readStates(): Promise<Map<string, SecondFactorState>> {
+  return new Map(Object.entries(await deps.api<SecondFactorStates>(deps.capabilities.route('secondFactorStates'))))
+}
+
+async function readEnrolled(): Promise<Map<string, SecondFactorState>> {
+  return new Map((await deps.api<string[]>(deps.capabilities.route('secondFactorUsers'))).map((id): [string, SecondFactorState] => [id, 'confirmed']))
+}
+
+interface LoadedFactors { states: Map<string, SecondFactorState> | null, exact: boolean, failed: boolean }
+
+async function loadFactors(): Promise<LoadedFactors> {
+  const hasStates = deps.capabilities.has('secondFactorStates')
+  if (hasStates) {
+    const states = await readStates().catch(() => null)
+    if (states !== null) return { states, exact: true, failed: false }
+  }
+  if (!deps.capabilities.has('secondFactorUsers')) return { states: null, exact: true, failed: hasStates }
+  const enrolled = await readEnrolled().catch(() => null)
+  return { states: enrolled, exact: !hasStates, failed: enrolled === null }
+}
 
 async function load() {
   loadError.value = null
   try {
     users.value = await deps.api<User[]>(deps.capabilities.route('listUsers'))
-    enrolled.value = deps.capabilities.has('secondFactorUsers') ? new Set(await deps.api<string[]>(deps.capabilities.route('secondFactorUsers'))) : null
+    const loaded = await loadFactors()
+    factors.value = loaded.states
+    factorsExact.value = loaded.exact
+    factorsFailed.value = loaded.failed
   } catch (e) { loadError.value = apiErrorText(t, e, t('users.loadError')) }
 }
 await load()
@@ -42,9 +68,15 @@ const deleteUser = ref<User | null>(null)
 const resetFactorUser = ref<User | null>(null)
 
 function isSelf(u: User) { return identity.value?.id === u.id }
+function factorOf(u: User): SecondFactorState { return factors.value?.get(u.id) ?? 'none' }
+const factorBadge: Record<SecondFactorState, { variant: 'success' | 'warning' | 'muted', label: string }> = {
+  confirmed: { variant: 'success', label: 'users.secondFactorOn' },
+  pending: { variant: 'warning', label: 'users.secondFactorPending' },
+  none: { variant: 'muted', label: 'users.secondFactorOff' },
+}
 
 function rowMenu(u: User) {
-  return userRowMenu(u, { self: isSelf(u), capabilities: deps.capabilities, t, ...(enrolled.value === null ? {} : { secondFactor: enrolled.value.has(u.id) }) })
+  return userRowMenu(u, { self: isSelf(u), capabilities: deps.capabilities, t, ...(factors.value === null ? {} : { secondFactor: factorOf(u) === 'confirmed' }) })
 }
 
 async function toggleActive(u: User) {
@@ -73,12 +105,14 @@ const { formatDateTime } = useAdminFormat()
     <KestrelUiPanel :title="t('system.tabs.users')" :flush="!loadError" fill>
       <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
-      <KestrelUiTable v-else stack class="users__table">
+      <template v-else>
+      <KestrelUiAlert v-if="factorsFailed" variant="info" band>{{ t('users.secondFactorLoadFailed') }}</KestrelUiAlert>
+      <KestrelUiTable stack class="users__table">
         <template #head>
           <th scope="col">{{ t('users.colUsername') }}</th>
           <th scope="col">{{ t('users.colRoles') }}</th>
           <th scope="col">{{ t('users.colActive') }}</th>
-          <th v-if="enrolled !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+          <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
           <th scope="col">{{ t('users.colCreated') }}</th>
           <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
         </template>
@@ -87,7 +121,10 @@ const { formatDateTime } = useAdminFormat()
             <td>{{ u.username }}</td>
             <td>{{ u.roles.join(', ') || '—' }}</td>
             <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
-            <td v-if="enrolled !== null"><KestrelUiBadge dot :variant="enrolled.has(u.id) ? 'success' : 'muted'">{{ enrolled.has(u.id) ? t('users.secondFactorOn') : t('users.secondFactorOff') }}</KestrelUiBadge></td>
+            <td v-if="factors !== null">
+              <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
+              <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
+            </td>
             <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
             <td class="ui-table__col--actions">
               <div class="ui-table__actions">
@@ -103,6 +140,7 @@ const { formatDateTime } = useAdminFormat()
           </tr>
         </template>
       </KestrelUiTable>
+      </template>
     </KestrelUiPanel>
 
     <KestrelUserNewDialog v-model:open="newOpen" @created="load" />
@@ -114,7 +152,7 @@ const { formatDateTime } = useAdminFormat()
     />
     <KestrelUserResetFactorDialog
       :user="resetFactorUser"
-      :enrolled="resetFactorUser !== null && enrolled?.has(resetFactorUser.id) === true"
+      :enrolled="resetFactorUser !== null && factorOf(resetFactorUser) === 'confirmed'"
       @update:user="resetFactorUser = $event"
       @reset="load"
     />
