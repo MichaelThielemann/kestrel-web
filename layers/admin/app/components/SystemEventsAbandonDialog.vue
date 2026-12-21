@@ -48,7 +48,7 @@ async function confirm() {
         tone.value = next ?? null
       },
     },
-    refresh: () => { emit('done', { id: run.id, gone: false }) },
+    refresh: () => {},
   })
   const unexpected = unexpectedText(t, result, t('events.abandonFailed'))
   if (unexpected !== null) {
@@ -57,6 +57,7 @@ async function confirm() {
     return
   }
   if (result.ok) {
+    emit('done', { id: run.id, gone: false })
     close()
     return
   }
@@ -69,11 +70,14 @@ async function confirm() {
 
 <template>
   <KestrelUiDialog :open="open" :title="t('events.abandonRun')" :locked="busy" @update:open="(v) => { if (!v) close() }">
-    <div class="ui-dialog__stack">
-      <p v-if="run && run.pipeline !== ''">{{ t('events.abandonConfirmIn', { event: run.event, pipeline: run.pipeline }) }}</p>
-      <p v-else-if="run">{{ t('events.abandonConfirm', { event: run.event }) }}</p>
-      <p>{{ t('events.abandonEffect', { list: t('events.dead') }) }}</p>
-      <p>{{ t('events.abandonStillRuns') }}</p>
+    <div class="ui-dialog__stack events-abandon">
+      <template v-if="!gone">
+        <p v-if="run && run.pipeline !== ''">{{ t('events.abandonConfirmIn', { event: run.event, pipeline: run.pipeline }) }}</p>
+        <p v-else-if="run">{{ t('events.abandonConfirm', { event: run.event }) }}</p>
+        <p>{{ t('events.abandonEffect', { list: t('events.dead') }) }}</p>
+        <p>{{ t('events.abandonStillRuns') }}</p>
+        <p>{{ t('events.abandonRetryLater') }}</p>
+      </template>
       <KestrelUiAlert v-if="error" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
@@ -87,3 +91,13 @@ async function confirm() {
     </template>
   </KestrelUiDialog>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  .events-abandon {
+    overflow-wrap: anywhere;
+  }
+}
+</style>

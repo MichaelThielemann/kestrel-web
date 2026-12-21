@@ -57,7 +57,7 @@ type LucideIconName =
   | 'external-link' | 'triangle-alert' | 'globe'
   | 'eye' | 'eye-off'
   | 'monitor' | 'tablet' | 'smartphone' | 'move-horizontal' | 'rotate-cw' | 'rotate-ccw'
-  | 'circle-check' | 'circle-x'
+  | 'circle-check' | 'circle-x' | 'ban'
   | 'clock' | 'history' | 'user' | 'users' | 'star' | 'activity' | 'lock' | 'crop' | 'maximize' | 'minimize' | 'sparkles'
 
 const lucideIcons: Record<LucideIconName, string> = {
@@ -72,6 +72,7 @@ const lucideIcons: Record<LucideIconName, string> = {
   'rotate-cw': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  'ban': '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
   'circle-x': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',

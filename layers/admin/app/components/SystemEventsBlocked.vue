@@ -71,7 +71,7 @@ onUnmounted(() => {
           <template v-if="canAbandon">
             <p v-if="run.settled" :ref="(el) => noteRef(run.id, el)" class="events-blocked__note" tabindex="-1">{{ t(run.settled === 'gone' ? 'events.abandonGoneNote' : 'events.abandonedNote', { list: t('events.dead') }) }}</p>
             <div v-else class="events-blocked__actions">
-              <KestrelUiButton type="button" variant="danger" size="sm" icon="x" :aria-label="t('events.abandonRunFor', { event: run.event })" @click="ask(run)">{{ t('events.abandonRun') }}</KestrelUiButton>
+              <KestrelUiButton type="button" variant="danger" size="sm" icon="ban" :aria-label="t('events.abandonRunFor', { event: run.event })" @click="ask(run)">{{ t('events.abandonRun') }}</KestrelUiButton>
             </div>
           </template>
         </li>

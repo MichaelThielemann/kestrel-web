@@ -733,7 +733,7 @@ export const eventsAbandon = defineAction<EventsAbandonInput, EventsAbandonResul
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsAbandon', { id: ctx.input.id }) }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t('events.abandoned'))
+        ctx.input.deps.toast.success(ctx.input.deps.t('events.abandoned', { list: ctx.input.deps.t('events.dead') }))
       },
       onError: (ctx, err) => {
         const { deps, ops } = ctx.input

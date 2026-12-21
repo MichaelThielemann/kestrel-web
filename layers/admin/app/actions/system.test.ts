@@ -1278,7 +1278,7 @@ describe('eventsAbandon', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/evt-9/abandon' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('events.abandoned')
+    expect(toast.success).toHaveBeenCalledWith('events.abandoned:{"list":"events.dead"}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
     expect(errors.filter((message) => message !== null)).toEqual([])

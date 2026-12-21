@@ -32,6 +32,7 @@ const blockedStatus: EventsQueueStatus = {
   lanes: { media: { pending: 0, running: 1, oldestPendingAt: null, blocked: { id: 'row-2', event: 'media.uploaded', pipeline: '', startedAt: Date.UTC(2026, 8, 19, 9, 45, 0) } } },
 }
 
+const abandonedToast = en['events.abandoned'].replace('{list}', en['events.dead'])
 const label = (event: string) => en['events.abandonRunFor'].replace('{event}', event)
 
 describe('SystemEvents, abandoning a blocked run', () => {
@@ -94,6 +95,7 @@ describe('SystemEvents, abandoning a blocked run', () => {
     expect(text).toContain('rebuildIndexes')
     expect(text).toContain(en['events.abandonEffect'].replace('{list}', en['events.dead']))
     expect(text).toContain(en['events.abandonStillRuns'])
+    expect(text).toContain(en['events.abandonRetryLater'])
 
     dialogButton(en['common.cancel']).click()
     await vi.waitFor(() => expect(dialog()).toBeNull())
@@ -113,13 +115,13 @@ describe('SystemEvents, abandoning a blocked run', () => {
     await wrapper.get(`button[aria-label="${label('page.saved')}"]`).trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     const before = requests.status
-    const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === en['events.abandoned']).length
+    const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast).length
 
     dialogButton(en['events.abandonRun']).click()
 
     await vi.waitFor(() => expect(requests.abandon).toEqual(['row-1']))
     await vi.waitFor(() => expect(dialog()).toBeNull())
-    expect(useToast().items.filter((toast) => messageOf(toast.message) === en['events.abandoned'])).toHaveLength(toastsBefore + 1)
+    expect(useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast)).toHaveLength(toastsBefore + 1)
     await vi.waitFor(() => expect(requests.status).toBeGreaterThan(before))
     const notes = wrapper.findAll('.events-blocked__note')
     expect(notes).toHaveLength(1)
@@ -136,17 +138,18 @@ describe('SystemEvents, abandoning a blocked run', () => {
     await wrapper.get(`button[aria-label="${label('page.saved')}"]`).trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     const before = requests.status
-    const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === en['events.abandoned']).length
+    const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast).length
 
     dialogButton(en['events.abandonRun']).click()
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert--warning')).not.toBeNull())
     expect(dialog()?.querySelector('.ui-alert--error')).toBeNull()
     expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['events.abandonGone'])
+    expect(dialog()?.querySelectorAll('.ui-dialog__stack > p')).toHaveLength(0)
     expect([...document.querySelectorAll('.ui-dialog__footer button')].map((button) => button.textContent?.trim())).toEqual([en['common.close']])
     await vi.waitFor(() => expect(requests.status).toBeGreaterThan(before))
     expect(wrapper.get('.events-blocked__note').text()).toBe(en['events.abandonGoneNote'])
-    expect(useToast().items.filter((toast) => messageOf(toast.message) === en['events.abandoned'])).toHaveLength(toastsBefore)
+    expect(useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast)).toHaveLength(toastsBefore)
 
     dialogButton(en['common.close']).click()
     await vi.waitFor(() => expect(dialog()).toBeNull())

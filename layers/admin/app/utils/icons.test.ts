@@ -53,7 +53,7 @@ describe('sanitizeIconSvg', () => {
 })
 
 describe('status icons', () => {
-  it.each(['circle-check', 'circle-x', 'rotate-ccw'])('ships %s with a body that survives sanitizing', (name) => {
+  it.each(['circle-check', 'circle-x', 'rotate-ccw', 'ban'])('ships %s with a body that survives sanitizing', (name) => {
     expect(isIconName(name)).toBe(true)
     const body = resolveIconBody(name)
     expect(body).toContain('<path')
