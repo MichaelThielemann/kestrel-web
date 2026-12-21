@@ -2008,6 +2008,11 @@
   of the error are shown only in development, so a text a project passes to `createError()` no longer reaches visitors
   in production, and a blocked request shows the translated access text instead of "Forbidden"; a project that wants
   its own text provides its own `app/error.vue`. The preview page falls back the same way for its banner and notices.
+- `create-kestrel` no longer echoes the admin password. The interactive prompts for "Admin password" and "Repeat the
+  password" do not show what is typed.
+- `create-kestrel` without `--yes` and without input (closed or empty stdin, a pipe with no answers) stops with
+  "no answer: the input ended; pass --yes to take the defaults" and exit code 1 instead of exit code 13 and a Node
+  warning about an unsettled top-level await.
 
 ### Upgrading
 
