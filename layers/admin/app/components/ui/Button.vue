@@ -45,17 +45,18 @@ function focus(options?: FocusOptions): void {
   focusTarget()?.focus(options)
 }
 
-const blocked = computed(() => props.loading && !props.disabled)
+const ariaDisabled = () => attrs['aria-disabled'] === true || attrs['aria-disabled'] === 'true'
+const isBlocked = () => (props.loading && !props.disabled) || ariaDisabled()
 const busy = computed(() => props.loading || attrs['aria-busy'] === true || attrs['aria-busy'] === 'true')
 
 const buttonAttrs = (): Record<string, unknown> => {
-  if (!blocked.value) return attrs
+  if (!isBlocked()) return attrs
   const kept = Object.entries(attrs).filter(([name]) => !/^onClick.*Capture/.test(name))
   return { ...Object.fromEntries(kept), 'aria-disabled': true }
 }
 
 function swallowWhileBlocked(event: Event): void {
-  if (!blocked.value) return
+  if (!isBlocked()) return
   event.preventDefault()
   event.stopImmediatePropagation()
 }
@@ -111,7 +112,7 @@ defineExpose({ focus })
     ref="el"
     :type="type"
     v-bind="buttonAttrs()"
-    :class="[classes, { 'ui-button--disabled': disabled && !loading }]"
+    :class="[classes, { 'ui-button--disabled': (disabled && !loading) || ariaDisabled() }]"
     :disabled="disabled"
     :aria-busy="busy || undefined"
   >

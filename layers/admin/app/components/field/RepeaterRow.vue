@@ -7,6 +7,7 @@ defineProps<{
   index: number
   total: number
   disabled?: boolean
+  duplicateBlocked?: boolean
   readonly?: boolean
 }>()
 
@@ -55,6 +56,7 @@ const { t } = useT()
         <UiIcon name="chevron-down" :size="16" />
       </UiButton>
       <UiButton
+        v-if="!duplicateBlocked"
         variant="icon"
         class="ui-repeater__duplicate"
         :aria-label="t('field.repeater.duplicate_label', { n: index + 1 })"
@@ -63,6 +65,7 @@ const { t } = useT()
       >
         <UiIcon name="copy" :size="16" />
       </UiButton>
+      <span v-else class="ui-repeater__duplicate-gap" aria-hidden="true" />
       <UiButton
         variant="icon"
         class="ui-repeater__remove"
@@ -164,6 +167,11 @@ const { t } = useT()
         color: var(--k-disabled-text);
         cursor: not-allowed;
       }
+    }
+
+    &__duplicate-gap {
+      width: 1.75rem;
+      height: 1.75rem;
     }
 
     &__remove {

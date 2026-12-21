@@ -39,6 +39,18 @@
   such a stored block value as a `data/block-body` warning (the block schema never accepted it); a string in the
   `date` column of a collection is not reported by any rule, because `data/column-type` compares the declared column
   type, not the stored values. Store a point in time as a number, and use a `dateRange` field for a period.
+- The admin refuses to save a `repeaterField` that holds at least one row but fewer than its `min`
+  ("Add at least n items"). Before, `min` was declared and not checked, so a stored list under its `min` saved; now it
+  needs rows added first. An empty list is still left to `required`. Upgrade rule: none, by hand; lower `min` or add
+  rows to the lists that are under it.
+- The admin refuses to add a row to a `repeaterField` that already holds its `max`: the add button names the reason and
+  does nothing, and the insert and duplicate controls are hidden. Before, `max` was declared and not checked. A list
+  stored above its `max` stays loadable and saveable and shows a note that names the excess. Upgrade rule: none, by
+  hand; raise `max` or remove rows from the lists that are over it.
+- `KestrelUiButton` with `aria-disabled="true"` looks disabled and swallows `click`, so Enter and Space reach no
+  listener either; before, the attribute only reached the DOM. The button stays focusable. A project that sets
+  `aria-disabled` on a `KestrelUiButton` and still wants the click to arrive handles the state itself. Upgrade rule:
+  none, by hand.
 - A `.vue` file under `app/blocks/`, `app/layouts/` or `app/components/global/` that renders HTML itself (`v-html`, a
   binding of `innerHTML`, an assignment to `innerHTML`, …) fails `nuxt build` with its path, the form and the line; it
   was a warning. `nuxt prepare` and the dev server still start and print the same message as a warning, and
@@ -389,6 +401,15 @@
   `NUXT_KESTREL_ACCESS_TRUSTED_HEADER` is set: the header is ignored, every user behind the proxy shares one login
   budget, and the IP allowlists judge the proxy's address. The line, one per peer and hour, names both variables
   instead of `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES`.
+- The new `max` of a `mediaField({ multiple: true })` is enforced in the admin, and a list with a `max`, a media field
+  or a `repeaterField`, shows "n of max" (also at zero). At the limit the add button names the reason and does nothing
+  (it stays focusable). A library pick that would pass the limit keeps as many of the picked files as fit, and an
+  upload past it is cut the same way, each with a message that names what was kept. Content stored above `max` stays
+  loadable and saveable, with a note under the field that names the excess. The server and the block schema still do
+  not check these limits, so the admin is the only place they hold. New admin strings `field.repeater.count_of_one` /
+  `_other`, `field.repeater.limit_reached_one` / `_other`, `field.repeater.over_limit`, `field.media.count_of_one` /
+  `_other`, `field.media.limit_reached_one` / `_other`, `field.media.over_limit`, `field.media.pickCapped_one` /
+  `_other`, `field.media.pickFull`, `field.media.uploadCapped_one` / `_other` and `field.media.uploadFull`.
 - `EditFormPort` has the optional member `formErrorTone(): 'error' | 'warning'`, which the editor actions read to show a
   save notice that the editor can fix, such as a request that is too large, as a warning. A port without it reads as
   `error`.
@@ -2113,6 +2134,8 @@
 
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
+- Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them
+  (see Breaking). Set `aria-disabled` on a `KestrelUiButton` only for a button that should not react (see Breaking).
 - Resolve your own pipelines with `useCapabilities().hasPipeline(name)` and `pipelineRoute(name, params?)`; `has()` and
   `route()` take only preset pipeline names, and `PipelineName` is gone.
 - Remove `range: true` from the options of a datetime field (and from `collectionsUi` `fieldOverrides`); it had no

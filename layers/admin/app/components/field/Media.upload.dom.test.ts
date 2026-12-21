@@ -5,6 +5,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import type { ApiRoute } from '../../utils/capabilities'
 import FieldMedia from './Media.vue'
 
@@ -63,7 +64,8 @@ afterEach(() => {
 
 const png = (name: string) => new File(['x'], name, { type: 'image/png' })
 const dialog = () => document.body.querySelector('[role="dialog"]')
-const confirmButton = () => Array.from(document.body.querySelectorAll('[role="dialog"] button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+const confirmButton = (label: string = en['media.upload.confirmOne']) => Array.from(document.body.querySelectorAll('[role="dialog"] button')).find((b) => b.textContent?.trim() === label)
+const gallery = (max: number): FieldDef => ({ type: 'media', label: 'Gallery', options: { multiple: true, accept: 'any', max } })
 
 async function drop(wrapper: VueWrapper, files: File[]) {
   await wrapper.get('[data-test="media-dropzone"]').trigger('drop', { dataTransfer: { types: ['Files'], files } })
@@ -147,6 +149,33 @@ describe('field/Media direct upload', () => {
     await wrapper.get('[data-test="media-dropzone"]').trigger('drop', { dataTransfer: { types: ['text/plain'], files: [] } })
     expect(dialog()).toBeNull()
     expect(wrapper.find('[data-test="media-intake-problem"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('adds only the files that fit and says that the remaining file is in the library', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery(1), name: 'Gallery', locale: 'en', modelValue: [] }, attachTo: document.body })
+    await drop(wrapper, [png('a.png'), png('b.png')])
+    await vi.waitFor(() => expect(confirmButton(interpolate(en['media.upload.confirmCount'], { n: 2 }))).toBeTruthy())
+    confirmButton(interpolate(en['media.upload.confirmCount'], { n: 2 }))?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+    uploads.resolve?.(stored('n1', 'a.png'))
+    await vi.waitFor(() => expect(uploads.sent).toEqual(['a.png', 'b.png']))
+    uploads.resolve?.(stored('n2', 'b.png'))
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([[['n1']]]))
+    expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(interpolate(en['field.media.uploadCapped_one'], { count: 1, total: 2, max: 1 }))
+    wrapper.unmount()
+  })
+
+  it('adds nothing and says so when the field filled up while the files were uploading', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery(2), name: 'Gallery', locale: 'en', modelValue: [] }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+    await wrapper.setProps({ modelValue: ['x', 'y'] })
+    uploads.resolve?.(stored('n1', 'hero.png'))
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(interpolate(en['field.media.uploadFull'], { max: 2 })))
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['x', 'y']])
     wrapper.unmount()
   })
 })

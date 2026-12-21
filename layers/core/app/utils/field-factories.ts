@@ -139,9 +139,14 @@ export const linkField = (opts: LinkFieldOptions = {}): FieldProp<LinkValue | nu
 export interface MediaFieldOptions extends BaseFieldOptions {
   /** The files the field takes: `"any"` (default), `"image"`, or media types and `type/*` wildcards such as `["video/*"]`. */
   accept?: MediaAccept;
+  /**
+   * With `multiple: true`, the most files an editor can put in the field: the admin blocks adding past it. Neither
+   * the server nor the block schema checks it, and content stored above it stays loadable and saveable.
+   */
+  max?: number;
 }
 export function mediaField(opts: MediaFieldOptions & { multiple: true }): FieldProp<string[] | null>;
-export function mediaField(opts?: MediaFieldOptions & { multiple?: false }): FieldProp<string | null>;
+export function mediaField(opts?: Omit<MediaFieldOptions, "max"> & { multiple?: false }): FieldProp<string | null>;
 export function mediaField(opts: MediaFieldOptions & { multiple?: boolean } = {}): FieldProp<string | string[] | null> {
   return prop(serialize("media", opts, { single: !opts.multiple }), opts.multiple ? Array : String);
 }
@@ -166,7 +171,9 @@ export const jsonField = (opts: BaseFieldOptions = {}): FieldProp<unknown> => pr
 export interface RepeaterFieldOptions extends BaseFieldOptions {
   fields: Record<string, FieldProp<unknown> | SerializedField>;
   fieldLayout?: LayoutNode[];
+  /** The fewest rows a non-empty list can be saved with; an empty list counts as unset. Checked by the admin only. */
   min?: number;
+  /** The most rows an editor can add. Checked by the admin only: content stored above it stays loadable and saveable. */
   max?: number;
 }
 export function repeaterField(opts: RepeaterFieldOptions): FieldProp<Record<string, unknown>[] | null> {

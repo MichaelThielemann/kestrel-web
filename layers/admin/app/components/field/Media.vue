@@ -3,6 +3,7 @@ import { ref, computed, inject, watch } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
 import { commonFolder } from '#kestrel-admin/utils/library'
 import { isInsertable } from '#kestrel-admin/utils/media-insert'
 import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/composables/useMediaChanges'
@@ -88,7 +89,20 @@ const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id
 const viewOnly = useViewOnly()
 const canLibrary = computed(() => capabilities.has('listMediaFolders'))
 const canUpload = computed(() => capabilities.has('uploadMedia'))
-const counter = computed(() => (multiple.value && !viewOnly.value && ids.value.length ? t(`field.media.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length }) : undefined))
+const max = computed(() => entryLimits(props.field).max)
+const limit = computed(() => limitState(ids.value.length, max.value))
+const atLimit = computed(() => limit.value.full || limit.value.over)
+const counter = computed(() => {
+  if (!multiple.value || viewOnly.value) return undefined
+  if (max.value !== undefined) return t(`field.media.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
+  if (!ids.value.length) return undefined
+  return t(`field.media.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length })
+})
+const limitWarning = computed(() => {
+  if (!multiple.value || viewOnly.value || max.value === undefined) return undefined
+  if (limit.value.over) return t('field.media.over_limit', { n: ids.value.length, max: max.value })
+  return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+})
 const altMissing = (id: string) => {
   const item = meta.value[id]
   return !!item && item.contentType.startsWith('image/') && !(item.alt ?? '').trim()
@@ -122,7 +136,9 @@ const intake = useMediaFieldUpload({
     for (const item of items) meta.value[item.id] = item
     if (multiple.value) {
       const added = items.map((item) => item.id).filter((id) => !ids.value.includes(id))
-      model.value = [...ids.value, ...added]
+      const room = max.value === undefined ? added.length : Math.max(0, max.value - ids.value.length)
+      model.value = [...ids.value, ...added.slice(0, room)]
+      if (added.length > room && max.value !== undefined) uploadNotice.value = fitNotice(room, max.value, 'upload', added.length)
     } else if (unchanged) model.value = items[items.length - 1]?.id ?? null
     else uploadNotice.value = t('field.media.uploadKept')
   },
@@ -130,6 +146,12 @@ const intake = useMediaFieldUpload({
 function onFiles(files: File[]) {
   uploadNotice.value = ''
   intake.offer(files)
+}
+
+function fitNotice(room: number, limit: number, source: 'upload' | 'pick', total = 0): string {
+  if (room === 0) return t(`field.media.${source}Full`, { max: limit })
+  const form = pluralRule(lang.value, source === 'upload' ? total - room : room)
+  return t(`field.media.${source}Capped_${form}`, { count: room, max: limit, total })
 }
 
 const cropItem = ref<MediaItem | null>(null)
@@ -184,13 +206,20 @@ async function onConfirm(picked: string[]) {
   }
   if (multiple.value) {
     const kept = ids.value.filter((id) => picked.includes(id))
-    model.value = [...new Set([...kept, ...picked])]
+    const next = [...new Set([...kept, ...picked])]
+    if (max.value !== undefined && next.length > max.value && next.length > ids.value.length) {
+      const room = Math.max(0, max.value - kept.length)
+      model.value = [...kept, ...next.slice(kept.length, kept.length + room)]
+      uploadNotice.value = fitNotice(room, max.value, 'pick')
+      return
+    }
+    model.value = next
   } else model.value = picked[0] ?? null
 }
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :required="required" :counter="counter">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="limitWarning" :required="required" :counter="counter">
     <template #default="f">
       <div class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
@@ -220,7 +249,7 @@ async function onConfirm(picked: string[]) {
             <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
           </template>
           <template #label="{ item }">
-            <span class="field-media__filename">{{ item.label }}</span>
+            <KestrelUiClipped class="field-media__filename" :text="item.label">{{ item.label }}</KestrelUiClipped>
           </template>
           <template #meta="{ item }">
             <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
@@ -252,6 +281,7 @@ async function onConfirm(picked: string[]) {
           variant="secondary"
           icon="plus"
           class="field-media__pick"
+          :aria-disabled="atLimit || undefined"
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="f['aria-describedby']"

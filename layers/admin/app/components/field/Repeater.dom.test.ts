@@ -192,4 +192,59 @@ describe('Repeater and the language of the edited content', () => {
     expect(error.text()).toBe('This field is required.')
     wrapper.unmount()
   })
+  describe('with a row limit', () => {
+    const limited = (max: number): FieldDef => ({ type: 'repeater', options: { fields: subFields, max } })
+    const mountLimited = (max: number, modelValue: Record<string, unknown>[]) => mountSuspended(Repeater, { props: { field: limited(max), name: 'Items', locale: 'en', modelValue } })
+
+    it('counts the rows against the limit and leaves every add control open below it', async () => {
+      const wrapper = await mountLimited(3, [{ label: 'First' }, { label: 'Second' }])
+      expect(wrapper.get('.ui-fieldset__counter').text()).toBe(interpolate(en['field.repeater.count_of_other'], { n: 2, max: 3 }))
+      expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
+      expect(wrapper.get('.ui-repeater__add').attributes('aria-disabled')).toBeUndefined()
+      expect(wrapper.get(`button[aria-label="${duplicateLabel(1)}"]`).attributes('disabled')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('adds the last allowed row, then blocks adding with the reason, keeping the button focusable', async () => {
+      const wrapper = await mountLimited(2, [{ label: 'First' }])
+      await wrapper.get('.ui-repeater__add').trigger('click')
+      expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([{ label: 'First' }, { label: '' }])
+      const add = wrapper.get('.ui-repeater__add')
+      expect(add.attributes('aria-disabled')).toBe('true')
+      expect(add.attributes('disabled')).toBeUndefined()
+      const reason = wrapper.get('.ui-fieldset__warning')
+      expect(reason.text()).toBe(interpolate(en['field.repeater.limit_reached_other'], { count: 2 }))
+      expect(add.attributes('aria-describedby')?.split(' ')).toContain(reason.attributes('id'))
+      wrapper.unmount()
+    })
+
+    it('ignores add at the limit and offers no insert or duplicate control', async () => {
+      const wrapper = await mountLimited(1, [{ label: 'First' }])
+      await wrapper.get('.ui-repeater__add').trigger('click')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      for (const label of [insertLabel(1), insertLabel(2), duplicateLabel(1)]) expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(false)
+      expect(wrapper.find(`button[aria-label="${removeLabel(1)}"]`).exists()).toBe(true)
+      expect(wrapper.findAll('.ui-repeater__insert-zone')).toHaveLength(2)
+      expect(wrapper.findAll('.ui-repeater__duplicate-gap')).toHaveLength(1)
+      expect(wrapper.get('.ui-fieldset__warning').text()).toBe(interpolate(en['field.repeater.limit_reached_one'], { count: 1 }))
+      wrapper.unmount()
+    })
+
+    it('names a list above the limit, keeps its rows and still lets the editor remove one', async () => {
+      const wrapper = await mountLimited(1, [{ label: 'First' }, { label: 'Second' }])
+      expect(wrapper.get('.ui-fieldset__warning').text()).toBe(interpolate(en['field.repeater.over_limit'], { n: 2, max: 1 }))
+      expect(wrapper.findAll('[role="group"]')).toHaveLength(2)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      await wrapper.get(`button[aria-label="${removeLabel(2)}"]`).trigger('click')
+      expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([{ label: 'First' }])
+      wrapper.unmount()
+    })
+
+    it('shows no limit text in a repeater without a limit', async () => {
+      const wrapper = await mountRepeater([{ label: 'First' }])
+      expect(wrapper.find('.ui-fieldset__counter').exists()).toBe(false)
+      expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
+      wrapper.unmount()
+    })
+  })
 })

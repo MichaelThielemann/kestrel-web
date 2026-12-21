@@ -9,6 +9,8 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
 import { useRepeaterRowErrors } from '../../composables/useRepeaterRowErrors'
 import { fieldIs, type FieldDef, type LayoutNode } from '#kestrel-admin/types/kestrel'
+import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<FieldComponentProps>()
@@ -25,8 +27,18 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
 })
 const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
 const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
-const { t } = useT()
+const { t, lang } = useT()
 const viewOnly = useViewOnly()
+
+const max = computed(() => entryLimits(props.field).max)
+const limit = computed(() => limitState(rows.value.length, max.value))
+const atLimit = computed(() => limit.value.full || limit.value.over)
+const counter = computed(() => (max.value !== undefined && !viewOnly.value ? t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value }) : undefined))
+const warning = computed(() => {
+  if (viewOnly.value || max.value === undefined) return undefined
+  if (limit.value.over) return t('field.repeater.over_limit', { n: rows.value.length, max: max.value })
+  return limit.value.full ? t(`field.repeater.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+})
 
 const scope = inject(fieldScopeKey, null) ?? props.fieldKey
 if (scope) provide(fieldScopeKey, scope)
@@ -108,6 +120,7 @@ function removeRowAt(i: number) {
 }
 
 function duplicateRowAt(i: number) {
+  if (atLimit.value) return
   duplicateRow(i)
   say(t('field.repeater.duplicated', { n: i + 1 }))
   void nextTick(() => {
@@ -117,6 +130,7 @@ function duplicateRowAt(i: number) {
 }
 
 function insertRowAt(at: number) {
+  if (atLimit.value) return
   insertRow(at)
   say(t('field.repeater.inserted', { n: at + 1 }))
   void nextTick(() => {
@@ -134,13 +148,16 @@ function insertRowAt(at: number) {
     :label="name"
     :hint="hint"
     :error="error"
+    :warning="warning"
+    :counter="counter"
     :required="!!field.required"
   >
     <template #default="f">
     <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="onDragLeave">
       <template v-for="(row, i) in rows" :key="keys[i]">
-        <div v-if="!viewOnly" class="ui-repeater__insert-zone">
+        <div v-if="!viewOnly" class="ui-repeater__insert-zone" :class="{ 'ui-repeater__insert-zone--idle': atLimit }">
           <KestrelUiButton
+            v-if="!atLimit"
             variant="icon"
             class="ui-repeater__insert"
             :aria-label="t('field.repeater.insert_label', { n: i + 1 })"
@@ -163,6 +180,7 @@ function insertRowAt(at: number) {
             :index="i"
             :total="rows.length"
             :disabled="disabled"
+            :duplicate-blocked="atLimit"
             :readonly="viewOnly"
             @dragstart="onDragStart(i, $event)"
             @move="(dir) => moveRow(i, i + dir)"
@@ -188,8 +206,9 @@ function insertRowAt(at: number) {
         </div>
       </template>
 
-      <div v-if="!viewOnly" class="ui-repeater__insert-zone">
+      <div v-if="!viewOnly" class="ui-repeater__insert-zone" :class="{ 'ui-repeater__insert-zone--idle': atLimit }">
         <KestrelUiButton
+          v-if="!atLimit"
           variant="icon"
           class="ui-repeater__insert"
           :aria-label="t('field.repeater.insert_label', { n: rows.length + 1 })"
@@ -211,6 +230,7 @@ function insertRowAt(at: number) {
       icon="plus"
       class="ui-repeater__add"
       :disabled="disabled"
+      :aria-disabled="atLimit || undefined"
       :aria-invalid="f['aria-invalid']"
       :aria-describedby="f['aria-describedby']"
       @click="addRow"
@@ -274,6 +294,8 @@ function insertRowAt(at: number) {
         &::before { opacity: 1; }
         .ui-repeater__insert { opacity: 1; transition: none; }
       }
+
+      &--idle::before { display: none; }
     }
 
     &__insert {

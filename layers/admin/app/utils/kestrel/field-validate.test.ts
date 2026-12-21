@@ -47,6 +47,33 @@ describe('validateField for a datetime field', () => {
   })
 })
 
+describe('validateField for a repeater field', () => {
+  const rows = (n: number) => Array.from({ length: n }, () => ({}))
+  const repeater = (options: Record<string, unknown>, required = false) => boundaryCast<FieldDef>({ type: 'repeater', required, unique: false, options: { fields: {}, ...options } }, 'json')
+
+  it('refuses a list with fewer rows than its minimum, naming the minimum', () => {
+    expect(validateField(repeater({ min: 2 }), rows(1))).toEqual({ key: 'validation.minItems', params: { count: 2 } })
+    expect(validateField(repeater({ min: 2 }), rows(2))).toBeNull()
+    expect(validateField(repeater({ min: 2 }), rows(5))).toBeNull()
+  })
+
+  it('treats an empty list as unset: only a required repeater refuses it', () => {
+    expect(validateField(repeater({ min: 2 }), [])).toBeNull()
+    expect(validateField(repeater({ min: 2 }), null)).toBeNull()
+    expect(validateField(repeater({ min: 2 }, true), [])).toEqual({ key: 'validation.required' })
+  })
+
+  it('does not refuse a list above its maximum, which stays saveable', () => {
+    expect(validateField(repeater({ max: 2 }), rows(3))).toBeNull()
+  })
+
+  it('ignores a minimum that is no positive whole number', () => {
+    expect(validateField(repeater({ min: 0 }), rows(1))).toBeNull()
+    expect(validateField(repeater({ min: 1.5 }), rows(1))).toBeNull()
+    expect(validateField(repeater({ min: '2' }), rows(1))).toBeNull()
+  })
+})
+
 describe('validateField for a date range field', () => {
   const range = (required = false) => boundaryCast<FieldDef>({ type: 'dateRange', required, unique: false }, 'json')
 

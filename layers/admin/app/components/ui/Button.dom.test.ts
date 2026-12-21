@@ -59,6 +59,30 @@ describe('KestrelUiButton', () => {
     expect(document.activeElement).toBe(wrapper.get('a').element)
   })
 
+  describe('aria-disabled', () => {
+    it('looks disabled, stays focusable and swallows a click while the attribute is set', async () => {
+      const onClick = vi.fn()
+      const wrapper = await mountSuspended(Button, { attrs: { 'aria-disabled': true, onClick }, slots: { default: () => 'Add' }, attachTo: document.body })
+      const button = wrapper.get('button')
+      expect(button.classes()).toContain('ui-button--disabled')
+      expect(button.attributes('disabled')).toBeUndefined()
+      button.element.focus()
+      expect(document.activeElement).toBe(button.element)
+      button.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+      expect(onClick).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('behaves as an ordinary button without the attribute', async () => {
+      const onClick = vi.fn()
+      const wrapper = await mountSuspended(Button, { attrs: { onClick }, slots: { default: () => 'Add' }, attachTo: document.body })
+      expect(wrapper.get('button').classes()).not.toContain('ui-button--disabled')
+      await wrapper.get('button').trigger('click')
+      expect(onClick).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+  })
+
   describe('loading state', () => {
     function click(el: Element): MouseEvent {
       const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })

@@ -5,6 +5,7 @@ import type { CatalogKey } from '../../i18n/define'
 import { choiceValues, numberIsInteger } from './field-constraints.js'
 import { isEmptyValue } from './empty-value'
 import { dateRangeMode, dateRangeProblem } from './date-range-value'
+import { entryLimits } from './entry-limits'
 
 export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
 
@@ -62,6 +63,11 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
       return { key: 'validation.linkAddress' }
     }
     return null
+  }
+
+  if (fieldIs(field, 'repeater')) {
+    const { min } = entryLimits(field)
+    return min !== undefined && Array.isArray(value) && value.length < min ? { key: 'validation.minItems', params: { count: min } } : null
   }
 
   if (fieldIs(field, 'datetime')) {

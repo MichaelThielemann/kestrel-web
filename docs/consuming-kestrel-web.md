@@ -1942,10 +1942,19 @@ needs a new major and is listed under Breaking.
 | `dateRangeField` | `{ from, to }`: ms epoch, or `"HH:mm"` with `mode: "time"`; `null` for an open end | `mode` (`"datetime"` default, `"date"`, `"time"`), `fromLabel`, `toLabel` |
 | `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
-| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` (the editor sets the order of the files) |
+| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`), `multiple` (the editor sets the order of the files), `max` (with `multiple`: the most files, checked by the admin) |
 | `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
 | `jsonField` | anything | — |
-| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` |
+| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` (checked by the admin) |
+
+**Row and file limits.** `min` and `max` of a `repeaterField` and `max` of a `mediaField({ multiple: true })` are
+checked by the admin, not by the server or the block schema: a write through the API, an import or a restore is not
+refused for them. In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
+button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
+limit keeps as many files as fit and says how many were free). Content stored above `max` stays loadable and saveable: the field names the
+excess and the editor can remove entries, but nothing forces it. `min` refuses to save a list that has rows, but fewer
+than `min`; an empty list counts as unset, which only `required` refuses. A value that is no positive whole number is
+ignored.
 
 **Limiting the rich text editor.** Without options a `richtextField` offers the paragraph, H1 to H6 and every
 format. `headings` lists the heading levels the editor offers (`[2, 3, 4]`; `[]` leaves only the paragraph and drops
