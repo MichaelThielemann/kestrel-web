@@ -1294,8 +1294,8 @@ routes emit `transfer.cancelled`; with `audit` the pipeline `auditTransfers` rec
 turns on `richtextLinks`, so an import finds links inside rich text. An export or an import check with
 `omitHiddenBlocks` strips the block fields `hiddenBlockFields()` names for the declared collections, or those
 `transfer: { blockFields }` sets instead; for a collection without block fields `omitHiddenBlocks` is refused.
-`definePreset()` warns with `preset/transfer-settings-read-override` when an override replaces `getAnySettings`, since
-the settings export then reads what that pipeline returns.
+An override of `getAnySettings` has no effect: the feature builds that pipeline from the steps of `getSettings`, replaces
+the override and warns with `preset/transfer-settings-read-override`; override `getSettings` to narrow both.
 
 Each job route reads only jobs of its own kind: `readTransferJob`, `cancelTransferJob` and `readTransferReport` run
 `transfer.readJob:import`, `transfer.cancelJob:import` and `transfer.readReport:import`, and `readTransferExport` and

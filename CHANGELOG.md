@@ -671,7 +671,8 @@
   export and an import check take `omitHiddenBlocks` for the block fields `hiddenBlockFields()` names, or those
   `presetModuleConfig({ transfer: { blockFields } })` sets instead. With `references` the preset turns on
   `richtextLinks`. The feature adds `getAnySettings`, `getSettings` without its link resolution, which the settings
-  export reads; `definePreset()` warns with `preset/transfer-settings-read-override` when a project replaces it. The
+  export reads; a project override of it is replaced, and `definePreset()` warns with
+  `preset/transfer-settings-read-override`. The
   job routes are bound to their kind: the import routes run `transfer.readJob:import`, `transfer.cancelJob:import`
   and `transfer.readReport:import`, the export routes `transfer.readJob:export` and `transfer.cancelJob:export`, so
   an export id on an import route answers 404 and the other way round; `checkPreset()` reports an override that runs
