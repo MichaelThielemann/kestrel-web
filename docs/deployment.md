@@ -1854,9 +1854,11 @@ request:
   failed under System → Delivery, which offers **Retry failed re-renders**. A render that hangs is given up
   after `dependencies.renderTimeoutSeconds` (60 s); `renderer-nuxt` ends its fetch after `fetchTimeoutMs`
   (65 s), so raise both together.
-- `resumeStalePages` runs every five minutes, picks up what a stopped process left marked and exports the
-  index files again where they changed. System → Delivery shows the last index export and the last
-  `llms-full.txt` export, with the error when one failed.
+- `resumeStalePages` runs every five minutes, picks up what a stopped process left marked, exports the
+  index files again where they changed and repeats the removal of page files that the blobstore refused to
+  delete when a page went back to a draft or moved, so an unreachable object store does not leave a withdrawn
+  page online. System → Delivery shows the last index export and the last `llms-full.txt` export, with the error
+  when one failed.
 
 The static host needs no `/api`: an exported page navigates by reading the target page's HTML. Serve page
 HTML with `Cache-Control: no-cache` and `/_nuxt/` as immutable, and answer an unknown path with 404, never

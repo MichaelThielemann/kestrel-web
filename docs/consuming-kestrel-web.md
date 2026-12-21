@@ -1350,11 +1350,18 @@ it like this:
 - `resumeStalePages` (`delivery.resumeStale`, cron `*/5 * * * *`) is a recovery net: it releases claims a
   stopped process left, removes old unpublish records, starts renders a lost job left marked, asks for an
   index export every run (written only when its content changed) and asks for `llms-full.txt` again while
-  its last export failed. `pagesStaleStatus` (`GET /admin/publish-status/pages`) answers `{ stale, failed,
-  rendering, unknown, oldestStaleAt, abandoned, exports }`, `exports` holding the outcome of the last index
-  export and the last `llms-full.txt` export (`{ at, entries, error, skipped }` or `null`), which System →
-  Delivery shows; `retryStalePages` (`POST /admin/publish-stale/pages/retry`) gives the pages whose
-  re-render failed every attempt new attempts. Both need `pages.manage`.
+  its last export failed. It also finishes removals the render path could not: when a page goes back to a
+  draft, moves to another path or stops being written in a format, the status row records the files still to be
+  removed, and when the blobstore refuses to delete them the pass tries again until it succeeds, so a withdrawn
+  page does not stay reachable under its old URL. A path that another output has taken over by then is left alone.
+  `pagesStaleStatus` (`GET /admin/publish-status/pages`) answers `{ stale, failed,
+  rendering, unknown, oldestStaleAt, abandoned, exports, undelivered, orphans }`, `exports` holding the outcome of
+  the last index export and the last `llms-full.txt` export (`{ at, entries, error, skipped }` or `null`), which
+  System → Delivery shows. `undelivered` is `{ at, outputs }`, the outputs taken offline because their type or
+  locale is no longer delivered (`outputs` lists `{ type, locale, count }`), or `null` when the last change took none
+  offline; `orphans` is `{ at, count, paths }` of the last scan for page files no status row owns, or `null` before
+  the first scan. The admin does not show the last two. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
+  gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
   (`NUXT_PUBLIC_SITE_URL`, normalised) as `<buildId>|<siteUrl>`. A new build or a changed site URL marks every page, so each deploy re-renders the
@@ -3066,12 +3073,22 @@ when a production start on the same data directory exported them; `robots.txt` i
 save. Behind a static host that serves the export at the root, the host answers these paths itself and the
 Node server never sees them.
 
+**Dropped types and locales.** The recovery pass records the delivered types and the site's locales. When a type
+leaves the delivered set or a locale leaves `locales`, the next pass takes the outputs of that type or locale
+offline: their status rows become unpublish records and the files are removed at least `claimTtlSeconds` later,
+except at a path that a delivered output serves by then. Adding the type or locale back and running **Publish all**
+delivers the pages again. The pass waits while a delivered output is marked, rendering or not rendered yet (it logs that once per process), so a site that has just changed its locales or types takes nothing offline before its remaining pages exist; **Publish all** or a start with a new build renders the missing ones, and the next pass goes on. The first pass on a database that has no such record, such as the first one after the
+upgrade to Kestrel 7, also takes offline the outputs of every type and locale that was dropped earlier; `kestrel
+upgrade data` lists them (rule `data/undelivered-outputs`) before the upgrade.
+
 **Leftover page files.** On a database from an earlier version, `resumeStalePages` removes once the page files
 under `site/` that no page owns: every `index.<ext>` at a path that no published page has, such as the files an
 older version left behind after a failed render followed by a slug change. It starts only after
 `deliveryBuildCheck` ran in the process, while no page waits for a render or renders, and while every published
 page has rendered output; one run records the paths and a run at least `claimTtlSeconds` later removes those
-still unowned, logging each file. A new database never runs it. The root `index.<ext>`, every file that is not
+still unowned, logging each file. A new database never runs it. Afterwards a scan runs every `orphanScanSeconds`
+(default 86400; `null` turns it off) that lists the same files and only reports them, as `orphans` of
+`pagesStaleStatus` and in one warning in the log; it deletes nothing. The root `index.<ext>`, every file that is not
 a page file (media copies, `robots.txt`, `sitemap.xml`, the llms files, `redirects.json`, `_nuxt/`), paths
 under `reservedPaths` and directories that hold a `robots.txt`, `sitemap.xml` or `llms.txt` of their own stay.
 Pages you placed under `site/` yourself, such as an uploaded microsite or an older export, are removed unless

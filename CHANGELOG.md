@@ -1521,6 +1521,10 @@
   serves, which the admin schema reports as `maxLimit` on the capability: the default 200 of the content and media
   modules offers 25 to 200, a raised `maxLimit` more and a lowered one fewer, and a stored size above the maximum reads
   as the largest offered size, in the list URL and the stored preference too. A maximum below 25 leaves one size, which the pager shows as text instead of a one-entry select. Before, 250 and 500 were always offered and answered 400 under the default.
+- The consuming guide and the deployment guide describe what `resumeStalePages` does beyond the render path: it repeats
+  the removal of page files that the blobstore refused to delete, takes the outputs of dropped types and locales
+  offline, scans for page files no status row owns, and `pagesStaleStatus` answers `undelivered` and `orphans` besides
+  the fields it had.
 
 ### Deprecated
 
