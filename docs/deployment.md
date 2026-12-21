@@ -1897,6 +1897,8 @@ a container in its log driver. These lines matter when something failed:
   {"time":"2026-11-13T10:42:07.118+01:00","level":"info","message":"http","runId":"5b1e0f3a-6c0d-4e57-9a51-2f8d3c1b7e44","requestId":"3f9a2c7b1e04","method":"POST","path":"/api/media","pipeline":"uploadMedia","status":413,"ms":812.4,"ip":"203.0.113.7","reason":"body exceeds 6291456 bytes","declaredBytes":7340032}
   ```
 
+  The level is `info` for status below 500 and `error` from 500 on (the example is a 413); `error` lines go to
+  stderr, `info` lines to stdout.
   `requestId` is the request's `X-Request-Id`, `runId` its `X-Kestrel-Run-Id`. A request kestrel refused
   before its pipeline ran (no route, a body too large or not readable, a content type the route does not
   accept) has a `reason` and starts no run, so it is not counted in Insights; this line is its only record.
@@ -1917,6 +1919,29 @@ a container in its log driver. These lines matter when something failed:
 
 The layer's own routes write no `http` line: `/api/health`, `/api/ready`, `/api/limits`,
 `/api/admin/schema`, and a request the IP allowlist refuses before kestrel sees it.
+
+### Lines worth an alert
+
+Match on `level` and on the fixed part of `message`; the details of a line are further fields next to it.
+
+| Match | Level | Meaning |
+|---|---|---|
+| `message` is `http` and `status` is 500 or higher | `error` | a request ended in a server error; `runId` finds the `step` and `error` lines of the same run |
+| `message` is `kestrel failed to boot` | `error` | the process did not start; `module` and `reason` name the cause, and outside `nuxt dev` it exits with code 1 |
+| `message` starts with `events/queue: event moved to dead-letter` | `error` | an event ran out of attempts and waits in the dead-letter list of System → Events; `event`, `pipeline` and `error` say which |
+| `message` starts with `cron "` and ends with `ended with <status>` or `threw` | `error` | a scheduled run failed; this also shows a failed replication sync and a failed recovery pass such as `resumeStalePages` |
+| `message` starts with `cron "` and contains `has been running for` | `error` | a scheduled run was skipped because its previous run is still going after a long time |
+| `message` starts with `replication/sqlite: failed to ship pending WAL frames` | `error` | the stop could not ship the last changes to the replica; the replica lacks them until the next start takes a new snapshot |
+| `message` starts with `replication/sqlite: no sync has succeeded` | `warn` | the replica is behind; `replication/sqlite: syncs succeed again` (`info`) follows when it has caught up |
+| `message` ends with `the store is now unusable` | `error` | a failed rollback left the database unusable; every database call fails until the process restarts |
+| `message` is `pipeline "<name>" step "<step>" threw` | `error` | a step threw; `message` and `stack` of the exception are fields of the line, and the request ends with 500 |
+| `message` is `atomic group failed to commit`, `atomic group failed to roll back` or `atomic group timed out` | `error` | the database work of a pipeline's atomic group did not complete; `pipeline`, `step` and `runId` say where. |
+| `message` is `pipeline "<name>" step "<step>" failed with a cause` | `error` for a status of 500 or higher, `warn` below | a step failed with an underlying exception whose stack the line holds; a refusal such as a unique-value conflict (409) is a `warn` |
+
+A request that is answered with 500 or higher without an exception behind it (a step that returns an internal
+error on purpose) writes no line besides its `http` line and, while `KESTREL_STEP_LOG` is `all` or `errors`, its
+`step` line, so alert on the `http` line first. Which of these lines exist depends on the features in use: the
+replication lines need `replication`, the dead-letter line needs `eventsQueue`.
 
 ### Security events
 

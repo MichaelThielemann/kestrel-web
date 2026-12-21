@@ -1525,6 +1525,10 @@
   the removal of page files that the blobstore refused to delete, takes the outputs of dropped types and locales
   offline, scans for page files no status row owns, and `pagesStaleStatus` answers `undelivered` and `orphans` besides
   the fields it had.
+- The deployment guide's "Reading the logs" names the level and stream of the `http` line (`error` on stderr from status
+  500, `info` on stdout below) and lists the lines worth an alert with their fixed texts: server errors, boot failure,
+  dead-letter, failed scheduled runs, replication teardown and backlog, an unusable store, and a step failure with
+  a cause.
 
 ### Deprecated
 
