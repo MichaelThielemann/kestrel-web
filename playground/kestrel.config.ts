@@ -12,11 +12,23 @@ const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
 const publishInLane = process.env.KESTREL_PLAYGROUND_PUBLISH_LANE === "1";
 const transfer = process.env.KESTREL_PLAYGROUND_TRANSFER === "1";
 const recordChanges = process.env.KESTREL_PLAYGROUND_AUDIT_CHANGES === "1";
-const workflow = process.env.KESTREL_PLAYGROUND_WORKFLOW === "1";
+const workflowMode = process.env.KESTREL_PLAYGROUND_WORKFLOW;
+const workflow = workflowMode === "1" || workflowMode === "review";
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(workflow ? ["workflow" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
 
 const workflowEntries: Record<string, WorkflowEntry> = {
-  blog: {
+  blog: workflowMode === "review" ? {
+    template: "default",
+    transitions: {
+      publish: false,
+      finish: false,
+      reopen: false,
+      unpublish: { from: "published", to: "draft", permission: "blog.approve" },
+      submit: { from: "draft", to: "finished", permission: "blog.submit" },
+      approve: { from: "finished", to: "published", permission: "blog.approve", when: ["complete", { notBy: ["submit"] }], schedulable: true },
+      reject: { from: "finished", to: "draft", permission: "blog.approve", comment: "required" },
+    },
+  } : {
     template: "default",
     transitions: {
       publish: { from: ["draft", "finished"], to: "published", when: ["complete"], schedulable: true, comment: "optional" },
@@ -50,7 +62,7 @@ const modules = presetModuleConfig({
   ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), ...(workflowMode === "review" ? ["blog.submit"] : []), "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
     anonymous: ["pages.read", "blog.read", "settings.read", "media.read"],
   },
   bootstrap: {
