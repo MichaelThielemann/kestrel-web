@@ -1,0 +1,73 @@
+import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
+import type { PresetStep } from "../../module-registry";
+import type { PresetContext } from "../base";
+import type { FeatureModule } from "../index";
+import { MFA_MODULE, SECOND_FACTOR_RESET_EVENT } from "./mfa";
+import { TRANSFER_FAILED_EVENT, TRANSFER_FINISHED_EVENT, TRANSFER_MODULE } from "../transfer";
+
+export const INBOX_MODULE = "@michaelthielemann/kestrel-inbox-default";
+export const INBOX_PRUNE_PIPELINE = "pruneInbox";
+export const INBOX_REMOVE_USER_PIPELINE = "removeUserInbox";
+
+/** The routes of the `inbox` feature: the signed-in user's own messages, behind sign-in and a role, never behind a permission. */
+export const INBOX_ROUTES = ["inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"] as const;
+
+export type InboxSource = {
+  /** The message type stored, which the admin words under `inbox.type.<type>`. */
+  type: string;
+  /** The event the message comes from. */
+  event: string;
+  /** The pipeline the event runs. */
+  pipeline: string;
+  /** The `inbox.deliver` step: the recipient and the parameters kept. */
+  step: PresetStep;
+  /** The module whose presence composes the source; the account events need none. */
+  module?: string;
+};
+
+/** Every event the feature turns into a message: only changes by others to the user's own account, and the user's own finished or failed jobs. */
+export const INBOX_SOURCES: readonly InboxSource[] = [
+  { type: "account.passwordSet", event: "user.passwordSet", pipeline: "inboxPasswordSet", step: "inbox.deliver:account.passwordSet?to=id&unlessActor=true" },
+  { type: "account.updated", event: "user.updated", pipeline: "inboxAccountUpdated", step: "inbox.deliver:account.updated?to=id&unlessActor=true" },
+  { type: "account.secondFactorReset", event: SECOND_FACTOR_RESET_EVENT, pipeline: "inboxSecondFactorReset", step: "inbox.deliver:account.secondFactorReset?to=id&unlessActor=true", module: MFA_MODULE },
+  { type: "transfer.finished", event: TRANSFER_FINISHED_EVENT, pipeline: "inboxTransferFinished", step: "inbox.deliver:transfer.finished?to=userId&params=kind,jobId,failed", module: TRANSFER_MODULE },
+  { type: "transfer.failed", event: TRANSFER_FAILED_EVENT, pipeline: "inboxTransferFailed", step: "inbox.deliver:transfer.failed?to=userId&params=kind,jobId", module: TRANSFER_MODULE },
+];
+
+/** The sources composed when `modules` holds the modules they need. */
+export function inboxSources(modules: readonly { use: string }[] | undefined): InboxSource[] {
+  return INBOX_SOURCES.filter((source) => source.module === undefined || modules?.some((entry) => entry.use === source.module) === true);
+}
+
+/** The message types the `inbox-default` entry has to allow so every source composed for `modules` boots. */
+export function inboxTypes(modules: readonly { use: string }[] | undefined): string[] {
+  return inboxSources(modules).map((source) => source.type);
+}
+
+export default function inbox(context: PresetContext): FeatureModule {
+  const own: PresetStep[] = ["authn.requireUser"];
+  const sources = inboxSources(context.modules);
+  const triggers: TriggerConfig[] = [
+    { http: "GET /admin/inbox", pipeline: "inboxMessages" },
+    { http: "GET /admin/inbox/unread", pipeline: "inboxUnread" },
+    { http: "POST /admin/inbox/read", pipeline: "markInboxRead" },
+    { http: "POST /admin/inbox/remove", pipeline: "removeInboxMessages" },
+    { event: "user.deleted", pipeline: INBOX_REMOVE_USER_PIPELINE },
+    { cron: "20 3 * * *", pipeline: INBOX_PRUNE_PIPELINE },
+    ...sources.map((source): TriggerConfig => ({ event: source.event, pipeline: source.pipeline })),
+  ];
+  return {
+    modules: [INBOX_MODULE],
+    pipelines: {
+      inboxMessages: [...own, "inbox.list"],
+      inboxUnread: [...own, "inbox.unread"],
+      markInboxRead: [...own, "inbox.markRead"],
+      removeInboxMessages: [...own, "inbox.remove"],
+      [INBOX_REMOVE_USER_PIPELINE]: ["inbox.removeUser"],
+      [INBOX_PRUNE_PIPELINE]: ["inbox.prune"],
+      ...Object.fromEntries(sources.map((source) => [source.pipeline, [source.step]])),
+    },
+    patches: [],
+    triggers,
+  };
+}

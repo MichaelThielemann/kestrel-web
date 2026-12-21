@@ -34,6 +34,7 @@ const allModules: { use: string; config?: unknown }[] = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset"] } },
 ];
 const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "transfer");
 const queuedModules = allModules

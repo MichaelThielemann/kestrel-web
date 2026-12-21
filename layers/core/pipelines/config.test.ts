@@ -121,7 +121,7 @@ describe("presetModuleConfig with the playground inputs", () => {
             indexFile: ["headers.cache-control", "headers.etag"],
           },
           publicWrites: ["login"],
-          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword"],
+          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"],
           unlimitedPublicWrites: [],
         }),
       },
@@ -173,6 +173,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       { use: "@michaelthielemann/kestrel-ratelimit-memory", ...preset({ buckets: { login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900, key: "username", field: "username", counts: "failures", knownDevices: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900, key: "identity", counts: "failures" } }, deviceCookies: { secretKey: deviceKeys().secretKey, secure: true } }) },
       { use: "@michaelthielemann/kestrel-insights", config: {} },
       { use: "@michaelthielemann/kestrel-presence-memory", config: {} },
+      { use: "@michaelthielemann/kestrel-inbox-default", ...preset({ types: ["account.passwordSet", "account.updated"] }) },
     ]);
   });
 });
@@ -221,6 +222,12 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
     const unnamed = entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"], audit: { retentionDays: 90 } }), "audit-persistence");
     expect(unnamed?.config).toEqual({ retentionDays: 90 });
     expect(entryOf(presetModuleConfig({ ...playgroundOptions(), features: ["audit"] }), "audit-persistence")?.defaults?.values).toEqual({});
+  });
+
+  it("refuses audit recordTransferFailures, which only definePreset() takes", () => {
+    const options = { ...playgroundOptions(), features: ["audit" as const] };
+    // @ts-expect-error recordTransferFailures is not an option of presetModuleConfig()
+    expect(() => presetModuleConfig({ ...options, audit: { recordTransferFailures: true } })).toThrow("pass audit: { recordTransferFailures } to definePreset()");
   });
 
   it("refuses audit recordChanges, which only definePreset() takes", () => {
@@ -814,6 +821,7 @@ describe("feature gating", () => {
       insights: ["@michaelthielemann/kestrel-insights"],
       revisions: ["@michaelthielemann/kestrel-revisions-default"],
       presence: ["@michaelthielemann/kestrel-presence-memory"],
+      inbox: ["@michaelthielemann/kestrel-inbox-default"],
     });
   });
 

@@ -7,11 +7,12 @@ import { useOverflowing } from '../../composables/useOverflowing'
 const props = withDefaults(
   defineProps<{
     variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter' | 'chip'
+    tone?: 'danger' | 'accent'
     icon?: IconName
     dot?: boolean
     wrap?: boolean
   }>(),
-  { variant: 'muted', icon: undefined, dot: false, wrap: false },
+  { variant: 'muted', tone: 'danger', icon: undefined, dot: false, wrap: false },
 )
 
 const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
@@ -26,7 +27,7 @@ const clipped = useOverflowing(labelEl)
 </script>
 
 <template>
-  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="variant">
+  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="variant" :data-tone="variant === 'counter' ? tone : undefined">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
     <span v-else-if="variant !== 'counter' && variant !== 'chip'" class="ui-badge__dot" aria-hidden="true" />
     <KestrelUiTooltip :disabled="!clipped" touch>
@@ -132,6 +133,11 @@ const clipped = useOverflowing(labelEl)
       background: var(--k-danger-tint);
       color: var(--k-danger-text);
       font-variant-numeric: tabular-nums;
+
+      &[data-tone='accent'] {
+        background: var(--k-accent-tint);
+        color: var(--k-info-text);
+      }
     }
   }
 }

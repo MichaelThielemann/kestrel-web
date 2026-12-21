@@ -40,6 +40,7 @@ import eventsQueue from "./features/eventsQueue";
 import revisions, { revisionPipelineNames } from "./features/revisions";
 import mfa from "./features/mfa";
 import presence, { presencePipelineNames } from "./features/presence";
+import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
 import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
@@ -56,7 +57,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "transfer";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "revisions" | "mfa" | "presence" | "inbox" | "transfer";
 
 export interface FeatureModule {
   modules: string[];
@@ -104,6 +105,7 @@ export const staticPipelineNames = [
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
   "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
+  "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];
@@ -112,7 +114,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "advanceTransfers" | "sweepTransfers";
+export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers";
 
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
   modules: readonly { use: string; config?: unknown }[];
@@ -148,8 +150,13 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * a value that is not a boolean and any other key are reported as `preset/audit-changes-unused` and
    * `preset/audit-option`. Clear the recording with the employee representation where one exists before switching
    * it on.
+   *
+   * `{ recordTransferFailures: true }` makes the `audit` feature, with `transfer`, also record a failed import or
+   * export with the account that started it, as it does a finished one. Default off, separate from `recordChanges`;
+   * the inbox message about the failure does not depend on it. `presetModuleConfig()` refuses it as well, and
+   * `true` without the `audit` feature is reported as `preset/audit-transfer-failures-unused`.
    */
-  audit?: { recordChanges?: boolean };
+  audit?: { recordChanges?: boolean; recordTransferFailures?: boolean };
   /**
    * Runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>` in every restore pipeline,
    * so a restored revision passes through the migrations applied since it was recorded. On by default with the
@@ -273,6 +280,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   revisions,
   mfa,
   presence,
+  inbox,
   transfer,
 };
 
@@ -365,27 +373,35 @@ const CONDITIONAL_PIPELINE_HINTS: Record<string, string> = {
   [SESSION_TIMES_PIPELINE]: `module "${IDLE_SESSION_MODULE}" has no "${IDLE_TIMEOUT_KEY}", so the preset does not compose it – pass session: { ${IDLE_TIMEOUT_KEY} } to presetModuleConfig()`,
 };
 
-function auditChangesOf(audit: unknown, enabledFeatures: ReadonlySet<Feature>, sink: PresetSink): boolean {
-  if (audit === undefined) return false;
+const AUDIT_SWITCHES = ["recordChanges", "recordTransferFailures"] as const;
+
+function auditSwitchesOf(audit: unknown, enabledFeatures: ReadonlySet<Feature>, sink: PresetSink): Record<(typeof AUDIT_SWITCHES)[number], boolean> {
+  const off = { recordChanges: false, recordTransferFailures: false };
+  if (audit === undefined) return off;
   if (typeof audit !== "object" || audit === null || Array.isArray(audit)) {
-    sink.report({ code: "preset/audit-option", message: "preset: option audit must be an object, { recordChanges?: boolean }" });
-    return false;
+    sink.report({ code: "preset/audit-option", message: "preset: option audit must be an object, { recordChanges?: boolean, recordTransferFailures?: boolean }" });
+    return off;
   }
-  const unknown = Object.keys(audit).filter((key) => key !== "recordChanges");
+  const unknown = Object.keys(audit).filter((key) => !(AUDIT_SWITCHES as readonly string[]).includes(key));
   if (unknown.length > 0) {
-    sink.report({ code: "preset/audit-option", message: `preset: option audit takes only recordChanges, not ${unknown.map((key) => `"${key}"`).join(", ")} – retentionDays and recordAttemptedUsername belong to presetModuleConfig()` });
-    return false;
+    sink.report({ code: "preset/audit-option", message: `preset: option audit takes only recordChanges and recordTransferFailures, not ${unknown.map((key) => `"${key}"`).join(", ")} – retentionDays and recordAttemptedUsername belong to presetModuleConfig()` });
+    return off;
   }
-  const value: unknown = Reflect.get(audit, "recordChanges");
-  if (value !== undefined && typeof value !== "boolean") {
-    sink.report({ code: "preset/audit-option", message: "preset: audit.recordChanges must be true or false" });
-    return false;
+  const result = { ...off };
+  for (const key of AUDIT_SWITCHES) {
+    const value: unknown = Reflect.get(audit, key);
+    if (value !== undefined && typeof value !== "boolean") {
+      sink.report({ code: "preset/audit-option", message: `preset: audit.${key} must be true or false` });
+      continue;
+    }
+    if (value === true && !enabledFeatures.has("audit")) {
+      const code = key === "recordTransferFailures" ? "preset/audit-transfer-failures-unused" : "preset/audit-changes-unused";
+      sink.report({ code, message: `preset: audit.${key} needs the feature "audit" – without it nothing is recorded` });
+      continue;
+    }
+    result[key] = value === true;
   }
-  if (value === true && !enabledFeatures.has("audit")) {
-    sink.report({ code: "preset/audit-changes-unused", message: 'preset: audit.recordChanges needs the feature "audit" – without it nothing is recorded' });
-    return false;
-  }
-  return value === true;
+  return result;
 }
 
 function notComposedNote(name: string): string {
@@ -826,7 +842,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
   }
-  context.auditChanges = auditChangesOf(options.audit, enabledFeatures, sink);
+  const auditSwitches = auditSwitchesOf(options.audit, enabledFeatures, sink);
+  context.auditChanges = auditSwitches.recordChanges;
+  context.auditTransferFailures = auditSwitches.recordTransferFailures;
   context.replicationEnabled = enabledFeatures.has("replication");
   context.migrationsEnabled = enabledFeatures.has("migrations");
   context.mediaTrash = mediaTrashEnabled(options.modules);
@@ -961,6 +979,20 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         message: `preset: feature "references" needs ${missing.length === 1 ? "schema" : "schemas"} ${missing.map((key) => `"${key}"`).join(", ")} in references-default config, as validate-jsonschema has them`
           + " – without them a file or page used only inside a content block or a field marked with x-kestrel-ref is not indexed and can be deleted;"
           + " set schemas: referenceSchemas({ features, collections, collectionsUi, fieldTypes }) on the entry, with the options validate-jsonschema's presetSchemas() gets, or build the list with presetModuleConfig()",
+      });
+    }
+  }
+
+  if (enabledFeatures.has("inbox")) {
+    const inboxEntry = options.modules.find((entry) => entry.use === INBOX_MODULE);
+    const configured: unknown = inboxEntry === undefined ? undefined : effectiveModuleConfig(inboxEntry);
+    const allowed = typeof configured === "object" && configured !== null && "types" in configured && Array.isArray(configured.types) ? configured.types : [];
+    const missingTypes = inboxEntry === undefined ? [] : inboxTypes(options.modules).filter((type) => !allowed.includes(type));
+    if (missingTypes.length > 0) {
+      sink.report({
+        code: "preset/inbox-needs-types",
+        message: `preset: feature "inbox" needs ${missingTypes.length === 1 ? "type" : "types"} ${missingTypes.map((type) => `"${type}"`).join(", ")} in the types of the "${INBOX_MODULE}" entry –`
+          + " the pipelines the feature wires deliver them, and a type outside types fails the boot; set types: inboxTypes(modules) (#kestrel/pipelines) on the entry, or build the list with presetModuleConfig()",
       });
     }
   }

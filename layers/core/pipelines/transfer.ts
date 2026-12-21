@@ -30,8 +30,10 @@ export const TRANSFER_STARTED_EVENT = "transfer.started";
 export const TRANSFER_CONFIRMED_EVENT = "transfer.confirmed";
 /** Emitted by the routes that cancel an import or an export. */
 export const TRANSFER_CANCELLED_EVENT = "transfer.cancelled";
-/** Emitted by the transfer module once a job ends, with `jobId`, `userId`, `kind` and the counts. */
+/** Emitted by the transfer module once a job ends, with `jobId`, `userId`, `kind`, the counts and the number of failed entries. */
 export const TRANSFER_FINISHED_EVENT = "transfer.finished";
+/** Emitted by the transfer module once a job ends without finishing, with `jobId`, `userId`, `kind` and `reason`. */
+export const TRANSFER_FAILED_EVENT = "transfer.failed";
 /** The events of the transfer routes the `audit` feature records. */
 export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
 

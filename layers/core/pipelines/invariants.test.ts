@@ -27,6 +27,7 @@ const allFeaturesRecord = {
   revisions: 1,
   mfa: 1,
   presence: 1,
+  inbox: 1,
   transfer: 1,
 } satisfies Record<Feature, 1>;
 
@@ -55,6 +56,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed"] } },
   { use: "@michaelthielemann/kestrel-transfer-default" },
 ];
 
@@ -98,7 +100,7 @@ describe("HTTP triggers", () => {
 });
 
 describe("permission gates", () => {
-  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "sessionTimes", "adminSchemaModel"];
+  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"];
 
   it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
     const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });

@@ -86,6 +86,15 @@ describe('KestrelUiBadge', () => {
     expect(wrapper.find('.ui-badge__dot').exists()).toBe(false)
   })
 
+  it('draws the counter in the danger tone by default and in the accent tone on request', async () => {
+    const plain = await mountSuspended(Badge, { props: { variant: 'counter' }, slots: { default: '3' } })
+    expect(plain.attributes('data-tone')).toBe('danger')
+    const accent = await mountSuspended(Badge, { props: { variant: 'counter', tone: 'accent' }, slots: { default: '3' } })
+    expect(accent.attributes('data-tone')).toBe('accent')
+    const chip = await mountSuspended(Badge, { props: { variant: 'info', tone: 'accent' }, slots: { default: 'x' } })
+    expect(chip.attributes('data-tone')).toBeUndefined()
+  })
+
   it('shows a counter as its number alone', async () => {
     const wrapper = await mountSuspended(Badge, { props: { variant: 'counter' }, slots: { default: '3' } })
 

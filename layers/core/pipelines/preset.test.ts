@@ -1349,10 +1349,14 @@ describe("definePreset user deletion", () => {
     // @ts-expect-error recordChanges is a boolean
     expect(() => withAudit({ recordChanges: "yes" })).toThrow("audit.recordChanges must be true or false");
     // @ts-expect-error retentionDays belongs to presetModuleConfig()
-    expect(() => withAudit({ retentionDays: 30 })).toThrow('audit takes only recordChanges, not "retentionDays"');
+    expect(() => withAudit({ retentionDays: 30 })).toThrow('audit takes only recordChanges and recordTransferFailures, not "retentionDays"');
     // @ts-expect-error audit is an object
     expect(() => withAudit(true)).toThrow("option audit must be an object");
     expect(() => definePreset({ modules: baseModules, features: [], audit: { recordChanges: false } })).not.toThrow();
+    expect(() => definePreset({ modules: baseModules, features: [], audit: { recordTransferFailures: true } })).toThrow('audit.recordTransferFailures needs the feature "audit"');
+    const codes = checkPreset({ modules: baseModules, features: [], audit: { recordTransferFailures: true, recordChanges: true } }).problems.map((problem) => problem.code);
+    expect(codes).toContain("preset/audit-transfer-failures-unused");
+    expect(codes).toContain("preset/audit-changes-unused");
   });
 
   it("names the option when an audit change pipeline is excluded or overridden while it is off", () => {

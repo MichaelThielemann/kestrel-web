@@ -1,0 +1,125 @@
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { Api, idOf, isRecord, until } from "../../support/api.ts";
+import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
+import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
+import { expect, test } from "../../support/fixtures.ts";
+
+const URL = `http://127.0.0.1:${EXTRA_PORTS.inbox}`;
+const DIR = join(WORK_DIR, "inbox");
+const READER = { username: "bell-reader", password: "bell reader passphrase" };
+let server: ExtraServer | undefined;
+
+test.use({ baseURL: URL, storageState: { cookies: [], origins: [] } });
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  server = await startExtraServer(EXTRA_PORTS.inbox, DIR, { KESTREL_PLAYGROUND_TRANSFER: "1" });
+});
+
+test.afterAll(async () => {
+  await server?.stop();
+  server = undefined;
+});
+
+async function signIn(page: Page, account: { username: string; password: string }): Promise<void> {
+  await page.goto("/admin");
+  await page.getByRole("textbox", { name: "Benutzername" }).fill(account.username);
+  await page.getByLabel("Passwort", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+}
+
+interface Message {
+  id: string;
+  type: string;
+  read: boolean;
+  params: Record<string, unknown>;
+}
+
+function messagesOf(answer: Record<string, unknown>): Message[] {
+  const items: unknown[] = Array.isArray(answer.items) ? answer.items : [];
+  return items.flatMap((item) => (isRecord(item) && typeof item.id === "string" && typeof item.type === "string" ? [{ id: item.id, type: item.type, read: item.read === true, params: isRecord(item.params) ? item.params : {} }] : []));
+}
+
+async function admin(): Promise<Api> {
+  return new Api(URL).login(ADMIN.username, ADMIN.password);
+}
+
+async function reader(api: Api): Promise<{ id: string; api: Api }> {
+  const existing = await api.call("GET", "/users");
+  const items: unknown[] = Array.isArray(existing.items) ? existing.items : [];
+  const found = items.find((item) => isRecord(item) && item.username === READER.username);
+  const id = isRecord(found) && typeof found.id === "string" ? found.id : idOf(await api.call("POST", "/users", { ...READER, roles: ["editor"] }));
+  return { id, api: await new Api(URL).login(READER.username, READER.password) };
+}
+
+test("a change an administrator makes to an account reaches that account's bell, and the person reads and removes it", async ({ page }) => {
+  const api = await admin();
+  const { id } = await reader(api);
+  await api.call("PATCH", `/users/${id}`, { roles: ["editor"] });
+
+  await signIn(page, READER);
+  const bell = page.locator('[data-test="inbox-bell"]');
+  await expect(bell).toHaveAccessibleName("Benachrichtigungen, 1 ungelesen");
+  await bell.click();
+
+  const panel = page.getByRole("dialog", { name: "Benachrichtigungen" });
+  const message = panel.getByRole("button", { name: /Ihr Konto wurde von jemand anderem geändert/ });
+  await expect(message).toBeVisible();
+  await expect(bell).toHaveAccessibleName("Benachrichtigungen, 1 ungelesen");
+
+  await message.click();
+  await expect(bell).toHaveAccessibleName("Benachrichtigungen");
+  await expect(panel.getByRole("button", { name: "Alle als gelesen markieren" })).toBeDisabled();
+
+  await panel.getByRole("button", { name: "Aktionen für diese Benachrichtigung" }).click();
+  await page.getByRole("menuitem", { name: "Entfernen" }).click();
+  await expect(panel.getByText("Keine Benachrichtigungen")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(bell).toBeFocused();
+});
+
+test("a password an administrator sets reaches the account, and a change a person makes to their own account makes no message", async () => {
+  const api = await admin();
+  const { id, api: own } = await reader(api);
+  await own.call("POST", "/admin/inbox/remove", { all: true });
+
+  await api.call("PUT", `/users/${id}/password`, { password: READER.password });
+  const signedBackIn = await new Api(URL).login(READER.username, READER.password);
+  const messages = async () => messagesOf(await signedBackIn.call("GET", "/admin/inbox"));
+  await until("the password message", async () => (await messages()).length > 0, 20_000);
+  const items = await messages();
+  expect(items.map((item) => item.type)).toEqual(["account.passwordSet"]);
+  expect(items[0]?.read).toBe(false);
+
+  const me = idOf(await api.call("GET", "/me"));
+  await api.call("PATCH", `/users/${me}`, { roles: ["admin"] });
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  expect((await api.call("GET", "/admin/inbox")).items).toEqual([]);
+  expect((await api.call("GET", "/admin/inbox/unread")).unread).toBe(0);
+});
+
+test("a finished export reaches the person who started it, and an account reads and removes only its own messages", async () => {
+  test.setTimeout(240_000);
+  const api = await admin();
+  const { api: own } = await reader(api);
+  const id = idOf(await api.call("POST", "/admin/transfer/exports", { users: true }));
+  await until("the export finishing", async () => (await api.call("GET", `/admin/transfer/exports/${id}`)).phase === "finished", 200_000);
+  await until("the message of the export", async () => messagesOf(await api.call("GET", "/admin/inbox")).some((item) => item.type === "transfer.finished"), 30_000);
+
+  const mine = messagesOf(await api.call("GET", "/admin/inbox"));
+  const finished = mine.find((item) => item.type === "transfer.finished");
+  expect(finished?.params).toMatchObject({ kind: "export", jobId: id, failed: 0 });
+  expect(JSON.stringify(mine)).not.toContain("userId");
+
+  const others = messagesOf(await own.call("GET", "/admin/inbox"));
+  expect(others.some((item) => item.type === "transfer.finished")).toBe(false);
+
+  const ids = mine.map((item) => item.id);
+  expect((await own.call("POST", "/admin/inbox/remove", { ids })).removed).toBe(0);
+  expect(messagesOf(await api.call("GET", "/admin/inbox"))).toHaveLength(ids.length);
+  expect((await api.call("POST", "/admin/inbox/remove", { all: true })).removed).toBe(ids.length);
+});

@@ -75,6 +75,7 @@
     "@michaelthielemann/kestrel-events-queue": "^7.0.0",
     "@michaelthielemann/kestrel-h3": "^6.1.0",
     "@michaelthielemann/kestrel-images-default": "^7.0.0",
+    "@michaelthielemann/kestrel-inbox-default": "^7.0.0",
     "@michaelthielemann/kestrel-links-default": "^7.0.0",
     "@michaelthielemann/kestrel-media-default": "^7.0.0",
     "@michaelthielemann/kestrel-mfa-totp": "^7.0.0",

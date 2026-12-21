@@ -345,6 +345,25 @@
       "authz.require:images.read",
       "images.readStatus"
     ],
+    "inboxAccountUpdated": [
+      "inbox.deliver:account.updated?to=id&unlessActor=true"
+    ],
+    "inboxMessages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.list"
+    ],
+    "inboxPasswordSet": [
+      "inbox.deliver:account.passwordSet?to=id&unlessActor=true"
+    ],
+    "inboxSecondFactorReset": [
+      "inbox.deliver:account.secondFactorReset?to=id&unlessActor=true"
+    ],
+    "inboxUnread": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.unread"
+    ],
     "insightsManifest": [
       "authn.requireUser",
       "authz.requireRole",
@@ -500,6 +519,11 @@
       "authz.require:blog.write",
       "content.markTranslationCurrent:blog?expectedUpdatedAt=required"
     ],
+    "markInboxRead": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.markRead"
+    ],
     "markPageTranslationCurrent": [
       "authn.requireUser",
       "authz.requireRole",
@@ -602,6 +626,9 @@
       "authz.requireRole",
       "authz.require:images.manage",
       "images.prune"
+    ],
+    "pruneInbox": [
+      "inbox.prune"
     ],
     "pruneRevisions": [
       "revisions.prune"
@@ -751,6 +778,14 @@
       "authz.require:redirects.write",
       "redirects.removeAuto",
       "redirects.export"
+    ],
+    "removeInboxMessages": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "inbox.remove"
+    ],
+    "removeUserInbox": [
+      "inbox.removeUser"
     ],
     "renameMediaFolder": [
       "authn.requireUser",
@@ -1922,6 +1957,42 @@
     {
       "http": "DELETE /redirects/presence",
       "pipeline": "leaveRedirectsPresence"
+    },
+    {
+      "http": "GET /admin/inbox",
+      "pipeline": "inboxMessages"
+    },
+    {
+      "http": "GET /admin/inbox/unread",
+      "pipeline": "inboxUnread"
+    },
+    {
+      "http": "POST /admin/inbox/read",
+      "pipeline": "markInboxRead"
+    },
+    {
+      "http": "POST /admin/inbox/remove",
+      "pipeline": "removeInboxMessages"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "removeUserInbox"
+    },
+    {
+      "cron": "20 3 * * *",
+      "pipeline": "pruneInbox"
+    },
+    {
+      "event": "user.passwordSet",
+      "pipeline": "inboxPasswordSet"
+    },
+    {
+      "event": "user.updated",
+      "pipeline": "inboxAccountUpdated"
+    },
+    {
+      "event": "user.secondFactorReset",
+      "pipeline": "inboxSecondFactorReset"
     }
   ]
 }

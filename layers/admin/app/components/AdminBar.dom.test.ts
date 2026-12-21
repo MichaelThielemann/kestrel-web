@@ -30,14 +30,16 @@ describe('KestrelAdminBar', () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
 
     const end = wrapper.get('.admin-bar__end').element
-    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__actions', 'admin-account__trigger'])
+    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__actions', 'admin-bar__tools'])
+    expect(wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
     wrapper.unmount()
   })
 
   it('keeps the account at the end when the bar has no actions', async () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'System' } })
 
-    expect(wrapper.get('.admin-bar__end').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
+    expect(wrapper.get('.admin-bar__end').element.lastElementChild?.classList.contains('admin-bar__tools')).toBe(true)
+    expect(wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
     wrapper.unmount()
   })
 

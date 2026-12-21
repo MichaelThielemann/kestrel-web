@@ -33,6 +33,7 @@ const playgroundModules = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset"] } },
 ];
 
 const syntheticModules = [

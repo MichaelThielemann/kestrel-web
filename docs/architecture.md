@@ -1236,7 +1236,7 @@ Kit inventory:
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
   full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
-  to a name, `variant="counter"` shows a number; neither announces itself, so a caller that wants a screen reader
+  to a name, `variant="counter"` shows a number, in the danger tone or, with `tone="accent"`, in the accent tint for a count that is no failure; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
   `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
   shows the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
@@ -1341,7 +1341,7 @@ Kit inventory:
   button unless `copyId` is false. Every inline error, toast and progress row renders its message through it.
 - `NumberInput.vue` — numeric input with min/max/step and an optional suffix; the arrow keys step, the browser's
   spin buttons stay hidden.
-- `Popover.vue` — anchored popover with a trigger slot.
+- `Popover.vue` — anchored popover with a trigger slot; `label` names its dialog.
 - `Progress.vue` — progress bar, determinate or indeterminate, `size` `sm|md` and `tone` `default|success|danger`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
   a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the

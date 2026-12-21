@@ -89,8 +89,11 @@ onUnmounted(stopFit)
       <div v-else-if="$slots.default" class="admin-bar__actions">
         <slot />
       </div>
-      <KestrelAdminSearchTrigger v-if="isPhone" />
-      <KestrelAdminAccount />
+      <div class="admin-bar__tools">
+        <KestrelAdminSearchTrigger v-if="isPhone" />
+        <KestrelAdminBell />
+        <KestrelAdminAccount />
+      </div>
     </div>
   </header>
 </template>
@@ -156,6 +159,12 @@ onUnmounted(stopFit)
       margin-inline-start: auto;
     }
 
+    &__tools {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-8);
+    }
+
     &__actions {
       display: flex;
       flex-wrap: wrap;
@@ -179,6 +188,10 @@ onUnmounted(stopFit)
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
       --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
+
+      &:has(.admin-bell) {
+        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px + var(--k-h-control-sm) + var(--k-space-4));
+      }
       display: grid;
       grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
       align-items: center;
@@ -248,16 +261,24 @@ onUnmounted(stopFit)
       margin-inline-start: auto;
     }
 
-    .admin-bar .admin-account__trigger {
+    .admin-bar__tools {
       position: absolute;
-      inset-block-start: calc((var(--k-h-bar) - 28px) / 2);
+      inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
       inset-inline-end: var(--k-space-8);
     }
 
-    .admin-bar .admin-search-trigger {
-      position: absolute;
-      inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
-      inset-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8));
+    .admin-bar:has(.admin-bell) {
+      .admin-bar__head,
+      .admin-bar__actions:not(:has(.record-actions)) {
+        padding-inline-end: calc(var(--k-h-control-sm) + var(--k-space-4));
+      }
+
+      &:has(.admin-bell__count) {
+        .admin-bar__head,
+        .admin-bar__actions:not(:has(.record-actions)) {
+          padding-inline-end: calc(var(--k-h-control-sm) + var(--k-space-4) + var(--k-space-24) + var(--k-space-4));
+        }
+      }
     }
 
     .admin-bar__tabs {

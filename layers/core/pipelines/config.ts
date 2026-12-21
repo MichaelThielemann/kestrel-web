@@ -25,6 +25,8 @@ import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-de
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
+import { INBOX_MODULE, inboxTypes } from "./features/inbox";
+import { MFA_MODULE } from "./features/mfa";
 import type { Feature } from "./index";
 
 export interface ModuleEntry {
@@ -106,6 +108,14 @@ export type PresetRobots =
       extra?: string[];
     }
   | false;
+
+/** The settings of the `inbox` feature in {@link presetModuleConfig}. */
+export interface PresetInbox {
+  /** How many days a message is kept, read or not. Default `30`. */
+  retentionDays?: number;
+  /** How many messages one user holds; a new one beyond it pushes out the user's oldest. Default `100`. */
+  maxPerUser?: number;
+}
 
 /** The settings of the `transfer` feature in {@link presetModuleConfig}. */
 export interface PresetTransfer {
@@ -217,6 +227,8 @@ export interface PresetModuleConfigOptions {
   eventsQueue?: PresetEventsQueue;
   /** The settings of the `transfer` feature. */
   transfer?: PresetTransfer;
+  /** The settings of the `inbox` feature. */
+  inbox?: PresetInbox;
   /** The slug served at a locale's root; the same value `definePreset()` takes as `homeSlug`. Default `"home"`. */
   homeSlug?: string;
   /** Whether the default locale's public paths carry its prefix too, as `shared/model` declares it. Default `false`. */
@@ -759,8 +771,10 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: servedPathPrefixes(buildAssetsPath) }));
-  if (options.audit !== undefined && Object.hasOwn(options.audit, "recordChanges")) {
-    throw new Error("presetModuleConfig: audit.recordChanges is not a module setting – pass audit: { recordChanges } to definePreset()");
+  for (const key of ["recordChanges", "recordTransferFailures"]) {
+    if (options.audit !== undefined && Object.hasOwn(options.audit, key)) {
+      throw new Error(`presetModuleConfig: audit.${key} is not a module setting – pass audit: { ${key} } to definePreset()`);
+    }
   }
   if (enabled.has("audit")) {
     modules.push(preset("@michaelthielemann/kestrel-audit-persistence", {
@@ -815,6 +829,13 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
   if (enabled.has("insights")) modules.push({ use: "@michaelthielemann/kestrel-insights", config: {} });
   if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: {} });
+  if (enabled.has("inbox")) {
+    modules.push(preset(INBOX_MODULE, {
+      types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : [])]),
+      ...(options.inbox?.retentionDays === undefined ? {} : { retentionDays: options.inbox.retentionDays }),
+      ...(options.inbox?.maxPerUser === undefined ? {} : { maxPerUser: options.inbox.maxPerUser }),
+    }, { ...options.inbox }));
+  }
   if (enabled.has("migrations")) {
     const migrations = requireOption(options.migrations, "migrations");
     modules.push(preset("@michaelthielemann/kestrel-migrations-default", {

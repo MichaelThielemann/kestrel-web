@@ -38,6 +38,8 @@ export interface PresetContext {
   mediaReplace?: boolean;
   /** Whether the `audit` feature records deletions and site-wide changes (`audit: { recordChanges: true }`); set once by `definePreset` before the base pipelines are built. */
   auditChanges?: boolean;
+  /** Whether the `audit` feature records a failed import or export with the account that started it (`audit: { recordTransferFailures: true }`); set once by `definePreset` before the features are built. */
+  auditTransferFailures?: boolean;
   /** Whether authn-multi carries `idleTimeoutSeconds`, which composes the `sessionTimes` pipeline. Set once by `definePreset` before the base pipelines are built. */
   idleSession?: boolean;
   /** Whether the `references` feature is enabled; set once by `definePreset` before the features are built. */

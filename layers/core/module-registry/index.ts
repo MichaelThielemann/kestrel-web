@@ -14,6 +14,7 @@ import eventsDirect from "@michaelthielemann/kestrel-events-direct";
 import eventsInmemory from "@michaelthielemann/kestrel-events-inmemory";
 import eventsQueue from "@michaelthielemann/kestrel-events-queue";
 import imagesDefault from "@michaelthielemann/kestrel-images-default";
+import inboxDefault from "@michaelthielemann/kestrel-inbox-default";
 import linksDefault from "@michaelthielemann/kestrel-links-default";
 import mediaDefault from "@michaelthielemann/kestrel-media-default";
 import mfaTotp from "@michaelthielemann/kestrel-mfa-totp";
@@ -45,6 +46,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-events-inmemory": eventsInmemory,
   "@michaelthielemann/kestrel-events-queue": eventsQueue,
   "@michaelthielemann/kestrel-images-default": imagesDefault,
+  "@michaelthielemann/kestrel-inbox-default": inboxDefault,
   "@michaelthielemann/kestrel-links-default": linksDefault,
   "@michaelthielemann/kestrel-media-default": mediaDefault,
   "@michaelthielemann/kestrel-mfa-totp": mfaTotp,

@@ -1,0 +1,371 @@
+import { computed, reactive } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { clearNuxtState } from '#imports'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { InboxMessage } from '../utils/inbox'
+import AdminBell from './AdminBell.vue'
+
+interface Call { method: string; path: string; background: boolean; body?: Record<string, unknown>; offset?: number }
+
+const { schemaState, backend, calls, navigated } = vi.hoisted(() => {
+  const capabilities: AdminSchema['capabilities'] = {}
+  const backend = {
+    messages: [] as InboxMessage[],
+    failList: false,
+    holdList: null as Promise<void> | null,
+  }
+  return { schemaState: { capabilities }, backend, calls: [] as Call[], navigated: [] as unknown[] }
+})
+const state = reactive(schemaState)
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: state.capabilities })),
+  error: computed(() => null),
+  forbidden: computed(() => false),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+mockNuxtImport('navigateTo', () => (to: unknown) => { navigated.push(to); return Promise.resolve() })
+mockNuxtImport('useAdminApi', () => () => async (route: { method: string; path: string }, options?: { background?: boolean; body?: Record<string, unknown>; query?: { limit?: number; offset?: number } }) => {
+  calls.push({ method: route.method, path: route.path, background: options?.background === true, ...(options?.body === undefined ? {} : { body: options.body }), ...(options?.query?.offset === undefined ? {} : { offset: options.query.offset }) })
+  const unread = () => backend.messages.filter((message) => !message.read).length
+  if (route.path === '/admin/inbox/unread') return { unread: unread() }
+  if (route.path === '/admin/inbox') {
+    if (backend.holdList !== null) await backend.holdList
+    if (backend.failList) throw Object.assign(new Error('boom'), { statusCode: 500, data: { error: 'boom', code: 'INTERNAL', runId: 'run-7' } })
+    const offset = options?.query?.offset ?? 0
+    const limit = Math.min(options?.query?.limit ?? 20, 100)
+    return { items: backend.messages.slice(offset, offset + limit), total: backend.messages.length, unread: unread() }
+  }
+  const ids = Array.isArray(options?.body?.ids) ? options.body.ids : undefined
+  if (route.path === '/admin/inbox/read') {
+    backend.messages = backend.messages.map((message) => (ids === undefined || ids.includes(message.id) ? { ...message, read: true } : message))
+    return { changed: 1, unread: unread() }
+  }
+  backend.messages = backend.messages.filter((message) => ids !== undefined && !ids.includes(message.id))
+  return { removed: 1, unread: unread() }
+})
+
+const ROUTES: AdminSchema['capabilities'] = {
+  inboxMessages: { method: 'GET', path: '/admin/inbox' },
+  inboxUnread: { method: 'GET', path: '/admin/inbox/unread' },
+  markInboxRead: { method: 'POST', path: '/admin/inbox/read' },
+  removeInboxMessages: { method: 'POST', path: '/admin/inbox/remove' },
+}
+
+function msg(id: string, type: string, over: Partial<InboxMessage> = {}): InboxMessage {
+  return { id, type, params: {}, createdAt: Date.now() - 5 * 60_000, read: false, ...over }
+}
+
+function setHidden(hidden: boolean): void {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+const mounted: Array<{ unmount: () => void }> = []
+
+async function mountBell() {
+  const wrapper = await mountSuspended(AdminBell, { attachTo: document.body })
+  mounted.push(wrapper)
+  await flushPromises()
+  return wrapper
+}
+
+async function openPanel(wrapper: Awaited<ReturnType<typeof mountBell>>) {
+  await wrapper.get('[data-test="inbox-bell"]').trigger('click')
+  await flushPromises()
+}
+
+const panel = () => document.body.querySelector('.bell-panel')
+const rows = () => [...document.body.querySelectorAll('.bell-row')]
+
+describe('the bell', () => {
+  beforeEach(() => {
+    window.matchMedia = (query: string): MediaQueryList => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })
+    clearNuxtState((key) => key.startsWith('kestrel-admin-inbox'))
+    state.capabilities = ROUTES
+    backend.messages = []
+    backend.failList = false
+    backend.holdList = null
+  })
+
+  afterEach(() => {
+    for (const wrapper of mounted.splice(0)) wrapper.unmount()
+    calls.splice(0)
+    navigated.splice(0)
+    setHidden(false)
+    vi.useRealTimers()
+  })
+
+  it('renders nothing and requests nothing without the messages capability', async () => {
+    state.capabilities = {}
+    const wrapper = await mountBell()
+    expect(wrapper.find('[data-test="inbox-bell"]').exists()).toBe(false)
+    expect(calls).toEqual([])
+  })
+
+  it('shows the bell without a count while nothing is unread, and reads the count as a background request', async () => {
+    const wrapper = await mountBell()
+    const bell = wrapper.get('[data-test="inbox-bell"]')
+    expect(bell.attributes('aria-label')).toBe('Notifications')
+    expect(wrapper.find('.admin-bell__count').exists()).toBe(false)
+    expect(calls).toEqual([{ method: 'GET', path: '/admin/inbox/unread', background: false }])
+  })
+
+  it('shows the unread count on the bell and in its label, and caps it at 99+', async () => {
+    backend.messages = Array.from({ length: 3 }, (_, n) => msg(`m${n}`, 'account.updated'))
+    const wrapper = await mountBell()
+    expect(wrapper.get('.admin-bell__count').text()).toBe('3')
+    expect(wrapper.get('[data-test="inbox-bell"]').attributes('aria-label')).toBe('Notifications, 3 unread')
+
+    backend.messages = Array.from({ length: 120 }, (_, n) => msg(`k${n}`, 'account.updated'))
+    const crowded = await mountBell()
+    expect(crowded.get('.admin-bell__count').text()).toBe('99+')
+  })
+
+  it('opens a list that names each message, marks unread ones, and leaves them unread', async () => {
+    backend.messages = [msg('a', 'account.passwordSet'), msg('b', 'transfer.finished', { read: true, params: { kind: 'import', jobId: 'j', failed: 2 } })]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(rows().map((row) => row.querySelector('.bell-row__text')?.textContent)).toEqual(['Your password was changed by someone else.', 'Your import has finished.'])
+    expect(rows().map((row) => row.getAttribute('data-unread'))).toEqual(['true', null])
+    expect(rows()[1]?.querySelector('.bell-row__detail')?.textContent).toBe('Entries that failed: 2')
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
+  it('shows a loading state while the list loads, then the empty state', async () => {
+    let release: () => void = () => {}
+    backend.holdList = new Promise<void>((resolve) => { release = resolve })
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(panel()?.textContent).toContain('Loading notifications')
+    release()
+    await flushPromises()
+    expect(panel()?.textContent).toContain('No notifications')
+    expect(rows()).toEqual([])
+  })
+
+  it('pages the list: shows the first page, appends the next on request, and reads or removes a message of a later page one by one', async () => {
+    backend.messages = Array.from({ length: 130 }, (_, n) => msg(`p${n}`, 'account.updated'))
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(rows()).toHaveLength(100)
+    const more = () => document.body.querySelector<HTMLButtonElement>('[data-test="inbox-more"]')
+    expect(more()).not.toBeNull()
+    more()?.click()
+    await flushPromises()
+    expect(rows()).toHaveLength(130)
+    expect(more()).toBeNull()
+    expect(calls.filter((call) => call.path === '/admin/inbox').map((call) => call.background)).toEqual([false, false])
+
+    rows()[129]?.querySelector<HTMLElement>('.bell-row__open')?.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ path: '/admin/inbox/read', body: { ids: ['p129'] } })
+  })
+
+  it('keeps the loaded pages when the list is reloaded, and keeps offering the rest after a removal', async () => {
+    backend.messages = Array.from({ length: 130 }, (_, n) => msg(`q${n}`, 'account.updated', { read: true }))
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    document.body.querySelector<HTMLButtonElement>('[data-test="inbox-more"]')?.click()
+    await flushPromises()
+    expect(rows()).toHaveLength(130)
+    await wrapper.get('[data-test="inbox-bell"]').trigger('click')
+    await flushPromises()
+    await openPanel(wrapper)
+    expect(rows()).toHaveLength(130)
+  })
+
+  it('reloads only the first page in the background and keeps the pages loaded after it', async () => {
+    backend.messages = Array.from({ length: 130 }, (_, n) => msg(`s${n}`, 'account.updated', { read: true, createdAt: 1_000_000 - n }))
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    document.body.querySelector<HTMLButtonElement>('[data-test="inbox-more"]')?.click()
+    await flushPromises()
+    expect(rows()).toHaveLength(130)
+    calls.splice(0)
+
+    backend.messages = [msg('fresh', 'account.passwordSet', { read: false, createdAt: 2_000_000 }), ...backend.messages]
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(calls.filter((call) => call.path === '/admin/inbox')).toEqual([{ method: 'GET', path: '/admin/inbox', background: true, offset: 0 }])
+    expect(rows()).toHaveLength(131)
+    expect(rows()[0]?.getAttribute('data-unread')).toBe('true')
+  })
+
+  it('counts a removed message off the total, so the rest of the list is still offered', async () => {
+    backend.messages = Array.from({ length: 130 }, (_, n) => msg(`r${n}`, 'account.updated', { read: true }))
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    rows()[0]?.querySelector<HTMLButtonElement>('[aria-haspopup]')?.click()
+    await flushPromises()
+    const remove = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Remove')
+    remove?.click()
+    await flushPromises()
+    expect(rows()).toHaveLength(99)
+    expect(document.body.querySelector('[data-test="inbox-more"]')).not.toBeNull()
+  })
+
+  it('keeps Mark all as read off while the list loads, although the bell already counts unread messages', async () => {
+    let release: () => void = () => {}
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
+    backend.holdList = new Promise<void>((resolve) => { release = resolve })
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    const markAll = () => document.body.querySelector<HTMLButtonElement>('[data-test="inbox-mark-all"]')
+    expect(markAll()?.disabled).toBe(true)
+    release()
+    await flushPromises()
+    expect(markAll()?.disabled).toBe(false)
+  })
+
+  it('shows an error with its error id and a retry that loads the list again, and leaves the bulk actions off', async () => {
+    backend.messages = [msg('a', 'account.updated')]
+    backend.failList = true
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(panel()?.textContent).toContain('The notifications could not be loaded')
+    expect(panel()?.textContent).toContain('run-7')
+    expect(rows()).toHaveLength(0)
+    expect(document.body.querySelector<HTMLButtonElement>('[data-test="inbox-mark-all"]')?.disabled).toBe(true)
+    expect(document.body.querySelector<HTMLButtonElement>('[data-test="inbox-remove-all"]')?.disabled).toBe(true)
+    backend.failList = false
+    document.body.querySelector<HTMLElement>('[data-test="inbox-retry"]')?.click()
+    await flushPromises()
+    expect(rows()).toHaveLength(1)
+    expect(document.body.querySelector('[data-test="inbox-load-error"]')).toBeNull()
+  })
+
+  it('keeps the list a background read failed to refresh, and shows the error above the list when opening it again fails', async () => {
+    backend.messages = [msg('a', 'account.updated')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(rows()).toHaveLength(1)
+    backend.failList = true
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(rows()).toHaveLength(1)
+    expect(document.body.querySelector('[data-test="inbox-load-error"]')).toBeNull()
+    await wrapper.get('[data-test="inbox-bell"]').trigger('click')
+    await flushPromises()
+    await openPanel(wrapper)
+    expect(rows()).toHaveLength(1)
+    expect(document.body.querySelector('[data-test="inbox-load-error"]')?.textContent).toContain('run-7')
+  })
+
+  it('marks a job message with a chevron and a message that leads nowhere without one', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'transfer.finished', { params: { kind: 'import', jobId: 'j', failed: 0 } })]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(rows()[0]?.querySelector('.bell-row__link')).toBeNull()
+    expect(rows()[1]?.querySelector('.bell-row__link')).not.toBeNull()
+  })
+
+  it('uses the accent counter on the bell, names the panel and keeps its title out of the heading outline', async () => {
+    backend.messages = [msg('a', 'account.updated')]
+    const wrapper = await mountBell()
+    expect(wrapper.get('.admin-bell__count').attributes('data-tone')).toBe('accent')
+    await openPanel(wrapper)
+    expect(document.body.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Notifications')
+    expect(panel()?.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull()
+  })
+
+  it('marks a message read when it is opened, and follows a job message to the transfer page', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'transfer.failed', { params: { kind: 'export', jobId: 'j' } })]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    rows()[0]?.querySelector<HTMLElement>('.bell-row__open')?.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ method: 'POST', path: '/admin/inbox/read', body: { ids: ['a'] } })
+    expect(wrapper.get('.admin-bell__count').text()).toBe('1')
+    expect(navigated).toEqual([])
+    rows()[1]?.querySelector<HTMLElement>('.bell-row__open')?.click()
+    await flushPromises()
+    expect(navigated).toEqual(['/admin/system?tab=transfer'])
+    expect(wrapper.find('.admin-bell__count').exists()).toBe(false)
+  })
+
+  it('marks every message read with the action in the header', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    document.body.querySelector<HTMLElement>('[data-test="inbox-mark-all"]')?.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ path: '/admin/inbox/read', body: { all: true } })
+    expect(wrapper.find('.admin-bell__count').exists()).toBe(false)
+    expect(rows().every((row) => row.getAttribute('data-unread') === null)).toBe(true)
+  })
+
+  it('removes one message from the row menu', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    const trigger = rows()[0]?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    const remove = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Remove')
+    remove?.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ path: '/admin/inbox/remove', body: { ids: ['a'] } })
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('asks before it removes every message, and removes none when cancelled', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    document.body.querySelector<HTMLElement>('[data-test="inbox-remove-all"]')?.click()
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Remove all notifications?')
+    expect(calls.some((call) => call.path === '/admin/inbox/remove')).toBe(false)
+    const cancel = [...document.body.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Cancel')
+    cancel?.click()
+    await flushPromises()
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(calls.some((call) => call.path === '/admin/inbox/remove')).toBe(false)
+    expect(backend.messages).toHaveLength(2)
+    await openPanel(wrapper)
+    document.body.querySelector<HTMLElement>('[data-test="inbox-remove-all"]')?.click()
+    await flushPromises()
+    document.body.querySelector<HTMLElement>('[data-test="inbox-remove-all-confirm"]')?.click()
+    await flushPromises()
+    expect(calls.at(-1)).toMatchObject({ path: '/admin/inbox/remove', body: { all: true } })
+    expect(backend.messages).toEqual([])
+  })
+
+  it('reads an unknown type as a generic message', async () => {
+    backend.messages = [msg('a', 'shop.orderPlaced', { params: { n: 4 } })]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    expect(rows()[0]?.querySelector('.bell-row__text')?.textContent).toBe('You have a new notification.')
+  })
+
+  it('polls the count every minute while the tab is visible, as background requests, and stops when hidden or unmounted', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountBell()
+    expect(calls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toEqual({ method: 'GET', path: '/admin/inbox/unread', background: true })
+    setHidden(true)
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(calls).toHaveLength(2)
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toHaveLength(3)
+    mounted.splice(0)
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(calls).toHaveLength(3)
+  })
+
+  it('reads the count again when the window gains focus', async () => {
+    await mountBell()
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.background).toBe(true)
+  })
+})

@@ -603,6 +603,21 @@
   notice for stored block values that names the content migration `kestrel-web.block-time-of-day-<collection>`, which
   converts them.
 - `UiCombobox` takes `clearable` (default `true`).
+- New preset feature `inbox` (off by default) and `presetModuleConfig` option `inbox: { retentionDays?, maxPerUser? }`:
+  a bell in the admin header lists messages addressed to the signed-in user, who reads or removes them. Only changes
+  made by others produce a message: a password set for the account, an account change, a reset second factor
+  (`user.passwordSet`, `user.updated`, `user.secondFactorReset`, each with an actor other than the recipient), and,
+  with the `transfer` feature, a finished or failed import or export for the user who started it. A person's own
+  changes, including `user.passwordChanged`, make none. The feature sets up `@michaelthielemann/kestrel-inbox-default`,
+  adds the pipelines `inboxMessages`, `inboxUnread`, `markInboxRead` and `removeInboxMessages` (open to every signed-in
+  account, scoped to its own messages), `removeUserInbox` (on `user.deleted`) and the cron pipeline `pruneInbox`, and
+  the capabilities of the same names in `GET /admin/schema`. The admin polls the unread count while the tab is
+  visible. `create-kestrel` lists the feature; see `docs/consuming-kestrel-web.md`.
+- `audit: { recordTransferFailures: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and
+  off by default, makes the `audit` and `transfer` features also record a failed import or export as `transfer.failed`,
+  like `transfer.finished`, for the user who started it. Without it a failed transfer adds no audit entry; the inbox
+  message about it does not depend on the option. Without the `audit` feature the option throws
+  `preset/audit-transfer-failures-unused`.
 - The `audit` option of `presetModuleConfig` takes `recordAttemptedUsername` and passes it to
   `kestrel-audit-persistence`. With `false`, a failed sign-in's `auth.failed` and `auth.secondFactorRequested` entries
   carry pipeline, step, code, address and time but no `params.username`, so a password typed into the username field is

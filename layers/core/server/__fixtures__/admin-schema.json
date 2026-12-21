@@ -1182,7 +1182,8 @@
     "sanitizeSvg",
     "insights",
     "revisions",
-    "presence"
+    "presence",
+    "inbox"
   ],
   "capabilities": {
     "login": {
@@ -1472,6 +1473,22 @@
     "retryReassignRevisionAuthor": {
       "method": "POST",
       "path": "/admin/users/:id/revisions/reassign"
+    },
+    "inboxMessages": {
+      "method": "GET",
+      "path": "/admin/inbox"
+    },
+    "inboxUnread": {
+      "method": "GET",
+      "path": "/admin/inbox/unread"
+    },
+    "markInboxRead": {
+      "method": "POST",
+      "path": "/admin/inbox/read"
+    },
+    "removeInboxMessages": {
+      "method": "POST",
+      "path": "/admin/inbox/remove"
     }
   },
   "mediaTrash": true

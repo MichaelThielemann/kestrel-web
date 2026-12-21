@@ -29,6 +29,7 @@ export { presetModuleConfig } from "./config";
 export { anonymousFieldGrants, fieldCutSteps } from "./field-grants";
 export { presetAuthzPipelines } from "./authz-pipelines";
 export { hiddenBlockFields } from "./hidden-blocks";
+export { inboxTypes } from "./features/inbox";
 export { PRECONDITION_REQUIRED, requirePrecondition } from "./precondition";
 export type { GuardedWriteStep } from "./precondition";
 export type { HiddenBlockOptions, HiddenBlockUi } from "./hidden-blocks";

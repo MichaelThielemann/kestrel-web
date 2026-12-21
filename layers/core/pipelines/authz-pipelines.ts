@@ -1,4 +1,5 @@
 import { ROLELESS_PIPELINES } from "./checkPreset";
+import { INBOX_ROUTES } from "./features/inbox";
 import type { Feature } from "./checkPreset";
 import type { PipelineChanges } from "./field-grants";
 
@@ -19,6 +20,8 @@ const PUBLIC_WRITES: readonly (readonly [string, Feature | undefined])[] = [
 
 const OWN_ACCOUNT_PIPELINES = ["changePassword", "confirmPassword"];
 
+const FEATURE_PIPELINES: readonly (readonly [Feature, readonly string[]])[] = [["inbox", INBOX_ROUTES]];
+
 /**
  * The `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` of `authz-roles` for the preset's
  * pipelines once `features` and `changes` (the `exclude`, `overrides` and `unlimitedLogin` given to `definePreset()`)
@@ -34,7 +37,7 @@ export function presetAuthzPipelines(features: readonly Feature[], changes: Pipe
   const publicWrites = PUBLIC_WRITES.filter(([name, feature]) => kept(name) && (feature === undefined || features.includes(feature))).map(([name]) => name);
   return {
     publicWrites,
-    permissionlessPipelines: [...ROLELESS_PIPELINES, ...OWN_ACCOUNT_PIPELINES].filter(kept),
+    permissionlessPipelines: [...ROLELESS_PIPELINES, ...OWN_ACCOUNT_PIPELINES, ...FEATURE_PIPELINES.flatMap(([feature, names]) => (features.includes(feature) ? names : []))].filter(kept),
     unlimitedPublicWrites: changes.unlimitedLogin === true ? [...publicWrites] : [],
   };
 }

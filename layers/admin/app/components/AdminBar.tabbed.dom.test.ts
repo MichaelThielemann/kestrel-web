@@ -94,7 +94,7 @@ describe('KestrelAdminBar, tabbed', () => {
 
     expect(wrapper.find('.admin-bar__head .admin-bar__context').exists()).toBe(false)
     const end = wrapper.get('.admin-bar__end').element
-    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__context', 'admin-bar__actions', 'admin-account__trigger'])
+    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__context', 'admin-bar__actions', 'admin-bar__tools'])
     wrapper.unmount()
   })
 })

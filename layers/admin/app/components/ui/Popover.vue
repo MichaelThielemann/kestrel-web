@@ -2,9 +2,10 @@
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end' }>(), {
+withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string }>(), {
   side: 'bottom',
   align: 'end',
+  label: undefined,
 })
 
 const open = defineModel<boolean>('open', { default: false })
@@ -17,7 +18,7 @@ const { target: portalTarget } = useAdminPortal()
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :side="side" :align="align" :side-offset="6" :collision-padding="8">
+      <PopoverContent class="ui-popover u-stack" :aria-label="label" :side="side" :align="align" :side-offset="6" :collision-padding="8">
         <slot />
       </PopoverContent>
     </PopoverPortal>

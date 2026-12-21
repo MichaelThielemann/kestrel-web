@@ -9,7 +9,7 @@ import { MIGRATIONS_APPLIED_EVENT } from "./migrations";
 import { REDIRECTS_AUTO_REMOVED_EVENT, REDIRECTS_UPDATED_EVENT } from "./redirects";
 import { RESTORE_PREPARED_EVENT } from "./replication";
 import { REVISIONS_MODULE, REVISIONS_REASSIGN_RETRIED_EVENT } from "./revisions";
-import { TRANSFER_AUDITED_EVENTS, TRANSFER_FINISHED_EVENT, TRANSFER_MODULE } from "../transfer";
+import { TRANSFER_AUDITED_EVENTS, TRANSFER_FAILED_EVENT, TRANSFER_FINISHED_EVENT, TRANSFER_MODULE } from "../transfer";
 
 export const AUDIT_MODULE = "@michaelthielemann/kestrel-audit-persistence";
 export const AUDIT_ANONYMIZE_RETRIED_EVENT = "user.auditAnonymizeRetried";
@@ -92,6 +92,7 @@ export default function audit(context: PresetContext): FeatureModule {
     pipelines[AUDIT_TRANSFERS_PIPELINE] = ["audit.record"];
     pipelines[AUDIT_FINISHED_TRANSFERS_PIPELINE] = ["audit.recordModuleEvent:userId"];
     triggers.push(...TRANSFER_AUDITED_EVENTS.map((event): TriggerConfig => ({ event, pipeline: AUDIT_TRANSFERS_PIPELINE })), { event: TRANSFER_FINISHED_EVENT, pipeline: AUDIT_FINISHED_TRANSFERS_PIPELINE });
+    if (context.auditTransferFailures === true) triggers.push({ event: TRANSFER_FAILED_EVENT, pipeline: AUDIT_FINISHED_TRANSFERS_PIPELINE });
   }
 
   if (context.auditChanges === true) {

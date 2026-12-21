@@ -267,5 +267,15 @@ function onOverflowSelect(value: string) {
       }
     }
   }
+
+  .admin-bar:has(.admin-bell) .record-actions {
+    &__sep {
+      margin-inline: var(--k-space-2);
+    }
+
+    &__status {
+      margin-inline-end: 0;
+    }
+  }
 }
 </style>
