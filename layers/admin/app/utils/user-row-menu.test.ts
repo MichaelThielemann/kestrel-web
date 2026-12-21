@@ -10,6 +10,8 @@ function resolverWith(pipelines: string[]): CapabilityResolver {
   return {
     has: (pipeline) => pipelines.includes(pipeline),
     route: () => { throw new Error('not used') },
+    hasPipeline: (name) => pipelines.includes(name),
+    pipelineRoute: () => { throw new Error('not used') },
     hasVerb: () => false,
     verbRoute: () => { throw new Error('not used') },
     maxLimit: () => undefined,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
-import { MissingCapabilityError, apiUrl, capabilityResolver, fillPath, pipelineResolver, routeFrom } from './capabilities'
+import { MissingCapabilityError, apiUrl, capabilityResolver, fillPath, routeFrom } from './capabilities'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -93,14 +93,8 @@ describe('capabilityResolver', () => {
     expect(resolver.route('deleteUser', { id: 'u1' })).toEqual({ method: 'DELETE', path: '/users/u1' })
   })
 
-  it('resolves a consumer pipeline by name', () => {
-    const resolver = capabilityResolver(schema)
-    expect(resolver.has('publishNewsletter')).toBe(true)
-    expect(resolver.route('publishNewsletter')).toEqual({ method: 'POST', path: '/newsletter/publish' })
-  })
-
   it('resolves a consumer pipeline through hasPipeline and pipelineRoute', () => {
-    const resolver = pipelineResolver(capabilityResolver(schema))
+    const resolver = capabilityResolver(schema)
     expect(resolver.hasPipeline('publishNewsletter')).toBe(true)
     expect(resolver.hasPipeline('unknownPipeline')).toBe(false)
     expect(resolver.pipelineRoute('publishNewsletter')).toEqual({ method: 'POST', path: '/newsletter/publish' })
@@ -108,7 +102,7 @@ describe('capabilityResolver', () => {
   })
 
   it('throws MissingCapabilityError from pipelineRoute for a pipeline the schema does not carry', () => {
-    const resolver = pipelineResolver(capabilityResolver(schema))
+    const resolver = capabilityResolver(schema)
     expect(() => resolver.pipelineRoute('replicationStatus')).toThrow(MissingCapabilityError)
     expect(() => resolver.pipelineRoute('replicationStatus')).toThrow('capability "replicationStatus" is not available to this caller')
   })

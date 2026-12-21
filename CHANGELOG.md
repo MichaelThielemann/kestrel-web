@@ -15,6 +15,12 @@
   for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
   module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
   status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
+- `has()` and `route()` of `useCapabilities()` and of the capability resolver take only a preset pipeline name
+  (`StaticPipelineName`); a pipeline of your own, or a misspelled name, is a type error. `hasPipeline()` and
+  `pipelineRoute()` resolve any name and are now members of `CapabilityResolver` as well, so a hand-written
+  `CapabilityResolver` has to implement them. Upgrade rule: none, by hand; switch calls such as
+  `capabilities.route('myPipeline')` to `capabilities.pipelineRoute('myPipeline')` and `has('myPipeline')` to
+  `hasPipeline('myPipeline')`.
 - The admin refuses to save a datetime field whose value is not a finite number: a string (`'2026-03-04'`, `'10:30'`)
   or an object (`{ start, end }`) is reported as "The stored value cannot be shown here", with the stored value in the
   text, and blocks saving; a "Remove the stored value" button under the field clears it (new admin string
@@ -1594,8 +1600,6 @@
   carries the same value. The copy in `options` is removed in kestrel-web 4.
 - `installAdminClient()` and `isProtectedStyle()`, auto-imported from the admin layer's utilities, are deprecated and are
   removed in kestrel-web 4. The first does nothing now; the admin no longer calls either.
-- Passing a consumer's own pipeline name to `has()` and `route()` is deprecated in favour of `hasPipeline()` and
-  `pipelineRoute()`. `has()` and `route()` take only the preset's pipeline names in kestrel-web 4.
 - The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,
   `isFilterOp`, `opAllowed`, `FILTER_RE`, `fieldFilterKind` and `META_FILTER_KIND`), auto-imported from the layer's
   utilities, are deprecated and are removed in kestrel-web 4. The admin does not use them.
@@ -1608,6 +1612,8 @@
 
 ### Removed
 
+- The admin type `PipelineName`, the interface `PipelineResolver` and the function `pipelineResolver()`.
+  `CapabilityResolver` and `useCapabilities()` carry `hasPipeline()` and `pipelineRoute()` themselves.
 - `range` in the options of a datetime field (`DatetimeFieldDefOptions`, `FieldDef`) and the admin strings
   `field.datetime.range_start` and `field.datetime.range_end`. The option had no effect: a datetime field stores one
   point in time, and a period is a `dateRange` field, which keeps `KestrelUiDateRangePicker`. A project that sets
@@ -2097,6 +2103,8 @@
 
 ### Upgrading
 
+- Resolve your own pipelines with `useCapabilities().hasPipeline(name)` and `pipelineRoute(name, params?)`; `has()` and
+  `route()` take only preset pipeline names, and `PipelineName` is gone.
 - Remove `range: true` from the options of a datetime field (and from `collectionsUi` `fieldOverrides`); it had no
   effect, and a period is a `dateRange` field. Delete an override of `field.datetime.range_start` or
   `field.datetime.range_end` in `shared/admin-i18n.ts`.

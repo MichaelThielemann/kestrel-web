@@ -365,10 +365,10 @@ The admin follows this trigger list, not a copy of it: `exclude`-ing a pipeline 
 changes the route the admin calls, with no admin code change. Reaching one of your own pipelines from
 admin code you add goes through `useCapabilities().pipelineRoute('myPipeline', params?)` (and
 `hasPipeline('myPipeline')` to ask first) — the same resolver the preset's own controls use, so a typo in
-the pipeline name throws instead of silently building a bad URL. `has()` and `route()` still accept any
-name for now, but passing a pipeline of your own to them is deprecated; from kestrel-web 4 they take
-only the preset's pipeline names. kestrel-web's own test suite checks the names it passes to them, not
-yours. Three routes are fixed regardless of this list — `login`, `logout` and `me` must stay
+the pipeline name throws instead of silently building a bad URL. `has()` and `route()` take only the
+preset's pipeline names (`StaticPipelineName`), so a typo in one is a type error; a pipeline of your own
+goes through `hasPipeline()` and `pipelineRoute()`. kestrel-web's own test suite checks the names it passes
+to the first two, not yours. Three routes are fixed regardless of this list — `login`, `logout` and `me` must stay
 reachable at `POST /login`, `POST /logout` and `GET /me` (an alias next to them is fine) — the admin
 calls them before it has read a schema at all.
 

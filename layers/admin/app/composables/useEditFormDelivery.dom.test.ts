@@ -23,6 +23,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
       capabilities: {
         has: vi.fn(() => true),
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasPipeline: vi.fn(() => true),
+        pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
         maxLimit: vi.fn(() => undefined),
@@ -55,6 +57,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
       capabilities: {
         has: vi.fn(() => true),
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasPipeline: vi.fn(() => true),
+        pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
         maxLimit: vi.fn(() => undefined),
@@ -97,6 +101,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
       capabilities: {
         has: vi.fn(() => true),
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasPipeline: vi.fn(() => true),
+        pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
         maxLimit: vi.fn(() => undefined),
@@ -126,6 +132,8 @@ describe('useEditFormDelivery in a mounted editor', () => {
       capabilities: {
         has: vi.fn(() => true),
         route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasPipeline: vi.fn(() => true),
+        pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
         hasVerb: vi.fn(() => true),
         verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
         maxLimit: vi.fn(() => undefined),

@@ -1,4 +1,4 @@
-import type { PipelineName } from './capabilities'
+import type { StaticPipelineName } from '#kestrel/pipelines'
 import type { MediaVariant, MediaVariantCounts } from '#kestrel-admin/types/api'
 
 export type VariantChipState = 'pending' | 'failed' | null
@@ -13,7 +13,7 @@ export function variantChipState(counts: MediaVariantCounts, available?: boolean
 }
 
 /** Whether the signed-in editor may open the image status and retry failed variants. */
-export function canRetryVariants(capabilities: { has: (pipeline: PipelineName) => boolean }): boolean {
+export function canRetryVariants(capabilities: { has: (pipeline: StaticPipelineName) => boolean }): boolean {
   return capabilities.has('imagesStatus') && capabilities.has('retryFailedImages')
 }
 

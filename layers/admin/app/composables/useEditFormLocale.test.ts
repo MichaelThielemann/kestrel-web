@@ -16,6 +16,8 @@ function deps(overrides: Partial<ActionDeps> = {}): ActionDeps {
     capabilities: {
       has: vi.fn(() => true),
       route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+      hasPipeline: vi.fn(() => true),
+      pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
       hasVerb: vi.fn(() => true),
       verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/articles/p1' })),
       maxLimit: vi.fn(() => undefined),

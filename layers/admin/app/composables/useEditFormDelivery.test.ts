@@ -11,6 +11,8 @@ function deps(overrides: Partial<ActionDeps> = {}): ActionDeps {
     capabilities: {
       has: vi.fn(() => true),
       route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+      hasPipeline: vi.fn(() => true),
+      pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
       hasVerb: vi.fn(() => true),
       verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
       maxLimit: vi.fn(() => undefined),
@@ -26,6 +28,8 @@ describe('useEditFormDelivery', () => {
     const capabilities: ActionDeps['capabilities'] = {
       has: vi.fn(() => true),
       route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+      hasPipeline: vi.fn(() => true),
+      pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
       hasVerb: vi.fn(() => false),
       verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/articles/p1/publish-status' })),
       maxLimit: vi.fn(() => undefined),
