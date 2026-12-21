@@ -292,6 +292,12 @@
       "events.emit:media.deleted",
       "events.relay"
     ],
+    "eventsAbandon": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "events.abandon"
+    ],
     "eventsDead": [
       "authn.requireUser",
       "authz.requireRole",
@@ -321,6 +327,12 @@
       "authz.requireRole",
       "authz.require:system.manage",
       "events.retryDead:one"
+    ],
+    "eventsRunning": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:system.manage",
+      "events.listRunning"
     ],
     "exportMedia": [
       "authn.requireUser",
@@ -1491,6 +1503,14 @@
     {
       "http": "POST /admin/events/dead/:id/retry",
       "pipeline": "eventsRetryOne"
+    },
+    {
+      "http": "GET /admin/events/running",
+      "pipeline": "eventsRunning"
+    },
+    {
+      "http": "POST /admin/events/:id/abandon",
+      "pipeline": "eventsAbandon"
     },
     {
       "cron": "30 2 * * *",

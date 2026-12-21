@@ -459,6 +459,10 @@
   `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
   `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is
   built once per locale. No index exists unless a collection declares it.
+- With the `eventsQueue` feature, two admin pipelines for events a crashed or stuck run left behind: `eventsRunning`
+  (`GET /admin/events/running`, the events a worker claimed and has not finished, with the process that holds them) and
+  `eventsAbandon` (`POST /admin/events/:id/abandon`, moves a pending or running event to the dead-letter state, where
+  `eventsRetryOne` can requeue it). Both need `system.manage`, as `eventsDead` does.
 - `audit: { recordChanges: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and off by default, makes
   the audit log also record which account deleted or changed what, each kind in a pipeline of its own that `exclude`
   leaves out with its triggers: `auditContentDeletions` (`<event>.deleted` and `<event>.translationRemoved` of every

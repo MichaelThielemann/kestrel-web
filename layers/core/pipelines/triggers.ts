@@ -94,6 +94,8 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "GET /admin/events/dead", pipeline: "eventsDead" }, feature: "eventsQueue" },
   { trigger: { http: "POST /admin/events/retry", pipeline: "eventsRetryDead" }, feature: "eventsQueue" },
   { trigger: { http: "POST /admin/events/dead/:id/retry", pipeline: "eventsRetryOne" }, feature: "eventsQueue" },
+  { trigger: { http: "GET /admin/events/running", pipeline: "eventsRunning" }, feature: "eventsQueue" },
+  { trigger: { http: "POST /admin/events/:id/abandon", pipeline: "eventsAbandon" }, feature: "eventsQueue" },
   { trigger: { http: "POST /admin/transfer/uploads", pipeline: "createTransferUpload" }, feature: "transfer" },
   { trigger: { http: "POST /admin/transfer/uploads/:id/parts", pipeline: "uploadTransferPart" }, feature: "transfer" },
   { trigger: { http: "POST /admin/transfer/jobs/:id/stage", pipeline: "stageTransfer" }, feature: "transfer" },
