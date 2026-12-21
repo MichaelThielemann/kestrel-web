@@ -56,7 +56,6 @@ test("restoring a page whose address is taken again names the reason, keeps the 
     await openTrash(page);
     await page.getByRole("checkbox", { name: "Erste Seite auswählen" }).check();
     await page.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
-    await page.getByRole("dialog", { name: "„Erste Seite“ wiederherstellen?" }).getByRole("button", { name: "Wiederherstellen", exact: true }).click();
     const refusal = page.getByRole("dialog", { name: "Es wurde nichts wiederhergestellt" });
     await expect(refusal).toContainText("Erste Seite");
     await expect(refusal).toContainText("Adresse");

@@ -31,7 +31,7 @@ describe('restoreTrash', () => {
     ])
     expect(calls[1]?.query).toEqual({ expectedUpdatedAt: 10 })
     expect(calls[2]?.query).toEqual({ expectedUpdatedAt: 20 })
-    expect(result.ok && result.result?.outcomes).toEqual([{ id: 'e1', restored: true, locales: ['en', 'de', 'fr'], kept: [], lines: [] }])
+    expect(result.ok && result.result?.outcomes).toEqual([{ id: 'e1', kind: 'document', restored: true, locales: ['en', 'de', 'fr'], kept: [], lines: [] }])
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
@@ -65,6 +65,14 @@ describe('restoreTrash', () => {
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: reason })
+  })
+
+  it('names a missing reference by its field only', async () => {
+    const { deps } = fakeDeps([apiError(422, 'VALIDATION', 'missing', { refs: [{ field: 'hero', to: 'media', id: '3f2a' }, { field: 'hero', to: 'media', id: '9c1b' }] })])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'references', lines: ['Hero'] })
   })
 
   it('keeps a translation in the trash when its write is refused, and reports it', async () => {
@@ -131,7 +139,7 @@ describe('purgeTrash', () => {
 
     expect(calls.map((c) => c.route.path)).toEqual(['/admin/pages/trash/purge', '/admin/pages/trash/purge'])
     expect(calls[1]?.body).toEqual({ ids: ['e200'] })
-    expect(progress.mock.calls).toEqual([[1, 2], [2, 2]])
+    expect(progress.mock.calls).toEqual([[200, 201], [201, 201]])
     expect(result.ok && result.result).toEqual({ purged: 201, skipped: 0, failure: null, cancelled: false })
   })
 
@@ -142,7 +150,8 @@ describe('purgeTrash', () => {
     const result = await runAction(purgeTrash, { deps, collection: 'pages', ids, refresh: vi.fn(() => undefined) })
 
     expect(calls).toHaveLength(1)
-    expect(result.ok && result.result).toMatchObject({ purged: 0, failure: 'boom' })
+    expect(result.ok && result.result?.purged).toBe(0)
+    expect(result.ok && result.result?.failure).toContain('trash.purgeFailed')
   })
 
   it('stops between blocks once the signal aborted', async () => {

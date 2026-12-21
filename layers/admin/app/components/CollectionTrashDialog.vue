@@ -13,8 +13,12 @@ const { t } = useT()
 const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
+const outcome = computed(() => props.state?.outcome ?? null)
+const onlyServerErrors = computed(() => (props.state?.problems ?? []).every((problem) => problem.server === true))
+const running = computed(() => props.busy && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
 const title = computed(() => {
+  if (mode.value === 'outcome') return outcome.value?.failure ? t('trash.outcome.failedTitle') : t('trash.outcome.stoppedTitle')
   if (mode.value === 'problems') return none.value ? t('trash.problems.titleNone') : t('trash.problems.title')
   if (mode.value === 'empty') return t('trash.dialog.emptyTitle')
   if (mode.value === 'restore') return props.state?.total === 1 ? t('trash.restoreDialog.titleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.restoreDialog.title', { n: props.state?.total ?? 0 })
@@ -36,17 +40,18 @@ const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? [])
 })))
 const stopLabel = computed(() => (props.state?.stoppable ? t('media.remove.stop') : t('common.cancel')))
 const progress = computed(() => props.state?.progress ?? null)
+const progressText = computed(() => (mode.value === 'empty' || !progress.value ? t('trash.emptying') : t('trash.progress', { done: progress.value.done, total: progress.value.total })))
 const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore') : mode.value === 'empty' ? t('trash.emptyAll') : t('trash.purge')))
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="title" @update:open="(v) => { if (!v) emit('cancel') }">
-    <div v-if="state" class="ui-dialog__stack">
+    <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
         <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
         <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
-        <p>{{ t('trash.problems.stay') }}</p>
+        <p>{{ onlyServerErrors ? t('trash.problems.stayServer') : t('trash.problems.stay') }}</p>
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
@@ -54,21 +59,25 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
-        <p v-if="state.total > rowCount" class="collection-trash-dialog__more">{{ countMessage(t, 'trash.restoreDialog.others', state.total - rowCount) }}</p>
+        <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</p>
+      </template>
+      <template v-else-if="state.mode === 'outcome' && outcome">
+        <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>
+        <KestrelUiAlert v-else variant="info"><p>{{ t('trash.purgeStopped') }}</p></KestrelUiAlert>
+        <p>{{ t('trash.outcome.counts', { purged: outcome.purged, total: state.total, remaining: outcome.remaining }) }}</p>
       </template>
       <template v-else>
-        <KestrelUiAlert v-if="state.failure" variant="error"><KestrelUiMessageLines :text="state.failure" /></KestrelUiAlert>
+        <p v-if="running" class="collection-trash-dialog__progress" role="status"><KestrelUiSpinner :size="16" />{{ progressText }}</p>
         <KestrelUiAlert variant="warning">
-          <p>{{ state.mode === 'empty' ? t('trash.dialog.emptyWarn', { n: state.total }) : t('trash.dialog.purgeWarn') }}</p>
-          <p>{{ t('trash.dialog.history') }}</p>
+          <p>{{ state.mode === 'empty' ? t('trash.dialog.emptyWarn', { n: state.total }) : rowCount === 1 ? t('trash.dialog.purgeWarnOne') : t('trash.dialog.purgeWarn') }}</p>
+          <p>{{ rowCount === 1 && state.mode === 'purge' ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows v-if="state.mode === 'purge'" :rows="rows" />
         <p v-if="state.mode === 'purge' && more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
-        <p v-if="progress" class="collection-trash-dialog__progress">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       </template>
     </div>
     <template #footer>
-      <template v-if="state?.mode === 'problems' || state?.finished">
+      <template v-if="state?.mode === 'problems' || state?.mode === 'outcome' || state?.finished">
         <KestrelUiButton variant="secondary" @click="emit('cancel')">{{ t('list.close') }}</KestrelUiButton>
       </template>
       <template v-else>
@@ -86,8 +95,23 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
   gap: var(--k-space-6);
   color: var(--k-success-text);
 }
-.collection-trash-dialog__more,
-.collection-trash-dialog__progress { margin: 0; color: var(--k-text-secondary); }
+.collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }
+.collection-trash-dialog__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-6);
+  margin: 0;
+  color: var(--k-text-secondary);
+}
 :deep(p) { margin: 0; }
 :deep(p + p) { margin-block-start: var(--k-space-6); }
+</style>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} .ui-dialog__content:has(.collection-trash-dialog__stack) .ui-dialog__title {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
 </style>

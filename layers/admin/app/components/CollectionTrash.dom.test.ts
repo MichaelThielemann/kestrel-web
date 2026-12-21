@@ -50,6 +50,7 @@ const posted: { path: string, body: unknown, query: unknown }[] = []
 let items: CollectionTrashItem[] = []
 let refuse: Record<string, { status: number, data: unknown }> = {}
 let recordsActor = true
+let purgeFails = false
 const workflow = { field: 'status', live: 'published', draft: 'draft' }
 const pagesSchema = boundaryCast<SerializedCollection>({ name: 'pages', mode: 'multi', workflow, fields: { status: { type: 'enum', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } } }, 'json')
 
@@ -68,13 +69,14 @@ beforeEach(async () => {
   posted.length = 0
   refuse = {}
   recordsActor = true
+  purgeFails = false
   items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'published' } })]
   useToast().clear()
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: () => ({ items, total: items.length, recordsActor }) }))
   for (const item of ['e1', 'e2']) {
     post(`/admin/pages/trash/${item}/restore`, (_body, event) => {
-      const refusal = refuse[item]
+      const refusal = refuse[item] ?? (item === 'e2' && getQuery(event).confirmed !== 'true' ? { status: 409, data: { error: 'confirm', code: 'CONFLICT', retryable: false, details: { reason: 'confirm' } } } : undefined)
       if (refusal) {
         setResponseStatus(event, refusal.status)
         return refusal.data
@@ -84,7 +86,11 @@ beforeEach(async () => {
     })
   }
   post('/admin/pages/trash/e1-de/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
-  post('/admin/pages/trash/purge', (body) => {
+  post('/admin/pages/trash/purge', (body, event) => {
+    if (purgeFails) {
+      setResponseStatus(event, 500)
+      return { error: 'down', code: 'INTERNAL', retryable: false }
+    }
     const { ids } = boundaryCast<{ ids: string[] }>(body, 'json')
     items = items.filter((row) => !ids.includes(row.id))
     return { ids, skipped: [] }
@@ -169,11 +175,11 @@ describe('CollectionTrash', () => {
     expect(dialog()?.textContent).toContain(en['trash.restoreDialog.titleNamed'].replace('{name}', 'About'))
     expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warn'])
     expect(dialog()?.querySelector('ul')?.getAttribute('role')).toBe('list')
-    expect(posted).toEqual([])
+    expect(posted.map((call) => call.query)).toEqual([{}])
 
     dialogButton(en['trash.restore'])?.click()
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
-    expect(posted).toEqual([{ path: '/admin/pages/trash/e2/restore', body: undefined, query: { confirmed: 'true' } }])
+    expect(posted.map((call) => call.query)).toEqual([{}, { confirmed: 'true' }])
   })
 
   it('restores an entry that was not public at once and lists the public ones of a mixed selection', async () => {
@@ -192,8 +198,18 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     dialogButton(en['common.cancel'])?.click()
     await vi.waitFor(() => expect(dialog()).toBeNull())
-    expect(posted).toEqual([])
+    expect(posted).toHaveLength(1)
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('answers a real server error with its id and without the advice to fix a cause', async () => {
+    refuse.e1 = { status: 500, data: { error: 'down', code: 'INTERNAL', retryable: false } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.problems.stayServer'])
+    expect(dialog()?.textContent).not.toContain(en['trash.problems.stay'])
   })
 
   it('tells why an entry could not come back and keeps it in the list', async () => {
@@ -244,13 +260,27 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.purge'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect(dialog()?.textContent).toContain(en['trash.dialog.purgeWarn'])
-    expect(dialog()?.textContent).toContain(en['trash.dialog.history'])
+    expect(dialog()?.textContent).toContain(en['trash.dialog.purgeWarnOne'])
+    expect(dialog()?.textContent).toContain(en['trash.dialog.historyOne'])
     expect(posted).toEqual([])
 
     dialogButton(en['trash.purge'])?.click()
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
     expect(posted).toEqual([{ path: '/admin/pages/trash/purge', body: { ids: ['e2'] }, query: {} }])
+  })
+
+  it('reports a failed delete for good in a dialog of its own, with the count and without a toast', async () => {
+    purgeFails = true
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.outcome.failedTitle']))
+    expect(dialog()?.textContent).toContain(text('trash.outcome.counts', { purged: 0, total: 1, remaining: 1 }))
+    expect(dialog()?.textContent).not.toContain(en['trash.dialog.purgeWarnOne'])
+    expect(useToast().items).toEqual([])
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
   it('leaves the trash alone when the person cancels', async () => {

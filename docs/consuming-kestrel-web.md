@@ -1646,9 +1646,11 @@ catches it or not. A restore writes the document back under its old id through `
 checks an import runs (`content.planImport`, `site.planImport` for a routed collection, `references.check`);
 a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The restored
 document keeps its stored status, so a document that was published is published again straight after the
-restore: the admin lists such entries in a confirmation first and sends `?confirmed=true`, and the server refuses a
-published document without it (`409`, `details.reason` `confirm`; the step is
-`content.requireRestorable:<c>?liveField=<field>&live=<value>` from the collection's workflow). The restore raises
+restore: the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`; the step is
+`content.requireRestorable:<c>?liveField=<field>&live=<value>` from the collection's workflow, or `?always=true` for a
+served collection without one, whose stored documents are all live). A translation that returns onto a live document
+asks as well. The admin sends the restore unconfirmed, lists the entries the server named in a confirmation and sends
+those again with `?confirmed=true`. The restore raises
 `<event>.restoredFromTrash`, its own event, which republishes a published page and marks the pages that show it;
 `<event>.restored` stays with restoring a revision. A refused path names the entry that holds it in
 `details.holderId`. The trash shows the stored status with the badge of the page list.

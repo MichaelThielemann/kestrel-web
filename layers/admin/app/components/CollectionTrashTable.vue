@@ -47,7 +47,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
       </th>
       <th scope="col">{{ t('trash.colName') }}</th>
       <th class="collection-trash-table__col-wide" scope="col">{{ t('trash.colLanguages') }}</th>
-      <th v-if="workflow" class="collection-trash-table__col-wide" scope="col">{{ t('trash.colStatus') }}</th>
+      <th v-if="workflow" class="collection-trash-table__col-wide" scope="col">{{ t('list.col.workflow') }}</th>
       <th class="collection-trash-table__col-wide" scope="col">{{ t('trash.colDeleted') }}</th>
       <th class="collection-trash-table__col-wide" scope="col">{{ t('trash.colExpires') }}</th>
       <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
@@ -99,7 +99,10 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 </template>
 
 <style lang="scss" scoped>
-.collection-trash-table__name { overflow-wrap: anywhere; }
+.collection-trash-table__name {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
 .collection-trash-table__by {
   display: block;
   color: var(--k-text-secondary);

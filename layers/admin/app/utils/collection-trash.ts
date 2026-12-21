@@ -32,14 +32,8 @@ export function trashStatus(item: Pick<CollectionTrashItem, 'kind' | 'fields'>, 
   return item.kind === 'document' ? workflow.draft : undefined
 }
 
-/** The rows of `items` named by `ids` that were live and come back live. */
-export function liveTrashRows<T extends Pick<CollectionTrashItem, 'id' | 'kind' | 'fields'>>(items: readonly T[], ids: readonly string[], workflow: Workflow | undefined): T[] {
-  if (workflow === undefined) return []
-  return items.filter((item) => ids.includes(item.id) && item.kind === 'document' && trashStatus(item, workflow) === workflow.live)
-}
-
 /** A row that was not written back, in words an editor can act on; `holder` is the entry that now holds the public path of a refused row. */
-export interface TrashProblem { id: string, name: string, text: string, lines: string[], holder?: { name: string, to: string }, partial?: boolean }
+export interface TrashProblem { id: string, name: string, text: string, lines: string[], holder?: { name: string, to: string }, partial?: boolean, server?: boolean }
 
 /** One row of a trash dialog's list. */
 export interface TrashListRow { id: string, name: string, meta?: string, message?: string, lines?: readonly string[], status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
@@ -63,7 +57,7 @@ export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutco
   for (const outcome of outcomes) {
     if (!outcome.restored && outcome.refusal !== undefined) {
       const holder = outcome.holder === undefined ? {} : { holder: { name: outcome.holder.name, to: holderPath(outcome.holder.id) } }
-      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusalText(t, outcome.refusal, outcome), lines: outcome.lines, ...holder })
+      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusalText(t, outcome.refusal, outcome), lines: outcome.lines, ...(outcome.refusal === 'other' ? { server: true } : {}), ...holder })
     } else if (outcome.kept.length > 0) {
       problems.push({ id: outcome.id, name: nameOf(outcome.id), text: t('trash.keptTranslations', { locales: outcome.kept.map((entry) => entry.locale.toUpperCase()).join(', ') }), lines: [], partial: true })
     }

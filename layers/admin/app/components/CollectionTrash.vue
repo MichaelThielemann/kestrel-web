@@ -18,7 +18,6 @@ let focusTimer: ReturnType<typeof setTimeout> | null = null
 const workflow = computed(() => props.schema?.workflow)
 const choices = computed(() => (props.schema === undefined ? [] : statusChoices(props.schema, t)))
 const trash = useCollectionTrash(computed(() => props.collection), {
-  workflow,
   onSettled: () => {
     void nextTick(() => {
       if (focusTimer) clearTimeout(focusTimer)
@@ -74,7 +73,7 @@ function onKeydown(e: KeyboardEvent) {
     <p class="collection-trash__lede">{{ t('trash.lede') }}</p>
     <div class="collection-trash__bar">
       <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" @clear="onClear">
-        <KestrelUiButton v-if="trash.canRestore.value" size="sm" variant="ghost" icon="rotate-ccw" :disabled="busy" @click="onRestore(selectedIds)">{{ t('trash.restore') }}</KestrelUiButton>
+        <KestrelUiButton v-if="trash.canRestore.value" size="sm" variant="ghost" icon="rotate-ccw" :disabled="busy" :loading="trash.restoring.value" @click="onRestore(selectedIds)">{{ t('trash.restore') }}</KestrelUiButton>
         <KestrelUiButton v-if="trash.canPurge.value" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="onPurge(selectedIds)">{{ t('trash.purge') }}</KestrelUiButton>
       </KestrelUiBulkBar>
       <KestrelUiButton v-else-if="trash.canEmpty.value && total > 0" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>

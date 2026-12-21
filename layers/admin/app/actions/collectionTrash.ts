@@ -3,6 +3,7 @@ import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
 import { trashName } from '../utils/collection-trash'
+import { humanizeFieldName } from '../utils/humanize'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
@@ -19,6 +20,8 @@ export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
 export interface TrashRestoreOutcome {
   id: string
+  /** Whether the row was a deleted document or a removed translation. */
+  kind: CollectionTrashItem['kind']
   /** Whether the entry came back; false when the first write was refused. */
   restored: boolean
   /** The locales of the entry and of its translations that came back. */
@@ -60,6 +63,7 @@ export interface TrashPurgeInput extends WithDeps {
   ids: readonly string[]
   refresh?: RefreshPort
   signal?: AbortSignal
+  /** Called after each block with the entries handled so far and the entries in all. */
   onProgress?: (done: number, total: number) => void
   report?: (report: TrashPurgeReport) => void
 }
@@ -72,9 +76,14 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
+function problemLines(details: ReturnType<typeof toApiError>['details']): string[] {
+  const fields = [...new Set((details?.refs ?? []).map((ref) => humanizeFieldName(ref.field)))]
+  return [...restoreProblems(details === undefined ? undefined : { ...details, refs: [] }, {}), ...fields]
+}
+
 function refusalOf(deps: ActionDeps, e: unknown): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
   const err = toApiError(e)
-  const lines = restoreProblems(err.details, {})
+  const lines = problemLines(err.details)
   const message = apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
   if (err.status === 404) return { refusal: 'gone', lines, message }
   if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
@@ -86,8 +95,9 @@ function refusalOf(deps: ActionDeps, e: unknown): { refusal: TrashRefusal, path?
   return { refusal: 'other', lines, message }
 }
 
-async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number): Promise<Document> {
-  return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: withExpectedUpdatedAt(undefined, expectedUpdatedAt) })
+async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, confirmed: boolean): Promise<Document> {
+  const query = withExpectedUpdatedAt(undefined, expectedUpdatedAt)
+  return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: confirmed ? { ...(query ?? {}), confirmed: true } : query })
 }
 
 async function holderOf(deps: ActionDeps, collection: string, id: string): Promise<{ id: string, name: string } | undefined> {
@@ -102,7 +112,7 @@ async function holderOf(deps: ActionDeps, collection: string, id: string): Promi
 }
 
 async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean): Promise<TrashRestoreOutcome> {
-  const outcome: TrashRestoreOutcome = { id: item.id, restored: false, locales: [], kept: [], lines: [] }
+  const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
   try {
@@ -111,7 +121,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       updatedAt = restored.updatedAt
     } else {
       const stored = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id: item.documentId }), { query: item.locale === null ? undefined : { locale: item.locale } })
-      updatedAt = (await restoreTranslation(deps, collection, item.id, stored.updatedAt)).updatedAt
+      updatedAt = (await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)).updatedAt
     }
   } catch (e) {
     const { refusal, path, holderId, lines, message } = refusalOf(deps, e)
@@ -123,7 +133,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
     try {
-      updatedAt = (await restoreTranslation(deps, collection, sibling.id, updatedAt)).updatedAt
+      updatedAt = (await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)).updatedAt
       outcome.locales.push(sibling.locale)
     } catch (e) {
       outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e).refusal })
@@ -173,10 +183,10 @@ export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
         try {
           take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: { ids: block } }))
         } catch (e) {
-          report.failure = toApiError(e).message
+          report.failure = apiErrorText(deps.t, e, deps.t('trash.purgeFailed'))
           break
         }
-        onProgress?.(index + 1, blocks.length)
+        onProgress?.(Math.min((index + 1) * TRASH_BLOCK_SIZE, ids.length), ids.length)
       }
       ctx.input.report?.(report)
     }),
@@ -195,7 +205,7 @@ export const emptyCollectionTrash = defineAction<TrashEmptyInput, TrashPurgeRepo
       try {
         take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'emptyTrash'), { body: {} }))
       } catch (e) {
-        report.failure = toApiError(e).message
+        report.failure = apiErrorText(deps.t, e, deps.t('trash.purgeFailed'))
       }
       ctx.input.report?.(report)
     }),

@@ -2,6 +2,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { checkPreset, definePreset } from "./index";
+import { DEFAULT_COLLECTIONS } from "./collections";
 import type { Feature, Preset, PresetOptions } from "./index";
 
 const CONTENT = "@michaelthielemann/kestrel-content-default";
@@ -93,6 +94,13 @@ describe("trash feature", () => {
     const plain = presetOf(["trash"], { collections: { notes: { kind: "multi", fields: { title: { type: "text" } } } } });
     const restore = JSON.stringify(plain.pipelines.filter((pipeline) => pipeline.name.includes("FromTrash")).map((pipeline) => [pipeline.name, pipeline.steps]));
     expect(restore).toContain('"content.requireRestorable:notes"');
+  });
+
+  it("asks before an entry of a served collection without a workflow comes back, and before a translation does", () => {
+    const mounted = presetOf(["trash"], { collections: { ...DEFAULT_COLLECTIONS, notes: { kind: "multi", mount: true, fields: { title: { type: "text", localized: true }, slug: { type: "slug", localized: true } } } } });
+    const restore = (name: string) => JSON.stringify(stepsOf(mounted, name));
+    expect(restore("restoreNotesFromTrash")).toContain("content.requireRestorable:notes?always=true");
+    expect(restore("restoreNotesTranslationFromTrash")).toContain("content.requireRestorable:notes?always=true");
   });
 
   it("clears the recorded deleter when a user is deleted", () => {

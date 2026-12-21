@@ -624,8 +624,11 @@
   in the same atomic group as the removal. Per collection: `list<Names>Trash`, `restore<Name>FromTrash`,
   `restore<Name>TranslationFromTrash`, `purge<Names>Trash`, `empty<Names>Trash`, and `purgeExpiredTrash` (cron)
   with the capability verbs `trash`, `restoreFromTrash`, `restoreTranslationFromTrash`, `purgeTrash` and `emptyTrash`.
-  A restore writes through the import checks and keeps the stored status; a document that was published asks for a
-  confirmation first, and the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`). It
+  A restore writes through the import checks and keeps the stored status; an entry that comes back live asks for a
+  confirmation first, and the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`): a
+  document with the published status, every entry of a served collection without a workflow, and a translation that
+  returns onto a live document. The admin sends the restore without the confirmation and opens the dialog for exactly
+  the entries the server named. It
   raises `<event>.restoredFromTrash`, which `publish<Name>` and the dependents pipelines react to; `<event>.restored`
   stays with restoring a revision. The admin shows the trash at `/admin/<collection>?trash=1`, with the stored status,
   a dialog that lists the entries before they are deleted for good or emptied, and a dialog for entries that could not
@@ -1322,6 +1325,12 @@
 
 ### Changed
 
+- The delete dialog of a collection refuses up front when every chosen entry is still referenced by other entries,
+  because `references.guard` refuses that delete anyway: it names the referrers under "Used in" and offers only Close.
+  When only some entries are referenced, it says how many are left out. Admin strings `list.deleteBlockedTitle`,
+  `list.deleteBlockedOne` and `list.deleteBlockedAll` are new, `list.deleteReferrersWarn` and
+  `list.deleteReferrersWarnOne` say that the referenced entries are left out, `refs.referencedBy_one` and
+  `refs.referencedBy_other` are gone.
 - The restore dialog and the editor word a path conflict from the structured values of the answer (`details.conflicts`
   and the `reason` of a field error, on any field), never from the backend's message text; the title of the holder shows
   only to a caller who may read its collection.

@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
-import { uniquePages } from '../utils/media-removal'
 import { isMountReferrer } from '../utils/referrer-label'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -37,10 +36,12 @@ const trash = computed(() => props.collection !== undefined && capabilities.hasV
 const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
-const mountBlocksSingle = computed(() => mountedCount.value === 1 && props.report?.count === 1)
-const closeOnly = computed(() => refused.value || declined.value || mountBlocksSingle.value)
+const allReferenced = computed(() => !!props.report && props.report.count > 0 && props.report.referencedCount === props.report.count && (props.report.checked || mountedCount.value > 0))
+const blocked = computed(() => allReferenced.value && !canDeleteTranslationOnly.value)
+const closeOnly = computed(() => refused.value || declined.value || blocked.value)
 const title = computed(() => {
-  if (declined.value || mountBlocksSingle.value) return t('list.deleteRefusedTitle')
+  if (blocked.value && !refused.value && !declined.value) return t('list.deleteBlockedTitle')
+  if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t('list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
@@ -49,6 +50,12 @@ const mountRefs = computed(() => (props.report?.references ?? []).filter(isMount
 const plainRefs = computed(() => (props.report?.references ?? []).filter((r) => !isMountReferrer(r)))
 const mountedCount = computed(() => props.report?.mountedCount ?? 0)
 const plainCount = computed(() => props.report?.plainCount ?? 0)
+const plainWarn = computed(() => {
+  const count = props.report?.count ?? 0
+  if (count === 1) return t('list.deleteBlockedOne')
+  if (plainCount.value === count) return t('list.deleteBlockedAll', { n: count })
+  return plainCount.value === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount.value })
+})
 const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountReferrer)).length)
 const someMountRefusal = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
 const mountedWarn = computed(() => {
@@ -75,7 +82,7 @@ const allLocales = computed(() => (props.translation ? [props.translation.locale
 const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.toUpperCase()).join(', '))
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
-const blocked = computed(() => props.busy || signedOut.value)
+const disabled = computed(() => props.busy || signedOut.value)
 
 const RECHECK_INTERVAL_MS = 5000
 let lastRecheck = 0
@@ -112,12 +119,11 @@ onUnmounted(() => {
         <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else variant="warning">{{ t(collection === 'pages' ? 'list.deleteLastTranslationNote' : 'list.deleteLastTranslationNoteEntry') }}</KestrelUiAlert>
       </template>
-      <p v-if="report && !canDeleteTranslationOnly && !mountBlocksSingle">{{ summary }}</p>
+      <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
         <template v-if="plainCount > 0">
-          <p>{{ report.count === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount }) }}</p>
-          <p class="collection-delete__refs">{{ t(uniquePages(plainRefs).length === 1 ? 'refs.referencedBy_one' : 'refs.referencedBy_other', { n: uniquePages(plainRefs).length }) }}</p>
-          <KestrelReferrerList :refs="plainRefs" :limit="REF_PREVIEW" />
+          <p>{{ plainWarn }}</p>
+          <KestrelReferrerList class="collection-delete__refs" :refs="plainRefs" :limit="REF_PREVIEW" :label="t('media.remove.usedOn')" />
         </template>
         <template v-if="mountedCount > 0">
           <p :class="{ 'collection-delete__refs': plainCount > 0 }">{{ mountedWarn }}</p>
@@ -137,14 +143,14 @@ onUnmounted(() => {
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton variant="danger-primary" :disabled="blocked" @click="emit('confirmTranslation')">
+        <KestrelUiButton variant="danger-primary" :disabled="disabled" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
-        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :disabled="blocked" @click="emit('confirm')">
+        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :disabled="disabled" @click="emit('confirm')">
           {{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}
         </KestrelUiButton>
       </template>
-      <KestrelUiButton v-else-if="canDeleteAll" variant="danger-primary" :disabled="blocked" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="canDeleteAll" variant="danger-primary" :disabled="disabled" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
