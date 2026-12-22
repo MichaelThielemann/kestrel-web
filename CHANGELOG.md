@@ -1973,6 +1973,7 @@
   a cause.
 - The consuming guide describes the `mixed-versions` warning of `kestrel check` for a partial update of the Kestrel
   packages and states that the layer's ranges allow any release of the major line.
+- The media viewer shows the status "Unsaved" with its explanation in the footer while the texts or the origin of the file have unsaved changes, and "Saving…" while the save runs, like the editors do.
 
 ### Deprecated
 
