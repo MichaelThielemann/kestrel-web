@@ -249,8 +249,14 @@ onUnmounted(stopFit)
 
   @media (max-width: 40rem) {
     .admin-bar {
+      --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
       position: relative;
-      padding-inline-end: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
+      padding-inline-end: var(--admin-bar-tools);
+    }
+
+    .admin-bar__actions:has(.record-actions) {
+      flex: 1 0 100%;
+      margin-inline-end: calc(-1 * var(--admin-bar-tools));
     }
 
     .admin-bar__end {
