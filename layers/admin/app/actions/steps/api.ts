@@ -83,6 +83,8 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
   call: (ctx: ActionContext<I, R>, id: string) => ApiCall
   policy: 'continue' | 'stop'
   onItemError?: (ctx: ActionContext<I, R>, item: EachItemResult<T>) => void
+  /** Whether a failed item is sent again after the `pending` ones; asked only while items have succeeded since its last attempt. */
+  defer?: (ctx: ActionContext<I, R>, item: EachItemResult<T>, pending: readonly string[]) => boolean
   /** The failure an item gets without its request being sent, or `null` to send it. */
   refuse?: (ctx: ActionContext<I, R>, id: string) => Omit<EachItemResult<T>, 'id' | 'ok'> | null
   onDone: (ctx: ActionContext<I, R>, report: EachReport<T>) => void
@@ -113,12 +115,19 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
       }
     }
 
-    for (const id of items) {
+    const queue = [...items]
+    const deferredAt = new Map<string, number>()
+    for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
       if (signal?.aborted) {
         cancelled = true
         break
       }
       const item = await attempt(id)
+      if (!item.ok && deferredAt.get(id) !== succeeded && opts.defer?.(ctx, item, queue) === true) {
+        deferredAt.set(id, succeeded)
+        queue.push(id)
+        continue
+      }
       results.push(item)
       if (item.ok) succeeded++
       else {

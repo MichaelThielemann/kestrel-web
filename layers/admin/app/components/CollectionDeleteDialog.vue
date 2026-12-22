@@ -54,6 +54,7 @@ const mountedCount = computed(() => props.report?.mountedCount ?? 0)
 const plainCount = computed(() => props.report?.plainCount ?? 0)
 const plainWarn = computed(() => {
   const count = props.report?.count ?? 0
+  if (canDeleteTranslationOnly.value) return t('list.deleteAllBlocked')
   if (count === 1) return t('list.deleteBlockedOne')
   if (plainCount.value === count) return t('list.deleteBlockedAll', { n: count })
   return plainCount.value === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount.value })
@@ -61,6 +62,7 @@ const plainWarn = computed(() => {
 const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountReferrer)).length)
 const someMountRefusal = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
 const mountedWarn = computed(() => {
+  if (canDeleteTranslationOnly.value) return t('list.deleteAllMountedWarn')
   if (mountedCount.value === 1) return props.report?.count === 1 ? t('list.deleteMountedWarn') : t('list.deleteMountedWarnOne')
   return t('list.deleteMountedWarnPlural', { n: mountedCount.value })
 })
@@ -88,6 +90,12 @@ const canDeleteTranslationOnly = computed(() => (props.translation?.others.lengt
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
 const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others] : []))
 const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.toUpperCase()).join(', '))
+
+const allBlocked = computed(() => (props.report?.referencedCount ?? 0) > 0)
+const unverifiedKey = computed(() => {
+  if (canDeleteTranslationOnly.value) return 'list.deleteRefsUnverifiedAll'
+  return props.report?.count === 1 ? 'list.deleteRefsUnverified' : 'list.deleteRefsUnverifiedPlural'
+})
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
 const disabled = computed(() => props.busy || signedOut.value)
@@ -126,7 +134,7 @@ onUnmounted(() => {
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-        <KestrelUiAlert v-else variant="warning">{{ t(collection === 'pages' ? 'list.deleteLastTranslationNote' : 'list.deleteLastTranslationNoteEntry') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
@@ -148,7 +156,7 @@ onUnmounted(() => {
           <p>{{ t('list.deleteWorkflowTranslation') }}</p>
         </li>
         <li v-if="canDeleteAll" class="collection-delete__choice">
-          <KestrelUiButton variant="danger-ghost" :disabled="disabled" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-ghost" :disabled="disabled || allBlocked" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
           <p>{{ t('list.deleteWorkflowAll') }}</p>
         </li>
       </ul>
@@ -156,7 +164,7 @@ onUnmounted(() => {
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
       <template v-else>
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
-          {{ t(report.count === 1 ? 'list.deleteRefsUnverified' : 'list.deleteRefsUnverifiedPlural') }}
+          {{ t(unverifiedKey) }}
         </KestrelUiAlert>
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </template>
@@ -168,7 +176,7 @@ onUnmounted(() => {
         <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
-        <KestrelUiButton v-if="canDeleteAll && !choicesInBody" variant="danger-ghost" :loading="busy" :disabled="disabled" @click="emit('confirm')">
+        <KestrelUiButton v-if="canDeleteAll && !choicesInBody" variant="danger-ghost" :loading="busy" :disabled="disabled || allBlocked" @click="emit('confirm')">
           {{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}
         </KestrelUiButton>
       </template>

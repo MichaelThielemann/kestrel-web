@@ -4,6 +4,8 @@ import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { fakeDeps, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import type { ApiRoute } from '../utils/capabilities'
+import { boundaryCast } from '#kestrel/cast'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
 import type { DisplayText } from '../utils/display-text'
 import { en } from '../i18n/en'
@@ -398,5 +400,48 @@ describe('bulkDelete', () => {
     expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /))
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('bulkDelete of entries that refer to each other', () => {
+  function server(referrers: Record<string, string[]>, broken: string[] = []) {
+    const gone: string[] = []
+    const made = fakeDeps([])
+    const answer = (route: { path: string }): null => {
+      const id = route.path.split('/').pop() ?? ''
+      if (broken.includes(id)) throw apiError(500, 'broken')
+      const left = (referrers[id] ?? []).filter((from) => !gone.includes(from))
+      if (left.length > 0) throw apiError(409, 'referenced', { referrers: left.map((from) => ({ type: 'pages', id: from, field: 'parent' })) })
+      gone.push(id)
+      return null
+    }
+    made.deps.api = <T>(route: ApiRoute) => new Promise<T>((resolve) => resolve(boundaryCast<T>(answer(route), 'json')))
+    return { ...made, gone }
+  }
+
+  async function run(ids: string[], referrers: Record<string, string[]>, broken: string[] = []) {
+    const { deps, gone } = server(referrers, broken)
+    const refused: string[] = []
+    const result = await runAction(bulkDelete, { deps, collection: 'pages', ids, confirmed: true, ops: fakeOps(), refresh: vi.fn(), onConflict: (id) => refused.push(id) })
+    return { gone, refused, succeeded: result.ok ? result.result?.succeeded : 0 }
+  }
+
+  it('deletes the referring entries first, whatever the order of selection', async () => {
+    const { gone, refused, succeeded } = await run(['top', 'middle', 'leaf'], { top: ['middle'], middle: ['leaf'] })
+    expect(gone).toEqual(['leaf', 'middle', 'top'])
+    expect(refused).toEqual([])
+    expect(succeeded).toBe(3)
+  })
+
+  it('reports both entries of a cycle as refused, once each', async () => {
+    const { gone, refused } = await run(['a', 'b', 'c'], { a: ['b'], b: ['a'] })
+    expect(gone).toEqual(['c'])
+    expect(refused).toEqual(['a', 'b'])
+  })
+
+  it('reports the entry as refused when the one referring to it could not be deleted', async () => {
+    const { gone, refused } = await run(['parent', 'child'], { parent: ['child'] }, ['child'])
+    expect(gone).toEqual([])
+    expect(refused).toEqual(['parent'])
   })
 })

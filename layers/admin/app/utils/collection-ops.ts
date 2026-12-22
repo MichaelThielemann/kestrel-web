@@ -19,7 +19,14 @@ export interface BatchDeleteReport {
 
 export function buildDeleteReport(ids: string[], referencesById: Map<string, ReferenceTo[]> = new Map(), checked = false, collection?: string, verifiable = true): BatchDeleteReport {
   const deleting = new Set(ids)
-  const external = (id: string) => (referencesById.get(id) ?? []).filter((r) => !(collection && r.type === collection && deleting.has(r.id)))
+  const referrersOf = (id: string) => (referencesById.get(id) ?? []).filter((r) => !(collection && r.type === collection && r.id === id))
+  const going = new Set<string>()
+  const goesFirst = (r: ReferenceTo) => r.type === collection && deleting.has(r.id) && going.has(r.id)
+  for (let size = -1; size < going.size;) {
+    size = going.size
+    for (const id of ids) if (referrersOf(id).every(goesFirst)) going.add(id)
+  }
+  const external = (id: string) => referrersOf(id).filter((r) => !goesFirst(r))
   const referenced = ids
     .map((id) => ({ id, referrers: external(id).length }))
     .filter((r) => r.referrers > 0)

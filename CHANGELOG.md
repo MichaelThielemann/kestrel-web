@@ -2138,6 +2138,7 @@
 
 ### Fixed
 
+- Deleting entries of a collection together with entries that refer to them works in any order of selection: the referring ones are deleted first, and the preview counts only what will really be deleted. The translation dialog of a record limits its refusal to deleting all languages, disables that button, and speaks of an entry in every collection.
 - The footer buttons of a dialog stay where they were pressed when an error or a further step appears in it; a centred dialog grows and shrinks upwards from then on.
 - Focus on a record header action moves to the More menu when the window shrinks to the phone header, instead of falling to the page.
 - A title field written as rich text no longer shows its HTML tags in the SEO preview, the meta title placeholder or the public page title.

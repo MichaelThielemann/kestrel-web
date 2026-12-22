@@ -156,6 +156,11 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
       items: (ctx) => ctx.input.ids,
       call: (ctx, id) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id }) }),
       policy: 'continue',
+      defer: (ctx, item, pending) => {
+        if (item.code !== 'CONFLICT') return false
+        const referrers = referrersOf(item.details)
+        return referrers.length > 0 && referrers.every((r) => r.type === ctx.input.collection && ctx.input.ids.includes(r.id)) && referrers.some((r) => pending.includes(r.id))
+      },
       onItemError: (ctx, item) => {
         if (item.code === 'CONFLICT') {
           const refs = referrersOf(item.details)

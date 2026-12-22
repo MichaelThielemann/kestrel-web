@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { de } from '#kestrel-admin/i18n/de'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
@@ -112,17 +113,14 @@ describe('CollectionDeleteDialog', () => {
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['common.cancel']])
   })
 
-  it.each([
-    ['pages', en['list.deleteLastTranslationNote']],
-    ['blog', en['list.deleteLastTranslationNoteEntry']],
-  ])('says deleting the only translation of a record of %s removes the page or the entry', async (collection, note) => {
+  it.each(['pages', 'blog'])('says deleting the only translation of a record of %s removes the entry', async (collection) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, collection, report: reportOf({}), translation: { locale: 'en', others: [], defaultLocale: 'en' } },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
-    expect(document.body.textContent).toContain(note)
+    expect(document.body.textContent).toContain(en['list.deleteLastTranslationNote'])
   })
 
   it('keeps one gap between every part of the confirmation, the presence note included', async () => {
@@ -369,5 +367,39 @@ describe('CollectionDeleteDialog', () => {
 
     expect(document.body.querySelector('.session-notice a')?.getAttribute('href')).toBe('/admin/login')
     expect(document.body.textContent).toContain(en['error.sessionExpired'])
+  })
+
+  it.each([undefined, true])('limits a refusal to deleting all languages and disables that, keeping the translation delete (workflow: %s)', async (workflow) => {
+    const references = [{ type: 'pages', id: 'p1', field: 'body' }]
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', workflow, report: reportOf({ referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const text = document.body.textContent ?? ''
+    expect(text).toContain(en['list.deleteAllBlocked'])
+    expect(text).not.toContain(en['list.deleteBlockedOne'])
+    const button = (label: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
+    expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(true)
+    expect(button(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))?.disabled).toBe(false)
+  })
+
+  it('limits the unchecked and the mounted warning to deleting all languages', async () => {
+    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', report: reportOf({ checked: false, referencedCount: 1, mountedCount: 1, references: [mount] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const text = document.body.textContent ?? ''
+    expect(text).toContain(en['list.deleteAllMountedWarn'])
+    expect(text).toContain(en['list.deleteRefsUnverifiedAll'])
+  })
+
+  it('calls the record of the translation dialog an entry in every collection', () => {
+    for (const key of ['list.deleteAllLocales', 'list.deleteTranslationIntro', 'list.deleteLastTranslationNote'] as const) {
+      expect(en[key]).not.toMatch(/\bpage\b/i)
+      expect(de[key]).not.toMatch(/Seite/)
+    }
   })
 })
