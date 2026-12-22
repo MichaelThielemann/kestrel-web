@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaStripPage } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
+import { useToast } from '../composables/useToast'
 import SystemMediaStrip from './SystemMediaStrip.vue'
 
 const schema = (capabilities: AdminSchema['capabilities']): AdminSchema => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities })
@@ -100,7 +101,9 @@ describe('SystemMediaStrip', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     button(dialog(), en['media.strip.run']).click()
     await vi.waitFor(() => expect(wrapper.find('.strip__failures').exists()).toBe(true))
-    expect(wrapper.get('.strip__failures').text()).toContain('bytes are missing')
+    expect(wrapper.get('.strip__failures').text()).toContain(en['media.failureReason.missing'])
+    expect(wrapper.get('.strip__failures').text()).not.toContain('media/broken-1.jpg')
+    expect(wrapper.get('.strip__failures').text()).not.toContain('bytes are missing')
     expect(wrapper.find('.strip__count--bad').text()).toBe(en['media.strip.failedCount_one'])
     expect(wrapper.text()).toContain(en['media.strip.copyFailed_one'])
     expect(wrapper.text()).toContain(en['media.strip.pending_one'])
@@ -145,6 +148,22 @@ describe('SystemMediaStrip', () => {
     expect(bodies).toHaveLength(1)
     expect(wrapper.text()).toContain(en['media.strip.stopped'].replace('{pages}', '1'))
     expect(wrapper.get('.ui-badge').text()).toBe(en['media.strip.pillStopped'])
+    wrapper.unmount()
+  })
+
+  it('shows only the alert when the first page fails, with no counts and no toast', async () => {
+    useToast().clear()
+    const { wrapper } = await mountWith(capable, (_body, event) => {
+      setResponseStatus(event, 503)
+      return boundaryCast<MediaStripPage>({ error: 'storage unavailable', code: 'TRANSIENT' }, 'json')
+    })
+    button(document.body, en['media.strip.run']).click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    button(dialog(), en['media.strip.run']).click()
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+    expect(wrapper.find('.strip__counts').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(en['media.strip.noneLeft'])
+    expect(useToast().items).toHaveLength(0)
     wrapper.unmount()
   })
 })

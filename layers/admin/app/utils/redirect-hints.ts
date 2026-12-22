@@ -1,5 +1,8 @@
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
+import { redirectRuleError } from './redirect-rule-errors'
 import type { RowNote } from './row-notes'
+
+const PAGES_LISTED = 5
 
 export interface LivePage {
   path: string
@@ -20,25 +23,34 @@ export function livePages(tree: readonly PageTreeNode[], primary: string): LiveP
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
-/** The note for each rule row (0-based) whose source redirects at least one of `pages`, from the answer to `redirects.match` for their paths. */
+const describe = (page: LivePage) => (page.label === undefined ? page.path : `${page.label} (${page.path})`)
+
+/** The note for each rule row (0-based) that the server skips or whose source redirects at least one of `pages`, from the answer to `redirects.match` for their paths. */
 export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: RedirectsMatchAnswer): Record<number, RowNote> {
+  const notes: Record<number, RowNote> = {}
+  for (const { row, field, reason, path } of answer.skippedRules) {
+    const wording = redirectRuleError(t, { row, ...(field ? { field } : {}), reason, ...(path ? { path } : {}) })
+    if (wording) notes[row - 1] = { text: t('redirects.rule.skipped', { reason: wording.text }), field: field ?? 'from' }
+  }
   const byRow = new Map<number, LivePage[]>()
   for (const { path, rule } of answer.matches) {
     const page = pages.find((p) => p.path === path)
     if (!rule || !page) continue
     byRow.set(rule.row, [...(byRow.get(rule.row) ?? []), page])
   }
-  const notes: Record<number, RowNote> = {}
   for (const [row, hit] of byRow) {
     const first = hit[0]
-    if (!first) continue
-    const params = { n: hit.length, title: first.label ?? first.path, path: first.path }
-    const titled = first.label !== undefined
-    const key = hit.length === 1
-      ? (titled ? 'redirects.rule.coversPage' : 'redirects.rule.coversPath')
-      : (titled ? 'redirects.rule.coversPages' : 'redirects.rule.coversPaths')
-    const text = t(key, params)
-    notes[row - 1] = { text, field: 'from' }
+    if (!first || notes[row - 1]) continue
+    if (hit.length === 1) {
+      notes[row - 1] = { field: 'from', text: first.label === undefined ? t('redirects.rule.coversPath', { path: first.path }) : t('redirects.rule.coversPage', { title: first.label, path: first.path }) }
+      continue
+    }
+    notes[row - 1] = {
+      field: 'from',
+      text: t('redirects.rule.coversPages', { n: hit.length }),
+      items: hit.slice(0, PAGES_LISTED).map(describe),
+      ...(hit.length > PAGES_LISTED ? { more: hit.length - PAGES_LISTED } : {}),
+    }
   }
   return notes
 }

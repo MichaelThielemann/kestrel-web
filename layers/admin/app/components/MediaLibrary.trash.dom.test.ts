@@ -167,7 +167,10 @@ describe('MediaLibrary with the trash', () => {
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
     await vi.waitFor(() => expect(dialog()?.textContent).toContain('b.jpg'))
     expect(dialog()?.textContent).toContain(en['media.trash.trashFailed'].replace(/\.$/, ''))
-    expect(dialog()?.textContent).toContain('store refused')
+    expect(dialog()?.textContent).toContain(en['media.failureReason.generic'])
+    expect(dialog()?.textContent).not.toContain('store refused')
+    expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 1 }))
+    expect(wrapper.findAll('[data-test^="file-f"]')).toHaveLength(1)
   })
 
   it('reports a failed file in the dialog while another file moved with a public copy left behind', async () => {
@@ -180,9 +183,9 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'c.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain('store refused'))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.failureReason.generic']))
     await new Promise((resolve) => setTimeout(resolve, 400))
-    expect(dialog()?.textContent).toContain('store refused')
+    expect(dialog()?.textContent).toContain(en['media.failureReason.generic'])
     expect(useToast().items.some((item) => item.action?.label === en['media.trash.copyRetry'])).toBe(true)
   })
 

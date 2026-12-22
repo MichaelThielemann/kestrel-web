@@ -6,17 +6,19 @@ import UiTextarea from '../ui/Textarea.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
-import { fieldNoteIdsKey } from '../../utils/row-notes'
+import RedirectNote from '../RedirectNote.vue'
+import { fieldNoteKey } from '../../utils/row-notes'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const c = computed(() => fieldConstraints(props.field))
 const lang = computed(() => contentLang(props.field, props.locale))
-const noteIds = inject(fieldNoteIdsKey, null)
+const noteOf = inject(fieldNoteKey, null)
+const note = computed(() => noteOf?.(props.fieldKey ?? props.name))
 const viewOnly = useViewOnly()
 function describedBy(base: string | undefined): string | undefined {
-  return [base, noteIds?.(props.fieldKey ?? props.name)].filter(Boolean).join(' ') || undefined
+  return [base, note.value?.id].filter(Boolean).join(' ') || undefined
 }
 const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model.value ?? '').length} / ${c.value.maxlength}` : undefined))
 </script>
@@ -46,6 +48,7 @@ const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model
         v-bind="f"
         :aria-describedby="describedBy(f['aria-describedby'])"
       />
+      <RedirectNote v-if="note" :id="note.id" :text="note.text" :items="note.items" :more="note.more" />
     </template>
   </UiField>
 </template>

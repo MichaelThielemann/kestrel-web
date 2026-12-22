@@ -1,7 +1,7 @@
 import { onUnmounted, watch, type WatchStopHandle } from 'vue'
 import { useRoute, useRouter } from '#imports'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { lookUpMedia } from './useMediaPick'
+import { lookUpMedia } from '../utils/media-lookup'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'

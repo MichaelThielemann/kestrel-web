@@ -2,9 +2,10 @@ import type { MediaStripPage } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import { lookUpMedia } from '../utils/media-lookup'
 import { defineUiStep } from './define'
 import { dialogConfirm } from './steps/guard'
-import { opsBusy, toastFailure } from './steps/notify'
+import { opsBusy } from './steps/notify'
 import type { BusyPort, WithDeps } from './types'
 
 /** An item the walk could not clean, or whose public copy it could not write, with the message of the store. */
@@ -26,6 +27,8 @@ export interface StripReport {
   complete: boolean
   /** The walk stopped between two pages because its signal aborted. */
   cancelled: boolean
+  /** The file name of every item named in `failed` or `copyFailed` that could be looked up. */
+  names: Record<string, string>
 }
 
 export interface StripMediaInput extends WithDeps {
@@ -40,7 +43,7 @@ export interface StripMediaInput extends WithDeps {
 }
 
 export function emptyStripReport(): StripReport {
-  return { pages: 0, scanned: 0, changed: 0, unchanged: 0, failed: [], copyFailed: [], pending: null, complete: false, cancelled: false }
+  return { pages: 0, scanned: 0, changed: 0, unchanged: 0, failed: [], copyFailed: [], pending: null, complete: false, cancelled: false, names: {} }
 }
 
 function add(report: StripReport, page: MediaStripPage): void {
@@ -50,7 +53,18 @@ function add(report: StripReport, page: MediaStripPage): void {
   report.unchanged += page.counts.unchanged
   report.failed.push(...page.failed)
   report.copyFailed.push(...(page.copyFailed ?? []))
-  report.pending = page.pending ?? report.pending
+  report.pending = page.pending
+}
+
+async function nameFailures(deps: StripMediaInput['deps'], report: StripReport): Promise<void> {
+  const ids = [...new Set([...report.failed, ...report.copyFailed].map((item) => item.id))]
+  if (!ids.length || !deps.capabilities.has('listMedia')) return
+  try {
+    const found = await lookUpMedia(deps.api, deps.capabilities.route('listMedia'), ids)
+    report.names = Object.fromEntries(found.map((item) => [item.id, item.filename]))
+  } catch {
+    report.names = {}
+  }
 }
 
 const walk = defineUiStep<StripMediaInput, StripReport>('media.strip', async (ctx) => {
@@ -77,9 +91,9 @@ const walk = defineUiStep<StripMediaInput, StripReport>('media.strip', async (ct
     const err = toApiError(e)
     const message = answeredMessage(deps.t, err, deps.t('media.strip.failed'))
     ops.setError?.(failureDisplay(deps.t, message, err))
-    toastFailure(deps, message, err)
     ctx.fail(message)
   } finally {
+    await nameFailures(deps, report)
     ctx.input.report?.(report)
   }
 })

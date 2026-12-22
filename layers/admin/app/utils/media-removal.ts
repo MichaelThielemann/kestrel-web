@@ -1,6 +1,6 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { DeleteItemsResult } from '../actions/media'
-import type { BulkFailure, BulkReport } from '../actions/mediaTrash'
+import { MOVE_FAILED, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { answeredMessage, errorIdOf, failureDisplay } from './api-failure'
@@ -8,6 +8,7 @@ import { plainText, shownErrorId, type DisplayText } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
+import { mediaFailureReason } from './media-failure-reason'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
 export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
@@ -111,7 +112,12 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
 
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string): DisplayText {
-  return failureDisplay(t, answeredMessage(t, failure, lead), failure)
+  const shown = worded(t, failure)
+  return failureDisplay(t, answeredMessage(t, shown, lead), shown)
+}
+
+function worded(t: Translate, failure: BulkFailure): BulkFailure {
+  return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, failure.message) } : failure
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */
@@ -186,8 +192,9 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     byRequest.set(key, [...(byRequest.get(key) ?? []), f])
   }
   return [...byRequest.values()].flatMap((group) => {
-    const first = group[0]
-    if (!first) return []
+    const original = group[0]
+    if (!original) return []
+    const first = worded(t, original)
     const message = failureDisplay(t, answeredMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })

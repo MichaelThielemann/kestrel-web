@@ -5,10 +5,19 @@ export interface RowNote {
   text: string
   /** The key of the row's field the note describes. */
   field: string
+  /** Lines listed under the text, such as the pages a rule redirects. */
+  items?: string[]
+  /** How many more lines than `items` there are. */
+  more?: number
+}
+
+/** The note of the current repeater row for one field of it, with the id its input names in `aria-describedby`. */
+export interface FieldNote extends RowNote {
+  id: string
 }
 
 /** The notes per repeater scope (the field key) and row index, read by the repeater that renders the rows. */
 export const rowNotesKey = Symbol('kestrel.rowNotes') as InjectionKey<Ref<Record<string, Record<number, RowNote>>>>
 
-/** The ids a field of the current repeater row names in `aria-describedby`, by field key; the row's note provides it. */
-export const fieldNoteIdsKey = Symbol('kestrel.fieldNoteIds') as InjectionKey<(fieldKey: string) => string | undefined>
+/** The note a field of the current repeater row shows under its input, by field key; the row provides it. */
+export const fieldNoteKey = Symbol('kestrel.fieldNote') as InjectionKey<(fieldKey: string) => FieldNote | undefined>

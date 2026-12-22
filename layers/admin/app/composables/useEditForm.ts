@@ -29,7 +29,7 @@ import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
-import { lookUpMedia } from '#kestrel-admin/composables/useMediaPick'
+import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
 
 export interface UseEditFormOptions {
   collection: string

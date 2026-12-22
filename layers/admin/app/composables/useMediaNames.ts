@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
-import { lookUpMedia } from './useMediaPick'
+import { lookUpMedia } from '../utils/media-lookup'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 

@@ -7,19 +7,27 @@ defineProps<{
   id: string
   text: string
   link?: boolean
+  items?: readonly string[]
+  more?: number
 }>()
 
 const { t } = useT()
 </script>
 
 <template>
-  <p :id="id" class="redirect-note">
+  <div :id="id" class="redirect-note">
     <UiIcon :name="noticeIcon.warning" :size="14" class="redirect-note__icon" />
-    <span>
-      {{ text }}
-      <NuxtLink v-if="link" to="/admin/system?tab=redirects" class="redirect-note__link">{{ t('redirects.note.open') }}</NuxtLink>
-    </span>
-  </p>
+    <div class="redirect-note__body">
+      <p class="redirect-note__text">
+        {{ text }}
+        <NuxtLink v-if="link" to="/admin/system?tab=redirects" class="redirect-note__link">{{ t('redirects.note.open') }}</NuxtLink>
+      </p>
+      <ul v-if="items?.length" class="redirect-note__items">
+        <li v-for="item in items" :key="item">{{ item }}</li>
+        <li v-if="more">{{ t('redirects.rule.moreCovered', { n: more }) }}</li>
+      </ul>
+    </div>
+  </div>
 </template>
 
 <style lang="scss">
@@ -30,13 +38,15 @@ const { t } = useT()
     display: flex;
     gap: var(--k-space-4);
     align-items: flex-start;
-    margin: 0;
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
     color: var(--k-text-secondary);
     overflow-wrap: anywhere;
 
     &__icon { flex: none; margin-block-start: var(--k-space-2); color: var(--k-warning-icon); }
+    &__body { display: flex; flex-direction: column; gap: var(--k-space-2); min-inline-size: 0; }
+    &__text { margin: 0; }
+    &__items { margin: 0; padding-inline-start: var(--k-space-12); }
     &__link { color: var(--k-accent); font-weight: var(--k-weight-semibold); }
   }
 }
