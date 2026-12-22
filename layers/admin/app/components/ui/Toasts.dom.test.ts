@@ -199,6 +199,93 @@ describe('Toasts', () => {
     wrapper.unmount()
   })
 
+  describe('on a phone', () => {
+    const reserve = () => document.documentElement.style.getPropertyValue('--ui-toasts-reserve')
+
+    function phone(): void {
+      const media = vi.spyOn(window, 'matchMedia').mockImplementation((query: string): MediaQueryList => ({
+        matches: query.includes('max-width: 40rem'),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }))
+      onTestFinished(() => media.mockRestore())
+      const rect = HTMLElement.prototype.getBoundingClientRect
+      HTMLElement.prototype.getBoundingClientRect = function toastRect() {
+        return this.classList.contains('ui-toasts') ? DOMRect.fromRect({ x: 40, y: window.innerHeight - 100, width: 300, height: 84 }) : rect.call(this)
+      }
+      onTestFinished(() => { HTMLElement.prototype.getBoundingClientRect = rect })
+    }
+
+    it('keeps the toast area clear of the content for as long as a toast shows', async () => {
+      phone()
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+      expect(reserve()).toBe('')
+
+      useToast().error('Please correct the marked fields.')
+      await nextTick()
+      expect(reserve()).toBe('100px')
+
+      useToast().clear()
+      await nextTick()
+      expect(reserve()).toBe('100px')
+      document.dispatchEvent(new Event('pointerdown'))
+      expect(reserve()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('keeps the space when the toast leaves, so a reader at the end of the form sees nothing move, until the next scroll or key press', async () => {
+      phone()
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+      useToast().error('Please correct the marked fields.')
+      await nextTick()
+      useToast().clear()
+      await nextTick()
+      expect(reserve()).toBe('100px')
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+      expect(reserve()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('drops the reserve when the page unmounts the toasts, so no stale space is left', async () => {
+      phone()
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+      useToast().error('Please correct the marked fields.')
+      await nextTick()
+      expect(reserve()).toBe('100px')
+      wrapper.unmount()
+      expect(reserve()).toBe('')
+    })
+
+    it('leaves the content alone where the toast already stands above a bar that is kept clear', async () => {
+      phone()
+      const bar = document.createElement('div')
+      bar.setAttribute('data-toast-clear', '')
+      bar.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: window.innerHeight - 56, width: 390, height: 56 })
+      document.body.append(bar)
+      onTestFinished(() => bar.remove())
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+      useToast().success('Saved.')
+      await nextTick()
+      expect(reserve()).toBe('')
+      expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('56px')
+      wrapper.unmount()
+    })
+  })
+
+  it('does not reserve space on a wide screen, where the toast covers no field', async () => {
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+    useToast().error('Please correct the marked fields.')
+    await nextTick()
+    expect(document.documentElement.style.getPropertyValue('--ui-toasts-reserve')).toBe('')
+    wrapper.unmount()
+  })
+
   it('puts the action of a toast on a row of its own below the message', async () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
     useToast().push('warning', 'Saved elsewhere meanwhile.', { action: { label: 'Open entry', run: () => {} } })

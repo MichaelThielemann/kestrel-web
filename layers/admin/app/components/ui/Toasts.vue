@@ -42,7 +42,18 @@ function onFocusOut(id: number, e: FocusEvent) {
 }
 
 const BAND_PX = 128
+const PHONE = '(max-width: 40rem)'
+const RESERVE_VAR = '--ui-toasts-reserve'
 const lift = ref(0)
+const reserve = ref(0)
+const region = ref<HTMLElement | null>(null)
+
+function setReserve(px: number): void {
+  reserve.value = px
+  const style = document.documentElement.style
+  if (px > 0) style.setProperty(RESERVE_VAR, `${px}px`)
+  else style.removeProperty(RESERVE_VAR)
+}
 
 function measureLift(): void {
   if (!import.meta.client) return
@@ -50,10 +61,42 @@ function measureLift(): void {
   let covered = 0
   for (const el of document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')) {
     const box = el.getBoundingClientRect()
-    if (box.height === 0 || box.bottom < bottom - BAND_PX) continue
-    covered = Math.max(covered, bottom - box.top)
+    const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
+    if (box.height === 0 || box.bottom + shifted < bottom - BAND_PX) continue
+    covered = Math.max(covered, bottom - (box.top + shifted))
   }
   lift.value = Math.min(covered, bottom / 2)
+  const box = region.value?.getBoundingClientRect()
+  const phone = window.matchMedia(PHONE).matches
+  if (toasts.items.length > 0 && lift.value === 0 && phone && box !== undefined && box.height > 0) {
+    disarmRelease()
+    setReserve(Math.ceil(bottom - box.top))
+  } else if (reserve.value > 0 && lift.value === 0 && phone && toasts.items.length === 0) {
+    armRelease()
+  } else {
+    disarmRelease()
+    setReserve(0)
+  }
+}
+
+const RELEASE_EVENTS = ['scroll', 'pointerdown', 'keydown'] as const
+let releaseArmed = false
+
+function releaseReserve(): void {
+  disarmRelease()
+  setReserve(0)
+}
+
+function armRelease(): void {
+  if (releaseArmed) return
+  releaseArmed = true
+  for (const name of RELEASE_EVENTS) document.addEventListener(name, releaseReserve, { capture: true, passive: true })
+}
+
+function disarmRelease(): void {
+  if (!releaseArmed) return
+  releaseArmed = false
+  for (const name of RELEASE_EVENTS) document.removeEventListener(name, releaseReserve, { capture: true })
 }
 
 let frame: number | null = null
@@ -76,7 +119,13 @@ function observePortal(target: string | HTMLElement): void {
 
 const stopLift = watch(() => toasts.items.length, measureLift, { flush: 'post' })
 const stopPortal = watch(portalTarget, (target) => { if (import.meta.client) observePortal(target) }, { flush: 'post' })
+let resizeObserver: ResizeObserver | null = null
+
 onMounted(() => {
+  if (region.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(measureSoon)
+    resizeObserver.observe(region.value)
+  }
   window.addEventListener('resize', measureLift, { passive: true })
   document.addEventListener('transitionend', measureSoon, { passive: true })
   document.addEventListener('animationend', measureSoon, { passive: true })
@@ -89,6 +138,9 @@ onUnmounted(() => {
   portalObserver = null
   if (frame !== null) cancelAnimationFrame(frame)
   frame = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  releaseReserve()
   document.removeEventListener('transitionend', measureSoon)
   document.removeEventListener('animationend', measureSoon)
   window.removeEventListener('resize', measureLift)
@@ -109,7 +161,7 @@ onUnmounted(() => {
           <div v-if="toast.type === 'error' || toast.type === 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
-      <div class="ui-toasts" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
+      <div ref="region" class="ui-toasts" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
         <TransitionGroup name="ui-toast">
           <div
             v-for="toast in toasts.items"

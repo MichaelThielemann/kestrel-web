@@ -2596,6 +2596,9 @@
 - Version history: at phone width the badges of a row wrap below the time, so the time stays readable when a version is
   current, published and restored at once. A version where the history branches shows a "Branch point" badge, where
   only the screen reader sentence and the line graphic told it before.
+- At phone width a toast no longer covers the end of a form: while a toast shows, the admin content area ends above the
+  toast area, so the last field and its message stay readable and reachable by scrolling. A toast that already stands above
+  a bar kept clear, or above a dialog footer, leaves the content area as it is.
 
 ### Upgrading
 

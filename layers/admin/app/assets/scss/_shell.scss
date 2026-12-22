@@ -84,6 +84,16 @@ $bp-phone: 640px;
     padding: 0;
   }
 
+  @media (max-width: 40rem) {
+    .admin__main {
+      padding-block-end: calc(var(--k-space-6) + var(--ui-toasts-reserve, 0px));
+    }
+
+    .admin__main--flush {
+      padding-block-end: var(--ui-toasts-reserve, 0px);
+    }
+  }
+
   .admin__main--standalone {
     align-items: center;
     overflow-y: auto;
