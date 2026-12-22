@@ -34,7 +34,7 @@ export interface UseMediaBulkActionsOptions {
   onDeletedFromViewer: () => void
 }
 
-type Problems = Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled'> & Partial<Pick<RemovalDialogState, 'outcome'>>
+type Problems = Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled'> & Partial<Pick<RemovalDialogState, 'outcome' | 'sharedRequestId'>>
 
 const fileIdsOf = (items: OpItem[]) => items.flatMap((item) => (item.type === 'file' ? [item.id] : []))
 const folderPathsOf = (items: OpItem[]) => items.flatMap((item) => (item.type === 'folder' ? [item.path] : []))

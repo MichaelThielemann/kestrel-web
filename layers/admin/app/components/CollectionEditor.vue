@@ -136,6 +136,7 @@ defineExpose({
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
   deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait, slug,
+  redirected: computed(() => pathPreview.covering.value !== null),
   values: fieldValues,
   fieldKeys,
   blocksField: f.blocksField,

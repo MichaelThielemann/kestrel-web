@@ -45,6 +45,8 @@ export interface RemovalDialogState {
   /** A stop can still take effect: the run has another request to send after the one under way. */
   stoppable: boolean
   failures: RemovalProblem[]
+  /** The error id of one request that failed several items: the dialog names it once, and the rows do not repeat it. */
+  sharedRequestId?: string
   skipped: RemovalProblem[]
   cancelled: boolean
   /** The run is over and the dialog only reports what was left. */
@@ -111,9 +113,9 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
 }
 
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
-export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string): DisplayText {
+export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
-  return failureDisplay(t, answeredMessage(t, shown, lead), shown)
+  return failureDisplay(t, answeredMessage(t, shown, lead), shown, options)
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
@@ -121,9 +123,15 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */
-export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, leadKey: string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled'> {
+export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, leadKey: string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled' | 'sharedRequestId'> {
+  const ids = report.failed.map((f) => errorIdOf(f)).filter((id): id is string => id !== undefined)
+  const shared = ids.length > 1 && ids.every((id) => id === ids[0]) ? ids[0] : undefined
   return {
-    failures: report.failed.map((f) => ({ id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, t(leadKey)), ...(f.requestId ? { requestId: f.requestId } : {}) })),
+    ...(shared === undefined ? {} : { sharedRequestId: shared }),
+    failures: report.failed.map((f) => ({
+      id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, t(leadKey), shared === undefined ? {} : { id: false }),
+      ...(f.requestId && shared === undefined ? { requestId: f.requestId } : {}),
+    })),
     skipped: skippedProblems(t, report, nameOf, refsOf),
     cancelled: report.cancelled,
   }
@@ -181,7 +189,10 @@ export function copyFailedMessages(t: Translate, report: BulkReport, nameOf: (id
 export function copyRetryMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string, kind: CopyRetry['kind']): RunMessage[] {
   const left = copyFailedMessages(t, report, nameOf, kind)
   const problems = report.failed.length ? [{ type: 'error' as const, message: t(kind === 'trash' ? 'media.trash.trashFailed' : 'media.trash.restoreFailed', { names: namesText(t, report.failed.map((f) => f.id), nameOf) }) }] : []
-  if (left.length || problems.length) return [...problems, ...left]
+  if (left.length || problems.length) {
+    const [first, ...rest] = [...problems, ...left]
+    return first ? [{ ...first, message: `${t('media.trash.copyRetryAgain')} ${plainText(first.message)}` }, ...rest] : []
+  }
   return [{ type: 'success', message: t('media.trash.copyDone') }]
 }
 
@@ -214,7 +225,7 @@ export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: s
 
 /** The success toast after a bulk run, by count. */
 export function countMessage(t: Translate, key: string, n: number): string {
-  return n === 1 ? t(key) : t(`${key}Plural`, { n })
+  return n === 1 ? t(key, { n }) : t(`${key}Plural`, { n })
 }
 
 /** What a trash run did to its targets: `moved` targets are in the trash, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */

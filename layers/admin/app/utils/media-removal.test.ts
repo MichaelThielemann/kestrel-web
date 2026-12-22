@@ -3,7 +3,7 @@ import { emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/m
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
-import { copyFailedMessages, copyRetryMessages, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
+import { copyFailedMessages, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -129,7 +129,10 @@ describe('copy failures of a trash or restore run', () => {
 
   it('confirms a repeated run that finished the copies, and offers again for the ones left', () => {
     expect(copyRetryMessages(t, report({ done: ['a'], unchanged: ['a'] }), nameOf, 'trash')).toEqual([{ type: 'success', message: 'media.trash.copyDone' }])
-    expect(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')[0]?.retry).toEqual({ kind: 'trash', ids: ['a'] })
+    const again = copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')
+    expect(again[0]?.retry).toEqual({ kind: 'trash', ids: ['a'] })
+    expect(again[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
+    expect(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'restore')[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
   })
 })
 
@@ -143,6 +146,14 @@ describe('reportProblems', () => {
       { id: 'a', name: 'a.jpg', reason: referencedFailure('media.trash.trashFailed', 507, 'abcdefabcdef'), requestId: 'abcdefabcdef' },
       { id: 'docs', name: 'docs', reason: referencedFailure('media.trash.trashFailed', 500) },
     ])
+  })
+
+  it('names the error id of one request that failed several items once, and not on every row', () => {
+    const problems = reportProblems(t, report({ failed: [failure('a', 'x', 500, 'abcdefabcdef'), failure('b', 'x', 500, 'abcdefabcdef')] }), (id) => id, 'media.trash.trashFailed')
+
+    expect(problems.sharedRequestId).toBe('abcdefabcdef')
+    expect(problems.failures.map((f) => f.requestId)).toEqual([undefined, undefined])
+    expect(JSON.stringify(problems.failures)).not.toContain('abcdefabcdef')
   })
 })
 
@@ -248,5 +259,14 @@ describe('deleteProblems', () => {
     }
 
     expect(deleteProblems(t, result, nameOf).failures.map((f) => f.id)).toEqual(['f3'])
+  })
+})
+
+describe('countMessage', () => {
+  const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
+
+  it('hands the count to the singular and the plural wording alike', () => {
+    expect(countMessage(t, 'media.head.total', 1)).toBe('media.head.total:{"n":1}')
+    expect(countMessage(t, 'media.head.total', 4)).toBe('media.head.totalPlural:{"n":4}')
   })
 })

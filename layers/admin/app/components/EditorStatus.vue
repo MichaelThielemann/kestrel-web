@@ -3,7 +3,6 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { redirectedAddress } from '../utils/delivery-redirect'
 import { deliveryReference } from '../utils/delivery-reference'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -31,6 +30,7 @@ const props = defineProps<{
   delivery?: DeliveryEntry[] | null
 
   deliveryLoading?: boolean
+  redirected?: boolean
 
   deliveryWait?: 'pending' | 'overdue' | null
 
@@ -175,9 +175,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     const reference = deliveryReference(entry.staleError)
     return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), ...(reference === undefined ? {} : { reference }) }
   }
-  const redirected = entry.state === 'error' ? redirectedAddress(entry.error) : undefined
-  if (redirected !== undefined)
-    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected', { path: redirected }) }
+  if (entry.state === 'error' && props.redirected === true)
+    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected') }
   if (entry.state === 'error') {
     const note = renderProblemsNote(entry)
     const reference = note === undefined ? deliveryReference(entry.error) : undefined

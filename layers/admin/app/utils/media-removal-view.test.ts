@@ -174,3 +174,14 @@ describe('removalView after trash, purge and empty', () => {
     expect(stopped.alerts).toEqual([{ variant: 'info', text: en['media.remove.cancelledTrash'] }])
   })
 })
+
+describe('removalView after a run', () => {
+  it('marks a failed file that was not selected itself as a file and a failed folder as a folder', () => {
+    const state = removalState('trash', {
+      finished: true, folders: 1, folderRows: [{ path: 'archive', files: 2, refs: [] }],
+      failures: [{ id: 'inside', name: 'inside.jpg', reason: 'x' }, { id: 'archive', name: 'archive', reason: 'x' }],
+    })
+    const rows = removalView(t, state).rows
+    expect(rows.map((r) => [r.id, r.folder])).toEqual([['inside', false], ['archive', true]])
+  })
+})

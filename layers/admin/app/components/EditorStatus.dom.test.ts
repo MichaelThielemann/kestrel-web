@@ -215,12 +215,16 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     })
   })
 
-  it('words a render that was answered with a redirect as a warning in words, without the status code', async () => {
-    const lamp = await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))
-    expect(lamp.tone).toBe('amber')
-    expect(lamp.word).toBe(en['editorStatus.word.redirected'])
-    expect(lamp.label).toBe(`${en['editorStatus.word.redirected']} — ${en['editorStatus.live.redirected'].replace('{path}', '/about')}`)
-    expect(lamp.label).not.toContain('301')
+  it('words a failed render of a page whose address a redirect rule covers as a warning in words', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [entry({ state: 'error', error: 'anything the renderer said' })] } })
+    expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
+    expect(wrapper.text()).toContain(en['editorStatus.word.redirected'])
+    expect(wrapper.text()).not.toContain(en['editorStatus.word.error'])
+    wrapper.unmount()
+  })
+
+  it('keeps the error for a failed render when no rule covers the address', async () => {
+    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))).word).toBe(en['editorStatus.word.error'])
   })
 
   it('reads the count from the wording older stored publish errors carry', async () => {

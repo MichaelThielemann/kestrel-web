@@ -13,8 +13,9 @@ const HINT_KEYS = { delete: 'media.deleteHint', trash: 'media.remove.trashHint',
 export interface RemovalRow {
   id: string
   name: string
-  /** The file shown as thumbnail; null for a folder. */
+  /** The file shown as thumbnail; null for a folder and for a file this run did not select, such as one inside a selected folder. */
   entry: RemovalEntry | null
+  folder: boolean
   tone: ProgressRowTone
   status?: ProgressRowStatus
   meta?: string
@@ -23,7 +24,7 @@ export interface RemovalRow {
   requestId?: string
 }
 
-export interface RemovalAlert { variant: 'info' | 'warning' | 'error'; text: string }
+export interface RemovalAlert { variant: 'info' | 'warning' | 'error'; text: string; errorId?: string }
 
 export interface RemovalView {
   title: string
@@ -57,13 +58,13 @@ const inUseStatus = (t: Translate): ProgressRowStatus => ({ text: t('media.remov
 
 function previewRows(t: Translate, state: RemovalDialogState): RemovalRow[] {
   const folders = state.folderRows.map((folder): RemovalRow => ({
-    id: folder.path, name: folder.path, entry: null, tone: 'default', refs: uniquePages(folder.refs),
+    id: folder.path, name: folder.path, entry: null, folder: true, tone: 'default', refs: uniquePages(folder.refs),
     ...(folder.files === null ? {} : { meta: itemCountLabel(t, folder.files, 0) }),
     ...(folder.refs.length ? { status: inUseStatus(t) } : {}),
   }))
   const own = state.entries.filter((e) => !e.inFolder)
   const files = [...own.filter((e) => e.refs.length), ...own.filter((e) => !e.refs.length)].map((entry): RemovalRow => ({
-    id: entry.id, name: entry.name, entry, tone: 'default', refs: uniquePages(entry.refs),
+    id: entry.id, name: entry.name, entry, folder: false, tone: 'default', refs: uniquePages(entry.refs),
     ...(entry.refs.length ? { status: inUseStatus(t) } : {}),
   }))
   return [...folders.filter((f) => f.refs.length), ...files.filter((f) => f.refs.length), ...folders.filter((f) => !f.refs.length), ...files.filter((f) => !f.refs.length)].slice(0, PREVIEW_ROWS)
@@ -73,7 +74,7 @@ const previewCount = (state: RemovalDialogState) => state.folderRows.length + st
 
 function problemRow(t: Translate, state: RemovalDialogState, problem: RemovalProblem, failed: boolean): RemovalRow {
   const entry = state.entries.find((e) => e.id === problem.id) ?? null
-  const base = { id: problem.id, name: problem.name, entry, refs: problem.refs ?? [] }
+  const base = { id: problem.id, name: problem.name, entry, folder: entry === null && state.folderRows.some((f) => f.path === problem.id), refs: problem.refs ?? [] }
   if (failed) return { ...base, tone: 'danger', message: problem.reason, status: { text: t('media.remove.failed'), icon: 'circle-x', tone: 'danger' }, ...(problem.requestId ? { requestId: problem.requestId } : {}) }
   if (base.refs.length || problem.inUse) return { ...base, tone: 'warning', status: inUseStatus(t), ...(base.refs.length ? {} : { message: problem.reason }) }
   return { ...base, tone: 'default', message: problem.reason, ...(problem.gone ? {} : { status: { text: t('media.remove.kept'), icon: 'info', tone: 'muted' } satisfies ProgressRowStatus }) }
@@ -88,7 +89,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   if (state.finished) {
     const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length).length : 0
     if (kept) alerts.push({ variant: 'warning', text: plural(t, 'media.remove.keptInUse', kept) })
-    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, 'media.remove.someFailed', state.failures.length) })
+    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, 'media.remove.someFailed', state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
     if (state.cancelled) alerts.push({ variant: 'info', text: t(state.mode === 'trash' ? 'media.remove.cancelledTrash' : 'media.remove.cancelled') })
     return alerts
   }

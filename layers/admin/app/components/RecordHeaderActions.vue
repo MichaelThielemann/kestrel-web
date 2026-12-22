@@ -33,6 +33,7 @@ const props = defineProps<{
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
   deliveryLoading: boolean
+  redirected?: boolean
   deliveryWait: 'pending' | 'overdue' | null
   locale?: string
   publicUrl: string
@@ -193,6 +194,7 @@ function onOverflowSelect(value: string) {
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"
         :delivery-loading="deliveryLoading"
+        :redirected="redirected"
         :delivery-wait="deliveryWait"
         :locale="locale"
         :public-url="publicUrl"
