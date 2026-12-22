@@ -372,13 +372,33 @@ describe('a steady save status', () => {
     const ghosts = word.findAll('.editor-status__ghost')
     const ago = (time: string) => en['editorStatus.word.savedAgo'].replace('{time}', time)
     const texts = ghosts.map((ghost) => ghost.text())
-    expect(texts.slice(0, 7)).toEqual([
+    expect(texts.slice(0, 8)).toEqual([
       en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.behind'], en['editorStatus.word.saved'],
-      ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
+      en['workingCopy.word.saved'], ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
     ])
-    expect(texts).toHaveLength(7)
+    expect(texts).toHaveLength(8)
     expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
     wrapper.unmount()
+  })
+})
+
+describe('EditorStatus with a working copy', () => {
+  const live: Workflow = { field: 'status', live: 'published', draft: 'draft' }
+
+  async function word(props: { dirty?: boolean, workingCopy?: boolean }) {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'published', ...props } })
+    const text = wrapper.get('.editor-status__word').text()
+    wrapper.unmount()
+    return text
+  }
+
+  it('says the changes are saved as a working copy while the page shows the published version', async () => {
+    expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.saved'])
+  })
+
+  it('still reports unsaved edits first, and the ordinary saved word without a copy', async () => {
+    expect(await word({ workingCopy: true, dirty: true })).toBe(en['editorStatus.word.unsaved'])
+    expect(await word({})).toBe(en['editorStatus.word.saved'])
   })
 })

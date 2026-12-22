@@ -38,6 +38,8 @@ export interface UseEditFormLoadOptions {
   setTranslations: (row: Document | null) => void
   loadTranslationContext: () => Promise<void>
   loadDelivery: () => Promise<void>
+  /** Puts what the editor shows over a multi entry as read, such as its working copy. */
+  overlay?: (row: Document, background: boolean) => Promise<Document>
 }
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
@@ -45,7 +47,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery,
+    setTranslations, loadTranslationContext, loadDelivery, overlay,
   } = opts
   const { api, capabilities } = deps
 
@@ -107,7 +109,9 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
         return null
       }
     }
-    return id === 'new' ? null : await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), options)
+    if (id === 'new') return null
+    const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), options)
+    return overlay === undefined ? row : await overlay(row, background)
   }
 
   async function readStored(background = false): Promise<StoredRecord | null> {
@@ -158,5 +162,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration }
+  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration }
 }

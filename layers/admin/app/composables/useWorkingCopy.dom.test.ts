@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { boundaryCast } from '#kestrel/cast'
+import type { AdminSchema, Document } from '#kestrel-admin/types/api'
+import { capabilityResolver } from '../utils/capabilities'
+import { fakeDeps, fullAccessSchema } from '../actions/__fixtures__/fake-deps'
+import type { WorkingCopyView } from '../utils/working-copy'
+import { useWorkingCopy } from './useWorkingCopy'
+
+const verbs = {
+  workingCopy: { method: 'GET', path: '/admin/blog/:id/working-copy' },
+  saveWorkingCopy: { method: 'PUT', path: '/admin/blog/:id/working-copy' },
+  applyWorkingCopy: { method: 'POST', path: '/admin/blog/:id/working-copy/apply' },
+  discardWorkingCopy: { method: 'DELETE', path: '/admin/blog/:id/working-copy' },
+}
+const capabilities = capabilityResolver(boundaryCast<AdminSchema>({
+  ...fullAccessSchema,
+  collections: fullAccessSchema.collections.map((collection) => (collection.name === 'blog' ? { ...collection, capabilities: { ...collection.capabilities, ...verbs } } : collection)),
+}, 'json'))
+
+const copy: WorkingCopyView = { collection: 'blog', documentId: 'a1', locale: 'de', snapshot: { title: 'Neu', status: 'draft' }, updatedAt: 30, baseUpdatedAt: 10, baseRevisionId: null, mine: false }
+const liveRow = boundaryCast<Document>({ id: 'a1', title: 'Alt', status: 'published', updatedAt: 10, createdAt: 1 }, 'json')
+const offlineRow = boundaryCast<Document>({ id: 'a1', title: 'Alt', status: 'draft', updatedAt: 10, createdAt: 1 }, 'json')
+
+function error(status: number, code: string, details?: Record<string, unknown>): Error {
+  return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
+}
+
+function setup(responses: Array<unknown | Error>, dirty = false) {
+  const { deps, calls, toast } = fakeDeps(responses, capabilities)
+  const reload = vi.fn(() => Promise.resolve())
+  const save = vi.fn(() => Promise.resolve(true))
+  const warn = vi.fn()
+  const state = useWorkingCopy({
+    deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
+    workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
+    dirty: () => dirty, save, reload, warn,
+  })
+  return { state, calls, toast, reload, save, warn }
+}
+
+describe('useWorkingCopy: reading', () => {
+  it('shows the copy over a live entry, under the copy\'s updatedAt, and keeps the live status', async () => {
+    const { state, calls } = setup([copy])
+    const shown = await state.overlay(liveRow, false)
+    expect(calls[0]).toMatchObject({ route: { method: 'GET', path: '/admin/blog/a1/working-copy' }, query: { locale: 'de' } })
+    expect(shown).toMatchObject({ title: 'Neu', status: 'published', updatedAt: 30 })
+    expect(state.view.value).toMatchObject({ pending: true, live: true, canApply: true, canDiscard: true, mine: false })
+  })
+
+  it('keeps the entry as it is when there is no copy, and saves into one while it is live', async () => {
+    const { state } = setup([null])
+    expect(await state.overlay(liveRow, false)).toBe(liveRow)
+    expect(state.view.value).toMatchObject({ pending: false, live: true, canApply: false })
+    expect(state.writesCopy(['title'])).toBe(true)
+    expect(state.writesCopy(['status'])).toBe(false)
+  })
+
+  it('does not show a copy left behind by a page that is offline, and saves the entry itself', async () => {
+    const { state } = setup([copy])
+    expect(await state.overlay(offlineRow, false)).toBe(offlineRow)
+    expect(state.view.value).toMatchObject({ pending: true, live: false, canApply: false, canDiscard: true })
+    expect(state.writesCopy(['title'])).toBe(false)
+  })
+
+  it('treats a caller who may not read copies as having none', async () => {
+    const { state } = setup([error(403, 'FORBIDDEN')])
+    expect(await state.overlay(liveRow, false)).toBe(liveRow)
+    expect(state.view.value.pending).toBe(false)
+  })
+
+  it('turns a saved copy into the row the editor shows', async () => {
+    const { state } = setup([null])
+    await state.overlay(liveRow, false)
+    expect(state.adopt({ ...copy, updatedAt: 31 })).toMatchObject({ title: 'Neu', updatedAt: 31, status: 'published' })
+    expect(state.adopt({ id: 'a1' })).toBeNull()
+    expect(state.view.value.pending).toBe(true)
+  })
+})
+
+describe('useWorkingCopy: applying', () => {
+  it('sends the updatedAt of the copy, announces it and reads the entry again', async () => {
+    const { state, calls, toast, reload } = setup([copy, { id: 'a1' }])
+    await state.overlay(liveRow, false)
+    await state.apply()
+    expect(calls[1]).toMatchObject({ route: { method: 'POST', path: '/admin/blog/a1/working-copy/apply' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
+    expect(toast.success).toHaveBeenCalledWith('workingCopy.applied')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves unsaved edits into the copy first, and stops when that fails', async () => {
+    const withEdits = setup([copy], true)
+    await withEdits.state.overlay(liveRow, false)
+    withEdits.save.mockResolvedValueOnce(false)
+    await withEdits.state.apply()
+    expect(withEdits.save).toHaveBeenCalledTimes(1)
+    expect(withEdits.calls).toHaveLength(1)
+  })
+
+  it('blocks the button after a refusal because the person saved into the copy', async () => {
+    const { state, reload } = setup([copy, error(409, 'CONFLICT', { reason: 'sameActor' })])
+    await state.overlay(liveRow, false)
+    await state.apply()
+    expect(state.view.value.blocked).toBe('sameActor')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('reads the entry again and says so when the copy was saved again or the page changed', async () => {
+    const changed = setup([copy, error(409, 'CONFLICT', { reason: 'stale', copy })])
+    await changed.state.overlay(liveRow, false)
+    await changed.state.apply()
+    expect(changed.reload).toHaveBeenCalledTimes(1)
+    expect(changed.warn).toHaveBeenCalledWith('workingCopy.applyCopyChanged')
+
+    const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', updatedAt: 40 })])
+    await moved.state.overlay(liveRow, false)
+    await moved.state.apply()
+    expect(moved.warn).toHaveBeenCalledWith('workingCopy.applyPageChanged')
+  })
+
+  it('does nothing without a copy or while the entry is offline', async () => {
+    const offline = setup([copy])
+    await offline.state.overlay(offlineRow, false)
+    await offline.state.apply()
+    expect(offline.calls).toHaveLength(1)
+  })
+})
+
+describe('useWorkingCopy: discarding', () => {
+  it('deletes the copy it read and reads the entry again', async () => {
+    const { state, calls, toast, reload } = setup([copy, null])
+    await state.overlay(liveRow, false)
+    state.askDiscard()
+    expect(state.discardOpen.value).toBe(true)
+    await state.discard()
+    expect(calls[1]).toMatchObject({ route: { method: 'DELETE', path: '/admin/blog/a1/working-copy' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
+    expect(toast.success).toHaveBeenCalledWith('workingCopy.discarded')
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(state.discardOpen.value).toBe(false)
+  })
+
+  it('keeps a copy that was saved again meanwhile and shows its current state', async () => {
+    const { state, warn, reload } = setup([copy, error(409, 'CONFLICT', { reason: 'stale', copy })])
+    await state.overlay(liveRow, false)
+    await state.discard()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith('workingCopy.discardStale')
+  })
+})

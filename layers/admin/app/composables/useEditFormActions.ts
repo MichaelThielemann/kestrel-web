@@ -40,6 +40,7 @@ export interface UseEditFormActionsOptions {
   fieldKeys: () => string[]
   dirtyKeys: () => string[]
   bodyFor: (dirty: string[]) => Record<string, unknown>
+  writesCopy?: () => boolean
   setField: (name: string, value: unknown) => void
   writeField: (name: string, value: unknown) => void
   validateAll: () => boolean
@@ -102,6 +103,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
       dirtyKeys: () => dirtyKeys(),
       bodyFor,
+      ...(opts.writesCopy === undefined ? {} : { writesCopy: opts.writesCopy }),
       blocks: () => blocksOf(values, blocksField.value),
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,

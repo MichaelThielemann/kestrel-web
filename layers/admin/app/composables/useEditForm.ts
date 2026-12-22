@@ -19,6 +19,7 @@ import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
 import { useEditDraft } from './useEditDraft'
 import { useEditFormFreshness } from './useEditFormFreshness'
+import { useWorkingCopy } from './useWorkingCopy'
 import { headAuthor } from '../utils/revision-author'
 import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -107,11 +108,22 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const workingCopy = useWorkingCopy({
+    deps, collection, id, locale, mode, workflow,
+    dirty: () => dirty.value,
+    save: async () => (await submit()).ok,
+    reload: () => reload(),
+    warn: (message) => {
+      formErrorTone.value = 'warning'
+      formError.value = message
+    },
+  })
+
+  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery,
+    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay,
   })
 
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
@@ -205,6 +217,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) { errors[n] = ''; Reflect.deleteProperty(errorReasons, n) }
   }
 
+  function loadSnapshot(snapshot: Record<string, unknown>): void {
+    const next = formValuesOf(snapshot)
+    for (const key of fieldKeys()) {
+      if (key !== statusField.value) setField(key, next[key])
+    }
+  }
+
   function bodyFor(dirty: string[]): Record<string, unknown> {
     const keys = writeKeys(dirty, fields.value, missingTranslation.value)
     const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, homeSlugOf(schema.value))
@@ -229,7 +248,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     apply: (name, value) => setField(name, value, 'draft:restore'),
   })
 
-  function applySaved(record: Document) {
+  function applySaved(saved: Document) {
+    const record = workingCopy.adopt(saved) ?? saved
     setTranslations(record)
     rebaseline(record)
     void refreshState()
@@ -273,6 +293,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     fieldKeys,
     dirtyKeys: () => dirtyKeys.value,
     bodyFor,
+    writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
     setField,
     writeField,
     validateAll,
@@ -423,6 +444,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     gone,
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
+    workingCopy: workingCopy.view,
+    applyWorkingCopy: workingCopy.apply,
+    discardWorkingCopy: workingCopy.discard,
+    discardOpen: workingCopy.discardOpen,
+    askDiscardWorkingCopy: workingCopy.askDiscard,
+    loadSnapshot,
+    writesWorkingCopy: computed(() => workingCopy.writesCopy(dirtyKeys.value)),
     dismissConflict,
     behind,
     storedChange: freshness.change,

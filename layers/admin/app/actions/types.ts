@@ -85,6 +85,8 @@ export interface EditFormPort {
   locales?: () => { locale: string, locales: readonly string[] }
   dirtyKeys: () => string[]
   bodyFor: (keys: string[]) => Record<string, unknown>
+  /** Whether this save goes into the entry's working copy, which takes every field but the status, rather than into the entry. */
+  writesCopy?: () => boolean
   blocks: () => BlockRow[]
   repeaterField: () => string | null
   formError: () => DisplayText

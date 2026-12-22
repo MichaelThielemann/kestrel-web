@@ -1,5 +1,6 @@
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { WorkingCopyState } from '../utils/working-copy'
 
 export interface EditorExpose {
   dirty: boolean
@@ -73,6 +74,16 @@ export interface EditorExpose {
   behind?: boolean
   /** Whether the account may create the record again, by the collection's `create` or, for a single type, `set`. */
   canRecreate: boolean
+  /** The working copy of the open entry: whether one exists, whether the entry is live, and what applying or discarding it may do. */
+  workingCopy: WorkingCopyState
+  /** Applies the working copy after saving what the form holds; the entry is read again afterwards. */
+  applyWorkingCopy: () => Promise<void>
+  /** Opens the confirmation that discards the working copy. */
+  askDiscardWorkingCopy: () => void
+  /** Puts the fields of a stored version into the form as edits; the status stays. */
+  loadSnapshot: (snapshot: Record<string, unknown>) => void
+  /** Whether a save of the form goes into the working copy rather than the entry. */
+  writesWorkingCopy: boolean
   /** The id of the editor's form, which a submit button outside the form names in its `form` attribute. */
   formId?: string
 }

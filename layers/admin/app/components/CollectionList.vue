@@ -51,8 +51,10 @@ const statusChoices = computed(() => choicesOf(props.schema, t))
 
 const { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
+const copiesOnly = ref(false)
 const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRows({
   collection,
+  copiesOnly,
   sort,
   page,
   perPage,
@@ -173,6 +175,8 @@ await fetchRows()
           <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
         </label>
 
+        <KestrelListCopyFilter v-model="copiesOnly" :collection="collection" />
+
         <KestrelUiButton v-if="hasTrash" :to="trashLink" variant="ghost" size="sm" icon="trash" class="list__trash">{{ trashCount.count.value === null ? t('trash.title') : t('trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
       </div>
 
@@ -272,9 +276,7 @@ await fetchRows()
         @delete="askDelete([...selected])"
         @clear="clearSelection"
       />
-
       <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
-
       <KestrelCollectionListPager
         v-if="!showTree && !searchAcross && total > 0 && (filteredRows.length > 0 || searchFailed)"
         :page="page"
@@ -287,7 +289,6 @@ await fetchRows()
         @update:page="setPage"
         @update:per-page="setPerPage"
       />
-
       <KestrelCollectionDeleteDialog
         :open="deleteOpen"
         :report="deleteReport"
@@ -301,7 +302,6 @@ await fetchRows()
         @update:open="deleteOpen = $event"
         @confirm="confirmDelete"
       />
-
       <KestrelCollectionPublishDialog
         :open="publishOpen"
         :entries="publishEntries"

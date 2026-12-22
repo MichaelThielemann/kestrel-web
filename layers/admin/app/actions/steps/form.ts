@@ -284,6 +284,11 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details)) return
 
+    if (code === 'VALIDATION' && details?.reason === 'tooLarge') {
+      setFormError(t('editor.tooLarge'), 'warning')
+      return
+    }
+
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)
       const shown = problems.text || answered('editor.saveFailed')
@@ -320,6 +325,11 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (isStaleConflict(failure)) {
       form.setFormError(t(ctx.result?.conflict === 'overlap' ? 'editor.conflictOverlap' : 'editor.conflictStale'), 'warning')
+      return
+    }
+
+    if (code === 'CONFLICT' && details?.reason === 'workingCopy') {
+      setFormError(t('workingCopy.liveRefused'), 'warning')
       return
     }
 

@@ -145,6 +145,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
+            <KestrelUiBadge v-if="row._workingCopy === true" variant="info" class="list-table__stale" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="c in secondaryColumns" :key="c.key">
                 <KestrelUiBadge v-if="c.key === 'status' && workflow" :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>

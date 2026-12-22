@@ -42,6 +42,8 @@ const props = defineProps<{
   compact?: boolean
 
   savedAt?: number | null
+
+  workingCopy?: boolean
 }>()
 const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
@@ -109,6 +111,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
+    t('workingCopy.word.saved'),
     ...samples.map((age) => savedWord(at - age, at)),
   ])]
 })
@@ -125,6 +128,7 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
+  if (props.workingCopy) return { state: 'rest', tone: 'amber', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value

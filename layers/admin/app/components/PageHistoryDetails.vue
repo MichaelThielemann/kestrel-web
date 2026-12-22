@@ -40,6 +40,7 @@ const props = defineProps<{
   droppedFields: readonly string[]
   missingFields: readonly string[]
   restoreBlocked?: DisplayText | null
+  intoCopy?: boolean
 }>()
 const emit = defineEmits<{ restore: []; label: [string | null] }>()
 
@@ -142,16 +143,16 @@ function onLabel(): void {
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">
-        <p class="history-details__muted">{{ t('revisions.restoreExplainer') }}</p>
+        <p class="history-details__muted">{{ t(intoCopy ? 'workingCopy.loadRevisionExplainer' : 'revisions.restoreExplainer') }}</p>
         <KestrelUiAlert v-if="restoreBlocked" variant="warning"><KestrelUiMessageLines :text="restoreBlocked" /></KestrelUiAlert>
-        <KestrelUiAlert v-if="dirty" variant="warning">{{ t('revisions.restoreDirtyWarning') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="dirty" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
         <KestrelUiButton
           variant="primary"
           icon="rotate-ccw"
           :disabled="busy || summary.skipped || isHead || !!restoreBlocked"
           @click="emit('restore')"
         >
-          {{ t('revisions.restoreAction') }}
+          {{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}
         </KestrelUiButton>
         <p v-if="isHead" class="history-details__muted">{{ t('revisions.alreadyHead') }}</p>
       </section>

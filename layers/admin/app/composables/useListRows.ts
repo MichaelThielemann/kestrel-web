@@ -1,6 +1,6 @@
 
 
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { ListPage } from '#kestrel-admin/types/api'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -16,6 +16,8 @@ interface ListRowsOptions {
   locale: () => string | undefined
 
   clampPage: (page: number) => void
+
+  copiesOnly?: Ref<boolean>
 
   onLoaded?: () => void
 }
@@ -68,7 +70,8 @@ export function useListRows(opts: ListRowsOptions): {
     const locale = opts.locale()
     const offset = (opts.page.value - 1) * opts.perPage.value
     try {
-      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, 'listAll'), { query: query(locale, offset) })
+      const verb = opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll'
+      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, verb), { query: query(locale, offset) })
       if (mine !== seq) return
       rows.value = res.items
       total.value = res.total
@@ -83,6 +86,13 @@ export function useListRows(opts: ListRowsOptions): {
       if (mine !== seq) return
       error.value = apiErrorText(t, e, t('list.loadError'))
     }
+  }
+
+  if (opts.copiesOnly) {
+    watch(opts.copiesOnly, () => {
+      if (opts.page.value === 1) void fetchRows()
+      else opts.clampPage(1)
+    })
   }
 
   return { rows, total, fallbackTitles, error, totalPages, fetchRows }

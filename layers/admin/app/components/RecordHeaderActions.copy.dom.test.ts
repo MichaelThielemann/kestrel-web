@@ -1,0 +1,62 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
+import type { Workflow } from '#kestrel-admin/types/kestrel'
+import { en } from '#kestrel-admin/i18n/en'
+import type { WorkingCopyState } from '../utils/working-copy'
+import RecordHeaderActions from './RecordHeaderActions.vue'
+
+const workflow: Workflow = { field: 'status', live: 'published', draft: 'draft' }
+const idle: WorkingCopyState = { pending: false, mine: false, live: true, canApply: false, canDiscard: false, blocked: null, applying: false, discarding: false }
+const baseProps = {
+  showHistory: false, saving: false, canUndo: false, canRedo: false, canSave: true, canWrite: true, canDelete: false, canDuplicate: false,
+  duplicating: false, deleting: false, formId: 'test-form', workflow, canPublish: true, published: true, publishBlocked: false, dirty: false,
+  status: 'published', deliveryEnabled: false, delivery: [], deliveryLoading: false, deliveryWait: null, locale: 'en', publicUrl: '',
+}
+
+function stubMatchMedia(phone: boolean) {
+  window.matchMedia = (media: string) => ({
+    matches: phone && media === '(max-width: 640px)', media, onchange: null,
+    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+  })
+}
+
+async function mount(props: Record<string, unknown>, phone = false) {
+  stubMatchMedia(phone)
+  const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  await nextTick()
+  return wrapper
+}
+
+describe('RecordHeaderActions with a working copy', () => {
+  it('names the save button after the copy while the entry is live, and the apply button beside it', async () => {
+    const wrapper = await mount({ savesCopy: true, copy: { ...idle, pending: true, canApply: true, canDiscard: true } })
+    expect(wrapper.get('button[type="submit"]').text()).toBe(en['workingCopy.save'])
+    expect(wrapper.get('[data-test="working-copy-apply"]').text()).toBe(en['workingCopy.apply'])
+  })
+
+  it('shows no apply button without a copy and keeps the ordinary save', async () => {
+    const wrapper = await mount({ copy: idle })
+    expect(wrapper.find('[data-test="working-copy-apply"]').exists()).toBe(false)
+    expect(wrapper.get('button[type="submit"]').text()).toBe(en['common.save'])
+  })
+
+  it('asks the page to apply, and disables the button once the same person was refused', async () => {
+    const wrapper = await mount({ copy: { ...idle, pending: true, canApply: true } })
+    await wrapper.get('[data-test="working-copy-apply"]').trigger('click')
+    expect(wrapper.emitted('apply')).toHaveLength(1)
+    await wrapper.setProps({ copy: { ...idle, pending: true, canApply: true, blocked: 'sameActor' } })
+    expect(wrapper.get('[data-test="working-copy-apply"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('offers discarding in the menu of more actions, and asks the page to open its confirmation', async () => {
+    const wrapper = await mount({ copy: { ...idle, pending: true, canDiscard: true } })
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.includes(en['workingCopy.discard']))
+    expect(item).toBeDefined()
+    item!.click()
+    await vi.waitFor(() => expect(wrapper.emitted('discard')).toHaveLength(1))
+  })
+})

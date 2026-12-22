@@ -25,12 +25,14 @@ function toApiFailure(e: unknown): ApiFailure {
   }
 }
 
-/** Sends the form's write once, with the record's `expectedUpdatedAt`, `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. */
+/** Sends the form's write once, with the record's `expectedUpdatedAt` (the working copy's when the write goes into one), `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. */
 export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveOutcome): Promise<void> {
   const single = form.mode === 'single'
   const create = form.id === 'new'
-  const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, 'update', { id: form.id })
-  const body = single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
+  const copy = !single && !create && form.writesCopy?.() === true
+  const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, copy ? 'saveWorkingCopy' : 'update', { id: form.id })
+  const status = form.workflow()?.field
+  const body = copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
   const query = create ? undefined : withExpectedUpdatedAt(undefined, form.expectedUpdatedAt() ?? (single ? NEVER_STORED : null))
 
   try {

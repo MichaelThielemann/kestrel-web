@@ -146,6 +146,11 @@ defineExpose({
   behind: f.behind,
   canRecreate: f.canRecreate,
   formId: toRef(props, 'formId'),
+  workingCopy: f.workingCopy,
+  applyWorkingCopy: f.applyWorkingCopy,
+  askDiscardWorkingCopy: f.askDiscardWorkingCopy,
+  loadSnapshot: f.loadSnapshot,
+  writesWorkingCopy: f.writesWorkingCopy,
 } satisfies EditorExposeSource)
 
 const missing = ref(false)
@@ -267,6 +272,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         <KestrelUiMessageLines class="editor__error-text" :text="formError" />
         <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
+      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" />
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
       <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
@@ -308,6 +314,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiButton type="button" variant="secondary" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
       <span :id="noChangesId" class="editor__hint">{{ t('editor.noChangesToSave') }}</span>
     </div>
+    <KestrelWorkingCopyDiscardDialog :open="f.discardOpen.value" :busy="f.workingCopy.value.discarding" :dirty="dirty" @confirm="f.discardWorkingCopy" @cancel="f.discardOpen.value = false" />
     <KestrelEditorConflictDialog
       v-if="conflict"
       :conflict="conflict"

@@ -66,4 +66,15 @@ describe('CollectionListTable', () => {
     expect(cells[1]!.find('.list-table__stale').exists()).toBe(false)
     wrapper.unmount()
   })
+  it('marks an entry that has a working copy with a badge beside the title', async () => {
+    const rows = [
+      { id: 'a', title: 'Hello', _translations: { en: true }, _workingCopy: true },
+      { id: 'b', title: 'World', _translations: { en: true } },
+    ]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
+    const cells = wrapper.findAll('td.list-table__col--title')
+    expect(cells[0]!.find('[data-test="working-copy-badge"]').text()).toBe(en['workingCopy.badge'])
+    expect(cells[1]!.find('[data-test="working-copy-badge"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

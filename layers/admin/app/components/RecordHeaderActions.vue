@@ -3,6 +3,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
 import { layoutTransitions, type TransitionView } from '../utils/workflow-transitions'
+import type { WorkingCopyState } from '../utils/working-copy'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -38,6 +39,8 @@ const props = defineProps<{
   canRecreate?: boolean
   transitions?: readonly TransitionView[]
   running?: string | null
+  copy?: WorkingCopyState
+  savesCopy?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -51,6 +54,8 @@ const emit = defineEmits<{
   unpublish: []
   transition: [name: string]
   schedule: [name: string]
+  apply: []
+  discard: []
 }>()
 
 const { t } = useT()
@@ -77,12 +82,13 @@ const stepMenuItems = computed(() => [
   ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
 ])
 const foldedMenu = computed(() => !isPhone.value && isCompact.value && compactItems.value.length > 1)
-const moreMenu = computed(() => {
-  if (isPhone.value) return []
+const copyItems = computed(() => (props.copy?.canDiscard ? [{ label: t('workingCopy.discard'), value: 'discardCopy', disabled: props.saving || props.gone, danger: true, separatorBefore: true }] : []))
+const baseMenu = computed(() => {
   if (!isCompact.value) return stepMenuItems.value
   const folded = foldedMenu.value ? compactItems.value : []
   return stepMenuItems.value.length > 0 && folded.length > 0 ? [...folded, ...stepMenuItems.value.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item))] : [...folded, ...stepMenuItems.value]
 })
+const moreMenu = computed(() => (isPhone.value ? [] : [...baseMenu.value, ...copyItems.value]))
 
 const hasLeading = computed(() => props.showHistory || props.canDuplicate || props.canDelete)
 
@@ -112,7 +118,9 @@ const overflowItems = computed<MenuItem[]>(() => [
           : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
+  ...(props.copy?.canApply ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: props.saving || props.gone || props.copy.applying || props.copy.blocked !== null }] : []),
   ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
+  ...copyItems.value,
 ])
 
 const overflowHandlers: Record<string, () => void> = {
@@ -124,6 +132,8 @@ const overflowHandlers: Record<string, () => void> = {
   delete: () => emit('delete'),
   publish: () => emit('publish'),
   unpublish: () => emit('unpublish'),
+  applyCopy: () => emit('apply'),
+  discardCopy: () => emit('discard'),
 }
 
 const historyOnly = computed(() => props.showHistory && overflowItems.value.length === 1)
@@ -176,6 +186,7 @@ function onOverflowSelect(value: string) {
         :status="status"
         :state-word="stateWord"
         :saved-at="savedAt"
+        :working-copy="copy?.pending === true && copy.live"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"
         :delivery-loading="deliveryLoading"
@@ -193,13 +204,16 @@ function onOverflowSelect(value: string) {
           <KestrelUiButton
             type="submit"
             :form="formId"
-            :variant="publishFirst && !isPhone ? 'secondary' : 'primary'"
+            :variant="(publishFirst || copy?.canApply) && !isPhone ? 'secondary' : 'primary'"
             size="sm"
             icon="save"
             :loading="saving"
             :disabled="!canSave"
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-          >{{ gone && canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+          >{{ gone && canRecreate ? t('editor.conflictRecreate') : savesCopy ? t('workingCopy.save') : t('common.save') }}</KestrelUiButton>
+        </KestrelUiDisabledHint>
+        <KestrelUiDisabledHint v-if="!isPhone && copy?.canApply" :reason="copy.blocked === 'sameActor' ? t('workingCopy.blockedSameActor') : undefined">
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="saving || gone || copy.blocked !== null" data-test="working-copy-apply" @click="emit('apply')">{{ t('workingCopy.apply') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
         <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
       </template>

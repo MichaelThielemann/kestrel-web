@@ -13,6 +13,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useRecordDelete } from '#kestrel-admin/composables/useRecordDelete'
+import { useRecordHistory } from '#kestrel-admin/composables/useRecordHistory'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
@@ -39,6 +40,10 @@ const listPath = computed(() => `/admin/${collection}${localeParam.value ? `?loc
 
 const { t, lang } = useT()
 const deps = useActionDeps()
+function onLoadVersion(snapshot: Record<string, unknown>) {
+  editorRef.value?.loadSnapshot(snapshot)
+  deps.toast.success(t('workingCopy.loaded'))
+}
 const capabilities = deps.capabilities
 
 const navigate: NavigatePort = async (d) => (d.kind === 'path' ? navigateTo(d.to) : router.replace({ query: d.query }))
@@ -107,10 +112,7 @@ const canDeleteTranslation = computed(() =>
 const canDelete = computed(() => canDeleteWhole.value || canDeleteTranslation.value)
 const currentLocale = computed(() => editorRef.value?.locale ?? localeParam.value ?? primaryLocale.value)
 
-const historyOpen = ref(false)
-const showHistory = computed(() => id !== 'new' && capabilities.hasVerb(collection, 'revisions'))
-const canLabel = computed(() => capabilities.hasVerb(collection, 'labelRevision'))
-const canRestore = computed(() => capabilities.hasVerb(collection, 'restoreRevision'))
+const { historyOpen, showHistory, canLabel, canRestore, fieldLabels, onRestored } = useRecordHistory({ collection, id, def, editor: () => editorRef.value })
 
 const { duplicating, canDuplicate: canDuplicateRecord, duplicate } = useDuplicateRecord(() => collection, {
   locale: () => currentLocale.value,
@@ -124,19 +126,6 @@ const restoreBaseline = useRestoreBaseline(collection, editorRef)
 const recordRoot = ref<HTMLElement | null>(null)
 const { present, enabled: presenceEnabled } = usePresence({ collection, id, root: recordRoot })
 const isPhone = useIsPhone()
-
-const fieldLabels = computed(() =>
-  Object.fromEntries(
-    Object.entries(def.value?.fields ?? {}).flatMap(([name, field]) => {
-      const label = resolveLocalized(field.label, lang.value)
-      return label === undefined ? [] : [[name, label]]
-    }),
-  ),
-)
-
-async function onRestored() {
-  await editorRef.value?.reload()
-}
 
 const publicUrl = computed(() => {
   const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
@@ -222,6 +211,10 @@ async function toList() {
         :can-recreate="editorRef?.canRecreate ?? false"
         :transitions="steps.active.value ? steps.views.value : undefined"
         :running="steps.running.value"
+        :copy="editorRef?.workingCopy"
+        :saves-copy="editorRef?.writesWorkingCopy ?? false"
+        @apply="editorRef?.applyWorkingCopy()"
+        @discard="editorRef?.askDiscardWorkingCopy()"
         @transition="steps.run"
         @schedule="steps.schedule"
         @history="historyOpen = true"
@@ -293,6 +286,8 @@ async function toList() {
       :blocks-field="editorRef?.blocksField ?? ''"
       :expected-updated-at="editorRef?.expectedUpdatedAt ?? null"
       :present="present"
+      :into-copy="editorRef?.writesWorkingCopy ?? false"
+      @load="onLoadVersion"
       @update:open="historyOpen = $event"
       @restored="onRestored"
       @stale="editorRef?.checkFreshness()"
