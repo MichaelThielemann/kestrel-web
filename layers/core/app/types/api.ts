@@ -378,10 +378,7 @@ export type TransferRunningJob = TransferRunning['items'][number]
 export type MediaReconcileReport = ResponseOf<'reconcileMediaReport', 200>
 
 /** One page of the walk that removes image metadata from stored originals. */
-export type MediaStripPage = ResponseOf<'stripStoredMedia', 200> & {
-  /** How many ready originals still wait for a run; the answer carries it, its declared output schema does not name it. */
-  pending?: number
-}
+export type MediaStripPage = ResponseOf<'stripStoredMedia', 200>;
 
 export type MediaRepairPublicReport = ResponseOf<'repairPublicMedia', 200>
 

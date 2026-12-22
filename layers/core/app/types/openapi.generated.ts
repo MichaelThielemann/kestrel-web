@@ -8561,6 +8561,8 @@ export interface operations {
                         ids: string[];
                         /** @description the id to send as after for the next page, null when the walk reached the end of the library */
                         next: string | null;
+                        /** @description originals in the library that media.stripStored has not looked at yet; run it again until this is 0 */
+                        pending: number;
                         /** @description the items that carry no metadata the upload strips, so nothing was written */
                         unchanged: string[];
                     };
