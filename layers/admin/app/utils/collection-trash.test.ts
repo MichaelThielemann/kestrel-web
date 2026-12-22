@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trashStatus } from './collection-trash'
+import { trashComesBack, trashStatus } from './collection-trash'
 
 const workflow = { field: 'status', live: 'published', draft: 'draft' }
 const row = (id: string, kind: 'document' | 'translation', fields: Record<string, unknown>) => ({ id, kind, fields })
@@ -13,5 +13,24 @@ describe('trashStatus', () => {
   it('knows no status for a translation that does not carry the field, or without a workflow', () => {
     expect(trashStatus(row('a', 'translation', { title: 'x' }), workflow)).toBeUndefined()
     expect(trashStatus(row('a', 'document', { status: 'published' }), undefined)).toBeUndefined()
+  })
+})
+
+describe('trashComesBack', () => {
+  const run = { method: 'POST', path: '/x' }
+
+  it('is live without steps, and for a caller who holds a step into the live state', () => {
+    expect(trashComesBack(undefined, workflow)).toBe('live')
+    expect(trashComesBack([{ to: 'published', run }], workflow)).toBe('live')
+    expect(trashComesBack([{ to: 'review', run }, { to: 'published', run }], workflow)).toBe('live')
+  })
+
+  it('is draft when the served steps into the live state carry no capability for the caller', () => {
+    expect(trashComesBack([{ to: 'published' }, { to: 'review', run }], workflow)).toBe('draft')
+  })
+
+  it('is unknown when no served step leads into the live state', () => {
+    expect(trashComesBack([{ to: 'review', run }], workflow)).toBe('unknown')
+    expect(trashComesBack([], workflow)).toBe('unknown')
   })
 })

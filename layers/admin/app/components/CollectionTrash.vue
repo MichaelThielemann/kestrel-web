@@ -3,6 +3,7 @@ import { computed, nextTick, onUnmounted, ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { countMessage } from '../utils/media-removal'
 import { statusChoices } from '../utils/workflow-status'
+import { trashComesBack } from '../utils/collection-trash'
 import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTrash'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -20,7 +21,7 @@ const choices = computed(() => (props.schema === undefined ? [] : statusChoices(
 const trash = useCollectionTrash(computed(() => props.collection), {
   fields: computed(() => props.schema?.fields),
   workflow,
-  stepped: computed(() => props.schema?.transitions !== undefined),
+  comesBack: computed(() => trashComesBack(props.schema?.transitions, props.schema?.workflow)),
   onSettled: () => {
     void nextTick(() => {
       if (focusTimer) clearTimeout(focusTimer)

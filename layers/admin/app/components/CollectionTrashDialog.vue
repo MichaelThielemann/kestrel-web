@@ -25,13 +25,17 @@ const title = computed(() => {
   if (mode.value === 'restore') return props.state?.total === 1 ? t('trash.restoreDialog.titleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.restoreDialog.title', { n: props.state?.total ?? 0 })
   return rowCount.value === 1 ? t('trash.dialog.purgeTitleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.dialog.purgeTitle', { n: rowCount.value })
 })
+const comesBack = computed(() => props.state?.comesBack ?? 'live')
 const warnKey = computed(() => {
-  if (props.state?.stepped) return onlyTranslations.value ? 'trash.restoreDialog.warnSteppedTranslation' : 'trash.restoreDialog.warnStepped'
-  return onlyTranslations.value ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn'
+  const translation = onlyTranslations.value
+  if (comesBack.value === 'draft') return translation ? 'trash.restoreDialog.warnDraftTranslation' : 'trash.restoreDialog.warnDraft'
+  if (comesBack.value === 'unknown') return translation ? 'trash.restoreDialog.warnSteppedTranslation' : 'trash.restoreDialog.warnStepped'
+  return translation ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn'
 })
+const rowStatus = computed(() => ({ live: 'trash.restoreDialog.status', draft: 'trash.restoreDialog.statusDraft', unknown: 'trash.restoreDialog.statusStepped' } as const)[comesBack.value])
 const more = computed(() => Math.max(0, rowCount.value - PREVIEW))
 const rows = computed<TrashListRow[]>(() => {
-  const status = mode.value === 'restore' ? { text: t(props.state?.stepped ? 'trash.restoreDialog.statusStepped' : 'trash.restoreDialog.status'), icon: 'globe' as const, tone: 'warning' as const } : undefined
+  const status = mode.value === 'restore' ? { text: t(rowStatus.value), icon: 'globe' as const, tone: 'warning' as const } : undefined
   return (props.state?.rows ?? []).slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, status }))
 })
 const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => ({
@@ -46,7 +50,7 @@ const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? [])
 const stopLabel = computed(() => (props.state?.stoppable ? t('media.remove.stop') : t('common.cancel')))
 const progress = computed(() => props.state?.progress ?? null)
 const progressText = computed(() => (mode.value === 'empty' || !progress.value ? t('trash.emptying') : t('trash.progress', { done: progress.value.done, total: progress.value.total })))
-const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore') : mode.value === 'empty' ? t('trash.emptyAll') : t('trash.purge')))
+const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.value === 'draft' ? 'trash.restoreAsDraft' : 'trash.restore') : mode.value === 'empty' ? t('trash.emptyAll') : t('trash.purge')))
 </script>
 
 <template>

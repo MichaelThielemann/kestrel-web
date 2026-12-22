@@ -1,5 +1,5 @@
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
-import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTrash'
 import type { Translate } from '../actions/types'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
@@ -73,4 +73,19 @@ export function restoredCount(outcomes: readonly TrashRestoreOutcome[]): number 
 /** How many of the restored rows were live and came back in another state. */
 export function offlineCount(outcomes: readonly TrashRestoreOutcome[]): number {
   return outcomes.filter((outcome) => outcome.restored && outcome.offline === true).length
+}
+
+/** How many of the restored rows were live and came back live. */
+export function liveCount(outcomes: readonly TrashRestoreOutcome[]): number {
+  return outcomes.filter((outcome) => outcome.restored && outcome.live === true).length
+}
+
+/** What a live entry comes back as for the caller: `live` or `draft` when the served transitions say whether the caller may step into the live state, `unknown` when they do not name such a step. */
+export type TrashComesBack = 'live' | 'draft' | 'unknown'
+
+export function trashComesBack(transitions: readonly Pick<AdminTransition, 'to' | 'run'>[] | undefined, workflow: Workflow | undefined): TrashComesBack {
+  if (transitions === undefined || workflow === undefined) return 'live'
+  const intoLive = transitions.filter((transition) => transition.to === workflow.live)
+  if (intoLive.length === 0) return 'unknown'
+  return intoLive.some((transition) => transition.run !== undefined) ? 'live' : 'draft'
 }

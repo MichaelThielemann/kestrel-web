@@ -109,9 +109,20 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function mountTrash(stepped = false) {
-  const withSteps = boundaryCast<AdminCollection>({ ...pagesSchema, transitions: [] }, 'json')
-  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: stepped ? withSteps : pagesSchema }, attachTo: document.body })
+type Caller = 'plain' | 'publisher' | 'writer' | 'unknown'
+
+function schemaFor(caller: Caller): AdminCollection {
+  const run = { method: 'POST', path: '/admin/pages/:id/transitions/publish' }
+  const transitions = {
+    publisher: [{ name: 'publish', from: ['draft'], to: 'published', comment: 'none', run }],
+    writer: [{ name: 'publish', from: ['draft'], to: 'published', comment: 'none' }],
+    unknown: [{ name: 'finish', from: ['draft'], to: 'finished', comment: 'none', run }],
+  }
+  return caller === 'plain' ? pagesSchema : boundaryCast<AdminCollection>({ ...pagesSchema, transitions: transitions[caller] }, 'json')
+}
+
+async function mountTrash(caller: Caller = 'plain') {
+  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: schemaFor(caller) }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(items.length))
   return wrapper
@@ -185,37 +196,58 @@ describe('CollectionTrash', () => {
     expect(posted.map((call) => call.query)).toEqual([{}, { confirmed: 'true' }])
   })
 
-  it('says in a collection with steps that a public entry comes back live only for a caller who may publish it', async () => {
-    const wrapper = await mountTrash(true)
+  it('tells a caller who may publish that a public entry comes back live', async () => {
+    const wrapper = await mountTrash('publisher')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warn'])
+    expect(dialogButton(en['trash.restore'])).toBeDefined()
+  })
+
+  it('tells a caller who may not publish that a public entry comes back as a draft, on a button that says so', async () => {
+    const wrapper = await mountTrash('writer')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warnDraft'])
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.statusDraft'])
+    expect(dialogButton(en['trash.restoreAsDraft'])).toBeDefined()
+    expect(dialogButton(en['trash.restore'])).toBeUndefined()
+  })
+
+  it('keeps the hedged text while the served steps do not say whether the caller may publish', async () => {
+    const wrapper = await mountTrash('unknown')
     await select(wrapper, 'About')
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warnStepped'])
-    expect(dialog()?.textContent).not.toContain(en['trash.restoreDialog.warn'])
     expect(dialog()?.textContent).toContain(en['trash.restoreDialog.statusStepped'])
   })
 
   it('warns that an entry which was public came back as a draft', async () => {
     restoredStatus = 'draft'
-    const wrapper = await mountTrash(true)
+    const wrapper = await mountTrash('writer')
     await select(wrapper, 'About')
     await button(wrapper, en['trash.restore'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    dialogButton(en['trash.restore'])?.click()
+    dialogButton(en['trash.restoreAsDraft'])?.click()
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['trash.restoredOffline']]]))
   })
 
-  it('confirms a plain restore when the entry came back as it was', async () => {
+  it('names the outcome when an entry that was public came back live', async () => {
     restoredStatus = 'published'
-    const wrapper = await mountTrash(true)
+    const wrapper = await mountTrash('publisher')
     await select(wrapper, 'About')
     await button(wrapper, en['trash.restore'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     dialogButton(en['trash.restore'])?.click()
 
-    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['trash.restored']]]))
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['trash.restoredLive']]]))
   })
 
   it('restores an entry that was not public at once and lists the public ones of a mixed selection', async () => {

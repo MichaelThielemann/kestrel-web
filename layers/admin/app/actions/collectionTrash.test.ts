@@ -111,7 +111,7 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: 'confirm' })
   })
 
-  it('marks an entry that was live and came back in another state', async () => {
+  it('marks an entry that was live and came back in another state, and one that came back live', async () => {
     const workflow = { field: 'status', live: 'published', draft: 'draft' }
     const live = row({ id: 'a', fields: { title: 'A', status: 'published' } })
     const { deps } = fakeDeps([{ id: 'd1', updatedAt: 10, status: 'draft' }, { id: 'd1', updatedAt: 11, status: 'published' }, { id: 'd1', updatedAt: 12, status: 'draft' }])
@@ -120,18 +120,31 @@ describe('restoreTrash', () => {
     const kept = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [live], refresh: vi.fn(() => undefined) })
     const draft = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, workflow, items: [row({ id: 'b', fields: { title: 'B', status: 'draft' } })], refresh: vi.fn(() => undefined) })
 
-    expect(demoted.ok && demoted.result?.outcomes[0]?.offline).toBe(true)
+    expect(demoted.ok && demoted.result?.outcomes[0]).toMatchObject({ offline: true })
+    expect(kept.ok && kept.result?.outcomes[0]).toMatchObject({ live: true })
     expect(kept.ok && kept.result?.outcomes[0]?.offline).toBeUndefined()
     expect(draft.ok && draft.result?.outcomes[0]?.offline).toBeUndefined()
+    expect(draft.ok && draft.result?.outcomes[0]?.live).toBeUndefined()
   })
 
-  it('marks a translation that was confirmed as live and came back in another state', async () => {
+  it('marks a translation that was live and came back in another state', async () => {
     const workflow = { field: 'status', live: 'published', draft: 'draft' }
     const { deps } = fakeDeps([stored(40), { id: 'd1', updatedAt: 50, status: 'draft' }])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ kind: 'translation', locale: 'de', fields: { title: 'A' } })], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ kind: 'translation', locale: 'de', fields: { title: 'A', status: 'published' } })], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]?.offline).toBe(true)
+  })
+
+  it('does not call an entry that was in review public when it comes back as a draft', async () => {
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const { deps } = fakeDeps([{ id: 'd1', updatedAt: 10, status: 'draft' }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ fields: { title: 'A', status: 'review' } })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.restored).toBe(true)
+    expect(result.ok && result.result?.outcomes[0]?.offline).toBeUndefined()
+    expect(result.ok && result.result?.outcomes[0]?.live).toBeUndefined()
   })
 
   it('names the entry that holds a refused path when the person may read it', async () => {

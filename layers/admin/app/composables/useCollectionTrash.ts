@@ -7,7 +7,7 @@ import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type 
 import { inBlocks } from '../actions/mediaPrecheck'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorText } from '../utils/api-failure'
-import { offlineCount, restoredCount, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
+import { liveCount, offlineCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -38,8 +38,8 @@ export function useCollectionTrashCount(collection: Ref<string>) {
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome'
   rows: { id: string, name: string, locales: string[], translation?: boolean }[]
-  /** Whether the collection's entries change state through steps, so a live entry comes back live only for a caller who may publish it. */
-  stepped: boolean
+  /** What a live entry comes back as for this caller. */
+  comesBack: TrashComesBack
   total: number
   /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
   attempted: number
@@ -55,11 +55,11 @@ export interface TrashDialogState {
 }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], stepped: false, total: 0, attempted: 0, restored: 0, offline: 0, progress: null, stoppable: false, outcome: null, problems: [], finished: false, ...init }
+  return { mode, rows: [], comesBack: 'live', total: 0, attempted: 0, restored: 0, offline: 0, progress: null, stoppable: false, outcome: null, problems: [], finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
-export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void, fields?: Ref<Record<string, SerializedField> | undefined>, workflow?: Ref<Workflow | undefined>, stepped?: Ref<boolean> } = {}) {
+export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void, fields?: Ref<Record<string, SerializedField> | undefined>, workflow?: Ref<Workflow | undefined>, comesBack?: Ref<TrashComesBack> } = {}) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const deps = useActionDeps()
@@ -144,7 +144,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (unconfirmed.length) {
       pending = unconfirmed.map((outcome) => outcome.id)
       carry = settled
-      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => ({ id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(chosen.find((item) => item.id === outcome.id) ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation' })), total: unconfirmed.length, restored: restoredCount(settled), stepped: opts.stepped?.value === true })
+      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => ({ id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(chosen.find((item) => item.id === outcome.id) ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation' })), total: unconfirmed.length, restored: restoredCount(settled), comesBack: opts.comesBack?.value ?? 'live' })
       return
     }
     finishRestore(settled)
@@ -159,6 +159,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       return
     }
     if (offlineCount(outcomes) > 0) toasts.warning(offlineText(outcomes))
+    else if (liveCount(outcomes) > 0) toasts.success(liveText(outcomes))
     else if (back > 0) toasts.success(restoredText(outcomes))
     opts.onSettled?.()
   }
@@ -174,6 +175,12 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const back = restoredCount(outcomes)
     if (back > 1) return t('trash.restoredOfflinePlural', { n: back, offline })
     return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredOfflineTranslation') : t('trash.restoredOffline')
+  }
+
+  function liveText(outcomes: TrashRestoreOutcome[]): string {
+    const back = restoredCount(outcomes)
+    if (back > 1) return t('trash.restoredLivePlural', { n: back, live: liveCount(outcomes) })
+    return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredLiveTranslation') : t('trash.restoredLive')
   }
 
   function askPurge(ids: string[]) {

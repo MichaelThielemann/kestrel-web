@@ -41,6 +41,8 @@ export interface TrashRestoreOutcome {
   message?: string
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
+  /** Whether the entry was live and came back live. */
+  live?: boolean
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -139,7 +141,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   }
   outcome.restored = true
   const state = workflow === undefined ? undefined : back[workflow.field]
-  if (workflow !== undefined && typeof state === 'string' && state !== workflow.live && (confirmed || trashStatus(item, workflow) === workflow.live)) outcome.offline = true
+  if (workflow !== undefined && typeof state === 'string' && trashStatus(item, workflow) === workflow.live) outcome[state === workflow.live ? 'live' : 'offline'] = true
   if (item.locale !== null) outcome.locales.push(item.locale)
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
