@@ -199,6 +199,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     mine: copy.value?.mine ?? false,
     live: live.value,
     canApply: canApply.value,
+    mayApply: capabilities.hasVerb(collection, 'applyWorkingCopy'),
     canDiscard: canDiscard.value,
     blocked: noRight.value ? 'noRight' : blocked.value ?? (opts.fourEyes() && (copy.value?.mine ?? false) ? 'sameActor' : null),
     applying: applying.value,

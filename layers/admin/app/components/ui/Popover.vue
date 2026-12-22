@@ -2,10 +2,11 @@
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string }>(), {
+withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string }>(), {
   side: 'bottom',
   align: 'end',
   label: undefined,
+  tooltip: undefined,
 })
 
 const open = defineModel<boolean>('open', { default: false })
@@ -14,7 +15,13 @@ const { target: portalTarget } = useAdminPortal()
 
 <template>
   <PopoverRoot v-model:open="open">
-    <PopoverTrigger as-child>
+    <KestrelUiTooltip v-if="tooltip !== undefined" side="bottom" :disabled="!tooltip">
+      <PopoverTrigger as-child>
+        <slot name="trigger" />
+      </PopoverTrigger>
+      <template #content>{{ tooltip }}</template>
+    </KestrelUiTooltip>
+    <PopoverTrigger v-else as-child>
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">

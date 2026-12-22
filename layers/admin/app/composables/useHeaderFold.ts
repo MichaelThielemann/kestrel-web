@@ -2,7 +2,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { overflows } from '../utils/row-fit'
 
 /** The number of steps the record header can give way in, from nothing folded to the tightest form. */
-export const FOLD_STEPS = 11
+export const FOLD_STEPS = 12
 
 const TIGHT_STEP = 8
 
@@ -30,7 +30,7 @@ function roomFor(bar: HTMLElement, room: FoldRoom): number {
 /**
  * The fold step of a record header: the lowest one from `floor` up at which the actions, at their natural width, fit
  * their `room`; `floor` itself where the row wraps. The bar carries `data-tight` from step 8 on, and focus on an
- * element that folds away moves to the menu trigger.
+ * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger.
  */
 export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>) {
   const level = ref(floor.value)
@@ -55,8 +55,16 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     return !overflows(root.value.scrollWidth, roomFor(bar, room.value))
   }
 
+  let held = false
+
   function focusMenuIfHidden(): void {
     const active = document.activeElement
+    const gone = held && (active === null || active === document.body)
+    held = false
+    if (gone) {
+      root.value?.querySelector<HTMLElement>('.record-actions__more')?.focus()
+      return
+    }
     if (!(active instanceof HTMLElement) || !root.value?.contains(active)) return
     for (let el: HTMLElement | null = active; el && el !== root.value; el = el.parentElement) {
       if (getComputedStyle(el).display === 'none') {
@@ -91,6 +99,9 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     }
   }
 
+  const stopHold = watch([floor, room], () => {
+    held = root.value?.contains(document.activeElement) === true
+  }, { flush: 'sync' })
   const stop = watch([floor, room, root], () => { void fit() }, { flush: 'post' })
 
   onMounted(() => {
@@ -106,6 +117,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
 
   onUnmounted(() => {
     disposed = true
+    stopHold()
     stop()
     observer?.disconnect()
     observer = null

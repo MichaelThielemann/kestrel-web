@@ -3104,6 +3104,7 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.notice.leftover': 'Neben diesem Entwurf liegt eine Arbeitskopie, zuletzt gespeichert am {when}. Ihr Inhalt steht nicht im Entwurf.',
   'workingCopy.blockedSameActor': 'Eine andere Person muss diese Arbeitskopie veröffentlichen.',
   'workingCopy.blockedNoRight': 'Zum Veröffentlichen einer Arbeitskopie fehlt Ihnen das Recht.',
+  'workingCopy.noCopyYet': 'Noch keine Arbeitskopie gespeichert',
   'workingCopy.applied': 'Arbeitskopie veröffentlicht',
   'workingCopy.discarded': 'Arbeitskopie verworfen',
   'workingCopy.applyCopyChanged': 'Die Arbeitskopie wurde inzwischen erneut gespeichert. Der Editor zeigt jetzt ihren aktuellen Stand; prüfen Sie ihn und veröffentlichen Sie erneut.',

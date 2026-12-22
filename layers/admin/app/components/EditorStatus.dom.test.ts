@@ -529,3 +529,23 @@ describe('EditorStatus with a working copy', () => {
     expect(await word({})).toBe(en['editorStatus.word.saved'])
   })
 })
+
+describe('EditorStatus without the delivery word', () => {
+  const states = [
+    { delivery: [] as DeliveryEntry[], word: 'editorStatus.word.notLive' },
+    { delivery: null, word: 'editorStatus.word.loading' },
+  ] as const
+
+  it('marks each state by a shape of its own and not by the colour of a dot', async () => {
+    const icons: string[] = []
+    for (const state of states) {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, delivery: state.delivery, deliveryLoading: state.delivery === null, locale: 'en', hideLiveWord: true } })
+      const mark = wrapper.get('.editor-status-live')
+      expect(mark.find('.editor-status-live__dot').exists()).toBe(false)
+      expect(mark.attributes('aria-label')).toContain(en[state.word])
+      icons.push(mark.get('svg').html())
+      wrapper.unmount()
+    }
+    expect(new Set(icons).size).toBe(states.length)
+  })
+})

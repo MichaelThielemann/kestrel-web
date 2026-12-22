@@ -2710,7 +2710,8 @@
   a bar kept clear, or above a dialog footer, leaves the content area as it is.
 - The record editor header is one row from 1100 px up: actions that do not fit beside the title move into "More",
   measured, instead of at fixed widths, and saving no longer changes its height. It broke into two rows at common
-  widths in German, and "Working copy saved" could lie under "Cancel".
+  widths in German, and "Working copy saved" could lie under "Cancel". On a live entry "Publish working copy" shows,
+  disabled, before there is a copy.
 - In Insights at 641 to 860 px the version line gives way, so the title keeps clear of the sections and their names
   are not cut.
 

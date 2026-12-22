@@ -3102,6 +3102,7 @@ export const en = {
   'workingCopy.notice.leftover': 'A working copy is stored beside this draft, last saved on {when}. Its content is not in the draft.',
   'workingCopy.blockedSameActor': 'Another person has to publish this working copy.',
   'workingCopy.blockedNoRight': 'You do not have the right to publish a working copy.',
+  'workingCopy.noCopyYet': 'No working copy saved yet',
   'workingCopy.applied': 'Working copy published',
   'workingCopy.discarded': 'Working copy discarded',
   'workingCopy.applyCopyChanged': 'The working copy was saved again in the meantime. The editor now shows its current state; check it and publish again.',

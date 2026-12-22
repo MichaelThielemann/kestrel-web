@@ -53,6 +53,8 @@ const props = defineProps<{
   hideOpen?: boolean
 
   hideLiveWord?: boolean
+
+  hideLiveBadge?: boolean
 }>()
 const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
@@ -150,6 +152,13 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
 
 type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
 
+const UNWORDED_ICONS: Record<LiveTone, IconName> = { blue: 'eye-off', neutral: 'clock', amber: 'rotate-cw', green: 'circle-check', red: 'circle-x' }
+const liveIcon = computed<IconName | undefined>(() => {
+  const state = live.value
+  if (state === null) return undefined
+  return state.icon ?? toneIcon[state.tone] ?? (props.hideLiveWord ? UNWORDED_ICONS[state.tone] : undefined)
+})
+
 const publishedAtLabel = computed(() => {
   const entry = deliveryEntry.value
   if (!entry?.publishedAt) return ''
@@ -214,7 +223,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
     <span class="editor-status-sr" role="status" aria-live="polite">{{ save.detail }}</span>
 
-    <KestrelUiBadge v-if="pill" class="editor-status-pill" variant="muted">{{ pill.word }}</KestrelUiBadge>
+    <KestrelUiBadge v-if="pill" v-show="!(hideLiveBadge && status === workflow?.live)" class="editor-status-pill" variant="muted">{{ pill.word }}</KestrelUiBadge>
 
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
@@ -234,11 +243,11 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       <EditorStatusDetail :detail="save.detail" :when="save.when" />
     </KestrelUiPopover>
 
-    <KestrelUiPopover v-if="live" side="bottom" align="start">
+    <KestrelUiPopover v-if="live" side="bottom" align="start" :tooltip="hideLiveWord ? live.word : ''">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
           <span :class="steady && !narrowHead ? 'editor-status__slot' : 'editor-status__inline'">
-            <KestrelUiIcon v-if="live.icon ?? toneIcon[live.tone]" :name="live.icon ?? toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
+            <KestrelUiIcon v-if="liveIcon" :name="liveIcon" :size="14" class="editor-status-live__mark" />
             <span v-else class="editor-status-live__dot" aria-hidden="true" />
           </span>
           <template v-if="!hideLiveWord">
@@ -368,6 +377,17 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
   &:focus-visible {
     outline-offset: var(--k-focus-offset);
+  }
+}
+
+@media (max-width: 40rem) {
+  .editor-status.editor-status--steady {
+    gap: var(--k-space-2);
+    padding-inline: var(--k-space-2);
+
+    .editor-status__slot {
+      inline-size: 14px;
+    }
   }
 }
 

@@ -36,6 +36,15 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(wrapper.get('[data-test="working-copy-apply"]').text()).toBe(en['workingCopy.apply'])
   })
 
+  it('shows the apply button of a live entry before there is a copy, disabled, for whoever may publish or not', async () => {
+    for (const mayApply of [true, false]) {
+      const wrapper = await mount({ savesCopy: true, copy: { ...idle, mayApply } })
+      const button = wrapper.get('[data-test="working-copy-apply"]')
+      expect(button.attributes('disabled')).toBeDefined()
+      expect(wrapper.text()).toContain(en['workingCopy.apply'])
+    }
+  })
+
   it('shows no apply button without a copy and keeps the ordinary save', async () => {
     const wrapper = await mount({ copy: idle })
     expect(wrapper.find('[data-test="working-copy-apply"]').exists()).toBe(false)

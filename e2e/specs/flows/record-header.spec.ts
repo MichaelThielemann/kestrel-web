@@ -231,26 +231,26 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await expect(more).toBeFocused();
 });
 
-const NARROW = [1099, 1060, 1024, 1000, 999, 820, 700, 641, 480, 390, 360];
+const NARROW = [1099, 1060, 1024, 1000, 999, 820, 700, 641, 490, 480, 440, 400, 390, 360];
 
 const CEILING: Record<string, Partial<Record<Kind, number[]>>> = {
   "de-DE": {
-    draft: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 137],
-    published: [71, 71, 71, 71, 99, 99, 99, 99, 129, 169, 169],
-    live: [71, 71, 71, 71, 99, 99, 99, 99, 129, 169, 169],
-    review: [44, 71, 71, 71, 99, 99, 99, 99, 105, 137, 137],
-    copy: [71, 71, 71, 71, 99, 131, 131, 163, 129, 169, 169],
-    offline: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 137],
-    new: [71, 71, 71, 71, 99, 99, 99, 131, 105, 105, 105],
+    draft: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 105, 137],
+    published: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 129, 161, 169, 169],
+    live: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 129, 161, 169, 169],
+    review: [44, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 137, 137],
+    copy: [71, 71, 71, 71, 99, 131, 131, 163, 105, 129, 129, 161, 169, 169],
+    offline: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 105, 137],
+    new: [71, 71, 71, 71, 99, 99, 99, 131, 105, 105, 105, 105, 105, 105],
   },
   "en-US": {
-    draft: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
-    published: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 161],
-    live: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 161],
-    review: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
-    copy: [71, 71, 71, 71, 99, 99, 131, 131, 105, 129, 161],
-    offline: [44, 44, 71, 71, 99, 99, 99, 99, 105, 105, 105],
-    new: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
+    draft: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105, 105, 105, 105],
+    published: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 129, 129, 161],
+    live: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 129, 129, 161],
+    review: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105, 105, 105, 105],
+    copy: [71, 71, 71, 71, 99, 99, 131, 131, 105, 105, 105, 129, 129, 161],
+    offline: [44, 44, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 105, 105],
+    new: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105, 105, 105, 105],
   },
 };
 
@@ -289,12 +289,17 @@ test("moves no action when the first save of a live entry creates its working co
   for (const width of [1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, await create({ kind: "live", type: "blog", title: LONG }));
+    const apply = page.locator(".record-actions [data-test=working-copy-apply]");
+    await expect(apply).toBeDisabled();
+    await expect(apply).toHaveText("Arbeitskopie veröffentlichen");
+    await apply.locator("..").focus();
+    await expect(page.getByRole("tooltip")).toContainText("Noch keine Arbeitskopie gespeichert");
+    await apply.locator("..").blur();
     const before = await positions(page);
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
     await page.locator(".record-actions button[type=submit]").click();
-    await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toBeVisible();
+    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^Arbeitskopie gespeichert/);
     const after = await positions(page);
-    delete after["working-copy-apply"];
     expect(after, `${width}`).toEqual(before);
   }
 });
@@ -383,14 +388,80 @@ test("shows the progress of a folded workflow step on More", async ({ page }) =>
   release();
 });
 
-test("says on the short button labels that they act on the working copy, and keeps the back link large enough", async ({ page }) => {
+test("reaches the enabled Save and Publish in one tab stop each, with their full names in a tooltip", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page, await create({ kind: "copy", type: "blog", title: LONG }));
+  await page.locator(".rail__toggle").click();
+  const save = page.locator(".record-actions button[type=submit]");
+  const apply = page.locator(".record-actions [data-test=working-copy-apply]");
+  await expect(save).toHaveText("Speichern");
+  await page.locator(".record-actions__more").focus();
+  const stops: boolean[] = [];
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press("Tab");
+    stops.push(await page.evaluate(() => {
+      const active = document.activeElement;
+      return active?.matches(".ui-disabled-hint") === true && active.querySelector("button:not(:disabled)") !== null;
+    }));
+  }
+  expect(stops, "a stop on the wrapper of an enabled button").not.toContain(true);
+  await apply.focus();
+  await expect(page.getByRole("tooltip")).toContainText("Arbeitskopie veröffentlichen");
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} tab`);
+  await save.focus();
+  await expect(page.getByRole("tooltip")).toContainText("Arbeitskopie speichern");
+  await apply.focus();
+  await expect(page.getByRole("tooltip")).toContainText("Arbeitskopie veröffentlichen");
+  const back = await page.locator(".record-title__back").boundingBox();
+  expect(Math.min(back?.width ?? 0, back?.height ?? 0)).toBeGreaterThanOrEqual(24);
+});
+
+test("drops the published badge before the delivery word, and keeps the button labels", async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 1100, height: 900 });
   await open(page, paths[5] ?? "");
-  const save = page.locator(".record-actions button[type=submit]");
-  await expect(save).toHaveText("Speichern");
-  await save.locator("..").focus();
-  await expect(page.getByRole("tooltip")).toContainText("Arbeitskopie speichern");
-  const back = await page.locator(".record-title__back").boundingBox();
-  expect(Math.min(back?.width ?? 0, back?.height ?? 0)).toBeGreaterThanOrEqual(24);
+  const badge = page.locator(".record-actions .editor-status-pill");
+  await expect(badge).toBeHidden();
+  await expect(page.locator(".record-actions .editor-status-live")).toHaveAccessibleName(/^Live/);
+  await expect(page.locator(".record-actions .editor-status-live__word").getByText("Live", { exact: true }).first()).toBeVisible();
+  for (const rail of [false, true]) {
+    if (rail) await page.locator(".rail__toggle").click();
+    for (const width of rail ? [1100, 1280] : [1100, 1200]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settled(page);
+      await expect(page.locator(".record-actions button[type=submit]")).toHaveText(/Speichern|speichern/);
+      await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText(/eröffentlichen/);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, paths[0] ?? "");
+  await expect(badge).toHaveText("Entwurf");
+});
+
+test("hands the focus to More when the window shrinks across 1100 px", async ({ page }) => {
+  await signIn(page);
+  for (const name of ["Abbrechen", "Versionsverlauf"]) {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await open(page, paths[0] ?? "");
+    await page.locator(".record-actions").getByRole("button", { name, exact: true }).focus();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(page.locator(".record-actions__more"), name).toBeFocused();
+  }
+});
+
+test("centres the icon of every button that shows nothing else", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page, paths[5] ?? "");
+  await settled(page);
+  const off = await page.locator(".record-actions button:visible").evaluateAll((buttons) => buttons.flatMap((button) => {
+    const icon = button.querySelector("svg");
+    if (icon === null || (button.textContent ?? "").trim() !== "") return [];
+    const outer = button.getBoundingClientRect();
+    const inner = icon.getBoundingClientRect();
+    const by = Math.abs(inner.left + inner.width / 2 - (outer.left + outer.width / 2));
+    return by > 1 ? [`${button.getAttribute("aria-label") ?? ""}: ${String(by)}`] : [];
+  }));
+  expect(off).toEqual([]);
 });

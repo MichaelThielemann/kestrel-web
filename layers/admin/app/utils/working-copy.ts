@@ -50,6 +50,8 @@ export interface WorkingCopyState {
   /** The locale being edited is live, so its saves go into the copy. */
   live: boolean
   canApply: boolean
+  /** The caller has the right to publish a working copy of this collection. */
+  mayApply?: boolean
   canDiscard: boolean
   /** Why applying is refused for now: the person saved into the copy, or lacks the right to publish. */
   blocked: 'sameActor' | 'noRight' | null
