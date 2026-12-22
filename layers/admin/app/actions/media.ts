@@ -19,6 +19,8 @@ import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
 import type { ActionDeps, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
 
+const ID_APART = { idApart: true } as const
+
 export interface CreateFolderInput extends WithDeps {
   path: string
   ops: BusyPort
@@ -104,7 +106,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const message = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(failureDisplay(t, message, err), ...warning(isConflict(err)))
+        ctx.input.ops.setError?.(failureDisplay(t, message, err, ID_APART), ...warning(isConflict(err)))
         ctx.fail(message)
       },
     }),
@@ -185,7 +187,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
     result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err), result.note), ...warning(result.warned))
+    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err, ID_APART), result.note), ...warning(result.warned))
     ctx.fail(message)
   }
 })
@@ -201,7 +203,7 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
       (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message && !ctx.result.warned
-        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note }
+        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note, ...ID_APART }
         : null)),
   ],
 })
@@ -244,7 +246,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const reason = item.reached === false || !item.message ? '' : serverDetail(item.message)
         const message = reason ? t('media.deleteBlocked', { name, reason }) : name
-        ctx.input.ops.setError?.(failureDisplay(t, message, item))
+        ctx.input.ops.setError?.(failureDisplay(t, message, item, ID_APART))
       },
       onDone: (ctx, report) => {
         ctx.result = { files: report, folders: EMPTY_EACH_REPORT }
@@ -258,7 +260,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item, ID_APART))
       },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
@@ -288,8 +290,6 @@ const UPSTREAM_MESSAGE_KEYS: Record<string, string> = {
   TIMEOUT: 'media.upload.notReceived',
   UNAVAILABLE: 'media.upload.unavailable',
 }
-
-const ID_APART = { idApart: true } as const
 
 function upstreamMessage(t: Translate, e: UploadTransportError): DisplayText {
   const detail = failureDisplay(t, '', e, ID_APART)
@@ -478,7 +478,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.metaSaveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.metaSaveFailed')), err, ID_APART))
         ctx.fail(err.message || 'media.metaSaveFailed')
       },
     }),
@@ -496,7 +496,7 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err, ID_APART))
         ctx.fail(err.message || 'media.provenanceSaveFailed')
       },
     }),
@@ -521,7 +521,7 @@ export const setMediaFraming = defineAction<SetMediaFramingInput, MediaItem>({
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('mediaCrop.saveFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('mediaCrop.saveFailed')), err, ID_APART))
         ctx.fail(err.message || 'mediaCrop.saveFailed')
       },
     }),

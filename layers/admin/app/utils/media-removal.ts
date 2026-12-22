@@ -115,7 +115,7 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
-  return failureDisplay(t, answeredMessage(t, shown, lead), shown, options)
+  return failureDisplay(t, answeredMessage(t, shown, lead), shown, { ...options, idApart: true })
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
@@ -149,7 +149,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       continue
     }
     const reason = answeredMessage(t, item, t('media.remove.deleteFailed'))
-    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, reason, item), ...(item.requestId ? { requestId: item.requestId } : {}) })
+    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, reason, item, { idApart: true }), ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
 }

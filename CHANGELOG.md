@@ -2138,6 +2138,8 @@
 
 ### Fixed
 
+- In the media library, the error id of a failed move, rename, new folder, or of a failed save of texts, provenance or
+  framing has a copy button.
 - The sentence that a request did not reach the server ends with a full stop when its error id stands apart from it,
   as on an upload tile and in the upload panel.
 - Deleting many nested entries sends the deletes in the order the reference check gives instead of trying until they go through; an incomplete check promises no number; refusing to delete one translation because entries are published below it is worded as a warning instead of showing the server text; rich text titles show as words in the slug hints.

@@ -18,6 +18,8 @@ export interface ToastErrorPick {
   step?: string
   details?: ApiErrorDetails
   note?: string
+  /** The error id stands as a technical segment with its copy button. */
+  idApart?: boolean
 }
 
 /** The timeout of an error toast that names an error id: 0, so that it stays until it is dismissed and the id can be copied. */
@@ -120,8 +122,8 @@ export function withNote(text: string, note: string | undefined): string {
 export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => withMessage(text, (message) => withNote(message, note))
 
 /** Toasts `message` as `failureText` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
-export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string): void {
-  toastOutcome(deps, withDisplayNote(failureDisplay(deps.t, message, trace), note), trace)
+export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string, idApart?: boolean): void {
+  toastOutcome(deps, withDisplayNote(failureDisplay(deps.t, message, trace, { idApart }), note), trace)
 }
 
 export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {
@@ -141,7 +143,7 @@ export function toastError<I extends WithDeps, R = unknown>(pick: (ctx: ActionCo
     const { t } = ctx.input.deps
     const text = picked.retryable ? retryableMessage(t, picked.details) : picked.message || (picked.key ? t(picked.key, picked.params) : '')
     if (!text) return
-    toastFailure(ctx.input.deps, text, picked, picked.note)
+    toastFailure(ctx.input.deps, text, picked, picked.note, picked.idApart)
   })
 }
 

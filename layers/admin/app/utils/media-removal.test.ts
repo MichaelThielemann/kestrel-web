@@ -4,6 +4,8 @@ import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
 import { plainText } from './display-text'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { en } from '../i18n/en'
 import { copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
@@ -11,6 +13,8 @@ const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(
 const failure = (id: string, message: string, status: number, requestId?: string): BulkFailure => ({
   id, message, status, code: 'INTERNAL', reached: true, ...(requestId ? { requestId } : {}),
 })
+
+const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
 
 describe('trashOutcome', () => {
   it('undoes only what the run moved, never what was in the trash already', () => {
@@ -144,7 +148,7 @@ describe('reportProblems', () => {
     const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id), 'media.trash.trashFailed')
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: referencedFailure('media.trash.trashFailed', 507, 'abcdefabcdef'), requestId: 'abcdefabcdef' },
+      { id: 'a', name: 'a.jpg', reason: apart('media.trash.trashFailed', 'abcdefabcdef'), requestId: 'abcdefabcdef' },
       { id: 'docs', name: 'docs', reason: referencedFailure('media.trash.trashFailed', 500) },
     ])
   })
@@ -250,7 +254,7 @@ describe('deleteProblems', () => {
     expect(problems.skipped).toEqual([])
     expect(problems.failures).toHaveLength(1)
     expect(problems.failures[0]).toMatchObject({ id: 'f2', name: 'f2.png', requestId: 'req-2' })
-    expect(problems.failures[0]?.reason).toContain('error.withReference')
+    expect(problems.failures[0]?.reason).toMatchObject({ technical: [{ errorId: 'req-2' }] })
   })
 
   it('treats a conflict without readable pages as a failure', () => {
@@ -312,5 +316,33 @@ describe('countMessage', () => {
   it('hands the count to the singular and the plural wording alike', () => {
     expect(countMessage(t, 'media.head.total', 1)).toBe('media.head.total:{"n":1}')
     expect(countMessage(t, 'media.head.total', 4)).toBe('media.head.totalPlural:{"n":4}')
+  })
+})
+
+describe('the reason of a removal request that did not reach the server', () => {
+  const t = catalogTranslate('en')
+  const offline = (id: string, requestId: string): BulkFailure => ({ id, message: 'Request failed', status: 0, code: 'INTERNAL', reached: false, requestId })
+  const hint = `${en['error.unreached'].replace('{reference}', en['error.noAnswer'])}.`
+  const lead = en['media.trash.trashFailed']
+
+  it('closes with a full stop when one request failed several files', () => {
+    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6'), offline('b', 'a1b2c3d4e5f6')] }), (id) => id, 'media.trash.trashFailed')
+
+    expect(failures.map((f) => f.reason)).toEqual([`${lead} ${hint}`, `${lead} ${hint}`])
+  })
+
+  it('closes with a full stop and keeps the error id apart when the file has its own request', () => {
+    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6')] }), (id) => id, 'media.trash.trashFailed')
+
+    expect(failures[0]?.reason).toMatchObject({ message: `${lead} ${hint}`, technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+  })
+
+  it('keeps the error id of a failed final delete apart as well', () => {
+    const none = { results: [], succeeded: 0, failed: 0, lastMessage: null, firstFailure: null }
+    const files = { ...none, results: [{ id: 'f2', ok: false as const, code: 'INTERNAL', status: 500, message: 'boom', retryable: false, requestId: 'a1b2c3d4e5f6', reached: true }], failed: 1 }
+
+    const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
+
+    expect(failures[0]?.reason).toMatchObject({ message: en['media.remove.deleteFailed'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 })

@@ -10,7 +10,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { FAILURE_TOAST_MS } from './steps/notify'
 import { UploadTransportError, type UploadRequestOptions, type UploadTransport } from '../composables/useUploadTransport'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -22,6 +22,9 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
   name: 'ApiError',
   data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}) },
 })
+
+const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
+const apartNoAnswer = (message: string, id: string) => apart(`error.withHint:${JSON.stringify({ message, hint: `error.unreached:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, id)
 
 function fakeOps() {
   let busy = false
@@ -79,7 +82,7 @@ describe('createFolder', () => {
 
     await runAction(createFolder, { deps, path: 'a/b', ops, refresh: vi.fn(() => undefined) })
 
-    expect(ops.setError).toHaveBeenCalledWith(noAnswerFailure('media.folderCreateFailed', '0a0b0c0d0e0f'))
+    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.folderCreateFailed', '0a0b0c0d0e0f'))
   })
 })
 
@@ -140,8 +143,21 @@ describe('renameOrMove', () => {
       deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'), FAILURE_TOAST_MS)
-    expect(ops.setError).not.toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500, 'run-7'))
+    const failure = apart('media.renameFailed', 'run-7')
+    expect(toast.error).toHaveBeenCalledWith(failure, FAILURE_TOAST_MS)
+    expect(ops.setError).not.toHaveBeenCalledWith(failure)
+  })
+
+  it.each(['inline', 'toast'] as const)('keeps the error id of a failed move apart, so it can be copied, when the report is %s', async (notify) => {
+    const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-9' } })])
+    const ops = fakeOps()
+
+    await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }], dest: 'dst' }, notify, ops, refresh: vi.fn(() => undefined),
+    })
+
+    const reported: unknown[] = [...ops.setError.mock.calls, ...toast.error.mock.calls].map((call: unknown[]) => call[0]).filter((message) => message !== null)
+    expect(reported).toEqual([{ message: 'media.moveFailed', technical: [{ text: 'error.idSegment:{"id":"run-9"}', errorId: 'run-9' }] }])
   })
 
   it('renames a folder and maps a 409 through the shared mapper', async () => {
@@ -439,7 +455,7 @@ describe('deleteItems', () => {
       deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(noAnswerFailure('a.png', '0a0b0c0d0e0f'))
+    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('a.png', '0a0b0c0d0e0f'))
   })
 
   it('names the HTTP status and the error id of a failed folder delete', async () => {
@@ -463,6 +479,15 @@ describe('deleteItems', () => {
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'DELETE', path: '/media/folders/a/b' }, body: undefined, query: { recursive: true } }])
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['file', { files: [file('f1', 'a.png')], folderPaths: [] }], ['folder', { files: [], folderPaths: ['a'] }]])('keeps the error id of a failed %s delete apart, so it can be copied', async (_kind, targets) => {
+    const { deps } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-9' } })])
+    const ops = fakeOps()
+
+    await runAction(deleteItems, { deps, ...targets, recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined) })
+
+    expect(ops.setError).toHaveBeenCalledWith(expect.objectContaining({ technical: [{ text: 'error.idSegment:{"id":"run-9"}', errorId: 'run-9' }] }))
   })
 
   it('tries the remaining folders after a failed one', async () => {
@@ -629,8 +654,6 @@ describe('upload', () => {
 
   const unreached = (cause: string, reference: string) =>
     `media.upload.unreached:${JSON.stringify({ cause, detail: `error.unreached:${JSON.stringify({ reference })}` })}`
-  const idApart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
-
   function sizedItem(size: number, type = '') {
     const file = new File(['x'], 'a.bin', { type })
     Object.defineProperty(file, 'size', { value: size })
@@ -807,7 +830,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toEqual(idApart(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, 'f0e1d2c3b4a5'))
+    expect(item.message).toEqual(apart(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, 'f0e1d2c3b4a5'))
   })
 
   it.each([
@@ -855,7 +878,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     const late = `error.lateAnswer:${JSON.stringify({ reference: 'error.noAnswer' })}`
-    expect(item.message).toEqual(id ? idApart(late, id) : late)
+    expect(item.message).toEqual(id ? apart(late, id) : late)
   })
 
   it('keeps no error id on the entry of a kestrel refusal', async () => {
@@ -879,7 +902,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toEqual(idApart(unreached('media.upload.rejectedTooLarge', ''), 'f0e1d2c3b4a5'))
+    expect(item.message).toEqual(apart(unreached('media.upload.rejectedTooLarge', ''), 'f0e1d2c3b4a5'))
   })
 
   it('keeps the run id of a server error without a request id, as the error id of the entry and of its message', async () => {
@@ -986,7 +1009,7 @@ describe('setMediaMeta', () => {
 
     await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, ops, refresh: vi.fn(() => undefined) })
 
-    expect(ops.setError).toHaveBeenCalledWith(noAnswerFailure('media.metaSaveFailed', '0a0b0c0d0e0f'))
+    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.metaSaveFailed', '0a0b0c0d0e0f'))
   })
 })
 
