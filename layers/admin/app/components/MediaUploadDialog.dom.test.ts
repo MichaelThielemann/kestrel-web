@@ -170,3 +170,39 @@ describe('MediaUploadDialog', () => {
     expect(confirmButton()?.textContent?.trim()).toBe(en['media.upload.confirmOne'])
   })
 })
+
+describe('MediaUploadDialog, dropped folders that already exist', () => {
+  async function mountWith(existingFolders: string[]) {
+    const wrapper = await mountSuspended(MediaUploadDialog, {
+      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: 'team/2024' }], folder: '', maxBytes: null, existingFolders },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+  }
+  const lines = () => Array.from(dialog().querySelectorAll('[data-test="upload-existing-folders"] li')).map((li) => li.textContent)
+
+  it('says for each which folder of the library it goes into', async () => {
+    await mountWith(['team', 'team/2024'])
+    expect(lines()).toEqual([
+      en['media.upload.folderExisting'].replace('{name}', 'team').replace('{path}', 'team'),
+      en['media.upload.folderExisting'].replace('{name}', '2024').replace('{path}', 'team › 2024'),
+    ])
+  })
+
+  it('quotes the names and closes the sentence', async () => {
+    await mountWith(['team/2024'])
+    expect(lines()).toEqual(['“2024” goes into the existing folder “team › 2024”.'])
+  })
+
+  it('names only the first five and counts the rest', async () => {
+    await mountWith(['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+    expect(lines()).toHaveLength(6)
+    expect(lines().at(-1)).toBe(en['media.upload.foldersRenamedMore'].replace('{n}', '2'))
+  })
+
+  it('says nothing when every dropped folder is new', async () => {
+    await mountWith([])
+    expect(dialog().querySelector('[data-test="upload-existing-folders"]')).toBeNull()
+  })
+})

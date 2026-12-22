@@ -11,7 +11,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; folder: string; maxBytes?: number | null; maxPixels?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; existingFolders?: string[]; folder: string; maxBytes?: number | null; maxPixels?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -75,6 +75,9 @@ const renameLines = computed(() => renames.value.slice(0, RENAMES_SHOWN).map((r)
 }))
 const renamesHidden = computed(() => Math.max(0, renames.value.length - RENAMES_SHOWN))
 
+const existingLines = computed(() => (props.existingFolders ?? []).slice(0, RENAMES_SHOWN).map((path) => t('media.upload.folderExisting', { name: path.slice(path.lastIndexOf('/') + 1), path: folderOrigin(path, t('media.topLevel')) })))
+const existingHidden = computed(() => Math.max(0, (props.existingFolders?.length ?? 0) - RENAMES_SHOWN))
+
 const originOptions = computed(() => PROVENANCE_ORIGINS.map((v) => ({ label: t(`media.provenance.${v}`), value: v })))
 const originModel = computed<string | null>({
   get: () => origin.value,
@@ -105,6 +108,10 @@ function confirm() {
         <li v-if="renamesHidden">{{ t('media.upload.foldersRenamedMore', { n: renamesHidden }) }}</li>
       </ul>
     </div>
+    <ul v-if="existingLines.length" class="media-upload__existing" data-test="upload-existing-folders">
+      <li v-for="line in existingLines" :key="line">{{ line }}</li>
+      <li v-if="existingHidden">{{ t('media.upload.foldersRenamedMore', { n: existingHidden }) }}</li>
+    </ul>
     <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
       <li v-for="(row, i) in rows" :key="i">
@@ -143,6 +150,7 @@ function confirm() {
 </template>
 
 <style lang="scss" scoped>
+.media-upload__existing,
 .media-upload__renamed {
   margin: 0 0 var(--k-space-8);
   color: var(--k-text-secondary);
@@ -159,6 +167,11 @@ function confirm() {
     padding: 0;
     list-style: none;
   }
+}
+
+.media-upload__existing {
+  padding: 0;
+  list-style: none;
 }
 
 .media-upload__list {

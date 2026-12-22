@@ -230,6 +230,15 @@ test("a dropped folder whose name leaves nothing is listed under the localized f
   await expect(dialog.locator(".media-upload__renamed li")).not.toContainText("folder");
 });
 
+test("a dropped folder that exists in the library is announced as going into it, a new one is not", async ({ page, adminApi }) => {
+  await adminApi.upload("vorhanden.png", gradientPng(120, 80, [40, 100, 60], [200, 220, 90]), "Ablage");
+  await page.goto("/admin/media");
+  await expect(page.locator('[data-test="folder-Ablage"]')).toBeVisible();
+  await dropFolders(page, ["Ablage", "Neuland"]);
+  const lines = page.getByRole("dialog").locator('[data-test="upload-existing-folders"] li');
+  await expect(lines).toHaveText(["„Ablage“ wird in den vorhandenen Ordner „Ablage“ gelegt."]);
+});
+
 const REFUSAL = /Zu viele Pixel: Das Bild hat 8\.000 × 7\.000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\. Bitte verkleinern, etwa auf 7\.700 Pixel an der längeren Seite\./;
 
 async function chooseBigAndSmall(page: Page): Promise<void> {

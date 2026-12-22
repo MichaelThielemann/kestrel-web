@@ -516,6 +516,8 @@
 
 ### Added
 
+- The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
+  already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again
   and keeps the error id apart, with a copy button.
 - `presetModuleConfig()` takes `redirectedFiles` (`"keep"` by default, `"remove"`): what static delivery does with the

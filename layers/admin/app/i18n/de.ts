@@ -1506,6 +1506,7 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.folderRenamedItem': '{from} → {to}',
   'media.upload.folderMergedInto': '{name} (zusammengeführt mit {others})',
   'media.upload.foldersRenamedMore': 'und {n} weitere',
+  'media.upload.folderExisting': '„{name}“ wird in den vorhandenen Ordner „{path}“ gelegt.',
   'media.upload.folderRenamedMerged': '{from} → {to} (zusammengeführt)',
   'media.upload.skippedOne': '1 Datei wird übersprungen.',
   'media.upload.skippedCount': '{n} Dateien werden übersprungen.',

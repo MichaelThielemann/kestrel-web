@@ -4,7 +4,7 @@ import type { OpItem } from '../utils/ops'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const MEDIA_DRAG = 'application/x-kestrel-media'
-export interface DropResult { uploads: PendingUpload[]; folders: string[]; renamed: FolderRename[] }
+export interface DropResult { uploads: PendingUpload[]; folders: string[]; renamed: FolderRename[]; dirs: string[] }
 
 export function hoveredFolder(e: Pick<DragEvent, 'target'>): string | null {
   const target = e.target instanceof Element ? e.target : null
@@ -55,7 +55,7 @@ export function useMediaDnd(opts: {
     }
     const base = dest ?? opts.currentFolder()
     const { uploads, dirs, renamed } = await extractUploads(e.dataTransfer, base, t('media.folderFallbackName'))
-    opts.onDrop({ uploads, folders: selectEmptyFolders(uploads, dirs), renamed })
+    opts.onDrop({ uploads, folders: selectEmptyFolders(uploads, dirs), renamed, dirs })
   }
 
   return { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop }

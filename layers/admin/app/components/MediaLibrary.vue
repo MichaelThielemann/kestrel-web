@@ -163,10 +163,10 @@ function onBarClear() {
 const intake = useMediaIntake({
   deps, ops: opsPort, refresh: mediaRefresh, folder, error,
   canUpload: () => mediaCaps.canUpload.value, canCreateFolder: () => mediaCaps.canCreateFolder.value,
-  ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
+  folderExists: (path) => folderCounts.value.has(path), ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
   accepts: acceptPatterns ? (file) => matchesMediaAccept(file.type, acceptPatterns) : undefined,
 })
-const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, uploadRefusal } = intake
+const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, uploadRefusal } = intake
 watch([folder, lib.typeFilter], intake.dismissRefusal)
 function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
 
@@ -276,7 +276,7 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     <KestrelUiAlert v-if="limitError" variant="error"><KestrelUiMessageLines :text="limitError" /></KestrelUiAlert>
     <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
-    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
+    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"

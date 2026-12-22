@@ -18,6 +18,8 @@ export interface UseMediaIntakeOptions {
   error: Ref<DisplayText | null>
   canUpload: () => boolean
   canCreateFolder: () => boolean
+  /** Whether the library already holds the folder `path`. */
+  folderExists: (path: string) => boolean
   ensureUploadLimit: () => Promise<unknown>
   enqueueUploads: (pending: PendingUpload[], provenance: Provenance) => Promise<unknown>
   /** Whether a picked or dropped file may be uploaded here; the others are left out and named in `uploadRefusal`. Absent: every file. */
@@ -39,10 +41,11 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   const newFolderOpen = ref(false)
   const pendingUploads = ref<PendingUpload[]>([])
   const renamedFolders = ref<FolderRename[]>([])
+  const existingFolders = ref<string[]>([])
   const uploadRefusal = ref<UploadRefusal | null>(null)
   let refusals = 0
 
-  function queueUploads(offered: PendingUpload[], renamed: FolderRename[] = []) {
+  function queueUploads(offered: PendingUpload[], renamed: FolderRename[] = [], existing: string[] = []) {
     if (opts.error.value || !offered.length || !opts.canUpload()) return
     const accepts = opts.accepts
     const pending = accepts ? offered.filter((upload) => accepts(upload.file)) : offered
@@ -52,6 +55,7 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     void opts.ensureUploadLimit()
     pendingUploads.value = pending
     renamedFolders.value = renamed
+    existingFolders.value = existing.filter((dir) => pending.some((upload) => upload.folder === dir || upload.folder.startsWith(`${dir}/`)))
     uploadOpen.value = true
   }
 
@@ -71,6 +75,7 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     uploadOpen.value = false
     pendingUploads.value = []
     renamedFolders.value = []
+    existingFolders.value = []
   }
 
   function openNewFolder() {
@@ -93,16 +98,17 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     if (await addFolder(joinFolder(opts.folder.value, name))) newFolderOpen.value = false
   }
 
-  async function onDropResult({ uploads, folders, renamed }: DropResult) {
+  async function onDropResult({ uploads, folders, renamed, dirs }: DropResult) {
     if (opts.error.value) return
     if (folders.length && !opts.canCreateFolder()) return
+    const existing = dirs.filter(opts.folderExists)
     for (const path of folders) {
       if (!(await addFolder(path))) return
     }
-    queueUploads(uploads, renamed)
+    queueUploads(uploads, renamed, existing)
   }
 
   function dismissRefusal() { uploadRefusal.value = null }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, uploadRefusal, dismissRefusal, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, uploadRefusal, dismissRefusal, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }
