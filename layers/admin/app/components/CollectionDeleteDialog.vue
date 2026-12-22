@@ -73,6 +73,12 @@ const refusedText = computed(() => {
 
 const summary = computed(() => {
   const count = props.report?.count ?? 0
+  const rest = count - (props.report?.referencedCount ?? 0)
+  if (rest > 0 && rest < count) {
+    const values = { n: rest, total: count }
+    if (trash.value) return t(rest === 1 ? 'list.trashSummaryPartOne' : 'list.trashSummaryPart', values)
+    return t(rest === 1 ? 'list.deleteSummaryPartOne' : 'list.deleteSummaryPart', values)
+  }
   if (trash.value) return count === 1 ? t('list.trashSummary') : t('list.trashSummaryPlural', { n: count })
   if (count === 1) return props.name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')
   return t('list.deleteSummaryPlural', { n: count })
@@ -150,7 +156,7 @@ onUnmounted(() => {
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
       <template v-else>
         <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
-          {{ t('list.deleteRefsUnverified') }}
+          {{ t(report.count === 1 ? 'list.deleteRefsUnverified' : 'list.deleteRefsUnverifiedPlural') }}
         </KestrelUiAlert>
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </template>

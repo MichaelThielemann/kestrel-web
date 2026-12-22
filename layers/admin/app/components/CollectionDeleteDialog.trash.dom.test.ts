@@ -48,4 +48,8 @@ describe('CollectionDeleteDialog with a trash', () => {
     expect(dialog?.textContent).toContain(en['list.deleteSummaryIrreversible'])
     expect(dialog?.textContent).not.toContain(en['list.trashSummary'])
   })
+  it('counts only the entries that move when others refer to the rest', async () => {
+    const dialog = await open('pages', { count: 3, referencedCount: 1, plainCount: 1, references: [{ type: 'news', id: 'n1', field: 'body' }] })
+    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
+  })
 })

@@ -247,6 +247,37 @@ describe('CollectionDeleteDialog', () => {
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
   })
 
+  it('says how many of a batch it deletes when others refer to the rest', async () => {
+    const references = [{ type: 'pages', id: 'p1', field: 'body' }]
+    const some = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 3, referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => some.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
+    expect(document.body.textContent).not.toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
+    some.unmount()
+
+    const one = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => one.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
+  })
+
+  it('does not promise a broken link for unchecked references, for one entry or several', async () => {
+    const one = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ checked: false }) }, attachTo: document.body })
+    onTestFinished(() => one.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteRefsUnverified'])
+    expect(document.body.textContent).not.toContain('broken link')
+    one.unmount()
+
+    const many = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ checked: false, count: 2 }) }, attachTo: document.body })
+    onTestFinished(() => many.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteRefsUnverifiedPlural'])
+  })
+
   it('names how many pages of a batch a mount blocks', async () => {
     const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const one = await mountSuspended(CollectionDeleteDialog, {
@@ -255,7 +286,7 @@ describe('CollectionDeleteDialog', () => {
     })
     onTestFinished(() => one.unmount())
     expect(document.body.textContent).toContain(en['list.deleteMountedWarnOne'])
-    expect(document.body.textContent).toContain(en['list.deleteSummaryPlural'].replace('{n}', '2'))
+    expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
     one.unmount()
 
     const many = await mountSuspended(CollectionDeleteDialog, {
