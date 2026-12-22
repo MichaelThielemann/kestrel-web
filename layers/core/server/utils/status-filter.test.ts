@@ -119,7 +119,7 @@ describe("statusFilterProblems", () => {
     expect(statusFilterProblems(pages, {}, [...shapes(pages), ...extra]).map((problem) => problem.pipeline)).toEqual(["resolvePageAgain"]);
   });
 
-  describe("the sortable argument of the list step", () => {
+  describe("the sortable and filter arguments of the list step", () => {
     const withListStep = (collections: Record<string, CollectionModel>, ui: typeof workflowUi | undefined, step: string): PipelineShape[] =>
       shapes(collections, ui).map((pipeline) => (pipeline.name === "listNews" ? { name: pipeline.name, steps: ["authn.identifyUser", step] } : pipeline));
 
@@ -143,6 +143,23 @@ describe("statusFilterProblems", () => {
       expect(problems(news, workflowUi, "content.list:news?status=entwurf&sortable=title")).toHaveLength(1);
       const plain: Record<string, CollectionModel> = { news: { kind: "multi", fields: { title: { type: "text" } } } };
       expect(problems(plain, undefined, "content.list:news?status=live&sortable=title")).toHaveLength(1);
+    });
+
+    it("passes a list step that carries filter beside the status filter and sortable", () => {
+      for (const step of ["content.list:news?status=live&filter=title", "content.list:news?filter=title,id&sortable=title&status=live"]) {
+        expect(statusFilterProblems(news, workflowUi, withListStep(news, workflowUi, step)), step).toEqual([]);
+      }
+    });
+
+    it("still reports a missing status filter next to filter", () => {
+      const problems = statusFilterProblems(news, workflowUi, withListStep(news, workflowUi, "content.list:news?filter=title")).filter((problem) => problem.pipeline === "listNews");
+      expect(problems).toEqual([{ collection: "news", pipeline: "listNews", expected: "content.list:news?status=live", actual: "content.list:news?filter=title" }]);
+    });
+
+    it("keeps comparing filter when the collection has a field of that name", () => {
+      const rows: Record<string, CollectionModel> = { news: { kind: "multi", fields: { filter: { type: "text" }, status: { type: "enum", options: ["entwurf", "live"] } } } };
+      const problems = statusFilterProblems(rows, workflowUi, withListStep(rows, workflowUi, "content.list:news?status=live&filter=x")).filter((problem) => problem.pipeline === "listNews");
+      expect(problems).toHaveLength(1);
     });
 
     it("keeps comparing sortable when the collection has a field of that name, where it is a filter", () => {

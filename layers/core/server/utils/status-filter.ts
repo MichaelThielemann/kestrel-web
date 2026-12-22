@@ -45,12 +45,15 @@ function coveredByLiveWhen(config: unknown, collections: Record<string, Collecti
   return covered;
 }
 
-const LIST_SORTABLE = "sortable";
+const LIST_ARGUMENTS = ["sortable", "filter"];
 
-function withoutSortable(step: string, model: CollectionModel): string {
+function withoutListArguments(step: string, model: CollectionModel): string {
   const [base = step, query] = step.split("?", 2);
-  if (query === undefined || Object.hasOwn(model.fields, LIST_SORTABLE)) return step;
-  const kept = query.split("&").filter((part) => decodeURIComponent(part.split("=", 1)[0] ?? "") !== LIST_SORTABLE);
+  if (query === undefined) return step;
+  const kept = query.split("&").filter((part) => {
+    const key = decodeURIComponent(part.split("=", 1)[0] ?? "");
+    return !LIST_ARGUMENTS.includes(key) || Object.hasOwn(model.fields, key);
+  });
   return kept.length === 0 ? base : `${base}?${kept.join("&")}`;
 }
 
@@ -105,7 +108,7 @@ function isPresetComparedStep(presetBases: ReadonlySet<string>, steps: readonly 
  * The public reads that do not filter on the workflow status the collection UI declares: the list and
  * read pipelines the preset builds for each generic collection, and every `site.resolve` or
  * `site.resolveLinks` step on such a collection that does not run behind `authn.requireUser`. The list step may
- * carry the `sortable` argument, which restricts the sort and not the rows, unless the collection has a field of that name.
+ * carry the `sortable` and `filter` arguments, which restrict the sort and what a request may filter on, not the rows, unless the collection has a field of that name.
  *
  * With `httpPipelines`, the names of the pipelines an HTTP trigger reaches, every other `content.list` and `content.get` step on such a
  * collection in those pipelines is checked the same way and reported with `own: true`, unless the pipeline runs it behind
@@ -128,7 +131,7 @@ export function statusFilterProblems(
       if (steps === undefined) continue;
       const actual = steps.find((step) => step === expected.base || step.startsWith(`${expected.base}?`));
       if (actual === undefined) continue;
-      if ((expected.base.startsWith("content.list:") ? withoutSortable(actual, model) : actual) === expected.step) continue;
+      if ((expected.base.startsWith("content.list:") ? withoutListArguments(actual, model) : actual) === expected.step) continue;
       problems.push({ collection: name, pipeline: expected.pipeline, expected: expected.step, actual });
     }
   }
