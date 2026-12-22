@@ -5,13 +5,18 @@ import { boundaryCast } from '#kestrel/cast'
 import { fullAccessCapabilities, fullAccessSchema } from '../actions/__fixtures__/fake-deps'
 import { capabilityResolver } from '../utils/capabilities'
 import type { ApiRoute } from '../utils/capabilities'
+import type { ApiRequestOptions } from '../actions/types'
 import { usePathPreview } from './usePathPreview'
 
 const PREVIEW = { path: '/team', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null }
 const MATCH = { matches: [{ path: '/team', rule: { row: 1, from: '/team', to: '/crew', status: 301 } }], skippedRules: [] }
 
 function setup(match: boolean) {
-  const api = vi.fn(<T>(route: ApiRoute): Promise<T> => Promise.resolve(boundaryCast<T>(route.path.endsWith('/match') ? MATCH : PREVIEW, 'json')))
+  const calls: { route: ApiRoute, body?: unknown }[] = []
+  function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+    calls.push({ route, body: init?.body })
+    return Promise.resolve(boundaryCast<T>(route.path.endsWith('/match') ? MATCH : PREVIEW, 'json'))
+  }
   const capabilities = match
     ? fullAccessCapabilities
     : capabilityResolver({ ...fullAccessSchema, capabilities: Object.fromEntries(Object.entries(fullAccessSchema.capabilities).filter(([name]) => name !== 'matchRedirects')) })
@@ -22,7 +27,7 @@ function setup(match: boolean) {
       return () => h('div')
     },
   })
-  return { api, probe: () => mountSuspended(Probe), state: () => state }
+  return { calls, probe: () => mountSuspended(Probe), state: () => state }
 }
 
 describe('usePathPreview covering rule', () => {
@@ -34,7 +39,7 @@ describe('usePathPreview covering rule', () => {
     await s.probe()
     await vi.advanceTimersByTimeAsync(400)
     expect(s.state().covering.value).toEqual({ from: '/team', to: '/crew' })
-    expect(s.api).toHaveBeenCalledWith(expect.objectContaining<Partial<ApiRoute>>({ path: '/admin/redirects/match' }), { body: { paths: ['/team'] } })
+    expect(s.calls.filter((c) => c.route.path === '/admin/redirects/match').map((c) => c.body)).toEqual([{ paths: ['/team'] }])
   })
 
   it('does not ask the rules without the match pipeline', async () => {
@@ -44,6 +49,6 @@ describe('usePathPreview covering rule', () => {
     await vi.advanceTimersByTimeAsync(400)
     expect(s.state().covering.value).toBeNull()
     expect(s.state().preview.value?.path).toBe('/team')
-    expect(s.api).toHaveBeenCalledTimes(1)
+    expect(s.calls).toHaveLength(1)
   })
 })

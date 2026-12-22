@@ -18,7 +18,11 @@ function matchAnswer(body: Record<string, unknown> | FormData | undefined) {
 }
 
 function setup(options: { match?: boolean } = {}) {
-  const api = vi.fn(<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> => Promise.resolve(boundaryCast<T>(route.path.endsWith('/match') ? matchAnswer(init?.body) : tree, 'json')))
+  const calls: { route: ApiRoute, body?: unknown }[] = []
+  function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+    calls.push({ route, body: init?.body })
+    return Promise.resolve(boundaryCast<T>(route.path.endsWith('/match') ? matchAnswer(init?.body) : tree, 'json'))
+  }
   const deps = { api, capabilities: options.match === false ? withoutMatch() : fullAccessCapabilities, t: (key: string) => key }
   const rules = ref<unknown>([])
   let notes!: ReturnType<typeof useRedirectRuleHints>
@@ -28,7 +32,7 @@ function setup(options: { match?: boolean } = {}) {
       return () => h('div')
     },
   })
-  return { api, rules, probe: () => mountSuspended(Probe), notes: () => notes }
+  return { calls, rules, probe: () => mountSuspended(Probe), notes: () => notes }
 }
 
 function withoutMatch() {
@@ -45,9 +49,9 @@ describe('useRedirectRuleHints', () => {
     s.rules.value = [{ from: '/ab', to: '/x', status: '301' }]
     s.rules.value = [{ from: '/about', to: '/x', status: '301' }]
     await vi.advanceTimersByTimeAsync(700)
-    const matchCalls = s.api.mock.calls.filter(([route]) => route.path.endsWith('/match'))
+    const matchCalls = s.calls.filter((c) => c.route.path.endsWith('/match'))
     expect(matchCalls).toHaveLength(1)
-    expect(matchCalls[0]?.[1]).toEqual({ body: { paths: ['/about'], rules: [{ from: '/about', to: '/x', status: '301' }] } })
+    expect(matchCalls[0]?.body).toEqual({ paths: ['/about'], rules: [{ from: '/about', to: '/x', status: '301' }] })
     expect(s.notes().value.rules?.[0]?.text).toBe('redirects.rule.coversPage')
   })
 
@@ -57,7 +61,7 @@ describe('useRedirectRuleHints', () => {
     await s.probe()
     s.rules.value = [{ from: '/about', to: '/x', status: '301' }]
     await vi.advanceTimersByTimeAsync(700)
-    expect(s.api).not.toHaveBeenCalled()
+    expect(s.calls).toHaveLength(0)
     expect(s.notes().value).toEqual({})
   })
 })
