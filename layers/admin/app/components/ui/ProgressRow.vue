@@ -191,6 +191,16 @@ withDefaults(defineProps<{
 
     .ui-progress-row__line {
       flex-wrap: wrap;
+      row-gap: var(--k-space-2);
+    }
+
+    .ui-progress-row__leading {
+      align-self: start;
+    }
+
+    .ui-progress-row__leading ~ .ui-progress-row__main {
+      align-self: start;
+      padding-block-start: calc((2rem - var(--k-leading-md)) / 2);
     }
 
     .ui-progress-row__title {
@@ -198,7 +208,8 @@ withDefaults(defineProps<{
     }
 
     .ui-progress-row__meta {
-      flex: 1 1 100%;
+      flex: 0 1 auto;
+      min-width: 0;
       overflow-wrap: anywhere;
     }
 
