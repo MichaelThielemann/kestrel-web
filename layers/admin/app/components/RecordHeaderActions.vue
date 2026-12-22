@@ -217,7 +217,7 @@ function onOverflowSelect(value: string) {
       v-if="moreMenu.length"
       :items="moreMenu"
       :label="t('editor.moreActions')"
-      :busy="duplicating || deleting"
+      :busy="duplicating || deleting || (folded.secondary && !!stepping)"
       @select="onOverflowSelect"
     >
       <template #trigger>

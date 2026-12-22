@@ -12,7 +12,7 @@ const LONG = "Ein sehr langer Seitentitel, der in der Kopfzeile des Editors kein
 const COLLEAGUES = ["Alexandra Beispiel", "Maximilian Muster"];
 const AUTHOR = { username: "kopf-autor", password: "kopf autor passphrase" };
 
-type Kind = "draft" | "published" | "review" | "live" | "copy" | "new";
+type Kind = "draft" | "published" | "review" | "live" | "copy" | "offline" | "new";
 interface Entry { kind: Kind; type: "pages" | "blog"; title: string }
 
 const ENTRIES: Entry[] = [
@@ -22,6 +22,7 @@ const ENTRIES: Entry[] = [
   { kind: "review", type: "blog", title: LONG },
   { kind: "live", type: "blog", title: LONG },
   { kind: "copy", type: "blog", title: LONG },
+  { kind: "offline", type: "blog", title: LONG },
   { kind: "new", type: "pages", title: "" },
 ];
 
@@ -44,12 +45,13 @@ async function create({ kind, type, title }: Entry): Promise<string> {
   made += 1;
   const id = idOf(await admin.call("POST", `/${type}`, { locale: "de", slug: `kopf-${made}`, title, status: "draft", body: [] }));
   if (kind === "published") await transition(admin, type, id, "publish");
-  if (kind === "review" || kind === "live" || kind === "copy") await transition(author, type, id, "submit");
-  if (kind === "live" || kind === "copy") await transition(admin, type, id, "approve");
-  if (kind === "copy") {
+  if (kind === "review" || kind === "live" || kind === "copy" || kind === "offline") await transition(author, type, id, "submit");
+  if (kind === "live" || kind === "copy" || kind === "offline") await transition(admin, type, id, "approve");
+  if (kind === "copy" || kind === "offline") {
     const version = await author.versionOf(`/${type}/${id}?locale=de`);
     await author.call("PUT", `/admin/${type}/${id}/working-copy?locale=de&expectedUpdatedAt=${String(version)}`, { slug: `kopf-${made}`, title, body: [] });
   }
+  if (kind === "offline") await transition(admin, type, id, "unpublish");
   return `/admin/${type}/${id}?locale=de`;
 }
 
