@@ -3,8 +3,11 @@ import { computed, inject, provide, readonly, ref, nextTick } from 'vue'
 import UiIcon from '../ui/Icon.vue'
 import FieldLayout from './Layout.vue'
 import RepeaterRow from './RepeaterRow.vue'
+import RepeaterRowNote from './RepeaterRowNote.vue'
 import { useRepeater } from '../../composables/useRepeater'
 import { fieldScopeKey } from '../../utils/editor-form-context'
+import { rowNotesKey } from '../../utils/row-notes'
+import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
 import { useRepeaterRowErrors } from '../../composables/useRepeaterRowErrors'
@@ -53,6 +56,9 @@ const liveMessage = ref('')
 function say(msg: string) {
   liveMessage.value = msg === liveMessage.value ? `${msg}\u200B` : msg
 }
+const rowNotes = inject(rowNotesKey, null)
+const scopeNotes = computed(() => (scope ? rowNotes?.value[scope] : undefined) ?? {})
+useRowNoteAnnouncer(() => scopeNotes.value, say)
 function announce(to: number) {
   say(t('field.repeater.moved', { n: to + 1, total: rows.value.length }))
 }
@@ -191,16 +197,18 @@ function insertRowAt(at: number) {
               <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
                 {{ rowAlert(i) }}
               </KestrelUiAlert>
-              <FieldLayout
-                :layout="subLayout"
-                :fields="renderedSubFields"
-                :values="readonly(row)"
-                :errors="rowScalarErrors(i)"
-                :row-errors="rowNestedErrors(i)"
-                :locale="locale"
-                :disabled="disabled"
-                @update="(key, value) => setCell(i, key, value)"
-              />
+              <RepeaterRowNote :note="scopeNotes[i]">
+                <FieldLayout
+                  :layout="subLayout"
+                  :fields="renderedSubFields"
+                  :values="readonly(row)"
+                  :errors="rowScalarErrors(i)"
+                  :row-errors="rowNestedErrors(i)"
+                  :locale="locale"
+                  :disabled="disabled"
+                  @update="(key, value) => setCell(i, key, value)"
+                />
+              </RepeaterRowNote>
             </div>
           </RepeaterRow>
         </div>

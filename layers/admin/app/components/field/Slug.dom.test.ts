@@ -102,9 +102,9 @@ describe('field/Slug language codes', () => {
   })
 })
 
-function previewing(preview: Partial<PathPreview>, unreachable: string | null = null) {
+function previewing(preview: Partial<PathPreview>, unreachable: string | null = null, covering: { from: string, to: string } | null = null) {
   const full: PathPreview = { path: '', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null, ...preview }
-  return { global: { provide: { [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable) } } } }
+  return { global: { provide: { [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable), covering: ref(covering) } } } }
 }
 
 describe('field/Slug full path preview', () => {
@@ -345,5 +345,26 @@ describe('field/Slug language of the edited content', () => {
     const wrapper = await mountRendered(localized)
     expect(wrapper.get('input').attributes('lang')).toBeUndefined()
     wrapper.unmount()
+  })
+})
+
+describe('field/Slug redirect rule note', () => {
+  it('names the covering rule, links to the redirects and is described by the input', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '/team' }, null, { from: '/team', to: '/crew' }),
+    })
+    const note = wrapper.get('.redirect-note')
+    expect(note.text()).toContain('“/team” to “/crew”')
+    expect(note.get('a').attributes('href')).toBe('/admin/system?tab=redirects')
+    expect(wrapper.get('input').attributes('aria-describedby')).toContain(note.attributes('id'))
+  })
+
+  it('shows no note when no rule covers the path', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '/team' }),
+    })
+    expect(wrapper.find('.redirect-note').exists()).toBe(false)
   })
 })

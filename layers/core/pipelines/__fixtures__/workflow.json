@@ -607,6 +607,12 @@
       "authz.require:pages.write",
       "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
     ],
+    "matchRedirects": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.read",
+      "redirects.match"
+    ],
     "me": [
       "authn.requireUser",
       "authn.loadIdentity"
@@ -2306,6 +2312,10 @@
     {
       "http": "GET /llms-full.txt",
       "pipeline": "serveLlmsFullTxt"
+    },
+    {
+      "http": "POST /admin/redirects/match",
+      "pipeline": "matchRedirects"
     },
     {
       "http": "GET /admin/redirects/auto",

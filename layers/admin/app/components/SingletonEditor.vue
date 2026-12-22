@@ -4,6 +4,10 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
+import { useActionDeps } from '../composables/useActionDeps'
+import { useRedirectRuleHints } from '../composables/useRedirectRuleHints'
+import { rowNotesKey } from '../utils/row-notes'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 
 const props = withDefaults(defineProps<{
   collection: string
@@ -19,6 +23,11 @@ const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
 const root = ref<HTMLElement | null>(null)
 const { present, enabled: presenceEnabled } = usePresence({ collection: props.collection, root })
+
+if (props.collection === 'redirects') {
+  const { primary } = useContentLocales()
+  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), () => editorRef.value?.values.rules, () => props.localeParam ?? primary.value))
+}
 
 defineExpose({ editor: editorRef, present, presenceEnabled })
 

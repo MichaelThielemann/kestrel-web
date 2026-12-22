@@ -10,6 +10,7 @@ import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
 import { isParentCode, pathReasonText } from '../../utils/path-reasons'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
+import RedirectNote from '../RedirectNote.vue'
 import { contentLang } from '../../utils/field-lang'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -40,6 +41,9 @@ const fromField = computed(() => opts.value?.from)
 const paths = inject(pathPreviewKey, null)
 const preview = computed(() => paths?.preview.value ?? null)
 const notesId = useId()
+const redirectNoteId = useId()
+const covering = computed(() => paths?.covering.value ?? null)
+const redirectNote = computed(() => (covering.value && preview.value ? t('field.slug.redirected', { path: preview.value.path, from: covering.value.from, to: covering.value.to }) : undefined))
 
 const localePrefix = computed(() => (props.locale === primary.value && !prefixPrimary.value ? '/' : `/${props.locale}/`))
 const prefix = computed(() => {
@@ -90,7 +94,7 @@ const notes = computed(() => {
 })
 
 function describedBy(base: string | undefined): string | undefined {
-  return [base, notes.value.length > 0 ? notesId : undefined].filter(Boolean).join(' ') || undefined
+  return [base, notes.value.length > 0 ? notesId : undefined, redirectNote.value ? redirectNoteId : undefined].filter(Boolean).join(' ') || undefined
 }
 
 function onBlur() {
@@ -130,6 +134,7 @@ function onFocus(event: FocusEvent) {
       <ul v-if="notes.length" :id="notesId" class="field-slug__notes">
         <li v-for="note in notes" :key="note">{{ note }}</li>
       </ul>
+      <RedirectNote v-if="redirectNote" :id="redirectNoteId" :text="redirectNote" link />
     </template>
   </KestrelUiField>
 </template>

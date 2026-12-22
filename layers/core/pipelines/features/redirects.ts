@@ -7,6 +7,8 @@ import type { FeatureModule } from "../index";
 import { mountedCollections, pageRules, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
 export const REDIRECTS_PIPELINES = { get: "getRedirects", set: "setRedirects" } as const;
+/** The pipeline that answers which editor rule redirects a path, for the rules as the editor holds them. */
+export const REDIRECTS_MATCH_PIPELINE = "matchRedirects";
 /** Emitted after `setRedirects` saved the rules, when the `audit` feature records changes. */
 export const REDIRECTS_UPDATED_EVENT = "redirects.updated";
 /** Emitted after `removeAutoRedirect` removed an automatic redirect, when the `audit` feature records changes. */
@@ -48,9 +50,10 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
         ...(auditChanges === true ? [`events.emit:${REDIRECTS_UPDATED_EVENT}` as const] : []),
       ],
       renderRedirects: ["redirects.render"],
+      [REDIRECTS_MATCH_PIPELINE]: ["authn.requireUser", "authz.require:redirects.read", "redirects.match"],
       ...automatic.pipelines,
     },
-    triggers: automatic.triggers,
+    triggers: [{ http: "POST /admin/redirects/match", pipeline: REDIRECTS_MATCH_PIPELINE }, ...automatic.triggers],
     patches: [
       { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "after", anchor: "content.set:redirects" },
       { pipeline: "resolvePage", steps: ["redirects.lookup"], at: "before", anchor: `${resolveStep}:pages?${pageRules(homeSlug, models, collectionsUi)}` },

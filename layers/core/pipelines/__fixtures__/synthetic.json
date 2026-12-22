@@ -358,6 +358,12 @@
       "authz.require:profile.write",
       "content.markTranslationCurrent:profile?expectedUpdatedAt=required"
     ],
+    "matchRedirects": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.read",
+      "redirects.match"
+    ],
     "me": [
       "authn.requireUser",
       "authn.loadIdentity"
@@ -910,6 +916,10 @@
     {
       "http": "PUT /notifications",
       "pipeline": "setNotifications"
+    },
+    {
+      "http": "POST /admin/redirects/match",
+      "pipeline": "matchRedirects"
     },
     {
       "http": "GET /admin/redirects/auto",

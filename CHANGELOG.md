@@ -526,6 +526,21 @@
   shows the stored content as the website renders it, without touching the editor. Text and richtext differ word by
   word (added text underlined, removed text struck through, both read out by screen readers), the rows of a repeater
   are compared row by row, nested repeaters included, and a long unchanged stretch is folded.
+- System > Images removes the metadata of the stored images: a button asks for a confirmation (the stored originals are
+  rewritten for good), walks the library page by page with a stop, and reports the cleaned, unchanged and failed images,
+  the public copies still to repair and the originals that wait. The preset composes the pipeline `stripStoredMedia`
+  (`POST /admin/media/strip-stored`, `media.manage`) while `media-default` strips image metadata. Admin strings
+  `media.strip.*`.
+- A trash or restore that moves only part of the items reports the ones that failed and the public copies that could not
+  be written, and offers a retry for the copies. Admin strings `media.trash.copyFailedTrash`, `copyFailedRestore`,
+  `copyRetry`, `copyDone`, `namesMore`.
+- An upload refused because the image's metadata cannot be removed (AVIF, HEIC, TIFF, JPEG XL, an unreadable JPEG or PNG)
+  says to convert it to JPEG or PNG. Admin strings `media.upload.metadataFormat`, `metadataDamaged` and their tile forms.
+- The redirects editor warns at a rule whose source redirects a live page, and the slug field names the rule that covers
+  the page's address, with a link to System > Redirects. Both ask the new pipeline `matchRedirects`
+  (`POST /admin/redirects/match`, `redirects.read`). Admin strings `redirects.rule.*`, `redirects.note.open`,
+  `field.slug.redirected`.
+- The served index files answer a matching `If-None-Match` with an empty 304 to GET and HEAD; covered by tests.
 - `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
   backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.
   Without the file the output is unchanged. Creating or deleting the file needs a dev restart.
@@ -2091,6 +2106,8 @@
 - The admin component `KestrelDashTile`; the dashboard uses `KestrelUiStatStrip` and `KestrelUiStat`.
 
 ### Fixed
+
+- The editor header of a new entry no longer says it is saved after the first save was refused; it stays on unsaved.
 
 - The warning toast of a save that was refused, such as a body that is too large, no longer stays next to the field messages of
   the next save that is stopped at a field; like the error toast of a failed save, it goes down when the next save starts.

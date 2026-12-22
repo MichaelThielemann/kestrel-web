@@ -1235,6 +1235,10 @@
       "method": "POST",
       "path": "/logout"
     },
+    "matchRedirects": {
+      "method": "POST",
+      "path": "/admin/redirects/match"
+    },
     "me": {
       "method": "GET",
       "path": "/me"

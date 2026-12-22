@@ -620,6 +620,12 @@
       "authz.require:pages.write",
       "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
     ],
+    "matchRedirects": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.read",
+      "redirects.match"
+    ],
     "me": [
       "authn.requireUser",
       "authn.loadIdentity"
@@ -2140,6 +2146,10 @@
     {
       "event": "delivery.llmsStale",
       "pipeline": "refreshLlms"
+    },
+    {
+      "http": "POST /admin/redirects/match",
+      "pipeline": "matchRedirects"
     },
     {
       "http": "GET /admin/redirects/auto",

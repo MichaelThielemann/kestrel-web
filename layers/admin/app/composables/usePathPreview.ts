@@ -1,6 +1,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
-import type { PathPreview } from '#kestrel-admin/types/api'
+import type { PathPreview, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 
 const DEBOUNCE_MS = 250
@@ -25,6 +25,13 @@ export interface PathPreviewState {
   preview: Ref<PathPreview | null>
   /** Why a live document would not be reachable at its path, other than a taken path; `null` otherwise. */
   unreachable: ComputedRef<string | null>
+  /** The stored redirect rule that sends the previewed path elsewhere, `null` when none does or the rules cannot be asked. */
+  covering: Ref<CoveringRule | null>
+}
+
+export interface CoveringRule {
+  from: string
+  to: string
 }
 
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
@@ -32,18 +39,36 @@ export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<Path
 /** Asks `site-default` for the public path the form's slug and parent would give the document, debounced per change; nothing without the collection's `previewPath` verb. */
 export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, source: PathPreviewSource): PathPreviewState {
   const preview = ref<PathPreview | null>(null)
+  const covering = ref<CoveringRule | null>(null)
   const available = deps.capabilities.hasVerb(source.collection, 'previewPath')
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
+
+  async function coveringRule(path: string): Promise<CoveringRule | null> {
+    if (!deps.capabilities.has('matchRedirects')) return null
+    try {
+      const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
+      const rule = answer.matches[0]?.rule
+      return rule ? { from: rule.from, to: rule.to } : null
+    } catch {
+      return null
+    }
+  }
 
   async function load(slug: string, locale: string, parent: string | null | undefined): Promise<void> {
     const current = ++request
     const body = { slug, locale, ...(source.id === 'new' ? {} : { id: source.id }), ...(parent === undefined ? {} : { parent }) }
     try {
       const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body })
-      if (current === request) preview.value = result
+      const rule = await coveringRule(result.path)
+      if (current !== request) return
+      preview.value = result
+      covering.value = rule
     } catch {
-      if (current === request) preview.value = null
+      if (current === request) {
+        preview.value = null
+        covering.value = null
+      }
     }
   }
 
@@ -54,6 +79,7 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
       if (!available || slug === '') {
         request++
         preview.value = null
+        covering.value = null
         return
       }
       timer = setTimeout(() => { void load(slug, locale, parent) }, DEBOUNCE_MS)
@@ -73,5 +99,5 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     return current.reason
   })
 
-  return { preview, unreachable }
+  return { preview, unreachable, covering }
 }

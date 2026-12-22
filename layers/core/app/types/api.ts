@@ -501,3 +501,5 @@ export interface AdminReports {
   links?: true
   references?: true
 }
+
+export type RedirectsMatchAnswer = ResponseOf<'matchRedirects', 200>;

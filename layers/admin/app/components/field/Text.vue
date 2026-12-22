@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiTextarea from '../ui/Textarea.vue'
 import { fieldConstraints } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
+import { fieldNoteIdsKey } from '../../utils/row-notes'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 const c = computed(() => fieldConstraints(props.field))
 const lang = computed(() => contentLang(props.field, props.locale))
+const noteIds = inject(fieldNoteIdsKey, null)
 const viewOnly = useViewOnly()
+function describedBy(base: string | undefined): string | undefined {
+  return [base, noteIds?.(props.fieldKey ?? props.name)].filter(Boolean).join(' ') || undefined
+}
 const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model.value ?? '').length} / ${c.value.maxlength}` : undefined))
 </script>
 
@@ -28,6 +33,7 @@ const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model
         :maxlength="c.maxlength"
         :minlength="c.minlength"
         v-bind="f"
+        :aria-describedby="describedBy(f['aria-describedby'])"
       />
       <UiTextInput
         v-else
@@ -38,6 +44,7 @@ const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model
         :maxlength="c.maxlength"
         :minlength="c.minlength"
         v-bind="f"
+        :aria-describedby="describedBy(f['aria-describedby'])"
       />
     </template>
   </UiField>

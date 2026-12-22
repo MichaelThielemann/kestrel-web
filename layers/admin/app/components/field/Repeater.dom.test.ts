@@ -6,6 +6,8 @@ import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import type { EditorFormContext } from '../../utils/editor-form-context'
+import { nextTick, ref } from 'vue'
+import { rowNotesKey } from '../../utils/row-notes'
 import Repeater from './Repeater.vue'
 
 const subFields: Record<string, FieldDef> = { label: { type: 'text', required: true } }
@@ -246,5 +248,31 @@ describe('Repeater and the language of the edited content', () => {
       expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
       wrapper.unmount()
     })
+  })
+})
+
+describe('Repeater row notes', () => {
+  const noteField: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text' } } } }
+
+  it('describes the noted field by the row note and says it once, politely, after a pause', async () => {
+    vi.useFakeTimers()
+    try {
+      const notes = ref<Record<string, Record<number, { text: string, field: string }>>>({})
+      const wrapper = await mountSuspended(Repeater, {
+        props: { field: noteField, name: 'Rules', fieldKey: 'rules', locale: 'en', modelValue: [{ from: '/a' }, { from: '/b' }] },
+        global: { provide: { [rowNotesKey as symbol]: notes } },
+      })
+      notes.value = { rules: { 1: { text: 'Matches a live page', field: 'from' } } }
+      await vi.advanceTimersByTimeAsync(1000)
+      await nextTick()
+      const note = wrapper.get('.redirect-note')
+      expect(note.text()).toBe('Matches a live page')
+      expect(wrapper.findAll('input')[1]!.attributes('aria-describedby')).toContain(note.attributes('id'))
+      expect(wrapper.findAll('input')[0]!.attributes('aria-describedby') ?? '').not.toContain(note.attributes('id'))
+      expect(wrapper.get('.ui-repeater__live').text()).toBe('Matches a live page')
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
