@@ -1015,6 +1015,7 @@ export const en = {
   'mediaViewer.detailsRegionLabel': 'Media details, scrollable',
   'mediaViewer.alt': 'Alt text',
   'mediaViewer.altHint': 'Describes the image for screen readers and SEO.',
+  'mediaViewer.saved': 'Changes saved',
   'mediaViewer.saveFailed': "Couldn't save the alt text.",
   'mediaViewer.aiSourceTypeLabel': 'AI disclosure',
   'mediaViewer.aiSourceTypeHint': 'How this asset was produced (EU AI Act Art. 50). Leave empty when nothing needs disclosing.',

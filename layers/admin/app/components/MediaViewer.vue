@@ -39,6 +39,8 @@ const gone = computed(() => goneId.value !== null && goneId.value === props.file
 const editable = computed(() => props.canSave && !gone.value)
 const canCrop = computed(() => editable.value && capabilities.has('setMediaFraming') && canFrame(props.file))
 const cropOpen = ref(false)
+const errorBox = ref<HTMLElement | null>(null)
+watch(() => props.error, (e) => { if (e) void nextTick(() => errorBox.value?.scrollIntoView?.({ block: 'nearest' })) })
 watch(() => props.open, (o) => { if (!o) { cropOpen.value = false; replaceOpen.value = false; goneId.value = null } })
 const replaceAvailable = computed(() => props.canSave && capabilities.has('replaceMedia'))
 const canReplace = computed(() => replaceAvailable.value && !gone.value)
@@ -91,6 +93,7 @@ const description = ref('')
 const metaFields = computed(() => changedMetaFields(loaded.value, { alt: alt.value, title: title.value, description: description.value }))
 const metaDirty = computed(() => Object.keys(metaFields.value).length > 0)
 const metaLocked = computed(() => metaLoading.value || metaError.value !== '')
+const fieldsLocked = computed(() => metaLocked.value || props.busy === true)
 const details = ref<HTMLElement | null>(null)
 const FOCUS_SELECTORS = { request: '[data-test="suggest-request"]', confirm: '[data-test="suggest-confirm-go"]', cancel: '[data-test="suggest-cancel"]' } as const
 
@@ -173,6 +176,12 @@ watch(() => props.open, (o) => {
 watch(metaLocale, (loc) => { if (props.open) void loadMeta(loc) })
 
 const dirty = computed(() => provenanceDirty.value || metaDirty.value)
+const saveStatus = computed(() => {
+  if (!dirty.value) return null
+  return props.busy
+    ? { word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
+    : { word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
+})
 const confirmDiscard = () => confirm(t('editor.discardConfirm'))
 
 function switchLocale(value: unknown) {
@@ -207,7 +216,7 @@ function save() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" @update:open="onOpenChange">
+  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :locked="busy" @update:open="onOpenChange">
     <KestrelUiAlert v-if="file && gone" variant="warning" class="media-viewer__gone" data-test="viewer-gone">{{ t('mediaReplace.gone') }}</KestrelUiAlert>
     <div v-if="file" class="media-viewer">
       <div class="media-viewer__preview">
@@ -234,7 +243,7 @@ function save() {
             <KestrelUiButtonGroup
               :model-value="metaLocale"
               :options="localeOptions"
-              :disabled="metaLoading"
+              :disabled="metaLoading || busy"
               :aria-label="t('localeBar.groupLabel')"
               @update:model-value="switchLocale"
             />
@@ -250,6 +259,7 @@ function save() {
             :note="suggest.hasSuggestions"
             :refused="suggest.refused"
             :announcement="announcement"
+            :disabled="busy"
             @request="suggest.request"
             @confirm="suggest.confirm"
             @cancel="suggest.cancel"
@@ -257,21 +267,21 @@ function save() {
           <KestrelUiField id="media-viewer-alt" :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
             <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('alt')" /></template>
             <template #default="f">
-              <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="metaLocked || !editable" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="fieldsLocked || !editable" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
           <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
           <KestrelUiField id="media-viewer-title" :label="t('mediaViewer.titleLabel')">
             <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('title')" /></template>
             <template #default="f">
-              <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="metaLocked || !editable" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="fieldsLocked || !editable" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
           <KestrelMediaSuggestOffer v-if="suggest.offers.title" :field="t('mediaViewer.titleLabel')" :text="suggest.offers.title.text" @accept="suggest.accept('title')" @dismiss="suggest.dismiss('title')" />
           <KestrelUiField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')">
             <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('description')" /></template>
             <template #default="f">
-              <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="metaLocked || !editable" v-bind="f" />
+              <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="fieldsLocked || !editable" v-bind="f" />
             </template>
           </KestrelUiField>
           <KestrelMediaSuggestOffer v-if="suggest.offers.description" :field="t('mediaViewer.descriptionLabel')" :text="suggest.offers.description.text" @accept="suggest.accept('description')" @dismiss="suggest.dismiss('description')" />
@@ -280,30 +290,30 @@ function save() {
         <div class="media-viewer__provenance">
           <KestrelUiField :label="t('mediaViewer.originLabel')" :hint="t('mediaViewer.originHint')">
             <template #default="f">
-              <KestrelUiSelect v-model="originModel" :options="originOptions" :disabled="!editable" v-bind="f" />
+              <KestrelUiSelect v-model="originModel" :options="originOptions" :disabled="busy || !editable" v-bind="f" />
             </template>
           </KestrelUiField>
           <KestrelUiField :label="t('mediaViewer.tool')" :hint="t('mediaViewer.toolHint')">
             <template #default="f">
-              <KestrelUiTextInput v-model="tool" :disabled="!editable" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="tool" :disabled="busy || !editable" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
           <KestrelUiField :label="t('mediaViewer.model')">
             <template #default="f">
-              <KestrelUiTextInput v-model="model" :disabled="!editable" v-bind="f" @keydown.enter="save" />
+              <KestrelUiTextInput v-model="model" :disabled="busy || !editable" v-bind="f" @keydown.enter="save" />
             </template>
           </KestrelUiField>
         </div>
-        <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+        <div v-if="error" ref="errorBox"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       </aside>
     </div>
     <template v-if="file" #footer>
-      <p v-if="editable" class="media-viewer__status" role="status">
-        <template v-if="dirty"><span class="media-viewer__status-dot" aria-hidden="true" /><span><strong>{{ t('editorStatus.word.unsaved') }}</strong> {{ t('editorStatus.detail.unsaved') }}</span></template>
-      </p>
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
+      <span v-if="editable" class="media-viewer__status" role="status">
+        <template v-if="saveStatus"><span class="media-viewer__status-dot" aria-hidden="true" /><span><strong>{{ saveStatus.word }}</strong><span class="media-viewer__status-detail">{{ saveStatus.detail }}</span></span></template>
+      </span>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
-      <KestrelUiButton v-if="editable" variant="primary" :disabled="busy || !dirty || metaLoading" @click="save">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton v-if="editable" variant="primary" :loading="busy" :disabled="busy || !dirty || metaLoading" @click="save">{{ t('common.save') }}</KestrelUiButton>
     </template>
     <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @gone="onGone" />
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />
@@ -369,11 +379,17 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 .media-viewer__status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .media-viewer__status {
   display: flex;
+  flex: 1 1 0;
   align-items: baseline;
   gap: var(--k-space-8);
+  min-width: 0;
+  padding-inline: var(--k-space-4);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
+  color: var(--k-text);
 }
+.media-viewer__status strong { font-weight: var(--k-weight-semibold); }
+.media-viewer__status-detail { margin-inline-start: var(--k-space-8); color: var(--k-text-secondary); }
 .media-viewer__status-dot {
   flex: none;
   inline-size: var(--k-space-8);

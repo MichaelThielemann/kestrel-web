@@ -4,7 +4,6 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
-import UiDialog from './ui/Dialog.vue'
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -92,6 +91,58 @@ describe('MediaViewer footer', () => {
 
       await type(toolInput(), '')
       expect(status()?.textContent?.trim()).toBe('')
+      wrapper.unmount()
+    })
+  })
+
+  describe('the footer layout', () => {
+    it('keeps the delete button first, with or without a status, and puts the status in its own element after it', async () => {
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1'), { canDelete: true }), attachTo: document.body })
+      const first = () => q('.ui-dialog__footer')?.firstElementChild
+      expect(first()?.classList.contains('media-viewer__delete')).toBe(true)
+
+      await type(titleInput(), 'Harbour')
+
+      expect(first()?.classList.contains('media-viewer__delete')).toBe(true)
+      expect(first()?.nextElementSibling?.classList.contains('media-viewer__status')).toBe(true)
+      expect(status()?.tagName).not.toBe('P')
+      wrapper.unmount()
+    })
+  })
+
+  describe('while saving', () => {
+    it('shows the loading state on the save button and locks every way out', async () => {
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+      await type(titleInput(), 'Harbour')
+      await wrapper.setProps({ busy: true })
+      await nextTick()
+
+      expect(status()?.textContent).toContain(en['editorStatus.word.saving'])
+      expect(status()?.textContent).not.toContain(en['editorStatus.word.unsaved'])
+      expect(titleInput()?.disabled).toBe(true)
+      expect(toolInput()?.disabled).toBe(true)
+      expect(qa<HTMLButtonElement>('.media-viewer__meta-head button').every((b) => b.disabled)).toBe(true)
+      expect(saveButton()?.classList.contains('ui-button--loading')).toBe(true)
+      expect(saveButton()?.disabled).toBe(true)
+      expect(q<HTMLButtonElement>('[data-test="dialog-close"]')?.disabled).toBe(true)
+
+      pressEscape()
+      await nextTick()
+      expect(wrapper.emitted('update:open')).toBeUndefined()
+      expect(ask).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('closes again once the save is over', async () => {
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1'), { busy: true }), attachTo: document.body })
+      await wrapper.setProps({ busy: false })
+      await nextTick()
+
+      expect(q<HTMLButtonElement>('[data-test="dialog-close"]')?.disabled).toBe(false)
+      closeButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('update:open')).toEqual([[false]])
       wrapper.unmount()
     })
   })

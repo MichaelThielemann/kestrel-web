@@ -68,7 +68,11 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
       ok = result.ok
     }
     viewerBusy.value = false
-    if (ok) { viewerOpen.value = false; return }
+    if (ok) {
+      viewerOpen.value = false
+      if (save.provenance || save.meta) opts.deps.toast.success(opts.deps.t('mediaViewer.saved'))
+      return
+    }
     viewerError.value = opts.opError.value ?? opts.saveFailed()
   }
 

@@ -1017,6 +1017,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaViewer.detailsRegionLabel': 'Medien-Details, scrollbar',
   'mediaViewer.alt': 'Alt-Text',
   'mediaViewer.altHint': 'Beschreibt das Bild für Screenreader und SEO.',
+  'mediaViewer.saved': 'Änderungen gespeichert',
   'mediaViewer.saveFailed': 'Alt-Text konnte nicht gespeichert werden.',
   'mediaViewer.aiSourceTypeLabel': 'KI-Kennzeichnung',
   'mediaViewer.aiSourceTypeHint': 'Wie diese Datei entstanden ist (EU-KI-Verordnung Art. 50). Leer lassen, wenn nichts zu kennzeichnen ist.',

@@ -385,6 +385,28 @@ describe('MediaCropEditor', () => {
     wrapper.unmount()
   })
 
+  it('ignores Escape while the save runs, with unsaved changes, without asking and stays open', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    let release: (item: MediaItem) => void = () => {}
+    api.answer = (call) => (call.method === 'PUT' ? new Promise<MediaItem>((resolve) => { release = resolve }) : Promise.resolve([]))
+    const wrapper = await mountEditor(photo())
+    key(q('.ui-rect-select__surface'), 'Enter')
+    await nextTick()
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+
+    key(q('.ui-rect-select__surface'), 'Escape')
+    key(document.activeElement, 'Escape')
+    await nextTick()
+
+    expect(ask).not.toHaveBeenCalled()
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(q('[role="dialog"]')).not.toBeNull()
+    release(photo({ focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 } }))
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
+    wrapper.unmount()
+  })
+
   it('asks before Escape drops a typed crop number that is not committed yet', async () => {
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = await mountEditor(photo())
