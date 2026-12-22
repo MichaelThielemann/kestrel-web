@@ -61,7 +61,8 @@ function typesName(t: Translate, lang: string, defs: Record<string, SerializedBl
   return excerpt ? `${types} – ${excerpt}` : types
 }
 
-function keptRow(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean): KeptBlockRow {
+function keptRow(translate: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean, loading: boolean): KeptBlockRow {
+  const t: Translate = (key, params) => translate(loading && key in LOAD_WORDS ? LOAD_WORDS[key] ?? key : key, params)
   const label = blockLabel(t, lang, defs, entry.node, entry.alias, entry)
   const note = t(KEPT_NOTES[entry.reason][entry.editedBy])
   if (!entry.removed.length) return { id: entry.id, label, note }
@@ -71,6 +72,15 @@ function keptRow(t: Translate, lang: string, defs: Record<string, SerializedBloc
   const removed = t(entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored', { blocks })
   if (!hasRevisions) return { id: entry.id, label, note: `${note} ${removed}`, loss: t('editor.conflictBlockRemovedNoHistory') }
   return { id: entry.id, label, note: `${note} ${removed} ${t('editor.conflictBlockRemovedHistory')}` }
+}
+
+const LOAD_WORDS: Readonly<Record<string, string>> = {
+  'editor.conflictBlockKeptMine': 'workingCopy.loadKeptCopy',
+  'editor.conflictBlockKeptStored': 'workingCopy.loadKeptDraft',
+  'editor.conflictBlockKeptContainerMine': 'workingCopy.loadKeptContainerCopy',
+  'editor.conflictBlockKeptContainerStored': 'workingCopy.loadKeptContainerDraft',
+  'editor.conflictBlockRemovedMine': 'workingCopy.loadRemovedCopy',
+  'editor.conflictBlockRemovedStored': 'workingCopy.loadRemovedDraft',
 }
 
 function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
@@ -98,6 +108,7 @@ export function blockConflictRows(
   choices: BlockChoices,
   defs: Record<string, SerializedBlock>,
   hasRevisions: boolean,
+  loading = false,
 ): { choose: BlockConflictRow[], kept: KeptBlockRow[] } {
   return {
     choose: choices.conflicts.map((entry) => ({
@@ -106,6 +117,6 @@ export function blockConflictRows(
       stored: versionText(t, lang, defs, entry, entry.stored, entry.storedAlias),
       mine: versionText(t, lang, defs, entry, entry.mine, entry.mineAlias),
     })),
-    kept: choices.kept.map((entry) => keptRow(t, lang, defs, entry, hasRevisions)),
+    kept: choices.kept.map((entry) => keptRow(t, lang, defs, entry, hasRevisions, loading)),
   }
 }

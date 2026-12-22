@@ -42,6 +42,7 @@ export interface UseEditFormActionsOptions {
   bodyFor: (dirty: string[]) => Record<string, unknown>
   copyUpdatedAt?: () => number | null
   leavingLive?: () => boolean
+  statusAlone?: () => boolean
   writesCopy?: () => boolean
   pageUpdatedAt?: () => number | null
   copyRebase?: () => { copyUpdatedAt: number } | null
@@ -111,6 +112,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.writesCopy === undefined ? {} : { writesCopy: opts.writesCopy }),
       ...(opts.copyUpdatedAt === undefined ? {} : { copyUpdatedAt: opts.copyUpdatedAt }),
       ...(opts.leavingLive === undefined ? {} : { leavingLive: opts.leavingLive }),
+      ...(opts.statusAlone === undefined ? {} : { statusAlone: opts.statusAlone }),
       ...(opts.pageUpdatedAt === undefined ? {} : { pageUpdatedAt: opts.pageUpdatedAt }),
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),

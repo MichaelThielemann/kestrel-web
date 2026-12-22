@@ -45,11 +45,38 @@ describe('WorkflowDialog', () => {
     expect(document.body.textContent).toContain(en['workflow.saveFirst'])
   })
 
-  it('says the unsaved changes go into the working copy, and that the copy stays', async () => {
+  it('says in one notice that the unsaved changes go into the working copy', async () => {
     await open({ kind: 'run', action: 'Unpublish', comment: 'none', savesToCopy: true, keepsCopy: true }, { dirty: true })
     expect(document.body.textContent).toContain(en['workflow.saveToCopyFirst'])
-    expect(document.body.textContent).toContain(en['workflow.copyKept'])
+    expect(document.body.textContent).not.toContain(en['workflow.copyKept'])
     expect(document.body.textContent).not.toContain(en['workflow.saveFirst'])
+  })
+
+  it('keeps the comment when the step is offered without the input, and asks for a required one', async () => {
+    const request: WorkflowDialogRequest = { kind: 'run', action: 'Unpublish', comment: 'required' }
+    const wrapper = await open(request, { dirty: true })
+    const area = () => document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')
+    const write = (text: string) => {
+      const field = area()
+      if (field) {
+        field.value = text
+        field.dispatchEvent(new Event('input'))
+      }
+    }
+    write('Because of the prices')
+    await wrapper.setProps({ request: { ...request, refused: 'Title is missing.' } })
+    await nextTick()
+    expect(area()?.value).toBe('Because of the prices')
+
+    write('')
+    button(en['workflow.withoutInput'])?.click()
+    await nextTick()
+    expect(wrapper.emitted('withoutInput')).toBeUndefined()
+
+    write('Because of the prices')
+    button(en['workflow.withoutInput'])?.click()
+    await nextTick()
+    expect(wrapper.emitted('withoutInput')).toEqual([['Because of the prices']])
   })
 
   it('names why the input could not be saved and runs the step only without it', async () => {

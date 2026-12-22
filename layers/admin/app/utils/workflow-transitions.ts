@@ -27,8 +27,6 @@ export interface WorkflowDialogRequest {
   /** The step's name in the admin language. */
   action: string
   comment: 'none' | 'optional' | 'required'
-  /** The step leaves the unsaved input in the form instead of saving it first. */
-  keepsInput?: boolean
   /** The unsaved input is saved into the working copy before the step. */
   savesToCopy?: boolean
   /** The step takes the entry offline and keeps its working copy. */

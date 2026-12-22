@@ -75,8 +75,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     running.value = name
     try {
       return await settling<'done' | 'stale' | 'failed' | 'refused'>(async () => {
-        if (withoutInput) await editor.reload()
-        else if (editor.dirty && !(await editor.save())) {
+        if (!withoutInput && editor.dirty && !(await editor.save())) {
           if (editor.leavesLive?.(transition.to) === true && request.value !== null) {
             request.value = { ...request.value, refused: editor.takeRefusal() }
             return 'refused'
@@ -103,6 +102,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           })
           toastUnexpected(deps, result)
           if (result.ok) {
+            if (withoutInput) await editor.reload()
             await refresh()
             return 'done'
           }
@@ -120,8 +120,8 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const editor = opts.editor()
     const leaving = kind === 'run' && editor?.leavesLive?.(transition.to) === true
     const savesToCopy = leaving && editor?.dirty === true
-    const keepsCopy = savesToCopy || (leaving && editor?.workingCopy.pending === true)
-    if (kind === 'run' && transition.comment === 'none' && !keepsCopy) {
+    const keepsCopy = leaving && editor?.workingCopy.pending === true
+    if (kind === 'run' && transition.comment === 'none' && !keepsCopy && !savesToCopy) {
       void execute(name, '')
       return
     }

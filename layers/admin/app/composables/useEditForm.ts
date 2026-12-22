@@ -6,9 +6,11 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
-import { planRebase, type StoredRecord } from '../utils/save-conflict'
+import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { WorkingCopyView } from '../utils/working-copy'
-import type { DisplayText } from '../utils/display-text'
+import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
+import { resolveLocalized } from '../utils/localized'
+import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { useValueVersions } from './useValueVersions'
@@ -118,6 +120,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const knownStatus = (): unknown => (heard.value === null ? readStatus() : heard.value.status)
   const stepping = ref<string | null>(null)
   let leaving = false
+  let alone = false
   let steps = 0
 
   const workingCopy = useWorkingCopy({
@@ -146,10 +149,16 @@ export function useEditForm(opts: UseEditFormOptions) {
   const copyLoad = useCopyLoad({
     locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, values, formValuesOf,
     dirty: () => dirty.value,
+    revision: () => versions.revision.value,
+    loadedUpdatedAt: () => loadedUpdatedAt.value,
+    replace: (page) => rebaseOnto(page, {}),
     reload: () => reload(),
+    failed: () => {
+      formErrorTone.value = 'warning'
+      formError.value = deps.t('workingCopy.loadFailed')
+    },
     readPage: () => readPage(),
     readCopy: workingCopy.readWithBase,
-    readBase: workingCopy.baseSnapshot,
     recordHistory,
     historyDepth: depth,
     writeField: (name, value) => writeField(name, value),
@@ -341,6 +350,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     pageUpdatedAt: () => workingCopy.pageVersion.value,
     copyUpdatedAt: () => (workingCopy.live.value ? null : copyLoad.version.value),
     leavingLive: () => leaving,
+    statusAlone: () => alone,
     copyRebase: () => (workingCopy.rebasing.value === null ? null : { copyUpdatedAt: workingCopy.rebasing.value }),
     liveRefused: () => keepValuesOnLivePage(),
     setField,
@@ -389,9 +399,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     })
   }
 
-  function unsavedValues(keys: readonly string[] = dirtyKeys.value): Record<string, unknown> {
+  function unsavedValues(): Record<string, unknown> {
     const current = snapshotValues(values)
-    return withoutStatus(Object.fromEntries(keys.map((key) => [key, current[key]])))
+    return withoutStatus(Object.fromEntries(dirtyKeys.value.map((key) => [key, current[key]])))
   }
 
   let lastSeen: StoredRecord | null = null
@@ -424,7 +434,11 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function holdSaves<T>(work: () => Promise<T>): Promise<T> {
     if (!workingCopy.enabled.value) return work()
     steps += 1
-    const running = work()
+    const beside = !workingCopy.live.value && workingCopy.view.value.pending
+    const running = work().then((result) => {
+      if (beside && workingCopy.live.value && workingCopy.view.value.pending) deps.toast.success(deps.t('workingCopy.notPublished'))
+      return result
+    })
     const settled = running.then(() => {}, () => {})
     held = settled
     try {
@@ -459,7 +473,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     }
     const base = sentBase ?? (await workingCopy.baseSnapshot(copy))
     const live = page.row[statusField.value] === workflow.value?.live
-    const plan = planAgainst(page, formValuesOf(base))
+    const plan = planCopyMerge({
+      fieldKeys: fieldKeys().filter((key) => key !== statusField.value),
+      baseline: base ? formValuesOf(base) : null,
+      values: snapshotValues(values),
+      stored: page.values,
+      blocksField: blocksField.value,
+      locale: locale.value,
+    })
     workingCopy.startRebase(copy)
     workflowSync.value += 1
     void loadDelivery()
@@ -485,7 +506,14 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   const submit = (): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()
-    return gone.value ? recreate() : actions.submit()
+    if (gone.value) return recreate()
+    const beside = workingCopy.enabled.value && !workingCopy.live.value && workingCopy.view.value.pending
+    if (!beside) return actions.submit()
+    return holdSaves(async () => {
+      const result = await actions.submit()
+      if (result.ok && workingCopy.live.value) await sync().catch(() => {})
+      return result
+    })
   }
   const leavesLive = (next: string): boolean => workingCopy.live.value && next !== workflow.value?.live
 
@@ -494,7 +522,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   function ask(refused?: DisplayText): Promise<StepAnswer> {
     question.value?.answer('cancel')
     const request: WorkflowDialogRequest = {
-      kind: 'run', action: deps.t('common.unpublish'), comment: 'none', keepsCopy: true,
+      kind: 'run', action: deps.t('common.unpublish'), comment: 'none',
+      ...(workingCopy.view.value.pending ? { keepsCopy: true } : {}),
       ...(dirty.value ? { savesToCopy: true } : {}), ...(refused === undefined ? {} : { refused }),
     }
     return new Promise((resolve) => {
@@ -509,26 +538,40 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   onUnmounted(() => question.value?.answer('cancel'))
 
+  function refusedFields(): string[] {
+    const keys = Object.keys(errors).filter((key) => errors[key])
+    if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
+    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : resolveLocalized(fields.value[key]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(key)))
+  }
+
   function takeRefusal(): DisplayText {
-    const reason = formError.value || deps.t('editor.saveFailed')
+    const named = refusedFields()
+    const reason = named.length
+      ? deps.t('workflow.refusedFields', { fields: named.join(', ') })
+      : conflict.value !== null
+        ? deps.t('editor.conflictOverlap')
+        : compactText({ message: deps.t('workflow.saveRefused'), technical: technicalOf(formError.value) })
     actions.dismissConflict()
     actions.dismissFailureToasts()
     formError.value = ''
     return reason
   }
 
-  async function changeStatus(next: string): Promise<SubmitResult> {
+  async function changeStatus(next: string, withoutInput = false): Promise<SubmitResult> {
     const out = leavesLive(next)
     return holdSaves(async () => {
       stepping.value = next
       leaving = out
+      alone = withoutInput
       try {
         const result = await actions.setStatus(next)
+        if (result.ok && withoutInput) await reload()
         if (result.ok && out) deps.toast.success(deps.t('editor.unpublished'))
         if (result.ok && next === workflow.value?.live) await sync().catch(() => {})
         return result
       } finally {
         leaving = false
+        alone = false
         stepping.value = null
       }
     })
@@ -541,11 +584,18 @@ export function useEditForm(opts: UseEditFormOptions) {
       if ((await ask()) === 'cancel') return { ok: false }
       if (dirty.value && !(await submit()).ok) {
         if ((await ask(takeRefusal())) !== 'without') return { ok: false }
-        await reload()
+        return changeStatus(next, true)
       }
     }
     return changeStatus(next)
   }
+
+  const copyEqual = computed(() => {
+    const copy = workingCopy.copy.value
+    if (copy === null || workingCopy.live.value) return false
+    const theirs = formValuesOf(copy.snapshot)
+    return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameFieldValue(key, theirs[key], baseline.value[key], locale.value))
+  })
 
   const ready = init().then(() => draft.begin())
 
@@ -673,7 +723,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     gone,
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
-    workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null })),
+    workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
     copyLoad,
     question,
     workflowSync,

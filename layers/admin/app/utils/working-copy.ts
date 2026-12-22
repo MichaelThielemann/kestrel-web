@@ -43,6 +43,8 @@ export interface WorkingCopyState {
   mine: boolean
   /** The fields of a copy left beside an entry that is not live are in the form, unsaved. */
   loaded?: boolean
+  /** The entry beside the copy already holds everything the copy does. */
+  equal?: boolean
   /** When the copy was last saved; `null` without one. */
   savedAt?: number | null
   /** The locale being edited is live, so its saves go into the copy. */

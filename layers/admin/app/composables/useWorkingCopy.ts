@@ -97,7 +97,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   }
 
   async function written(answer: Document): Promise<void> {
-    if (!enabled.value) return
+    if (!enabled.value || reads.has(answer)) return
     if (Reflect.get(answer, '_workingCopy') === true) return refreshCopy()
     generation += 1
     copy.value = null
@@ -134,10 +134,11 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     const current = copy.value
     if (!canApply.value || current === null || applying.value) return
     applying.value = true
+    let saved = current
     try {
       if (opts.dirty() && !(await opts.save())) return
-      const saved = copy.value
-      if (saved === null) return
+      if (copy.value === null) return
+      saved = copy.value
       await opts.hold(async () => {
         await api(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt } })
         deps.toast.success(t('workingCopy.applied'))
@@ -152,7 +153,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       }
       if (refusal === null) throw e
       if (refusal === 'pageChanged') {
-        await opts.pageChanged(current, details?.base)
+        await opts.pageChanged(saved, details?.base)
         return
       }
       await opts.sync()

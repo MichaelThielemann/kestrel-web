@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
-import { mergedBlockValues, ownVersionOver, planRebase, sameFieldValue, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
+import { mergedBlockValues, ownVersionOver, planCopyMerge, sameFieldValue, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { overlayCopy, type WorkingCopyView } from '../utils/working-copy'
 
 export interface UseCopyLoadOptions {
@@ -11,10 +11,17 @@ export interface UseCopyLoadOptions {
   values: Record<string, unknown>
   formValuesOf: (source: Record<string, unknown> | null) => Record<string, unknown>
   dirty: () => boolean
+  /** A count that grows with every write into the form. */
+  revision: () => number
+  loadedUpdatedAt: () => number | null
+  /** Shows `page` in the form in place of what it holds. */
+  replace: (page: StoredRecord) => void
+  /** Shows the entry as stored again, for a copy that is gone. */
   reload: () => Promise<void>
+  /** Says why the copy could not be loaded. */
+  failed: () => void
   readPage: () => Promise<StoredRecord | null>
   readCopy: () => Promise<(WorkingCopyView & { base?: Record<string, unknown> | null }) | null>
-  readBase: (copy: WorkingCopyView) => Promise<Record<string, unknown> | null>
   /** Makes what follows one undo step. */
   recordHistory: (name: string) => void
   historyDepth: () => number
@@ -29,10 +36,12 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
   const loaded = shallowRef<{ updatedAt: number, depth: number } | null>(null)
   const version = computed(() => (loaded.value !== null && opts.historyDepth() >= loaded.value.depth ? loaded.value.updatedAt : null))
   const asking = shallowRef<((yes: boolean) => void) | null>(null)
-  const open = shallowRef<{ conflict: SaveConflict, copy: WorkingCopyView, mine: Record<string, unknown> } | null>(null)
+  const open = shallowRef<{ conflict: SaveConflict, copy: WorkingCopyView, page: StoredRecord, mine: Record<string, unknown> } | null>(null)
+  let reading = false
   let loads = 0
 
-  function put(keep: Record<string, unknown>, copy: WorkingCopyView): void {
+  function put(page: StoredRecord, keep: Record<string, unknown>, copy: WorkingCopyView): void {
+    if (opts.dirty() || page.updatedAt !== opts.loadedUpdatedAt()) opts.replace(page)
     const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value))
     if (changed.length === 0) return
     loads += 1
@@ -51,38 +60,43 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
   }
 
   async function load(): Promise<void> {
-    if (asking.value !== null || open.value !== null) return
-    if (opts.dirty()) {
-      if (!(await confirmDrop())) return
-      await opts.reload()
+    if (reading || asking.value !== null || open.value !== null) return
+    if (opts.dirty() && !(await confirmDrop())) return
+    reading = true
+    try {
+      const seen = opts.revision()
+      const copy = await opts.readCopy()
+      const page = await opts.readPage()
+      if (copy === null || page === null) return await opts.reload()
+      if (opts.revision() !== seen && !(await confirmDrop())) return
+      const status = opts.statusField.value
+      const mine = opts.formValuesOf(overlayCopy(page.row, copy, status))
+      const plan = planCopyMerge({
+        fieldKeys: opts.fieldKeys().filter((key) => key !== status),
+        baseline: copy.base ? opts.formValuesOf(copy.base) : null,
+        values: mine,
+        stored: page.values,
+        blocksField: opts.blocksField.value,
+        locale: opts.locale.value,
+      })
+      if (plan.kind === 'merge') put(page, plan.keep, copy)
+      else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, page, mine }
+    } catch {
+      opts.failed()
+    } finally {
+      reading = false
     }
-    const copy = await opts.readCopy()
-    const page = await opts.readPage()
-    if (copy === null || page === null) return opts.reload()
-    const base = copy.base ?? (await opts.readBase(copy))
-    const status = opts.statusField.value
-    const mine = opts.formValuesOf(overlayCopy(page.row, copy, status))
-    const plan = planRebase({
-      fieldKeys: opts.fieldKeys().filter((key) => key !== status),
-      baseline: opts.formValuesOf(base),
-      values: mine,
-      stored: page.values,
-      blocksField: opts.blocksField.value,
-      locale: opts.locale.value,
-    })
-    if (plan.kind === 'merge') put(plan.keep, copy)
-    else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, mine }
   }
 
   function resolve(fields: readonly string[], blocks: readonly string[]): void {
     const current = open.value
     if (current?.conflict.kind !== 'overlap') return
-    const { conflict, copy, mine } = current
+    const { conflict, copy, page, mine } = current
     const merged = conflict.blockChoices
       ? mergedBlockValues(conflict.blockChoices.resolve(new Set(blocks)), { fieldKeys: opts.fieldKeys(), stored: conflict.stored.values, blocksField: opts.blocksField.value, locale: opts.locale.value })
       : {}
     open.value = null
-    put({ ...conflict.keep, ...Object.fromEntries(fields.map((key) => [key, mine[key]])), ...merged }, copy)
+    put(page, { ...conflict.keep, ...Object.fromEntries(fields.map((key) => [key, mine[key]])), ...merged }, copy)
   }
 
   function takeCopyVersion(): void {
@@ -91,7 +105,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
     open.value = null
     const keep = ownVersionOver(current.conflict, current.mine, opts.blocksField.value, opts.locale.value)
     if (current.conflict.blocks && current.mine[BLOCK_ALIASES_FIELD] !== undefined) keep[BLOCK_ALIASES_FIELD] = current.mine[BLOCK_ALIASES_FIELD]
-    put(keep, current.copy)
+    put(current.page, keep, current.copy)
   }
 
   onUnmounted(() => asking.value?.(false))

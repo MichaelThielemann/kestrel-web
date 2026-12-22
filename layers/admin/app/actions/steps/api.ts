@@ -32,7 +32,8 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   const copy = !single && !create && form.writesCopy?.() === true
   const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, copy ? 'saveWorkingCopy' : 'update', { id: form.id })
   const status = form.workflow()?.field
-  const body = copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
+  const alone = status !== undefined && form.statusAlone?.() === true
+  const body = alone ? form.bodyFor([status]) : copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
   const rebase = copy ? form.copyRebase?.() ?? null : null
   const version = copy || single ? form.expectedUpdatedAt() : form.pageUpdatedAt?.() ?? form.expectedUpdatedAt()
   const query = create ? undefined : rebase === null

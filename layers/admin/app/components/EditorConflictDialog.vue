@@ -46,7 +46,7 @@ const { blocks: blockDefinitions } = useBlocks()
 const blockRows = computed(() => {
   const open = props.conflict
   if (open.kind !== 'overlap' || !open.blockChoices) return { choose: [], kept: [] }
-  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions)
+  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions, props.workingCopy === 'load')
 })
 
 const BLOCK_KEY = 'block:'
@@ -75,10 +75,12 @@ const unseen = computed<UnseenRow[]>(() => {
   }))
 })
 const kept = computed(() => blockRows.value.kept)
+const loading = computed(() => props.workingCopy === 'load')
 const body = computed(() => {
+  if (props.workingCopy === 'load') return t(rows.value.length && kept.value.length ? 'workingCopy.loadBodyMixed' : blockRows.value.choose.length ? 'workingCopy.loadBodyBlocks' : rows.value.length ? 'workingCopy.loadConflictBody' : 'workingCopy.loadBodyKept')
   if (rows.value.length && kept.value.length) return t('editor.conflictBodyMixed')
   if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
-  if (props.workingCopy && rows.value.length) return t(props.workingCopy === 'load' ? 'workingCopy.loadConflictBody' : 'workingCopy.conflictBody')
+  if (props.workingCopy && rows.value.length) return t('workingCopy.conflictBody')
   return t(rows.value.length ? 'editor.conflictBody' : 'editor.conflictKeptBody')
 })
 
@@ -132,6 +134,10 @@ function onOpen(open: boolean): void {
       <template v-else-if="blocks && confirmingMine">
         <p>{{ t('editor.conflictSaveMineConfirm', { fields: affected }) }}</p>
         <p>{{ t(hasRevisions ? 'editor.conflictSaveMineRevisions' : 'editor.conflictSaveMineNoRevisions') }}</p>
+      </template>
+      <template v-else-if="blocks && loading">
+        <p>{{ t('workingCopy.loadUnmergeable') }}</p>
+        <p>{{ t('workingCopy.loadAffected', { fields: affected }) }}</p>
       </template>
       <template v-else-if="blocks">
         <p>{{ t('editor.conflictBlocksBody') }}</p>
@@ -195,7 +201,7 @@ function onOpen(open: boolean): void {
         />
         <section v-if="kept.length" class="conflict__kept" :class="{ 'conflict__kept--after': rows.length }" :aria-labelledby="keptId">
           <h3 :id="keptId" class="conflict__heading">{{ t('editor.conflictKeptHeading') }}</h3>
-          <p v-if="rows.length" class="conflict__note">{{ t('editor.conflictKeptExplain') }}</p>
+          <p v-if="rows.length" class="conflict__note">{{ t(loading ? 'workingCopy.loadKeptExplain' : 'editor.conflictKeptExplain') }}</p>
           <ul class="conflict__fields">
             <li v-for="row in kept" :key="row.id" class="conflict__field">
               <p class="conflict__kept-title">
@@ -216,8 +222,9 @@ function onOpen(open: boolean): void {
           <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>
         </template>
         <template v-else>
-          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
+          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t(loading ? 'common.cancel' : 'editor.conflictKeepEditing') }}</KestrelUiButton>
           <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
+          <KestrelUiButton v-else-if="blocks && loading" variant="primary" :disabled="busy" @click="emit('saveMine')">{{ t('workingCopy.load') }}</KestrelUiButton>
           <template v-else-if="blocks">
             <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
             <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>

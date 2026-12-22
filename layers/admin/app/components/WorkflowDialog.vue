@@ -58,12 +58,19 @@ const title = computed(() => {
   return scheduling.value ? t('workflow.scheduleTitle', { action }) : t('workflow.runTitle', { action })
 })
 
-watch(() => props.request, () => {
+watch(() => props.request, (next, previous) => {
+  if (next?.refused !== undefined && previous?.action === next.action) return
   comment.value = ''
   when.value = null
   incomplete.value = false
   attempted.value = false
 })
+
+function confirmWithoutInput(): void {
+  attempted.value = true
+  if (props.request?.comment === 'required' && comment.value.trim() === '') return
+  emit('withoutInput', comment.value.trim())
+}
 
 function confirm(): void {
   attempted.value = true
@@ -104,9 +111,11 @@ function confirm(): void {
         <template v-if="request.refused">
           <KestrelUiAlert variant="warning"><KestrelUiMessageLines :text="request.refused" /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
+          <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyStays') }}</KestrelUiAlert>
         </template>
-        <KestrelUiAlert v-else-if="dirty" variant="info">{{ t(request.savesToCopy ? 'workflow.saveToCopyFirst' : 'workflow.saveFirst') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="dirty && request.savesToCopy" variant="info">{{ t('workflow.saveToCopyFirst') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
         <KestrelUiField v-if="request.comment !== 'none'" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')" hint-visible :error="commentProblem" :required="request.comment === 'required'">
           <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="4" />
         </KestrelUiField>
@@ -114,7 +123,7 @@ function confirm(): void {
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="emit('withoutInput', comment.trim())">{{ t('workflow.withoutInput') }}</KestrelUiButton>
+      <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="confirmWithoutInput">{{ t('workflow.withoutInput') }}</KestrelUiButton>
       <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

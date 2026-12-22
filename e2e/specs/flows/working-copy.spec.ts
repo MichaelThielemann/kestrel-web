@@ -135,8 +135,7 @@ test("taking a page offline saves the input into the working copy, which is load
   await title.fill("Noch nicht gespeichert");
   await button("Zurückziehen").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Ihre ungespeicherten Änderungen werden zuerst in der Arbeitskopie gespeichert.")).toBeVisible();
-  await expect(dialog.getByText("Die Arbeitskopie bleibt erhalten.")).toBeVisible();
+  await expect(dialog.getByText("Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Entwurf");
   await expect(button("In den Entwurf laden")).toBeVisible();

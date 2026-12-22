@@ -90,6 +90,8 @@ const statusWord = (value: string | undefined): string | undefined => {
   return value === undefined || !collection ? undefined : stateLabel(collection, value, t, lang.value)
 }
 
+const offlineStateWord = computed(() => (savedStatus.value === workflow.value?.draft ? undefined : statusWord(savedStatus.value)))
+
 const heading = computed(() => recordTitle(renderable.value, f.values))
 
 const pageFieldsBindings = computed(() => ({
@@ -238,7 +240,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         <KestrelUiMessageLines class="editor__error-text" :text="formError" />
         <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
-      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
+      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
       <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />

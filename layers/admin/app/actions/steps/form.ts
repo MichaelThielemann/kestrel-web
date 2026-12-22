@@ -193,6 +193,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
   return defineUiStep<I, SaveOutcome>('form.validate', (ctx) => {
     const { deps, form } = ctx.input
     const out = saveOutcome(ctx, 'form.validate')
+    if (form.statusAlone?.() === true) return
 
     if (!form.validateAll()) {
       form.setFormError(deps.t('editor.fixPageFields'))

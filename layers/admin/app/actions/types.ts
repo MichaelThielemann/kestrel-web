@@ -85,13 +85,15 @@ export interface EditFormPort {
   locales?: () => { locale: string, locales: readonly string[] }
   dirtyKeys: () => string[]
   bodyFor: (keys: string[]) => Record<string, unknown>
-  /** Whether this save goes into the entry's working copy, which takes every field but the status, rather than into the entry. */
   /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */
   pageUpdatedAt?: () => number | null
   /** The version of the working copy the form holds loaded, which a write of the entry names so that it takes the copy up. */
   copyUpdatedAt?: () => number | null
   /** Whether this write is a status change that takes the entry out of the live state. */
   leavingLive?: () => boolean
+  /** Whether this status change writes the status alone, leaving the unsaved input out. */
+  statusAlone?: () => boolean
+  /** Whether this save goes into the entry's working copy, which takes every field but the status, rather than into the entry. */
   writesCopy?: () => boolean
   /** Set while a working copy is merged onto a changed page: the copy's own `updatedAt`, which the write is checked against while `expectedUpdatedAt` names the page merged against. */
   copyRebase?: () => { copyUpdatedAt: number } | null

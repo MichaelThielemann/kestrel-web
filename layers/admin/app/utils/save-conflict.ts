@@ -191,3 +191,17 @@ export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined
   if (expectedUpdatedAt === null) return query
   return { ...query, expectedUpdatedAt }
 }
+
+/**
+ * The plan for laying a working copy (`values`) over the entry as stored. Without the state the copy began from nothing
+ * tells which side changed a field, so every field that differs is asked about; blocks are then chosen as a whole.
+ */
+export function planCopyMerge(input: Omit<RebaseInput, 'baseline' | 'status'> & { baseline: Record<string, unknown> | null }): RebasePlan {
+  const { baseline, fieldKeys, values, stored, blocksField, locale } = input
+  if (baseline !== null) return planRebase({ ...input, baseline })
+  const differing = fieldKeys.filter((key) => !sameFieldValue(key, values[key], stored[key], locale))
+  if (differing.length === 0) return { kind: 'merge', keep: {} }
+  const blocks = differing.some((key) => key === blocksField || key === BLOCK_ALIASES_FIELD)
+  return { kind: 'overlap', keep: {}, fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD), blocks }
+}
+

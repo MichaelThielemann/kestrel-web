@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import Select from './ui/Select.vue'
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '../composables/useToast'
 import { useRecordDelete } from '../composables/useRecordDelete'
@@ -34,7 +35,7 @@ const { schema } = vi.hoisted(() => {
     nav: true,
     placement: 'rail',
     fields: { title: titleField, subtitle: { ...titleField, required: false, label: 'Subtitle' }, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title', 'subtitle'], tracks: [1, 1] }],
+    fieldLayout: [{ kind: 'row', fields: ['title', 'subtitle'], tracks: [1, 1] }, { kind: 'row', fields: ['status'], tracks: [1] }],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -274,7 +275,6 @@ describe('CollectionEditor taking a live entry offline beside a working copy', (
 
     const step = editor.setStatus('draft')
     await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.saveToCopyFirst']))
-    expect(dialogText()).toContain(en['workflow.copyKept'])
     button(en['common.unpublish'])?.click()
     await step
     await settle()
@@ -322,7 +322,7 @@ describe('CollectionEditor taking a live entry offline beside a working copy', (
     const step = editor.setStatus('draft')
     await press(en['common.unpublish'])
     await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.inputLost']))
-    expect(dialogText()).toContain(en['editor.saveFailed'])
+    expect(dialogText()).toContain(en['workflow.saveRefused'])
     expect(useToast().items.filter((toast) => toast.type === 'error')).toEqual([])
     expect(JSON.stringify([...store.map.values()])).toContain('Mine')
 
@@ -600,3 +600,194 @@ describe('CollectionEditor beside a working copy', () => {
     expect(versions).toEqual(['7'])
   })
 })
+
+describe('CollectionEditor loading a copy whose starting point is gone', () => {
+  it('asks about a field that one side emptied instead of dropping it', async () => {
+    serve({ page: record({ status: 'draft', subtitle: 'Old subtitle' }), copy: copy({ title: 'Old title', subtitle: '' }), base: null })
+    const { shown, wrapper } = await open()
+
+    await load(wrapper)
+
+    expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true)
+    expect(dialogText()).toContain('Old subtitle')
+    expect(shown('subtitle')).toBe('Old subtitle')
+  })
+})
+
+describe('CollectionEditor keeping what it has while loading fails or is cancelled', () => {
+  const left = () => serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+
+  it('keeps the unsaved input, its undo steps and its local backup when the copy cannot be read, and says so', async () => {
+    const server = left()
+    const { editor, type, shown, wrapper } = await open()
+    await type('Typed', 'subtitle')
+    await settle(650)
+    server.failReads = true
+
+    await load(wrapper)
+    await press(en['workingCopy.load'])
+    await settle(150)
+
+    expect(shown('subtitle')).toBe('Typed')
+    expect(editor.canUndo).toBe(true)
+    expect(JSON.stringify([...store.map.values()])).toContain('Typed')
+    expect(notices(wrapper)).toContain(en['workingCopy.loadFailed'])
+  })
+
+  it('keeps the unsaved input when the merge is cancelled', async () => {
+    serve({ page: record({ status: 'draft', title: 'Draft title' }), copy: copy({ title: 'Copy title' }) })
+    const { type, shown, wrapper } = await open()
+    await type('Typed', 'subtitle')
+
+    await load(wrapper)
+    await press(en['workingCopy.load'])
+    await vi.waitFor(() => expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true))
+    emit(wrapper.findComponent(EditorConflictDialog), 'close')
+    await settle()
+
+    expect(shown('subtitle')).toBe('Typed')
+  })
+
+  it('asks before it replaces input typed while the copy was read', async () => {
+    const server = left()
+    const { type, shown, wrapper } = await open()
+    let answer = () => {}
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: async () => {
+      await new Promise<void>((resolve) => { answer = resolve })
+      return { ...copyView(server), base: server.base }
+    } }))
+
+    await wrapper.get('[data-test="working-copy-load"]').trigger('click')
+    await settle()
+    await type('Typed meanwhile', 'subtitle')
+    answer()
+    await settle(150)
+
+    expect(shown('subtitle')).toBe('Typed meanwhile')
+    expect(dialogText()).toContain(en['workingCopy.loadDirty'])
+  })
+})
+
+describe('CollectionEditor telling what a copy beside a draft holds', () => {
+  it('says that draft and copy are equal and offers only to discard it', async () => {
+    serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Old title' }) })
+    const { wrapper } = await open()
+
+    expect(notices(wrapper)).toContain(en['workingCopy.notice.leftoverEqual'])
+    expect(wrapper.find('[data-test="working-copy-load"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="working-copy-drop"]').exists()).toBe(true)
+  })
+
+  it('names the state of an entry that is offline but not a draft', async () => {
+    serve({ page: record({ status: 'finished' }), copy: copy({ title: 'Copy title' }) })
+    const { wrapper } = await open()
+
+    expect(notices(wrapper)).toContain('finished')
+    expect(notices(wrapper)).not.toContain('beside this draft')
+  })
+
+  it('says after publishing that the copy was not published and is still there', async () => {
+    serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { editor } = await open()
+
+    await editor.setStatus('published')
+    await settle()
+
+    expect(toasts()).toContain(en['workingCopy.notPublished'])
+  })
+
+  it('shows the copy and says it was not published when a save of the form publishes the draft', async () => {
+    const server = serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { editor, wrapper, shown } = await open()
+    const field = wrapper.get('[data-field-key="status"]')
+    const select = wrapper.findAllComponents(Select).find((candidate) => field.element.contains(boundaryCast<Node>(candidate.element, 'json')))
+    if (select) emit(select, 'update:modelValue', 'published')
+    await settle()
+
+    await save(editor)
+
+    expect(server.page.status).toBe('published')
+    expect(toasts()).toContain(en['workingCopy.notPublished'])
+    expect(shown()).toBe('Copy title')
+  })
+
+  it('keeps the notice when a save needed no write of its own', async () => {
+    const server = serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { editor, type, wrapper } = await open()
+    await type('Same')
+    server.page = record({ status: 'draft', title: 'Same', updatedAt: 60 })
+
+    await save(editor)
+
+    expect(server.writes).toEqual([])
+    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+  })
+})
+
+describe('CollectionEditor before taking an entry offline', () => {
+  it('says nothing about a copy where there is none', async () => {
+    serve()
+    const { editor, type } = await open()
+    await type('Mine')
+
+    const step = editor.setStatus('draft')
+    await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.saveToCopyFirst']))
+    expect(dialogText()).not.toContain(en['workflow.copyKept'])
+    expect(dialogText()).not.toContain(en['workflow.copyStays'])
+    await press(en['common.cancel'])
+    await step
+  })
+
+  it('names the fields to correct when the input cannot be saved', async () => {
+    serve()
+    const { editor, type } = await open()
+    await type('')
+
+    const step = editor.setStatus('draft')
+    await press(en['common.unpublish'])
+
+    await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.refusedFields'].replace('{fields}', 'Title')))
+    await press(en['common.cancel'])
+    await step
+  })
+
+  it('keeps the input when the status cannot be written without it either', async () => {
+    const server = serve({ failCopy: true })
+    unregisterAll.push(registerEndpoint('/api/posts/p1', { method: 'PATCH', handler: fail }))
+    const { editor, type, shown } = await open()
+    await type('Mine')
+
+    const step = editor.setStatus('draft')
+    await press(en['common.unpublish'])
+    await press(en['workflow.withoutInput'])
+    await step
+    await settle()
+
+    expect(server.page.status).toBe('published')
+    expect(shown()).toBe('Mine')
+  })
+})
+
+describe('CollectionEditor applying over a page that changed', () => {
+  it('saves against the copy it has just stored, so later saves are taken', async () => {
+    const server = serve({ copy: copy({ title: 'Copy title' }) })
+    let refused = false
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', { method: 'POST', handler: (event) => {
+      if (refused) return {}
+      refused = true
+      server.page = record({ subtitle: 'Theirs', updatedAt: 60 })
+      setResponseStatus(event, 409)
+      return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', pageChanged: true, updatedAt: 60, base: { title: 'Old title' } } }
+    } }))
+    const { editor, type } = await open()
+    await type('Mine')
+
+    await editor.applyWorkingCopy()
+    await settle(150)
+    await type('Later')
+    await save(editor)
+
+    expect(server.copy?.snapshot).toMatchObject({ title: 'Later', subtitle: 'Theirs' })
+  })
+})
+

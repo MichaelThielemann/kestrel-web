@@ -110,7 +110,7 @@ describe('useWorkflowControls', () => {
       expect(controls?.request.value?.refused).toBe('Title is missing.')
       expect(versions).toEqual([])
       await controls?.confirmRun('', true)
-      expect(calls).toEqual(['save', 'reload', 'hold', 'sync'])
+      expect(calls).toEqual(['save', 'hold', 'reload', 'sync'])
     }
     expect(versions).toEqual(['7'])
     expect(controls?.request.value).toBeNull()
