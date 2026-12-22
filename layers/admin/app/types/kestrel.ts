@@ -1,4 +1,5 @@
-export * from '#kestrel-core/app/types/kestrel'
+// eslint-disable-next-line no-restricted-syntax -- the auto-import scan follows a re-export only by a relative path
+export * from '../../../core/app/types/kestrel'
 
 export interface SeoMeta {
   title?: string
