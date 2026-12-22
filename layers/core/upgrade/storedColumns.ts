@@ -1,5 +1,5 @@
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
-import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { FieldTypesModel } from "../field-types";
 

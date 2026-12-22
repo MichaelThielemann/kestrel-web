@@ -1,6 +1,6 @@
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
-import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { fieldBoundSchemas } from "../field-bounds";
 import { docsAnchor } from "./ruleHelpers";

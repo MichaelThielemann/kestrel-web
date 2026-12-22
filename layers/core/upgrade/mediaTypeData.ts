@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence";
+import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { matchesMediaAccept, mediaAcceptPatterns, type MediaAccept } from "../app/utils/media-accept";
