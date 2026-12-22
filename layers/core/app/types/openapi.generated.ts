@@ -13543,7 +13543,7 @@ export interface operations {
                     "application/json": components["schemas"]["listBlog"] | components["schemas"]["listBlog.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
+            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15213,7 +15213,7 @@ export interface operations {
                     "application/json": components["schemas"]["listMedia"] | components["schemas"]["listMedia.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
+            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17577,7 +17577,7 @@ export interface operations {
                     "application/json": components["schemas"]["listPages"] | components["schemas"]["listPages.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search over a field, the caller's grant does not name whole */
+            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
