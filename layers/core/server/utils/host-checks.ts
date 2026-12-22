@@ -28,6 +28,8 @@ export interface LayerHostCheckInput {
   layoutProblems?: readonly string[];
   /** The `fieldLayout` gaps of the project's blocks, each of which fails the build. */
   blockLayoutProblems?: readonly string[];
+  /** The block schema's departure from the project's lock file, which fails `nuxt build` unless released. */
+  blockLockProblems?: readonly string[];
   presetProblems: readonly { code: string; pipeline?: string; message: string }[];
   /** The preset's warnings, which `definePreset()` logs at boot without stopping it. */
   presetWarnings?: readonly { code: string; pipeline?: string; message: string }[];
@@ -53,7 +55,7 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
 /**
  * What the layer's server checks at boot beyond kestrel's own `boot()`, computed from a boot check instead
  * of a running server: the preset's composition problems and warnings, `shared/model` against `site-default`, the admin
- * bootstrap routes, the collections' and blocks' field layouts, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
+ * bootstrap routes, the collections' and blocks' field layouts, the block schema against its lock file, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
  */
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }));
@@ -63,6 +65,8 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
 
   for (const layout of input.layoutProblems ?? []) problems.push(error("collection-layout", layout));
   for (const layout of input.blockLayoutProblems ?? []) problems.push(error("block-layout", layout));
+
+  for (const lock of input.blockLockProblems ?? []) problems.push(error("block-lock", lock));
 
   const { contentTypes, fieldTypes } = input;
   if (contentTypes !== undefined && fieldTypes !== undefined) {

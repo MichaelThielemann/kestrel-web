@@ -2883,6 +2883,12 @@ body of every collection its validator has a `<collection>.body` schema for, in 
 validator and its limits, without delaying the start, and logs one warning with the number of documents that do
 not match.
 
+To catch a block change that breaks stored pages at build time, add the optional lock file
+`schemas/pages.body.lock.json`: with it, `nuxt build` stops when a block or prop is removed, a field type changes
+or a prop becomes required without a default, unless a new migration file answers the change or you release it with
+`KESTREL_BLOCKS_LOCK=release nuxt build`, which rewrites the lock and prints the diff. Without the file nothing is
+compared. `kestrel check` reports a violation as `block-lock`. See "Lock the block schema" in `docs/migrations.md`.
+
 ### Layouts and the editor preview
 
 The admin renders the page inside an iframe on `/_preview/<key>?embed=1`, which uses your layout

@@ -9,6 +9,8 @@ import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types
 import { registerKestrelAlias } from "../shared/alias";
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
+import { applyBlockLock } from "./lock-apply";
+import { MIGRATIONS_DIR_DEFAULT } from "../migrations/scan";
 import { assertNoRawHtml, rawHtmlProblems } from "./raw-html";
 import { IMAGE_SIZES_FILE, renderImageSizesJson } from "./image-sizes";
 import { BLOCKS_DIR, collectBlockSfcs, collectImageSizeCatalog, collectImageSizeFiles, extractBlocks, nestedBlockFiles, nestedBlockWarning, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
@@ -39,6 +41,7 @@ const CONFIG_TYPES = fileURLToPath(new URL("../../types/kestrel-config.d.ts", im
 
 interface ModuleOptions {
   blockImagesDir?: string;
+  migrationsDir?: string;
 }
 
 function writeIfChanged(path: string, contents: string): void {
@@ -55,7 +58,7 @@ function writeIfChanged(path: string, contents: string): void {
 
 export default defineNuxtModule<ModuleOptions>({
   meta: { name: "kestrel-blocks", configKey: "kestrel" },
-  defaults: { blockImagesDir: undefined },
+  defaults: { blockImagesDir: undefined, migrationsDir: undefined },
   async setup(options, nuxt) {
     const fieldTypes: FieldTypes = await loadFieldTypes(nuxt.options.rootDir);
     const fieldTypesFile = fieldTypesEntry(nuxt.options.rootDir);
@@ -81,6 +84,15 @@ export default defineNuxtModule<ModuleOptions>({
       for (const warning of [...catalog.warnings, ...nested, ...rawHtmlProblems(roots, nuxt.options.rootDir)]) warnOnce(warning);
       return { paths, definitions, catalog };
     };
+
+    applyBlockLock({
+      rootDir: nuxt.options.rootDir,
+      migrationsDir: resolve(nuxt.options.rootDir, options.migrationsDir ?? MIGRATIONS_DIR_DEFAULT),
+      definitions: () => scan().definitions,
+      mode: nuxt.options.dev ? "dev" : nuxt.options._prepare ? "prepare" : "build",
+      env: process.env,
+      log: (line) => logger.warn(line),
+    });
 
     const generate = (): string => {
       const { paths, definitions, catalog } = scan();

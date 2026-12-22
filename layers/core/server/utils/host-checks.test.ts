@@ -67,6 +67,11 @@ describe("layerHostProblems", () => {
     expect(layerHostProblems(input({ blockLayoutProblems: [message] }))).toEqual([{ code: "block-layout", severity: "error", owner: "kestrel-web", reason: message }]);
   });
 
+  it("reports a block schema that left its lock file as an error", () => {
+    const message = "The block schema left schemas/pages.body.lock.json:\n  - block \"teaser\" was removed";
+    expect(layerHostProblems(input({ blockLockProblems: [message] }))).toEqual([{ code: "block-lock", severity: "error", owner: "kestrel-web", reason: message }]);
+  });
+
   it("reports a site-default config that disagrees with shared/model", () => {
     const configModules = [{ use: "@michaelthielemann/kestrel-site-default", config: { prefixPrimary: false, routes: { pages: { home: "start" } } } }];
     const problems = layerHostProblems(input({ configModules, siteModel: { prefixPrimary: true, homeSlug: "start" } }));

@@ -494,6 +494,11 @@
 
 ### Added
 
+- An optional lock file for the block schema, `schemas/pages.body.lock.json`: when the project has it, `nuxt build` stops if a block
+  or prop is removed, a field type changes or a prop becomes required without a default, and names the changed blocks.
+  A new file in `migrations/` lifts the stop; `KESTREL_BLOCKS_LOCK=release nuxt build` (or `nuxt prepare`) accepts the change,
+  rewrites the lock and prints the diff, and creates the file when there is none. `nuxt prepare` and the dev server only warn,
+  and `kestrel check` reports `block-lock`. Without the file nothing is compared. See "Lock the block schema" in `docs/migrations.md`.
 - `definePreset()` takes `patches`: steps inserted into a composed pipeline with `pipeline`, `steps`, `at` and `anchor`, applied
   after the feature patches and before `overrides`, so a pipeline keeps its guard steps and atomic groups where an
   override would replace the whole list. A failing patch is `preset/patch`; one for an overridden or excluded pipeline

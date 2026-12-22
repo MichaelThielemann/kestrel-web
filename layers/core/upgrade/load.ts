@@ -21,9 +21,13 @@ import type { SchemaBundle } from "../server/utils/bundled-schemas";
 import type { SiteModel } from "../server/utils/site-model";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
-import { blockLayoutGaps, collectBlockSfcs } from "../modules/blocks/scan";
+import { blockLayoutGaps, collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
+import { BLOCK_LOCK_FILE } from "../modules/blocks/lock";
+import { blockLockViolation } from "../modules/blocks/lock-apply";
+import { MIGRATIONS_DIR_DEFAULT } from "../modules/migrations/scan";
+import { nuxtLayerRoots } from "./layerRoots";
 import type { CollectionModel } from "../pipelines/collections";
-import type { FieldTypes, FieldTypesModel } from "../field-types";
+import { stampBlockFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
 import { FIELD_TYPES_ENTRY, loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
@@ -54,6 +58,8 @@ export interface LayerProjectData {
   layoutProblems?: string[];
   /** The `fieldLayout` gaps of the project's own `app/blocks/*.vue`, which fail its build. */
   blockLayoutProblems?: string[];
+  /** The block schema's departure from `schemas/pages.body.lock.json`, when the project has that file. */
+  blockLockProblems?: string[];
   /** The `contentTypes` of `shared/model.ts`. */
   contentTypes?: Record<string, FieldTypesModel>;
   /** The field types of `shared/field-types.ts`. */
@@ -324,6 +330,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       collectionsUi: server.collectionsUi,
       layoutProblems: server.layoutProblems,
       blockLayoutProblems: server.blockLayoutProblems,
+      blockLockProblems: await blockLockProblemsOf(scratch, fieldTypes ?? {}).catch(() => []),
       ...(server.contentTypes === undefined ? {} : { contentTypes: server.contentTypes }),
       ...(fieldTypes === undefined ? {} : { fieldTypes }),
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
@@ -343,6 +350,13 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     if (previousAppRoot === undefined) delete process.env.KESTREL_APP_ROOT;
     else process.env.KESTREL_APP_ROOT = previousAppRoot;
   }
+}
+
+async function blockLockProblemsOf(scratch: string, fieldTypes: FieldTypes): Promise<string[]> {
+  if (!existsSync(join(scratch, BLOCK_LOCK_FILE))) return [];
+  const blocks = stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(scratch)), undefined, undefined, undefined, undefined, () => undefined), fieldTypes);
+  const message = blockLockViolation({ rootDir: scratch, migrationsDir: join(scratch, MIGRATIONS_DIR_DEFAULT), definitions: () => blocks });
+  return message === undefined ? [] : [message];
 }
 
 export function layerProjectData(project: LoadedProject): LayerProjectData | undefined {
