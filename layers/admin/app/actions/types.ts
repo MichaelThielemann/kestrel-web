@@ -87,6 +87,8 @@ export interface EditFormPort {
   bodyFor: (keys: string[]) => Record<string, unknown>
   /** Whether this save goes into the entry's working copy, which takes every field but the status, rather than into the entry. */
   writesCopy?: () => boolean
+  /** Set while a working copy is merged onto a changed page: the copy's own `updatedAt`, which the write is checked against while `expectedUpdatedAt` names the page merged against. */
+  copyRebase?: () => { copyUpdatedAt: number } | null
   blocks: () => BlockRow[]
   repeaterField: () => string | null
   formError: () => DisplayText

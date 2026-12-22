@@ -252,11 +252,11 @@ await fetchRows()
         <KestrelUiEmptyState
           v-else-if="!rows.length && !error"
           illustration
-          :title="t('list.empty.title')"
-          :description="t('list.empty.desc', { name: pluralLabel })"
+          :title="t(copiesOnly ? 'workingCopy.filterEmpty.title' : 'list.empty.title')"
+          :description="copiesOnly ? t('workingCopy.filterEmpty.desc') : t('list.empty.desc', { name: pluralLabel })"
         >
           <template #action>
-            <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
+            <KestrelUiButton v-if="canCreate && !copiesOnly" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
           </template>
         </KestrelUiEmptyState>
       </KestrelUiTableScroll>

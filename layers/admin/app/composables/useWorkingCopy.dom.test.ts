@@ -26,17 +26,18 @@ function error(status: number, code: string, details?: Record<string, unknown>):
   return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
 }
 
-function setup(responses: Array<unknown | Error>, dirty = false) {
-  const { deps, calls, toast } = fakeDeps(responses, capabilities)
+function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities) {
+  const { deps, calls, toast } = fakeDeps(responses, caps)
   const reload = vi.fn(() => Promise.resolve())
   const save = vi.fn(() => Promise.resolve(true))
   const warn = vi.fn()
+  const pageChanged = vi.fn(() => Promise.resolve())
   const state = useWorkingCopy({
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, warn,
+    dirty: () => dirty, save, reload, warn, fourEyes: () => fourEyes, pageChanged,
   })
-  return { state, calls, toast, reload, save, warn }
+  return { state, calls, toast, reload, save, warn, pageChanged }
 }
 
 describe('useWorkingCopy: reading', () => {
@@ -115,7 +116,30 @@ describe('useWorkingCopy: applying', () => {
     const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', updatedAt: 40 })])
     await moved.state.overlay(liveRow, false)
     await moved.state.apply()
-    expect(moved.warn).toHaveBeenCalledWith('workingCopy.applyPageChanged')
+    expect(moved.pageChanged).toHaveBeenCalledWith(copy)
+    expect(moved.warn).not.toHaveBeenCalled()
+  })
+
+  it('blocks the button up front for the person who saved into the copy when applying needs a second person', async () => {
+    const own = setup([{ ...copy, mine: true }], false, true)
+    await own.state.overlay(liveRow, false)
+    expect(own.state.view.value).toMatchObject({ blocked: 'sameActor', canApply: true })
+    const other = setup([copy], false, true)
+    await other.state.overlay(liveRow, false)
+    expect(other.state.view.value.blocked).toBeNull()
+    const free = setup([{ ...copy, mine: true }], false, false)
+    await free.state.overlay(liveRow, false)
+    expect(free.state.view.value.blocked).toBeNull()
+  })
+
+  it('shows the apply button as blocked for a person without the right to publish', async () => {
+    const withoutApply = capabilityResolver(boundaryCast<AdminSchema>({
+      ...fullAccessSchema,
+      collections: fullAccessSchema.collections.map((collection) => (collection.name === 'blog' ? { ...collection, capabilities: { ...collection.capabilities, ...verbs, applyWorkingCopy: undefined } } : collection)),
+    }, 'json'))
+    const { state } = setup([copy], false, false, withoutApply)
+    await state.overlay(liveRow, false)
+    expect(state.view.value).toMatchObject({ pending: true, canApply: false, blocked: 'noRight' })
   })
 
   it('does nothing without a copy or while the entry is offline', async () => {

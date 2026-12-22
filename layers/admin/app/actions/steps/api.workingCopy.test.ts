@@ -17,7 +17,7 @@ const capabilities = capabilityResolver(boundaryCast<AdminSchema>({
   collections: fullAccessSchema.collections.map((collection) => (collection.name === 'blog' ? { ...collection, capabilities: { ...collection.capabilities, ...verbs } } : collection)),
 }, 'json'))
 
-function form(copy: boolean, dirty: string[]): EditFormPort {
+function form(copy: boolean, dirty: string[], rebase: { copyUpdatedAt: number } | null = null, expected = 30): EditFormPort {
   const all = ['title', 'body', 'status']
   return boundaryCast<EditFormPort>({
     collection: 'blog',
@@ -27,8 +27,9 @@ function form(copy: boolean, dirty: string[]): EditFormPort {
     fieldKeys: () => all,
     dirtyKeys: () => dirty,
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, `v-${key}`])),
-    expectedUpdatedAt: () => 30,
+    expectedUpdatedAt: () => expected,
     writesCopy: () => copy,
+    copyRebase: () => rebase,
   }, 'host')
 }
 
@@ -50,5 +51,11 @@ describe('writeForm into a working copy', () => {
     const { deps, calls } = fakeDeps([{ id: 'a1', updatedAt: 40 }], capabilities)
     await writeForm(deps, form(false, ['status']), outcome())
     expect(calls).toEqual([{ route: { method: 'PATCH', path: '/blog/a1' }, body: { status: 'v-status' }, query: { expectedUpdatedAt: 30 } }])
+  })
+
+  it('checks the copy against its own updatedAt and names the page it was merged against while a copy is merged onto a changed page', async () => {
+    const { deps, calls } = fakeDeps([{ snapshot: {}, updatedAt: 52 }], capabilities)
+    await writeForm(deps, form(true, ['title'], { copyUpdatedAt: 30 }, 50), outcome())
+    expect(calls[0]).toMatchObject({ route: { method: 'PUT', path: '/admin/blog/a1/working-copy' }, query: { expectedUpdatedAt: 30, rebaseOnto: 50 } })
   })
 })

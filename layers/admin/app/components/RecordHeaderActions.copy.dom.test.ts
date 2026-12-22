@@ -50,6 +50,11 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(wrapper.get('[data-test="working-copy-apply"]').attributes('disabled')).toBeDefined()
   })
 
+  it('shows the apply button disabled with a reason when the person lacks the right to publish', async () => {
+    const wrapper = await mount({ copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } })
+    expect(wrapper.get('[data-test="working-copy-apply"]').attributes('disabled')).toBeDefined()
+  })
+
   it('offers discarding in the menu of more actions, and asks the page to open its confirmation', async () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canDiscard: true } })
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })

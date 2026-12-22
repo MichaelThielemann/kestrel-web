@@ -45,8 +45,8 @@ export interface WorkingCopyState {
   live: boolean
   canApply: boolean
   canDiscard: boolean
-  /** Why applying is refused for now; the person applying saved into the copy. */
-  blocked: 'sameActor' | null
+  /** Why applying is refused for now: the person saved into the copy, or lacks the right to publish. */
+  blocked: 'sameActor' | 'noRight' | null
   applying: boolean
   discarding: boolean
 }

@@ -497,7 +497,7 @@
 - Working copies for live pages: with `revisions: { workingCopy: true | [collections] }`, saving a live entry stores a
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard
-  confirmation follow it. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
+  confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
 - `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
   backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.
   Without the file the output is unchanged. Creating or deleting the file needs a dev restart.

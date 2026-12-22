@@ -128,7 +128,7 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
-  if (props.workingCopy) return { state: 'rest', tone: 'amber', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
+  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value

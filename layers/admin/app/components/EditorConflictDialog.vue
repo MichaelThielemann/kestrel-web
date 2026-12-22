@@ -21,6 +21,7 @@ const props = defineProps<{
   canRecreate: boolean
   hasRevisions: boolean
   workflow?: Workflow
+  workingCopy?: boolean
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -76,6 +77,7 @@ const kept = computed(() => blockRows.value.kept)
 const body = computed(() => {
   if (rows.value.length && kept.value.length) return t('editor.conflictBodyMixed')
   if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
+  if (props.workingCopy && rows.value.length) return t('workingCopy.conflictBody')
   return t(rows.value.length ? 'editor.conflictBody' : 'editor.conflictKeptBody')
 })
 
@@ -94,12 +96,14 @@ const hint = computed(() => {
 
 const title = computed(() => {
   if (props.conflict.kind === 'gone') return t('editor.conflictGoneTitle')
+  if (props.workingCopy) return t('workingCopy.conflictTitle')
   return t(blocks.value ? 'editor.conflictBlocksTitle' : 'editor.conflictTitle')
 })
 
+const sides = computed(() => (props.workingCopy ? { stored: t('workingCopy.conflictPage'), mine: t('workingCopy.conflictCopy') } : { stored: t('editor.conflictStoredValue'), mine: t('editor.conflictMyValue') }))
 const sideOptions = computed(() => [
-  { value: 'stored', label: t('editor.conflictTakeStored') },
-  { value: 'mine', label: t('editor.conflictTakeMine') },
+  { value: 'stored', label: props.workingCopy ? sides.value.stored : t('editor.conflictTakeStored') },
+  { value: 'mine', label: props.workingCopy ? sides.value.mine : t('editor.conflictTakeMine') },
 ])
 
 function choose(name: string, value: string | string[] | null | undefined): void {
@@ -139,9 +143,9 @@ function onOpen(open: boolean): void {
             <p class="conflict__label">{{ row.label }}</p>
             <dl class="conflict__values">
               <template v-if="!row.items.length">
-                <dt>{{ t('editor.conflictStoredValue') }}</dt>
+                <dt>{{ sides.stored }}</dt>
                 <dd>{{ row.stored }}</dd>
-                <dt>{{ t('editor.conflictMyValue') }}</dt>
+                <dt>{{ sides.mine }}</dt>
                 <dd>{{ row.mine }}</dd>
               </template>
               <template v-if="row.difference">
@@ -153,9 +157,9 @@ function onOpen(open: boolean): void {
               <li v-for="item in row.items" :key="item.label">
                 <p class="conflict__item-label">{{ item.label }}</p>
                 <dl class="conflict__values">
-                  <dt>{{ t('editor.conflictStoredValue') }}</dt>
+                  <dt>{{ sides.stored }}</dt>
                   <dd>{{ item.stored }}</dd>
-                  <dt>{{ t('editor.conflictMyValue') }}</dt>
+                  <dt>{{ sides.mine }}</dt>
                   <dd>{{ item.mine }}</dd>
                 </dl>
               </li>

@@ -4,9 +4,10 @@ import { boundaryCast } from '#kestrel/cast'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from '../utils/edit-form'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
-import type { StoredRecord } from '../utils/save-conflict'
+import { planRebase, type StoredRecord } from '../utils/save-conflict'
+import type { WorkingCopyView } from '../utils/working-copy'
 import type { DisplayText } from '../utils/display-text'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
@@ -117,9 +118,11 @@ export function useEditForm(opts: UseEditFormOptions) {
       formErrorTone.value = 'warning'
       formError.value = message
     },
+    fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
+    pageChanged: (copy) => mergeCopyOntoPage(copy),
   })
 
-  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
@@ -294,6 +297,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirtyKeys: () => dirtyKeys.value,
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
+    copyRebase: () => (workingCopy.rebasing.value === null ? null : { copyUpdatedAt: workingCopy.rebasing.value }),
     setField,
     writeField,
     validateAll,
@@ -315,6 +319,38 @@ export function useEditForm(opts: UseEditFormOptions) {
     rebaseOnto,
   })
   const { copyTranslation, revealError, revealMoves, registerRevealError, conflict } = actions
+  watch(conflict, (open) => {
+    if (open === null) workingCopy.endRebase()
+  })
+
+  async function mergeCopyOntoPage(copy: WorkingCopyView): Promise<void> {
+    const page = await readPage()
+    if (page === null) {
+      await reload()
+      formErrorTone.value = 'warning'
+      formError.value = deps.t('workingCopy.applyPageChanged')
+      return
+    }
+    const base = await workingCopy.baseSnapshot(copy)
+    workingCopy.setLive(page.row)
+    const status = statusField.value
+    const plan = planRebase({
+      fieldKeys: fieldKeys().filter((key) => key !== status),
+      baseline: formValuesOf(base),
+      values: snapshotValues(values),
+      stored: page.values,
+      blocksField: blocksField.value,
+      locale: locale.value,
+    })
+    workingCopy.startRebase(copy)
+    if (plan.kind === 'merge') {
+      rebaseOnto(page, plan.keep)
+      await submit()
+      return
+    }
+    conflict.value = { ...plan, kind: 'overlap', stored: page }
+  }
+
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
   const recreate = (): Promise<SubmitResult> => (canRecreate.value ? actions.recreate() : refused())
   function takeStored(): void {
@@ -445,6 +481,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     workingCopy: workingCopy.view,
+    mergingCopy: computed(() => workingCopy.rebasing.value !== null),
     applyWorkingCopy: workingCopy.apply,
     discardWorkingCopy: workingCopy.discard,
     discardOpen: workingCopy.discardOpen,

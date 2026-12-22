@@ -46,7 +46,7 @@ function choices(base: BlockNode[], mine: BlockNode[], stored: BlockNode[]): Blo
   return plan
 }
 
-async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate?: boolean, hasRevisions?: boolean } = {}) {
+async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate?: boolean, hasRevisions?: boolean, workingCopy?: boolean } = {}) {
   const props = { conflict, fields: FIELDS, values: OWN, blocksField: 'body', busy: false, canRecreate: true, hasRevisions: true, ...over }
   const wrapper = await mountSuspended(EditorConflictDialog, { props, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
@@ -55,6 +55,17 @@ async function mount(conflict: SaveConflict, over: { busy?: boolean, canRecreate
 }
 
 describe('EditorConflictDialog', () => {
+  it('names the page and the working copy as the two sides when a working copy is merged onto a changed page, and resolves like any overlap', async () => {
+    const wrapper = await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title'], blocks: false }, { workingCopy: true })
+    expect(dialog().textContent).toContain(en['workingCopy.conflictTitle'])
+    expect(dialog().textContent).toContain(en['workingCopy.conflictBody'])
+    expect(dialog().textContent).toContain(en['workingCopy.conflictPage'])
+    groupButton('Title', en['workingCopy.conflictCopy']).click()
+    await nextTick()
+    button(en['editor.conflictApply']).click()
+    expect(wrapper.emitted('resolve')).toEqual([[['title'], []]])
+  })
+
   it('shows a list field by its differing entries, both versions of each, and not only how many entries it holds', async () => {
     const rules: SerializedField = { type: 'repeater', label: 'Rules', required: false, unique: false, options: { fields: { from: { type: 'text', label: 'From', required: true, unique: false }, to: { type: 'text', label: 'To', required: true, unique: false } } } }
     const props = {

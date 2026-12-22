@@ -324,6 +324,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :busy="saving"
       :can-recreate="f.canRecreate.value"
       :has-revisions="f.hasRevisions.value"
+      :working-copy="f.mergingCopy.value"
       :workflow="workflow"
       @resolve="onResolveConflict"
       @take-stored="f.takeStored"

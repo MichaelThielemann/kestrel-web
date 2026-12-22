@@ -1750,7 +1750,17 @@ reading and discarding need `<c>.write`. Applying needs the permission the workf
 live state (`<c>.write` without a workflow); when several transitions lead there with different permissions the preset
 reports `preset/working-copy-live-permission`. When every such transition carries a `notBy` condition (four eyes), the
 person who saved the copy cannot apply it. Applying sets the live entry, records the revision under the person who
-applies and drops the copy; if the copy or the page changed since it was read, it answers 409 with the current copy.
+applies and drops the copy; if the copy was saved again since it was read, it answers 409 with the current copy.
+If the page changed after the copy began (another language, an import), the apply answers 409 as well, and the editor
+opens the conflict dialog with the page on one side and the copy on the other, using the version the copy began from as
+the base. The resolved result is saved into the copy with `saveCopy?rebaseOnto=<updatedAt of the page>`, which moves the
+base of the copy to that page state; the copy can then be applied. Where applying needs a second person, the editor
+disables the apply button up front for the person who saved into the copy.
+
+A live state declared `locked: true` together with working copies means that the live content changes only by applying
+a copy: `presetModuleConfig()` takes the lock off the live state of every collection in `workingCopy`, and a hand-written
+module list with such a lock is reported as `preset/working-copy-locked-live`. The workflow guard stays in the apply
+pipeline.
 
 The editor saves into the copy while the language is live, shows an "Arbeitskopie gespeichert" state and an apply
 button, offers discarding behind a confirmation, loads a history version into the form instead of restoring it, and the

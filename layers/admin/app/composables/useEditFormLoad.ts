@@ -127,6 +127,17 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     return { row, values: formValuesOf(row), updatedAt: row.updatedAt }
   }
 
+  async function readPage(): Promise<StoredRecord | null> {
+    if (id === 'new' || mode.value !== 'multi') return null
+    try {
+      const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: locale.value } })
+      return typeof row.updatedAt === 'number' ? { row, values: formValuesOf(row), updatedAt: row.updatedAt } : null
+    } catch (e) {
+      if (apiErrorCode(e) === 'NOT_FOUND') return null
+      throw e
+    }
+  }
+
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
     setTranslations(record.row)
     rebaseline(record.row)
@@ -162,5 +173,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, rebaseOnto, loadedUpdatedAt, baselineGeneration }
+  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto, loadedUpdatedAt, baselineGeneration }
 }

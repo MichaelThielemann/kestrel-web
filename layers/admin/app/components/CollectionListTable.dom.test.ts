@@ -66,15 +66,18 @@ describe('CollectionListTable', () => {
     expect(cells[1]!.find('.list-table__stale').exists()).toBe(false)
     wrapper.unmount()
   })
-  it('marks an entry that has a working copy with a badge beside the title', async () => {
+  it('marks an entry that has a working copy with a badge in its status cell, and names a copy left on an offline entry differently', async () => {
     const rows = [
-      { id: 'a', title: 'Hello', _translations: { en: true }, _workingCopy: true },
-      { id: 'b', title: 'World', _translations: { en: true } },
+      { id: 'a', title: 'Hello', status: 'published', _translations: { en: true }, _workingCopy: true },
+      { id: 'b', title: 'World', status: 'published', _translations: { en: true } },
+      { id: 'c', title: 'Gone', status: 'draft', _translations: { en: true }, _workingCopy: true },
     ]
-    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
-    const cells = wrapper.findAll('td.list-table__col--title')
-    expect(cells[0]!.find('[data-test="working-copy-badge"]').text()).toBe(en['workingCopy.badge'])
-    expect(cells[1]!.find('[data-test="working-copy-badge"]').exists()).toBe(false)
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, columns: [...props.columns, { key: 'status' as const, labelKey: 'list.col.status', sortable: false }], workflow, rows } })
+    const badges = wrapper.findAll('tbody tr').map((row) => row.find('[data-test="working-copy-badge"]'))
+    expect(badges[0]!.text()).toBe(en['workingCopy.badge'])
+    expect(badges[1]!.exists()).toBe(false)
+    expect(badges[2]!.text()).toBe(en['workingCopy.badgeLeftover'])
     wrapper.unmount()
   })
 })

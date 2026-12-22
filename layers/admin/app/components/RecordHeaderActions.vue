@@ -65,6 +65,7 @@ const narrowWithSteps = useMediaQuery('(max-width: 1599px)')
 const isCompact = computed(() => (props.transitions === undefined ? narrow.value : narrowWithSteps.value))
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
+const blockReason = computed(() => (props.copy?.blocked === 'sameActor' ? t('workingCopy.blockedSameActor') : props.copy?.blocked === 'noRight' ? t('workingCopy.blockedNoRight') : undefined))
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
 
 const compactItems = computed(() => [
@@ -118,7 +119,7 @@ const overflowItems = computed<MenuItem[]>(() => [
           : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
-  ...(props.copy?.canApply ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: props.saving || props.gone || props.copy.applying || props.copy.blocked !== null }] : []),
+  ...((props.copy?.canApply || props.copy?.blocked === 'noRight') ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: props.saving || props.gone || props.copy.applying || props.copy.blocked !== null }] : []),
   ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
   ...copyItems.value,
 ])
@@ -212,7 +213,7 @@ function onOverflowSelect(value: string) {
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
           >{{ gone && canRecreate ? t('editor.conflictRecreate') : savesCopy ? t('workingCopy.save') : t('common.save') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
-        <KestrelUiDisabledHint v-if="!isPhone && copy?.canApply" :reason="copy.blocked === 'sameActor' ? t('workingCopy.blockedSameActor') : undefined">
+        <KestrelUiDisabledHint v-if="!isPhone && (copy?.canApply || copy?.blocked === 'noRight')" :reason="blockReason">
           <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="saving || gone || copy.blocked !== null" data-test="working-copy-apply" @click="emit('apply')">{{ t('workingCopy.apply') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
         <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>

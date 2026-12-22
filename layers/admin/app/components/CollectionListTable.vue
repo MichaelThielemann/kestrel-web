@@ -145,10 +145,12 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
-            <KestrelUiBadge v-if="row._workingCopy === true" variant="info" class="list-table__stale" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="c in secondaryColumns" :key="c.key">
-                <KestrelUiBadge v-if="c.key === 'status' && workflow" :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+                <template v-if="c.key === 'status' && workflow">
+                  <KestrelUiBadge :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+                  <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'chip' : 'warning'" data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
+                </template>
                 <span v-else :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
               </template>
             </span>
@@ -156,7 +158,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
             </span>
           </template>
-          <KestrelUiBadge v-else-if="c.key === 'status' && workflow" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+          <span v-else-if="c.key === 'status' && workflow" class="list-table__status">
+            <KestrelUiBadge :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'chip' : 'warning'" data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
+          </span>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row) !== '—'" :path="cellText(c, row)" />
           <template v-else>{{ cellText(c, row) }}</template>
         </td>
@@ -241,6 +246,13 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
   .list-table__stale {
     margin-block-start: var(--k-space-2);
+  }
+
+  .list-table__status {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--k-space-2);
   }
 
   .list-table__missing {

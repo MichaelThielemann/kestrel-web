@@ -7,7 +7,7 @@ const { t } = useT()
 
 const kind = computed<'blocked' | 'leftover' | 'pending' | 'live' | null>(() => {
   const { live, pending, blocked } = props.state
-  if (pending && live && blocked !== null) return 'blocked'
+  if (pending && live && blocked === 'sameActor') return 'blocked'
   if (pending && !live) return 'leftover'
   if (pending) return 'pending'
   return live && props.canWrite ? 'live' : null

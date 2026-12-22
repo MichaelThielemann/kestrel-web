@@ -110,7 +110,7 @@ async function onLabel(label: string | null): Promise<void> {
     :open="open"
     size="screen"
     :title="t('revisions.title')"
-    :description="statusHistory && tab === 'status' ? t('revisions.statusIntro') : t('revisions.intro')"
+    :description="statusHistory && tab === 'status' ? t('revisions.statusIntro') : t(intoCopy ? 'workingCopy.historyIntro' : 'revisions.intro')"
     :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
@@ -164,7 +164,7 @@ async function onLabel(label: string | null): Promise<void> {
     <KestrelUiDialog
       :open="confirmOpen"
       nested
-      :title="staleRefusal ? t('revisions.restoreRefusedTitle') : t('revisions.confirmTitle')"
+      :title="staleRefusal ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.confirmTitle')"
       :locked="history.busy.value"
       @update:open="confirmOpen = $event"
     >

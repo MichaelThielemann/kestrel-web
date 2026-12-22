@@ -33,7 +33,10 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, copy ? 'saveWorkingCopy' : 'update', { id: form.id })
   const status = form.workflow()?.field
   const body = copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
-  const query = create ? undefined : withExpectedUpdatedAt(undefined, form.expectedUpdatedAt() ?? (single ? NEVER_STORED : null))
+  const rebase = copy ? form.copyRebase?.() ?? null : null
+  const query = create ? undefined : rebase === null
+    ? withExpectedUpdatedAt(undefined, form.expectedUpdatedAt() ?? (single ? NEVER_STORED : null))
+    : { ...withExpectedUpdatedAt(undefined, rebase.copyUpdatedAt), rebaseOnto: form.expectedUpdatedAt() }
 
   try {
     const res = await deps.api<WriteResponse>(route, query === undefined ? { body } : { body, query })
