@@ -2933,7 +2933,7 @@ export const en = {
   'workingCopy.conflictPage': 'Published version',
   'workingCopy.conflictOffline': 'The entry has gone offline in the meantime; the working copy is saved as the ordinary version and is not published.',
   'workingCopy.conflictTitleOffline': 'Entry offline in the meantime',
-  'workingCopy.conflictSaveAsVersion': 'Save as version',
+  'workingCopy.conflictSaveAsVersion': 'Save to the entry',
   'workingCopy.conflictCopy': 'Working copy',
   'workingCopy.discardStale': 'The working copy was saved again in the meantime and was not discarded. The editor now shows its current state.',
   'workingCopy.liveRefused': 'This entry has gone live in the meantime, so nothing was saved. Your changes are kept; save them as a working copy.',

@@ -359,6 +359,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     })
     workingCopy.startRebase(copy)
     workflowSync.value += 1
+    void loadDelivery()
     if (plan.kind === 'merge' && workingCopy.live.value) {
       rebaseOnto(page, plan.keep)
       await submit()
