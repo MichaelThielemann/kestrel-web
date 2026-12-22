@@ -7,6 +7,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { isSystemFeatureTab, useSystemTabs } from '../../composables/useSystemTabs'
 import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
@@ -23,6 +24,7 @@ const router = useRouter()
 const { t, lang } = useT()
 const isPhone = useIsPhone()
 const deps = useActionDeps()
+const capabilities = useCapabilities()
 const { tabIds: TAB_IDS, visibleTabs, hasAccess, systemCollections, canEventsQueue } = useSystemTabs()
 const localeParam = computed(() => (typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined))
 
@@ -82,6 +84,9 @@ const singletonPresent = computed<string[]>(() => {
   return Array.isArray(present) ? present.filter((name): name is string => typeof name === 'string') : []
 })
 
+const reservedSingletons = computed(() => systemCollections.value.filter((entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set')))
+const reservedPresence = computed(() => reservedSingletons.value.some((entry) => capabilities.hasVerb(entry.name, 'presence')))
+
 const createPanel = shallowRef<CreatePanel | null>(null)
 provide(CREATE_PANEL, createPanel)
 const barMenu = useSystemBarMenu(singletonEditor)
@@ -131,6 +136,9 @@ async function setTab(value: unknown) {
           @update:model-value="setTab"
         />
       </template>
+      <template #reserve>
+        <KestrelSystemBarReserve :singletons="reservedSingletons" :presence="reservedPresence" :create="capabilities.has('createUser')" />
+      </template>
       <template v-if="singletonEditor?.canWrite && !isPhone" #secondary>
         <KestrelSingletonActions part="secondary" :editor="singletonEditor" />
       </template>
@@ -169,12 +177,6 @@ async function setTab(value: unknown) {
 #{$root} {
   .system {
     @include mixins.page-frame;
-    --admin-bar-primary: 16.5rem;
-
-    &:lang(de) {
-      --admin-bar-primary: 19rem;
-    }
-
     @media (max-width: 40rem) {
       .admin-bar__actions {
         flex: 1 0 100%;

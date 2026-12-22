@@ -10,7 +10,7 @@ const originals = {
 
 const primary = 200
 
-function room(available: number, natural: number) {
+function room(available: number, natural: number, widest: number) {
   Object.defineProperty(Element.prototype, 'clientWidth', {
     configurable: true,
     get(this: Element) { return this.classList.contains('admin-bar__actions') ? available : 0 },
@@ -19,6 +19,7 @@ function room(available: number, natural: number) {
     configurable: true,
     get(this: HTMLElement) {
       if (this.classList.contains('admin-bar__secondary')) return natural
+      if (this.classList.contains('admin-bar__reserve')) return widest
       return this.classList.contains('admin-bar__primary') ? primary : 0
     },
   })
@@ -26,8 +27,8 @@ function room(available: number, natural: number) {
 
 const items = [{ label: 'Undo', value: 'undo' }, { label: 'Redo', value: 'redo', disabled: true }]
 
-async function mountBar(available: number, natural: number, props: Record<string, unknown> = {}) {
-  room(available, natural)
+async function mountBar(available: number, natural: number, props: Record<string, unknown> = {}, widest?: number) {
+  room(available, natural, widest ?? 0)
   const wrapper = await mountSuspended(AdminBar, {
     attachTo: document.body,
     props: { title: 'System', tabbed: true, moreItems: items, ...props },
@@ -36,6 +37,7 @@ async function mountBar(available: number, natural: number, props: Record<string
       secondary: () => h('button', { type: 'button' }, 'Undo'),
       default: () => h('button', { type: 'button' }, 'Save'),
       context: () => 'Core 7.0.0',
+      ...(widest === undefined ? {} : { reserve: () => 'widest' }),
     },
   })
   await nextTick()
@@ -86,6 +88,16 @@ describe('KestrelAdminBar, tabbed', () => {
 
     expect(wrapper.find('.admin-bar__more').exists()).toBe(false)
     expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('reserves the width of the widest actions it is given, and collapses by it', async () => {
+    const wrapper = await mountBar(500, 80, {}, 450)
+
+    expect(wrapper.get('.admin-bar').attributes('style')).toContain('--admin-bar-primary: 450px')
+    expect(wrapper.get('.admin-bar__reserve').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('.admin-bar__reserve').attributes('inert')).toBeDefined()
+    expect(wrapper.get('.admin-bar__actions').attributes('data-collapsed')).toBe('true')
     wrapper.unmount()
   })
 

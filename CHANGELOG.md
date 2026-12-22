@@ -2135,8 +2135,9 @@
 ### Fixed
 
 - The System bar no longer draws its actions over the section tabs, which looked like an ellipsis beside "Other
-  sections", and the name of a selected section in that menu is no longer cut off while the bar has room for it. Undo,
-  redo, the status and Save keep the same width whether or not there are unsaved changes.
+  sections". It reserves the width the actions can take with the strings of the admin language, so the same sections
+  stay in the row in every section, save state and with a colleague present. The name of a selected section in the menu
+  is no longer cut off while the bar has room for it, and its underline sits on the line of the other sections.
 - The editor header of a new entry no longer says it is saved after the first save was refused; it stays on unsaved.
   Admin string `editorStatus.detail.neverSaved`.
 - The warning toast of a save that was refused, such as a body that is too large, no longer stays next to the field messages of

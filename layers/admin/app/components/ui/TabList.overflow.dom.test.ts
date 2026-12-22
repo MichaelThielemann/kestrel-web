@@ -145,6 +145,18 @@ describe('KestrelUiTabList with overflow="menu"', () => {
     wrapper.unmount()
   })
 
+  it('counts the whole reserved name although the trigger is squeezed where it stands', async () => {
+    Object.defineProperty(Element.prototype, 'scrollWidth', {
+      configurable: true,
+      get(this: Element) { return this.classList.contains('ui-tabs__more-reserve') ? 90 : 0 },
+    })
+    const wrapper = await mountRow(370)
+
+    expect(moved()).toEqual(['gamma', 'delta', 'epsilon'])
+    wrapper.unmount()
+    Reflect.deleteProperty(Element.prototype, 'scrollWidth')
+  })
+
   it('scrolls instead of using a menu by default', async () => {
     const wrapper = await mountRow(350, { overflow: undefined })
 

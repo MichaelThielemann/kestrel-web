@@ -23,9 +23,15 @@ const primary = ref<HTMLElement | null>(null)
 const tooWide = ref(false)
 const collapsible = computed(() => (props.moreItems?.length ?? 0) > 1)
 const collapsed = computed(() => fitting.value && tooWide.value && collapsible.value)
+const reserve = ref<HTMLElement | null>(null)
+const header = ref<HTMLElement | null>(null)
 let observer: ResizeObserver | null = null
 
 function measure() {
+  const widest = reserve.value
+  const reserved = fitting.value && widest ? Math.max(widest.offsetWidth, primary.value?.offsetWidth ?? 0) : null
+  if (reserved === null) header.value?.style.removeProperty('--admin-bar-primary')
+  else header.value?.style.setProperty('--admin-bar-primary', `${reserved}px`)
   const box = room.value
   const second = secondary.value
   const first = primary.value
@@ -34,14 +40,14 @@ function measure() {
     return
   }
   const gap = Number.parseFloat(getComputedStyle(box).columnGap) || 0
-  tooWide.value = overflows(second.offsetWidth + gap + first.offsetWidth, box.clientWidth)
+  tooWide.value = overflows(second.offsetWidth + gap + Math.max(first.offsetWidth, reserved ?? 0), box.clientWidth)
 }
 
 function observe() {
   observer?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
-  for (const el of [room.value, secondary.value, primary.value]) if (el) observer.observe(el)
+  for (const el of [room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
 }
 
 onMounted(() => {
@@ -54,7 +60,7 @@ onUnmounted(() => {
   observer = null
 })
 
-const stopFit = watch([fitting, () => props.moreItems?.length], async () => {
+const stopFit = watch([fitting, () => props.moreItems?.length, room, secondary, primary, reserve], async () => {
   await nextTick()
   measure()
   observe()
@@ -63,7 +69,7 @@ onUnmounted(stopFit)
 </script>
 
 <template>
-  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }">
+  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" ref="header">
     <div class="admin-bar__head">
       <slot name="title">
         <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
@@ -75,6 +81,9 @@ onUnmounted(stopFit)
     </div>
     <div class="admin-bar__end">
       <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" /></p>
+      <div v-if="$slots.reserve && fitting" ref="reserve" class="admin-bar__reserve" aria-hidden="true" inert>
+        <slot name="reserve" />
+      </div>
       <div v-if="$slots.default && tabbed" ref="room" class="admin-bar__actions admin-bar__actions--fit" :data-collapsed="collapsed || undefined">
         <div v-if="$slots.secondary" ref="secondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
           <slot name="secondary" />
@@ -190,7 +199,7 @@ onUnmounted(stopFit)
       --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
 
       &:has(.admin-bell) {
-        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px + var(--k-h-control-sm) + var(--k-space-4));
+        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px + var(--k-h-control-sm) + var(--k-space-8));
       }
       display: grid;
       grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
@@ -211,6 +220,7 @@ onUnmounted(stopFit)
       }
 
       .admin-bar__end {
+        position: relative;
         justify-content: flex-end;
         margin-inline-start: 0;
       }
@@ -245,6 +255,16 @@ onUnmounted(stopFit)
         pointer-events: none;
       }
     }
+  }
+
+  .admin-bar__reserve {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    inline-size: max-content;
+    opacity: 0;
+    pointer-events: none;
   }
 
   @media (max-width: 40rem) {

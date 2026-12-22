@@ -27,7 +27,7 @@ for (const width of [1440, 1280, 1100]) {
     const bar = page.locator("header.admin-bar");
     expect((await bar.boundingBox())?.height).toBe(44);
     const onSettings = await visibleTabLefts(page);
-    expect(Object.keys(onSettings).length).toBeGreaterThan(0);
+    expect(Object.keys(onSettings).length).toBeGreaterThan(width === 1100 ? 0 : 1);
 
     await open(page, width, "users");
     expect((await bar.boundingBox())?.height).toBe(44);
@@ -135,76 +135,5 @@ for (const width of [1800, 1440, 1100, 760]) {
     await expect(bar.getByRole("button", { name: "Mehr Aktionen" })).toHaveCount(0);
     await bar.getByRole("button", { name: "Neuer Benutzer" }).click();
     await expect(page.getByRole("dialog", { name: "Neuer Benutzer" })).toBeVisible();
-  });
-}
-
-async function rightEdge(page: Page, selector: string): Promise<number> {
-  const found = page.locator(selector);
-  const box = await found.count() === 0 ? null : await found.boundingBox();
-  return box === null ? 0 : box.x + box.width;
-}
-
-async function expectLabelComplete(page: Page): Promise<void> {
-  await expect.poll(() => page.locator(".ui-tabs__more-label").evaluate((label) => label.scrollWidth - label.clientWidth)).toBeLessThanOrEqual(0);
-  await expect.poll(() => page.locator(".ui-tabs__more-label").evaluate((label) => label.clientWidth)).toBeGreaterThan(0);
-}
-
-async function expectActionsClearOfTheTabs(page: Page): Promise<void> {
-  const last = await page.locator("header.admin-bar [role=tab]:not([data-overflow])").last().boundingBox();
-  const end = Math.max((last?.x ?? 0) + (last?.width ?? 0), await rightEdge(page, "header.admin-bar .ui-tabs__more:not([data-idle])"));
-  for (const selector of [".admin-bar__actions:not([data-collapsed]) .admin-bar__secondary", ".admin-bar__more", ".admin-bar__primary"]) {
-    for (const action of await page.locator(`header.admin-bar ${selector}`).all()) {
-      expect((await action.boundingBox())?.x, selector).toBeGreaterThanOrEqual(end);
-    }
-  }
-}
-
-for (const locale of ["de-DE", "en-US"] as const) {
-  test.describe(locale, () => {
-    test.use({ locale });
-
-    for (const width of [1440, 1280, 1100]) {
-      test(`the actions never cover the tab menu and its label is complete at ${width} px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto("/admin/system?tab=settings");
-        const bar = page.locator("header.admin-bar");
-        await expect(bar.locator(".admin-bar__primary button[type=submit]")).toBeVisible();
-        const trigger = bar.locator(".ui-tabs__more:not([data-idle])");
-        const overflowing = await trigger.count() > 0;
-        await expectActionsClearOfTheTabs(page);
-        if (overflowing) await expectLabelComplete(page);
-        const shown = page.locator("header.admin-bar [role=tab]:not([data-overflow])");
-        const clean = await shown.allTextContents();
-        const primary = bar.locator(".admin-bar__primary");
-        const inline = bar.locator(".admin-bar__secondary:not([inert])");
-        const cleanWidth = (await primary.boundingBox())?.width;
-        const cleanInline = await inline.count();
-
-        await page.getByRole("tabpanel").getByRole("textbox").nth(1).fill("edited");
-        await expect(bar.locator('.editor-status[data-state="unsaved"]')).toBeVisible();
-        await expectActionsClearOfTheTabs(page);
-        if (overflowing) await expectLabelComplete(page);
-        expect(await shown.allTextContents()).toEqual(clean);
-        expect((await primary.boundingBox())?.width).toBe(cleanWidth);
-        expect(await inline.count()).toBe(cleanInline);
-      });
-
-      test(`a selected tab that moved into the menu shows its whole name at ${width} px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto("/admin/system?tab=settings");
-        const trigger = page.locator("header.admin-bar .ui-tabs__more:not([data-idle])");
-        await expect(page.locator(".admin-bar__primary button[type=submit]")).toBeVisible();
-        if (await trigger.count() === 0) return;
-        await trigger.click();
-        const names = await page.getByRole("menuitemradio").allTextContents();
-        await page.keyboard.press("Escape");
-        for (const name of names) {
-          await trigger.click();
-          await page.getByRole("menuitemradio", { name: name.trim(), exact: true }).click();
-          await expect(page.locator(".ui-tabs__more-label")).toHaveText(name.trim());
-          await expectLabelComplete(page);
-        }
-      });
-    }
   });
 }

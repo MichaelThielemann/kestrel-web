@@ -474,6 +474,15 @@ describe('a steady save status', () => {
   })
 })
 
+describe('a compact steady save status', () => {
+  it('reserves the width of a save date older than a week as well', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, compact: true } })
+    const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(2000, 11, 28))
+    expect(wrapper.findAll('.editor-status__ghost').map((ghost) => ghost.text())).toContain(en['editorStatus.word.savedOn'].replace('{date}', date))
+    wrapper.unmount()
+  })
+})
+
 describe('a steady save status of a form without a working copy', () => {
   it('reserves no room for the working copy word', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, noWorkingCopy: true } })

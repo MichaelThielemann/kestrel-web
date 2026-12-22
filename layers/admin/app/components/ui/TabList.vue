@@ -109,7 +109,7 @@ function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, r
   const chrome = margin + trigger.offsetWidth - face.offsetWidth
   const icon = Number.parseFloat(getComputedStyle(reserve).paddingInlineEnd) || 0
   const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0]))
-  let content = reserve.offsetWidth
+  let content = Math.max(reserve.offsetWidth, reserve.scrollWidth)
   let next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
   for (;;) {
     const widest = Math.max(content, ...next.map((id) => (nameWidths.get(id) ?? 0) + icon))
@@ -476,6 +476,7 @@ export type { TabListItem } from '../../utils/tab-list'
 
   .ui-tabs__more {
     display: inline-grid;
+    align-items: stretch;
     grid-template-columns: minmax(0, auto);
     justify-content: start;
 
