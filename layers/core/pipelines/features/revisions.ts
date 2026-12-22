@@ -6,6 +6,7 @@ import type { PresetEntry } from "../compose";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { FeatureModule } from "../index";
+import { workingCopyPatches, workingCopyPipelines, workingCopyTriggers } from "./workingCopies";
 
 export const REVISIONS_MODULE = "@michaelthielemann/kestrel-revisions-default";
 export const REVISIONS_REASSIGN_RETRIED_EVENT = "user.revisionsReassignRetried";
@@ -54,6 +55,7 @@ function restorePipeline(name: string, update: readonly PresetEntry[], migrate: 
 export default function revisions(context: PresetContext): FeatureModule {
   const collections = context.collections ?? DEFAULT_COLLECTIONS;
   const entries = revisionedCollections(collections);
+  const copies = new Set(context.workingCopies ?? []);
 
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {
     [REVISIONS_PRUNE_PIPELINE]: ["revisions.prune"],
@@ -93,6 +95,10 @@ export default function revisions(context: PresetContext): FeatureModule {
       });
     }
     triggers.push(...revisionTriggers(name));
+    if (copies.has(name)) {
+      patches.push(...workingCopyPatches(name));
+      triggers.push(...workingCopyTriggers(name));
+    }
   }
 
   return {
@@ -106,6 +112,7 @@ export default function revisions(context: PresetContext): FeatureModule {
         const update = composed[`update${collectionNames(name).singular}`];
         if (update === undefined) continue;
         derived[revisionPipelineNames(name).restoreRevision] = restorePipeline(name, update, context.migrateOnRestore === true);
+        if (copies.has(name)) Object.assign(derived, workingCopyPipelines(context, name, update, composed[`listAll${collectionNames(name).plural}`]));
       }
       return derived;
     },

@@ -7,12 +7,14 @@ import { REDIRECTS_PIPELINES } from "./features/redirects";
 import { PATH_PIPELINES, parentFieldOf } from "./paths";
 import { revisionPipelineNames } from "./features/revisions";
 import { presencePipelineNames } from "./features/presence";
+import { workingCopyPipelineNames } from "./features/workingCopies";
 import { trashPipelineNames } from "./features/trash";
 
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll",
   "presence", "leavePresence",
+  "workingCopy", "saveWorkingCopy", "applyWorkingCopy", "discardWorkingCopy", "listWorkingCopies",
   "trash", "restoreFromTrash", "restoreTranslationFromTrash", "purgeTrash", "emptyTrash",
 ] as const;
 
@@ -42,12 +44,16 @@ function namesOf(pipelines: Partial<Record<CollectionVerb, CollectionPipeline>>)
   return result;
 }
 
-/** The pipeline behind each verb of one collection, as the preset's composers name it; whether it is booted is the manifest's business. */
+/**
+ * The pipeline behind each verb of one collection, as the preset's composers name it; whether it is booted is the manifest's business.
+ * The working-copy verbs are named only with `workingCopies`, because the preset composes those pipelines for the collections listed in the revisions module only.
+ */
 export function collectionVerbs(
   name: string,
   model: CollectionModel,
   ui?: WorkflowUi,
   customFields?: Record<string, string>,
+  workingCopies = false,
 ): Partial<Record<CollectionVerb, string>> {
   const presence = presencePipelineNames(name);
   const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave };
@@ -62,6 +68,14 @@ export function collectionVerbs(
     verbs.revision = revisionNames.revision;
     verbs.labelRevision = revisionNames.labelRevision;
     verbs.restoreRevision = revisionNames.restoreRevision;
+    if (workingCopies) {
+      const copyNames = workingCopyPipelineNames(name);
+      verbs.workingCopy = copyNames.read;
+      verbs.saveWorkingCopy = copyNames.save;
+      verbs.applyWorkingCopy = copyNames.apply;
+      verbs.discardWorkingCopy = copyNames.discard;
+      verbs.listWorkingCopies = copyNames.list;
+    }
     const trashNames = trashPipelineNames(name);
     verbs.trash = trashNames.list;
     verbs.restoreFromTrash = trashNames.restore;

@@ -39,6 +39,7 @@ import audit, { AUDIT_CHANGE_PIPELINES, AUDIT_MODULE, AUDIT_PRUNE_PIPELINE, AUDI
 import eventsQueue from "./features/eventsQueue";
 import workflow from "./features/workflow";
 import revisions, { revisionPipelineNames } from "./features/revisions";
+import { workingCopiesOf, workingCopyFindings, workingCopyPipelineNames } from "./features/workingCopies";
 import trash, { contentTrashConfigured, trashPipelineNames, trashedCollections } from "./features/trash";
 import mfa from "./features/mfa";
 import presence, { presencePipelineNames } from "./features/presence";
@@ -876,6 +877,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.redirectsEnabled = enabledFeatures.has("redirects");
   context.revisionsRecorded = enabledFeatures.has("revisions");
   context.trashEnabled = enabledFeatures.has("trash");
+  context.workingCopies = workingCopiesOf(options.modules);
   context.migrateOnRestore = options.migrateOnRestore !== false && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
     sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
@@ -923,6 +925,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       composablePipelineNames.add(names.revision);
       composablePipelineNames.add(names.labelRevision);
       composablePipelineNames.add(names.restoreRevision);
+      const copyNames = workingCopyPipelineNames(name);
+      for (const pipeline of [copyNames.read, copyNames.save, copyNames.apply, copyNames.discard, copyNames.list]) composablePipelineNames.add(pipeline);
       const trashNames = trashPipelineNames(name);
       for (const pipeline of [trashNames.list, trashNames.restore, trashNames.restoreTranslation, trashNames.purge, trashNames.empty]) composablePipelineNames.add(pipeline);
     }
@@ -938,6 +942,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   } else if (contentTrashConfigured(options.modules)) {
     sink.warn({ code: "preset/trash-retention-without-feature", message: `preset: module "${CONTENT_DEFAULT_MODULE}" has "trashRetentionDays" but feature "trash" is not enabled – deleting still removes for good and nothing reads the trash; enable the feature, or use presetModuleConfig()` });
   }
+
+  for (const finding of workingCopyFindings(context, enabledFeatures.has("revisions"))) sink.report(finding);
 
   const featureTriggers: TriggerConfig[] = [];
   for (const feature of featureOrder) {

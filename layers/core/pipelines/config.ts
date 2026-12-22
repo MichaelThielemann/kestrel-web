@@ -143,6 +143,12 @@ export interface PresetEventsQueue {
 }
 
 export interface PresetRevisions {
+  /**
+   * Keeps what an editor saves on a live page apart from the page, as a working copy a person with the right to
+   * publish applies later. `true` covers every multi collection with a status workflow, a list of names only those.
+   * Off by default; pipelines, routes and the editor's copy mode exist only for the collections listed.
+   */
+  workingCopy?: boolean | readonly string[];
   keep?: number;
   maxSnapshotBytes?: number;
   pruneOnWrite?: boolean;
@@ -508,6 +514,22 @@ function liveStatesOf(types: Record<string, CollectionModel>, collectionsUi: Rec
   return { statusField: [...fields][0] ?? "", liveStatuses: [...live].sort() };
 }
 
+function workingCopiesOption(option: boolean | readonly string[] | undefined, types: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi> | undefined): string[] {
+  if (option === undefined || option === false) return [];
+  if (option === true) {
+    return Object.entries(types)
+      .filter(([name, model]) => isGenericCollection(name) && model.kind === "multi" && resolveWorkflow(name, model, collectionsUi?.[name]) !== undefined)
+      .map(([name]) => name);
+  }
+  for (const name of option) {
+    const model = types[name];
+    if (model === undefined || model.kind !== "multi" || !isGenericCollection(name)) {
+      throw new Error(`presetModuleConfig: revisions.workingCopy names "${name}", which is not a multi collection of the model`);
+    }
+  }
+  return [...option];
+}
+
 const RESERVED_PATHS = [MOUNT_PATH, "/admin", MEDIA_PUBLIC_PATH];
 const DEFAULT_HOME_SLUG = "home";
 
@@ -829,15 +851,21 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, robots: options.robots, llms: options.llms }));
   }
 
+  if (options.revisions?.workingCopy !== undefined && options.revisions.workingCopy !== false && !enabled.has("revisions")) {
+    throw new Error('presetModuleConfig: revisions.workingCopy needs the feature "revisions"');
+  }
   if (enabled.has("revisions")) {
     const live = liveStatesOf(types, options.collectionsUi);
+    const { workingCopy, ...revisionOptions } = options.revisions ?? {};
+    const copies = workingCopiesOption(workingCopy, types, options.collectionsUi);
     modules.push(preset("@michaelthielemann/kestrel-revisions-default", {
       ...(options.revisions?.keep === undefined ? {} : { keep: options.revisions.keep }),
       ...(options.revisions?.maxSnapshotBytes === undefined ? {} : { maxSnapshotBytes: options.revisions.maxSnapshotBytes }),
       ...(options.revisions?.pruneOnWrite === undefined ? {} : { pruneOnWrite: options.revisions.pruneOnWrite }),
       ...(options.revisions?.maxLimit === undefined ? {} : { maxLimit: options.revisions.maxLimit }),
       ...(live === undefined ? {} : live),
-    }, { ...options.revisions }));
+      ...(copies.length === 0 ? {} : { workingCopies: copies }),
+    }, { ...revisionOptions }));
   }
 
   if (workflowEntry !== undefined) modules.push(workflowEntry);

@@ -15,7 +15,7 @@ import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
 import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, featureOrder, presetModuleConfig } from "#kestrel/pipelines";
-import type { Feature, PresetPipelineChanges } from "#kestrel/pipelines";
+import type { Feature, PresetModuleConfigOptions, PresetPipelineChanges } from "#kestrel/pipelines";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
 import { CONTENT_WRITE_STEP } from "../pipelines/compose";
 import { GUARDED_WRITE } from "../pipelines/precondition";
@@ -73,7 +73,7 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
   return bootPlaygroundModelWith(features, prefix, migrations, (kestrel) => kestrel.warnings);
 }
 
-async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T): Promise<T> {
+async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T, extra: Partial<PresetModuleConfigOptions> = {}): Promise<T> {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
@@ -91,6 +91,7 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
       bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
       ...(migrations === undefined ? {} : { migrations }),
       ...(features.includes("audit") ? { audit: { retentionDays: 90 } } : {}),
+      ...extra,
     });
     const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
@@ -460,6 +461,21 @@ describe("boot", () => {
       const warnings = await bootPlaygroundModel([...featureOrder], "kestrel-web-boot-every-feature-", { migrations: [], mode: "check" });
       const authz = warnings.filter((warning) => typeof warning === "object" && warning !== null && "module" in warning && warning.module === "authz/roles");
       expect(authz, `authz/roles warnings: ${JSON.stringify(authz)}`).toEqual([]);
+    }, 15000);
+
+    it("boots every feature with working copies on, without a warning, and mirrors keepLive into the import pipelines", async () => {
+      const booted = await bootPlaygroundModelWith(
+        [...featureOrder],
+        "kestrel-web-boot-working-copies-",
+        { migrations: [], mode: "check" },
+        (kestrel) => ({ warnings: kestrel.warnings, pipelines: kestrel.describe().pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipeline.steps.map((step) => step.spec) })) }),
+        { revisions: { workingCopy: true } },
+      );
+      expect(booted.warnings, `unexpected boot warnings: ${JSON.stringify(booted.warnings)}`).toEqual([]);
+      const steps = (name: string) => booted.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? [];
+      expect(steps("applyPageWorkingCopy")).toContain("revisions.applyCopy:pages");
+      expect(steps("updatePage")).toContain("revisions.keepLive:pages");
+      expect(booted.pipelines.some((pipeline) => pipeline.steps.includes("revisions.keepLive:pages?origin=import"))).toBe(true);
     }, 15000);
 
     it("keeps request-bound.ts's step list in sync with the steps of every module that read the request", async () => {

@@ -129,7 +129,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     if (type === undefined) continue;
     const collection = toCollectionModel(type, declared?.[name]?.mount === true);
     models[name] = collection;
-    verbs[name] = collectionVerbs(name, collection, collectionsUi[name], customTypes?.[name]);
+    verbs[name] = collectionVerbs(name, collection, collectionsUi[name], customTypes?.[name], true);
     const publishStatusPipeline = verbs[name]?.publishStatus;
     const published = publishStatusPipeline !== undefined && triggers.some((trigger) => trigger.pipeline === publishStatusPipeline);
     routing[name] = { routed: isRoutedCollection(name, collection), published };

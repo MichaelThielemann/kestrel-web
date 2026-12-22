@@ -54,6 +54,8 @@ export interface PresetContext {
   migrationsEnabled?: boolean;
   /** Whether the `revisions` feature is enabled; set once by `definePreset` before the features are built. */
   revisionsRecorded?: boolean;
+  /** The collections the revisions module keeps working copies for (`workingCopies` of its config); set once by `definePreset` before the features are built. */
+  workingCopies?: readonly string[];
   /** Whether the `trash` feature is enabled, so deleting keeps the document and its revisions; set once by `definePreset` before the features are built. */
   trashEnabled?: boolean;
   /** Whether the `redirects` feature is enabled; set once by `definePreset` before the features are built. */

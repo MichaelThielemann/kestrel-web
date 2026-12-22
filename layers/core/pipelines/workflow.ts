@@ -2,7 +2,7 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { ContentModel } from "@michaelthielemann/kestrel-contracts/content";
 import type { WorkflowDefinition } from "@michaelthielemann/kestrel-contracts/workflow";
-import { expandDefinitions } from "@michaelthielemann/kestrel-workflow-default/definitions";
+import { expandDefinitions, expandWorkflows } from "@michaelthielemann/kestrel-workflow-default/definitions";
 import type { WorkflowConfigInput } from "@michaelthielemann/kestrel-workflow-default/definitions";
 import { BUILTIN_WORKFLOW_STATES, BUILTIN_WORKFLOW_TRANSITIONS, resolveWorkflow, WORKFLOW_LABEL_LANGUAGES } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
@@ -126,6 +126,36 @@ export function resolveWorkflowDefinitions(modules: readonly { use: string; conf
   const model = boundaryCast<ContentModel>({ types: Object.fromEntries(Object.entries(types).map(([name, type]) => [name, { kind: type.kind, fields: type.fields }])) }, "json");
   try {
     return { definitions: expandDefinitions({ collections }, model) };
+  } catch (error) {
+    return { problem: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * What applying a working copy of `collection` needs: the one permission every transition into the live state
+ * requires, and whether each of them carries a `notBy` condition (a person who saved into the copy may not apply it).
+ * `undefined` without a workflow definition for the collection; `{ problem }` when the transitions into the live
+ * state disagree about the permission, or the definitions do not expand.
+ */
+export function liveWriteRule(
+  modules: readonly { use: string; config?: unknown }[],
+  types: Readonly<Record<string, { kind: string; fields: Record<string, unknown> }>>,
+  collection: string,
+): { permission: string; distinctEditor: boolean } | { problem: string } | undefined {
+  const collections = collectionsOf(modules);
+  if (collections === undefined || !Object.hasOwn(collections, collection)) return undefined;
+  const model = boundaryCast<ContentModel>({ types: Object.fromEntries(Object.entries(types).map(([name, type]) => [name, { kind: type.kind, fields: type.fields }])) }, "json");
+  try {
+    const expanded = expandWorkflows({ collections }, model)[collection];
+    if (expanded === undefined) return undefined;
+    const live = liveStateOf(expanded.definition);
+    const into = Object.entries(expanded.definition.transitions).filter(([, transition]) => transition.to === live);
+    const permissions = [...new Set(into.map(([, transition]) => transition.permission))];
+    if (permissions.length !== 1 || permissions[0] === undefined) {
+      return { problem: `the transitions into "${live}" need ${permissions.length === 0 ? "no permission" : `different permissions (${permissions.join(", ")})`}` };
+    }
+    const distinctEditor = into.every(([name]) => (expanded.when[name] ?? []).some((condition) => typeof condition === "object" && "notBy" in condition));
+    return { permission: permissions[0], distinctEditor };
   } catch (error) {
     return { problem: error instanceof Error ? error.message : String(error) };
   }

@@ -84,6 +84,8 @@ export interface ApiErrorDetails {
   pipeline?: string
   /** The stored `updatedAt` of a write refused as stale; `null` for a single type that was never stored. */
   updatedAt?: number | null
+  /** The working copy as stored now, beside `reason: "stale"` of a save or an apply that found the copy changed meanwhile. */
+  copy?: unknown
   /** The dimensions of an image refused with `reason: 'too-many-pixels'`, and the most pixels (width times height) an upload may have. */
   width?: number
   height?: number

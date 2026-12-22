@@ -12,6 +12,7 @@ const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
 const publishInLane = process.env.KESTREL_PLAYGROUND_PUBLISH_LANE === "1";
 const transfer = process.env.KESTREL_PLAYGROUND_TRANSFER === "1";
 const recordChanges = process.env.KESTREL_PLAYGROUND_AUDIT_CHANGES === "1";
+const workingCopy = process.env.KESTREL_PLAYGROUND_WORKING_COPY === "1";
 const workflowMode = process.env.KESTREL_PLAYGROUND_WORKFLOW;
 const workflow = workflowMode === "1" || workflowMode === "review";
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(workflow ? ["workflow" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
@@ -37,6 +38,7 @@ const modules = presetModuleConfig({
   model: contentModel,
   features,
   ...(workflow ? { workflow: workflowEntries } : {}),
+  ...(workingCopy ? { revisions: { workingCopy: true } } : {}),
   ...(publishInLane ? { eventsQueue: { publishInLane } } : {}),
   collectionsUi,
   homeSlug,
