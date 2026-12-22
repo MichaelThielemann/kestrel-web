@@ -101,6 +101,8 @@ export function initialValues(fields: Record<string, SerializedField>): Record<s
   return out
 }
 
+const TOP_LEVEL_PROBLEM_PATH = /^(?:\$\.?|\/)([^./]+)$/
+
 export interface FieldErrorEntry { field: string; message: string; reason?: string }
 
 export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[]): FieldErrorEntry[] {
@@ -112,6 +114,12 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
     if (!known.has(entry.field) || seen.has(entry.field)) continue
     seen.add(entry.field)
     out.push({ field: entry.field, message: entry.message, ...(entry.reason === undefined ? {} : { reason: entry.reason }) })
+  }
+  for (const problem of details?.problems ?? []) {
+    const field = TOP_LEVEL_PROBLEM_PATH.exec(problem?.path ?? '')?.[1]
+    if (field === undefined || typeof problem.message !== 'string' || !known.has(field) || seen.has(field)) continue
+    seen.add(field)
+    out.push({ field, message: problem.message })
   }
   return out
 }

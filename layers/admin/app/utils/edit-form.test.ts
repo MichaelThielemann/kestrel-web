@@ -370,6 +370,15 @@ describe('fieldErrorsFromDetails', () => {
       .toEqual([{ field: 'title', message: 'first' }])
   })
 
+  it('reads a top-level schema problem as the error of its field, after the structured field errors', () => {
+    expect(fieldErrorsFromDetails({ fields: [{ field: 'slug', message: 'is not unique' }], problems: [{ path: '$.title', message: 'must be string' }, { path: '/status', message: 'must be string' }, { path: '$.slug', message: 'must be string' }] }, keys))
+      .toEqual([{ field: 'slug', message: 'is not unique' }, { field: 'title', message: 'must be string' }, { field: 'status', message: 'must be string' }])
+  })
+
+  it('leaves schema problems inside a field, on the document or on an unknown field to the callers that read them', () => {
+    expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.de', message: 'x' }, { path: '/0/props/a', message: 'x' }, { path: '$', message: 'x' }, { path: '$.nope', message: 'x' }] }, keys)).toEqual([])
+  })
+
   it('ignores malformed entries and missing details', () => {
     expect(fieldErrorsFromDetails(undefined, keys)).toEqual([])
     expect(fieldErrorsFromDetails({}, keys)).toEqual([])

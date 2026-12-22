@@ -12,6 +12,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must be >= (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],
   [/^must be <= (-?[\d.]+)$/, (m) => ({ key: 'validation.max', params: { max: Number(m[1]) } })],
   [/^must match pattern/, () => ({ key: 'validation.invalidFormat' })],
+  [/^matches none of the \d+ anyOf schemas$/, () => ({ key: 'validation.invalidFormat' })],
   [/^must match format/, () => ({ key: 'validation.invalidFormat' })],
   [/^must be equal to one of the allowed values$/, () => ({ key: 'validation.allowedValue' })],
   [/^required$/, () => REQUIRED],

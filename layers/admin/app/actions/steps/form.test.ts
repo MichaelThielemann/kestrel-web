@@ -182,6 +182,15 @@ describe('formMapErrors', () => {
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'other: is bad'), 400))
   })
 
+  it('marks the field named by a schema problem of an answer that carries no field errors', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'content.update:pages: payload does not match schema ($.title must be string)',
+      step: 'content.update:pages', details: { problems: [{ path: '$.title', message: 'must be string' }] },
+    })
+    expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+    expect(state.formError).toBe('editor.fixPageFields')
+  })
+
   it('names only the marked fields once every problem of the answer is on a field', () => {
     const state = runMapErrors({
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: payload does not match schema ($.title is required)',

@@ -2057,6 +2057,9 @@
 
 ### Fixed
 
+- A refused save whose answer names a field only in `details.problems` (`$.title`, `/title`), as the schema check of the content
+  module answers an update that sets a required field to `null`, marks that field in the form with the field's message, as it does
+  for `details.fields`. The schema message `matches none of the n anyOf schemas` reads as an invalid format.
 - The keyboard focus ring of a filled primary or danger button sits on a two-pixel gap in the surface colour, so the ring
   contrasts with the page and the gap contrasts with the fill, in the light and the dark theme.
 - The text area of a localized JSON field carries the `lang` of the edited locale, like the other text inputs; a field shared by

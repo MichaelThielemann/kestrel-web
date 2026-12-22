@@ -21,6 +21,7 @@ const KNOWN = [
   'must match format "uri"',
   'must be equal to one of the allowed values',
   'must be null',
+  'matches none of the 2 anyOf schemas',
   'required',
 ]
 
