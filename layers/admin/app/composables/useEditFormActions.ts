@@ -169,15 +169,17 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   let sessionToast: number | null = null
   const failureToasts = new Set<number>()
+  const tracked = (id: unknown): unknown => {
+    if (typeof id === 'number') failureToasts.add(id)
+    return id
+  }
+  const { warning } = deps.toast
   const trackedDeps: ActionDeps = {
     ...deps,
     toast: {
       ...deps.toast,
-      error: (message, timeout) => {
-        const id = deps.toast.error(message, timeout)
-        if (typeof id === 'number') failureToasts.add(id)
-        return id
-      },
+      error: (message, timeout) => tracked(deps.toast.error(message, timeout)),
+      ...(warning === undefined ? {} : { warning: (message, timeout) => tracked(warning(message, timeout)) }),
     },
   }
 

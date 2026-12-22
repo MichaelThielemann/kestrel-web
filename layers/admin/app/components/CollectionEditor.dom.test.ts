@@ -235,6 +235,33 @@ describe('CollectionEditor', () => {
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
+  it.each([
+    ['a server error', 500, { error: 'Internal Server Error', code: 'INTERNAL' }],
+    ['a refused size', 413, { error: 'payload too large', code: 'PAYLOAD_TOO_LARGE' }],
+  ])('takes the toast of an earlier save that failed with %s down when the next save is stopped at a field', async (_name, status, answer) => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, status)
+        return answer
+      },
+    }))
+
+    const toast = useToast()
+    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await until(() => expect(toast.items.some((item) => item.message === en['editor.notSavedSeeForm'])).toBe(true))
+
+    await wrapper.get('input').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await until(() => expect(wrapper.find('.editor__error').text()).toBe(en['editor.fixPageFields']))
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
+  })
+
   it('brings the error notice into view when a save fails without a field to point to', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     unregisterAll.push(registerEndpoint('/api/widgets/w1', {
