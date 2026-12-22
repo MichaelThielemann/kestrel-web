@@ -56,8 +56,9 @@ async function reader(api: Api): Promise<{ id: string; api: Api }> {
 
 test("a change an administrator makes to an account reaches that account's bell, and the person reads and removes it", async ({ page }) => {
   const api = await admin();
-  const { id } = await reader(api);
+  const { id, api: own } = await reader(api);
   await api.call("PATCH", `/users/${id}`, { roles: ["editor"] });
+  await until("the message of the change", async () => (await own.call("GET", "/admin/inbox/unread")).unread === 1, 20_000);
 
   await signIn(page, READER);
   const bell = page.locator('[data-test="inbox-bell"]');
