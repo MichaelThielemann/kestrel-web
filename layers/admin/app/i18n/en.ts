@@ -2927,6 +2927,7 @@ export const en = {
   'trash.dialog.purgeTitleNamed': 'Delete “{name}” permanently?',
   'trash.dialog.purgeTitle': 'Delete {n} entries permanently?',
   'trash.dialog.emptyWarn': 'All {n} entries in the trash are deleted for good. This cannot be undone.',
+  'trash.dialog.emptyWarnOne': 'The one entry in the trash is deleted for good. This cannot be undone.',
   'trash.dialog.purgeWarn': 'The entries below are deleted for good. This cannot be undone.',
   'trash.dialog.history': 'Their translations in the trash and their version history, with the names of the people who edited them, are deleted with them.',
   'trash.dialog.more': 'And {n} more.',

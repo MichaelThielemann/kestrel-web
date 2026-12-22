@@ -2929,6 +2929,7 @@ export const de: Record<CatalogKey, string> = {
   'trash.dialog.purgeTitleNamed': '„{name}“ endgültig löschen?',
   'trash.dialog.purgeTitle': '{n} Einträge endgültig löschen?',
   'trash.dialog.emptyWarn': 'Alle {n} Einträge im Papierkorb werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.',
+  'trash.dialog.emptyWarnOne': 'Der eine Eintrag im Papierkorb wird endgültig gelöscht. Das kann nicht rückgängig gemacht werden.',
   'trash.dialog.purgeWarn': 'Die folgenden Einträge werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.',
   'trash.dialog.history': 'Ihre Übersetzungen im Papierkorb und ihr Versionsverlauf, samt den Namen der Personen, die sie bearbeitet haben, werden mit gelöscht.',
   'trash.dialog.more': 'Und {n} weitere.',

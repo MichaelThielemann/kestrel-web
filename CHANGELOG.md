@@ -2138,6 +2138,7 @@
 
 ### Fixed
 
+- Emptying a collection trash that holds one entry speaks of it in the singular instead of announcing "All 1 entries".
 - The delete dialog of a collection states what happens: with some of the selected entries still referenced it counts only the others, and an unchecked reference lookup no longer announces broken links for entries the server refuses to delete.
 - A routed collection without a workflow definition whose `collectionsUi` declares another live state than `published`
   was not delivered at all, in neither state: `presetModuleConfig()` left delivery at `published`, which the site route

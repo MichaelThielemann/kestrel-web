@@ -79,8 +79,8 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
       <template v-else>
         <p v-if="running" class="collection-trash-dialog__progress" role="status"><KestrelUiSpinner :size="16" />{{ progressText }}</p>
         <KestrelUiAlert variant="warning">
-          <p>{{ state.mode === 'empty' ? t('trash.dialog.emptyWarn', { n: state.total }) : rowCount === 1 ? t('trash.dialog.purgeWarnOne') : t('trash.dialog.purgeWarn') }}</p>
-          <p>{{ rowCount === 1 && state.mode === 'purge' ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
+          <p>{{ state.mode === 'empty' ? (state.total === 1 ? t('trash.dialog.emptyWarnOne') : t('trash.dialog.emptyWarn', { n: state.total })) : rowCount === 1 ? t('trash.dialog.purgeWarnOne') : t('trash.dialog.purgeWarn') }}</p>
+          <p>{{ (state.mode === 'empty' ? state.total : rowCount) === 1 ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows v-if="state.mode === 'purge'" :rows="rows" />
         <p v-if="state.mode === 'purge' && more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>

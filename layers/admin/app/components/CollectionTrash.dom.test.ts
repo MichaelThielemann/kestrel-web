@@ -375,6 +375,16 @@ describe('CollectionTrash', () => {
     expect(posted.map((p) => p.path)).toEqual(['/admin/pages/trash/empty'])
   })
 
+  it('empties a trash that holds one entry in the singular', async () => {
+    items = items.slice(0, 1)
+    const wrapper = await mountTrash()
+    await button(wrapper, en['trash.emptyAll'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.dialog.emptyWarnOne'])
+    expect(dialog()?.textContent).toContain(en['trash.dialog.historyOne'])
+  })
+
   it('offers neither delete nor empty to a caller who may only restore', async () => {
     schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', capabilities: { trash: verbs.trash, restoreFromTrash: verbs.restoreFromTrash, restoreTranslationFromTrash: verbs.restoreTranslationFromTrash, readAny: verbs.readAny } }, 'json')]
     onTestFinished(() => { schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', capabilities: { ...verbs } }, 'json')] })
