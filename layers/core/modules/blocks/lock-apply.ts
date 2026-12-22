@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import type { SerializedBlock } from "../../app/types/kestrel";
 import { listMigrationFiles } from "../migrations/scan";
 import { BLOCK_LOCK_FILE, BLOCK_LOCK_RELEASE_VARIABLE, evaluateBlockLock } from "./lock";
@@ -24,8 +24,8 @@ function readIfPresent(path: string): string | undefined {
   }
 }
 
-function behindMessage(migrations: readonly string[]): string {
-  return `${BLOCK_LOCK_FILE} is behind the blocks, but ${migrations.join(", ")} in migrations/ is newer than the lock; run ${BLOCK_LOCK_RELEASE_VARIABLE}=release nuxt build once the migration is applied to record the current blocks.`;
+function behindMessage(migrations: readonly string[], dir: string): string {
+  return `${BLOCK_LOCK_FILE} is behind the blocks, but ${migrations.join(", ")} in ${dir}/ is newer than the lock; run ${BLOCK_LOCK_RELEASE_VARIABLE}=release nuxt build once the migration is applied to record the current blocks.`;
 }
 
 /**
@@ -54,7 +54,7 @@ export function applyBlockLock(input: ApplyLockInput): void {
       input.log([`${outcome.created ? "Created" : "Rewrote"} ${BLOCK_LOCK_FILE}:`, ...outcome.diff.map((line) => `  ${line}`)].join("\n"));
       return;
     case "migrated":
-      input.log(behindMessage(outcome.migrations));
+      input.log(behindMessage(outcome.migrations, relative(input.rootDir, input.migrationsDir)));
       return;
     case "violated":
       if (input.mode === "build") throw new Error(outcome.message);
@@ -68,6 +68,6 @@ export function blockLockState(input: Pick<ApplyLockInput, "rootDir" | "migratio
   if (lockText === undefined) return undefined;
   const outcome = evaluateBlockLock({ lockText, definitions: input.definitions(), migrationFiles: listMigrationFiles(input.migrationsDir).map((file) => basename(file)), release: false });
   if (outcome.status === "violated") return { severity: "error", message: outcome.message };
-  if (outcome.status === "migrated") return { severity: "warning", message: behindMessage(outcome.migrations) };
+  if (outcome.status === "migrated") return { severity: "warning", message: behindMessage(outcome.migrations, relative(input.rootDir, input.migrationsDir)) };
   return undefined;
 }

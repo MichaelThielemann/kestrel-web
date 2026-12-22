@@ -113,6 +113,14 @@ describe("checking the block lock without a nuxt run", () => {
     expect(state?.message).toMatch(/block "teaser" was removed[\s\S]*KESTREL_BLOCKS_LOCK=release/);
   });
 
+  it("names the migrations directory the project configures in the warning", () => {
+    writeLock([hero, teaser]);
+    mkdirSync(join(root, "db", "changes"), { recursive: true });
+    writeFileSync(join(root, "db", "changes", "2026-02-01-drop-teaser.ts"), "export default {};\n");
+    const state = blockLockState({ rootDir: root, migrationsDir: join(root, "db", "changes"), definitions: () => [hero] });
+    expect(state?.message).toContain("2026-02-01-drop-teaser.ts in db/changes/ is newer");
+  });
+
   it("answers a warning that the lock is behind for a violation a newer migration file lifts", () => {
     writeLock([hero, teaser]);
     mkdirSync(join(root, "migrations"));
