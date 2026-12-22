@@ -280,3 +280,70 @@ for (const variant of NARROW) {
     });
   });
 }
+
+async function stackedAt(page: Page, width: number): Promise<boolean> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+  return await page.locator("header.admin-bar[data-stacked]").count() === 1;
+}
+
+async function load(page: Page, width: number, section = "settings"): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`/admin/system?tab=${section}`);
+  await expect(page.locator(`header.admin-bar [role=tab][data-tab="${section}"]`)).toHaveAttribute("aria-selected", "true");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function expectOneRow(page: Page, width: number, state: string): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await expect(page.locator("header.admin-bar[data-stacked]"), state).toHaveCount(0);
+  await expect.poll(async () => (await page.locator("header.admin-bar").first().boundingBox())?.height, state).toBeLessThanOrEqual(45);
+}
+
+const SWITCHING: Variant[] = [
+  { name: "German", locale: "de-DE" },
+  { name: "English", locale: "en-US" },
+  { name: "German without presence", locale: "de-DE", presence: false },
+  { name: "German with a long save label", locale: "de-DE", saveLabel: "Änderungen speichern" },
+];
+
+for (const variant of SWITCHING) {
+  test.describe(`${variant.name}, rows`, () => {
+    test.use({ locale: variant.locale });
+
+    test("returns to one row when the window widens again, also after another section", async ({ page }) => {
+      await prepare(page, variant);
+      for (const first of [1440, 650]) {
+        await load(page, first);
+        await expect.poll(() => stackedAt(page, 650)).toBe(true);
+        await expectOneRow(page, 1440, `loaded at ${first}, narrowed and widened`);
+        await expect.poll(() => stackedAt(page, 650)).toBe(true);
+        await openSection(page, "images");
+        await openSection(page, "users");
+        await expectOneRow(page, 1440, `loaded at ${first}, section changed while narrow`);
+      }
+    });
+
+    test("takes rows at the same width on a fresh load as when narrowing, without flipping there", async ({ page }) => {
+      test.setTimeout(120_000);
+      await prepare(page, variant);
+      await load(page, 900);
+      let narrowest = 900;
+      while (narrowest > 642 && !await stackedAt(page, narrowest - 1)) narrowest -= 1;
+      expect(narrowest, "a width that takes rows").toBeGreaterThan(642);
+      for (const width of [narrowest - 1, narrowest]) {
+        const rows = width < narrowest;
+        const seen: boolean[] = [];
+        for (let frame = 0; frame < 10; frame += 1) seen.push(await stackedAt(page, width));
+        expect(seen, `steady at ${width}`).toEqual(seen.map(() => rows));
+      }
+      expect(await stackedAt(page, narrowest - 1)).toBe(true);
+      expect(await stackedAt(page, narrowest), "widening back").toBe(false);
+      for (const width of [narrowest, narrowest - 1]) {
+        await load(page, width);
+        await expect.poll(() => stackedAt(page, width), `fresh load at ${width}, narrowing switches below ${narrowest}`).toBe(width < narrowest);
+      }
+    });
+  });
+}

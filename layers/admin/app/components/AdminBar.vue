@@ -35,15 +35,19 @@ function widthOf(selector: string): number {
   return header.value?.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
 }
 
+function titleElement(): HTMLElement | null {
+  return header.value?.querySelector<HTMLElement>('.admin-bar__title') ?? null
+}
+
 function needsRows(actions: number): boolean {
   const bar = header.value
-  const head = bar?.querySelector<HTMLElement>(':scope > .admin-bar__head')
-  if (!bar || !head) return false
+  const title = titleElement()
+  if (!bar || !title) return false
   const style = getComputedStyle(bar)
   const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
   const gap = Number.parseFloat(style.columnGap) || 0
   const control = widthOf('.admin-bar__tools > :last-child')
-  return overflows(head.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'), inner)
+  return overflows(title.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'), inner)
 }
 
 function measureTabsRoom() {
@@ -85,7 +89,7 @@ function observe() {
   observer?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
-  for (const el of [header.value, room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
+  for (const el of [header.value, titleElement(), room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
 }
 
 onMounted(() => {
