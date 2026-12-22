@@ -516,6 +516,8 @@
 
 ### Added
 
+- When the media library or the media picker cannot load its files or folders, the error message offers to load again
+  and keeps the error id apart, with a copy button.
 - `presetModuleConfig()` takes `redirectedFiles` (`"keep"` by default, `"remove"`): what static delivery does with the
   files of an address a redirect rule covers.
 - With `redirects` and `delivery`, the pipeline `requeueRedirectCoverage` re-renders the pages a change of the

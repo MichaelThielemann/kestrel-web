@@ -4,6 +4,7 @@ import { createFolder } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
+import type { DisplayText } from '../utils/display-text'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { DropResult } from './useMediaDnd'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -14,7 +15,7 @@ export interface UseMediaIntakeOptions {
   refresh: RefreshPort
   folder: Ref<string>
   /** A listing error; nothing is added while it stands. */
-  error: Ref<string | null>
+  error: Ref<DisplayText | null>
   canUpload: () => boolean
   canCreateFolder: () => boolean
   ensureUploadLimit: () => Promise<unknown>

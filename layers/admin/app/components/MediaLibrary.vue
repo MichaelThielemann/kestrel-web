@@ -81,6 +81,13 @@ const pickState = useMediaPick({
 const { selectedFileIds, hasBlockedSelection, confirming, refusal } = pickState
 
 function focusLibrary() { void nextTick(() => mediaLibraryRef.value?.focus()) }
+const retrying = ref(false)
+async function onRetryLoad() {
+  retrying.value = true
+  focusLibrary()
+  try { await mediaRefresh() } finally { retrying.value = false }
+}
+watch(error, (failed) => { if (failed && lib.loaded.value) void nextTick(() => { if (focusLost()) mediaLibraryRef.value?.focus() }) })
 function onDismissUpload(id: string) { dismissUpload(id); focusLibrary() }
 function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 
@@ -230,11 +237,13 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
-      <span class="media-library__usage-failed">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+      <span class="media-library__alert-row">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
-        <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="error" variant="error">
+          <span class="media-library__alert-row"><KestrelUiMessageLines :text="error" /><KestrelUiButton v-if="lib.loadFailed.value" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></span>
+        </KestrelUiAlert>
         <template v-else>
         <KestrelMediaGrid v-if="showList && view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :search-term="searchActive && searchListed ? search : ''" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
@@ -377,7 +386,7 @@ defineExpose({ clearSelection: selection.clearListed })
 }
 .media-library__follow-up { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
 .media-library__follow-up--empty { margin-block-start: calc(var(--k-space-10) * -1); }
-.media-library__usage-failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
+.media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__empty--after { padding-block: var(--k-space-16); }
 .media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; }
 </style>

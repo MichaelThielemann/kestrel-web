@@ -244,7 +244,7 @@ describe('MediaLibrary search', () => {
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
     const message = wrapper.get('.ui-alert--error').text()
     expect(message).toContain(en['media.loadError'].replace(/\.$/, ''))
-    expect(message).toMatch(/error ID [0-9a-f]{12}/)
+    expect(message).toMatch(new RegExp(`${en['error.idSegment'].replace('{id}', '')}[0-9a-f]{12}`))
     expect(message).not.toMatch(/unavailable|HTTP 500/)
     expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(false)
     expect(wrapper.get('.media-toolbar__count').text()).toBe('')

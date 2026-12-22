@@ -3,7 +3,8 @@ import { useRoute, useRouter } from '#imports'
 import type { ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { parentFolder, folderCounts, childFolders, type LibraryItem, type MediaTypeFilter } from '../utils/library'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { acceptTypeFilter } from '#kestrel-admin/utils/media-accept'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
@@ -76,7 +77,8 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const searchActive = computed(() => search.value.trim() !== '')
   const searchListed = ref(false)
   const searchNamesOnly = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
+  const loadFailed = ref(false)
   let token = 0
   let latestFiles: Promise<void> = Promise.resolve()
 
@@ -127,6 +129,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   async function loadFiles(my: number): Promise<void> {
     loading.value = true
     error.value = null
+    loadFailed.value = false
     try {
       const q = search.value.trim()
 
@@ -161,14 +164,27 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
       checkFolder()
     } catch (e) {
       if (my !== token) return await latestFiles
-      error.value = apiErrorText(t, e, t('media.loadError'))
+      failLoad(e)
     } finally {
       if (my === token) loading.value = false
     }
   }
 
+  function failLoad(e: unknown) {
+    error.value = apiErrorDisplay(t, e, t('media.loadError'))
+    loadFailed.value = true
+  }
+
   async function fetchLibrary() {
-    await fetchFolders()
+    try {
+      await fetchFolders()
+    } catch (e) {
+      if (loaded.value && error.value === null) throw e
+      token++
+      loading.value = false
+      failLoad(e)
+      return
+    }
     if (folder.value !== '' && !counts.value.has(folder.value)) {
       folder.value = ''
       rememberMediaFolder('')
@@ -236,6 +252,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
 
   return {
     folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed, searchNamesOnly,
+    loadFailed,
     page, perPage, maxLimit, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
