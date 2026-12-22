@@ -856,6 +856,25 @@ describe("feature gating", () => {
     expect(() => presetModuleConfig({ ...playgroundOptions(), model: { types }, features: ["revisions"], collectionsUi })).toThrow(/one status field/);
   });
 
+  const twoStatusFields = (override: Record<string, unknown>) => {
+    const types: Record<string, CollectionModel> = {
+      pages: { kind: "multi", fields: { slug: {}, status: {}, body: {} } },
+      news: { kind: "multi", fields: { title: {}, state: { type: "enum", options: ["hidden", "listed"] } } },
+    };
+    const collectionsUi = { news: { workflow: { field: "state", live: "listed", draft: "hidden" } } };
+    return presetModuleConfig({ ...playgroundOptions(), model: { types }, features: ["revisions"], collectionsUi, overrides: { "@michaelthielemann/kestrel-revisions-default": override } });
+  };
+
+  it("takes statusField and liveStatuses from the override when the collections disagree about their status field", () => {
+    const modules = twoStatusFields({ statusField: "status", liveStatuses: ["published"] });
+    expect(configFor(modules, "revisions-default")).toEqual({ statusField: "status", liveStatuses: ["published"] });
+  });
+
+  it("names the missing setting when the override gives only one of the two", () => {
+    expect(() => twoStatusFields({ statusField: "status" })).toThrow(/one status field.*"liveStatuses" is missing/);
+    expect(() => twoStatusFields({ liveStatuses: ["published"] })).toThrow(/one status field.*"statusField" is missing/);
+  });
+
   it("leaves the module's own defaults in place when no collection declares a workflow", () => {
     const types: Record<string, CollectionModel> = { pages: { kind: "multi", fields: { slug: {}, title: {} } } };
     const modules = presetModuleConfig({ ...playgroundOptions(), model: { types }, features: ["revisions"] });

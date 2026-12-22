@@ -505,7 +505,7 @@ interface LiveStates {
   liveStatuses: string[];
 }
 
-function liveStatesOf(types: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi> | undefined): LiveStates | undefined {
+function liveStatesOf(types: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi> | undefined, override: Record<string, unknown> | undefined): LiveStates | undefined {
   const fields = new Set<string>();
   const live = new Set<string>();
   for (const [name, model] of Object.entries(types)) {
@@ -517,9 +517,12 @@ function liveStatesOf(types: Record<string, CollectionModel>, collectionsUi: Rec
   }
   if (fields.size === 0) return undefined;
   if (fields.size > 1) {
+    const missing = ["statusField", "liveStatuses"].filter((key) => override?.[key] === undefined);
+    if (missing.length === 0) return undefined;
     throw new Error(
       `presetModuleConfig: feature "revisions" needs one status field across the collections, found ${[...fields].map((field) => `"${field}"`).join(", ")}`
-      + ' – set "statusField" and "liveStatuses" via overrides["@michaelthielemann/kestrel-revisions-default"]',
+      + ' – set "statusField" and "liveStatuses" via overrides["@michaelthielemann/kestrel-revisions-default"]'
+      + (missing.length === 1 ? `; "${missing[0] ?? ""}" is missing there` : ""),
     );
   }
   return { statusField: [...fields][0] ?? "", liveStatuses: [...live].sort() };
@@ -874,7 +877,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     throw new Error('presetModuleConfig: revisions.workingCopy needs the feature "revisions"');
   }
   if (enabled.has("revisions")) {
-    const live = liveStatesOf(types, options.collectionsUi);
+    const live = liveStatesOf(types, options.collectionsUi, options.overrides?.["@michaelthielemann/kestrel-revisions-default"]);
     const { workingCopy, ...revisionOptions } = options.revisions ?? {};
     const copies = workingCopiesOption(workingCopy, types, options.collectionsUi);
     modules.push(preset("@michaelthielemann/kestrel-revisions-default", {

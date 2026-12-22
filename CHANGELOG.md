@@ -2134,6 +2134,9 @@
 
 ### Fixed
 
+- `presetModuleConfig()` no longer throws for collections with different status fields when
+  `overrides["@michaelthielemann/kestrel-revisions-default"]` sets both `statusField` and `liveStatuses`, as its error
+  message recommends. With only one of the two set, the message names the missing one.
 - With working copies, the record editor follows the entry's status without a reload. Taking an entry offline saves
   unsaved input into the working copy, writes the status alone and keeps the copy; a draft offers to load or discard
   it, and only a save of a loaded copy takes it up. A change another person made switches the kind of saving once the
