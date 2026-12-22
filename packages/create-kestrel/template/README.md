@@ -75,6 +75,13 @@ the request on to the Node server, which serves your `public/robots.txt` or `pub
 deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md), has the
 details, including a site below the host's root.
 
+## Updating a deployed site
+
+`kestrel update prepare` and `kestrel update deploy` start the built site on a copy of the data, so the environment in
+`kestrel.environments.json` needs the `update.localBoot` block that starts `.output` (the command, the variables for
+the database copy, the blob directory and the port, and the ready path `/api/ready`). Without it both commands
+refuse. The deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md) §9, shows the block.
+
 ## Before you commit
 
 Run both checks:

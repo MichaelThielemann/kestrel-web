@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
+  Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what
+  the release declares, and refuse with exit 2 naming the setting without it. The server writes the warnings of its boot
+  into the file the variable `KESTREL_BOOT_REPORT` names, which the update sets itself. Add the block shown in
+  `docs/deployment.md` to every environment of `kestrel.environments.json` that has none; the project from
+  `create-kestrel` mentions it in its README. Upgrade rule: none, by hand.
 - A collection cannot be named `content_model` since Kestrel 7: `content-default` stores the declared content model in
   the persistence collection of that name and fails the start for a type that takes it. Rename the collection, and move
   its stored documents to the new one, before the update. Upgrade rule: none, by hand.

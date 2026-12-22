@@ -1522,8 +1522,9 @@ already holds them when the production start comes, also where `KESTREL_MIGRATIO
 project whose blocks hold a `time` prop, refuses to run and names the migration and both ways out: `kestrel update`,
 or one start with `KESTREL_MIGRATIONS=apply`.
 
-A release with pending content migrations needs the `update.localBoot` block of the environment, which starts
-the `.output` server the way the build wrote it:
+`update prepare` and `update deploy` need the `update.localBoot` block of the environment, and refuse with exit 2
+without it. It starts the `.output` server the way the build wrote it, on a copy of the database, to apply pending
+content migrations and, on a throw-away copy, to check what is stored against what the release declares:
 
 ```json
 "update": {
@@ -1548,7 +1549,9 @@ port on 127.0.0.1 and `{build}` a build identity of the local start's own. `NUXT
 build id the server compares at start-up. Without it the local start stores the release's own build id, and the
 production start of the same release with the same site URL sees no new build and renders no page again, so the
 public export keeps what the pages showed before the content migrations. The start gets no variable beyond the
-hook's `localBootEnv` and these.
+hook's `localBootEnv` and these, and `KESTREL_BOOT_REPORT`, which `kestrel update` sets for the check of the stored data:
+the server writes the warnings of its boot into the file that variable names before it answers `/api/ready`, so the
+check needs no setting of its own.
 
 ## 10. Zero downtime, and why there is none
 

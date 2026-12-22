@@ -1,4 +1,4 @@
-import type { Kestrel } from "@michaelthielemann/kestrel";
+import { writeBootReport, type Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { setNuxtRenderer } from "@michaelthielemann/kestrel-renderer-nuxt";
 import buildAssets from "#kestrel/build-assets";
@@ -115,6 +115,7 @@ export function getKestrel(): Promise<Kestrel> {
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
       kestrel = await bootWithAdminBootstrapCheck(layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }));
+      writeBootReport(kestrel.warnings);
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();

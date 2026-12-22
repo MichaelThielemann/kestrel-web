@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -146,6 +146,16 @@ describe("the kestrel Nitro plugin", () => {
     await response.text();
     expect(info.length).toBeGreaterThan(0);
   });
+
+  it("writes the report of its boot into the file KESTREL_BOOT_REPORT names, and none without the variable", async () => {
+    const appRoot = tempAppRoot();
+    const report = join(appRoot, "out", "boot-report.json");
+    vi.stubEnv("KESTREL_BOOT_REPORT", report);
+    cleanups.push(() => vi.unstubAllEnvs());
+    const { getKestrel } = await startedPlugin(appRoot);
+    await getKestrel();
+    expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, warnings: [] });
+  }, 20000);
 
   it("attaches the API handler for /api and the public media handler for /media/** to the Nitro app", async () => {
     const appRoot = tempAppRoot();
