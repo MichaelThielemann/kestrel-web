@@ -3510,8 +3510,8 @@ at most 1000 rules, and a rule matches the path only, never the query string. On
 (`/old/**` to `/new/$1`, §9) goes much further than one rule per page. The redirects the system creates itself when a
 page's path changes do not count towards the 1000.
 
-The editor warns on a rule whose source (a wildcard too) matches a live page: that page is then redirected and no
-longer shown. The warning sits at the rule, is tied to its From field and is announced once after a pause. The slug
+The editor warns on a rule whose source (a wildcard too) matches a live page: that address is then redirected, and
+changes to the page no longer appear there. The warning sits at the rule, is tied to its From field and is announced once after a pause. The slug
 field of a page names the stored rule that covers the address it would get, with a link to System > Redirects. Both
 ask `matchRedirects`, so they reflect the reserved paths and the skipped rules of the server; without the pipeline or
 the permission they show nothing.

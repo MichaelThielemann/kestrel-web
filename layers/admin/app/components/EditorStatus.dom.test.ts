@@ -272,6 +272,12 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     wrapper.unmount()
   })
 
+  it('names the redirected address in the detail, which need not be the delivered one', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/new-address', delivery: [entry({ state: 'error', path: '/old-address', error: 'x' })] } })
+    expect(wrapper.get('.editor-status-live').attributes('aria-label')).toBe(`${en['editorStatus.word.redirected']} — A redirect rule redirects this address. Changes to this page do not appear at /new-address.`)
+    wrapper.unmount()
+  })
+
   it('keeps a draft not live although a rule covers its former address', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [entry({ state: 'draft' })] } })
     expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.notLive'])

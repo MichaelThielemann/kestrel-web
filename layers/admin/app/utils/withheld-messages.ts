@@ -25,13 +25,14 @@ export function withheldStatus(t: Translate, entry: DeliveryEntry, withheld: Non
 }
 
 /** One withheld address of a group; `target` for a redirected one, `note` where the addresses of the group differ in what happened to their file. */
-export interface WithheldRow { key: string, path: string, to: string, target?: string, note?: string }
+export interface WithheldRow { key: string, path: string, to?: string, target?: string, note?: string }
 
 /** The addresses withheld for one reason: the sentence about all of them, the listed ones and how many more there are. */
 export interface WithheldGroup { reason: 'redirected' | 'gone', text: string, rows: WithheldRow[], more: number }
 
-function entryRoute(output: { type: string, docId: string, locale: string }): string {
-  return `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}`
+function entryLink(output: { type: string, docId: string, locale: string }, canOpen: (type: string) => boolean): { to?: string } {
+  if (!canOpen(output.type)) return {}
+  return { to: `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}` }
 }
 
 /** The sentence under `key` for `n` pages, taking the key ending in `One` for exactly one. */
@@ -44,7 +45,7 @@ export function counted(t: Translate, key: string, n: number): string {
  * not delivered when that holds for every one of them, else each row says it; addresses beyond the listed ones are
  * taken to follow the current setting.
  */
-export function withheldGroups(t: Translate, status: StaleStatus | null): WithheldGroup[] {
+export function withheldGroups(t: Translate, status: StaleStatus | null, canOpen: (type: string) => boolean): WithheldGroup[] {
   if (!status) return []
   const { redirected, gone, redirectedFiles, outputs } = status.withheld
   const groups: WithheldGroup[] = []
@@ -58,7 +59,7 @@ export function withheldGroups(t: Translate, status: StaleStatus | null): Withhe
       reason: 'redirected',
       text: counted(t, key, redirected),
       rows: listed.map((output): WithheldRow => {
-        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryRoute(output), target: output.target }
+        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, ...entryLink(output, canOpen), target: output.target }
         if (mixed) row.note = t(output.filesKept ? 'delivery.fileKept' : 'delivery.fileNone')
         return row
       }),
@@ -70,7 +71,7 @@ export function withheldGroups(t: Translate, status: StaleStatus | null): Withhe
     groups.push({
       reason: 'gone',
       text: counted(t, 'delivery.gone', gone),
-      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryRoute(output) })),
+      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, ...entryLink(output, canOpen) })),
       more: listed.length > 0 ? gone - listed.length : 0,
     })
   }

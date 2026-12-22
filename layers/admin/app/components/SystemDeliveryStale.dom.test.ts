@@ -31,6 +31,10 @@ const redirectRules: AdminSchema['collections'][number] = {
   capabilities: { get: { method: 'GET', path: '/redirects' } },
 }
 
+const pageEditing: AdminSchema['collections'][number] = {
+  ...redirectRules, name: 'pages', mode: 'multi', capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } },
+}
+
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
   return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
 }
@@ -398,6 +402,7 @@ describe('SystemDeliveryStale', () => {
   })
 
   it('lets a long address wrap after each slash, in path and target', async () => {
+    schema.collections = [pageEditing]
     const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a/b/c', 'https://elsewhere.example/x', true)]) }))
     await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
     const item = groups(wrapper)[0]!.get('li')
@@ -407,7 +412,7 @@ describe('SystemDeliveryStale', () => {
   })
 
   it('links each path to its entry and the redirected group to the redirect rules', async () => {
-    schema.collections = [redirectRules]
+    schema.collections = [redirectRules, pageEditing]
     const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
     await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
     expect(groups(wrapper)[0]!.get('li a').attributes('href')).toBe('/admin/pages//a?locale=en')
@@ -416,6 +421,23 @@ describe('SystemDeliveryStale', () => {
     expect(rules.attributes('href')).toBe('/admin/system?tab=redirects')
     expect(rules.text()).toBe(en['redirects.note.open'])
     expect(groups(wrapper)[1]!.find('p a').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows the path without a link to someone who may not open the entry', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
+    for (const group of groups(wrapper)) expect(group.find('li a').exists()).toBe(false)
+    expect(groups(wrapper)[0]!.get('li').text()).toContain('/a')
+    expect(groups(wrapper)[1]!.get('li').text()).toBe('/old')
+    wrapper.unmount()
+  })
+
+  it('leaves its links to the link style of the admin', async () => {
+    schema.collections = [redirectRules, pageEditing]
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true)]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    for (const link of groups(wrapper)[0]!.findAll('a')) expect(link.attributes('class') ?? '').toBe('')
     wrapper.unmount()
   })
 

@@ -44,22 +44,22 @@ async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, 
     },
   }))
   await flushPromises()
-  return { asked, previews, delivered, stored, redirected: () => redirected.value !== null, address: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
+  return { asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
 }
 describe('useDeliveredRedirect', () => {
   it('asks the match pipeline about the delivered path and follows its answer', async () => {
     const s = await setup(entry())
     expect(s.asked).toEqual([{ paths: ['/about'] }])
-    expect(s.redirected()).toBe(true)
+    expect(s.redirected()).toBe('/about')
   })
 
   it('asks again when the delivery is read again, so a rule added meanwhile is seen', async () => {
     const s = await setup(entry({ path: '/team' }))
-    expect(s.redirected()).toBe(false)
+    expect(s.redirected()).toBeNull()
     s.cover(['/team'])
     s.delivered.value = entry({ path: '/team' })
     await flushPromises()
-    expect(s.redirected()).toBe(true)
+    expect(s.redirected()).toBe('/team')
   })
 
   it('asks nothing for a draft or for an entry without a delivered path', async () => {
@@ -67,26 +67,26 @@ describe('useDeliveredRedirect', () => {
     s.delivered.value = entry({ path: null })
     await flushPromises()
     expect(s.asked).toEqual([])
-    expect(s.redirected()).toBe(false)
+    expect(s.redirected()).toBeNull()
   })
 
   it('asks about the saved address when the first publish failed and has no delivered path', async () => {
     const s = await setup(entry({ state: 'error', path: null, publishedAt: null }), { slug: 'about' })
     expect(s.previews).toEqual([{ slug: 'about', locale: 'en', id: 'p1' }])
-    expect(s.redirected()).toBe(true)
+    expect(s.redirected()).toBe('/about')
   })
 
   it('asks about the saved address of a live page moved to a covered one, whose error row keeps the old path', async () => {
     const s = await setup(entry({ state: 'error', path: '/old' }), { slug: 'about', parent: null })
     expect(s.previews).toEqual([{ slug: 'about', locale: 'en', id: 'p1', parent: null }])
     expect(s.asked).toEqual([{ paths: ['/about'] }])
-    expect(s.redirected()).toBe(true)
+    expect(s.redirected()).toBe('/about')
   })
 
   it('keeps a real failure a failure, whatever slug is not saved yet', async () => {
     const s = await setup(entry({ state: 'error', path: '/team' }), { slug: 'team' })
     expect(s.asked).toEqual([{ paths: ['/team'] }])
-    expect(s.redirected()).toBe(false)
+    expect(s.redirected()).toBeNull()
   })
 
   it('keeps the last answer when asking again fails', async () => {
@@ -94,6 +94,6 @@ describe('useDeliveredRedirect', () => {
     s.fail()
     s.delivered.value = entry()
     await flushPromises()
-    expect(s.redirected()).toBe(true)
+    expect(s.redirected()).toBe('/about')
   })
 })

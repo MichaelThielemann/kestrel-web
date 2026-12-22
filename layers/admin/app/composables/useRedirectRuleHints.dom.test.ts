@@ -52,7 +52,7 @@ describe('useRedirectRuleHints', () => {
     const matchCalls = s.calls.filter((c) => c.route.path.endsWith('/match'))
     expect(matchCalls).toHaveLength(1)
     expect(matchCalls[0]?.body).toEqual({ paths: ['/about'], rules: [{ from: '/about', to: '/x', status: '301' }] })
-    expect(s.notes().value.rules?.[0]?.text).toBe('redirects.rule.coversPage')
+    expect(s.notes().value.rules?.[0]?.text).toBe('redirects.rule.coversPageExact')
   })
 
   it('asks nothing without the match pipeline', async () => {
@@ -95,7 +95,7 @@ describe('useRedirectRuleHints', () => {
   it('asks about every live page, in blocks, and warns about a page past the first block', async () => {
     const s = await hintsFor('/p1200', matchAnswer)
     expect(s.sizes).toEqual([1000, 500])
-    expect(s.notes()[0]?.text).toBe('redirects.rule.coversPage')
+    expect(s.notes()[0]?.text).toBe('redirects.rule.coversPageExact')
   })
 
   it('says it could not check, rather than nothing, when a block fails', async () => {

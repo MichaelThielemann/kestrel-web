@@ -24,7 +24,15 @@ describe('redirect rule hints', () => {
     const pages = livePages(tree, 'en')
     const notes = ruleNotes(t, pages, answer([{ path: '/about', rule: { row: 2, from: '/about', to: '/x', status: 301 } }, { path: '/about/team', rule: null }]))
     expect(Object.keys(notes)).toEqual(['1'])
-    expect(notes[1]).toEqual({ field: 'from', text: 'redirects.rule.coversPage:{"title":"About","path":"/about"}' })
+    expect(notes[1]).toEqual({ field: 'from', text: 'redirects.rule.coversPageExact:{"title":"About","path":"/about"}' })
+  })
+
+  it.each([
+    ['an exact source', '/about', 'redirects.rule.coversPageExact'],
+    ['a wildcard that matches one page', '/about*', 'redirects.rule.coversPage'],
+  ])('says "also" about a single page only for a wildcard: %s', (_name, from, key) => {
+    const notes = ruleNotes(t, livePages(tree, 'en'), answer([{ path: '/about', rule: { row: 1, from, to: '/x', status: 301 } }]))
+    expect(notes[0]?.text).toBe(`${key}:{"title":"About","path":"/about"}`)
   })
 
   it('counts the pages a wildcard rule covers', () => {

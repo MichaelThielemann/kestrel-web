@@ -35,6 +35,7 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
   const byPath = new Map<string, LivePage>()
   for (const page of pages) if (!byPath.has(page.path)) byPath.set(page.path, page)
   const byRow = new Map<number, LivePage[]>()
+  const wildcard = new Set<number>()
   for (const { path, rule } of answer.matches) {
     if (!rule) continue
     const page = byPath.get(path)
@@ -42,12 +43,16 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
     const hit = byRow.get(rule.row)
     if (hit) hit.push(page)
     else byRow.set(rule.row, [page])
+    if (rule.from.includes('*')) wildcard.add(rule.row)
   }
   for (const [row, hit] of byRow) {
     const first = hit[0]
     if (!first || notes[row - 1]) continue
     if (hit.length === 1) {
-      notes[row - 1] = { field: 'from', text: first.label === undefined ? t('redirects.rule.coversPath', { path: first.path }) : t('redirects.rule.coversPage', { title: first.label, path: first.path }) }
+      const also = wildcard.has(row)
+      const byPathKey = also ? 'redirects.rule.coversPath' : 'redirects.rule.coversPathExact'
+      const byTitleKey = also ? 'redirects.rule.coversPage' : 'redirects.rule.coversPageExact'
+      notes[row - 1] = { field: 'from', text: first.label === undefined ? t(byPathKey, { path: first.path }) : t(byTitleKey, { title: first.label, path: first.path }) }
       continue
     }
     notes[row - 1] = {

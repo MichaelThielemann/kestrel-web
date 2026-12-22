@@ -29,7 +29,7 @@ const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
-const withheld = computed(() => withheldGroups(t, status.value))
+const withheld = computed(() => withheldGroups(t, status.value, (type) => deps.capabilities.hasVerb(type, 'readAny')))
 
 const undelivered = computed(() => undeliveredLines(t, status.value, {
   type: (type) => collectionTypeLabel(collections.value.find((entry) => entry.name === type), type, lang.value),
@@ -81,18 +81,20 @@ async function onRetry() {
           </div>
         </template>
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
+        <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       </div>
       <div v-for="group in withheld" :key="group.reason" class="delivery-stale__withheld">
         <p class="delivery-stale__note">
           <KestrelUiIcon name="info" :size="16" />
           <span>
             {{ group.text }}
-            <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects" class="delivery-stale__link">{{ t('redirects.note.open') }}</NuxtLink>
+            <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects">{{ t('redirects.note.open') }}</NuxtLink>
           </span>
         </p>
         <ul v-if="group.rows.length" class="delivery-stale__list">
           <li v-for="row in group.rows" :key="row.key">
-            <NuxtLink :to="row.to" class="delivery-stale__link"><BreakablePath :path="row.path" /></NuxtLink>
+            <NuxtLink v-if="row.to" :to="row.to"><BreakablePath :path="row.path" /></NuxtLink>
+            <BreakablePath v-else :path="row.path" />
             <template v-if="row.target !== undefined">
               {{ ' ' }}<span aria-hidden="true">→</span>{{ ' ' }}
               <span class="delivery-stale__sr">{{ t('delivery.redirectsTo') }}</span>{{ ' ' }}
@@ -112,7 +114,6 @@ async function onRetry() {
           <li v-for="line in undelivered" :key="line.key">{{ line.text }}</li>
         </ul>
       </div>
-      <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
     </template>
   </KestrelUiPanel>
   <KestrelSystemDeliveryExports v-if="available && status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
@@ -192,10 +193,6 @@ async function onRetry() {
         flex: none;
         margin-top: 0.125rem;
       }
-    }
-
-    &__link {
-      color: var(--k-accent);
     }
 
     &__note-suffix {
