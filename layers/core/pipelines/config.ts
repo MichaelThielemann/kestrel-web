@@ -42,6 +42,12 @@ export interface PresetContentModel {
   locales?: string[];
   defaultLocale?: string;
   types: Record<string, CollectionModel>;
+  /** Per type, the new field to the old field it replaces; the last step of retiring a field over two releases, checked by `content/default` at start. */
+  renames?: Record<string, Record<string, string>>;
+  /** Per type, the fields whose stored values are given up, or `true` for a type that is no longer declared. */
+  dropped?: Record<string, string[] | true>;
+  /** Locales whose stored translations are given up. */
+  droppedLocales?: string[];
 }
 
 export interface PresetRoles {
@@ -812,6 +818,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...(model.defaultLocale === undefined ? {} : { defaultLocale: model.defaultLocale }),
     types: contentTypesOf(types, workflowDefinitions),
     ...contentIndexes(types),
+    ...(model.renames === undefined ? {} : { renames: model.renames }),
+    ...(model.dropped === undefined ? {} : { dropped: model.dropped }),
+    ...(model.droppedLocales === undefined ? {} : { droppedLocales: [...model.droppedLocales] }),
     ...contentLiveWhen(types, options.collectionsUi),
     ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash), ...(options.trash?.recordActor === true ? { trashRecordsActor: true } : {}) } : {}),
   }));

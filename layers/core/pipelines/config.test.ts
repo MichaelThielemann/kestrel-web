@@ -908,6 +908,19 @@ describe("secondary indexes of a collection", () => {
     expect(fieldOf(fieldOf(fieldOf(content, "types"), "pages"), "indexes")).toBeUndefined();
   });
 
+  it("hands the acknowledgements of the content model to content-default unchanged, each only when set", () => {
+    const acknowledged = { renames: { pages: { summary: "teaser" } }, dropped: { pages: ["legacy"], old: true as const }, droppedLocales: ["fr"] };
+    const content = configFor(presetModuleConfig({ ...playgroundOptions(), model: { types: types(), ...acknowledged } }), "content-default");
+    expect(fieldOf(content, "renames")).toEqual(acknowledged.renames);
+    expect(fieldOf(content, "dropped")).toEqual(acknowledged.dropped);
+    expect(fieldOf(content, "droppedLocales")).toEqual(["fr"]);
+    const only = configFor(presetModuleConfig({ ...playgroundOptions(), model: { types: types(), droppedLocales: ["fr"] } }), "content-default");
+    expect(only).not.toHaveProperty("renames");
+    expect(only).not.toHaveProperty("dropped");
+    const none = configFor(presetModuleConfig({ ...playgroundOptions(), model: { types: types() } }), "content-default");
+    for (const key of ["renames", "dropped", "droppedLocales"]) expect(none).not.toHaveProperty(key);
+  });
+
   it("writes no indexes key while no collection declares an index", () => {
     expect(configFor(presetModuleConfig({ ...playgroundOptions(), model: { types: types() } }), "content-default")).not.toHaveProperty("indexes");
     expect(configFor(presetModuleConfig(playgroundOptions()), "content-default")).not.toHaveProperty("indexes");

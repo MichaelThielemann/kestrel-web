@@ -121,11 +121,16 @@ releases:
 
 With kestrel 6.1 or later, the start logs a warning for the old column after the second release, naming the
 collection, the column and the number of values it still holds. The values are kept on purpose, so that the
-previous release can still boot against the database and be rolled back to. The warning repeats at every
-start: neither the content API nor a migration can empty a column the model no longer names, and there is no
-setting that acknowledges it. It ends when the field is declared again or when you empty the column directly
-on the database (with the instance stopped and a backup taken), which gives up the rollback copy of those
-values.
+previous release can still boot against the database and be rolled back to. With kestrel 7, the content model is
+stored as well, and the removed field is also reported as a warning that `kestrel check --db <copy>` and
+`kestrel update` count as an error. In the second release, acknowledge the change in `contentModel`:
+`renames: { pages: { summary: "teaser" } }` when `summary` replaces `teaser`, which also checks that the types match
+and that `summary` holds values, or `dropped: { pages: ["teaser"] }` when the values are given up on purpose;
+`droppedLocales: ["fr"]` does the same for a locale, and `dropped: { notes: true }` for a collection that is no
+longer declared. The preset hands the three keys to `content-default` unchanged, and the keys may stay in the
+model. Without an acknowledgement the warning repeats at every start, and it also ends when the field is declared
+again or when you empty the column directly on the database (with the instance stopped and a backup taken), which
+gives up the rollback copy of those values.
 
 A field whose type changed in the model is reported the same way, with the stored and the declared type, and
 keeps its old column type: change a type the same way, with a new field and a migration that moves the

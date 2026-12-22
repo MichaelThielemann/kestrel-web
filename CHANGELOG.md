@@ -4,6 +4,9 @@
 
 ### Breaking
 
+- A collection cannot be named `content_model` since Kestrel 7: `content-default` stores the declared content model in
+  the persistence collection of that name and fails the start for a type that takes it. Rename the collection, and move
+  its stored documents to the new one, before the update. Upgrade rule: none, by hand.
 - The layer follows `persistence@2` of Kestrel 7: `persistence@1` is gone, its contract file is
   `@michaelthielemann/kestrel-contracts/persistence2` (the export is still `PERSISTENCE`), and `findMany` counts only
   with `withTotal: true`, so a page has no `total` otherwise. A module of your own that requires or optionally uses
@@ -504,6 +507,10 @@
   override would replace the whole list. A failing patch is `preset/patch`; one for an overridden or excluded pipeline
   is `preset/patch-replaced`, and a guard step it added that the override drops is still `preset/override-drops-guard`.
   Without the option nothing changes. See "Options" in the consuming guide.
+- `contentModel` takes `renames`, `dropped` and `droppedLocales`, which `presetModuleConfig()` hands to
+  `content-default` unchanged and only when set. They acknowledge a field, a collection or a locale that the model no
+  longer declares, which Kestrel 7 reports at every start, in `kestrel check --db` and in `kestrel update` until then.
+  See "Renaming a model field" in `docs/migrations.md`.
 - Working copies for live pages: with `revisions: { workingCopy: true | [collections] }`, saving a live entry stores a
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard

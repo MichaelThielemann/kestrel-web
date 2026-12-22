@@ -207,6 +207,11 @@ fails the start naming the collection, and a list that is empty or holds anythin
 `presetModuleConfig()`. Removing an entry drops its index at the next start. The indexes of the preset's own
 collections (revisions, references, the queue and the others) are declared by their modules.
 
+`contentModel` may also carry `renames`, `dropped` and `droppedLocales`, which acknowledge a field, a collection or a
+locale that the model no longer declares; `presetModuleConfig()` hands each to `content-default` unchanged, and only
+when set. `content-default` stores the declared model in the collection `content_model`, so a collection cannot take
+that name. See "Renaming a model field" in `docs/migrations.md`.
+
 Only `pages` and mounted collections get the `links`/`delivery` feature wiring (§4). The `references`
 feature wires every generic multi collection: its writes are checked and indexed, its deletes guarded and
 unindexed, and it gets `<name>Referrers(Many)` for the admin's delete dialog. Every single collection
@@ -284,7 +289,7 @@ other and the files that import it fail to typecheck, naming the missing export.
 | `previewBanner` | `boolean` | `true` | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere. The note of the preview tab that says how many hidden blocks it leaves out does not depend on it: it shows whenever the page has hidden blocks |
 | `homeSlug` | `string` | none | `[...slug].vue` (via `primaryPathOf`) | the slug whose page is the site root: `primaryPathOf` turns that record's slug into `/` instead of `/home` when it builds a locale or redirect path. Backend counterpart: `presetModuleConfig({ homeSlug })` (§3), the slug `site-default` serves at the root; `definePreset()` takes it from that entry (§4) and interpolates it into `resolvePage`'s `site.resolve:pages?home=…`. `GET /api/admin/schema` reports it, so the admin's slug field shows the page with this slug as empty and saves an empty slug as this value. |
 | `contentTypes` | `Record<string, ContentModelType>` | none | `kestrel.config.ts` (`definePreset`), `shared/collections-ui.ts`, `[...slug].vue` | the collections: their pipelines, routes, permissions and admin UI (§2 above) |
-| `contentModel` | `{ locales, defaultLocale, types }` | none | `presetModuleConfig({ model })` | the `content-default` and `media-default` module config |
+| `contentModel` | `{ locales, defaultLocale, types, renames?, dropped?, droppedLocales? }` | none | `presetModuleConfig({ model })` | the `content-default` and `media-default` module config |
 | `features` | `readonly Feature[]` | none | `presetModuleConfig`, `definePreset`; the schema route | which modules, pipelines, triggers and admin system tabs exist (§4) |
 
 With `prefixPrimary: false`, the first path segment of a URL is parsed as a locale only when it names
