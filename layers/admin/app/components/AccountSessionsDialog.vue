@@ -12,6 +12,7 @@ const { t } = useT()
 const toast = useToast()
 const { sessions, state, loadError, load, reset, end, endOthers } = useOwnSessions()
 const listEl = ref<HTMLElement | null>(null)
+const noneEl = ref<HTMLElement | null>(null)
 
 const confirming = ref<SessionConfirm | null>(null)
 const busy = ref(false)
@@ -32,6 +33,10 @@ function ask(target: SessionConfirm) {
 
 function focusAfterEnd(index: number) {
   void nextTick(() => requestAnimationFrame(() => {
+    if (index < 0) {
+      noneEl.value?.focus()
+      return
+    }
     const buttons = listEl.value?.querySelectorAll<HTMLElement>('[data-test="session-end"]')
     const target = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)]
     target?.focus()
@@ -41,7 +46,7 @@ function focusAfterEnd(index: number) {
 async function run() {
   const target = confirming.value
   if (!target || busy.value) return
-  const index = target.kind === 'one' ? sessions.value.indexOf(target.session) : 0
+  const index = target.kind === 'one' ? sessions.value.indexOf(target.session) : -1
   busy.value = true
   failure.value = null
   try {
@@ -94,7 +99,7 @@ async function run() {
           <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
         </li>
       </ul>
-      <p v-if="!others.length" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</p>
+      <p v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</p>
     </template>
     <template #footer>
       <KestrelUiButton variant="ghost" @click="open = false">{{ t('common.close') }}</KestrelUiButton>
@@ -117,15 +122,15 @@ async function run() {
   border: 1px solid var(--k-border); border-radius: var(--k-radius-md); background: var(--k-bg-surface);
   &[data-current] { border-color: var(--k-accent); }
 }
-.sessions__fact { display: flex; flex-direction: column; min-width: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
+.sessions__fact { align-self: start; display: flex; flex-direction: column; min-width: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
 .sessions__label { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .sessions__unknown { color: var(--k-text-secondary); }
-.sessions__end { flex-shrink: 0; white-space: nowrap; }
+.sessions__end { grid-column: 4; justify-self: end; flex-shrink: 0; white-space: nowrap; align-self: center; }
+.sessions__tag { grid-column: 1 / -1; grid-row: 1; &:not(:has(*)) { display: none; } }
 .sessions__none { margin: var(--k-space-8) 0 0; color: var(--k-text-secondary); }
 @media (max-width: 640px) {
   .sessions__list { grid-template-columns: 1fr 1fr; }
   .sessions__item { grid-template-columns: subgrid; row-gap: var(--k-space-6); column-gap: var(--k-space-12); }
-  .sessions__tag { grid-column: 1 / -1; grid-row: 1; &:empty, &:not(:has(*)) { display: none; } }
   .sessions__end { grid-column: 1 / -1; justify-self: start; }
 }
 </style>

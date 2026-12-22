@@ -480,6 +480,7 @@ describe("boot", () => {
       expect(preconditioned, "the write steps that can require expectedUpdatedAt, matched by precondition.ts").toEqual(PRECONDITION_CONTENT_WRITES);
       const reads = steps.filter((step) => step.description.effect !== "write").map((step) => step.name);
       expect(reads.filter((name) => CONTENT_WRITE_STEP.test(`${name}:docs`)), "a step that only reads must not match the write pattern").toEqual([]);
+      expect(reads.filter((name) => GUARDED_WRITE.test(`content.${name}:docs`)), "a step that only reads must not match the precondition pattern").toEqual([]);
     }, 15000);
 
     it("refuses to boot the default feature set with an empty anonymous role, naming the missing media.read permission", async () => {
