@@ -49,6 +49,8 @@ export interface AdminSchemaSources {
   reports?: AdminReports | undefined;
   /** The expanded workflow definition of each collection under the `workflow` feature; without it no collection gets `transitions`. */
   workflows?: WorkflowDefinitions | undefined;
+  /** The collections that keep working copies, and whether applying one needs a second person. */
+  workingCopies?: Record<string, { fourEyes: boolean }> | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
   pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown> } }[] }[];
 }
@@ -120,7 +122,7 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines, workflows }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -144,6 +146,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
     ...transitionsOf(collection.name, workflows, capabilities.of),
+    ...(workingCopies?.[collection.name] === undefined ? {} : { workingCopy: workingCopies[collection.name] }),
   }));
 
   return {

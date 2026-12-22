@@ -232,6 +232,8 @@ export interface AdminCollection extends SerializedCollection {
   workflowStatus?: Capability
   /** Lists the transitions a document went through; absent when the caller may not read them. */
   workflowHistory?: Capability
+  /** Present for a collection that keeps working copies: `fourEyes` is true when the person who saved into a copy cannot apply it. */
+  workingCopy?: { fourEyes: boolean }
 }
 
 export interface SerializedBlock {

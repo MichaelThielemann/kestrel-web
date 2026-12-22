@@ -104,6 +104,28 @@ export function workflowCollections(
   return entries;
 }
 
+/**
+ * The workflow entries of the collections that keep working copies whose live state is locked, with the lock taken
+ * off: an apply is the only write to a live locale, and it must pass the workflow guard like every other write.
+ */
+export function unlockedLiveStates(
+  entries: Readonly<Record<string, Exclude<WorkflowEntry, false>>>,
+  definitions: WorkflowDefinitions,
+  copies: readonly string[],
+): Record<string, Exclude<WorkflowEntry, false>> {
+  const changed: Record<string, Exclude<WorkflowEntry, false>> = {};
+  for (const name of copies) {
+    const definition = definitions[name];
+    const entry = entries[name];
+    if (definition === undefined || entry === undefined) continue;
+    const live = liveStateOf(definition);
+    if (definition.states[live]?.locked !== true) continue;
+    const given: DefinitionEntry = typeof entry === "string" ? { template: entry } : entry;
+    changed[name] = { ...given, states: { ...given.states, [live]: { locked: false } } };
+  }
+  return changed;
+}
+
 export type WorkflowDefinitions = Readonly<Record<string, WorkflowDefinition>>;
 
 export type ResolvedWorkflow = { definitions: WorkflowDefinitions } | { problem: string };
@@ -159,6 +181,18 @@ export function liveWriteRule(
   } catch (error) {
     return { problem: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** Whether the workflow of `collection` locks its live state, which no content write passes, an apply of a working copy included. */
+export function liveStateLocked(
+  modules: readonly { use: string; config?: unknown }[],
+  types: Readonly<Record<string, { kind: string; fields: Record<string, unknown> }>>,
+  collection: string,
+): boolean {
+  const resolved = resolveWorkflowDefinitions(modules, types);
+  if (resolved === undefined || "problem" in resolved) return false;
+  const definition = resolved.definitions[collection];
+  return definition !== undefined && definition.states[liveStateOf(definition)]?.locked === true;
 }
 
 /** The state a definition counts as live: exactly one. */

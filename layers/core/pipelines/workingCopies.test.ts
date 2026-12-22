@@ -1,4 +1,5 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { checkPreset } from "./index";
@@ -172,6 +173,7 @@ describe("working copies, switched on", () => {
 });
 
 describe("working copies, refused configurations", () => {
+  const features: readonly Feature[] = ["revisions", "workflow"];
   const entryWith = (workingCopies: string[]) => presetModuleConfig(options(["revisions", "workflow"])).map((entry) => (entry.use === REVISIONS ? { use: REVISIONS, config: { ...(isRecordOf(effectiveModuleConfig(entry))), workingCopies } } : entry));
 
   function isRecordOf(value: unknown): Record<string, unknown> {
@@ -193,5 +195,22 @@ describe("working copies, refused configurations", () => {
     const own = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: ["draft"], to: "published", permission: "pages.publish" }, approve: { from: ["finished"], to: "published", permission: "pages.approve" } } };
     const result = composed(["revisions", "workflow"], { ...copies, workflow: { pages: own } });
     expect(result.problems.map((problem) => problem.code)).toContain("preset/working-copy-live-permission");
+  });
+
+  it("takes the lock off a live state that presetModuleConfig composes for a collection with working copies, and leaves other collections alone", () => {
+    const reviewed: Record<string, CollectionModel> = { ...types, pages: { kind: "multi", fields: { ...types.pages?.fields, status: { ...status, options: ["draft", "review", "published"] } } } };
+    const locked = { pages: { template: "review" as const, states: { published: { locked: true } } }, news: { template: "default" as const, states: { published: { locked: true } } } };
+    const modules = presetModuleConfig(options(features, { ...copies, workflow: locked, model: { locales: ["de", "en"], defaultLocale: "de", types: reviewed } }));
+    const entry = modules.find((candidate) => candidate.use === "@michaelthielemann/kestrel-workflow-default");
+    const collections: { collections?: Record<string, { states?: Record<string, { locked?: boolean }> }> } = boundaryCast(effectiveModuleConfig(entry ?? { use: "" }), "json");
+    expect(collections.collections?.pages?.states?.published?.locked).toBe(false);
+    expect(collections.collections?.news?.states?.published?.locked).toBe(true);
+    expect(checkPreset({ modules, features, collections: reviewed }).problems).toEqual([]);
+  });
+
+  it("reports a hand-written module list whose live state is locked for a collection with working copies", () => {
+    const reviewed: Record<string, CollectionModel> = { ...types, pages: { kind: "multi", fields: { ...types.pages?.fields, status: { ...status, options: ["draft", "review", "published"] } } } };
+    const modules = presetModuleConfig(options(features, { ...copies, workflow: { pages: "review" }, model: { locales: ["de", "en"], defaultLocale: "de", types: reviewed } })).map((entry) => (entry.use === "@michaelthielemann/kestrel-workflow-default" ? { use: entry.use, config: { collections: { pages: { template: "review", states: { published: { locked: true } } } } } } : entry));
+    expect(checkPreset({ modules, features, collections: reviewed }).problems.map((problem) => problem.code)).toContain("preset/working-copy-locked-live");
   });
 });

@@ -28,7 +28,7 @@ import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, t
 import { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import { MFA_MODULE } from "./features/mfa";
 import type { Feature } from "./index";
-import { resolveWorkflowDefinitions, WORKFLOW_MODULE, workflowCollections, workflowLiveValues } from "./workflow";
+import { resolveWorkflowDefinitions, unlockedLiveStates, WORKFLOW_MODULE, workflowCollections, workflowLiveValues } from "./workflow";
 import type { WorkflowDefinitions, WorkflowEntry } from "./workflow";
 
 export interface ModuleEntry {
@@ -747,8 +747,12 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const transfer = transferred
     ? presetTransferConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), blockFields: options.transfer?.blockFields ?? hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }) })
     : undefined;
-  const workflowEntry = workflowModuleEntry(enabled.has("workflow"), types, options);
-  const workflowDefinitions = workflowEntry === undefined ? undefined : workflowDefinitionsOf(workflowEntry, types);
+  const copyCollections = enabled.has("revisions") && options.revisions?.workingCopy !== undefined && options.revisions.workingCopy !== false ? workingCopiesOption(options.revisions.workingCopy, types, options.collectionsUi) : [];
+  const firstEntry = workflowModuleEntry(enabled.has("workflow"), types, options);
+  const firstDefinitions = firstEntry === undefined ? undefined : workflowDefinitionsOf(firstEntry, types);
+  const unlocked = firstDefinitions === undefined ? {} : unlockedLiveStates(workflowCollections(types, options.collectionsUi, options.workflow), firstDefinitions, copyCollections);
+  const workflowEntry = Object.keys(unlocked).length === 0 ? firstEntry : preset(WORKFLOW_MODULE, { collections: { ...workflowCollections(types, options.collectionsUi, options.workflow), ...unlocked } });
+  const workflowDefinitions = workflowEntry === firstEntry ? firstDefinitions : workflowEntry === undefined ? undefined : workflowDefinitionsOf(workflowEntry, types);
   const workflowLive = workflowDefinitions === undefined ? {} : workflowLiveValues(workflowDefinitions);
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };

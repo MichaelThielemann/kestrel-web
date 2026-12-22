@@ -10,7 +10,7 @@ import { collectionNames, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS
 import type { CollectionModel } from "../collections";
 import type { Feature } from "../checkPreset";
 import { isRecord } from "../module-config";
-import { liveWriteRule } from "../workflow";
+import { liveStateLocked, liveWriteRule } from "../workflow";
 
 export const WORKING_COPY_REVISIONS_MODULE = "@michaelthielemann/kestrel-revisions-default";
 
@@ -114,6 +114,9 @@ export function workingCopyFindings(context: PresetContext, revisionsEnabled: bo
     if (resolveWorkflow(name, model, context.collectionsUi?.[name]) === undefined) {
       findings.push({ code: "preset/working-copy-without-status", message: `preset: "workingCopies" names "${name}", which has no status field with a live value – nothing there is ever live, so no copy would be kept` });
       continue;
+    }
+    if (liveStateLocked(context.modules ?? [], collections, name)) {
+      findings.push({ code: "preset/working-copy-locked-live", message: `preset: the live state of "${name}" is locked, so applying a working copy would be refused like any write – take the lock off the live state; with a working copy the live content changes only by applying one` });
     }
     const rule = liveWriteRule(context.modules ?? [], collections, name);
     if (rule !== undefined && "problem" in rule) {
