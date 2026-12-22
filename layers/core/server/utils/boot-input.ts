@@ -1,4 +1,4 @@
-import type { BootInput, KestrelConfigInput } from "@michaelthielemann/kestrel";
+import { consoleLogger, type BootInput, type KestrelConfigInput, type Logger } from "@michaelthielemann/kestrel";
 import { withLayerBuckets } from "../../pipelines/ratelimit-buckets";
 import { withTransferPipelines } from "../../pipelines/transfer";
 import { listedModules } from "./modules";
@@ -14,6 +14,8 @@ export interface LayerBootInputSource {
   validateOutput?: boolean;
   /** The content migrations of the layer and the mode they run in when the project has no migrations entry of its own. */
   layerMigrations?: LayerMigrations;
+  /** Where the boot, the request handlers and a failed boot write to. Default `consoleLogger`. */
+  logger?: Logger;
 }
 
 /** Whether the server checks step results against their declared output: under `nuxt dev` unless `KESTREL_VALIDATE_OUTPUT` is `"0"`, never in a production build. */
@@ -21,8 +23,8 @@ export function validateOutputSetting(dev: boolean, env: Record<string, string |
   return dev && env.KESTREL_VALIDATE_OUTPUT !== "0";
 }
 
-/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, and whether step results are validated against their declared output. */
-export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput"> {
+/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, whether step results are validated against their declared output and the logger. */
+export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> {
   const triggers = source.config.triggers ?? [];
   const migrated = withLayerMigrations({ modules: source.config.modules, definitions: source.modules, pipelines: source.pipelines }, source.layerMigrations);
   const transfer = withTransferPipelines({ modules: migrated.modules, triggers, pipelines: migrated.pipelines }, listedModules(migrated.definitions, migrated.modules));
@@ -31,5 +33,6 @@ export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "c
     modules: migrated.definitions,
     pipelines: transfer.pipelines,
     validateOutput: source.validateOutput === true,
+    logger: source.logger ?? consoleLogger,
   };
 }

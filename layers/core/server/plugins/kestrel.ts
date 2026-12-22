@@ -1,4 +1,4 @@
-import { consoleLogger, type Kestrel } from "@michaelthielemann/kestrel";
+import type { Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { setNuxtRenderer } from "@michaelthielemann/kestrel-renderer-nuxt";
 import buildAssets from "#kestrel/build-assets";
@@ -6,6 +6,7 @@ import bundledSchemas from "#kestrel/schemas";
 import { pipelines } from "#kestrel/consumer-pipelines";
 import { imageSizes } from "#kestrel/image-sizes";
 import modules from "#kestrel/consumer-modules";
+import logger from "#kestrel/consumer-logger";
 import { migrationFiles } from "#kestrel/migration-files";
 import config from "~~/kestrel.config";
 import fieldTypes from "#kestrel/field-types";
@@ -47,7 +48,7 @@ function assertStatusFilters(kestrel: Kestrel): void {
   const httpPipelines = kestrel.describe().triggers.http.map((trigger) => trigger.pipeline);
   const { failure, warning } = projectStatusFilter(modules, config.modules, kestrel.steps.owner(CONTENT_LIST_STEP), collectionsUi, pipelines, httpPipelines);
   if (failure !== undefined) throw new Error(failure);
-  if (warning !== undefined) consoleLogger.warn?.(warning);
+  if (warning !== undefined) logger.warn?.(warning);
   const links = projectLinkCheckFailure(modules, config.modules, kestrel.steps.owner(CONTENT_LIST_STEP), collectionsUi, pipelines);
   if (links !== undefined) throw new Error(links);
   const dateRanges = dateRangeSchemaFailure(config.modules, () => contentTypes, fieldTypes, collectionsUi);
@@ -58,7 +59,7 @@ async function registerImageSizes(kestrel: Kestrel): Promise<void> {
   if (imageSizes.length === 0) return;
   if (!pipelines.some((pipeline) => pipeline.name === IMAGES_REGISTER_PIPELINE)) return;
   const run = await kestrel.run(IMAGES_REGISTER_PIPELINE, { trigger: { kind: "event", name: "boot" }, payload: { sizes: imageSizes } });
-  if (run.status >= 400) consoleLogger.error("images: the declared sizes could not be registered", { status: run.status, reason: run.error ?? "" });
+  if (run.status >= 400) logger.error("images: the declared sizes could not be registered", { status: run.status, reason: run.error ?? "" });
 }
 
 function siteZoneForMigrations(): string {
@@ -85,7 +86,7 @@ export function getKestrelState(): KestrelStatus {
 
 function recordBootFailure(err: unknown): void {
   state = "failed";
-  bootError = reportBootFailure(err, { logger: consoleLogger, dev: import.meta.dev, exit: (code) => process.exit(code) });
+  bootError = reportBootFailure(err, { logger, dev: import.meta.dev, exit: (code) => process.exit(code) });
 }
 
 /** What `/api/health` and `/api/ready` decide the details of their answers by. */
@@ -113,20 +114,20 @@ export function getKestrel(): Promise<Kestrel> {
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer }), logger: consoleLogger });
+      kestrel = await bootWithAdminBootstrapCheck(layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }));
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
-      if (mismatch !== undefined) consoleLogger.warn?.(mismatch);
-      await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger: consoleLogger });
-      void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger: consoleLogger });
+      if (mismatch !== undefined) logger.warn?.(mismatch);
+      await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger });
+      void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger });
       state = "ready";
       return kestrel;
     } catch (err) {
       const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)), layer);
-      if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, consoleLogger);
+      if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, logger);
       recordBootFailure(hinted);
       throw hinted;
     }
@@ -152,7 +153,7 @@ export default defineNitroPlugin((nitro) => {
   setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev));
 
   const handlers = kestrelHandlers(getKestrel(), {
-    logger: consoleLogger,
+    logger,
     policy: () => accessLists().policy,
     inlineTypes: (kestrel) => inlineTypesFor(kestrel, modules),
     maxBodyBytes: (kestrel) => uploadLimits(kestrel, modules, config.modules).maxBodyBytes,
@@ -170,7 +171,7 @@ export default defineNitroPlugin((nitro) => {
     try {
       await (await getKestrel()).stop(stopOptions());
     } catch (err) {
-      consoleLogger.error("kestrel failed to stop", { reason: err instanceof Error ? err.message : String(err) });
+      logger.error("kestrel failed to stop", { reason: err instanceof Error ? err.message : String(err) });
     }
   });
 });

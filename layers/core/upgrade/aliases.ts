@@ -12,6 +12,7 @@ const INSIGHTS_CANVAS_PACKAGES = ["@vue-flow/core", "@dagrejs/dagre"] as const;
 export const CONSUMER_ENTRIES: ReadonlyArray<{ id: string; entry: string; fallback: string }> = [
   { id: "#kestrel/consumer-pipelines", entry: "pipelines/index.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/pipelines.default.ts") },
   { id: "#kestrel/consumer-modules", entry: "kestrel.modules.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/modules.default.ts") },
+  { id: "#kestrel/consumer-logger", entry: "kestrel.logger.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/logger.default.ts") },
   { id: "#kestrel/consumer-block-tags", entry: "shared/block-tags.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/block-tags.default.ts") },
   { id: "#kestrel/consumer-admin-i18n", entry: "shared/admin-i18n.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/admin-i18n.default.ts") },
   { id: "#kestrel/consumer-site-i18n", entry: "shared/site-i18n.ts", fallback: join(CORE_LAYER_DIR, "modules/consumer-entries/site-i18n.default.ts") },

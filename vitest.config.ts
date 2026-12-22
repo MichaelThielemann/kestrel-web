@@ -10,6 +10,7 @@ const configEntry = fileURLToPath(new URL("./layers/core/config/index.ts", impor
 const optionalModulesNone = fileURLToPath(new URL("./layers/core/module-registry/optional-modules.none.ts", import.meta.url));
 const pipelinesEntry = fileURLToPath(new URL("./layers/core/pipelines/index.ts", import.meta.url));
 const moduleRegistryEntry = fileURLToPath(new URL("./layers/core/module-registry/index.ts", import.meta.url));
+const consumerLoggerEntry = fileURLToPath(new URL("./layers/core/modules/consumer-entries/logger.default.ts", import.meta.url));
 const playgroundDir = fileURLToPath(new URL("./playground", import.meta.url));
 
 const DOM_TEST_PATTERN = "**/*.dom.test.ts";
@@ -41,6 +42,7 @@ export default defineConfig({
             { find: "#kestrel/cast", replacement: castEntry },
             { find: "#kestrel/collections-ui", replacement: collectionsUiEntry },
             { find: "#kestrel/config", replacement: configEntry },
+            { find: "#kestrel/consumer-logger", replacement: consumerLoggerEntry },
             { find: "#kestrel/optional-modules", replacement: optionalModulesNone },
             { find: "#kestrel/pipelines", replacement: pipelinesEntry },
             { find: "#kestrel/modules", replacement: moduleRegistryEntry },

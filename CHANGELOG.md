@@ -491,6 +491,9 @@
 
 ### Added
 
+- `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
+  backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.
+  Without the file the output is unchanged. Creating or deleting the file needs a dev restart.
 - System → Events: when "Retry all" leaves failed deliveries out because their abandoned run is still going, a warning above
   the list says how many; a refused retry of one delivery names its event in the same warning, which clears on
   "Refresh". The reason column shows an abandoned and a crashed delivery in the editor's language, mapped from the

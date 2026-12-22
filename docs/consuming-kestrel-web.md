@@ -1048,6 +1048,29 @@ KESTREL_VALIDATE_OUTPUT=0 pnpm dev
 
 Any other value, or none, leaves the check on.
 
+### Writing the server log somewhere else
+
+The embedded backend logs to the console. A file `kestrel.logger.ts` at the project root, with a `Logger` of
+Kestrel as its default export, replaces that console logger: the boot, the request handlers, the report of a failed
+boot and the start-up checks of the layer write to it.
+
+```ts
+import { consoleLogger, type Logger } from "@michaelthielemann/kestrel";
+
+const logger: Logger = {
+  ...consoleLogger,
+  error(message, data) {
+    consoleLogger.error(`[site] ${message}`, data);
+  },
+};
+
+export default logger;
+```
+
+`step`, `info` and `error` are required, `warn` is optional. Without the file `#kestrel/consumer-logger` resolves to
+`consoleLogger` and the output stays as it was. Creating or deleting the file needs a dev restart, like the other
+optional consumer entries.
+
 ### Adding an endpoint of your own
 
 An endpoint of your own is a module that provides the step, a pipeline that calls it and an HTTP trigger. The

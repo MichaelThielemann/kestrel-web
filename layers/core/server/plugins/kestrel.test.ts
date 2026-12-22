@@ -15,7 +15,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { KestrelHandlers } from "../utils/kestrel-handlers";
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; migrationFiles: string[] } = { config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, migrationFiles: [] };
+  const state: { logger: unknown; config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; migrationFiles: string[] } = { logger: undefined, config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, migrationFiles: [] };
   return state;
 });
 
@@ -27,6 +27,7 @@ vi.mock("#kestrel/build-assets", () => ({ default: [] }));
 vi.mock("#kestrel/schemas", () => ({ get default() { return { mode: "inline", schemas: consumer.schemas }; } }));
 vi.mock("#kestrel/consumer-pipelines", () => ({ get pipelines() { return consumer.pipelines; } }));
 vi.mock("#kestrel/consumer-modules", () => ({ get default() { return consumer.modules; } }));
+vi.mock("#kestrel/consumer-logger", () => ({ get default() { return consumer.logger ?? consoleLogger; } }));
 vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
 vi.mock("#kestrel/migration-files", () => ({ get migrationFiles() { return consumer.migrationFiles; } }));
 
@@ -40,6 +41,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.resetModules();
+  consumer.logger = undefined;
   consumer.schemas = {};
   consumer.contentTypes = {};
   consumer.migrationFiles = [];
@@ -134,6 +136,17 @@ function messages(spy: { mock: { calls: unknown[][] } }): string[] {
 }
 
 describe("the kestrel Nitro plugin", () => {
+  it("writes a request to the logger of the project", async () => {
+    const info: string[] = [];
+    consumer.logger = { step: () => undefined, info: (message: string) => { info.push(message); }, error: () => undefined };
+    const plugin = await startedPlugin(tempAppRoot());
+    const base = await serve(routedLikeNitro(boundaryCast<KestrelHandlers>(plugin.nitro, "host")));
+    await plugin.getKestrel();
+    const response = await fetch(`${base}/api/ready`);
+    await response.text();
+    expect(info.length).toBeGreaterThan(0);
+  });
+
   it("attaches the API handler for /api and the public media handler for /media/** to the Nitro app", async () => {
     const appRoot = tempAppRoot();
     const warn = vi.spyOn(consoleLogger, "warn");
