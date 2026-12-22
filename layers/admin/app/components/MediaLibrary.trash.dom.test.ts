@@ -609,7 +609,7 @@ describe('MediaLibrary copy retry offer', () => {
     const wrapper = await trashLeavingCopies(['a.jpg'], { pick: true, multiple: true })
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(true))
     expect(wrapper.find('[data-test="media-undo"]').exists()).toBe(true)
-    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(en['media.trash.moved'])
+    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(`${en['media.trash.moved']}. `)
     expect(wrapper.get('.media-undo [role="status"]').text()).toContain('a.jpg')
 
     await wrapper.get('[data-test="media-undo"]').trigger('click')

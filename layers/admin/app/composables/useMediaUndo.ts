@@ -4,7 +4,7 @@ import { emptyBulkReport, failureOf, restoreItems, trashItems, type BulkReport }
 import { toastUnexpected } from '../actions/steps/notify'
 import { copyMessage, copyRetryMessages, restoreMessages, type CopyRetry, type RunMessage } from '../utils/media-removal'
 import { lookUpMedia } from '../utils/media-lookup'
-import { joinTexts, type DisplayText } from '../utils/display-text'
+import { joinTexts, withMessage, type DisplayText } from '../utils/display-text'
 import { notifyMediaChanged, onMediaStateRun } from './useMediaChanges'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -23,6 +23,8 @@ export interface HeldUndo { message: string; undo?: () => void }
 type Names = ReadonlyMap<string, string>
 
 interface PendingCopy { retry: CopyRetry; names: Names }
+
+const asSentence = (text: DisplayText) => withMessage(text, (message) => (/[.!?…]$/.test(message) ? message : `${message}.`))
 
 const nameIn = (names: Names) => (id: string) => names.get(id) ?? id
 
@@ -56,7 +58,7 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     const copies = pending.value
     if (!main && !copies.length) return null
     const type = main?.type === 'error' ? 'error' : copies.length ? 'warning' : (main?.type ?? 'success')
-    const texts = [...(main ? [main.message] : []), ...copies.map(({ retry, names }) => copyMessage(t, retry, nameIn(names)))]
+    const texts = [...(main ? [copies.length ? asSentence(main.message) : main.message] : []), ...copies.map(({ retry, names }) => copyMessage(t, retry, nameIn(names)))]
     return {
       type,
       message: joinTexts(texts),
