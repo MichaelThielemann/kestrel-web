@@ -18,7 +18,7 @@ const PUBLIC_WRITES: readonly (readonly [string, Feature | undefined])[] = [
   ["setupSecondFactor", "mfa"],
 ];
 
-const OWN_ACCOUNT_PIPELINES = ["changePassword", "confirmPassword"];
+const OWN_ACCOUNT_PIPELINES = ["changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions"];
 
 const FEATURE_PIPELINES: readonly (readonly [Feature, readonly string[]])[] = [["inbox", INBOX_ROUTES]];
 
@@ -26,7 +26,7 @@ const FEATURE_PIPELINES: readonly (readonly [Feature, readonly string[]])[] = [[
  * The `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` of `authz-roles` for the preset's
  * pipelines once `features` and `changes` (the `exclude`, `overrides` and `unlimitedLogin` given to `definePreset()`)
  * apply. `publicWrites` holds `login` and, with `mfa`, `setupSecondFactor`; `permissionlessPipelines` holds `me` and
- * `logout` (the module's default, which the list replaces), `changePassword` and `confirmPassword`;
+ * `logout` (the module's default, which the list replaces), `changePassword`, `confirmPassword` and the three own-session pipelines;
  * `unlimitedPublicWrites` holds the entries of `publicWrites` with `unlimitedLogin`, and none without. An excluded
  * pipeline is left out. A hand-written `authz-roles` entry takes the lists from here and appends the project's own
  * pipelines.

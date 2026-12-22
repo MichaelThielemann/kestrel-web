@@ -82,6 +82,9 @@ export function basePipelines(
     adminSchemaModel: ["authn.requireUser", "content.describeModel", "authz.describePipelineAccess"],
     changePassword: ["authn.requireUser", "authn.changePassword", "events.emit:user.passwordChanged"],
     confirmPassword: ["authn.requireUser", "authn.confirmPassword"],
+    listOwnSessions: ["authn.requireUser", "authn.listSessions"],
+    endOwnSession: ["authn.requireUser", "authn.endSession"],
+    endOtherSessions: ["authn.requireUser", "authn.endOtherSessions"],
     listUsers: ["authn.requireUser", "authz.require:users.manage", "authn.listUsers"],
     listAssignableRoles: ["authn.requireUser", "authz.require:users.manage", "authz.listRoles"],
     createUser: [

@@ -121,7 +121,7 @@ describe("presetModuleConfig with the playground inputs", () => {
             indexFile: ["headers.cache-control", "headers.etag"],
           },
           publicWrites: ["login"],
-          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"],
+          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"],
           unlimitedPublicWrites: [],
         }),
       },

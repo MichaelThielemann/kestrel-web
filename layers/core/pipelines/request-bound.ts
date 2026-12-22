@@ -9,6 +9,9 @@ export const REQUEST_BOUND_READS: ReadonlySet<string> = new Set(["token", "heade
 export const REQUEST_BOUND_STEPS: ReadonlyMap<string, string> = new Map<string, string>([
   ["authn.changePassword", "token?"],
   ["authn.confirmPassword", "token"],
+  ["authn.endOtherSessions", "token"],
+  ["authn.endSession", "token"],
+  ["authn.listSessions", "token"],
   ["authn.loadSession", "token"],
   ["authn.logout", "token"],
   ["authn.requireRecentAuth", "token"],

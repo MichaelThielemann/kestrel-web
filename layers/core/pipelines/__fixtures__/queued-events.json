@@ -321,6 +321,16 @@
         ]
       }
     ],
+    "endOtherSessions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.endOtherSessions"
+    ],
+    "endOwnSession": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.endSession"
+    ],
     "eventsAbandon": [
       "authn.requireUser",
       "authz.requireRole",
@@ -545,6 +555,11 @@
       "authz.requireRole",
       "authz.require:media.write",
       "media.listTrash"
+    ],
+    "listOwnSessions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authn.listSessions"
     ],
     "listPages": [
       "authn.identifyUser",
@@ -1477,6 +1492,18 @@
     {
       "http": "POST /me/confirm-password",
       "pipeline": "confirmPassword"
+    },
+    {
+      "http": "GET /me/sessions",
+      "pipeline": "listOwnSessions"
+    },
+    {
+      "http": "DELETE /me/sessions/:id",
+      "pipeline": "endOwnSession"
+    },
+    {
+      "http": "POST /me/sessions/end-others",
+      "pipeline": "endOtherSessions"
     },
     {
       "http": "GET /users",

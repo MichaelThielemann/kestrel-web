@@ -681,8 +681,8 @@ cuts.
 
 The same entry gets `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` from
 `presetAuthzPipelines(features, pipelines)` (`pipelines/authz-pipelines.ts`): `login` and, with `mfa`,
-`setupSecondFactor` are the write pipelines a caller without an identity reaches; `me`, `logout`, `changePassword` and
-`confirmPassword` need a signed-in caller and no permission; with `unlimitedLogin` the public writes, which then run no
+`setupSecondFactor` are the write pipelines a caller without an identity reaches; `me`, `logout`, `changePassword`,
+`confirmPassword` and the three own-session pipelines (`listOwnSessions`, `endOwnSession`, `endOtherSessions`) need a signed-in caller and no permission; with `unlimitedLogin` the public writes, which then run no
 `ratelimit.check`, are also unlimited ones. A pipeline in `exclude` is left out. `permissionlessPipelines` replaces `authz-roles`' default
 `["me", "logout"]`, so the list starts from `ROLELESS_PIPELINES`. Without the two keys `authz-roles` reports these
 pipelines as `public-write` and `missing-permission` boot warnings; `boot.test.ts` boots every feature and expects

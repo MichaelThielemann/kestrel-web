@@ -5,7 +5,7 @@ describe("presetAuthzPipelines", () => {
   it("lists login as the public write and keeps the module's default permissionless pipelines next to the own-account ones", () => {
     expect(presetAuthzPipelines([])).toEqual({
       publicWrites: ["login"],
-      permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword"],
+      permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions"],
       unlimitedPublicWrites: [],
     });
   });
@@ -23,6 +23,6 @@ describe("presetAuthzPipelines", () => {
 
   it("leaves out an excluded pipeline and keeps an overridden one", () => {
     const lists = presetAuthzPipelines(["mfa"], { exclude: ["setupSecondFactor", "confirmPassword"], overrides: { login: ["authn.login"] } });
-    expect(lists).toEqual({ publicWrites: ["login"], permissionlessPipelines: ["me", "logout", "changePassword"], unlimitedPublicWrites: [] });
+    expect(lists).toEqual({ publicWrites: ["login"], permissionlessPipelines: ["me", "logout", "changePassword", "listOwnSessions", "endOwnSession", "endOtherSessions"], unlimitedPublicWrites: [] });
   });
 });

@@ -81,7 +81,7 @@ export function withRoleRequired(entries: readonly PresetEntry[]): PresetEntry[]
 }
 
 export const staticPipelineNames = [
-  "login", "logout", "me", "sessionTimes", "changePassword", "confirmPassword", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
+  "login", "logout", "me", "sessionTimes", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
   "cleanupSessions", "getSettings", "setSettings", "listPages", "listAllPages", "readPage", "readAnyPage", "resolvePage", "createPage", "updatePage",
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete",

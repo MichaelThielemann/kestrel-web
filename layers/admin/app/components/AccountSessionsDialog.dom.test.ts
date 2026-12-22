@@ -1,0 +1,100 @@
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AdminSchema } from '#kestrel-admin/types/api'
+import { useSchema } from '../composables/useSchema'
+import AccountSessionsDialog from './AccountSessionsDialog.vue'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: {
+    listOwnSessions: { method: 'GET', path: '/me/sessions' },
+    endOwnSession: { method: 'DELETE', path: '/me/sessions/:id' },
+    endOtherSessions: { method: 'POST', path: '/me/sessions/end-others' },
+  },
+}
+
+const NOW = Date.now()
+const mine = { id: 'mine', createdAt: NOW - 3_600_000, lastSeenAt: NOW - 60_000, current: true }
+const other = { id: 'other', createdAt: NOW - 7_200_000, lastSeenAt: null, current: false }
+
+const q = (selector: string) => document.body.querySelector<HTMLElement>(selector)
+const all = (selector: string) => [...document.body.querySelectorAll<HTMLElement>(selector)]
+
+describe('AccountSessionsDialog', () => {
+  const unregister: (() => void)[] = []
+  let listing: unknown[] = []
+  let listStatus = 200
+  const calls: string[] = []
+  const mounted: { unmount: () => void }[] = []
+  const mountOpen = async () => { mounted.push(await mountSuspended(AccountSessionsDialog, { props: { open: true }, attachTo: document.body })) }
+
+  beforeEach(async () => {
+    calls.length = 0
+    listStatus = 200
+    listing = [mine, other]
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/me/sessions', { method: 'GET', handler: (event) => { setResponseStatus(event, listStatus); return listStatus === 200 ? listing : { error: 'boom', code: 'TRANSIENT', retryable: true } } }))
+    unregister.push(registerEndpoint('/api/me/sessions/other', { method: 'DELETE', handler: () => { calls.push('end other'); listing = [mine]; return { ok: true, current: false } } }))
+    unregister.push(registerEndpoint('/api/me/sessions/end-others', { method: 'POST', handler: () => { calls.push('end others'); listing = [mine]; return { ok: true, ended: 1 } } }))
+    await useSchema().load()
+  })
+
+  afterEach(() => {
+    mounted.splice(0).forEach((w) => w.unmount())
+    unregister.splice(0).forEach((u) => u())
+    useSchema().clear()
+  })
+
+  it('lists the sessions with the current one marked and shows no id or token', async () => {
+    await mountOpen()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+    expect(all('[data-test="session-current"]')).toHaveLength(1)
+    expect(all('.sessions__item')[0]!.hasAttribute('data-current')).toBe(true)
+    expect(q('.sessions__list')!.textContent).not.toContain('other')
+    expect(all('.sessions__item')[1]!.textContent).not.toContain('Last active')
+  })
+
+  it('asks before ending one session and ends it on confirm', async () => {
+    await mountOpen()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+    all('.sessions__item')[1]!.querySelector<HTMLElement>('[data-test="session-end"]')!.click()
+    await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).not.toBeNull())
+    expect(calls).toEqual([])
+    q('[data-test="session-confirm"]')!.click()
+    await vi.waitFor(() => expect(calls).toEqual(['end other']))
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
+    expect(q('[data-test="sessions-empty"]')).not.toBeNull()
+  })
+
+  it('asks before ending all other sessions', async () => {
+    await mountOpen()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+    q('[data-test="sessions-end-others"]')!.click()
+    await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).not.toBeNull())
+    expect(calls).toEqual([])
+    q('[data-test="session-confirm"]')!.click()
+    await vi.waitFor(() => expect(calls).toEqual(['end others']))
+  })
+
+  it('warns before ending the current session and sends nothing until confirmed', async () => {
+    await mountOpen()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+    all('.sessions__item')[0]!.querySelector<HTMLElement>('[data-test="session-end"]')!.click()
+    await vi.waitFor(() => expect(q('[data-test="session-current-warning"]')).not.toBeNull())
+    expect(calls).toEqual([])
+    q('[data-test="session-cancel"]')!.click()
+    await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).toBeNull())
+  })
+
+  it('shows a load failure with a retry', async () => {
+    listStatus = 500
+    await mountOpen()
+    await vi.waitFor(() => expect(q('[data-test="sessions-load-error"]')).not.toBeNull())
+    listStatus = 200
+    q('[data-test="sessions-retry"]')!.click()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+  })
+})

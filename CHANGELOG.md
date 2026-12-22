@@ -496,6 +496,12 @@
   "Refresh". The reason column shows an abandoned and a crashed delivery in the editor's language, mapped from the
   `reason` of `events.listDead`.
 
+- The admin account menu lists the account's active sessions ("Active sessions") and ends one or all others. The preset
+  routes `GET /me/sessions`, `DELETE /me/sessions/:id` and `POST /me/sessions/end-others` (`listOwnSessions`,
+  `endOwnSession`, `endOtherSessions`), open to every signed-in account with a role and limited to its own sessions.
+  Each session shows when it began, when it was last active (only with an idle limit) and whether it is the current
+  one; ending the current one asks first and signs the account out. Needs `kestrel-authn-multi` with
+  `authn.listSessions`, `authn.endSession` and `authn.endOtherSessions`.
 - A collection of `shared/model.ts` takes `indexes`, lists of field names of the collection or `createdAt` and
   `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
   `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is

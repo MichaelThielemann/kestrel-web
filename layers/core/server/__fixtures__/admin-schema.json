@@ -1247,6 +1247,18 @@
       "method": "POST",
       "path": "/me/confirm-password"
     },
+    "listOwnSessions": {
+      "method": "GET",
+      "path": "/me/sessions"
+    },
+    "endOwnSession": {
+      "method": "DELETE",
+      "path": "/me/sessions/:id"
+    },
+    "endOtherSessions": {
+      "method": "POST",
+      "path": "/me/sessions/end-others"
+    },
     "listUsers": {
       "method": "GET",
       "path": "/users"

@@ -36,6 +36,7 @@ const initials = computed(() => avatarInitials(username.value))
 const accountCollections = computed(() => collections.value.filter((c) => c.mode === 'single' && c.nav !== false && c.placement === 'account' && capabilities.hasVerb(c.name, 'get')))
 
 const changePasswordOpen = ref(false)
+const sessionsOpen = ref(false)
 
 function selectLang(value: unknown) { lang.value = boundaryCast<string>(value, 'dom') }
 function signOut() { void logout() }
@@ -105,8 +106,13 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           <span>{{ t('account.password.menu') }}</span>
         </DropdownMenuItem>
 
+        <DropdownMenuItem v-if="capabilities.has('listOwnSessions')" class="admin-account__item" @select="sessionsOpen = true">
+          <KestrelUiIcon name="monitor" size="1rem" class="admin-account__item-icon" />
+          <span>{{ t('account.sessions.menu') }}</span>
+        </DropdownMenuItem>
+
         <template v-if="accountCollections.length">
-          <DropdownMenuSeparator v-if="capabilities.has('changePassword')" class="admin-account__sep" />
+          <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions')" class="admin-account__sep" />
           <DropdownMenuLabel class="admin-account__group-label">{{ t('account.collections') }}</DropdownMenuLabel>
           <DropdownMenuItem
             v-for="c in accountCollections"
@@ -128,6 +134,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   </DropdownMenuRoot>
 
   <KestrelChangePasswordDialog v-model:open="changePasswordOpen" />
+  <KestrelAccountSessionsDialog v-if="capabilities.has('listOwnSessions')" v-model:open="sessionsOpen" />
 </template>
 
 <style lang="scss">

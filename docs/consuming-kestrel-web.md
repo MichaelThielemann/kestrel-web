@@ -498,7 +498,7 @@ rather than booting with something plausible.
 - **`authz-roles.publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites`** —
   `presetAuthzPipelines(features, { exclude, unlimitedLogin })`: the write pipelines a caller without a session
   reaches on purpose (`login` and, with `mfa`, `setupSecondFactor`), the pipelines every signed-in account may run
-  without an `authz.require` step (`me`, `logout`, `changePassword`, `confirmPassword`), and, with
+  without an `authz.require` step (`me`, `logout`, `changePassword`, `confirmPassword`, `listOwnSessions`, `endOwnSession`, `endOtherSessions`), and, with
   `unlimitedLogin: true`, the public writes that run no rate limit because something in front of the server limits
   them. kestrel refuses to boot another pipeline a caller without a session reaches with a write step (`public-write`)
   and warns about another one without a permission (`missing-permission`). Set a key in `overrides` and it replaces
@@ -1293,6 +1293,15 @@ the password change) confirms it: 200 and the session counts as fresh again, 400
 the password is wrong. The admin asks for the password in a dialog and repeats the action on its own.
 `setPassword` refuses the caller's own account with 400; one's own password changes through
 `POST /me/password` with the current one.
+
+**Own sessions.** Three pipelines let a signed-in account see and end its own sessions, behind `authn.requireUser` and
+the role check and with no permission: `GET /me/sessions` (`listOwnSessions`) answers `[{ id, createdAt, lastSeenAt,
+current }]`, `DELETE /me/sessions/:id` (`endOwnSession`) ends one and answers 404 for a session of another account,
+and `POST /me/sessions/end-others` (`endOtherSessions`) ends every other one. Ending the current session removes the
+session cookie. They need `authn-multi` with the steps `authn.listSessions`, `authn.endSession` and
+`authn.endOtherSessions`, and store nothing beyond the session rows. The admin offers them as "Active sessions" in the
+account menu, asks before ending anything and warns before ending the session in use, which signs the account out.
+`lastSeenAt` is `null` without an idle limit. The idle limit of the account is unchanged.
 
 **Idle limit.** `session.idleTimeoutSeconds` passes `idleTimeoutSeconds` to `authn-multi`, which then also
 ends a session after that many seconds without a request, up to 60 seconds earlier, because it records

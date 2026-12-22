@@ -100,6 +100,9 @@ export type Identity = Omit<ResponseOf<'me', 200>, 'claims'> & { claims: Identit
 
 export type LoginResponse = Omit<ResponseOf<'login', 200>, 'identity'> & { identity: Identity }
 
+/** One live session of the caller as `GET /me/sessions` lists it. */
+export type OwnSession = ResponseOf<'listOwnSessions', 200>[number]
+
 export type User = ResponseOf<'getUser', 200>
 
 export type UserDeleteResponse = ResponseOf<'deleteUser', 200>
