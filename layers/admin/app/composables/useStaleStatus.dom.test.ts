@@ -400,10 +400,10 @@ describe('useStaleStatus', () => {
     expect(api.announcement.value).toBe('')
 
     await api.watch(3)
-    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show changed.')
+    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show or redirects changed.')
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.status.value?.stale).toBe(2)
-    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show changed.')
+    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show or redirects changed.')
     await vi.advanceTimersByTimeAsync(4000)
     expect(api.status.value?.stale).toBe(0)
     expect(api.announcement.value).toBe('Every published page shows its current content.')

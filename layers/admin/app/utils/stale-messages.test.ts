@@ -20,8 +20,8 @@ function status(over: Partial<StaleStatus> = {}): StaleStatus {
 describe('staleCountText', () => {
   const expected: Record<StaleCount, { en: [string, string], de: [string, string] }> = {
     waiting: {
-      en: ['1 page waits to be re-rendered because content it shows changed.', '2 pages wait to be re-rendered because content they show changed.'],
-      de: ['1 Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte geändert haben.', '2 Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte geändert haben.'],
+      en: ['1 page waits to be re-rendered because content it shows or a redirect changed.', '2 pages wait to be re-rendered because content they show or redirects changed.'],
+      de: ['1 Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.', '2 Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.'],
     },
     failed: {
       en: ['1 page could not be re-rendered.', '2 pages could not be re-rendered.'],
