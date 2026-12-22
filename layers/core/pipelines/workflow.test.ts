@@ -1,3 +1,4 @@
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { describe, expect, it } from "vitest";
@@ -311,6 +312,29 @@ describe("delivery and content config of the workflow", () => {
     const modules = presetModuleConfig(options(["workflow"]));
     const content = effectiveModuleConfig(modules.find((entry) => entry.use === "@michaelthielemann/kestrel-content-default") ?? { use: "" });
     expect(content).toMatchObject({ types: { pages: { completeWhen: { field: "status", equals: "published" } } } });
+  });
+
+  const finishedLive = { pages: { workflow: { field: "status", live: "finished", draft: "draft" } } };
+  const delivered = (modules: readonly ModuleEntry[]): unknown => {
+    const config = effectiveModuleConfig(modules.find((entry) => entry.use === "@michaelthielemann/kestrel-delivery-static") ?? { use: "" });
+    return isRecord(config) ? config.types : undefined;
+  };
+
+  it("gives delivery-static the live state of collectionsUi where there is no workflow definition", () => {
+    const features: Feature[] = ["delivery", "revisions", "sanitizeSvg"];
+    expect(delivered(presetModuleConfig(options(features, { collectionsUi: finishedLive })))).toMatchObject({ pages: { statusField: "status", publishedValue: "finished" } });
+    const unchanged = delivered(presetModuleConfig(options(features)));
+    expect(isRecord(unchanged) ? unchanged.pages : undefined).not.toHaveProperty("publishedValue");
+  });
+
+  it("reports a hand-written delivery-static entry that disagrees with collectionsUi without a workflow definition", () => {
+    const features: Feature[] = ["delivery", "sanitizeSvg"];
+    const composedModules = presetModuleConfig(options(features, { collectionsUi: finishedLive }));
+    const handWritten = composedModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { use: entry.use, config: { ...boundaryCast<Record<string, unknown>>(effectiveModuleConfig(entry), "json"), types: { pages: {} } } } : entry));
+    const codes = (modules: ModuleEntry[], collectionsUi?: typeof finishedLive): string[] => checkPreset({ modules, features, collections: types, ...(collectionsUi === undefined ? {} : { collectionsUi }) }).problems.map((problem) => problem.code);
+    expect(codes(composedModules, finishedLive)).not.toContain("preset/delivery-live-differs");
+    expect(codes(handWritten, finishedLive)).toContain("preset/delivery-live-differs");
+    expect(codes(handWritten)).not.toContain("preset/delivery-live-differs");
   });
 
   it("reports a hand-written delivery-static or content-default entry that disagrees with the workflow about what is live", () => {

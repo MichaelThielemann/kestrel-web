@@ -1925,6 +1925,11 @@ live as the workflow does: the `delivery-static` type of each workflow collectio
 when that field is localized and none otherwise. `checkPreset()` compares them and reports
 `preset/workflow-delivery-differs` and `preset/workflow-complete-when-differs`.
 
+A collection without a workflow definition is live in what `collectionsUi` declares, `published` of `status` without a
+declaration. `presetModuleConfig()` gives its `delivery-static` type that `statusField` and `publishedValue` when they
+differ from this default, and `checkPreset()` reports a hand-written type that disagrees as
+`preset/delivery-live-differs`.
+
 #### Who else is editing (`presence`)
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your
 dependencies; `presetModuleConfig()` adds the module. It covers every collection with an editor: pages, the entries

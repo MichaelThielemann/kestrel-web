@@ -254,6 +254,33 @@ export function workflowConsistencyFindings(
   return findings;
 }
 
+/**
+ * The delivery-static types of the collections without a workflow definition that take another state as live than
+ * `collectionsUi` and the status field declare. A setting the entry leaves out counts as the module's default.
+ */
+export function deliveryLiveFindings(
+  modules: readonly { use: string; config?: unknown }[],
+  definitions: WorkflowDefinitions,
+  collections: Readonly<Record<string, CollectionModel>>,
+  collectionsUi: Record<string, WorkflowUi> | undefined,
+): WorkflowFinding[] {
+  const findings: WorkflowFinding[] = [];
+  for (const [collection, routed] of Object.entries(typesOf(modules, DELIVERY_MODULE))) {
+    const model = collections[collection];
+    if (Object.hasOwn(definitions, collection) || model === undefined || !isRecord(routed)) continue;
+    const workflow = resolveWorkflow(collection, model, collectionsUi?.[collection]);
+    if (workflow === undefined) continue;
+    const field = routed.statusField ?? "status";
+    const live = routed.publishedValue ?? "published";
+    if (field === workflow.field && live === workflow.live) continue;
+    findings.push({
+      code: "preset/delivery-live-differs",
+      message: `preset: delivery-static type "${collection}" takes ${JSON.stringify(live)} of ${JSON.stringify(field)} as live, but "${collection}" is live in "${workflow.live}" of "${workflow.field}" – set statusField: ${JSON.stringify(workflow.field)} and publishedValue: ${JSON.stringify(workflow.live)} (presetModuleConfig() does)`,
+    });
+  }
+  return findings;
+}
+
 export interface WorkflowFinding {
   code: string;
   message: string;

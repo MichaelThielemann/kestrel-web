@@ -452,6 +452,15 @@ function deliveryTypes(
   }));
 }
 
+function declaredLiveValues(types: Record<string, CollectionModel>, collectionsUi: Record<string, WorkflowUi> | undefined): Record<string, { field: string; live: string }> {
+  return Object.fromEntries(routedCollections(types).flatMap((name) => {
+    const model = types[name];
+    const workflow = model === undefined ? undefined : resolveWorkflow(name, model, collectionsUi?.[name]);
+    if (workflow === undefined || (workflow.field === "status" && workflow.live === "published")) return [];
+    return [[name, { field: workflow.field, live: workflow.live }]];
+  }));
+}
+
 function pluralLabel(name: string, ui: WorkflowUi | undefined): string {
   const label: unknown = typeof ui === "object" && ui !== null && "label" in ui ? Reflect.get(ui, "label") : undefined;
   const plural: unknown = typeof label === "object" && label !== null ? Reflect.get(label, "plural") : undefined;
@@ -857,7 +866,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     if (siteUrl === undefined) warnWithoutSiteUrl();
     modules.push({ use: "@michaelthielemann/kestrel-renderer-nuxt", config: {} });
     modules.push(preset("@michaelthielemann/kestrel-delivery-static", {
-      types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }), workflowLive),
+      types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }), { ...declaredLiveValues(types, options.collectionsUi), ...workflowLive }),
       prefix: SITE_PREFIX,
       prefixPrimary: options.prefixPrimary ?? false,
       reservedPaths: [...RESERVED_PATHS],

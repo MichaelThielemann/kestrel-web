@@ -55,7 +55,8 @@ import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSess
 import { mediaStripEnabled } from "./media-strip";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
-import { WORKFLOW_MODULE, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowProblems } from "./workflow";
+import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowProblems } from "./workflow";
+import type { WorkflowDefinitions } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
 
@@ -670,18 +671,19 @@ function checkWorkflow(
   collections: Record<string, CollectionModel>,
   collectionsUi: Record<string, WorkflowUi> | undefined,
   sink: PresetSink,
-): void {
+): WorkflowDefinitions {
   const resolved = resolveWorkflowDefinitions(modules, collections);
-  if (resolved === undefined) return;
+  if (resolved === undefined) return {};
   if ("problem" in resolved) {
     sink.report({ code: "preset/workflow-definition", message: `preset: ${resolved.problem}` });
-    return;
+    return {};
   }
   for (const finding of workflowProblems(resolved.definitions, collections, collectionsUi)) sink.report(finding);
   for (const finding of workflowConsistencyFindings(modules, resolved.definitions, collections)) sink.report(finding);
   for (const { collection, transition, permission } of unheldPermissions(modules, resolved.definitions)) {
     sink.warn({ code: "preset/workflow-permission-unheld", message: `preset: no role holds "${permission}", which transition "${transition}" of "${collection}" requires – only a role with "*" can run it` });
   }
+  return resolved.definitions;
 }
 
 /**
@@ -1017,7 +1019,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
-  if (enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE)) checkWorkflow(options.modules, collections, options.collectionsUi, sink);
+  const definitions = enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE) ? checkWorkflow(options.modules, collections, options.collectionsUi, sink) : {};
+  for (const finding of deliveryLiveFindings(options.modules, definitions, collections, options.collectionsUi)) sink.report(finding);
 
   const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
   pipelines = withHiddenBlocksOmitted(pipelines, hiddenBlockOptions);
