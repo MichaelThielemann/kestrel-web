@@ -25,9 +25,13 @@ const title = computed(() => {
   if (mode.value === 'restore') return props.state?.total === 1 ? t('trash.restoreDialog.titleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.restoreDialog.title', { n: props.state?.total ?? 0 })
   return rowCount.value === 1 ? t('trash.dialog.purgeTitleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.dialog.purgeTitle', { n: rowCount.value })
 })
+const warnKey = computed(() => {
+  if (props.state?.stepped) return onlyTranslations.value ? 'trash.restoreDialog.warnSteppedTranslation' : 'trash.restoreDialog.warnStepped'
+  return onlyTranslations.value ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn'
+})
 const more = computed(() => Math.max(0, rowCount.value - PREVIEW))
 const rows = computed<TrashListRow[]>(() => {
-  const status = mode.value === 'restore' ? { text: t('trash.restoreDialog.status'), icon: 'globe' as const, tone: 'warning' as const } : undefined
+  const status = mode.value === 'restore' ? { text: t(props.state?.stepped ? 'trash.restoreDialog.statusStepped' : 'trash.restoreDialog.status'), icon: 'globe' as const, tone: 'warning' as const } : undefined
   return (props.state?.rows ?? []).slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, status }))
 })
 const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => ({
@@ -50,13 +54,14 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
         <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
+        <p v-if="state.offline > 0" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" />{{ countMessage(t, 'trash.problems.offline', state.offline) }}</p>
         <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <p>{{ onlyServerErrors ? t('trash.problems.stayServer') : t('trash.problems.stay') }}</p>
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
-          <p>{{ countMessage(t, onlyTranslations ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn', rowCount) }}</p>
+          <p>{{ countMessage(t, warnKey, rowCount) }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
@@ -95,6 +100,11 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
   align-items: center;
   gap: var(--k-space-6);
   color: var(--k-success-text);
+}
+.collection-trash-dialog__offline {
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-6);
 }
 .collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }
 .collection-trash-dialog__progress {

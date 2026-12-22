@@ -6,7 +6,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, CollectionTrashItem } from '#kestrel-admin/types/api'
-import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import CollectionTrash from './CollectionTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -51,8 +51,9 @@ let items: CollectionTrashItem[] = []
 let refuse: Record<string, { status: number, data: unknown }> = {}
 let recordsActor = true
 let purgeFails = false
+let restoredStatus: string | undefined
 const workflow = { field: 'status', live: 'published', draft: 'draft' }
-const pagesSchema = boundaryCast<SerializedCollection>({ name: 'pages', mode: 'multi', workflow, fields: { status: { type: 'enum', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } } }, 'json')
+const pagesSchema = boundaryCast<AdminCollection>({ name: 'pages', mode: 'multi', workflow, fields: { status: { type: 'enum', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } } }, 'json')
 
 function post(path: string, answer: (body: unknown, event: H3Event) => unknown) {
   unregisterAll.push(registerEndpoint(`/api${path}`, {
@@ -70,6 +71,7 @@ beforeEach(async () => {
   refuse = {}
   recordsActor = true
   purgeFails = false
+  restoredStatus = undefined
   items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'published' } })]
   useToast().clear()
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -82,7 +84,7 @@ beforeEach(async () => {
         return refusal.data
       }
       items = items.filter((row) => row.id !== item)
-      return { id: `d-${item}`, updatedAt: 10 }
+      return { id: `d-${item}`, updatedAt: 10, ...(restoredStatus === undefined ? {} : { status: restoredStatus }) }
     })
   }
   post('/admin/pages/trash/e1-de/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
@@ -107,8 +109,9 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function mountTrash() {
-  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: pagesSchema }, attachTo: document.body })
+async function mountTrash(stepped = false) {
+  const withSteps = boundaryCast<AdminCollection>({ ...pagesSchema, transitions: [] }, 'json')
+  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: stepped ? withSteps : pagesSchema }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(items.length))
   return wrapper
@@ -180,6 +183,39 @@ describe('CollectionTrash', () => {
     dialogButton(en['trash.restore'])?.click()
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
     expect(posted.map((call) => call.query)).toEqual([{}, { confirmed: 'true' }])
+  })
+
+  it('says in a collection with steps that a public entry comes back live only for a caller who may publish it', async () => {
+    const wrapper = await mountTrash(true)
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.warnStepped'])
+    expect(dialog()?.textContent).not.toContain(en['trash.restoreDialog.warn'])
+    expect(dialog()?.textContent).toContain(en['trash.restoreDialog.statusStepped'])
+  })
+
+  it('warns that an entry which was public came back as a draft', async () => {
+    restoredStatus = 'draft'
+    const wrapper = await mountTrash(true)
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.restore'])?.click()
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['trash.restoredOffline']]]))
+  })
+
+  it('confirms a plain restore when the entry came back as it was', async () => {
+    restoredStatus = 'published'
+    const wrapper = await mountTrash(true)
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.restore'])?.click()
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['trash.restored']]]))
   })
 
   it('restores an entry that was not public at once and lists the public ones of a mixed selection', async () => {

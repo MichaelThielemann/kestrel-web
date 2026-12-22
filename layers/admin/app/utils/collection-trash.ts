@@ -69,3 +69,8 @@ export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutco
 export function restoredCount(outcomes: readonly TrashRestoreOutcome[]): number {
   return outcomes.filter((outcome) => outcome.restored).length
 }
+
+/** How many of the restored rows were live and came back in another state. */
+export function offlineCount(outcomes: readonly TrashRestoreOutcome[]): number {
+  return outcomes.filter((outcome) => outcome.restored && outcome.offline === true).length
+}

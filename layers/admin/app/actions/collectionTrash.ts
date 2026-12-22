@@ -1,10 +1,10 @@
 import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
-import { trashName } from '../utils/collection-trash'
+import { trashName, trashStatus } from '../utils/collection-trash'
 import { humanizeFieldName } from '../utils/humanize'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -39,6 +39,8 @@ export interface TrashRestoreOutcome {
   lines: string[]
   /** The message of the answer for a refusal this module has no wording for. */
   message?: string
+  /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
+  offline?: boolean
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -50,6 +52,8 @@ export interface TrashRestoreInput extends WithDeps {
   confirmed: boolean
   /** The collection's fields, to name a refused field by its label. */
   fields?: Record<string, SerializedField>
+  /** The collection's workflow, to tell whether an entry that was live came back in another state. */
+  workflow?: Workflow
   refresh?: RefreshPort
   report?: (report: TrashRestoreReport) => void
 }
@@ -115,24 +119,27 @@ async function holderOf(deps: ActionDeps, collection: string, id: string): Promi
   }
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, fields: Record<string, SerializedField>): Promise<TrashRestoreOutcome> {
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, fields: Record<string, SerializedField>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
+  let back: Document
   try {
     if (item.kind === 'document') {
-      const restored = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), confirmed ? { query: { confirmed: true } } : undefined)
-      updatedAt = restored.updatedAt
+      back = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), confirmed ? { query: { confirmed: true } } : undefined)
     } else {
       const stored = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id: item.documentId }), { query: item.locale === null ? undefined : { locale: item.locale } })
-      updatedAt = (await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)).updatedAt
+      back = await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)
     }
+    updatedAt = back.updatedAt
   } catch (e) {
     const { refusal, path, holderId, lines, message } = refusalOf(deps, e, fields)
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
     return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
+  const state = workflow === undefined ? undefined : back[workflow.field]
+  if (workflow !== undefined && typeof state === 'string' && state !== workflow.live && (confirmed || trashStatus(item, workflow) === workflow.live)) outcome.offline = true
   if (item.locale !== null) outcome.locales.push(item.locale)
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
@@ -151,10 +158,10 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
   name: 'restoreTrash',
   steps: [
     defineUiStep<TrashRestoreInput, TrashRestoreReport>('trash.restore', async (ctx) => {
-      const { deps, collection, items, confirmed, fields = {} } = ctx.input
+      const { deps, collection, items, confirmed, fields = {}, workflow } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, fields))
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, fields, workflow))
       ctx.input.report?.(report)
     }),
     dataReload<TrashRestoreInput, TrashRestoreReport>(),

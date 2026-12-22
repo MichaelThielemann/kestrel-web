@@ -1790,7 +1790,9 @@ runs the transition with the revision author `schedule`.
 With the `trash` feature, a restore from the trash runs the guard as `workflow.guard:<c>?origin=trash`. An entry that was
 live when it was deleted comes back live for a caller who holds the permission of a transition into the live state, and
 as a draft for a caller who only holds `<c>.write`, even when the restore is confirmed: the confirmation says that the
-entry was live, it is not a permission to publish.
+entry was live, it is not a permission to publish. The `when` rules of the transition (`notBy`, `complete`) are not
+evaluated for a restore. The admin's restore dialog tells a collection with steps that a live entry comes back live only
+for a caller who may publish it, and a restore that left an entry as a draft is reported as such.
 
 The definition of a collection comes from the `workflow` option of `presetModuleConfig()`:
 

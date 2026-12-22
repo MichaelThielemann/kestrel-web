@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
-import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { countMessage } from '../utils/media-removal'
 import { statusChoices } from '../utils/workflow-status'
 import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTrash'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: SerializedCollection }>()
+const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: AdminCollection }>()
 
 const { t } = useT()
 const root = ref<HTMLElement | null>(null)
@@ -19,6 +19,8 @@ const workflow = computed(() => props.schema?.workflow)
 const choices = computed(() => (props.schema === undefined ? [] : statusChoices(props.schema, t)))
 const trash = useCollectionTrash(computed(() => props.collection), {
   fields: computed(() => props.schema?.fields),
+  workflow,
+  stepped: computed(() => props.schema?.transitions !== undefined),
   onSettled: () => {
     void nextTick(() => {
       if (focusTimer) clearTimeout(focusTimer)

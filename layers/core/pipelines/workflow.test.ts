@@ -128,6 +128,12 @@ describe("a preset with the workflow feature", () => {
     expect(result.problems.map((problem) => problem.code)).toContain("preset/workflow-module-missing");
   });
 
+  it("refuses the combination with trash when the module entry of workflow-default is missing", () => {
+    const modules = withoutModule(presetModuleConfig(options(["workflow", "trash"])), WORKFLOW_MODULE);
+    const result = checkPreset({ modules, features: ["workflow", "trash"], collections: types });
+    expect(result.problems.map((problem) => problem.code)).toContain("preset/workflow-module-missing");
+  });
+
   it("composes the transition, schedule, status and history pipelines per collection", () => {
     const result = composed(["workflow"]);
     expect(result.problems).toEqual([]);

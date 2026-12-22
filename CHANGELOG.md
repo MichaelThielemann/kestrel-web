@@ -692,7 +692,11 @@
   With the `trash` feature, `restore<Name>FromTrash` and `restore<Name>TranslationFromTrash` run the workflow guard as
   `workflow.guard:<name>?origin=trash` before the write: an entry that was live when it was deleted comes back live only
   for a caller who holds the permission of a transition into the live state, and as a draft for any other, whatever the
-  restore's `confirmed=true` says. Needs the `kestrel` release whose `workflow-default` knows `origin=trash`.
+  restore's `confirmed=true` says. The `when` rules of the transition are not evaluated for a restore. The combination needs
+  the module `@michaelthielemann/kestrel-workflow-default` (the preset refuses the `workflow` feature without it) in the
+  `kestrel` release that knows `origin=trash`. The admin's restore dialog says for a collection with steps that a live
+  entry comes back live only for a caller who may publish it, and a restore that left an entry as a draft ends in a
+  warning that says so.
 - With the feature on, the admin offers the transitions of the definition instead of Publish and Take offline: a button
   for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
   server blocks disabled with its reason (written under the entry in the menu), a comment dialog (required where the transition requires it) and the saving
