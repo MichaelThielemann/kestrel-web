@@ -21,6 +21,8 @@ import { useEditFormActions } from './useEditFormActions'
 import { useEditDraft } from './useEditDraft'
 import { useEditFormFreshness } from './useEditFormFreshness'
 import { useWorkingCopy } from './useWorkingCopy'
+import { useCopyLoad } from './useCopyLoad'
+import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { headAuthor } from '../utils/revision-author'
 import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -99,9 +101,11 @@ export function useEditForm(opts: UseEditFormOptions) {
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
-  const { canUndo, canRedo, recordHistory, undo, redo, resetHistory } = useEditFormHistory({
+  let edited: (depth: number) => void = () => {}
+  const { canUndo, canRedo, recordHistory, undo, redo, resetHistory, depth } = useEditFormHistory({
     values,
     versions,
+    onRecord: (count) => edited(count),
     onRestore: () => {
       for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
       for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
@@ -109,11 +113,21 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
+  const heard = shallowRef<{ status: unknown } | null>(null)
+  const readStatus = (): unknown => (workflow.value === undefined ? undefined : baseline.value[workflow.value.field])
+  const knownStatus = (): unknown => (heard.value === null ? readStatus() : heard.value.status)
+  const stepping = ref<string | null>(null)
+  let leaving = false
+  let steps = 0
+
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
     dirty: () => dirty.value,
+    savedStatus: knownStatus,
     save: async () => (await submit()).ok,
     reload: () => reload(),
+    sync: () => sync(),
+    hold: (work) => holdSaves(work),
     warn: (message) => {
       formErrorTone.value = 'warning'
       formError.value = message
@@ -126,12 +140,37 @@ export function useEditForm(opts: UseEditFormOptions) {
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay,
+    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit,
   })
+
+  const copyLoad = useCopyLoad({
+    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, values, formValuesOf,
+    dirty: () => dirty.value,
+    reload: () => reload(),
+    readPage: () => readPage(),
+    readCopy: workingCopy.readWithBase,
+    readBase: workingCopy.baseSnapshot,
+    recordHistory,
+    historyDepth: depth,
+    writeField: (name, value) => writeField(name, value),
+  })
+  edited = copyLoad.edited
+
+  watch(baselineGeneration, () => {
+    heard.value = null
+    copyLoad.forget()
+  }, { flush: 'sync' })
 
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
     formError.value = ''
-    rebaseValuesOnto(record, keep)
+    copyLoad.carried(() => rebaseValuesOnto(record, keep))
+  }
+
+  function changedStatus(record: StoredRecord): string | undefined {
+    const field = workflow.value?.field
+    if (field === undefined || !workingCopy.enabled.value) return undefined
+    const status = record.row[field]
+    return typeof status === 'string' && status !== readStatus() ? status : undefined
   }
 
   const equalToSaved = rememberingValuesEqual()
@@ -159,7 +198,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const statusField = computed(() => workflow.value?.field ?? '')
   const savedStatus = computed(() =>
-    statusField.value ? (boundaryCast<string | undefined>(baseline.value[statusField.value], 'json') ?? '') : '',
+    statusField.value ? (boundaryCast<string | undefined>(workingCopy.enabled.value ? knownStatus() : readStatus(), 'json') ?? '') : '',
   )
 
   const renderableFields = computed<Record<string, SerializedField>>(() =>
@@ -252,9 +291,11 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   function applySaved(saved: Document) {
-    const record = workingCopy.adopt(saved) ?? saved
+    const adopted = workingCopy.adopt(saved)
+    const record = adopted ?? saved
     setTranslations(record)
     rebaseline(record)
+    if (adopted === null) void workingCopy.written(saved).catch(() => {})
     void refreshState()
     draft.afterSave()
   }
@@ -297,6 +338,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirtyKeys: () => dirtyKeys.value,
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
+    pageUpdatedAt: () => workingCopy.pageVersion.value,
+    copyUpdatedAt: () => (workingCopy.live.value ? null : copyLoad.version.value),
+    leavingLive: () => leaving,
     copyRebase: () => (workingCopy.rebasing.value === null ? null : { copyUpdatedAt: workingCopy.rebasing.value }),
     liveRefused: () => keepValuesOnLivePage(),
     setField,
@@ -322,16 +366,83 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { copyTranslation, revealError, revealMoves, registerRevealError, conflict } = actions
   watch(conflict, (open) => {
     if (open === null) workingCopy.endRebase()
+    else if (open.kind === 'overlap' && statusField.value && workingCopy.enabled.value) {
+      heard.value = { status: open.stored.row[statusField.value] }
+      void loadDelivery()
+    }
   })
 
   const workflowSync = ref(0)
 
+  function withoutStatus(from: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(from).filter(([key]) => key !== statusField.value))
+  }
+
+  function planAgainst(record: StoredRecord, from: Record<string, unknown>) {
+    return planRebase({
+      fieldKeys: fieldKeys().filter((key) => key !== statusField.value),
+      baseline: from,
+      values: snapshotValues(values),
+      stored: record.values,
+      blocksField: blocksField.value,
+      locale: locale.value,
+    })
+  }
+
+  function unsavedValues(keys: readonly string[] = dirtyKeys.value): Record<string, unknown> {
+    const current = snapshotValues(values)
+    return withoutStatus(Object.fromEntries(keys.map((key) => [key, current[key]])))
+  }
+
+  let lastSeen: StoredRecord | null = null
+
+  function noticeMerged(record: StoredRecord, status: string | undefined): void {
+    void freshness.notice(record.updatedAt, { merged: true, ...(status === undefined ? {} : { status }) })
+  }
+
+  function followLiveness(record: StoredRecord): boolean {
+    const current = workflow.value
+    if (current === undefined || !workingCopy.enabled.value) return false
+    const status = changedStatus(record)
+    if ((record.row[current.field] === current.live) === (readStatus() === current.live)) {
+      if (status !== undefined) heard.value = { status }
+      return false
+    }
+    const plan = planAgainst(record, baseline.value)
+    if (plan.kind === 'merge') {
+      rebaseOnto(record, plan.keep)
+      noticeMerged(record, status)
+    } else {
+      conflict.value = { ...plan, kind: 'overlap', stored: record }
+    }
+    workflowSync.value += 1
+    void loadDelivery()
+    return true
+  }
+
+  let held: Promise<void> | null = null
+  async function holdSaves<T>(work: () => Promise<T>): Promise<T> {
+    if (!workingCopy.enabled.value) return work()
+    steps += 1
+    const running = work()
+    const settled = running.then(() => {}, () => {})
+    held = settled
+    try {
+      return await running
+    } finally {
+      if (held === settled) held = null
+    }
+  }
+
+  async function sync(): Promise<void> {
+    if (!workingCopy.enabled.value) return reload()
+    await reload(() => unsavedValues())
+  }
+
   async function keepValuesOnLivePage(): Promise<void> {
     const page = await readPage()
     if (page === null) return
-    workingCopy.setLive(page.row)
-    const status = statusField.value
-    rebaseOnto(page, Object.fromEntries(Object.entries(snapshotValues(values)).filter(([key]) => key !== status)))
+    rebaseOnto(page, withoutStatus(snapshotValues(values)))
     formErrorTone.value = 'warning'
     formError.value = deps.t('workingCopy.liveRefused')
     void loadDelivery()
@@ -347,25 +458,20 @@ export function useEditForm(opts: UseEditFormOptions) {
       return
     }
     const base = sentBase ?? (await workingCopy.baseSnapshot(copy))
-    workingCopy.setLive(page.row)
-    const status = statusField.value
-    const plan = planRebase({
-      fieldKeys: fieldKeys().filter((key) => key !== status),
-      baseline: formValuesOf(base),
-      values: snapshotValues(values),
-      stored: page.values,
-      blocksField: blocksField.value,
-      locale: locale.value,
-    })
+    const live = page.row[statusField.value] === workflow.value?.live
+    const plan = planAgainst(page, formValuesOf(base))
     workingCopy.startRebase(copy)
     workflowSync.value += 1
     void loadDelivery()
-    if (plan.kind === 'merge' && workingCopy.live.value) {
+    if (plan.kind === 'merge' && live) {
       rebaseOnto(page, plan.keep)
       await submit()
       return
     }
-    if (!workingCopy.live.value) rebaseOnto(page, Object.fromEntries(Object.entries(snapshotValues(values)).filter(([key]) => key !== status)))
+    if (!live) {
+      rebaseOnto(page, withoutStatus(snapshotValues(values)))
+      copyLoad.holds(copy.updatedAt)
+    }
     conflict.value = plan.kind === 'merge' ? { kind: 'overlap', stored: page, keep: plan.keep, fields: [], blocks: false } : { ...plan, kind: 'overlap', stored: page }
   }
 
@@ -374,13 +480,72 @@ export function useEditForm(opts: UseEditFormOptions) {
   function takeStored(): void {
     const before = loadedUpdatedAt.value
     const dropped = actions.takeStored()
+    copyLoad.forget()
     if (dropped) draft.keep(dropped, before)
   }
   const submit = (): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()
     return gone.value ? recreate() : actions.submit()
   }
-  const setStatus = (next: string): Promise<SubmitResult> => (canWrite.value ? actions.setStatus(next) : refused())
+  const leavesLive = (next: string): boolean => workingCopy.live.value && next !== workflow.value?.live
+
+  type StepAnswer = 'run' | 'without' | 'cancel'
+  const question = shallowRef<{ request: WorkflowDialogRequest, answer: (answer: StepAnswer) => void } | null>(null)
+  function ask(refused?: DisplayText): Promise<StepAnswer> {
+    question.value?.answer('cancel')
+    const request: WorkflowDialogRequest = {
+      kind: 'run', action: deps.t('common.unpublish'), comment: 'none', keepsCopy: true,
+      ...(dirty.value ? { savesToCopy: true } : {}), ...(refused === undefined ? {} : { refused }),
+    }
+    return new Promise((resolve) => {
+      question.value = {
+        request,
+        answer: (answer) => {
+          question.value = null
+          resolve(answer)
+        },
+      }
+    })
+  }
+  onUnmounted(() => question.value?.answer('cancel'))
+
+  function takeRefusal(): DisplayText {
+    const reason = formError.value || deps.t('editor.saveFailed')
+    actions.dismissConflict()
+    actions.dismissFailureToasts()
+    formError.value = ''
+    return reason
+  }
+
+  async function changeStatus(next: string): Promise<SubmitResult> {
+    const out = leavesLive(next)
+    return holdSaves(async () => {
+      stepping.value = next
+      leaving = out
+      try {
+        const result = await actions.setStatus(next)
+        if (result.ok && out) deps.toast.success(deps.t('editor.unpublished'))
+        if (result.ok && next === workflow.value?.live) await sync().catch(() => {})
+        return result
+      } finally {
+        leaving = false
+        stepping.value = null
+      }
+    })
+  }
+
+  async function setStatus(next: string): Promise<SubmitResult> {
+    if (!canWrite.value) return refused()
+    if (!workingCopy.enabled.value) return actions.setStatus(next)
+    if (leavesLive(next) && (dirty.value || workingCopy.view.value.pending)) {
+      if ((await ask()) === 'cancel') return { ok: false }
+      if (dirty.value && !(await submit()).ok) {
+        if ((await ask(takeRefusal())) !== 'without') return { ok: false }
+        await reload()
+      }
+    }
+    return changeStatus(next)
+  }
 
   const ready = init().then(() => draft.begin())
 
@@ -393,11 +558,20 @@ export function useEditForm(opts: UseEditFormOptions) {
     baseline: () => baseline.value,
     readStored: () => readStored(true),
     apply: (record) => {
-      rebaseOnto(record, {})
+      formError.value = ''
+      rebaseValuesOnto(record, {})
       void refreshState()
     },
+    follow: followLiveness,
+    epoch: () => baselineGeneration.value + steps,
+    entryMoved: (record) => {
+      lastSeen = record
+      return workingCopy.moved(record.row)
+    },
+    statusChange: changedStatus,
     adopt: (updatedAt) => {
       loadedUpdatedAt.value = updatedAt
+      if (lastSeen?.updatedAt === updatedAt) workingCopy.commit(lastSeen.row)
     },
     reload: async () => {
       formError.value = ''
@@ -412,7 +586,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const newerStoredAt = ref<number | null>(null)
   watch(freshness.change, (change) => {
-    if (change && !change.reloaded) newerStoredAt.value = Math.max(newerStoredAt.value ?? 0, change.at)
+    if (change && !change.reloaded && !change.merged) newerStoredAt.value = Math.max(newerStoredAt.value ?? 0, change.at)
   })
   const behind = computed(() => newerStoredAt.value !== null && (loadedUpdatedAt.value ?? 0) < newerStoredAt.value)
 
@@ -421,7 +595,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     actions.dismissConflict()
     if (open?.kind !== 'overlap') return
     formError.value = ''
-    void freshness.notice(open.stored.updatedAt)
+    const status = changedStatus(open.stored)
+    void freshness.notice(open.stored.updatedAt, status === undefined ? {} : { status })
   }
 
   return {
@@ -498,7 +673,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     gone,
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
-    workingCopy: workingCopy.view,
+    workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null })),
+    copyLoad,
+    question,
     workflowSync,
     mergingCopy: computed(() => (workingCopy.rebasing.value === null ? null : workingCopy.live.value ? 'live' : 'offline')),
     applyWorkingCopy: workingCopy.apply,
@@ -506,7 +683,18 @@ export function useEditForm(opts: UseEditFormOptions) {
     discardOpen: workingCopy.discardOpen,
     askDiscardWorkingCopy: workingCopy.askDiscard,
     loadSnapshot,
-    writesWorkingCopy: computed(() => workingCopy.writesCopy(dirtyKeys.value)),
+    sync,
+    holdSaves,
+    heldSaves: () => held,
+    leavesLive,
+    takeRefusal,
+    stepping,
+    pageUpdatedAt: computed(() => workingCopy.pageVersion.value ?? loadedUpdatedAt.value),
+    statusNow: computed(() => {
+      const open = conflict.value
+      return open?.kind === 'overlap' && !open.status ? changedStatus(open.stored) : undefined
+    }),
+    writesWorkingCopy: computed(() => (stepping.value === null ? workingCopy.writesCopy(dirtyKeys.value) : workingCopy.live.value)),
     dismissConflict,
     behind,
     storedChange: freshness.change,

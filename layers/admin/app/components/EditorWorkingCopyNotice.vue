@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { WorkingCopyState } from '../utils/working-copy'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ state: WorkingCopyState, canWrite: boolean }>()
+const emit = defineEmits<{ load: [], discard: [] }>()
 const { t } = useT()
+const { formatDateTime } = useAdminFormat()
 
 const kind = computed<'blocked' | 'leftover' | 'pending' | 'live' | null>(() => {
   const { live, pending, blocked } = props.state
@@ -14,7 +17,7 @@ const kind = computed<'blocked' | 'leftover' | 'pending' | 'live' | null>(() => 
 })
 const text = computed(() => {
   if (kind.value === 'blocked') return t('workingCopy.notice.blocked')
-  if (kind.value === 'leftover') return t('workingCopy.notice.leftover')
+  if (kind.value === 'leftover') return props.state.loaded ? t('workingCopy.notice.leftoverLoaded') : t('workingCopy.notice.leftover', { when: formatDateTime(props.state.savedAt ?? 0) })
   if (kind.value === 'pending') return t(props.state.mine ? 'workingCopy.notice.own' : 'workingCopy.notice.other')
   return t('workingCopy.notice.live')
 })
@@ -23,5 +26,18 @@ const text = computed(() => {
 <template>
   <KestrelUiAlert v-if="kind" :variant="kind === 'blocked' || kind === 'leftover' ? 'warning' : 'info'" class="working-copy-notice" :data-kind="kind">
     <KestrelUiMessageLines :text="text" />
+    <div v-if="kind === 'leftover' && !state.loaded && (canWrite || state.canDiscard)" class="working-copy-notice__actions">
+      <KestrelUiButton v-if="canWrite" type="button" variant="secondary" size="sm" icon="download" data-test="working-copy-load" @click="emit('load')">{{ t('workingCopy.load') }}</KestrelUiButton>
+      <KestrelUiButton v-if="state.canDiscard" type="button" variant="ghost" size="sm" icon="trash" data-test="working-copy-drop" @click="emit('discard')">{{ t('workingCopy.drop') }}</KestrelUiButton>
+    </div>
   </KestrelUiAlert>
 </template>
+
+<style lang="scss" scoped>
+.working-copy-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space-6);
+  margin-block-start: var(--k-space-6);
+}
+</style>

@@ -63,10 +63,10 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const transitionOf = (name: string) => opts.collection.value?.transitions?.find((transition) => transition.name === name)
 
   async function refresh(): Promise<void> {
-    await Promise.all([opts.editor()?.reload(), state.reload()])
+    await Promise.all([opts.editor()?.sync(), state.reload()])
   }
 
-  async function execute(name: string, comment: string): Promise<'done' | 'stale' | 'failed'> {
+  async function execute(name: string, comment: string, withoutInput = false): Promise<'done' | 'stale' | 'failed' | 'refused'> {
     const transition = transitionOf(name)
     const collection = opts.collection.value
     const editor = opts.editor()
@@ -74,34 +74,41 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const action = actionOf(name)
     running.value = name
     try {
-      return await settling(async () => {
-        if (editor.dirty && !(await editor.save())) {
+      return await settling<'done' | 'stale' | 'failed' | 'refused'>(async () => {
+        if (withoutInput) await editor.reload()
+        else if (editor.dirty && !(await editor.save())) {
+          if (editor.leavesLive?.(transition.to) === true && request.value !== null) {
+            request.value = { ...request.value, refused: editor.takeRefusal() }
+            return 'refused'
+          }
           toastFailureText(deps, t('workflow.saveFailedLead', { action }), {})
           return 'failed'
         }
-        let stale = false
-        const result = await runAction(runTransition, {
-          deps,
-          collection: collection.name,
-          id: opts.id,
-          transition,
-          action,
-          locale: collection.translatable ? opts.locale() : undefined,
-          expectedUpdatedAt: opts.editor()?.expectedUpdatedAt ?? null,
-          stateAfter: stateLabel(collection, transition.to, t, lang.value),
-          comment,
-          onStale: () => {
-            stale = true
-            void editor.checkFreshness()
-          },
+        return editor.holdSaves<'done' | 'stale' | 'failed'>(async () => {
+          let stale = false
+          const result = await runAction(runTransition, {
+            deps,
+            collection: collection.name,
+            id: opts.id,
+            transition,
+            action,
+            locale: collection.translatable ? opts.locale() : undefined,
+            expectedUpdatedAt: opts.editor()?.pageUpdatedAt ?? null,
+            stateAfter: stateLabel(collection, transition.to, t, lang.value),
+            comment,
+            onStale: () => {
+              stale = true
+              void editor.checkFreshness()
+            },
+          })
+          toastUnexpected(deps, result)
+          if (result.ok) {
+            await refresh()
+            return 'done'
+          }
+          return stale ? 'stale' : 'failed'
         })
-        toastUnexpected(deps, result)
-        if (result.ok) {
-          await refresh()
-          return 'done'
-        }
-        return stale ? 'stale' : 'failed'
-      }, (outcome) => outcome === 'done')
+      }, (outcome) => outcome === 'done' || outcome === 'refused')
     } finally {
       running.value = null
     }
@@ -110,13 +117,17 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   function ask(kind: 'run' | 'schedule', name: string): void {
     const transition = transitionOf(name)
     if (transition === undefined) return
-    if (kind === 'run' && transition.comment === 'none') {
+    const editor = opts.editor()
+    const leaving = kind === 'run' && editor?.leavesLive?.(transition.to) === true
+    const savesToCopy = leaving && editor?.dirty === true
+    const keepsCopy = savesToCopy || (leaving && editor?.workingCopy.pending === true)
+    if (kind === 'run' && transition.comment === 'none' && !keepsCopy) {
       void execute(name, '')
       return
     }
     const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
     pending.value = { kind, name }
-    request.value = { kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
+    request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
   }
 
   function close(): void {
@@ -124,12 +135,13 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     pending.value = null
   }
 
-  async function confirmRun(comment: string): Promise<void> {
+  async function confirmRun(comment: string, withoutInput = false): Promise<void> {
     const current = pending.value
     if (current === null) return
     dialogBusy.value = true
     try {
-      if ((await execute(current.name, comment)) !== 'failed') close()
+      const outcome = await execute(current.name, comment, withoutInput)
+      if (outcome === 'done' || outcome === 'stale') close()
     } finally {
       dialogBusy.value = false
     }

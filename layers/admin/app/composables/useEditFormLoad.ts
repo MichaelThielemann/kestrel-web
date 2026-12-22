@@ -5,6 +5,7 @@ import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/ut
 import { initialValues, mergeInFlightEdits, slugFromWire, snapshotValues, stripLinkResolution } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { StoredRecord } from '../utils/save-conflict'
+import { boundaryCast } from '#kestrel/cast'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import type { ValueVersions, ValueVersionsHandle } from './useValueVersions'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
@@ -40,6 +41,8 @@ export interface UseEditFormLoadOptions {
   loadDelivery: () => Promise<void>
   /** Puts what the editor shows over a multi entry as read, such as its working copy. */
   overlay?: (row: Document, background: boolean) => Promise<Document>
+  /** Called with every record the form is read from. */
+  taken?: (row: Document) => void
 }
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
@@ -47,7 +50,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay,
+    setTranslations, loadTranslationContext, loadDelivery, overlay, taken,
   } = opts
   const { api, capabilities } = deps
 
@@ -79,6 +82,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
 
   function rebaseline(source: Record<string, unknown> | null) {
     stored.value = source !== null
+    if (source) taken?.(boundaryCast<Document>(source, 'json'))
     loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
     const next = formValuesOf(source)
 
@@ -147,11 +151,16 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     }
   }
 
-  async function reload() {
+  async function reload(keep: () => Record<string, unknown> = () => ({})) {
     setInFlightSnapshot(null)
     const row = await loadRow()
+    const kept = keep()
     setTranslations(row)
     rebaseline(row)
+    for (const [k, value] of Object.entries(kept)) {
+      values[k] = value
+      versions.bump(k)
+    }
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 

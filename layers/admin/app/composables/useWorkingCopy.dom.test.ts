@@ -32,11 +32,20 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
   const save = vi.fn(() => Promise.resolve(true))
   const warn = vi.fn()
   const pageChanged = vi.fn(() => Promise.resolve())
+  const status = ref<unknown>()
   const state = useWorkingCopy({
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, warn, fourEyes: () => fourEyes, pageChanged,
+    dirty: () => dirty, save, reload, sync: reload, warn, fourEyes: () => fourEyes, pageChanged,
+    savedStatus: () => status.value, hold: (work) => work(),
   })
+  const read = state.overlay
+  state.overlay = async (row, background) => {
+    const shown = await read(row, background)
+    state.commit(shown)
+    status.value = Reflect.get(shown, 'status')
+    return shown
+  }
   return { state, calls, toast, reload, save, warn, pageChanged }
 }
 

@@ -18,12 +18,12 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTranslationSource } from '#kestrel-admin/composables/useTranslationSource'
 import { useTranslationCurrent } from '#kestrel-admin/composables/useTranslationCurrent'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { homeSlugOf } from '#kestrel-admin/utils/collections'
+import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
+import { stateLabel } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
-import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { useEditorNotices } from '../composables/useEditorNotices'
 import type { DisplayText } from '../utils/display-text'
-import type { LimitPlace } from '../composables/useEditFormValidation'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -38,7 +38,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ saved: [record: unknown]; cancel: []; missing: [] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: props.statusShown })
 
 const {
@@ -53,7 +53,7 @@ const { marking, refusal, confirmCurrent } = useTranslationCurrent({
   id: props.id,
   locale: f.locale,
   stale: f.currentStale,
-  expectedUpdatedAt: f.expectedUpdatedAt,
+  expectedUpdatedAt: f.pageUpdatedAt,
   checkFreshness: f.checkFreshness,
   applyState: f.applyState,
 })
@@ -84,6 +84,11 @@ const renderable = computed(() =>
 const conflictFields = computed(() =>
   Object.fromEntries(Object.entries(f.fields.value).map(([name, field]) => [name, withStatusWords(name, field, workflow.value, t)])),
 )
+
+const statusWord = (value: string | undefined): string | undefined => {
+  const collection = findCollection(schema.value, props.collection)
+  return value === undefined || !collection ? undefined : stateLabel(collection, value, t, lang.value)
+}
 
 const heading = computed(() => recordTitle(renderable.value, f.values))
 
@@ -153,6 +158,12 @@ defineExpose({
   applyWorkingCopy: f.applyWorkingCopy,
   askDiscardWorkingCopy: f.askDiscardWorkingCopy,
   loadSnapshot: f.loadSnapshot,
+  sync: f.sync,
+  holdSaves: f.holdSaves,
+  leavesLive: f.leavesLive,
+  takeRefusal: f.takeRefusal,
+  stepping: f.stepping,
+  pageUpdatedAt: f.pageUpdatedAt,
   writesWorkingCopy: f.writesWorkingCopy,
 } satisfies EditorExposeSource)
 
@@ -165,59 +176,11 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const formEl = ref<HTMLFormElement | null>(null)
-const noticesEl = ref<HTMLElement | null>(null)
-let noticesObserver: ResizeObserver | null = null
-
-function publishNoticesHeight() {
-  const el = noticesEl.value
-  const sticky = limitPlaces.value.length > 0 && el !== null
-  formEl.value?.style.setProperty('--editor-notices-h', sticky ? `${el.offsetHeight}px` : '0px')
-}
-
-watch(noticesEl, (el, previous) => {
-  if (previous) noticesObserver?.unobserve(previous)
-  if (el && typeof ResizeObserver !== 'undefined') {
-    noticesObserver ??= new ResizeObserver(publishNoticesHeight)
-    noticesObserver.observe(el)
-  }
-  publishNoticesHeight()
-}, { flush: 'post' })
-watch(() => limitPlaces.value.length > 0, publishNoticesHeight, { flush: 'post' })
-onUnmounted(() => {
-  noticesObserver?.disconnect()
-  noticesObserver = null
-})
-
-function showLimit(place: LimitPlace) {
-  if (place.blockId !== undefined) {
-    f.revealLimitBlock(place.blockId)
-    return
-  }
-  const cell = formEl.value?.querySelector<HTMLElement>(`[data-field-key="${CSS.escape(place.field ?? '')}"]`)
-  const target = cell?.querySelector<HTMLElement>('button:not([disabled]), input, select, textarea, [tabindex]')
-  if (!target) return
-  target.focus({ preventScroll: true })
-  afterToastsPainted(() => void revealAboveToasts(target))
-}
-
-async function focusFirstInvalid() {
-  await nextTick()
-  if (limitBlocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
-    formEl.value?.querySelector<HTMLElement>('.editor__limits-places button')?.focus()
-    return
-  }
-  const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')
-  if (!target) {
-    const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
-    if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })
-    return
-  }
-  target.focus({ preventScroll: true })
-  afterToastsPainted(() => void revealAboveToasts(target))
-}
+const { formEl, noticesEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
 
 async function onSave(): Promise<boolean> {
+  const held = f.heldSaves()
+  if (held) await held
   if (!canSave.value || saving.value) return false
   const r = await submit()
   if (r.ok) emit('saved', r.record)
@@ -275,10 +238,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         <KestrelUiMessageLines class="editor__error-text" :text="formError" />
         <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
       </KestrelUiAlert>
-      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" />
+      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
       <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
       <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
-      <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
+      <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
       <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
       <KestrelTranslationSourceFailed v-if="f.sourceFailure.value" :text="f.sourceFailure.value" @retry="f.retrySource" />
       <KestrelTranslationStaleBanner
@@ -317,7 +280,26 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       <KestrelUiButton type="button" variant="secondary" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
       <span :id="noChangesId" class="editor__hint">{{ t('editor.noChangesToSave') }}</span>
     </div>
-    <KestrelWorkingCopyDiscardDialog :open="f.discardOpen.value" :busy="f.workingCopy.value.discarding" :dirty="dirty" @confirm="f.discardWorkingCopy" @cancel="f.discardOpen.value = false" />
+    <KestrelWorkingCopyDialogs
+      :discard-open="f.discardOpen.value"
+      :state="f.workingCopy.value"
+      :dirty="dirty"
+      :step="f.question.value?.request ?? null"
+      :load-asked="f.copyLoad.asking.value !== null"
+      :load-conflict="f.copyLoad.conflict.value"
+      :load-values="f.copyLoad.copyValues.value"
+      :fields="conflictFields"
+      :blocks-field="f.blocksField.value"
+      :workflow="workflow"
+      :has-revisions="f.hasRevisions.value"
+      @discard="f.discardWorkingCopy"
+      @keep="f.discardOpen.value = false"
+      @step="(answer: 'run' | 'without' | 'cancel') => f.question.value?.answer(answer)"
+      @drop="(yes: boolean) => f.copyLoad.asking.value?.(yes)"
+      @resolve="f.copyLoad.resolve"
+      @take-copy="f.copyLoad.takeCopyVersion"
+      @close-load="f.copyLoad.close"
+    />
     <KestrelEditorConflictDialog
       v-if="conflict"
       :conflict="conflict"
@@ -328,6 +310,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :can-recreate="f.canRecreate.value"
       :has-revisions="f.hasRevisions.value"
       :working-copy="f.mergingCopy.value"
+      :status-now="statusWord(f.statusNow.value)"
       :workflow="workflow"
       @resolve="onResolveConflict"
       @take-stored="f.takeStored"

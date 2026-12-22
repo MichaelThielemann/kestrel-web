@@ -103,3 +103,78 @@ test("a working copy applied after the entry went offline warns first and is the
   const copy = await admin.raw("GET", `/admin/blog/${id}/working-copy?locale=de`);
   expect(copy.status === 404 || copy.text === "null" || copy.text === "{}").toBe(true);
 });
+
+const path = (response: { url: () => string }): string => new URL(response.url()).pathname;
+
+const row = async (api: Api, path_: string): Promise<Record<string, unknown>> => {
+  const body = await api.call("GET", path_);
+  return isRecord(body) ? body : {};
+};
+
+test("taking a page offline saves the input into the working copy, which is loaded again only on request", async ({ page }) => {
+  const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
+  const id = idOf(await admin.call("POST", "/pages", { locale: "de", slug: "wechsel", title: "Entwurf", status: "draft", body: [] }));
+  const stored = () => row(admin, `/admin/pages/${id}?locale=de`);
+  const copied = async () => (await row(admin, `/admin/pages/${id}/working-copy?locale=de`)).snapshot;
+  await signIn(page, ADMIN);
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  const refusals: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 409) refusals.push(path(response));
+  });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const step = async (name: string) => {
+    await button(name).click();
+    const dialog = page.getByRole("dialog");
+    if (await dialog.isVisible()) await dialog.getByRole("button", { name, exact: true }).click();
+  };
+
+  await step("Veröffentlichen");
+  await expect(button("Arbeitskopie speichern")).toBeVisible();
+  await title.fill("Noch nicht gespeichert");
+  await button("Zurückziehen").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Ihre ungespeicherten Änderungen werden zuerst in der Arbeitskopie gespeichert.")).toBeVisible();
+  await expect(dialog.getByText("Die Arbeitskopie bleibt erhalten.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
+  await expect(title).toHaveValue("Entwurf");
+  await expect(button("In den Entwurf laden")).toBeVisible();
+  expect(await stored()).toMatchObject({ status: "draft", title: "Entwurf" });
+  expect(await copied()).toMatchObject({ title: "Noch nicht gespeichert" });
+
+  await page.reload();
+  await button("In den Entwurf laden").click();
+  await expect(title).toHaveValue("Noch nicht gespeichert");
+  await button("Speichern").click();
+  await expect.poll(async () => (await stored()).title).toBe("Noch nicht gespeichert");
+  await expect(button("In den Entwurf laden")).toHaveCount(0);
+  expect(refusals).toEqual([]);
+});
+
+test("a workflow step out of the live state saves the input into the working copy, and a save without loading keeps it", async ({ page }) => {
+  const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
+  const author = { username: "schritt-autor", password: "schritt autor passphrase" };
+  await admin.call("POST", "/users", { ...author, roles: ["editor"] });
+  const authorApi = await new Api(SERVER_URL).login(author.username, author.password);
+  const id = idOf(await admin.call("POST", "/blog", { locale: "de", slug: "schritt", title: "Veröffentlicht", status: "draft", body: [] }));
+  for (const [api, name] of [[authorApi, "submit"], [admin, "approve"]] as const) {
+    const version = await api.versionOf(`/blog/${id}?locale=de`);
+    await api.call("POST", `/admin/blog/${id}/transitions/${name}?locale=de&expectedUpdatedAt=${String(version)}`, {});
+  }
+  await signIn(page, ADMIN);
+  await page.goto(`/admin/blog/${id}?locale=de`);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await title.fill("Ungespeichert");
+
+  await page.getByRole("button", { name: "Zurückziehen", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Zurückziehen", exact: true }).click();
+  await expect(title).toHaveValue("Veröffentlicht");
+  await expect(page.getByRole("button", { name: "In den Entwurf laden" })).toBeVisible();
+
+  await title.fill("Daneben gespeichert");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect.poll(async () => (await row(admin, `/admin/blog/${id}?locale=de`)).title).toBe("Daneben gespeichert");
+  expect((await row(admin, `/admin/blog/${id}/working-copy?locale=de`)).snapshot).toMatchObject({ title: "Ungespeichert" });
+  await expect(page.getByRole("button", { name: "In den Entwurf laden" })).toBeVisible();
+});

@@ -128,7 +128,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
     formMapErrors<I>(),
     formOutcome<I>(),
     toastSuccess<I, SaveOutcome>((ctx) => {
-      if (deliveryOwed(ctx)) return null
+      if (deliveryOwed(ctx) || ctx.input.form.leavingLive?.() === true) return null
       if (ctx.input.recreate) return { key: 'toast.recreated' }
       if (ctx.result?.merged) return { key: 'toast.savedMerged' }
       return ctx.input.form.statusShown ? null : { key: 'toast.saved' }

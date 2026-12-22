@@ -34,12 +34,16 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   const status = form.workflow()?.field
   const body = copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
   const rebase = copy ? form.copyRebase?.() ?? null : null
+  const version = copy || single ? form.expectedUpdatedAt() : form.pageUpdatedAt?.() ?? form.expectedUpdatedAt()
   const query = create ? undefined : rebase === null
-    ? withExpectedUpdatedAt(undefined, form.expectedUpdatedAt() ?? (single ? NEVER_STORED : null))
+    ? withExpectedUpdatedAt(undefined, version ?? (single ? NEVER_STORED : null))
     : { ...withExpectedUpdatedAt(undefined, rebase.copyUpdatedAt), rebaseOnto: form.expectedUpdatedAt() }
 
+  const taken = copy || create || single ? null : form.copyUpdatedAt?.() ?? null
+  const sent = taken === null ? query : { ...query, copyUpdatedAt: taken }
+
   try {
-    const res = await deps.api<WriteResponse>(route, query === undefined ? { body } : { body, query })
+    const res = await deps.api<WriteResponse>(route, sent === undefined ? { body } : { body, query: sent })
     out.record = res
     out.events = res._events ?? null
     out.failure = null

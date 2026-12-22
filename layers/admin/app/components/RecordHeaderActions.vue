@@ -43,6 +43,7 @@ const props = defineProps<{
   running?: string | null
   copy?: WorkingCopyState
   savesCopy?: boolean
+  stepping?: 'publish' | 'unpublish' | null
 }>()
 
 const emit = defineEmits<{
@@ -184,7 +185,7 @@ function onOverflowSelect(value: string) {
         compact
         :dirty="dirty"
         :behind="behind"
-        :saving="saving"
+        :saving="saving && !stepping"
         :workflow="workflow"
         :status="status"
         :state-word="stateWord"
@@ -212,8 +213,8 @@ function onOverflowSelect(value: string) {
             :variant="(publishFirst || copy?.canApply) && !isPhone ? 'secondary' : 'primary'"
             size="sm"
             icon="save"
-            :loading="saving"
-            :disabled="!canSave"
+            :loading="saving && !stepping"
+            :disabled="!canSave || saving"
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
           >{{ gone && canRecreate ? t('editor.conflictRecreate') : savesCopy ? t('workingCopy.save') : t('common.save') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
@@ -227,9 +228,9 @@ function onOverflowSelect(value: string) {
       </template>
       <template v-else-if="!isPhone">
         <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
-        <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+        <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
         <span v-if="publishFirst && publishBlocked" :id="PUBLISH_BLOCKED_ID" class="record-actions__hint">{{ t('editor.publishNeedsTranslation') }}</span>
       </template>
       <template v-else>
@@ -241,10 +242,10 @@ function onOverflowSelect(value: string) {
           v-else-if="overflowItems.length"
           :items="overflowItems"
           :label="t('editor.moreActions')"
-          :busy="duplicating || deleting"
+          :busy="duplicating || deleting || !!stepping"
           trigger-class="ui-button--icon ui-button--icon-sm record-actions__more-phone"
           @select="onOverflowSelect"
-        ><KestrelUiSpinner v-if="duplicating || deleting" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+        ><KestrelUiSpinner v-if="duplicating || deleting || stepping" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
       </template>
     </div>
   </div>

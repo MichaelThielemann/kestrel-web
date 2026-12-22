@@ -11,6 +11,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   run: [comment: string]
+  withoutInput: [comment: string]
   schedule: [at: number]
   cancel: []
 }>()
@@ -100,7 +101,12 @@ function confirm(): void {
         <p v-if="result" class="workflow-dialog__result" aria-live="polite">{{ result }}</p>
       </template>
       <template v-else>
-        <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
+        <template v-if="request.refused">
+          <KestrelUiAlert variant="warning"><KestrelUiMessageLines :text="request.refused" /></KestrelUiAlert>
+          <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
+        </template>
+        <KestrelUiAlert v-else-if="dirty" variant="info">{{ t(request.savesToCopy ? 'workflow.saveToCopyFirst' : 'workflow.saveFirst') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
         <KestrelUiField v-if="request.comment !== 'none'" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')" hint-visible :error="commentProblem" :required="request.comment === 'required'">
           <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="4" />
         </KestrelUiField>
@@ -108,7 +114,8 @@ function confirm(): void {
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
+      <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="emit('withoutInput', comment.trim())">{{ t('workflow.withoutInput') }}</KestrelUiButton>
+      <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

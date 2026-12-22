@@ -81,7 +81,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       ops,
       navigate: input.navigate,
       bypassGuard: input.bypassGuard,
-      expectedUpdatedAt: input.editor()?.expectedUpdatedAt ?? null,
+      expectedUpdatedAt: input.editor()?.pageUpdatedAt ?? null,
       onStale: () => input.editor()?.checkFreshness(),
       to: `/admin/${input.collection}/${input.id}?locale=${target}`,
     })

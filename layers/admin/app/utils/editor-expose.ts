@@ -1,3 +1,4 @@
+import type { DisplayText } from './display-text'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
@@ -66,6 +67,18 @@ export interface EditorExpose {
 
   reload: () => Promise<void>
 
+  /** Reads the record again, keeping the fields the form holds unsaved. */
+  sync: () => Promise<void>
+  /** Runs `work`, holding the form's saves until it is done. */
+  holdSaves: <T>(work: () => Promise<T>) => Promise<T>
+  /** Whether a step into the status `next` takes a live entry offline where a working copy is kept. */
+  leavesLive: (next: string) => boolean
+  /** Why the last save was refused, closing the conflict it may have opened. */
+  takeRefusal: () => DisplayText
+  /** The status a status change of the editor's own is writing right now, where a working copy is kept; else `null`. */
+  stepping: string | null
+  /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */
+  pageUpdatedAt: number | null
   /** The `updatedAt` of the record as last read or saved: the precondition every write of this record sends. `null` for a record not stored yet. */
   expectedUpdatedAt: number | null
 

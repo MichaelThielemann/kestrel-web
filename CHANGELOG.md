@@ -2134,6 +2134,10 @@
 
 ### Fixed
 
+- With working copies, the record editor follows the entry's status without a reload. Taking an entry offline saves
+  unsaved input into the working copy, writes the status alone and keeps the copy; a draft offers to load or discard
+  it, and only a save of a loaded copy takes it up. A change another person made switches the kind of saving once the
+  editor reads it, and deleting or confirming a translation is no longer refused while a copy exists.
 - The System bar no longer draws its actions over the section tabs, which looked like an ellipsis beside "Other
   sections". It reserves the width the actions can take with the strings of the admin language, so the same sections
   stay in the row in every section, save state and with a colleague present. The name of a selected section in the menu

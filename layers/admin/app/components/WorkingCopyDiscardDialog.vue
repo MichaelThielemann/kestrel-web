@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ open: boolean, busy: boolean, dirty: boolean }>()
+defineProps<{ open: boolean, busy: boolean, dirty: boolean, offline?: boolean }>()
 const emit = defineEmits<{ confirm: [], cancel: [] }>()
 const { t } = useT()
 </script>
 
 <template>
   <KestrelUiDialog :open="open" :title="t('workingCopy.discardTitle')" @update:open="(v) => { if (!v && !busy) emit('cancel') }">
-    <p class="working-copy-discard__body">{{ t('workingCopy.discardBody') }}</p>
+    <p class="working-copy-discard__body">{{ t(offline ? 'workingCopy.discardBodyOffline' : 'workingCopy.discardBody') }}</p>
     <KestrelUiAlert v-if="dirty" variant="warning" class="working-copy-discard__alert">{{ t('workingCopy.discardDirty') }}</KestrelUiAlert>
     <template #footer>
       <KestrelUiButton variant="ghost" data-test="working-copy-discard-cancel" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>

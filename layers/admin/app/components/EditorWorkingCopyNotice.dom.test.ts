@@ -33,7 +33,17 @@ describe('EditorWorkingCopyNotice', () => {
     expect(await shown({ live: true, pending: true, mine: true, blocked: 'sameActor' })).toEqual({ kind: 'blocked', text: en['workingCopy.notice.blocked'] })
   })
 
-  it('warns that saving an entry that went offline replaces a copy left behind', async () => {
-    expect(await shown({ pending: true, live: false })).toEqual({ kind: 'leftover', text: en['workingCopy.notice.leftover'] })
+  it('offers to load or discard a copy left beside an entry that went offline', async () => {
+    const savedAt = Date.UTC(2026, 4, 4, 10)
+    const notice = await shown({ pending: true, live: false, canDiscard: true, savedAt })
+    expect(notice.kind).toBe('leftover')
+    expect(notice.text).toContain('2026')
+    expect(notice.text).not.toContain('{when}')
+    expect(notice.text).toContain(en['workingCopy.load'])
+    expect(notice.text).toContain(en['workingCopy.drop'])
+  })
+
+  it('says a loaded copy is not saved yet, and offers nothing more', async () => {
+    expect(await shown({ pending: true, live: false, loaded: true, canDiscard: true })).toEqual({ kind: 'leftover', text: en['workingCopy.notice.leftoverLoaded'] })
   })
 })

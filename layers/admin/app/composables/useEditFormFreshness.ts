@@ -9,6 +9,10 @@ export interface StoredChange {
   author: string | null
   /** The form held no edits and shows the stored record now. */
   reloaded: boolean
+  /** The form shows the stored record and still holds its unsaved edits. */
+  merged?: boolean
+  /** The status the stored record has now, when it is another one than the form was read with. */
+  status?: string
 }
 
 export interface UseEditFormFreshnessOptions {
@@ -26,6 +30,14 @@ export interface UseEditFormFreshnessOptions {
   apply: (stored: StoredRecord) => void
   /** Takes `updatedAt` as the version the form was read from, for a stored record whose fields equal the form's baseline. */
   adopt: (updatedAt: number) => void
+  /** Moves a form with edits to `stored` when that changes how it saves; `false` leaves the form as it is. */
+  follow?: (stored: StoredRecord) => boolean
+  /** A count that grows with every operation on the form; a read that began under another count is dropped. */
+  epoch?: () => number
+  /** Whether the entry under `stored` was written although its `updatedAt` is the one the form was read from. */
+  entryMoved?: (stored: StoredRecord) => boolean
+  /** The status of `stored` when it is another one than the form was read with. */
+  statusChange?: (stored: StoredRecord) => string | undefined
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => boolean
@@ -54,13 +66,25 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     if (checking || !opts.enabled()) return
     checking = true
     try {
+      const epoch = opts.epoch?.()
       const stored = await opts.readStored()
-      if (disposed || stored === null || stored.updatedAt === opts.loadedUpdatedAt() || !opts.enabled()) return
+      if (disposed || stored === null || epoch !== opts.epoch?.() || !opts.enabled()) return
+      const moved = opts.entryMoved?.(stored) === true
+      if (stored.updatedAt === opts.loadedUpdatedAt()) {
+        if (!moved) return
+        if (!differs(stored)) {
+          opts.adopt(stored.updatedAt)
+          return
+        }
+      }
       if (!opts.dirty()) {
         opts.apply(stored)
         change.value = { at: stored.updatedAt, author: null, reloaded: true }
+      } else if (opts.follow?.(stored) === true) {
+        return
       } else if (differs(stored)) {
-        change.value = { at: stored.updatedAt, author: null, reloaded: false }
+        const status = opts.statusChange?.(stored)
+        change.value = { at: stored.updatedAt, author: null, reloaded: false, ...(status === undefined ? {} : { status }) }
       } else {
         opts.adopt(stored.updatedAt)
         return
@@ -74,8 +98,8 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     }
   }
 
-  async function notice(at: number): Promise<void> {
-    change.value = { at, author: null, reloaded: false }
+  async function notice(at: number, known: Pick<StoredChange, 'merged' | 'status'> = {}): Promise<void> {
+    change.value = { at, author: null, reloaded: false, ...known }
     try {
       const author = await opts.author()
       if (!disposed && change.value?.at === at) change.value = { ...change.value, author }

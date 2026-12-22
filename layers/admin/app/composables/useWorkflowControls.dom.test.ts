@@ -1,10 +1,11 @@
 import { defineComponent, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError } from 'h3'
+import { createError, getQuery } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import type { EditorExpose } from '../utils/editor-expose'
 import { useToast } from './useToast'
 import { useWorkflowControls } from './useWorkflowControls'
 
@@ -56,6 +57,63 @@ describe('useWorkflowControls', () => {
 
     await controls?.cancelSchedule('publish')
     await vi.waitFor(() => expect(toasts.items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['workflow.unscheduled']]]))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['saves the form first and reads the entry again', true, false, ['save', 'hold', 'sync'], false],
+    ['asks again with the reason when a step out of the live state cannot save the input', false, true, ['save'], true],
+  ])('%s', async (_title, stored, leaves, expected, refused) => {
+    registerEndpoint('/api/admin/blog/b2/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b2', locale: 'de', state: 'draft', options: [], schedules: [] }),
+    })
+    const versions: unknown[] = []
+    registerEndpoint('/api/admin/blog/b2/transitions/publish', {
+      method: 'POST',
+      handler: (event) => {
+        versions.push(getQuery(event).expectedUpdatedAt)
+        return {}
+      },
+    })
+    const calls: string[] = []
+    const editor = boundaryCast<EditorExpose>({
+      dirty: true,
+      savedStatus: 'draft',
+      pageUpdatedAt: 7,
+      expectedUpdatedAt: 9,
+      workingCopy: { pending: true },
+      leavesLive: () => leaves,
+      takeRefusal: () => 'Title is missing.',
+      save: () => { calls.push('save'); return Promise.resolve(stored) },
+      reload: () => { calls.push('reload'); return Promise.resolve() },
+      sync: () => { calls.push('sync'); return Promise.resolve() },
+      holdSaves: async (work: () => Promise<unknown>) => {
+        calls.push('hold')
+        return work()
+      },
+    }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(collection), id: 'b2', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+
+    controls?.run('publish')
+    if (leaves) await controls?.confirmRun('')
+    await vi.waitFor(() => expect(calls).toEqual(expected))
+
+    if (refused) {
+      expect(controls?.request.value?.refused).toBe('Title is missing.')
+      expect(versions).toEqual([])
+      await controls?.confirmRun('', true)
+      expect(calls).toEqual(['save', 'reload', 'hold', 'sync'])
+    }
+    expect(versions).toEqual(['7'])
+    expect(controls?.request.value).toBeNull()
     wrapper.unmount()
   })
 })

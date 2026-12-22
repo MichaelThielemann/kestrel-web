@@ -1768,7 +1768,15 @@ meantime, the dialog says that the copy is saved as the ordinary version and not
 base of the copy to that page state; the copy can then be applied. Where applying needs a second person, the editor
 disables the apply button up front for the person who saved into the copy, and for a person without the right to
 publish, with the reason beside it. A save that the backend refuses because the entry went live meanwhile keeps what was
-typed and switches the editor to saving into a copy.
+typed and switches the editor to saving into a copy. The save button and the path of a save follow the entry's status
+without a reload.
+
+Taking an entry offline keeps its working copy. Unsaved input is saved into the copy first, then the status is written
+alone; when that save is refused, the dialog names the reason and offers to take the entry offline without the input.
+The editor then shows the stored draft, and offers whoever opens it to load the copy or to discard it. Loading merges
+the copy with what the draft gained since the copy started, and asks where both changed a field. A save takes the copy
+up only after it was loaded and not undone; any other save keeps it. Publishing again writes the status alone, so the
+entry is live with its copy as before.
 
 A live state declared `locked: true` together with working copies means that the live content changes only by applying
 a copy: `presetModuleConfig()` takes the lock off the live state of every collection in `workingCopy`, and a hand-written

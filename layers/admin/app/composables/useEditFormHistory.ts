@@ -11,6 +11,8 @@ export interface UseEditFormHistoryOptions {
   values: Record<string, unknown>
   versions: ValueVersionsHandle
   onRestore: () => void
+  /** Called before every edit with the number of undo steps. */
+  onRecord?: (depth: number) => void
 }
 
 function bounded(stack: HistorySnapshot[]): HistorySnapshot[] {
@@ -34,6 +36,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   }
 
   function recordHistory(name: string) {
+    opts.onRecord?.(past.value.length)
     const now = Date.now()
     const coalesce = name === coalesceKey && now - coalesceAt < COALESCE_MS
     coalesceKey = name
@@ -74,5 +77,5 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = ''
   }
 
-  return { canUndo, canRedo, recordHistory, undo, redo, resetHistory }
+  return { depth: () => past.value.length, canUndo, canRedo, recordHistory, undo, redo, resetHistory }
 }

@@ -45,6 +45,25 @@ describe('WorkflowDialog', () => {
     expect(document.body.textContent).toContain(en['workflow.saveFirst'])
   })
 
+  it('says the unsaved changes go into the working copy, and that the copy stays', async () => {
+    await open({ kind: 'run', action: 'Unpublish', comment: 'none', savesToCopy: true, keepsCopy: true }, { dirty: true })
+    expect(document.body.textContent).toContain(en['workflow.saveToCopyFirst'])
+    expect(document.body.textContent).toContain(en['workflow.copyKept'])
+    expect(document.body.textContent).not.toContain(en['workflow.saveFirst'])
+  })
+
+  it('names why the input could not be saved and runs the step only without it', async () => {
+    const wrapper = await open({ kind: 'run', action: 'Unpublish', comment: 'none', keepsCopy: true, refused: 'Title is missing.' }, { dirty: true })
+    expect(document.body.textContent).toContain('Title is missing.')
+    expect(document.body.textContent).toContain(en['workflow.inputLost'])
+    expect(button('Unpublish')).toBeUndefined()
+
+    button(en['workflow.withoutInput'])?.click()
+    await nextTick()
+    expect(wrapper.emitted('withoutInput')).toEqual([['']])
+    expect(wrapper.emitted('run')).toBeUndefined()
+  })
+
   it('names the time zone and refuses to schedule without a time', async () => {
     const wrapper = await open({ kind: 'schedule', action: 'Publish', comment: 'none' })
 

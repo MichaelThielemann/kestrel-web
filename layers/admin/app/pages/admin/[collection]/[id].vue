@@ -81,6 +81,11 @@ const translationNote = computed(() =>
 const published = computed(() => workflow.value !== undefined && editorRef.value?.savedStatus === workflow.value.live)
 const canPublish = computed(() => workflow.value !== undefined && id !== 'new' && (editorRef.value?.canWrite ?? false))
 
+const stepping = computed(() => {
+  const next = editorRef.value?.stepping
+  return next ? (next === workflow.value?.live ? 'publish' as const : 'unpublish' as const) : null
+})
+
 const publishBlocked = computed(() => editorRef.value?.missingTranslation === true)
 
 const steps = useWorkflowControls({
@@ -215,6 +220,7 @@ async function toList() {
         :running="steps.running.value"
         :copy="editorRef?.workingCopy"
         :saves-copy="editorRef?.writesWorkingCopy ?? false"
+        :stepping="stepping"
         @apply="editorRef?.applyWorkingCopy()"
         @discard="editorRef?.askDiscardWorkingCopy()"
         @transition="steps.run"
@@ -250,6 +256,7 @@ async function toList() {
       :busy="steps.dialogBusy.value"
       :dirty="editorRef?.dirty ?? false"
       @run="steps.confirmRun"
+      @without-input="(comment: string) => steps.confirmRun(comment, true)"
       @schedule="steps.confirmSchedule"
       @cancel="steps.close"
     />

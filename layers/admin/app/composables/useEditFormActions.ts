@@ -40,7 +40,10 @@ export interface UseEditFormActionsOptions {
   fieldKeys: () => string[]
   dirtyKeys: () => string[]
   bodyFor: (dirty: string[]) => Record<string, unknown>
+  copyUpdatedAt?: () => number | null
+  leavingLive?: () => boolean
   writesCopy?: () => boolean
+  pageUpdatedAt?: () => number | null
   copyRebase?: () => { copyUpdatedAt: number } | null
   liveRefused?: () => Promise<void>
   setField: (name: string, value: unknown) => void
@@ -106,6 +109,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       dirtyKeys: () => dirtyKeys(),
       bodyFor,
       ...(opts.writesCopy === undefined ? {} : { writesCopy: opts.writesCopy }),
+      ...(opts.copyUpdatedAt === undefined ? {} : { copyUpdatedAt: opts.copyUpdatedAt }),
+      ...(opts.leavingLive === undefined ? {} : { leavingLive: opts.leavingLive }),
+      ...(opts.pageUpdatedAt === undefined ? {} : { pageUpdatedAt: opts.pageUpdatedAt }),
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       blocks: () => blocksOf(values, blocksField.value),
@@ -295,5 +301,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pending) writeField(pending.field, pending.value)
   }
 
-  return { submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
+  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
 }

@@ -21,7 +21,8 @@ const props = defineProps<{
   canRecreate: boolean
   hasRevisions: boolean
   workflow?: Workflow
-  workingCopy?: 'live' | 'offline' | null
+  workingCopy?: 'live' | 'offline' | 'load' | null
+  statusNow?: string
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -77,7 +78,7 @@ const kept = computed(() => blockRows.value.kept)
 const body = computed(() => {
   if (rows.value.length && kept.value.length) return t('editor.conflictBodyMixed')
   if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
-  if (props.workingCopy && rows.value.length) return t('workingCopy.conflictBody')
+  if (props.workingCopy && rows.value.length) return t(props.workingCopy === 'load' ? 'workingCopy.loadConflictBody' : 'workingCopy.conflictBody')
   return t(rows.value.length ? 'editor.conflictBody' : 'editor.conflictKeptBody')
 })
 
@@ -96,11 +97,12 @@ const hint = computed(() => {
 
 const title = computed(() => {
   if (props.conflict.kind === 'gone') return t('editor.conflictGoneTitle')
+  if (props.workingCopy === 'load') return t('workingCopy.loadTitle')
   if (props.workingCopy) return t(props.workingCopy === 'offline' ? 'workingCopy.conflictTitleOffline' : 'workingCopy.conflictTitle')
   return t(blocks.value ? 'editor.conflictBlocksTitle' : 'editor.conflictTitle')
 })
 
-const sides = computed(() => (props.workingCopy ? { stored: t('workingCopy.conflictPage'), mine: t('workingCopy.conflictCopy') } : { stored: t('editor.conflictStoredValue'), mine: t('editor.conflictMyValue') }))
+const sides = computed(() => (props.workingCopy ? { stored: t(props.workingCopy === 'load' ? 'workingCopy.conflictDraft' : 'workingCopy.conflictPage'), mine: t('workingCopy.conflictCopy') } : { stored: t('editor.conflictStoredValue'), mine: t('editor.conflictMyValue') }))
 const sideOptions = computed(() => [
   { value: 'stored', label: props.workingCopy ? sides.value.stored : t('editor.conflictTakeStored') },
   { value: 'mine', label: props.workingCopy ? sides.value.mine : t('editor.conflictTakeMine') },
@@ -137,6 +139,7 @@ function onOpen(open: boolean): void {
         <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
+        <KestrelUiAlert v-if="statusNow" variant="info">{{ t('editor.storedChangeStatus', { status: statusNow }) }}</KestrelUiAlert>
         <p v-if="(rows.length || kept.length || !statusRow) && !(workingCopy && !rows.length && !kept.length)">{{ body }}</p>
         <h3 v-if="rows.length && kept.length" class="conflict__heading">{{ t('editor.conflictChooseHeading') }}</h3>
         <ul v-if="rows.length" class="conflict__fields">
@@ -210,18 +213,18 @@ function onOpen(open: boolean): void {
       <div class="conflict__footer">
         <template v-if="blocks && confirmingMine">
           <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
-          <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>
         </template>
         <template v-else>
           <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t('editor.conflictKeepEditing') }}</KestrelUiButton>
           <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
           <template v-else-if="blocks">
             <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
-            <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t('editor.conflictSaveMine') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>
           </template>
           <template v-else-if="conflict.kind === 'overlap'">
             <p v-if="!complete" :id="hintId" class="conflict__hint">{{ hint }}</p>
-            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t(workingCopy === 'offline' ? 'workingCopy.conflictSaveAsVersion' : 'editor.conflictApply') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t(workingCopy === 'offline' ? 'workingCopy.conflictSaveAsVersion' : workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictApply') }}</KestrelUiButton>
           </template>
         </template>
       </div>
