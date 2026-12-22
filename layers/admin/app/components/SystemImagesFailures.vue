@@ -18,7 +18,7 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
     <template v-else>
       <p class="images-failures__count">{{ t(`images.failedCount_${pluralRule(lang, variants)}`, { variants, shown: recent.length }) }}</p>
       <KestrelUiTableScroll :label="t('images.failedTitle')">
-        <KestrelUiTable :sticky="false" class="images-failures__table">
+        <KestrelUiTable stack :sticky="false" class="images-failures__table">
           <template #head>
             <th scope="col" class="images-failures__media-col">{{ t('images.colMedia') }}</th>
             <th scope="col" class="images-failures__size-col">{{ t('images.colSizeName') }}</th>
@@ -29,7 +29,7 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
           <template #body>
             <tr v-for="f in recent" :key="`${f.mediaId}:${f.size}`">
               <td>
-                <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }">{{ names.get(f.mediaId) }}</NuxtLink>
+                <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }"><KestrelUiBreakableText :text="names.get(f.mediaId) ?? ''" /></NuxtLink>
                 <span v-else-if="stateOf(f.mediaId) === 'pending'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
                 <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
               </td>
@@ -85,6 +85,11 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
       vertical-align: bottom;
     }
 
+    &__media,
+    .replication-note__text {
+      hyphens: manual;
+    }
+
     &__pending {
       display: block;
       block-size: var(--k-leading-md);
@@ -107,6 +112,12 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
 
     &__when {
       white-space: nowrap;
+    }
+
+    @media (max-width: 40rem) {
+      &__table {
+        min-inline-size: 0;
+      }
     }
   }
 }

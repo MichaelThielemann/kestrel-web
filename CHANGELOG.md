@@ -2142,6 +2142,8 @@
 
 ### Fixed
 
+- Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls
+  sideways and hides the file and the time.
 - In the media library, the error id of a failed move, rename, new folder, or of a failed save of texts, provenance or
   framing has a copy button.
 - The sentence that a request did not reach the server ends with a full stop when its error id stands apart from it,

@@ -53,6 +53,21 @@ describe('SystemImagesFailures', () => {
       unregister.splice(0).forEach((fn) => fn())
     })
 
+    it('stacks each failure into a card on a narrow screen, every value under its column name', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 2, recent } })
+
+      expect(wrapper.get('table').classes()).toContain('ui-table--stack')
+      expect(wrapper.findAll('tbody tr')[0]!.findAll('td').map((td) => td.attributes('data-label')))
+        .toEqual([en['images.colMedia'], en['images.colSizeName'], en['images.colAttempts'], en['images.colError'], en['images.colWhen']])
+    })
+
+    it('lets a long file name break at its own separators', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 2, recent } })
+      await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
+
+      expect(wrapper.get('a').findAll('wbr').length).toBeGreaterThan(0)
+    })
+
     it('names the file, links to it, translates the error and keeps the raw text behind a disclosure', async () => {
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
       await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
