@@ -224,10 +224,10 @@ test("the library's detail column shows the mark of a stored text and keeps it a
   await expect(detail.getByText(de.mixed)).toBeVisible();
 });
 
-test("a viewer that cannot save still shows the stored mark", async ({ page, adminApi }, testInfo) => {
+test("a viewer that cannot save still shows the stored mark", async ({ page, adminApi, freshAdminApi }, testInfo) => {
   const id = await upload(adminApi, "readonly-marked.png");
   await adminApi.call("PATCH", `/media/${id}`, { locale: "de", alt: "Ein Hafen", textOrigin: { alt: { kind: "ai", ...TOOL } } });
-  await adminApi.call("POST", "/users", { username: "media-reader", password: "media reader passphrase", roles: ["viewer"] });
+  await freshAdminApi.call("POST", "/users", { username: "media-reader", password: "media reader passphrase", roles: ["viewer"] });
   await page.context().clearCookies();
   await page.goto("/admin/login");
   await page.getByRole("textbox", { name: "Benutzername" }).fill("media-reader");

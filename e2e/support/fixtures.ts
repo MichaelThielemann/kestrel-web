@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { Api, isRecord } from "./api.ts";
-import { ADMIN_STATE, BASE_URL, EDITOR_STATE, SEED_FILE } from "./env.ts";
+import { ADMIN, ADMIN_STATE, BASE_URL, EDITOR_STATE, SEED_FILE } from "./env.ts";
 import type { Seed } from "./seed.ts";
 
 const SEED_KEYS = ["photo", "spare", "fileUsed", "fileUsedMany", "fileUsedLong", "fileFree", "fileFreeToo", "home", "about", "team", "projects", "news", "draft", "post"] as const;
@@ -50,17 +50,21 @@ function cspWatch(): CspWatch {
 
 /**
  * Test fixtures: the seeded ids, API clients sharing the admin's and the editor's stored sessions,
+ * `freshAdminApi`, signed in for this test alone, for calls that need a recent password entry,
  * `visitor`, a request context without any session for checking what the public sees, and `csp`, which fails
  * the test when the browser reports a Content Security Policy violation in `page` or in a page of a context
  * passed to `csp.context()`.
  */
-export const test = base.extend<{ seed: Seed; adminApi: Api; editorApi: Api; visitor: APIRequestContext; csp: CspWatch }>({
+export const test = base.extend<{ seed: Seed; adminApi: Api; freshAdminApi: Api; editorApi: Api; visitor: APIRequestContext; csp: CspWatch }>({
   // eslint-disable-next-line no-empty-pattern
   seed: async ({}, use) => {
     await use(readSeed());
   },
   adminApi: async ({ baseURL }, use) => {
     await use(sessionFrom(ADMIN_STATE, baseURL ?? BASE_URL));
+  },
+  freshAdminApi: async ({ baseURL }, use) => {
+    await use(await new Api(baseURL ?? BASE_URL).login(ADMIN.username, ADMIN.password));
   },
   editorApi: async ({ baseURL }, use) => {
     await use(sessionFrom(EDITOR_STATE, baseURL ?? BASE_URL));

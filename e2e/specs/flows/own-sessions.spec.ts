@@ -13,9 +13,9 @@ async function bearer(request: import("@playwright/test").APIRequestContext, use
   return token;
 }
 
-test("an account lists its sessions, ends one, ends the others and signs itself out", async ({ page, adminApi, playwright, baseURL }) => {
-  await adminApi.call("POST", "/users", { username: "session-owner", password: PASSWORD, roles: ["editor"] });
-  await adminApi.call("POST", "/users", { username: "session-other", password: PASSWORD, roles: ["editor"] });
+test("an account lists its sessions, ends one, ends the others and signs itself out", async ({ page, freshAdminApi, playwright, baseURL }) => {
+  await freshAdminApi.call("POST", "/users", { username: "session-owner", password: PASSWORD, roles: ["editor"] });
+  await freshAdminApi.call("POST", "/users", { username: "session-other", password: PASSWORD, roles: ["editor"] });
   const api = await playwright.request.newContext({ baseURL });
   const otherToken = await bearer(api, "session-other");
   const otherList: unknown = await (await api.get("/api/me/sessions", { headers: { authorization: `Bearer ${otherToken}` } })).json();

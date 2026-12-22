@@ -2,8 +2,8 @@ import { expect, test } from "../../support/fixtures.ts";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("an account without a role sees only a notice and the sign-out", async ({ page, adminApi }) => {
-  await adminApi.call("POST", "/users", { username: "no-role-yet", password: "no role passphrase", roles: [] });
+test("an account without a role sees only a notice and the sign-out", async ({ page, freshAdminApi }) => {
+  await freshAdminApi.call("POST", "/users", { username: "no-role-yet", password: "no role passphrase", roles: [] });
   await page.goto("/admin/login");
   await page.getByRole("textbox", { name: "Benutzername" }).fill("no-role-yet");
   await page.getByLabel("Passwort", { exact: true }).fill("no role passphrase");

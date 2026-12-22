@@ -3,8 +3,8 @@ import { expect, test } from "../../support/fixtures.ts";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("an account that may only read sees the visibility of a block as text and has nothing to change in the inspector", async ({ page, adminApi }) => {
-  await adminApi.call("POST", "/users", { username: "reader-only", password: "reader only passphrase", roles: ["viewer"] });
+test("an account that may only read sees the visibility of a block as text and has nothing to change in the inspector", async ({ page, adminApi, freshAdminApi }) => {
+  await freshAdminApi.call("POST", "/users", { username: "reader-only", password: "reader only passphrase", roles: ["viewer"] });
   const id = idOf(await adminApi.call("POST", "/pages", {
     locale: "de",
     slug: "nur-lesen",
