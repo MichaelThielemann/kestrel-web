@@ -304,7 +304,23 @@ function tooLargeMessage(t: Translate, message: string, file: File, lang?: strin
   return t('media.uploadTooLarge', { detail: humanizeSize(file.size, lang) })
 }
 
+const METADATA_REFUSAL = /\bmetadata\b[^.]*\bcannot be removed\b/
+const UNREADABLE_IMAGE = /\bcould not be read to its end\b/
+
+function metadataRefusal(message: string): 'format' | 'damaged' | undefined {
+  if (!METADATA_REFUSAL.test(message)) return undefined
+  return UNREADABLE_IMAGE.test(message) ? 'damaged' : 'format'
+}
+
+function metadataTypeName(file: File): string {
+  const label = fileTypeLabel(file)
+  return (label.startsWith('.') ? label.slice(1) : label.split('/').pop() ?? label).toUpperCase()
+}
+
 function unsupportedMessage(t: Translate, message: string, file: File): string {
+  const metadata = metadataRefusal(message)
+  if (metadata === 'damaged') return t('media.upload.metadataDamaged')
+  if (metadata === 'format') return t('media.upload.metadataFormat', { type: metadataTypeName(file) })
   const type = /\btype "([^"]+)"/.exec(message)?.[1] ?? file.type
   return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
 }
@@ -322,6 +338,9 @@ function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: strin
     return limit ? t('media.upload.tooLargeTile', { size: humanizeSize(file.size, lang), limit: humanizeSize(Number(limit), lang) }) : undefined
   }
   if (e.code === 'UNSUPPORTED') {
+    const metadata = metadataRefusal(e.message)
+    if (metadata === 'damaged') return t('media.upload.metadataDamagedTile')
+    if (metadata === 'format') return t('media.upload.metadataFormatTile', { type: metadataTypeName(file) })
     const label = fileTypeLabel(file)
     return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
   }
