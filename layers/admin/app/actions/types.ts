@@ -89,6 +89,8 @@ export interface EditFormPort {
   writesCopy?: () => boolean
   /** Set while a working copy is merged onto a changed page: the copy's own `updatedAt`, which the write is checked against while `expectedUpdatedAt` names the page merged against. */
   copyRebase?: () => { copyUpdatedAt: number } | null
+  /** Called when a save was refused because the entry is live: the editor then switches to saving into a working copy and keeps what was typed. */
+  liveRefused?: () => Promise<void>
   blocks: () => BlockRow[]
   repeaterField: () => string | null
   formError: () => DisplayText

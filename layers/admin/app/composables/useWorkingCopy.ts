@@ -21,7 +21,7 @@ export interface UseWorkingCopyOptions {
   warn: (message: DisplayText) => void
   /** Whether applying a copy needs a person other than those who saved into it. */
   fourEyes: () => boolean
-  pageChanged: (copy: WorkingCopyView) => Promise<void>
+  pageChanged: (copy: WorkingCopyView, base: Record<string, unknown> | null | undefined) => Promise<void>
 }
 
 /**
@@ -93,14 +93,15 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       deps.toast.success(t('workingCopy.applied'))
       await opts.reload()
     } catch (e) {
-      const refusal = applyRefusal({ code: apiErrorCode(e), details: apiErrorDetails(e) })
+      const details = apiErrorDetails(e)
+      const refusal = applyRefusal({ code: apiErrorCode(e), details })
       if (refusal === 'sameActor') {
         blocked.value = 'sameActor'
         return
       }
       if (refusal === null) throw e
       if (refusal === 'pageChanged') {
-        await opts.pageChanged(current)
+        await opts.pageChanged(current, details?.base)
         return
       }
       await opts.reload()

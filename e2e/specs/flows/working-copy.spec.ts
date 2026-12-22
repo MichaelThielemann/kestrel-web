@@ -68,3 +68,36 @@ test("a live entry saved by an editor stays as published until another person ap
   const after = await admin.raw("GET", `/admin/blog/${id}/working-copy?locale=de`);
   expect(after.status === 404 || after.text === "null" || after.text === "{}").toBe(true);
 });
+
+test("a working copy applied after the entry went offline warns first and is then saved as the ordinary version", async ({ page }) => {
+  const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
+  const author = { username: "offline-autor", password: "offline autor passphrase" };
+  await admin.call("POST", "/users", { ...author, roles: ["editor"] });
+  const authorApi = await new Api(SERVER_URL).login(author.username, author.password);
+  const id = idOf(await admin.call("POST", "/blog", { locale: "de", slug: "offline", title: "Veröffentlicht", status: "draft", body: [] }));
+  const transition = async (api: Api, name: string): Promise<void> => {
+    const version = await api.versionOf(`/blog/${id}?locale=de`);
+    await api.call("POST", `/admin/blog/${id}/transitions/${name}?locale=de&expectedUpdatedAt=${String(version)}`, {});
+  };
+  await transition(authorApi, "submit");
+  await transition(admin, "approve");
+  const version = await authorApi.versionOf(`/blog/${id}?locale=de`);
+  await authorApi.call("PUT", `/admin/blog/${id}/working-copy?locale=de&expectedUpdatedAt=${String(version)}`, { slug: "offline", title: "Aus der Kopie", body: [] });
+
+  await signIn(page, ADMIN);
+  await page.goto(`/admin/blog/${id}?locale=de`);
+  await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Aus der Kopie");
+  await transition(admin, "unpublish");
+
+  await page.getByRole("button", { name: "Arbeitskopie veröffentlichen" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  const stored = await admin.call("GET", `/admin/blog/${id}?locale=de`);
+  expect(isRecord(stored) ? stored.title : null).toBe("Aus der Kopie");
+  expect(isRecord(stored) ? stored.status : null).not.toBe("published");
+  const copy = await admin.raw("GET", `/admin/blog/${id}/working-copy?locale=de`);
+  expect(copy.status === 404 || copy.text === "null" || copy.text === "{}").toBe(true);
+});

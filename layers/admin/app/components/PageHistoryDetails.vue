@@ -143,7 +143,7 @@ function onLabel(): void {
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">
-        <p class="history-details__muted">{{ t(intoCopy ? 'workingCopy.loadRevisionExplainer' : 'revisions.restoreExplainer') }}</p>
+        <p v-if="!intoCopy" class="history-details__muted">{{ t('revisions.restoreExplainer') }}</p>
         <KestrelUiAlert v-if="restoreBlocked" variant="warning"><KestrelUiMessageLines :text="restoreBlocked" /></KestrelUiAlert>
         <KestrelUiAlert v-if="dirty" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
         <KestrelUiButton

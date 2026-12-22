@@ -119,7 +119,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = message
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
-    pageChanged: (copy) => mergeCopyOntoPage(copy),
+    pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
   })
 
   const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
@@ -298,6 +298,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
     copyRebase: () => (workingCopy.rebasing.value === null ? null : { copyUpdatedAt: workingCopy.rebasing.value }),
+    liveRefused: () => keepValuesOnLivePage(),
     setField,
     writeField,
     validateAll,
@@ -323,7 +324,18 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (open === null) workingCopy.endRebase()
   })
 
-  async function mergeCopyOntoPage(copy: WorkingCopyView): Promise<void> {
+  async function keepValuesOnLivePage(): Promise<void> {
+    const page = await readPage()
+    if (page === null) return
+    workingCopy.setLive(page.row)
+    const status = statusField.value
+    rebaseOnto(page, Object.fromEntries(Object.entries(snapshotValues(values)).filter(([key]) => key !== status)))
+    formErrorTone.value = 'warning'
+    formError.value = deps.t('workingCopy.liveRefused')
+    void loadDelivery()
+  }
+
+  async function mergeCopyOntoPage(copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> {
     const page = await readPage()
     if (page === null) {
       await reload()
@@ -331,7 +343,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = deps.t('workingCopy.applyPageChanged')
       return
     }
-    const base = await workingCopy.baseSnapshot(copy)
+    const base = sentBase ?? (await workingCopy.baseSnapshot(copy))
     workingCopy.setLive(page.row)
     const status = statusField.value
     const plan = planRebase({
@@ -343,12 +355,12 @@ export function useEditForm(opts: UseEditFormOptions) {
       locale: locale.value,
     })
     workingCopy.startRebase(copy)
-    if (plan.kind === 'merge') {
+    if (plan.kind === 'merge' && workingCopy.live.value) {
       rebaseOnto(page, plan.keep)
       await submit()
       return
     }
-    conflict.value = { ...plan, kind: 'overlap', stored: page }
+    conflict.value = plan.kind === 'merge' ? { kind: 'overlap', stored: page, keep: plan.keep, fields: [], blocks: false } : { ...plan, kind: 'overlap', stored: page }
   }
 
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
@@ -481,7 +493,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     workingCopy: workingCopy.view,
-    mergingCopy: computed(() => workingCopy.rebasing.value !== null),
+    mergingCopy: computed(() => (workingCopy.rebasing.value === null ? null : workingCopy.live.value ? 'live' : 'offline')),
     applyWorkingCopy: workingCopy.apply,
     discardWorkingCopy: workingCopy.discard,
     discardOpen: workingCopy.discardOpen,

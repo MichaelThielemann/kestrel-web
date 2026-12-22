@@ -55,6 +55,14 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(wrapper.get('[data-test="working-copy-apply"]').attributes('disabled')).toBeDefined()
   })
 
+  it('names the reason on the disabled menu item that publishes the copy', async () => {
+    const wrapper = await mount({ copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } }, true)
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.includes(en['workingCopy.apply']))
+    expect(item?.textContent).toContain(en['workingCopy.blockedNoRight'])
+  })
+
   it('offers discarding in the menu of more actions, and asks the page to open its confirmation', async () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canDiscard: true } })
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })

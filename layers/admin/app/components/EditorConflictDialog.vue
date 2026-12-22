@@ -21,7 +21,7 @@ const props = defineProps<{
   canRecreate: boolean
   hasRevisions: boolean
   workflow?: Workflow
-  workingCopy?: boolean
+  workingCopy?: 'live' | 'offline' | null
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -123,6 +123,7 @@ function onOpen(open: boolean): void {
 <template>
   <KestrelUiDialog :open="true" :title="title" size="lg" persistent @update:open="onOpen">
     <div class="conflict">
+      <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">
         <p>{{ t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
       </template>
@@ -136,7 +137,7 @@ function onOpen(open: boolean): void {
         <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
-        <p v-if="rows.length || kept.length || !statusRow">{{ body }}</p>
+        <p v-if="(rows.length || kept.length || !statusRow) && !(workingCopy && !rows.length && !kept.length)">{{ body }}</p>
         <h3 v-if="rows.length && kept.length" class="conflict__heading">{{ t('editor.conflictChooseHeading') }}</h3>
         <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">

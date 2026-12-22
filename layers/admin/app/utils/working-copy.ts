@@ -32,7 +32,7 @@ export function applyRefusal(failure: { code?: string, details?: ApiErrorDetails
   if (failure?.code !== 'CONFLICT') return null
   if (failure.details?.reason === 'sameActor') return 'sameActor'
   if (failure.details?.reason !== 'stale') return null
-  return failure.details.copy === undefined ? 'pageChanged' : 'copyChanged'
+  return failure.details.copy === undefined || failure.details.pageChanged === true ? 'pageChanged' : 'copyChanged'
 }
 
 /** What the editor tells its header and notices about the entry's working copy. */

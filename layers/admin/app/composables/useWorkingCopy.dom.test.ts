@@ -116,8 +116,16 @@ describe('useWorkingCopy: applying', () => {
     const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', updatedAt: 40 })])
     await moved.state.overlay(liveRow, false)
     await moved.state.apply()
-    expect(moved.pageChanged).toHaveBeenCalledWith(copy)
+    expect(moved.pageChanged).toHaveBeenCalledWith(copy, undefined)
     expect(moved.warn).not.toHaveBeenCalled()
+  })
+
+  it('hands the snapshot the refusal carries to the merge, so a person without the right to read revisions still gets a three-way merge', async () => {
+    const base = { title: 'Live' }
+    const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', pageChanged: true, updatedAt: 40, base })])
+    await moved.state.overlay(liveRow, false)
+    await moved.state.apply()
+    expect(moved.pageChanged).toHaveBeenCalledWith(copy, base)
   })
 
   it('blocks the button up front for the person who saved into the copy when applying needs a second person', async () => {

@@ -147,10 +147,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             </KestrelUiTooltip>
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="c in secondaryColumns" :key="c.key">
-                <template v-if="c.key === 'status' && workflow">
+                <span v-if="c.key === 'status' && workflow" class="list-table__status list-table__status--card">
                   <KestrelUiBadge :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
-                  <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'chip' : 'warning'" data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
-                </template>
+                  <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
+                </span>
                 <span v-else :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
               </template>
             </span>
@@ -160,7 +160,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
           </template>
           <span v-else-if="c.key === 'status' && workflow" class="list-table__status">
             <KestrelUiBadge :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'chip' : 'warning'" data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'info' : 'warning'" dot data-test="working-copy-badge">{{ t(isLiveRow(row) ? 'workingCopy.badge' : 'workingCopy.badgeLeftover') }}</KestrelUiBadge>
           </span>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row) !== '—'" :path="cellText(c, row)" />
           <template v-else>{{ cellText(c, row) }}</template>
@@ -250,7 +250,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
   .list-table__status {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--k-space-2);
   }

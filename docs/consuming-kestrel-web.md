@@ -1753,9 +1753,13 @@ person who saved the copy cannot apply it. Applying sets the live entry, records
 applies and drops the copy; if the copy was saved again since it was read, it answers 409 with the current copy.
 If the page changed after the copy began (another language, an import), the apply answers 409 as well, and the editor
 opens the conflict dialog with the page on one side and the copy on the other, using the version the copy began from as
-the base. The resolved result is saved into the copy with `saveCopy?rebaseOnto=<updatedAt of the page>`, which moves the
+the base. The refusal carries that version, so a person without the right to read revisions merges in three ways as well;
+only when the revision was pruned meanwhile does the dialog offer just the two sides. If the entry went offline in the
+meantime, the dialog says that the copy is saved as the ordinary version and not published. The resolved result is saved into the copy with `saveCopy?rebaseOnto=<updatedAt of the page>`, which moves the
 base of the copy to that page state; the copy can then be applied. Where applying needs a second person, the editor
-disables the apply button up front for the person who saved into the copy.
+disables the apply button up front for the person who saved into the copy, and for a person without the right to
+publish, with the reason beside it. A save that the backend refuses because the entry went live meanwhile keeps what was
+typed and switches the editor to saving into a copy.
 
 A live state declared `locked: true` together with working copies means that the live content changes only by applying
 a copy: `presetModuleConfig()` takes the lock off the live state of every collection in `workingCopy`, and a hand-written

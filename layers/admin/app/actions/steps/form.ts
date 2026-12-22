@@ -330,6 +330,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (code === 'CONFLICT' && details?.reason === 'workingCopy') {
       setFormError(t('workingCopy.liveRefused'), 'warning')
+      void form.liveRefused?.()
       return
     }
 

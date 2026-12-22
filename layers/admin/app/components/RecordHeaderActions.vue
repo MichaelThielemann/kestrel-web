@@ -119,7 +119,7 @@ const overflowItems = computed<MenuItem[]>(() => [
           : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
-  ...((props.copy?.canApply || props.copy?.blocked === 'noRight') ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: props.saving || props.gone || props.copy.applying || props.copy.blocked !== null }] : []),
+  ...((props.copy?.canApply || props.copy?.blocked === 'noRight') ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: props.saving || props.gone || props.copy.applying || props.copy.blocked !== null, ...(blockReason.value === undefined ? {} : { hint: blockReason.value }) }] : []),
   ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
   ...copyItems.value,
 ])

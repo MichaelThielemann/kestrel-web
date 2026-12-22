@@ -27,7 +27,7 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[] }
+interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void> }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
@@ -47,6 +47,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
     repeaterField: () => options.repeater ?? null,
+    ...(options.liveRefused === undefined ? {} : { liveRefused: options.liveRefused }),
     formError: () => state.formError,
     formErrorTone: () => state.tone,
     setField: () => {},
@@ -143,6 +144,14 @@ describe('formMapErrors with the real catalog', () => {
 })
 
 describe('formMapErrors', () => {
+  it('tells the editor to save into a working copy and hands the refusal to the form when a save to a live entry is refused', () => {
+    const liveRefused = vi.fn(() => Promise.resolve())
+    const state = runMapErrors({ status: 409, code: 'CONFLICT', retryable: false, message: '', details: { reason: 'workingCopy' } }, fullAccessCapabilities, { liveRefused })
+    expect(state.formError).toBe('workingCopy.liveRefused')
+    expect(state.tone).toBe('warning')
+    expect(liveRefused).toHaveBeenCalledTimes(1)
+  })
+
   it('maps structured field errors from details onto the fields', () => {
     const state = runMapErrors({
       status: 400,

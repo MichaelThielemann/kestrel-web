@@ -86,6 +86,9 @@ export interface ApiErrorDetails {
   updatedAt?: number | null
   /** The working copy as stored now, beside `reason: "stale"` of a save or an apply that found the copy changed meanwhile. */
   copy?: unknown
+  /** Set beside `reason: "stale"` of an apply when the page differs from the one the copy is based on; `base` is the snapshot of that base, `null` when its revision no longer exists. */
+  pageChanged?: boolean
+  base?: Record<string, unknown> | null
   /** The dimensions of an image refused with `reason: 'too-many-pixels'`, and the most pixels (width times height) an upload may have. */
   width?: number
   height?: number

@@ -42,6 +42,7 @@ export interface UseEditFormActionsOptions {
   bodyFor: (dirty: string[]) => Record<string, unknown>
   writesCopy?: () => boolean
   copyRebase?: () => { copyUpdatedAt: number } | null
+  liveRefused?: () => Promise<void>
   setField: (name: string, value: unknown) => void
   writeField: (name: string, value: unknown) => void
   validateAll: () => boolean
@@ -106,6 +107,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       bodyFor,
       ...(opts.writesCopy === undefined ? {} : { writesCopy: opts.writesCopy }),
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
+      ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       blocks: () => blocksOf(values, blocksField.value),
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,
