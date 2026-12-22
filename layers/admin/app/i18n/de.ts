@@ -641,6 +641,7 @@ export const de: Record<CatalogKey, string> = {
   'revisions.diffBlockHidden': 'im Editor ausgeblendet',
   'revisions.diffBlockShown': 'im Editor eingeblendet',
   'revisions.noSnapshot': 'Diese Version enthält keinen Inhalt.',
+  'revisions.compareHeading': 'Vergleich mit der Version vom {date}',
   'revisions.compareWith': 'Vergleichen mit',
   'revisions.compareEditor': 'Dem Editor (aktueller Inhalt)',
   'revisions.compareLoading': 'Die Vergleichsversion wird geladen…',

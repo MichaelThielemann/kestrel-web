@@ -639,6 +639,7 @@ export const en = {
   'revisions.diffBlockHidden': 'hidden in the editor',
   'revisions.diffBlockShown': 'shown in the editor',
   'revisions.noSnapshot': 'This version carries no content.',
+  'revisions.compareHeading': 'Compared with the version of {date}',
   'revisions.compareWith': 'Compare with',
   'revisions.compareEditor': 'The editor (current content)',
   'revisions.compareLoading': 'Loading the version to compare with…',

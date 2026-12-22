@@ -172,6 +172,7 @@ async function onLabel(label: string | null): Promise<void> {
           :against="against"
           :compare-options="compareOptions"
           :compare-id="history.compareId.value"
+          :compare-date="comparedDate"
           :compare-loading="history.compareLoading.value"
           :compare-error="history.compareError.value"
           :can-preview="!!blocksField"

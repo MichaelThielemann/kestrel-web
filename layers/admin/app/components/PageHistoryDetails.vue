@@ -32,6 +32,7 @@ const props = defineProps<{
   against?: ComparisonTarget
   compareOptions?: { label: string, value: string }[]
   compareId?: string | null
+  compareDate?: string
   compareLoading?: boolean
   compareError?: DisplayText | null
   canPreview?: boolean
@@ -105,7 +106,7 @@ function onLabel(): void {
       </KestrelUiAlert>
 
       <section class="history-details__section">
-        <KestrelSectionLabel :label="t('revisions.diffHeading')" />
+        <KestrelSectionLabel :label="comparingVersions ? t('revisions.compareHeading', { date: compareDate ?? '' }) : t('revisions.diffHeading')" />
         <KestrelUiField v-if="choices.length > 1" :label="t('revisions.compareWith')" class="history-details__compare">
           <template #default="f">
             <KestrelUiSelect v-model="chosen" :options="choices" :disabled="busy" v-bind="f" />
