@@ -262,6 +262,15 @@ describe('deleteProblems', () => {
   })
 })
 
+describe('copyFailedMessages names', () => {
+  const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
+
+  it('call a file the library does not know by a generic word, never by its id', () => {
+    const [message] = copyFailedMessages(t, report({ copyFailed: [{ id: 'f-1', message: '' }] }), (id) => id, 'trash')
+    expect(message?.message).toBe('media.trash.copyFailedTrash:{"names":"media.trash.unnamedFile:{}"}')
+  })
+})
+
 describe('countMessage', () => {
   const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
 

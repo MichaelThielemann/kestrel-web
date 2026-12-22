@@ -994,6 +994,7 @@ export const en = {
   'media.trash.copyFailedTrash': 'In the trash, but the public copy of {names} is still online. Retry to remove it.',
   'media.trash.copyFailedRestore': 'Restored, but the public copy of {names} could not be written yet. Retry to write it.',
   'media.trash.copyRetry': 'Retry',
+  'media.trash.unnamedFile': 'a file',
   'media.trash.copyRetryAgain': 'Tried again without success.',
   'media.trash.copyDone': 'The public copies are in order.',
   'media.trash.notRestored': 'Not restored: {names}',

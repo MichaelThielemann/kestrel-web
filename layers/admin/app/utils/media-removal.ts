@@ -182,7 +182,8 @@ export function copyFailedMessages(t: Translate, report: BulkReport, nameOf: (id
   const ids = [...new Set(report.copyFailed.map((f) => f.id))]
   if (!ids.length) return []
   const key = kind === 'trash' ? 'media.trash.copyFailedTrash' : 'media.trash.copyFailedRestore'
-  return [{ type: 'info', message: t(key, { names: namesText(t, ids, nameOf) }), retry: { kind, ids } }]
+  const named = (id: string) => (nameOf(id) === id ? t('media.trash.unnamedFile') : nameOf(id))
+  return [{ type: 'info', message: t(key, { names: namesText(t, ids, named) }), retry: { kind, ids } }]
 }
 
 /** What repeating a run for items with an unfinished public copy did: the copies are in order, or the ones still left, offered once more. */
