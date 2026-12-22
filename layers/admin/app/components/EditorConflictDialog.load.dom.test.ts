@@ -24,7 +24,7 @@ describe('EditorConflictDialog loading a working copy whose blocks cannot be mer
   it('speaks of draft and working copy and offers only to cancel or to load', async () => {
     const wrapper = await open('load')
 
-    expect(text()).toContain(en['workingCopy.loadUnmergeable'])
+    expect(text()).toContain(en['workingCopy.loadReplaces'].replace('{fields}', `${en['editor.conflictBlocks']}, Title`))
     expect(text()).not.toContain(en['editor.conflictBlocksBody'])
     expect(text()).not.toContain(en['editor.conflictBlocksChoice'])
     expect(footer()).toEqual([en['common.cancel'], en['workingCopy.load']])

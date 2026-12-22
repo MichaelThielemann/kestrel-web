@@ -85,6 +85,7 @@ describe('useWorkflowControls', () => {
       workingCopy: { pending: true },
       leavesLive: () => leaves,
       takeRefusal: () => 'Title is missing.',
+      currentVersion: () => Promise.resolve(50),
       save: () => { calls.push('save'); return Promise.resolve(stored) },
       reload: () => { calls.push('reload'); return Promise.resolve() },
       sync: () => { calls.push('sync'); return Promise.resolve() },
@@ -112,7 +113,7 @@ describe('useWorkflowControls', () => {
       await controls?.confirmRun('', true)
       expect(calls).toEqual(['save', 'hold', 'reload', 'sync'])
     }
-    expect(versions).toEqual(['7'])
+    expect(versions).toEqual([refused ? '50' : '7'])
     expect(controls?.request.value).toBeNull()
     wrapper.unmount()
   })

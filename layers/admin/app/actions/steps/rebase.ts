@@ -25,6 +25,11 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishi
     const out = saveOutcome(ctx, 'form.rebase')
 
     for (let attempt = 0; attempt < MAX_REBASES && out.failed && staleWrite(form, out.failure); attempt++) {
+      if (form.statusAlone?.() === true) {
+        await form.freshVersion?.()
+        await writeForm(deps, form, out)
+        continue
+      }
       let stored
       try {
         stored = await form.readStored()

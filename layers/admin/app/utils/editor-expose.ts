@@ -73,6 +73,8 @@ export interface EditorExpose {
   holdSaves: <T>(work: () => Promise<T>) => Promise<T>
   /** Whether a step into the status `next` takes a live entry offline where a working copy is kept. */
   leavesLive: (next: string) => boolean
+  /** The version the entry is stored under now, read without touching the form; `null` when it cannot be read. */
+  currentVersion: () => Promise<number | null>
   /** Why the last save was refused, closing the conflict it may have opened. */
   takeRefusal: () => DisplayText
   /** The status a status change of the editor's own is writing right now, where a working copy is kept; else `null`. */

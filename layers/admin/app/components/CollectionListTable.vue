@@ -146,12 +146,12 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
             <span v-if="secondaryColumns.length" class="list-table__sub">
-              <template v-for="c in secondaryColumns" :key="c.key">
-                <span v-if="c.key === 'status' && workflow" class="list-table__status list-table__status--card">
-                  <KestrelUiBadge :class="`list-table__sub-${c.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+              <template v-for="sub in secondaryColumns" :key="sub.key">
+                <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card">
+                  <KestrelUiBadge :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
                   <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
                 </span>
-                <span v-else :class="`list-table__sub-${c.key}`">{{ cellText(c, row) }}</span>
+                <span v-else :class="`list-table__sub-${sub.key}`">{{ cellText(sub, row) }}</span>
               </template>
             </span>
             <span v-if="schedules?.[String(row.id)]" class="list-table__scheduled" :data-missed="schedules[String(row.id)]?.missed || undefined">

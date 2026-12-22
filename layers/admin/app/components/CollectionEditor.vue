@@ -164,6 +164,7 @@ defineExpose({
   holdSaves: f.holdSaves,
   leavesLive: f.leavesLive,
   takeRefusal: f.takeRefusal,
+  currentVersion: f.currentVersion,
   stepping: f.stepping,
   pageUpdatedAt: f.pageUpdatedAt,
   writesWorkingCopy: f.writesWorkingCopy,
@@ -290,6 +291,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :load-asked="f.copyLoad.asking.value !== null"
       :load-conflict="f.copyLoad.conflict.value"
       :load-values="f.copyLoad.copyValues.value"
+      :load-base-unknown="f.copyLoad.baseUnknown.value"
       :fields="conflictFields"
       :blocks-field="f.blocksField.value"
       :workflow="workflow"
@@ -312,6 +314,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :can-recreate="f.canRecreate.value"
       :has-revisions="f.hasRevisions.value"
       :working-copy="f.mergingCopy.value"
+      :stored-is-copy="f.storedIsCopy.value"
       :status-now="statusWord(f.statusNow.value)"
       :workflow="workflow"
       @resolve="onResolveConflict"

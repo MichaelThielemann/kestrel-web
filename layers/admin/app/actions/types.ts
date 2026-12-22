@@ -91,6 +91,8 @@ export interface EditFormPort {
   copyUpdatedAt?: () => number | null
   /** Whether this write is a status change that takes the entry out of the live state. */
   leavingLive?: () => boolean
+  /** Reads the entry's version anew for a write of the status alone, leaving the form as it is. */
+  freshVersion?: () => Promise<void>
   /** Whether this status change writes the status alone, leaving the unsaved input out. */
   statusAlone?: () => boolean
   /** Whether this save goes into the entry's working copy, which takes every field but the status, rather than into the entry. */

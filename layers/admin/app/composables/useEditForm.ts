@@ -10,6 +10,8 @@ import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '..
 import type { WorkingCopyView } from '../utils/working-copy'
 import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
+import { failureDisplay } from '../utils/api-failure'
+import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
@@ -121,6 +123,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const stepping = ref<string | null>(null)
   let leaving = false
   let alone = false
+  let aloneVersion: number | null = null
   let steps = 0
 
   const workingCopy = useWorkingCopy({
@@ -153,9 +156,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     replace: (page) => rebaseOnto(page, {}),
     reload: () => reload(),
-    failed: () => {
+    failed: (e) => {
       formErrorTone.value = 'warning'
-      formError.value = deps.t('workingCopy.loadFailed')
+      const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e) }
+      formError.value = failureDisplay(deps.t, deps.t('workingCopy.loadFailed'), trace, { idApart: true })
     },
     readPage: () => readPage(),
     readCopy: workingCopy.readWithBase,
@@ -347,7 +351,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirtyKeys: () => dirtyKeys.value,
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
-    pageUpdatedAt: () => workingCopy.pageVersion.value,
+    pageUpdatedAt: () => aloneVersion ?? workingCopy.pageVersion.value,
+    freshVersion: async () => {
+      aloneVersion = await currentVersion()
+    },
     copyUpdatedAt: () => (workingCopy.live.value ? null : copyLoad.version.value),
     leavingLive: () => leaving,
     statusAlone: () => alone,
@@ -436,7 +443,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     steps += 1
     const beside = !workingCopy.live.value && workingCopy.view.value.pending
     const running = work().then((result) => {
-      if (beside && workingCopy.live.value && workingCopy.view.value.pending) deps.toast.success(deps.t('workingCopy.notPublished'))
+      if (beside && workingCopy.live.value && workingCopy.view.value.pending) deps.toast.info(deps.t('workingCopy.notPublished'))
       return result
     })
     const settled = running.then(() => {}, () => {})
@@ -494,6 +501,14 @@ export function useEditForm(opts: UseEditFormOptions) {
       copyLoad.holds(copy.updatedAt)
     }
     conflict.value = plan.kind === 'merge' ? { kind: 'overlap', stored: page, keep: plan.keep, fields: [], blocks: false } : { ...plan, kind: 'overlap', stored: page }
+  }
+
+  async function currentVersion(): Promise<number | null> {
+    try {
+      return (await readPage())?.updatedAt ?? null
+    } catch {
+      return null
+    }
   }
 
   const refused = (): Promise<SubmitResult> => Promise.resolve({ ok: false })
@@ -564,6 +579,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       leaving = out
       alone = withoutInput
       try {
+        if (withoutInput) aloneVersion = await currentVersion()
         const result = await actions.setStatus(next)
         if (result.ok && withoutInput) await reload()
         if (result.ok && out) deps.toast.success(deps.t('editor.unpublished'))
@@ -572,6 +588,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       } finally {
         leaving = false
         alone = false
+        aloneVersion = null
         stepping.value = null
       }
     })
@@ -595,6 +612,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (copy === null || workingCopy.live.value) return false
     const theirs = formValuesOf(copy.snapshot)
     return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameFieldValue(key, theirs[key], baseline.value[key], locale.value))
+  })
+
+  const publishedElsewhere = computed(() => {
+    const open = conflict.value
+    const current = workflow.value
+    if (open?.kind !== 'overlap' || current === undefined || !workingCopy.enabled.value) return null
+    return readStatus() !== current.live && open.stored.row[current.field] === current.live ? open.stored : null
   })
 
   const ready = init().then(() => draft.begin())
@@ -727,7 +751,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     copyLoad,
     question,
     workflowSync,
-    mergingCopy: computed(() => (workingCopy.rebasing.value === null ? null : workingCopy.live.value ? 'live' : 'offline')),
+    mergingCopy: computed(() => {
+      if (workingCopy.rebasing.value !== null) return workingCopy.live.value ? 'live' as const : 'offline' as const
+      return publishedElsewhere.value === null ? null : 'published' as const
+    }),
+    storedIsCopy: computed(() => publishedElsewhere.value !== null && workingCopy.holdsCopy(publishedElsewhere.value.row)),
     applyWorkingCopy: workingCopy.apply,
     discardWorkingCopy: workingCopy.discard,
     discardOpen: workingCopy.discardOpen,
@@ -738,6 +766,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     heldSaves: () => held,
     leavesLive,
     takeRefusal,
+    currentVersion,
     stepping,
     pageUpdatedAt: computed(() => workingCopy.pageVersion.value ?? loadedUpdatedAt.value),
     statusNow: computed(() => {

@@ -21,7 +21,9 @@ const props = defineProps<{
   canRecreate: boolean
   hasRevisions: boolean
   workflow?: Workflow
-  workingCopy?: 'live' | 'offline' | 'load' | null
+  workingCopy?: 'live' | 'offline' | 'load' | 'published' | null
+  baseUnknown?: boolean
+  storedIsCopy?: boolean
   statusNow?: string
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
@@ -77,6 +79,8 @@ const unseen = computed<UnseenRow[]>(() => {
 const kept = computed(() => blockRows.value.kept)
 const loading = computed(() => props.workingCopy === 'load')
 const body = computed(() => {
+  if (props.workingCopy === 'published') return t(props.storedIsCopy ? 'workingCopy.publishedBody' : 'workingCopy.publishedBodyPage')
+  if (props.workingCopy === 'load' && props.baseUnknown && rows.value.length) return t('workingCopy.loadDiffersBody')
   if (props.workingCopy === 'load') return t(rows.value.length && kept.value.length ? 'workingCopy.loadBodyMixed' : blockRows.value.choose.length ? 'workingCopy.loadBodyBlocks' : rows.value.length ? 'workingCopy.loadConflictBody' : 'workingCopy.loadBodyKept')
   if (rows.value.length && kept.value.length) return t('editor.conflictBodyMixed')
   if (blockRows.value.choose.length) return t('editor.conflictBodyBlocks')
@@ -100,11 +104,16 @@ const hint = computed(() => {
 const title = computed(() => {
   if (props.conflict.kind === 'gone') return t('editor.conflictGoneTitle')
   if (props.workingCopy === 'load') return t('workingCopy.loadTitle')
-  if (props.workingCopy) return t(props.workingCopy === 'offline' ? 'workingCopy.conflictTitleOffline' : 'workingCopy.conflictTitle')
+  if (props.workingCopy && props.workingCopy !== 'published') return t(props.workingCopy === 'offline' ? 'workingCopy.conflictTitleOffline' : 'workingCopy.conflictTitle')
   return t(blocks.value ? 'editor.conflictBlocksTitle' : 'editor.conflictTitle')
 })
 
-const sides = computed(() => (props.workingCopy ? { stored: t(props.workingCopy === 'load' ? 'workingCopy.conflictDraft' : 'workingCopy.conflictPage'), mine: t('workingCopy.conflictCopy') } : { stored: t('editor.conflictStoredValue'), mine: t('editor.conflictMyValue') }))
+const sides = computed(() => {
+  if (props.workingCopy === 'published') return { stored: t(props.storedIsCopy ? 'workingCopy.conflictCopy' : 'workingCopy.conflictPage'), mine: t('workingCopy.conflictInput') }
+  if (props.workingCopy) return { stored: t(props.workingCopy === 'load' ? 'workingCopy.conflictDraft' : 'workingCopy.conflictPage'), mine: t('workingCopy.conflictCopy') }
+  return { stored: t('editor.conflictStoredValue'), mine: t('editor.conflictMyValue') }
+})
+const saveMineWord = computed(() => t(props.workingCopy === 'load' ? 'workingCopy.load' : props.workingCopy === 'published' ? 'workingCopy.saveIntoCopy' : 'editor.conflictSaveMine'))
 const sideOptions = computed(() => [
   { value: 'stored', label: props.workingCopy ? sides.value.stored : t('editor.conflictTakeStored') },
   { value: 'mine', label: props.workingCopy ? sides.value.mine : t('editor.conflictTakeMine') },
@@ -136,8 +145,7 @@ function onOpen(open: boolean): void {
         <p>{{ t(hasRevisions ? 'editor.conflictSaveMineRevisions' : 'editor.conflictSaveMineNoRevisions') }}</p>
       </template>
       <template v-else-if="blocks && loading">
-        <p>{{ t('workingCopy.loadUnmergeable') }}</p>
-        <p>{{ t('workingCopy.loadAffected', { fields: affected }) }}</p>
+        <p>{{ t('workingCopy.loadReplaces', { fields: affected }) }}</p>
       </template>
       <template v-else-if="blocks">
         <p>{{ t('editor.conflictBlocksBody') }}</p>
@@ -219,7 +227,7 @@ function onOpen(open: boolean): void {
       <div class="conflict__footer">
         <template v-if="blocks && confirmingMine">
           <KestrelUiButton variant="secondary" :disabled="busy" @click="confirmingMine = false">{{ t('editor.conflictBack') }}</KestrelUiButton>
-          <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ saveMineWord }}</KestrelUiButton>
         </template>
         <template v-else>
           <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t(loading ? 'common.cancel' : 'editor.conflictKeepEditing') }}</KestrelUiButton>
@@ -227,11 +235,11 @@ function onOpen(open: boolean): void {
           <KestrelUiButton v-else-if="blocks && loading" variant="primary" :disabled="busy" @click="emit('saveMine')">{{ t('workingCopy.load') }}</KestrelUiButton>
           <template v-else-if="blocks">
             <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('takeStored')">{{ t('editor.conflictLoadStored') }}</KestrelUiButton>
-            <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ t(workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictSaveMine') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :disabled="busy" @click="confirmingMine = true">{{ saveMineWord }}</KestrelUiButton>
           </template>
           <template v-else-if="conflict.kind === 'overlap'">
             <p v-if="!complete" :id="hintId" class="conflict__hint">{{ hint }}</p>
-            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t(workingCopy === 'offline' ? 'workingCopy.conflictSaveAsVersion' : workingCopy === 'load' ? 'workingCopy.load' : 'editor.conflictApply') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t(workingCopy === 'offline' ? 'workingCopy.conflictSaveAsVersion' : workingCopy === 'load' ? 'workingCopy.load' : workingCopy === 'published' ? 'workingCopy.saveIntoCopy' : 'editor.conflictApply') }}</KestrelUiButton>
           </template>
         </template>
       </div>

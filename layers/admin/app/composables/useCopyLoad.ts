@@ -19,7 +19,7 @@ export interface UseCopyLoadOptions {
   /** Shows the entry as stored again, for a copy that is gone. */
   reload: () => Promise<void>
   /** Says why the copy could not be loaded. */
-  failed: () => void
+  failed: (error: unknown) => void
   readPage: () => Promise<StoredRecord | null>
   readCopy: () => Promise<(WorkingCopyView & { base?: Record<string, unknown> | null }) | null>
   /** Makes what follows one undo step. */
@@ -36,7 +36,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
   const loaded = shallowRef<{ updatedAt: number, depth: number } | null>(null)
   const version = computed(() => (loaded.value !== null && opts.historyDepth() >= loaded.value.depth ? loaded.value.updatedAt : null))
   const asking = shallowRef<((yes: boolean) => void) | null>(null)
-  const open = shallowRef<{ conflict: SaveConflict, copy: WorkingCopyView, page: StoredRecord, mine: Record<string, unknown> } | null>(null)
+  const open = shallowRef<{ conflict: SaveConflict, copy: WorkingCopyView, page: StoredRecord, mine: Record<string, unknown>, baseUnknown: boolean } | null>(null)
   let reading = false
   let loads = 0
 
@@ -80,9 +80,9 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
         locale: opts.locale.value,
       })
       if (plan.kind === 'merge') put(page, plan.keep, copy)
-      else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, page, mine }
-    } catch {
-      opts.failed()
+      else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, page, mine, baseUnknown: !copy.base }
+    } catch (error) {
+      opts.failed(error)
     } finally {
       reading = false
     }
@@ -118,6 +118,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
     takeCopyVersion,
     conflict: computed(() => open.value?.conflict ?? null),
     copyValues: computed(() => open.value?.mine ?? {}),
+    baseUnknown: computed(() => open.value?.baseUnknown ?? false),
     close: () => { open.value = null },
     /** Takes the copy of version `updatedAt` as held by the form, for a flow that put its fields there itself. */
     holds: (updatedAt: number) => { loaded.value = { updatedAt, depth: 0 } },

@@ -610,6 +610,8 @@ describe('CollectionEditor loading a copy whose starting point is gone', () => {
 
     expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true)
     expect(dialogText()).toContain('Old subtitle')
+    expect(dialogText()).toContain(en['workingCopy.loadDiffersBody'])
+    expect(dialogText()).not.toContain(en['workingCopy.loadConflictBody'])
     expect(shown('subtitle')).toBe('Old subtitle')
   })
 })
@@ -788,6 +790,75 @@ describe('CollectionEditor applying over a page that changed', () => {
     await save(editor)
 
     expect(server.copy?.snapshot).toMatchObject({ title: 'Later', subtitle: 'Theirs' })
+  })
+})
+
+describe('CollectionEditor taking an entry offline without the input after another person changed it', () => {
+  it('writes the status against the version the entry has now, and drops the input', async () => {
+    const server = serve({ failCopy: true })
+    const { editor, type, shown, wrapper } = await open()
+    await type('Mine')
+    server.page = record({ title: 'Theirs', updatedAt: 50 })
+
+    const step = editor.setStatus('draft')
+    await press(en['common.unpublish'])
+    await press(en['workflow.withoutInput'])
+    await step
+    await settle(150)
+
+    expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(false)
+    expect(server.page).toMatchObject({ status: 'draft', title: 'Theirs' })
+    expect(server.refusals).toBe(0)
+    expect(shown()).toBe('Theirs')
+    expect(editor.dirty).toBe(false)
+  })
+})
+
+describe('CollectionEditor hearing that another person published while the form holds input', () => {
+  it('asks between the working copy and the input, and says the input goes into the copy', async () => {
+    const server = serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { editor, type, wrapper } = await open()
+    await type('Mine')
+
+    server.page = record({ status: 'published', updatedAt: 60 })
+    await editor.checkFreshness()
+
+    await vi.waitFor(() => expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true))
+    expect(dialogText()).toContain(en['workingCopy.conflictCopy'])
+    expect(dialogText()).toContain(en['workingCopy.conflictInput'])
+    expect(dialogText()).toContain(en['workingCopy.publishedBody'])
+    expect(dialogText()).not.toContain(en['editor.conflictBody'])
+    expect(button(en['workingCopy.save'])).toBeUndefined()
+    expect(button(en['workingCopy.saveIntoCopy'])).toBeDefined()
+  })
+})
+
+describe('CollectionEditor reporting about a working copy', () => {
+  it('says as information that publishing left the copy unpublished', async () => {
+    serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { editor } = await open()
+
+    await editor.setStatus('published')
+    await settle()
+
+    expect(useToast().items.find((toast) => toast.message === en['workingCopy.notPublished'])?.type).toBe('info')
+  })
+
+  it('names the error id of a load that failed', async () => {
+    const server = serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
+    const { wrapper } = await open()
+    server.failReads = true
+
+    await load(wrapper)
+
+    expect(notices(wrapper)).toContain(en['error.idSegment'].split('{id}')[0])
+  })
+
+  it('tells of an equal copy as information', async () => {
+    serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Old title' }) })
+    const { wrapper } = await open()
+
+    expect(wrapper.get('.working-copy-notice').classes()).toContain('ui-alert--info')
   })
 })
 

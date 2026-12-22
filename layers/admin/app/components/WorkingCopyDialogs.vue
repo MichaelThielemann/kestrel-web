@@ -12,6 +12,7 @@ defineProps<{
   loadAsked: boolean
   loadConflict: SaveConflict | null
   loadValues: Record<string, unknown>
+  loadBaseUnknown: boolean
   fields: Record<string, SerializedField>
   blocksField: string
   workflow?: Workflow
@@ -42,6 +43,7 @@ const emit = defineEmits<{
     :can-recreate="false"
     :has-revisions="hasRevisions"
     working-copy="load"
+    :base-unknown="loadBaseUnknown"
     :workflow="workflow"
     @resolve="(mine: string[], blocks: string[]) => emit('resolve', mine, blocks)"
     @save-mine="emit('takeCopy')"
