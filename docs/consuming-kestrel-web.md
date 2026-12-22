@@ -411,6 +411,7 @@ calls them before it has read a schema at all.
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
 | `sitemap` | no | `true` — `false` writes no `sitemap.xml` |
+| `redirectedFiles` | no | `"keep"` — what static delivery does with the files of an address a redirect rule covers. `"keep"` leaves the last rendered page at the address, so nothing changes there until the host answers the rule. `"remove"` takes the files away; use it only with a host that answers rules at once (§9, "Redirects on a static host") |
 | `robots` | no | `{}` — `{ policy?: "allow" \| "disallow", extra?: string[] }` for `robots.txt`; without `policy`, the one `KESTREL_ROBOTS_POLICY` names, otherwise `allow` in a production build and `disallow` under `nuxt dev`, with a warning at boot. `extra` lines follow the policy verbatim. `false` leaves `robots.txt` to you. `envRobots()` from `#kestrel/config` reads the policy from `KESTREL_ROBOTS_POLICY` |
 | `migrations` | with the `migrations` feature | — `{ migrations, mode? }`, the `#kestrel/migrations` list (§10); the feature without it throws |
 | `recovery` | no | `envRecovery()` — `{ username, passwordHash }` or `null`: emergency access after a lockout, given to `authn-multi` and, with the `mfa` feature, to `mfa-totp`. At the next start the existing account named `username` gets `passwordHash` as its password, its sessions end and its second factor is removed, once per value; `null` turns it off whatever the environment says. The deployment guide's "Locked-out administrator" gives the steps |
@@ -538,7 +539,7 @@ rather than booting with something plausible.
 Anything the builder doesn't expose goes through `overrides`, keyed by package name. Every module
 `presetModuleConfig()` builds carries what it derived as `defaults`, not `config`; a value you pass to
 one of the builder's options (`audit`, `mfa`, `session`, `revisions`, `eventsQueue`, `ratelimit`,
-`media`, `sitemap`, `robots`, `llms`, `prefixPrimary`, `homeSlug`, `paths`, `migrations`) and that the
+`media`, `sitemap`, `redirectedFiles`, `robots`, `llms`, `prefixPrimary`, `homeSlug`, `paths`, `migrations`) and that the
 module receives as given is its `config` instead. An override is merged into that `config`, replacing
 the derived value or your option's value at each top-level key it names — shallow: a key that names a
 nested object or a named-key record (a role, a lane, a reference target, a bundled schema) replaces the
@@ -3523,7 +3524,7 @@ written twice.
 ## 8. Optional: static delivery
 
 Add `@michaelthielemann/kestrel-delivery-static` (renders published pages to the blobstore on save) and
-`packages/renderer-nuxt` (the `renderer@1` implementation it needs) if you want the public site rendered
+`packages/renderer-nuxt` (the `renderer@2` implementation it needs) if you want the public site rendered
 to static HTML rather than served live. See `docs/architecture.md#static-delivery--renderer-contract`.
 
 What a publish writes under the `delivery-static` `prefix` (default `site/`): the page HTML
@@ -3935,6 +3936,12 @@ above is possible.
 None of this is needed on the Node origin: its site pipeline answers a redirect before a page is even
 resolved (below) — this section is only for a plain static host serving the exported `site/` directory
 on its own.
+
+A host answers a new rule at a different time: the Node origin at once, the njs handler after its next poll, a
+generated `map` or HTML stubs after the next deploy, a plain static host never. A page whose address a rule covers is
+recorded as redirected and left out of `sitemap.xml` and the llms files. Its file stays at the address as last
+rendered unless you set `redirectedFiles: "remove"` (§3), which is meant for hosts that answer rules at once
+(`docs/deployment.md`, "Redirects on a static host").
 
 ## 8.5 Dynamic features on delivered pages
 

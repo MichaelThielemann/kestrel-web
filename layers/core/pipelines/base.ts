@@ -63,6 +63,8 @@ export interface PresetContext {
   trashEnabled?: boolean;
   /** Whether the `redirects` feature is enabled; set once by `definePreset` before the features are built. */
   redirectsEnabled?: boolean;
+  /** Whether the `delivery` feature is enabled; set once by `definePreset` before the features are built. */
+  deliveryEnabled?: boolean;
   /** Whether something in front of the server limits sign-ins, so `login` and `setupSecondFactor` run no rate-limit steps; set once by `definePreset` before the features are built. */
   unlimitedLogin?: boolean;
   collections?: Record<string, CollectionModel>;

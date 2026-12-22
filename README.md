@@ -88,7 +88,7 @@ overrides:
   `#kestrel/blocks` only — the content model, collection UI, workflow and features arrive at runtime from
   `GET /api/admin/schema`).
 - `layers/public` — the public site that renders published content.
-- `packages/renderer-nuxt` — the `renderer@1` module that lets `delivery-static` render pages through
+- `packages/renderer-nuxt` — the `renderer@2` module that lets `delivery-static` render pages through
   `layers/public`.
 - `playground` — the reference consumer used for development.
 
@@ -142,7 +142,7 @@ overrides:
 | [`docs/insights.md`](docs/insights.md) | The `/admin/insights` page: what it shows, the two routes behind it, enabling it, the wiring graph. |
 | [`docs/testing.md`](docs/testing.md) | You are running or extending the Playwright end-to-end suite: the production server it starts, its seed, the screenshot container and the CI jobs. |
 | [`RELEASING.md`](RELEASING.md) | You are cutting a release of this repository. |
-| [`packages/renderer-nuxt/README.md`](packages/renderer-nuxt/README.md) | The `renderer@1` module: how a published page is rendered and which assets travel with it. |
+| [`packages/renderer-nuxt/README.md`](packages/renderer-nuxt/README.md) | The `renderer@2` module: how a published page is rendered and which assets travel with it. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Every behaviour change visible to a consumer, newest first under `## Unreleased`. Read it before upgrading. |
 | [backend `docs/api.md`](https://github.com/MichaelThielemann/kestrel/blob/main/docs/api.md) | The HTTP contract every composable and pipeline is written against. |
 

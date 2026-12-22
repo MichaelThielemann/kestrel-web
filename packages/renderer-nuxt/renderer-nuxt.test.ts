@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { rendererContractTests } from "@michaelthielemann/kestrel-contracts/renderer.contract.test";
+import { rendererContractTests } from "@michaelthielemann/kestrel-contracts/renderer2.contract.test";
 import { expectErr, expectOk } from "@michaelthielemann/kestrel-contracts/testing/result";
 import { createRendererNuxt, type Config } from "./impl.ts";
 import type { NuxtTarget } from "./registry.ts";
@@ -21,6 +21,8 @@ function stub(overrides: Partial<NuxtTarget> = {}): NuxtTarget {
       if (file) return Promise.resolve(new Response(file.body, { headers: { "content-type": file.type } }));
       if (path === "/missing" || path === "/_nuxt/missing.js") return Promise.resolve(new Response("nope", { status: 404 }));
       if (path === "/unavailable" || path === "/_nuxt/unavailable.js") return Promise.resolve(new Response("nope", { status: 503 }));
+      if (path === "/moved") return Promise.resolve(new Response(null, { status: 301, headers: { location: "/de/neu" } }));
+      if (path === "/gone") return Promise.resolve(new Response("gone", { status: 410 }));
       return Promise.resolve(new Response(page(path), { headers: { "content-type": "text/html" } }));
     },
     ...overrides,
@@ -41,7 +43,13 @@ function serving(html: string, overrides: Partial<NuxtTarget> = {}): NuxtTarget 
   });
 }
 
-rendererContractTests(() => Promise.resolve(createRendererNuxt(config, () => stub())));
+function renderedOutput(result: Awaited<ReturnType<ReturnType<typeof createRendererNuxt>["render"]>>) {
+  const out = expectOk(result);
+  if (out.kind !== "rendered") throw new Error(`expected a rendered output, got "${out.kind}"`);
+  return out;
+}
+
+rendererContractTests(() => Promise.resolve(createRendererNuxt(config, () => stub())), { withheld: ["/moved", "/gone"] });
 
 describe("renderer/nuxt", () => {
   const input = { type: "pages", id: "p1", locale: "de", path: "/kontakt", format: "html", document: { id: "p1" } };
@@ -69,21 +77,42 @@ describe("renderer/nuxt", () => {
     expect(expectErr(result, "RENDER_FAILED").message).toMatch(/404/);
   });
 
-  it("names the status and the Location target when the page answers with a redirect, without naming a cause", async () => {
-    const redirecting = (status: number, location?: string) =>
-      stub({ fetch: () => Promise.resolve(new Response(null, { status, headers: location === undefined ? {} : { location } })) });
-    for (const status of [301, 302, 307, 308]) {
-      const result = await createRendererNuxt(config, () => redirecting(status, "/de/kontakt")).render(input);
-      const message = expectErr(result, "RENDER_FAILED").message;
-      expect(message, String(status)).toBe(`renderer/nuxt: /kontakt responded ${status}, redirecting to /de/kontakt`);
-      expect(message, String(status)).not.toMatch(/rule/i);
+  const answering = (status: number, location?: string, overrides: Partial<NuxtTarget> = {}) =>
+    stub({ fetch: () => Promise.resolve(new Response(null, { status, headers: location === undefined ? {} : { location } })), ...overrides });
+
+  it("withholds a page that answers with a redirect, with the Location as the target", async () => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      const result = await createRendererNuxt(config, () => answering(status, "/de/kontakt")).render(input);
+      expect(expectOk(result), String(status)).toEqual({ kind: "withheld", reason: "redirected", target: "/de/kontakt" });
     }
   });
 
-  it("keeps the plain reason when a redirect answer carries no Location", async () => {
-    const target = stub({ fetch: () => Promise.resolve(new Response(null, { status: 302 })) });
+  it("withholds a page that answers 410 as gone", async () => {
+    const result = await createRendererNuxt(config, () => answering(410)).render(input);
+    expect(expectOk(result)).toEqual({ kind: "withheld", reason: "gone" });
+  });
+
+  it("does not fetch the build assets for a withheld page", async () => {
+    for (const status of [301, 410]) {
+      const fetch = vi.fn(() => Promise.resolve(new Response(null, { status, headers: { location: "/de/neu" } })));
+      const target = stub({ fetch, buildAssets: { dir: "/_nuxt/", paths: ["a.js"] } });
+      expectOk(await createRendererNuxt(config, () => target).render(input));
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("keeps a redirect answer without a Location a failure", async () => {
+    for (const target of [answering(302), answering(302, "")]) {
+      const result = await createRendererNuxt(config, () => target).render(input);
+      expect(expectErr(result, "RENDER_FAILED").message).toBe("renderer/nuxt: /kontakt responded 302");
+    }
+  });
+
+  it("names the Location target when a build asset answers with a redirect", async () => {
+    const pages = stub();
+    const target = stub({ buildAssets: { dir: "/_nuxt/", paths: ["a.js"] }, fetch: (path) => (path === "/_nuxt/a.js" ? answering(302, "/elsewhere").fetch(path) : pages.fetch(path)) });
     const result = await createRendererNuxt(config, () => target).render(input);
-    expect(expectErr(result, "RENDER_FAILED").message).toBe("renderer/nuxt: /kontakt responded 302");
+    expect(expectErr(result, "RENDER_FAILED").message).toBe("renderer/nuxt: build asset /_nuxt/a.js responded 302, redirecting to /elsewhere");
   });
 
   it("returns TRANSIENT when the page responds 502/503/504", async () => {
@@ -164,7 +193,7 @@ describe("renderer/nuxt", () => {
 
   it("ships the assets named in the build manifest, falling back to a type by extension", async () => {
     const target = stub({ buildAssets: { dir: "/_nuxt/", paths: ["a.js", "builds/meta/x.json", "logo.svg"] } });
-    const out = expectOk(await createRendererNuxt(config, () => target).render(input));
+    const out = renderedOutput(await createRendererNuxt(config, () => target).render(input));
     expect((out.assets ?? []).map((a) => ({ path: a.path, contentType: a.contentType })).sort((a, b) => a.path.localeCompare(b.path))).toEqual([
       { path: "_nuxt/a.js", contentType: "text/javascript" },
       { path: "_nuxt/builds/meta/x.json", contentType: "application/json" },
@@ -175,7 +204,7 @@ describe("renderer/nuxt", () => {
   it("fetches pages and assets under the app baseURL but keys assets site-relative", async () => {
     const fetch = vi.fn(stub().fetch);
     const target = stub({ fetch, baseURL: "/foo/", buildAssets: { dir: "_assets", paths: ["a.js"] } });
-    const out = expectOk(await createRendererNuxt(config, () => target).render(input));
+    const out = renderedOutput(await createRendererNuxt(config, () => target).render(input));
     expect(paths(out)).toEqual(["_assets/a.js"]);
     expect(fetch.mock.calls.map((call) => call[0])).toEqual(["/foo/kontakt", "/foo/_assets/a.js"]);
     expect(out.data).toContain("/foo/kontakt");
@@ -185,8 +214,8 @@ describe("renderer/nuxt", () => {
     const fetch = vi.fn(stub().fetch);
     const target = stub({ buildAssets: { dir: "/_nuxt/", paths: ["a.js"] }, fetch });
     const renderer = createRendererNuxt(config, () => target);
-    const first = expectOk(await renderer.render(input));
-    const second = expectOk(await renderer.render(input));
+    const first = renderedOutput(await renderer.render(input));
+    const second = renderedOutput(await renderer.render(input));
     expect(fetch.mock.calls.filter((call) => call[0] === "/_nuxt/a.js")).toHaveLength(1);
     expect(second.assets).not.toBe(first.assets);
     expect(second.assets).toEqual(first.assets);
@@ -206,7 +235,7 @@ describe("renderer/nuxt", () => {
     const failed = await renderer.render(input);
     expect(expectErr(failed, "RENDER_FAILED").message).toMatch(/build asset/);
     target.buildAssets = { dir: "/_nuxt/", paths: ["a.js"] };
-    expect(paths(expectOk(await renderer.render(input)))).toEqual(["_nuxt/a.js"]);
+    expect(paths(renderedOutput(await renderer.render(input)))).toEqual(["_nuxt/a.js"]);
   });
 
   it("rejects an empty manifest instead of publishing a page without assets", async () => {
@@ -217,18 +246,18 @@ describe("renderer/nuxt", () => {
 
   it("ships no assets when the config disables them", async () => {
     const target = stub({ buildAssets: { dir: "/_nuxt/", paths: ["a.js"] } });
-    const out = expectOk(await createRendererNuxt({ assets: false }, () => target).render(input));
+    const out = renderedOutput(await createRendererNuxt({ assets: false }, () => target).render(input));
     expect(out.assets).toBeUndefined();
   });
 
   it("ships no assets when the target has no build manifest", async () => {
-    const out = expectOk(await createRendererNuxt(config, () => stub()).render(input));
+    const out = renderedOutput(await createRendererNuxt(config, () => stub()).render(input));
     expect(out.assets).toBeUndefined();
   });
 
   it("marks the page as statically delivered once, on the <html> element, and keeps the rest byte for byte", async () => {
     const html = page("/kontakt");
-    const out = expectOk(await createRendererNuxt(config, () => serving(html)).render(input));
+    const out = renderedOutput(await createRendererNuxt(config, () => serving(html)).render(input));
     const data = String(out.data);
     expect(data.match(/data-kestrel-delivery="static"/g)).toHaveLength(1);
     expect(data).toMatch(/^<!DOCTYPE html><html data-kestrel-delivery="static" lang="de" data-kestrel-build="b1">/);
@@ -237,7 +266,7 @@ describe("renderer/nuxt", () => {
 
   it("marks the first <html> tag only, whatever its case", async () => {
     const html = '<!doctype html><HTML><head></head><body><p>&lt;html&gt;</p><script type="application/json" data-ssr="true" id="__NUXT_DATA__">[{}]</script></body></HTML>';
-    const out = expectOk(await createRendererNuxt(config, () => serving(html)).render(input));
+    const out = renderedOutput(await createRendererNuxt(config, () => serving(html)).render(input));
     expect(String(out.data)).toBe(html.replace("<HTML>", '<HTML data-kestrel-delivery="static">'));
   });
 
@@ -266,7 +295,7 @@ describe("renderer/nuxt", () => {
   it("fetches the page and every asset with the path as its only argument, so no request data reaches the render", async () => {
     const fetch = vi.fn(stub().fetch);
     const target = stub({ fetch, buildAssets: { dir: "/_nuxt/", paths: ["a.js", "logo.svg"] } });
-    expectOk(await createRendererNuxt(config, () => target).render(input));
+    renderedOutput(await createRendererNuxt(config, () => target).render(input));
     expect(fetch).toHaveBeenCalledTimes(3);
     for (const call of fetch.mock.calls) {
       expect(call).toHaveLength(1);
@@ -307,13 +336,13 @@ describe("renderer/nuxt with blocks the render left out", () => {
 
   it("returns the page as before when failOnRenderProblems is off or left out", async () => {
     for (const options of [{ assets: true, failOnRenderProblems: false }, { assets: true }]) {
-      const out = expectOk(await createRendererNuxt(options, () => withProblems("1")).render(input));
+      const out = renderedOutput(await createRendererNuxt(options, () => withProblems("1")).render(input));
       expect(out.data).toContain(`${DELIVERY_ATTRIBUTE}="${STATIC_DELIVERY}"`);
     }
   });
 
   it("returns the page when failOnRenderProblems is on and the page reports no problem", async () => {
-    expectOk(await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => stub()).render(input));
+    renderedOutput(await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => stub()).render(input));
   });
 });
 

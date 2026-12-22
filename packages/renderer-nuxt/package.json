@@ -1,7 +1,7 @@
 {
   "name": "@michaelthielemann/kestrel-renderer-nuxt",
   "version": "3.0.1",
-  "description": "renderer@1 backed by the running Nuxt app: renders a page through Nitro's localFetch and ships the build assets it references.",
+  "description": "renderer@2 backed by the running Nuxt app: renders a page through Nitro's localFetch and ships the build assets it references.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Michael Thielemann",

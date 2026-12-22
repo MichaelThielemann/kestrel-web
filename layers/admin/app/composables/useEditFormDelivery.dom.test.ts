@@ -7,7 +7,7 @@ import type { ActionDeps } from '../actions/types'
 
 const entry: PublishStatusEntry = {
   type: 'pages', docId: 'p1', locale: 'de', state: 'live', path: '/seite', error: null, publishedAt: 1,
-  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, updatedAt: 1,
+  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1,
 }
 
 describe('useEditFormDelivery in a mounted editor', () => {

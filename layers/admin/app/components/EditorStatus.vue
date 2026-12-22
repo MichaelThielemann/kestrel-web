@@ -4,6 +4,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { deliveryReference } from '../utils/delivery-reference'
+import { withheldStatus } from '../utils/withheld-messages'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -170,6 +171,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
       : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
+  if (entry.withheld !== null && entry.state === 'withheld' && !entry.staleFailed)
+    return { tone: 'amber', icon: noticeIcon.warning, ...withheldStatus(t, entry.withheld, entry.path ?? null) }
   if (entry.state !== 'draft' && props.redirected === true)
     return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected') }
   if (entry.state !== 'draft' && entry.staleFailed)

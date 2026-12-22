@@ -1277,7 +1277,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.autoRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["removeAutoRedirect"];
         options?: never;
         head?: never;
@@ -2498,7 +2498,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Compile the redirect rules of the payload; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Replace the redirects document → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Compile the redirect rules of the payload; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Replace the redirects document → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -11594,9 +11594,19 @@ export interface operations {
                         staleFailed: boolean;
                         staleSince: number | null;
                         /** @enum {string} */
-                        state: "live" | "error" | "draft";
+                        state: "live" | "error" | "draft" | "withheld";
                         type: string;
                         updatedAt: number;
+                        withheld: {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "redirected";
+                            target: string;
+                        } | {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "gone";
+                        } | null;
                     }[];
                 };
             };
@@ -11698,6 +11708,30 @@ export interface operations {
                             }[];
                         } | null;
                         unknown: number;
+                        withheld: {
+                            gone: number;
+                            outputs: ({
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                                type: string;
+                            } | {
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "gone";
+                                type: string;
+                            })[];
+                            redirected: number;
+                            /** @enum {string} */
+                            redirectedFiles: "keep" | "remove";
+                        };
                     };
                 };
             };
@@ -11770,9 +11804,19 @@ export interface operations {
                         staleFailed: boolean;
                         staleSince: number | null;
                         /** @enum {string} */
-                        state: "live" | "error" | "draft";
+                        state: "live" | "error" | "draft" | "withheld";
                         type: string;
                         updatedAt: number;
+                        withheld: {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "redirected";
+                            target: string;
+                        } | {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "gone";
+                        } | null;
                     }[];
                 };
             };
@@ -11909,6 +11953,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        _events: {
+                            pipelines: {
+                                attempts: number;
+                                dead: boolean;
+                                error: string | null;
+                                event: string;
+                                pipeline: string;
+                                /** @enum {string} */
+                                status: "done" | "error" | "pending" | "queued";
+                            }[];
+                            /** @enum {string} */
+                            status: "done" | "error" | "pending" | "queued";
+                        };
                         redirects: {
                             rules: number;
                             skipped: string[];
@@ -11969,7 +12026,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21294,6 +21351,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        _events: {
+                            pipelines: {
+                                attempts: number;
+                                dead: boolean;
+                                error: string | null;
+                                event: string;
+                                pipeline: string;
+                                /** @enum {string} */
+                                status: "done" | "error" | "pending" | "queued";
+                            }[];
+                            /** @enum {string} */
+                            status: "done" | "error" | "pending" | "queued";
+                        };
                         /** @description origin locale per field, only with fallback */
                         _locales?: {
                             [key: string]: string;
@@ -21366,7 +21436,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */

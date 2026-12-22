@@ -1,6 +1,6 @@
 # renderer/nuxt
 
-`renderer@1` for kestrel-web: `delivery-static` renders a page by asking the Nuxt app that embeds
+`renderer@2` for kestrel-web: `delivery-static` renders a page by asking the Nuxt app that embeds
 Kestrel for it. Format: `html`.
 
 `render({ path })` calls Nitro's `localFetch(path)` — the same process, no socket — and returns the
@@ -29,11 +29,15 @@ passes no request data — no cookie, no `Authorization`, no forwarded header �
 triggered the publish. The page is rendered exactly as an anonymous visitor would see it, so the
 exported HTML and its payload hold only what the public may read.
 
-`render()` returns `Result<RenderOutput, RendererError>`. A `localFetch` rejection or a 502/503/504
+`render()` returns `Result<RenderOutcome, RendererError>`: a page is `{ kind: "rendered", ... }`. A page that answers with a
+redirect and a `Location` header is not followed; it is `{ kind: "withheld", reason: "redirected", target }` with that header
+as the target, whatever sent it. A page that answers 410 is `{ kind: "withheld", reason: "gone" }`. Neither is a failure, and
+no build assets are fetched for it.
+
+A `localFetch` rejection or a 502/503/504
 response is `Err(failure("TRANSIENT", …))`; every other failure — including publishing from a dev
-server, leftover Vite dev-server source URLs in the markup, a non-2xx page response, or an empty
-build assets manifest — is `Err(renderFailed(…))`. A page that answers with a redirect is not followed: the message
-names the status and the `Location` target (`/kontakt responded 302, redirecting to /de/kontakt`), whatever sent it.
+server, leftover Vite dev-server source URLs in the markup, any other non-2xx page response (404, or a redirect without a
+`Location`), or an empty build assets manifest — is `Err(renderFailed(…))`.
 Only an unsupported `format` still throws.
 
 **Publishing requires a production build.** `render()` fails if `target.dev === true`, and again as a

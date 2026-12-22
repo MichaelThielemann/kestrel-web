@@ -1,3 +1,4 @@
+import { REDIRECTS_REQUEUE_PIPELINE } from "../pipelines/features/redirects";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { findCalls, firstArgument, objectProperty, parseTs, replaceModuleListEntry, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
@@ -234,6 +235,7 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   "anonymizeTrashActor",
   PATH_PIPELINES.movedRedirects,
   PATH_PIPELINES.movedDelivery,
+  REDIRECTS_REQUEUE_PIPELINE,
   PATH_PIPELINES.rebuildAfterMigrations,
   REBUILD_INDEXES_AFTER_MIGRATIONS,
 ];
@@ -254,7 +256,8 @@ function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
  * media id and every write is itself state-checked; `auditAuth` and `anonymizeAuditUser` dedupe by the
  * event's own `eventId` (`audit.record`) or are themselves idempotent state changes
  * (`audit.anonymize`, documented to change nothing on a second call); `pathsMovedRedirects` applies a move
- * only when its sequence number is newer than the stored one, `pathsMovedDelivery` only marks outputs, and
+ * only when its sequence number is newer than the stored one, `pathsMovedDelivery` and
+ * `requeueRedirectCoverage` only mark outputs, and
  * `rebuildPathsAfterMigrations` recomputes the path index from the stored documents, as `rebuildIndexesAfterMigrations` does the
  * reference and link indexes (`references.scan` only re-checks the entries). A project's own event pipelines are
  * never included here — only what this preset's own modules already guarantee.

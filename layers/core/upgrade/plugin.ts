@@ -41,7 +41,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * pipelines through jiti with the layer's own aliases and the schemas its build bundles, adds the layer's
  * rules to kestrel's own `DEFAULT_RULES`, and reports what the layer's server checks at boot beyond
  * `boot()` through `hostChecks`. `@michaelthielemann/kestrel-renderer-nuxt` is not in kestrel's sandbox
- * table, so it is declared known-safe here: its `setup()` only registers the `renderer@1` contract
+ * table, so it is declared known-safe here: its `setup()` only registers the `renderer@2` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
  * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds and files of a type their field does not accept.

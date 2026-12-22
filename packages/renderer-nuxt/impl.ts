@@ -1,6 +1,6 @@
 import { err, failure, ok, type Result } from "@michaelthielemann/kestrel-contracts/errors";
 import { renderFailed } from "@michaelthielemann/kestrel-contracts/helpers/renderer";
-import type { RenderAsset, RenderInput, RenderOutput, Renderer, RendererError } from "@michaelthielemann/kestrel-contracts/renderer";
+import type { RenderAsset, RenderInput, RenderOutcome, RenderWithheld, Renderer, RendererError } from "@michaelthielemann/kestrel-contracts/renderer2";
 import { nuxtTarget, type NuxtBuildAssets, type NuxtTarget } from "./registry.ts";
 import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderProblemsReason } from "./static-marker.ts";
 
@@ -71,6 +71,12 @@ function ensureOk(response: Response, message: string): void {
   if (TRANSIENT_STATUSES.has(response.status)) throw new RenderTransientError(message);
   const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
   throw new Error(location === null || location === "" ? message : `${message}, redirecting to ${location}`);
+}
+
+function withheldAnswer(response: Response): RenderWithheld | null {
+  if (response.status === 410) return { kind: "withheld", reason: "gone" };
+  const target = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+  return target === null || target === "" ? null : { kind: "withheld", reason: "redirected", target };
 }
 
 async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: number, read: (response: Response) => Promise<T>): Promise<T> {
@@ -152,20 +158,24 @@ export function createRendererNuxt(config: Config, resolve: () => NuxtTarget = n
   const fetchTimeoutMs = config.fetchTimeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
   return {
     formats: () => ["html"],
-    async render(input: RenderInput): Promise<Result<RenderOutput, RendererError>> {
+    async render(input: RenderInput): Promise<Result<RenderOutcome, RendererError>> {
       if (input.format !== "html") throw new Error(`renderer/nuxt: unsupported format "${input.format}"`);
       try {
         const target = resolve();
         if (target.dev === true) throw new Error(DEV_ERROR);
-        const html = await fetchAndRead(target, underBase(target, input.path), fetchTimeoutMs, (response) => {
+        const answer = await fetchAndRead(target, underBase(target, input.path), fetchTimeoutMs, async (response) => {
+          const withheld = withheldAnswer(response);
+          if (withheld !== null) return withheld;
           ensureOk(response, `renderer/nuxt: ${input.path} responded ${response.status}`);
           if (config.failOnRenderProblems === true) checkRenderProblems(response, input.path);
           return response.text();
         });
+        if (typeof answer !== "string") return ok(answer);
+        const html = answer;
         if (DEV_MARKUP.test(html)) throw new Error(DEV_ERROR);
         const marked = markStatic(html, input.path);
         const assets = config.assets && target.buildAssets ? await syncBuildAssets(target, target.buildAssets, fetchTimeoutMs) : [];
-        return ok({ data: marked, contentType: HTML, extension: "html", ...(assets.length > 0 ? { assets: assets.slice() } : {}) });
+        return ok({ kind: "rendered", data: marked, contentType: HTML, extension: "html", ...(assets.length > 0 ? { assets: assets.slice() } : {}) });
       } catch (cause) {
         if (cause instanceof RenderTransientError) return err(failure("TRANSIENT", cause.message, { cause }));
         return err(renderFailed(cause instanceof Error ? cause.message : String(cause), cause));

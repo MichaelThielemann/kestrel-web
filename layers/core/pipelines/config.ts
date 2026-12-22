@@ -242,6 +242,11 @@ export interface PresetModuleConfigOptions {
   llms?: PresetLlms;
   /** Whether delivery-static writes sitemap.xml; default `true`. */
   sitemap?: boolean;
+  /**
+   * What delivery-static does with the files of an address a redirect covers: `"keep"` (default) leaves the last
+   * rendered state at the address, `"remove"` takes it away, for a host that answers redirect rules at once.
+   */
+  redirectedFiles?: "keep" | "remove";
   robots?: PresetRobots;
   migrations?: PresetMigrations;
   /** The second-factor settings of the `mfa` feature. */
@@ -855,13 +860,14 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       reservedPaths: [...RESERVED_PATHS],
       ...(siteUrl === undefined ? {} : { siteUrl }),
       ...(options.sitemap === undefined ? {} : { sitemap: options.sitemap }),
+      ...(options.redirectedFiles === undefined ? {} : { redirectedFiles: options.redirectedFiles }),
       robots: robotsWithPolicy(options.robots),
       llms: {
         full: options.llms?.full ?? true,
         headings: options.llms?.headings ?? llmsHeadings(types, options.collectionsUi),
       },
       dependencies: renderDependencies(enabled.has("eventsQueue"), eventsQueue),
-    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, robots: options.robots, llms: options.llms }));
+    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, redirectedFiles: options.redirectedFiles, robots: options.robots, llms: options.llms }));
   }
 
   if (options.revisions?.workingCopy !== undefined && options.revisions.workingCopy !== false && !enabled.has("revisions")) {

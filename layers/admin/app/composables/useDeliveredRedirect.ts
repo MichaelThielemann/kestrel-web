@@ -29,7 +29,8 @@ export function savedAddress(collection: string, id: string, locale: string, val
 /**
  * Whether a stored redirect rule sends the address of an entry elsewhere, asked anew whenever the delivery is read
  * again. That is the delivered address; a failed delivery has none, or still the one it had before, so there it is the
- * address the saved slug and parent give. A draft is never redirected, and a failed request keeps the last answer.
+ * address the saved slug and parent give. A draft is never redirected, a withheld delivery says itself why the
+ * address is not shown, and a failed request keeps the last answer.
  */
 export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilities'>, delivered: () => DeliveryEntry | null, saved: () => SavedAddress | null): Ref<boolean> {
   const redirected = ref(false)
@@ -46,7 +47,7 @@ export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilitie
   async function ask(): Promise<void> {
     const entry = delivered()
     const current = ++request
-    if (entry === null || entry.state === 'draft') {
+    if (entry === null || entry.state === 'draft' || (entry.state === 'withheld' && !entry.staleFailed)) {
       asked = null
       redirected.value = false
       return

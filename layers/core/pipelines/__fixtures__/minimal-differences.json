@@ -431,7 +431,7 @@
     ]
   },
   "setRedirects": {
-    "reason": "the preset indexes the references of the redirect rules; the preset requires expectedUpdatedAt on the write",
+    "reason": "the preset indexes the references of the redirect rules, requires expectedUpdatedAt on the write and emits redirects.updated, which re-renders the pages a rule covers",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -440,7 +440,9 @@
       "redirects.validate",
       "content.set:redirects?expectedUpdatedAt=required",
       "references.index:redirects",
-      "redirects.export"
+      "redirects.export",
+      "events.emit:redirects.updated",
+      "events.relay"
     ],
     "references": [
       {
@@ -523,6 +525,46 @@
           "site.announcePaths",
           "events.emit:page.updated",
           "events.relay"
+        ]
+      }
+    ]
+  },
+  "pathsMovedRedirects": {
+    "reason": "the preset emits redirects.autoRecorded and relays it, which re-renders the redirected pages",
+    "preset": [
+      "redirects.recordMoves",
+      "redirects.export",
+      "events.emit:redirects.autoRecorded",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "redirects.recordMoves",
+          "redirects.export"
+        ]
+      }
+    ]
+  },
+  "removeAutoRedirect": {
+    "reason": "the preset emits redirects.autoRemoved and relays it, which re-renders the redirected pages",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.write",
+      "redirects.removeAuto",
+      "redirects.export",
+      "events.emit:redirects.autoRemoved",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:redirects.write",
+          "redirects.removeAuto",
+          "redirects.export"
         ]
       }
     ]

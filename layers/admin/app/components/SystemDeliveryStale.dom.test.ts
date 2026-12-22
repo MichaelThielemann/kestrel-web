@@ -23,8 +23,10 @@ const schema: AdminSchema = {
   sitemap: true,
 }
 
+const noneWithheld: StaleStatus['withheld'] = { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }
+
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
 }
 
 function text(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -325,6 +327,66 @@ describe('SystemDeliveryStale', () => {
     const wrapper = await mountWith(staleStatus())
     expect(wrapper.text()).not.toContain(en['delivery.publishAllEffect'])
     expect(wrapper.findAll('.ui-panel__head button.ui-button--primary')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  const redirectedRow = (path: string, target: string, filesKept: boolean) => ({ type: 'pages', docId: path, locale: 'en', path, reason: 'redirected' as const, target, filesKept })
+  const goneRow = (path: string) => ({ type: 'pages', docId: path, locale: 'en', path, reason: 'gone' as const, filesKept: false })
+
+  function withheld(outputs: StaleStatus['withheld']['outputs'], over: Partial<StaleStatus['withheld']> = {}): StaleStatus['withheld'] {
+    return { redirected: outputs.filter((row) => row.reason === 'redirected').length, gone: outputs.filter((row) => row.reason === 'gone').length, redirectedFiles: 'keep', outputs, ...over }
+  }
+
+  const groups = (wrapper: VueWrapper) => wrapper.findAll('.delivery-stale__withheld')
+
+  it.each([
+    ['keep', true, 'delivery.redirectedKeptOne'],
+    ['remove', false, 'delivery.redirectedRemovedOne'],
+  ] as const)('words a redirected address by whether its file stayed, with the switch on %s', async (redirectedFiles, filesKept, key) => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/about', '/team', filesKept)], { redirectedFiles }) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    const group = groups(wrapper)[0]!
+    expect(group.get('p').text()).toBe(text(key, { n: 1 }))
+    expect(group.findAll('li').map((item) => item.text().replace(/\s+/g, ' '))).toEqual([`/about → ${en['delivery.redirectsTo']} /team`])
+    expect(group.find('button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('says per address what happened to the file when the rows differ', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), redirectedRow('/b', '/y', false)], { redirectedFiles: 'remove' }) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    expect(groups(wrapper)[0]!.get('p').text()).toBe(text('delivery.redirectedMixed', { n: 2 }))
+    const items = groups(wrapper)[0]!.findAll('li').map((item) => item.text())
+    expect(items[0]).toContain(en['delivery.fileKept'])
+    expect(items[1]).toContain(en['delivery.fileNone'])
+    wrapper.unmount()
+  })
+
+  it('names gone addresses in a line of their own, without a target and without counting them as failed', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
+    expect(groups(wrapper)[1]!.get('p').text()).toBe(text('delivery.goneOne', { n: 1 }))
+    expect(groups(wrapper)[1]!.findAll('li').map((item) => item.text())).toEqual(['/old'])
+    expect(wrapper.findAll('[data-tone="failed"]')).toHaveLength(0)
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain(en['delivery.retryFailed'])
+    expect(wrapper.text()).toContain(en['delivery.upToDateOthers'])
+    expect(wrapper.text()).not.toContain(en['delivery.upToDate'])
+    expect(wrapper.text()).toContain(en['delivery.statusCurrent'])
+    wrapper.unmount()
+  })
+
+  it('counts the addresses beyond the listed ones', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true)], { redirected: 23 }) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    expect(groups(wrapper)[0]!.get('p').text()).toBe(text('delivery.redirectedKept', { n: 23 }))
+    expect(groups(wrapper)[0]!.findAll('li').at(-1)!.text()).toBe(text('delivery.withheldMore', { n: 22 }))
+    wrapper.unmount()
+  })
+
+  it('shows no line for withheld addresses when there are none', async () => {
+    const wrapper = await mountWith(staleStatus())
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
+    expect(groups(wrapper)).toHaveLength(0)
     wrapper.unmount()
   })
 })

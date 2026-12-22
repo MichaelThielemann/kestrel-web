@@ -4,6 +4,14 @@
 
 ### Breaking
 
+- `kestrel-renderer-nuxt` provides `renderer@2` of Kestrel 7 instead of `renderer@1`: a page that answers with a
+  redirect or with 410 is reported as not shown at its address, not as a failed render. A renderer of your own needs a
+  release of its own. Upgrade rule: `contracts/renderer-v2` (Kestrel).
+- With the `redirects` and `delivery` features, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit an
+  event and end with `events.relay`, with or without `audit`. An override of one of them adds
+  `events.emit:redirects.updated`, `events.emit:redirects.autoRemoved` or `events.emit:redirects.autoRecorded`
+  followed by `events.relay`; `definePreset()` refuses one without them (`preset/override-drops-relay`). Upgrade rule:
+  `preset/problem`.
 - `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
   Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what
   the release declares, and refuse with exit 2 naming the setting without it. The server writes the warnings of its boot
@@ -503,6 +511,10 @@
 
 ### Added
 
+- `presetModuleConfig()` takes `redirectedFiles` (`"keep"` by default, `"remove"`): what static delivery does with the
+  files of an address a redirect rule covers.
+- With `redirects` and `delivery`, the pipeline `requeueRedirectCoverage` re-renders the pages a change of the
+  redirects concerns: those a rule now covers and those that were redirected.
 - An optional lock file for the block schema, `schemas/pages.body.lock.json`: when the project has it, `nuxt build` stops if a block
   or prop is removed, a field type changes or a prop becomes required without a default, and names the changed blocks.
   A new file in `migrations/` named after the lock's newest one lifts the stop; `KESTREL_BLOCKS_LOCK=release nuxt build` accepts the change,
@@ -1462,6 +1474,9 @@
 
 ### Changed
 
+- A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
+  files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
+  last rendered. `docs/deployment.md` says which host answers a rule and when.
 - The delete dialog of a collection refuses up front when every chosen entry is still referenced by other entries,
   because `references.guard` refuses that delete anyway: it names the referrers under "Used in" and offers only Close.
   When only some entries are referenced, it says how many are left out. Admin strings `list.deleteBlockedTitle`,

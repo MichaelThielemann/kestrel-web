@@ -135,6 +135,15 @@ interface ExpectedStaleStatus {
     count: number
     paths: string[]
   } | null
+  withheld: {
+    redirected: number
+    gone: number
+    redirectedFiles: 'keep' | 'remove'
+    outputs: (
+      | { type: string; docId: string; locale: string; path: string; filesKept: boolean; reason: 'redirected'; target: string }
+      | { type: string; docId: string; locale: string; path: string; filesKept: boolean; reason: 'gone' }
+    )[]
+  }
 }
 
 interface ExpectedExportOutcome {

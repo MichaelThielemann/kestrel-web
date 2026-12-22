@@ -12,7 +12,7 @@ import { useDeliveredRedirect } from './useDeliveredRedirect'
 function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   return {
     type: 'pages', docId: 'p1', locale: 'en', state: 'live', path: '/about', error: null, publishedAt: 1,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 1, ...over,
+    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 1, withheld: null, ...over,
   }
 }
 

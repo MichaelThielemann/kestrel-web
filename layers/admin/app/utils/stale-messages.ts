@@ -28,13 +28,18 @@ export function staleProgressText(t: Translate, progress: { done: number, total:
 
 export interface StaleLine { tone: 'waiting' | 'failed' | 'unknown' | 'current', icon: IconName, text: string }
 
+function upToDateText(t: Translate, status: StaleStatus): string {
+  const { redirected, gone } = status.withheld
+  return t(redirected + gone > 0 ? 'delivery.upToDateOthers' : 'delivery.upToDate')
+}
+
 /** One line per non-zero count, or a single line saying every page is current. */
 export function staleLines(t: Translate, status: StaleStatus): StaleLine[] {
   const lines: StaleLine[] = []
   if (status.stale > 0) lines.push({ tone: 'waiting', icon: 'clock', text: staleCountText(t, 'waiting', status.stale) })
   if (status.failed > 0) lines.push({ tone: 'failed', icon: 'triangle-alert', text: staleCountText(t, 'failed', status.failed) })
   if (status.unknown > 0) lines.push({ tone: 'unknown', icon: 'info', text: staleCountText(t, 'unknown', status.unknown) })
-  if (lines.length === 0) lines.push({ tone: 'current', icon: 'check', text: t('delivery.upToDate') })
+  if (lines.length === 0) lines.push({ tone: 'current', icon: 'check', text: upToDateText(t, status) })
   return lines
 }
 
@@ -72,7 +77,7 @@ export function staleAnnouncement(t: Translate, previous: StaleStatus | null, ne
   if (previous === null) return null
   if (next.failed > previous.failed) return staleCountText(t, 'failed', next.failed)
   if (previous.stale === 0 && next.stale > 0) return staleCountText(t, 'waiting', next.stale)
-  if (previous.stale > 0 && next.stale === 0) return next.failed > 0 ? staleCountText(t, 'failed', next.failed) : t('delivery.upToDate')
+  if (previous.stale > 0 && next.stale === 0) return next.failed > 0 ? staleCountText(t, 'failed', next.failed) : upToDateText(t, next)
   return null
 }
 

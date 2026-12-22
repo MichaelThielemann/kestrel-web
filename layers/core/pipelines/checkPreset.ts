@@ -99,7 +99,7 @@ export const staticPipelineNames = [
   "publishPage", "unpublishPage", "pagePublishStatus", "publishAllPages",
   "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "pagesStaleStatus",
   "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt",
-  "getRedirects", "setRedirects", "renderRedirects", "matchRedirects",
+  "getRedirects", "setRedirects", "renderRedirects", "matchRedirects", "requeueRedirectCoverage",
   "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "refreshImageVariants", "resumeImages", "setMediaFraming",
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
   "listMigrations", "applyMigrations",
@@ -895,6 +895,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
   context.redirectsEnabled = enabledFeatures.has("redirects");
+  context.deliveryEnabled = enabledFeatures.has("delivery");
   context.revisionsRecorded = enabledFeatures.has("revisions");
   context.trashEnabled = enabledFeatures.has("trash");
   context.workingCopies = workingCopiesOf(options.modules);

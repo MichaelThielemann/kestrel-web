@@ -23,7 +23,7 @@ extends: ["./layers/core", "./layers/admin", "./layers/public"]
 - **`layers/public`** — the public site that resolves and renders published content.
 
 `packages/renderer-nuxt` is a separate package (not a layer): a Kestrel module that implements the
-`renderer@1` contract using `layers/public`'s own rendering, so `delivery-static` can produce static
+`renderer@2` contract using `layers/public`'s own rendering, so `delivery-static` can produce static
 output for a page.
 
 ## Layer boundaries
@@ -2723,21 +2723,23 @@ from the item like the public layer does; nothing there builds a media URL from 
 
 ## Static delivery / renderer contract
 `delivery-static` (a backend module) renders every published locale of a page through whatever module
-satisfies `renderer@1` and stores the result in the blobstore:
+satisfies `renderer@2` and stores the result in the blobstore:
 
 ```ts
 interface Renderer {
   formats(): string[];                                   // e.g. ["html"] or ["html", "pdf"]
-  render(input: { type, id, locale?, path, format, document }): Promise<{
-    data: Uint8Array | string; contentType: string; extension: string;
-    assets?: Array<{ path: string; data: Uint8Array | string; contentType: string }>;  // _nuxt/*, CSS — for hydration
-  }>;
+  render(input: { type, id, locale?, path, format, document }): Promise<Result<
+    | { kind: "rendered"; data: Uint8Array | string; contentType: string; extension: string;
+        assets?: Array<{ path: string; data: Uint8Array | string; contentType: string }> }  // _nuxt/*, CSS — for hydration
+    | { kind: "withheld"; reason: "redirected"; target: string }   // the address is not shown as a page
+    | { kind: "withheld"; reason: "gone" }
+  , RendererError>>;
 }
 ```
 `path` is the page's eventual public path (e.g. `/en/kontakt`); `document` is the resolved document
 (with locale fallback applied). `packages/renderer-nuxt` implements this using `layers/public`'s own
 Nitro rendering (`localFetch`); the contract test is
-`@michaelthielemann/kestrel-contracts/renderer.contract.test`.
+`@michaelthielemann/kestrel-contracts/renderer2.contract.test`.
 
 **Build assets.** A statically served page needs the hashed `/_nuxt/*` files its markup and chunks load
 (including lazy-chunk CSS listed only in Vite's `__vite__mapDeps` and Nuxt's app manifest under
@@ -3192,7 +3194,7 @@ resolved document it loaded would round-trip back into `PUT /settings` and fail 
 `additionalProperties: false`.
 
 ## Renderer (`packages/renderer-nuxt`)
-Kestrel module `renderer/nuxt` fulfilling `renderer@1`: `render({ path })` calls the running Nitro's
+Kestrel module `renderer/nuxt` fulfilling `renderer@2`: `render({ path })` calls the running Nitro's
 `localFetch(path)` (under `app.baseURL`) and returns the SSR HTML, marked with
 `data-kestrel-delivery="static"`, plus the complete build assets directory; a dev server is refused — see
 "Static delivery / renderer contract" above. A page without an `<html>` element, without an embedded
@@ -3201,7 +3203,9 @@ Kestrel module `renderer/nuxt` fulfilling `renderer@1`: `render({ path })` calls
 hydrate on a static host. The core layer's
 Nitro plugin registers `localFetch`, `baseURL` and the build-assets manifest via `setNuxtRenderer()`
 before `boot()`, so `delivery-static` renders inside the same process when a page is published.
-`pnpm test` runs the `renderer.contract.test` against it.
+A redirect with a `Location` header is answered
+as `withheld`/`redirected`, a 410 as `withheld`/`gone`; neither is a failure and neither syncs the build assets.
+`pnpm test` runs the `renderer2.contract.test` against it.
 
 ## Block schema
 `layers/core/block-schema.ts` turns the extracted definitions into JSON Schema 2020-12; the blocks

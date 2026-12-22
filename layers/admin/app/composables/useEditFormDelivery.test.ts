@@ -88,7 +88,7 @@ describe('useEditFormDelivery', () => {
 function entry(over: Partial<PublishStatusEntry> = {}): PublishStatusEntry {
   return {
     type: 'pages', docId: 'p1', locale: 'de', state: 'live', path: '/seite', error: null, publishedAt: 1,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, updatedAt: 1, ...over,
+    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, ...over,
   }
 }
 

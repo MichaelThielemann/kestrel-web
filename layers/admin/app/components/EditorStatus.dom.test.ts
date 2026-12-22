@@ -161,7 +161,7 @@ describe('EditorStatus save state', () => {
 function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   return {
     type: 'pages', docId: 'p1', locale: 'en', state: 'live', path: '/about', error: null, publishedAt: 1,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, ...over,
+    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, withheld: null, ...over,
   }
 }
 
@@ -233,6 +233,26 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
     expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.redirected'])
     wrapper.unmount()
+  })
+
+  it.each([
+    ['its file stayed', { reason: 'redirected', target: '/team', filesKept: true } as const, 'editorStatus.word.redirected', 'editorStatus.live.redirectedKept'],
+    ['its file was removed', { reason: 'redirected', target: '/team', filesKept: false } as const, 'editorStatus.word.redirected', 'editorStatus.live.redirectedRemoved'],
+    ['the address is gone', { reason: 'gone', filesKept: false } as const, 'editorStatus.word.gone', 'editorStatus.live.gone'],
+  ] as const)('words a withheld page in warning tone, not as live or failed, when %s', async (_name, withheld, word, detail) => {
+    const delivered = entry({ state: 'withheld', withheld })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', redirected: false, delivery: [delivered] } })
+    const lamp = wrapper.get('.editor-status-live')
+    expect(lamp.attributes('data-tone')).toBe('amber')
+    expect(lamp.text()).toBe(en[word])
+    expect(lamp.attributes('aria-label')).toBe(`${en[word]} — ${en[detail].replace('{path}', '/about').replace('{target}', '/team')}`)
+    expect(wrapper.find('a.editor-status-open').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('reports a failed re-render of a withheld page as such', async () => {
+    const withheld = { reason: 'gone', filesKept: false } as const
+    expect((await liveLamp(entry({ state: 'withheld', withheld, stale: true, staleFailed: true }))).word).toBe(en['editorStatus.word.staleFailed'])
   })
 
   it('keeps a draft not live although a rule covers its former address', async () => {

@@ -694,7 +694,9 @@
     ],
     "pathsMovedRedirects": [
       "redirects.recordMoves",
-      "redirects.export"
+      "redirects.export",
+      "events.emit:redirects.autoRecorded",
+      "events.relay"
     ],
     "previewBlogPath": [
       "authn.requireUser",
@@ -916,7 +918,9 @@
       "authz.requireRole",
       "authz.require:redirects.write",
       "redirects.removeAuto",
-      "redirects.export"
+      "redirects.export",
+      "events.emit:redirects.autoRemoved",
+      "events.relay"
     ],
     "removeInboxMessages": [
       "authn.requireUser",
@@ -979,6 +983,12 @@
       "authz.requireRole",
       "authz.require:system.manage",
       "replication.readStatus"
+    ],
+    "requeueRedirectCoverage": [
+      "delivery.markWithheld:redirected",
+      "delivery.servedPaths",
+      "redirects.coveredPaths",
+      "delivery.markPaths"
     ],
     "resetSecondFactor": [
       "authn.requireUser",
@@ -1355,7 +1365,9 @@
       "redirects.validate",
       "content.set:redirects?expectedUpdatedAt=required",
       "references.index:redirects",
-      "redirects.export"
+      "redirects.export",
+      "events.emit:redirects.updated",
+      "events.relay"
     ],
     "setSettings": [
       "authn.requireUser",
@@ -2328,6 +2340,18 @@
     {
       "event": "site.pathsMoved",
       "pipeline": "pathsMovedRedirects"
+    },
+    {
+      "event": "redirects.updated",
+      "pipeline": "requeueRedirectCoverage"
+    },
+    {
+      "event": "redirects.autoRecorded",
+      "pipeline": "requeueRedirectCoverage"
+    },
+    {
+      "event": "redirects.autoRemoved",
+      "pipeline": "requeueRedirectCoverage"
     },
     {
       "event": "media.uploaded",

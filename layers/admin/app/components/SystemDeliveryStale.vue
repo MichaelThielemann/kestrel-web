@@ -4,6 +4,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { languageName, staleLines, staleProgressText, staleStatusPill, undeliveredLines } from '../utils/stale-messages'
 import { exportFormat } from '../utils/export-messages'
+import { withheldGroups } from '../utils/withheld-messages'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -26,6 +27,7 @@ const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
+const withheld = computed(() => withheldGroups(t, status.value))
 
 const undelivered = computed(() => undeliveredLines(t, status.value, {
   type: (type) => collectionTypeLabel(collections.value.find((entry) => entry.name === type), type, lang.value),
@@ -73,12 +75,30 @@ async function onRetry() {
         </p>
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
       </div>
+      <div v-for="group in withheld" :key="group.reason" class="delivery-stale__withheld">
+        <p class="delivery-stale__note">
+          <KestrelUiIcon name="info" :size="16" />
+          <span>{{ group.text }}</span>
+        </p>
+        <ul class="delivery-stale__list">
+          <li v-for="row in group.rows" :key="row.key">
+            {{ row.path }}
+            <template v-if="row.target !== undefined">
+              <span aria-hidden="true">→</span>{{ ' ' }}
+              <span class="delivery-stale__sr">{{ t('delivery.redirectsTo') }}</span>
+              {{ row.target }}
+            </template>
+            <template v-if="row.note">{{ ' ' }}<span class="delivery-stale__note-suffix">({{ row.note }})</span></template>
+          </li>
+          <li v-if="group.more > 0">{{ t('delivery.withheldMore', { n: group.more }) }}</li>
+        </ul>
+      </div>
       <div v-if="undelivered" class="delivery-stale__undelivered">
-        <p class="delivery-stale__undelivered-title">
+        <p class="delivery-stale__note">
           <KestrelUiIcon name="info" :size="16" />
           <span>{{ t('delivery.undelivered', { at: undeliveredAt }) }}</span>
         </p>
-        <ul class="delivery-stale__undelivered-list">
+        <ul class="delivery-stale__list">
           <li v-for="line in undelivered" :key="line.key">{{ line.text }}</li>
         </ul>
       </div>
@@ -96,7 +116,8 @@ async function onRetry() {
 @use '../assets/scss/scope' as *;
 
 #{$root} {
-  .delivery-stale__live { @include mixins.sr-only; }
+  .delivery-stale__live,
+  .delivery-stale__sr { @include mixins.sr-only; }
 
   .delivery-stale {
     display: flex;
@@ -145,6 +166,7 @@ async function onRetry() {
       color: var(--k-text-secondary);
     }
 
+    &__withheld,
     &__undelivered {
       display: flex;
       flex-direction: column;
@@ -153,7 +175,7 @@ async function onRetry() {
       line-height: var(--k-leading-md);
     }
 
-    &__undelivered-title {
+    &__note {
       display: flex;
       align-items: flex-start;
       gap: var(--k-space-6);
@@ -165,10 +187,15 @@ async function onRetry() {
       }
     }
 
-    &__undelivered-list {
+    &__note-suffix {
+      color: var(--k-text-secondary);
+    }
+
+    &__list {
+      overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-2);
+      gap: var(--k-space-4);
       margin: 0;
       padding: 0 0 0 calc(var(--k-space-6) + 16px);
       list-style: none;

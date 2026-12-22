@@ -1978,6 +1978,29 @@ None of this applies to the Node origin: its site pipeline already answers a red
 resolved (§9 of the consuming guide), so a deployment that serves traffic from the Node process directly
 needs no edge handler.
 
+**Which host answers a rule, and when.**
+
+| host | answers a new rule |
+|---|---|
+| the Node origin | at once |
+| nginx with the njs handler | after its next poll of `redirects.json` |
+| nginx with a `map` generated at deploy time, or HTML stubs | after the next deploy |
+| a plain static host or an object storage website | never |
+
+**What happens to the static page of a redirected address.** When a redirect rule covers the address of a delivered
+page, static delivery records the page as redirected instead of failed: it is not retried, `sitemap.xml`, `llms.txt`
+and `llms-full.txt` leave it out, and System → Delivery and the page editor say so. By default its file stays as last
+rendered, so nothing changes at the address on the static host until something there answers the rule. With
+`presetModuleConfig({ redirectedFiles: "remove" })` the file is removed instead. Use `"remove"` only with a host that
+answers rules at once: behind njs the address answers 404 until the next poll, behind a deploy-time `map` until the
+next deploy, and on a plain static host for as long as the rule exists. A changed setting reaches a page with its next
+render.
+
+A saved, changed or removed rule re-renders the pages it newly covers and every redirected page, so a page no rule
+covers any more is delivered again. A page that was already recorded as failed because a rule covered it settles with
+one run of **Retry failed re-renders**. After going back to Kestrel 6, save each page that was redirected: **Re-render
+all pages** does not bring it back.
+
 ## 11. Reading the logs
 
 The process writes JSON lines to stdout and stderr; under systemd they are in `journalctl -u mysite`, in

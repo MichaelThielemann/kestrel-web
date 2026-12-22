@@ -133,10 +133,10 @@ describe("path pipelines", () => {
 
   it("feeds moved paths to automatic redirects and to re-renders, and rebuilds and re-renders after migrations", () => {
     const preset = definePreset({ modules: direct, features, collections: { pages } });
-    expect(stepsOf(preset, "pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.export"]);
+    expect(stepsOf(preset, "pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.export", "events.emit:redirects.autoRecorded", "events.relay"]);
     expect(stepsOf(preset, "pathsMovedDelivery")).toEqual(["delivery.markMoved"]);
     expect(stepsOf(preset, "listAutoRedirects")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:redirects.read", "redirects.listAuto"]);
-    expect(stepsOf(preset, "removeAutoRedirect")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export"]);
+    expect(stepsOf(preset, "removeAutoRedirect")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export", "events.emit:redirects.autoRemoved", "events.relay"]);
     expect(stepsOf(preset, "rebuildPathsAfterMigrations")).toEqual(["site.planRebuild", { atomic: ["site.applyRebuild"] }, "site.announcePaths", "delivery.markAll:pages", "delivery.requestIndexes"]);
     expect(preset.triggers).toContainEqual({ event: "site.pathsMoved", pipeline: "pathsMovedRedirects" });
     expect(preset.triggers).toContainEqual({ event: "site.pathsMoved", pipeline: "pathsMovedDelivery" });

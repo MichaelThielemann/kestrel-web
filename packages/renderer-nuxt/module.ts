@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RENDERER, type Renderer } from "@michaelthielemann/kestrel-contracts/renderer";
+import { RENDERER, type Renderer } from "@michaelthielemann/kestrel-contracts/renderer2";
 import { defineModule } from "@michaelthielemann/kestrel/defineModule";
 import { DEFAULT_FETCH_TIMEOUT_MS, createRendererNuxt } from "./impl.ts";
 

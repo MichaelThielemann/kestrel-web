@@ -9,18 +9,26 @@ import { mountedCollections, pageRules, PATH_PIPELINES, PATHS_MOVED_EVENT } from
 export const REDIRECTS_PIPELINES = { get: "getRedirects", set: "setRedirects" } as const;
 /** The pipeline that answers which editor rule redirects a path, for the rules as the editor holds them. */
 export const REDIRECTS_MATCH_PIPELINE = "matchRedirects";
-/** Emitted after `setRedirects` saved the rules, when the `audit` feature records changes. */
+/** Emitted after `setRedirects` saved the rules, when the `audit` feature records changes or the `delivery` feature is enabled. */
 export const REDIRECTS_UPDATED_EVENT = "redirects.updated";
-/** Emitted after `removeAutoRedirect` removed an automatic redirect, when the `audit` feature records changes. */
+/** Emitted after `removeAutoRedirect` removed an automatic redirect, when the `audit` feature records changes or the `delivery` feature is enabled. */
 export const REDIRECTS_AUTO_REMOVED_EVENT = "redirects.autoRemoved";
+/** Emitted after `pathsMovedRedirects` recorded the automatic redirects of a move, when the `delivery` feature is enabled. */
+export const REDIRECTS_AUTO_RECORDED_EVENT = "redirects.autoRecorded";
+/**
+ * Composed with the `delivery` feature: after a change of the redirects it marks every page an editor rule now covers,
+ * and every page withheld as redirected, for a re-render. Only events of pipelines that change redirects may trigger
+ * it: an event a render or an index export raises would make it run for ever.
+ */
+export const REDIRECTS_REQUEUE_PIPELINE = "requeueRedirectCoverage";
 
-function automaticRedirects(routed: boolean, audited: boolean): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
+function automaticRedirects(routed: boolean, audited: boolean, delivered: boolean): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
   if (!routed) return { pipelines: {}, triggers: [] };
   return {
     pipelines: {
-      [PATH_PIPELINES.movedRedirects]: ["redirects.recordMoves", "redirects.export"],
+      [PATH_PIPELINES.movedRedirects]: ["redirects.recordMoves", "redirects.export", ...(delivered ? [`events.emit:${REDIRECTS_AUTO_RECORDED_EVENT}` as const] : [])],
       [PATH_PIPELINES.listAutoRedirects]: ["authn.requireUser", "authz.require:redirects.read", "redirects.listAuto"],
-      [PATH_PIPELINES.removeAutoRedirect]: ["authn.requireUser", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export", ...(audited ? [`events.emit:${REDIRECTS_AUTO_REMOVED_EVENT}` as const] : [])],
+      [PATH_PIPELINES.removeAutoRedirect]: ["authn.requireUser", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export", ...(audited || delivered ? [`events.emit:${REDIRECTS_AUTO_REMOVED_EVENT}` as const] : [])],
     },
     triggers: [
       { http: "GET /admin/redirects/auto", pipeline: PATH_PIPELINES.listAutoRedirects },
@@ -30,9 +38,19 @@ function automaticRedirects(routed: boolean, audited: boolean): { pipelines: Rec
   };
 }
 
-export default function redirects({ homeSlug, customFields, htmlFields, collections, collectionsUi, auditChanges }: PresetContext): FeatureModule {
+function requeue(routed: boolean): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
+  const events = routed ? [REDIRECTS_UPDATED_EVENT, REDIRECTS_AUTO_RECORDED_EVENT, REDIRECTS_AUTO_REMOVED_EVENT] : [REDIRECTS_UPDATED_EVENT];
+  return {
+    pipelines: { [REDIRECTS_REQUEUE_PIPELINE]: ["delivery.markWithheld:redirected", "delivery.servedPaths", "redirects.coveredPaths", "delivery.markPaths"] },
+    triggers: events.map((event) => ({ event, pipeline: REDIRECTS_REQUEUE_PIPELINE })),
+  };
+}
+
+export default function redirects({ homeSlug, customFields, htmlFields, collections, collectionsUi, auditChanges, deliveryEnabled }: PresetContext): FeatureModule {
   const models = collections ?? DEFAULT_COLLECTIONS;
-  const automatic = automaticRedirects("pages" in models, auditChanges === true);
+  const delivered = deliveryEnabled === true;
+  const automatic = automaticRedirects("pages" in models, auditChanges === true, delivered);
+  const requeued = delivered ? requeue("pages" in models) : { pipelines: {}, triggers: [] };
   const resolveStep = mountedCollections(models).length > 0 ? "site.route" : "site.resolve";
   return {
     modules: ["@michaelthielemann/kestrel-redirects-default"],
@@ -47,13 +65,14 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
         "redirects.validate",
         "content.set:redirects",
         "redirects.export",
-        ...(auditChanges === true ? [`events.emit:${REDIRECTS_UPDATED_EVENT}` as const] : []),
+        ...(auditChanges === true || delivered ? [`events.emit:${REDIRECTS_UPDATED_EVENT}` as const] : []),
       ],
       renderRedirects: ["redirects.render"],
       [REDIRECTS_MATCH_PIPELINE]: ["authn.requireUser", "authz.require:redirects.read", "redirects.match"],
       ...automatic.pipelines,
+      ...requeued.pipelines,
     },
-    triggers: [{ http: "POST /admin/redirects/match", pipeline: REDIRECTS_MATCH_PIPELINE }, ...automatic.triggers],
+    triggers: [{ http: "POST /admin/redirects/match", pipeline: REDIRECTS_MATCH_PIPELINE }, ...automatic.triggers, ...requeued.triggers],
     patches: [
       { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "after", anchor: "content.set:redirects" },
       { pipeline: "resolvePage", steps: ["redirects.lookup"], at: "before", anchor: `${resolveStep}:pages?${pageRules(homeSlug, models, collectionsUi)}` },

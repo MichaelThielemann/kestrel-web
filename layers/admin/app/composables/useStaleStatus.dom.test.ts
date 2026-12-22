@@ -31,7 +31,7 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string
 })
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }, ...over }
 }
 
 function answering(...answers: StaleStatus[]): void {

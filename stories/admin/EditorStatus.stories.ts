@@ -8,7 +8,7 @@ import { labelStyle, matrixStyle } from "../support/states";
 function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   return {
     type: "pages", docId: "p1", locale: "de", state: "live", path: "/ueber-uns", error: null, publishedAt: 1_766_000_000_000,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, ...over,
+    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, withheld: null, ...over,
   };
 }
 
