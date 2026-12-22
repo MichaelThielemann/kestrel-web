@@ -77,4 +77,28 @@ describe('the preview of a mounted collection\'s document', () => {
       expect(wrapper.text()).not.toContain('hidden blocks are not shown')
     })
   })
+
+  describe('a read-only snapshot in the embedded view', () => {
+    const body = [{ id: 'a', type: 'hero', props: { heading: 'Visible' } }]
+
+    function snapshotWith(extra: Record<string, unknown>): void {
+      const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body, seo: null, layout: null }
+      sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en', ...extra }))
+      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    }
+
+    it('marks no block as selectable or hoverable', async () => {
+      snapshotWith({ readOnly: true })
+      const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/b1?embed=1' })
+      await vi.waitFor(() => expect(wrapper.find('article.site-page').exists()).toBe(true))
+      expect(wrapper.find('.block-marker').exists()).toBe(true)
+      expect(wrapper.find('.block-marker--editable').exists()).toBe(false)
+    })
+
+    it('keeps the blocks selectable without the flag', async () => {
+      snapshotWith({})
+      const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/b1?embed=1' })
+      await vi.waitFor(() => expect(wrapper.find('.block-marker--editable').exists()).toBe(true))
+    })
+  })
 })

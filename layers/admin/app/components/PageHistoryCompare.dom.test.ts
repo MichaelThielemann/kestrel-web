@@ -94,6 +94,16 @@ describe('PageHistoryCompare', () => {
     expect(wrapper.text()).toContain(en['revisions.diffRowsUnchanged_one'])
   })
 
+  it('words block changes as before and after', async () => {
+    const block = (id: string) => ({ id, type: 'hero', props: {} })
+    const wrapper = await mountSuspended(PageHistoryCompare, {
+      props: { ...baseProps, fieldKeys: ['body'], fieldLabels: { body: 'Body' }, blocksField: 'body', snapshot: { body: [block('a'), block('b')] }, values: { body: [block('a')] } },
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.text()).toContain(en['revisions.differencesBlockRemoved'])
+    expect(wrapper.text()).not.toContain(en['revisions.compareBlockRemoved'])
+  })
+
   it('says so when both versions are equal', async () => {
     const wrapper = await show({ title: 'Same' }, { title: 'Same' })
     expect(wrapper.text()).toContain(en['revisions.differencesNone'])
@@ -121,7 +131,8 @@ describe('PageHistoryPreview', () => {
     const wrapper = await mountSuspended(PageHistoryPreview, { props: { ...props, snapshot: { title: 'Old', body: [{ id: 'a', type: 'text', props: {} }] } } })
     const stored = window.sessionStorage.getItem('kestrel:preview:p1~r9')
     expect(stored).not.toBeNull()
-    expect(boundaryCast<{ document: { title: string } }>(JSON.parse(stored ?? '{}'), 'json').document.title).toBe('Old')
+    expect(boundaryCast<{ document: { title: string }; readOnly: boolean }>(JSON.parse(stored ?? '{}'), 'json').document.title).toBe('Old')
+    expect(boundaryCast<{ readOnly: boolean }>(JSON.parse(stored ?? '{}'), 'json').readOnly).toBe(true)
     expect(window.sessionStorage.getItem('kestrel:preview:p1')).toBe('editor')
     expect(wrapper.find('iframe').attributes('src')).toBe('/_preview/p1~r9?embed=1')
     expect(wrapper.text()).toContain(en['revisions.previewLoading'])

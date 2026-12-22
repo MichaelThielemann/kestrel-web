@@ -36,7 +36,7 @@ function publish(): void {
     [...props.fieldKeys],
     values,
   )
-  publishPreview(key.value, { document, locale: props.locale, collection: props.collection })
+  publishPreview(key.value, { document, locale: props.locale, collection: props.collection, readOnly: true })
   ready.value = true
 }
 

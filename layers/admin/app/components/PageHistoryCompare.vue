@@ -64,7 +64,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
         </p>
         <ul v-if="blockEntries.length" class="history-compare__list">
           <li v-for="entry in blockEntries" :key="entry.key" class="history-compare__item">
-            <span class="history-compare__label">{{ entry.text }}</span>
+            <span class="history-compare__label">{{ entry.dialogText }}</span>
             <ul v-if="entry.props.length" class="history-compare__props">
               <li v-for="prop in entry.props" :key="prop.name" class="history-compare__prop">
                 <span class="history-compare__prop-label">{{ blockPropLabel(entry.fields, prop.name) }}</span>

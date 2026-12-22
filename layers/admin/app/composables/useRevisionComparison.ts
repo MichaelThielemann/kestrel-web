@@ -30,6 +30,15 @@ const BLOCK_CHANGE_KEYS: Record<ComparisonTarget, Record<BlockChangeKind, string
   },
 }
 
+const DIALOG_BLOCK_KEYS: Record<BlockChangeKind, string> = {
+  added: 'revisions.differencesBlockAdded',
+  removed: 'revisions.differencesBlockRemoved',
+  moved: 'revisions.diffBlockMoved',
+  changed: 'revisions.diffBlockChanged',
+  hidden: 'revisions.differencesBlockHidden',
+  shown: 'revisions.differencesBlockShown',
+}
+
 export interface ComparisonSource {
   /** The stored content the comparison starts from. */
   snapshot: () => Record<string, unknown> | null
@@ -50,7 +59,10 @@ export interface BlockEntry {
   /** The definitions of the block's props, for naming and comparing them. */
   fields: Record<string, SerializedField>
   kinds: BlockChangeKind[]
+  /** The line for the details pane, worded against the editor or the other version. */
   text: string
+  /** The line for the differences dialog, worded as before and after. */
+  dialogText: string
   props: FieldChange[]
 }
 
@@ -87,14 +99,18 @@ export function useRevisionComparison(source: ComparisonSource) {
     const def = blockDefinitionByType.value[change.type]
     const fields = change.props.map((name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
     const keys = BLOCK_CHANGE_KEYS[source.against()]
-    const changes = change.kinds.map((kind) => t(keys[kind], { fields: fields.join(', ') })).join(', ')
+    const describe = (table: Record<BlockChangeKind, string>): string => {
+      const changes = change.kinds.map((kind) => t(table[kind], { fields: fields.join(', ') })).join(', ')
+      return t('revisions.diffBlockLine', { block: resolveLocalized(def?.label, lang.value) ?? change.type, position: change.position, changes })
+    }
     return {
       key: `${change.kinds[0]}:${change.id}`,
       id: change.id,
       type: change.type,
       fields: def?.fields ?? {},
       kinds: change.kinds,
-      text: t('revisions.diffBlockLine', { block: resolveLocalized(def?.label, lang.value) ?? change.type, position: change.position, changes }),
+      text: describe(keys),
+      dialogText: describe(DIALOG_BLOCK_KEYS),
       props: propDiffs.value[change.id] ?? [],
     }
   }))

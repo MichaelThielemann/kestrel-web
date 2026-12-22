@@ -2174,7 +2174,7 @@ dialog and "Preview this version" opens `PageHistoryPreview`. Added text is an `
 removed text a `<del>` (struck through, red tint), each with a screen-reader label, so colour never carries the
 meaning alone; a long unchanged stretch is folded to a few words of context behind a button. The preview publishes
 the snapshot to `sessionStorage` under the key `<documentId>~<revisionId>` (the editor's own preview key stays
-untouched), shows it in a sandboxed frame of `/_preview/<key>?embed=1` whose links and forms are inert, and removes
+untouched), shows it in a sandboxed frame of `/_preview/<key>?embed=1` (the snapshot is flagged `readOnly`, so blocks are neither selectable nor hover-marked) whose links and forms are inert, and removes
 the key when the dialog closes. Neither dialog writes to the form: restoring still goes through the confirmation. After a restore the editor reloads through
 `EditorExpose.reload()` (`useEditForm`'s `reload`, which re-fetches the row and re-baselines) and the
 history reloads, so the head marker moves without a page reload. The restore confirmation also lists the blocks the

@@ -25,6 +25,7 @@ const previewBanner = previewBannerOf(siteModel)
 const showBanner = computed(() => previewBanner && (!isEmbed.value || (import.meta.client && window.parent === window)))
 
 const snapshot = ref<PreviewSnapshot | null>(null)
+const canSelect = computed(() => isEmbed.value && snapshot.value?.readOnly !== true)
 const content = ref<HTMLElement | null>(null)
 const selectedId = ref<string | null>(null)
 const selectedLabel = ref<string | undefined>(undefined)
@@ -68,7 +69,7 @@ function stripKestrelHrefs(): void {
 }
 
 function onSelect(id: string | null): void {
-  if (!isEmbed.value) return
+  if (!canSelect.value) return
   selectedId.value = id
   window.parent.postMessage(selectMessage(id), window.location.origin)
 }
@@ -148,7 +149,7 @@ useHead(() => {
       <div ref="content">
         <KestrelBlockRenderer
           :nodes="page.body ?? []"
-          :editable="isEmbed"
+          :editable="canSelect"
           :selected-id="selectedId"
           :selected-label="selectedLabel"
           :unknown-label="unknownLabel"

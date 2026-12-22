@@ -18,6 +18,8 @@ export interface PreviewSnapshot {
   locale: string
   /** The collection the previewed document belongs to; `pages` when absent. */
   collection?: string
+  /** Renders the embedded page without block selection and hover marking. */
+  readOnly?: boolean
 }
 
 export function buildPreviewDocument(
