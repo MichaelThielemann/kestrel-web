@@ -2,6 +2,7 @@
 import { usePageHistory } from '../composables/usePageHistory'
 import { statusChoices } from '../utils/workflow-status'
 import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -71,6 +72,25 @@ watch(() => (history.restoreRefused.value || staleRefusal.value) && !history.bus
   if (!settled) return
   await nextTick()
   document.getElementById(cancelId)?.focus()
+})
+
+const { formatDateTime } = useAdminFormat()
+const compareOptions = computed(() => history.items.value
+  .filter((item) => item.id !== history.selectedId.value && !item.skipped)
+  .map((item) => ({ value: item.id, label: item.label ? `${formatDateTime(item.createdAt)} · ${item.label}` : formatDateTime(item.createdAt) })))
+const compareSummary = computed(() => history.items.value.find((item) => item.id === history.compareId.value) ?? null)
+const against = computed(() => (history.compareId.value === null ? 'editor' : 'version'))
+const comparedValues = computed(() => (against.value === 'editor' ? props.values : history.compareDetail.value?.snapshot ?? {}))
+const comparedEmptyValues = computed(() => (against.value === 'editor' ? props.restoreBaseline.emptyValues : undefined))
+const fieldDefs = computed(() => def.value?.fields ?? {})
+const selectedDate = computed(() => (history.selected.value ? formatDateTime(history.selected.value.createdAt) : ''))
+const comparedDate = computed(() => (compareSummary.value ? formatDateTime(compareSummary.value.createdAt) : t('revisions.differencesEditor')))
+
+const differencesOpen = ref(false)
+const previewOpen = ref(false)
+watch(() => history.selectedId.value, () => {
+  differencesOpen.value = false
+  previewOpen.value = false
 })
 
 const selectedRow = computed(() => history.layout.value.rows.find((row) => row.revision.id === history.selectedId.value) ?? null)
@@ -146,8 +166,18 @@ async function onLabel(label: string | null): Promise<void> {
           :status-choices="choices"
           :can-restore="canRestore"
           :dirty="dirty"
-          :values="values"
-          :empty-values="restoreBaseline.emptyValues"
+          :values="comparedValues"
+          :empty-values="comparedEmptyValues"
+          :field-defs="fieldDefs"
+          :against="against"
+          :compare-options="compareOptions"
+          :compare-id="history.compareId.value"
+          :compare-loading="history.compareLoading.value"
+          :compare-error="history.compareError.value"
+          :can-preview="!!blocksField"
+          @compare-to="history.compareWith"
+          @show-diff="differencesOpen = true"
+          @preview="previewOpen = true"
           :field-keys="fieldKeys"
           :field-labels="fieldLabels"
           :blocks-field="blocksField"
@@ -160,6 +190,53 @@ async function onLabel(label: string | null): Promise<void> {
         />
       </div>
     </div>
+
+    <KestrelUiDialog
+      :open="differencesOpen"
+      nested
+      size="xl"
+      :title="t('revisions.differencesTitle')"
+      @update:open="differencesOpen = $event"
+    >
+      <KestrelPageHistoryCompare
+        v-if="history.detail.value"
+        :snapshot="history.detail.value.snapshot ?? null"
+        :values="comparedValues"
+        :empty-values="comparedEmptyValues"
+        :field-keys="fieldKeys"
+        :field-labels="fieldLabels"
+        :field-defs="fieldDefs"
+        :blocks-field="blocksField"
+        :against="against"
+        :from-label="selectedDate"
+        :to-label="comparedDate"
+      />
+      <template #footer>
+        <KestrelUiButton variant="secondary" @click="differencesOpen = false">{{ t('common.close') }}</KestrelUiButton>
+      </template>
+    </KestrelUiDialog>
+
+    <KestrelUiDialog
+      :open="previewOpen"
+      nested
+      size="screen"
+      :title="t('revisions.previewTitle', { date: selectedDate })"
+      @update:open="previewOpen = $event"
+    >
+      <KestrelPageHistoryPreview
+        v-if="previewOpen && history.detail.value"
+        :revision-id="history.detail.value.id"
+        :document-id="id"
+        :collection="collection"
+        :locale="locale"
+        :blocks-field="blocksField"
+        :field-keys="fieldKeys"
+        :snapshot="history.detail.value.snapshot ?? null"
+      />
+      <template #footer>
+        <KestrelUiButton variant="secondary" @click="previewOpen = false">{{ t('common.close') }}</KestrelUiButton>
+      </template>
+    </KestrelUiDialog>
 
     <KestrelUiDialog
       :open="confirmOpen"

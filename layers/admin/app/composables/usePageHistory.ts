@@ -44,6 +44,10 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const selectedId = ref<string | null>(null)
   const detail = ref<RevisionDetail | null>(null)
   const detailLoading = ref(false)
+  const compareId = ref<string | null>(null)
+  const compareDetail = ref<RevisionDetail | null>(null)
+  const compareLoading = ref(false)
+  const compareError = ref<DisplayText | null>(null)
 
   const ops: BusyPort = {
     setBusy: (on) => { busy.value = on },
@@ -90,9 +94,25 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     detailLoading.value = false
   }
 
+  async function compareWith(revisionId: string | null): Promise<void> {
+    compareId.value = revisionId
+    compareDetail.value = null
+    compareError.value = null
+    compareLoading.value = false
+    if (revisionId === null || !deps.capabilities.hasVerb(opts.collection, 'revision')) return
+    compareLoading.value = true
+    const result = await runAction(readRevision, { ...scope(), revisionId })
+    toastUnexpected(deps, result)
+    if (compareId.value !== revisionId) return
+    compareDetail.value = result.ok ? (result.result ?? null) : null
+    if (!result.ok) compareError.value = result.error
+    compareLoading.value = false
+  }
+
   async function select(revisionId: string): Promise<void> {
     if (selectedId.value === revisionId) return
     selectedId.value = revisionId
+    if (compareId.value === revisionId) void compareWith(null)
     error.value = null
     await fetchDetail(revisionId)
   }
@@ -113,6 +133,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   async function reload(): Promise<void> {
     loading.value = true
     error.value = null
+    void compareWith(null)
     const loaded = await fetchPage(0)
     loading.value = false
     if (!loaded) return
@@ -169,5 +190,5 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, compareId, compareDetail, compareLoading, compareError, compareWith, layout, hasMore, reload, loadMore, select, restore, saveLabel }
 }

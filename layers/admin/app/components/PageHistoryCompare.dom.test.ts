@@ -1,0 +1,174 @@
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { computed, type ComponentPublicInstance } from 'vue'
+import { boundaryCast } from '#kestrel/cast'
+import type { AdminSchema, RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { en } from '#kestrel-admin/i18n/en'
+import fullAccessSchemaFixture from '#kestrel-core/server/__fixtures__/admin-schema.json'
+import type { RestoreBaseline } from '../utils/revision-restore'
+import type { WordOp } from '../utils/revision-word-diff'
+import PageHistory from './PageHistory.vue'
+import PageHistoryDetails from './PageHistoryDetails.vue'
+import PageHistoryCompare from './PageHistoryCompare.vue'
+import PageHistoryPreview from './PageHistoryPreview.vue'
+import PageHistoryWords from './PageHistoryWords.vue'
+
+const schema = boundaryCast<AdminSchema>(fullAccessSchemaFixture, 'json')
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+
+const field = (type: string, options?: Record<string, unknown>): SerializedField => ({ type, required: false, unique: false, ...(options ? { options } : {}) })
+
+describe('PageHistoryWords', () => {
+  it('marks added and removed text by underline and strike-through elements with a spoken label', async () => {
+    const ops: WordOp[] = [{ kind: 'same', text: 'The ' }, { kind: 'removed', text: 'old' }, { kind: 'added', text: 'new' }, { kind: 'same', text: ' text' }]
+    const wrapper = await mountSuspended(PageHistoryWords, { props: { ops } })
+    expect(wrapper.find('ins').text()).toBe(`${en['revisions.wordAddedStart']}new${en['revisions.wordEnd']}`)
+    expect(wrapper.find('del').text()).toBe(`${en['revisions.wordRemovedStart']}old${en['revisions.wordEnd']}`)
+    expect(wrapper.text().replace(en['revisions.wordAddedStart'], '').replace(en['revisions.wordRemovedStart'], '').replaceAll(en['revisions.wordEnd'], '')).toBe('The oldnew text')
+  })
+})
+
+describe('PageHistoryCompare', () => {
+  const rowFields = { title: field('text'), body: field('richtext') }
+  const fieldDefs = { title: field('text'), slides: field('repeater', { fields: rowFields }), count: field('number') }
+  const baseProps = {
+    fieldKeys: ['title', 'slides', 'count'],
+    fieldLabels: { title: 'Title', slides: 'Slides', count: 'Count' },
+    fieldDefs,
+    blocksField: '',
+    against: 'version' as const,
+    fromLabel: 'Monday',
+    toLabel: 'Tuesday',
+  }
+
+  async function show(snapshot: Record<string, unknown> | null, values: Record<string, unknown>) {
+    const wrapper = await mountSuspended(PageHistoryCompare, { props: { ...baseProps, snapshot, values } })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper
+  }
+
+  it('shows a word diff for a text field, a whole-value pair for a number and the changed rows of a repeater', async () => {
+    const wrapper = await show(
+      { title: 'Old title', count: 1, slides: [{ title: 'One', body: '<p>a</p>' }, { title: 'Two', body: '<p>b</p>' }] },
+      { title: 'New title', count: 2, slides: [{ title: 'One', body: '<p>a</p>' }, { title: 'Two edited', body: '<p>b</p>' }] },
+    )
+    expect(wrapper.text()).toContain('Monday')
+    expect(wrapper.find('ins').exists()).toBe(true)
+    expect(wrapper.findAll('dt').map((node) => node.text())).toEqual([en['revisions.diffBefore'], en['revisions.diffAfter']])
+    expect(wrapper.text()).toContain(en['revisions.diffRowChanged'].replace('{n}', '2'))
+    expect(wrapper.text()).toContain(en['revisions.diffRowsUnchanged_one'])
+  })
+
+  it('says so when both versions are equal', async () => {
+    const wrapper = await show({ title: 'Same' }, { title: 'Same' })
+    expect(wrapper.text()).toContain(en['revisions.differencesNone'])
+    expect(wrapper.find('ins').exists()).toBe(false)
+  })
+
+  it('says so when the version carries no content', async () => {
+    const wrapper = await show(null, { title: 'Same' })
+    expect(wrapper.text()).toContain(en['revisions.noSnapshot'])
+  })
+
+  it('wraps a very long word diff instead of overflowing', async () => {
+    const long = Array.from({ length: 800 }, (_, i) => `word${i}`).join(' ')
+    const wrapper = await show({ title: long }, { title: `${long} tail` })
+    expect(wrapper.find('ins').text()).toContain('tail')
+    expect(wrapper.html()).toContain('history-words')
+  })
+})
+
+describe('PageHistoryPreview', () => {
+  const props = { revisionId: 'r9', documentId: 'p1', collection: 'pages', locale: 'en', blocksField: 'body', fieldKeys: ['title', 'body'] }
+
+  it('publishes the stored content under its own key and leaves the editor key alone', async () => {
+    window.sessionStorage.setItem('kestrel:preview:p1', 'editor')
+    const wrapper = await mountSuspended(PageHistoryPreview, { props: { ...props, snapshot: { title: 'Old', body: [{ id: 'a', type: 'text', props: {} }] } } })
+    const stored = window.sessionStorage.getItem('kestrel:preview:p1~r9')
+    expect(stored).not.toBeNull()
+    expect(boundaryCast<{ document: { title: string } }>(JSON.parse(stored ?? '{}'), 'json').document.title).toBe('Old')
+    expect(window.sessionStorage.getItem('kestrel:preview:p1')).toBe('editor')
+    expect(wrapper.find('iframe').attributes('src')).toBe('/_preview/p1~r9?embed=1')
+    expect(wrapper.text()).toContain(en['revisions.previewLoading'])
+    await wrapper.find('iframe').trigger('load')
+    expect(wrapper.text()).not.toContain(en['revisions.previewLoading'])
+    wrapper.unmount()
+    expect(window.sessionStorage.getItem('kestrel:preview:p1~r9')).toBeNull()
+    window.sessionStorage.removeItem('kestrel:preview:p1')
+  })
+
+  it('shows no frame for a version without content', async () => {
+    const wrapper = await mountSuspended(PageHistoryPreview, { props: { ...props, snapshot: null } })
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.text()).toContain(en['revisions.previewUnavailable'])
+  })
+})
+
+describe('PageHistory comparing and previewing', () => {
+  const unregisterAll: (() => void)[] = []
+  afterEach(() => unregisterAll.splice(0).forEach((unregister) => unregister()))
+
+  const SAVED = { slug: 'team', title: 'Team', body: [], status: 'published' }
+  const baseline: RestoreBaseline = {
+    savedValues: SAVED, fieldKeys: ['slug', 'title', 'body', 'status'], emptyValues: {}, blocksField: 'body',
+    workflow: { field: 'status', live: 'published' }, homeSlug: 'home', sharedFields: [], redirects: true, delivery: true,
+  }
+  const summary = (id: string, createdAt: number): RevisionSummary => ({ id, collection: 'pages', documentId: 'p1', locale: 'de', parentId: null, createdAt, author: { id: 'u1', name: 'Anna' }, kind: 'save', label: null, status: 'published', live: true, bytes: 10, skipped: false })
+
+  async function open(values: Record<string, unknown>) {
+    const older: RevisionDetail = { ...summary('r1', 1000), snapshot: { ...SAVED, title: 'Old title for the team' } }
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions', { method: 'GET', handler: () => ({ items: [summary('r2', 2000), summary('r1', 1000)], total: 2, head: 'r2' }) }),
+      registerEndpoint('/api/admin/pages/p1/revisions/r1', { method: 'GET', handler: () => older }),
+      registerEndpoint('/api/admin/pages/p1/revisions/r2', { method: 'GET', handler: () => ({ ...summary('r2', 2000), snapshot: { ...SAVED, title: 'Newer title' } }) }),
+    )
+    const wrapper = await mountSuspended(PageHistory, {
+      props: { open: true, collection: 'pages', id: 'p1', locale: 'de', canLabel: false, canRestore: true, dirty: false, values, restoreBaseline: baseline, fieldKeys: baseline.fieldKeys, fieldLabels: { title: 'Title' }, blocksField: 'body', expectedUpdatedAt: 5 },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.querySelector('[data-revision="r1"]')).not.toBeNull())
+    document.querySelector<HTMLElement>('[data-revision="r1"]')?.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.showDifferences']))
+    return wrapper
+  }
+  const button = (label: string) => [...document.querySelectorAll('button')].find((node) => node.textContent?.includes(label))
+
+  it('opens the word diff of the version against the editor without touching the editor values', async () => {
+    const values = { ...SAVED, title: 'New title for the team' }
+    const before = JSON.stringify(values)
+    const wrapper = await open(values)
+    await vi.waitFor(() => expect(button(en['revisions.showDifferences'])?.disabled).toBe(false))
+    button(en['revisions.showDifferences'])?.click()
+    await vi.waitFor(() => expect(document.querySelector('.history-compare ins')).not.toBeNull())
+    expect(document.querySelector('.history-compare del')?.textContent).toContain('Old')
+    expect(JSON.stringify(wrapper.props('values'))).toBe(before)
+    expect(wrapper.emitted('restored')).toBeUndefined()
+  })
+
+  it('compares two stored versions with each other instead of the editor', async () => {
+    const values = { ...SAVED, title: 'Unsaved text in the editor' }
+    const wrapper = await open(values)
+    boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r2')
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.diffHeading']))
+    await vi.waitFor(() => expect(button(en['revisions.showDifferences'])?.disabled).toBe(false))
+    button(en['revisions.showDifferences'])?.click()
+    await vi.waitFor(() => expect(document.querySelector('.history-compare ins')?.textContent).toContain('Newer'))
+    expect(document.querySelector('.history-compare')?.textContent).not.toContain('Unsaved text')
+  })
+
+  it('previews the stored version in a frame without restoring it', async () => {
+    const wrapper = await open({ ...SAVED })
+    await vi.waitFor(() => expect(button(en['revisions.previewAction'])?.disabled).toBe(false))
+    button(en['revisions.previewAction'])?.click()
+    await vi.waitFor(() => expect(document.querySelector('iframe[src*="_preview/p1~r1"]')).not.toBeNull())
+    expect(document.body.textContent).toContain(en['revisions.previewNote'])
+    expect(wrapper.emitted('restored')).toBeUndefined()
+  })
+})

@@ -1,25 +1,12 @@
 <script setup lang="ts">
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import type { DisplayText } from '../utils/display-text'
-import { humanizeFieldName } from '../utils/humanize'
-import { resolveLocalized } from '../utils/localized'
-import type { BlockChangeKind } from '../utils/revision-block-diff'
-import { diffRevision } from '../utils/revision-diff'
+import { useRevisionComparison, type ComparisonTarget } from '../composables/useRevisionComparison'
 import { revisionAuthorName } from '../utils/revision-author'
-import { fieldNames } from '../utils/revision-restore'
 import { statusLabel, type StatusChoice } from '../utils/workflow-status'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
-import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useT } from '#kestrel-admin/composables/useT'
-
-const BLOCK_CHANGE_KEYS: Record<BlockChangeKind, string> = {
-  added: 'revisions.diffBlockAdded',
-  removed: 'revisions.diffBlockRemoved',
-  moved: 'revisions.diffBlockMoved',
-  changed: 'revisions.diffBlockChanged',
-  hidden: 'revisions.diffBlockHidden',
-  shown: 'revisions.diffBlockShown',
-}
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 
 const props = defineProps<{
   summary: RevisionSummary | null
@@ -41,8 +28,15 @@ const props = defineProps<{
   missingFields: readonly string[]
   restoreBlocked?: DisplayText | null
   intoCopy?: boolean
+  fieldDefs?: Record<string, SerializedField>
+  against?: ComparisonTarget
+  compareOptions?: { label: string, value: string }[]
+  compareId?: string | null
+  compareLoading?: boolean
+  compareError?: DisplayText | null
+  canPreview?: boolean
 }>()
-const emit = defineEmits<{ restore: []; label: [string | null] }>()
+const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; showDiff: []; preview: [] }>()
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -54,26 +48,25 @@ watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?
 
 const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
 
-const { blocks: blockDefinitions } = useBlocks()
-const blockDefinitionByType = computed(() => Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])))
-
-const diff = computed(() => {
-  if (!props.detail) return null
-  const fieldsByType = Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def.fields]))
-  return diffRevision(props.detail.snapshot, props.values, props.fieldKeys, props.blocksField, fieldsByType, props.emptyValues)
+const { diff, changedFields, blockEntries } = useRevisionComparison({
+  snapshot: () => props.detail?.snapshot ?? null,
+  values: () => props.values,
+  emptyValues: () => props.emptyValues,
+  fieldKeys: () => props.fieldKeys,
+  fieldLabels: () => props.fieldLabels,
+  fieldDefs: () => props.fieldDefs ?? {},
+  blocksField: () => props.blocksField,
+  against: () => props.against ?? 'editor',
 })
 
-const changedFields = computed(() => fieldNames(diff.value?.fields, props.fieldLabels))
-
-const blockEntries = computed(() => (diff.value?.blockList ?? []).map((change) => {
-  const def = blockDefinitionByType.value[change.type]
-  const fields = change.props.map((name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
-  const changes = change.kinds.map((kind) => t(BLOCK_CHANGE_KEYS[kind], { fields: fields.join(', ') })).join(', ')
-  return {
-    key: `${change.kinds[0]}:${change.id}`,
-    text: t('revisions.diffBlockLine', { block: resolveLocalized(def?.label, lang.value) ?? change.type, position: change.position, changes }),
-  }
-}))
+const comparingVersions = computed(() => (props.against ?? 'editor') === 'version')
+const EDITOR_CHOICE = '\u0000editor'
+const choices = computed(() => [{ label: t('revisions.compareEditor'), value: EDITOR_CHOICE }, ...(props.compareOptions ?? [])])
+const chosen = computed({
+  get: () => props.compareId ?? EDITOR_CHOICE,
+  set: (value: string | null) => emit('compareTo', value === null || value === EDITOR_CHOICE ? null : value),
+})
+const busyCompare = computed(() => props.loading || !!props.compareLoading)
 
 function onLabel(): void {
   const next = labelDraft.value.trim()
@@ -113,13 +106,19 @@ function onLabel(): void {
 
       <section class="history-details__section">
         <KestrelSectionLabel :label="t('revisions.diffHeading')" />
-        <p v-if="loading" class="history-details__muted">{{ t('revisions.loadingDetail') }}</p>
+        <KestrelUiField v-if="choices.length > 1" :label="t('revisions.compareWith')" class="history-details__compare">
+          <template #default="f">
+            <KestrelUiSelect v-model="chosen" :options="choices" :disabled="busy" v-bind="f" />
+          </template>
+        </KestrelUiField>
+        <p v-if="loading || compareLoading" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
+        <KestrelUiAlert v-else-if="compareError" variant="error"><KestrelUiMessageLines :text="compareError" /></KestrelUiAlert>
         <p v-else-if="!diff" class="history-details__muted">{{ t('revisions.noSnapshot') }}</p>
-        <p v-else-if="diff.equal" class="history-details__muted">{{ t('revisions.diffEqual') }}</p>
+        <p v-else-if="diff.equal" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}</p>
         <template v-else>
           <p v-if="changedFields.length" class="history-details__diff">{{ t('revisions.diffFields', { fields: changedFields.join(', ') }) }}</p>
           <p v-if="diff.blocksBefore !== diff.blocksAfter" class="history-details__diff">
-            {{ t('revisions.diffBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
+            {{ t(comparingVersions ? 'revisions.compareBlockCount' : 'revisions.diffBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
           </p>
           <p v-if="diff.blockContentChanged" class="history-details__diff">{{ t('revisions.diffBlockContent') }}</p>
           <ul v-if="blockEntries.length" class="history-details__blocks">
@@ -131,6 +130,10 @@ function onLabel(): void {
             </li>
           </ul>
         </template>
+        <div class="history-details__buttons">
+          <KestrelUiButton variant="secondary" size="sm" icon="columns" :disabled="busyCompare || !!compareError || !diff || diff.equal" @click="emit('showDiff')">{{ t('revisions.showDifferences') }}</KestrelUiButton>
+          <KestrelUiButton v-if="canPreview" variant="secondary" size="sm" icon="eye" :disabled="loading || !detail?.snapshot" @click="emit('preview')">{{ t('revisions.previewAction') }}</KestrelUiButton>
+        </div>
       </section>
 
       <section v-if="canLabel" class="history-details__section">
@@ -198,6 +201,14 @@ function onLabel(): void {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--k-space-6);
+}
+.history-details__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space-6);
+}
+.history-details__compare {
+  align-self: stretch;
 }
 .history-details__actions {
   margin-top: auto;
