@@ -4,6 +4,7 @@ import { Api, idOf, isRecord } from "../../support/api.ts";
 import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { headerAction } from "../../support/header.ts";
 
 const SERVER_URL = `http://127.0.0.1:${EXTRA_PORTS.workingCopy}`;
 const DIR = join(WORK_DIR, "working-copy");
@@ -133,7 +134,7 @@ test("taking a page offline saves the input into the working copy, which is load
   await step("Veröffentlichen");
   await expect(button("Arbeitskopie speichern")).toBeVisible();
   await title.fill("Noch nicht gespeichert");
-  await button("Zurückziehen").click();
+  await headerAction(page, "Zurückziehen");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
@@ -166,7 +167,7 @@ test("a workflow step out of the live state saves the input into the working cop
   const title = page.getByRole("textbox", { name: "Titel", exact: true });
   await title.fill("Ungespeichert");
 
-  await page.getByRole("button", { name: "Zurückziehen", exact: true }).click();
+  await headerAction(page, "Zurückziehen");
   await page.getByRole("dialog").getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Veröffentlicht");
   await expect(page.getByRole("button", { name: "In den Entwurf laden" })).toBeVisible();
