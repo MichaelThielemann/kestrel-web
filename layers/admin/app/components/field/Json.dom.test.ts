@@ -8,10 +8,10 @@ import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-con
 import type { EditorFormContext } from '../../utils/editor-form-context'
 import FieldJson from './Json.vue'
 
-interface MountOptions { scope?: string, fieldKey?: string, withContext?: boolean }
+interface MountOptions { scope?: string, fieldKey?: string, withContext?: boolean, localized?: boolean }
 
 async function mountField(options: MountOptions = {}) {
-  const field = boundaryCast<FieldDef>({ type: 'json', label: 'Meta' }, 'json')
+  const field = boundaryCast<FieldDef>({ type: 'json', label: 'Meta', localized: options.localized }, 'json')
   const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
   const provide: Record<symbol, unknown> = {}
   if (options.withContext !== false) provide[editorFormContextKey] = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
@@ -48,6 +48,20 @@ describe('field/Json', () => {
     const { wrapper } = await mountField()
     await wrapper.get('textarea').setValue('{ "a": 2 }')
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('field/Json language', () => {
+  it('marks the textarea of a localized field with the edited locale', async () => {
+    const { wrapper } = await mountField({ localized: true })
+    expect(wrapper.get('textarea').attributes('lang')).toBe('en')
+    wrapper.unmount()
+  })
+
+  it('leaves the textarea of a field shared by all locales without a language', async () => {
+    const { wrapper } = await mountField()
+    expect(wrapper.get('textarea').attributes('lang')).toBeUndefined()
     wrapper.unmount()
   })
 })

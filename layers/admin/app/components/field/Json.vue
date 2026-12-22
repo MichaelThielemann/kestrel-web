@@ -6,12 +6,14 @@ import { fieldConstraints, tryParseJson } from '#kestrel-admin/utils/kestrel'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
+import { contentLang } from '../../utils/field-lang'
 
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()
 const report = useHeldInput(() => props.fieldKey, () => props.name)
 const model = defineModel<unknown>()
 const c = computed(() => fieldConstraints(props.field))
+const lang = computed(() => contentLang(props.field, props.locale))
 
 const serialize = (v: unknown) => (v == null ? '' : JSON.stringify(v, null, 2))
 const raw = ref(serialize(model.value))
@@ -56,6 +58,7 @@ const shownError = computed(() => localError.value ?? props.error ?? null)
       <UiTextarea
         :model-value="raw"
         :rows="6"
+        :lang="lang"
         :disabled="disabled"
         v-bind="f"
         @update:model-value="onInput"

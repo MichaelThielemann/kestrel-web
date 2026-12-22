@@ -2057,6 +2057,8 @@
 
 ### Fixed
 
+- The text area of a localized JSON field carries the `lang` of the edited locale, like the other text inputs; a field shared by
+  all locales has none.
 - System → Events: retrying a failed delivery whose abandoned run is still going shows a warning that the run has not ended yet,
   instead of a failure with an error id. The refusal comes from `events-queue` (`RUN_ALIVE`, 409); the admin does not repeat
   the check.
