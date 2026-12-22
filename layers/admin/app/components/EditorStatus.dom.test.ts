@@ -458,7 +458,7 @@ describe('a steady save status', () => {
   })
 
   it('reserves the width of every save word it can show, hidden from assistive technology', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf' } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, workflow: CUSTOM, status: 'entwurf', reserveWorkingCopy: true } })
     const word = wrapper.get('.editor-status__word')
     const ghosts = word.findAll('.editor-status__ghost')
     const ago = (time: string) => en['editorStatus.word.savedAgo'].replace('{time}', time)
@@ -470,6 +470,14 @@ describe('a steady save status', () => {
     expect(texts).toHaveLength(8)
     expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
+    wrapper.unmount()
+  })
+
+  it('keeps no room for the working copy word on an entry whose saves do not go into one', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, steady: true, workflow: CUSTOM, status: 'entwurf' } })
+    const texts = wrapper.get('.editor-status__word').findAll('.editor-status__ghost').map((ghost) => ghost.text())
+    expect(texts).toContain(en['editorStatus.word.unsaved'])
+    expect(texts).not.toContain(en['workingCopy.word.saved'])
     wrapper.unmount()
   })
 })
@@ -494,7 +502,7 @@ describe('the save date in a steady status', () => {
 
 describe('a steady save status of a form without a working copy', () => {
   it('reserves no room for the working copy word', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, noWorkingCopy: true } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true } })
     const texts = wrapper.findAll('.editor-status__ghost').map((ghost) => ghost.text())
     expect(texts).toContain(en['editorStatus.word.unsaved'])
     expect(texts).not.toContain(en['workingCopy.word.saved'])

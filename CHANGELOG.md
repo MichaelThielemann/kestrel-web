@@ -2708,6 +2708,8 @@
 - At phone width a toast no longer covers the end of a form: while a toast shows, the admin content area ends above the
   toast area, so the last field and its message stay readable and reachable by scrolling. A toast that already stands above
   a bar kept clear, or above a dialog footer, leaves the content area as it is.
+- The record editor header keeps room for the words "Working copy saved" only where a save goes into a working copy.
+  In German the header of a draft broke into two rows at 1440 px with a long title.
 
 ### Upgrading
 

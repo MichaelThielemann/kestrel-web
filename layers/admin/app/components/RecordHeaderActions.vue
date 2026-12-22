@@ -191,6 +191,7 @@ function onOverflowSelect(value: string) {
         :state-word="stateWord"
         :saved-at="savedAt"
         :working-copy="copy?.pending === true && copy.live"
+        :reserve-working-copy="savesCopy"
         :never-saved="neverSaved"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"

@@ -46,7 +46,7 @@ const props = defineProps<{
   savedAt?: number | null
 
   workingCopy?: boolean
-  noWorkingCopy?: boolean
+  reserveWorkingCopy?: boolean
   reserveDate?: boolean
   neverSaved?: boolean
 }>()
@@ -116,7 +116,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    ...(props.noWorkingCopy ? [] : [t('workingCopy.word.saved')]),
+    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved')] : []),
     ...samples.map((age) => savedWord(at - age, at)),
     ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]

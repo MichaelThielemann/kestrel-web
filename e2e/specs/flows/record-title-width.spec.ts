@@ -12,6 +12,7 @@ async function openWithTitle(page: import("@playwright/test").Page, adminApi: im
   await page.goto(`/admin/pages/${id}?locale=de`);
   const heading = page.locator(".record-title__heading");
   await expect(heading).toHaveText(title);
+  await expect(page.locator(".editor-status-live")).toBeVisible();
   return { id, heading };
 }
 

@@ -101,6 +101,7 @@ test("a long title gives way in the editor head at 1440 px, so cancel and save s
   await page.goto(`/admin/pages/${id}?locale=de`);
   const bar = page.locator("main header.admin-bar").first();
   await expect(bar.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(bar.locator(".editor-status-live")).toBeVisible();
   const barBox = await bar.boundingBox();
   for (const name of ["Abbrechen", "Speichern"]) {
     const box = await bar.getByRole("button", { name, exact: true }).boundingBox();

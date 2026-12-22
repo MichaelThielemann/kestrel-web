@@ -36,7 +36,7 @@ function onHistorySelect(value: string) {
       <span v-if="part === 'all'" class="singleton-actions__sep" aria-hidden="true" />
     </template>
     <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
-    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact no-working-copy :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
     <template v-if="canWrite && part !== 'secondary'">
       <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
         <KestrelUiButton
