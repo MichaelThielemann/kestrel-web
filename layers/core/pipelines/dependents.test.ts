@@ -129,14 +129,14 @@ describe("dependents: marking the pages that read a change", () => {
   });
 
   it("composes no dependents trigger for an event no composed pipeline emits", () => {
-    const preset = compose(["delivery"], { exclude: ["updateMedia", "deleteVenues"] });
+    const preset = compose(["delivery"], { exclude: ["updateMedia", "stripStoredMedia", "deleteVenues"] });
     expect(eventsTriggering(preset, "mediaDependents")).toEqual(["media.deleted"]);
     expect(eventsTriggering(preset, "venuesDependents")).toEqual(["venues.created", "venues.updated"]);
   });
 
   it("also marks the readers of media whose image variants changed, when images-default raises that event", () => {
     expect(eventsTriggering(compose(["delivery", "images"]), "mediaDependents")).toEqual(["media.updated", "media.deleted", "images.variantsChanged"]);
-    const withoutEdits = compose(["delivery", "images"], { exclude: ["updateMedia"] });
+    const withoutEdits = compose(["delivery", "images"], { exclude: ["updateMedia", "stripStoredMedia"] });
     expect(eventsTriggering(withoutEdits, "mediaDependents")).toEqual(["media.deleted", "images.variantsChanged"]);
   });
 

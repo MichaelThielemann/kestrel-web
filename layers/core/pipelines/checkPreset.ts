@@ -52,6 +52,7 @@ import { fieldBoundSchemaMismatches, referenceAcceptMismatches } from "./field-b
 import { fieldBoundSchemas } from "../field-bounds";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
+import { mediaStripEnabled } from "./media-strip";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
 import { WORKFLOW_MODULE, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowProblems } from "./workflow";
@@ -88,7 +89,7 @@ export const staticPipelineNames = [
   "login", "logout", "me", "sessionTimes", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
   "cleanupSessions", "getSettings", "setSettings", "listPages", "listAllPages", "readPage", "readAnyPage", "resolvePage", "createPage", "updatePage",
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
-  "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete",
+  "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete", "stripStoredMedia",
   "serveMediaFile", "repairPublicMedia", "syncPublicMedia",
   "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia", "replaceMedia",
   "eventsDeliveryStatus", "probeDetails",
@@ -696,7 +697,7 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
     if (name === undefined || !COLLECTION_NAME_PATTERN.test(name) || COLLECTIONS_WITH_OWN_PIPELINES.has(name) || reasons.has(name)) return;
     reasons.set(name, reason);
   };
-  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true, mediaReplace: true, idleSession: true };
+  const context: PresetContext = { exportDir: "", homeSlug: "home", collections: DEFAULT_COLLECTIONS, customFields: {}, mediaTrash: true, mediaReplace: true, mediaStrip: true, idleSession: true };
   const own: Array<{ pipelines: Record<string, readonly PresetEntry[]>; triggers: readonly TriggerConfig[] }> = [
     { pipelines: basePipelines(context, DEFAULT_COLLECTIONS), triggers: canonicalTriggers.map((entry) => entry.trigger) },
     ...featureOrder.map((feature) => {
@@ -908,6 +909,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.migrationsEnabled = enabledFeatures.has("migrations");
   context.mediaTrash = mediaTrashEnabled(options.modules);
   context.mediaReplace = mediaReplaceEnabled(options.modules);
+  context.mediaStrip = mediaStripEnabled(options.modules);
   context.unlimitedLogin = options.unlimitedLogin === true;
   context.idleSession = idleSessionEnabled(options.modules);
 
@@ -1135,6 +1137,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     .filter((entry) => entry.parent !== true || (collections.pages !== undefined && parentFieldOf("pages", collections.pages) !== undefined))
     .filter((entry) => entry.mediaTrash !== true || context.mediaTrash === true)
     .filter((entry) => entry.mediaReplace !== true || context.mediaReplace === true)
+    .filter((entry) => entry.mediaStrip !== true || context.mediaStrip === true)
     .filter((entry) => entry.idleSession !== true || context.idleSession === true)
     .map((entry) => entry.trigger);
   triggers = [...insertCollectionTriggers(triggers, collections, options.collectionsUi), ...featureTriggers];

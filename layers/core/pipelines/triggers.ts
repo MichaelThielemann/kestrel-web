@@ -13,6 +13,8 @@ export interface TriggerEntry {
   mediaTrash?: true;
   /** The trigger exists only when the preset composes the media replace pipeline. */
   mediaReplace?: true;
+  /** The trigger exists only when media-default has `stripImageMetadata` on. */
+  mediaStrip?: true;
   /** The trigger exists only when authn-multi has an idle limit. */
   idleSession?: true;
 }
@@ -62,6 +64,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "POST /admin/media/export", pipeline: "exportMedia" } },
   { trigger: { http: "POST /admin/media/reconcile", pipeline: "reconcileMediaReport" } },
   { trigger: { http: "POST /admin/media/reconcile/delete", pipeline: "reconcileMediaDelete" } },
+  { trigger: { http: "POST /admin/media/strip-stored", pipeline: "stripStoredMedia" }, mediaStrip: true },
   { trigger: { http: "GET /media/folders", pipeline: "listMediaFolders" } },
   { trigger: { http: "POST /media/folders", pipeline: "createMediaFolder" } },
   { trigger: { http: "PATCH /media/folders/*path", pipeline: "renameMediaFolder" } },

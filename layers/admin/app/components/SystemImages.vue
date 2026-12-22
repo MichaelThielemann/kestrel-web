@@ -264,6 +264,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <KestrelSystemImagesFailures :variants="failedVariants" :recent="recentFailures" />
       </KestrelUiPanel>
 
+      <KestrelSystemMediaStrip />
       <KestrelSystemMediaReconcile />
     </template>
 

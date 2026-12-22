@@ -100,7 +100,7 @@ describe("golden: synthetic collections (news multi, profile system single, noti
 
 describe("canonicalTriggers consistency", () => {
   const collections = { pages: { kind: "multi" as const, fields: { parent: { type: "ref", to: "pages" } } } };
-  const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, mediaReplace: true, idleSession: true };
+  const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, mediaReplace: true, mediaStrip: true, idleSession: true };
   const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, workflow, revisions, trash, transfer };
   const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)));
   const featurePipelineNames = new Map(

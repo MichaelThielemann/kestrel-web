@@ -1447,6 +1447,10 @@
       "method": "GET",
       "path": "/admin/images/sizes"
     },
+    "stripStoredMedia": {
+      "method": "POST",
+      "path": "/admin/media/strip-stored"
+    },
     "syncImages": {
       "method": "POST",
       "path": "/admin/images/sync"

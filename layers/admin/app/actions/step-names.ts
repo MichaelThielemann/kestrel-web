@@ -21,6 +21,7 @@ export const uiStepNames = [
   'media.each:folders',
   'media.precheck',
   'media.trash',
+  'media.strip',
   'media.restore',
   'media.purge',
   'media.emptyTrash',

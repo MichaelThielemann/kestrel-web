@@ -7,6 +7,7 @@ import { MOUNTS_FIELD } from "../mount-path";
 import { linkRules, mountedCollections, mountedPipelines, pageRules, pathPipelines } from "./paths";
 import { SESSION_TIMES_PIPELINE } from "./idle-session";
 import { mediaReplacePipelines } from "./media-replace";
+import { mediaStripPipelines } from "./media-strip";
 import { mediaTrashPipelines } from "./media-trash";
 import type { CollectionModel } from "./collections";
 
@@ -36,6 +37,8 @@ export interface PresetContext {
   mediaTrash?: boolean;
   /** Whether the media replace pipeline is composed: media-default carries `replaceOriginals: true`. Set once by `definePreset` before the base pipelines are built. */
   mediaReplace?: boolean;
+  /** Whether the pipeline that removes metadata from stored originals is composed: media-default has `stripImageMetadata` on. Set once by `definePreset` before the base pipelines are built. */
+  mediaStrip?: boolean;
   /** Whether the `audit` feature records deletions and site-wide changes (`audit: { recordChanges: true }`); set once by `definePreset` before the base pipelines are built. */
   auditChanges?: boolean;
   /** Whether the `audit` feature records a failed import or export with the account that started it (`audit: { recordTransferFailures: true }`); set once by `definePreset` before the features are built. */
@@ -71,7 +74,7 @@ export interface PresetContext {
 }
 
 export function basePipelines(
-  { exportDir, homeSlug, prefixPrimary, customFields, htmlFields, collectionsUi, mediaTrash, mediaReplace, idleSession, auditChanges }: PresetContext,
+  { exportDir, homeSlug, prefixPrimary, customFields, htmlFields, collectionsUi, mediaTrash, mediaReplace, mediaStrip, idleSession, auditChanges }: PresetContext,
   collections: Record<string, CollectionModel>,
 ): Record<string, PresetEntry<PresetStep>[]> {
   const mounts = "pages" in collections && mountedCollections(collections).length > 0;
@@ -157,6 +160,7 @@ export function basePipelines(
     probeDetails: ["authn.requireUser", "authz.require:system.manage"],
     ...(mediaTrash === true ? mediaTrashPipelines() : {}),
     ...(mediaReplace === true ? mediaReplacePipelines() : {}),
+    ...(mediaStrip === true ? mediaStripPipelines() : {}),
     ...(idleSession === true ? { [SESSION_TIMES_PIPELINE]: ["authn.requireUser", "authn.loadSession"] } : {}),
   };
 

@@ -1208,6 +1208,14 @@
       "ratelimit.check:loginAccount",
       "mfa.startSetup"
     ],
+    "stripStoredMedia": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.manage",
+      "media.stripStored",
+      "events.emit:media.updated",
+      "events.relay"
+    ],
     "sweepRateLimits": [
       "ratelimit.sweep"
     ],
@@ -1558,6 +1566,10 @@
     {
       "http": "POST /admin/media/reconcile/delete",
       "pipeline": "reconcileMediaDelete"
+    },
+    {
+      "http": "POST /admin/media/strip-stored",
+      "pipeline": "stripStoredMedia"
     },
     {
       "http": "GET /media/folders",
