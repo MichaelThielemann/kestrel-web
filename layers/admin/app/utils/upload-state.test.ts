@@ -58,6 +58,15 @@ describe('uploadStateView', () => {
     expect(view.progress).toEqual({ value: 40, label: 'media.upload.progressLabel {"name":"a.png"}', valueText: 'media.upload.cancelled', tone: 'muted' })
   })
 
+  it('shows a file the server refused for its name in the warning tone, once, with the localized sentence', () => {
+    const view = uploadStateView({ ...base, status: 'skipped', code: 'NAME_TAKEN', message: 'media.upload.exists' }, t)
+
+    expect(view.tone).toBe('warning')
+    expect(view.status).toEqual({ text: 'media.upload.existsShort', icon: 'triangle-alert', tone: 'warning' })
+    expect(view.message).toBe('media.upload.exists')
+    expect(view.progress).toBeUndefined()
+  })
+
   it('shows a file skipped for its size muted, with the reason and no bar', () => {
     const view = uploadStateView({ ...base, status: 'skipped', message: 'Too large (60.0 MB, limit 20.0 MB)' }, t)
 
@@ -69,8 +78,9 @@ describe('uploadStateView', () => {
 })
 
 describe('uploadRunView', () => {
-  const run = (...states: QueueEntry['status'][]) => {
-    const items = states.map((status, i) => ({ id: `${i}`, status, progress: 0, file: { size: 1 } }))
+  const run = (...states: QueueEntry['status'][]) => runWith(states.map((status) => ({ status })))
+  const runWith = (entries: { status: QueueEntry['status']; code?: string }[]) => {
+    const items = entries.map((entry, i) => ({ id: `${i}`, ...entry, progress: 0, file: { size: 1 } }))
     return uploadRunView(summarizeUploads(items), t, items)
   }
 
@@ -113,7 +123,7 @@ describe('uploadRunView', () => {
     expect(run('done', 'failed', 'cancelled').bar).toEqual({ value: 100, tone: 'danger' })
   })
 
-  it('calls a run done when every file sent was uploaded, and counts the skipped ones apart', () => {
+  it('counts a file skipped for its size apart and keeps the run done and green', () => {
     const view = run('done', 'done', 'skipped')
 
     expect(view.countText).toBe('media.upload.summary {"done":2,"total":2}, media.upload.countSkipped {"n":1}')
@@ -122,12 +132,21 @@ describe('uploadRunView', () => {
     expect(view.bar.tone).toBe('success')
   })
 
-  it('reads as nothing uploaded, muted, with a full muted bar, when every file was skipped', () => {
+  it('reads as nothing uploaded and muted when every file was skipped for another reason than a name', () => {
     const view = run('skipped', 'skipped')
 
     expect(view.status).toEqual({ text: 'media.upload.noneUploaded\u00a0· media.upload.countSkipped {"n":2}', icon: 'minus', tone: 'muted' })
     expect(view.trail).toBeUndefined()
     expect(view.bar).toEqual({ value: 100, tone: 'muted' })
+  })
+
+  it('takes the warning tone in the summary only when a skipped file has the warning tone of a taken name', () => {
+    const mixed = runWith([{ status: 'done' }, { status: 'skipped', code: 'NAME_TAKEN' }, { status: 'skipped', code: 'TOO_LARGE' }])
+    const none = runWith([{ status: 'skipped', code: 'NAME_TAKEN' }])
+
+    expect(mixed.status).toMatchObject({ icon: 'triangle-alert', tone: 'warning' })
+    expect(none.status).toMatchObject({ icon: 'triangle-alert', tone: 'warning' })
+    expect(runWith([{ status: 'done' }, { status: 'skipped', code: 'TOO_LARGE' }]).status).toMatchObject({ icon: 'circle-check', tone: 'success' })
   })
 
   it('puts the files settled and the share sent of the running ones into the overall percent, leaving skipped files out', () => {

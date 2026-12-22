@@ -46,7 +46,7 @@ function retry() {
 
 <template>
   <div ref="root" class="media-upload-tile" tabindex="-1" :data-upload-id="item.id" :aria-busy="!ready && !failed">
-    <div v-if="skipped" class="media-upload-tile__failed media-upload-tile__failed--muted media-upload-tile__refused">
+    <div v-if="skipped" class="media-upload-tile__failed media-upload-tile__refused" :class="state.tone === 'warning' ? 'media-upload-tile__failed--warning' : 'media-upload-tile__failed--muted'">
       <KestrelUiTooltip touch :disabled="!fullMessage">
         <span class="media-upload-tile__badge media-upload-tile__badge--text" :tabindex="fullMessage ? 0 : undefined">
           <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
@@ -239,6 +239,14 @@ function retry() {
 
   .media-upload-tile__failed--muted {
     color: var(--k-text-secondary);
+  }
+
+  .media-upload-tile__failed--warning {
+    color: var(--k-warning-text);
+
+    .media-upload-tile__name {
+      color: var(--k-text);
+    }
   }
 
   .media-upload-tile__message {

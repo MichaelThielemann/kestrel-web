@@ -325,11 +325,12 @@ function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: strin
     const label = fileTypeLabel(file)
     return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
   }
+  if (isNameTaken(e)) return t('media.upload.existsShort')
   return undefined
 }
 
 const TOO_MANY_PIXELS = 'too-many-pixels'
-const REFUSAL_CODES = new Set(['TOO_MANY_PIXELS', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED'])
+const REFUSAL_CODES = new Set(['TOO_MANY_PIXELS', 'PAYLOAD_TOO_LARGE', 'UNSUPPORTED', 'NAME_TAKEN'])
 
 function pixelDetails(e: ApiError): (ImageDimensions & { maxPixels: number }) | undefined {
   const { reason, width, height, maxPixels } = e.details ?? {}
@@ -338,7 +339,9 @@ function pixelDetails(e: ApiError): (ImageDimensions & { maxPixels: number }) | 
 }
 
 export function failureCode(e: unknown): string {
-  return pixelDetails(toApiError(e)) ? 'TOO_MANY_PIXELS' : apiErrorCode(e)
+  const err = toApiError(e)
+  if (pixelDetails(err)) return 'TOO_MANY_PIXELS'
+  return isNameTaken(err) ? 'NAME_TAKEN' : apiErrorCode(e)
 }
 
 export function refusedByServer(e: unknown, code: string): boolean {
@@ -350,6 +353,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
+  if (isNameTaken(e)) return t('media.upload.exists')
   if (e.status >= 500) return t('media.upload.serverFailed')
   const detail = humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
@@ -359,6 +363,7 @@ export function uploadMessage(t: Translate, e: unknown, file: File, lang?: strin
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
+  if (err.reached && err.status === 409 && isNameTaken(err)) return kestrelMessage(t, err, file, lang)
   return failureDisplay(t, kestrelMessage(t, err, file, lang), err, ID_APART)
 }
 

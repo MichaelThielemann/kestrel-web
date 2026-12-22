@@ -136,6 +136,10 @@ withDefaults(defineProps<{
     color: var(--k-text-secondary);
   }
 
+  .ui-progress-row--warning .ui-progress-row__message {
+    color: var(--k-warning-text);
+  }
+
   .ui-progress-row--danger .ui-progress-row__message {
     color: var(--k-danger-text);
   }

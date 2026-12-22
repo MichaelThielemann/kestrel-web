@@ -2544,7 +2544,7 @@
 - The delete button of the media viewer and the Trash link of the path bar stay on one line at 390 px width in German.
 - Saving in the media viewer shows the loading state on the Save button, and the viewer stays open until the request ends: the close button, Escape and a click outside no longer close it meanwhile. After a save the viewer closes and a toast says that the changes were saved.
 - A dialog no longer closes through the title bar, Escape or a click outside while its action runs, such as creating a folder, renaming, deleting or restoring a record, changing a password, managing users, the media upload and the replication restore.
-- A name conflict on a media upload shows a localized warning that names renaming the file or choosing another folder, without the English server sentence, the HTTP status or an error id; the file counts as skipped.
+- A name conflict on a media upload shows a localized warning that names renaming the file or choosing another folder, without the English server sentence, the HTTP status or an error id; the file counts as skipped, and the upload summary shows the warning icon only when a file was skipped for that reason.
 
 ### Upgrading
 

@@ -1446,6 +1446,8 @@ export const en = {
   'media.upload.countCancelled': '{n}\u00a0cancelled',
   'media.upload.countSkipped': '{n}\u00a0skipped',
   'media.upload.wasSkipped': 'Skipped',
+  'media.upload.exists': 'A file with this name already exists in this folder. Rename the file or choose another folder.',
+  'media.upload.existsShort': 'Already exists',
   'media.upload.overall': 'Overall upload progress',
   'media.upload.uploading': 'Uploading…',
   'media.upload.done': 'Done',

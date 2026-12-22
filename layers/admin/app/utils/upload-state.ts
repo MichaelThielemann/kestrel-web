@@ -68,7 +68,7 @@ export interface UploadStateVariants {
   canRetry?: boolean
 }
 
-type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message'> & { filename: string; totalKnown?: boolean }
+type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code'> & { filename: string; totalKnown?: boolean }
 
 function full(label: string, valueText: string, tone: ProgressTone = 'default'): ProgressRowProgress {
   return { value: 100, label, valueText, tone }
@@ -133,6 +133,7 @@ export function uploadStateView(item: Entry, t: Translate, variants?: UploadStat
       return { tone: 'muted', status: { text, icon: 'x', tone: 'muted' }, progress: { value: item.progress, label, valueText: text, tone: 'muted' } }
     }
     case 'skipped':
+      if (item.code === 'NAME_TAKEN') return { tone: 'warning', status: { text: t('media.upload.existsShort'), icon: 'triangle-alert', tone: 'warning' }, message: item.message }
       return { tone: 'muted', status: { text: t('media.upload.wasSkipped'), icon: 'minus', tone: 'muted' }, message: item.message }
   }
 }
@@ -186,15 +187,16 @@ function outcomeText(summary: UploadSummary, t: Translate): string {
   return parts.join('\u00a0· ')
 }
 
-function finishedStatus(summary: UploadSummary, variants: VariantTally, t: Translate): ProgressRowStatus {
+function finishedStatus(summary: UploadSummary, variants: VariantTally, nameTaken: boolean, t: Translate): ProgressRowStatus {
   if (variants.pending) return { text: filesText(t, 'media.upload.variantsFiles', { done: variants.files - variants.pending - variants.stalled, total: variants.files }), busy: true }
   if (summary.failed) return { text: outcomeText(summary, t), icon: 'circle-x', tone: 'danger' }
   if (summary.cancelled) return { text: outcomeText(summary, t), icon: 'x', tone: 'muted' }
-  if (summary.done === 0) return { text: outcomeText(summary, t), icon: 'minus', tone: 'muted' }
+  if (summary.done === 0) return nameTaken ? { text: outcomeText(summary, t), icon: 'triangle-alert', tone: 'warning' } : { text: outcomeText(summary, t), icon: 'minus', tone: 'muted' }
   const mixed = summary.skipped > 0
   const text = mixed ? outcomeText(summary, t) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
   if (variants.failed) return { text, icon: 'triangle-alert', tone: 'warning' }
   if (variants.stalled) return { text, icon: 'clock', tone: 'muted' }
+  if (nameTaken) return { text, icon: 'triangle-alert', tone: 'warning' }
   return { text, icon: 'circle-check', tone: 'success' }
 }
 
@@ -207,7 +209,7 @@ function variantDetail(variants: VariantTally, t: Translate): string | undefined
 }
 
 /** The header of a run; `phases` are the variant phases of its uploads, in any order. */
-export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
+export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
   const { done, total, failed, cancelled, skipped } = summary
   const parts = [t('media.upload.summary', { done, total })]
   if (failed) parts.push(t('media.upload.countFailed', { n: failed }))
@@ -224,7 +226,7 @@ export function uploadRunView(summary: UploadSummary, t: Translate, items: reado
     return { status: { text: countText, busy: true }, countText, liveText: countText, bar }
   }
 
-  const status = finishedStatus(summary, variants, t)
+  const status = finishedStatus(summary, variants, items.some((item) => item.status === 'skipped' && item.code === 'NAME_TAKEN'), t)
   const trail = variants.pending ? countText : undefined
   const detail = variantDetail(variants, t)
   const liveText = variants.pending

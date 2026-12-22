@@ -1448,6 +1448,8 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.countCancelled': '{n}\u00a0abgebrochen',
   'media.upload.countSkipped': '{n}\u00a0übersprungen',
   'media.upload.wasSkipped': 'Übersprungen',
+  'media.upload.exists': 'Diese Datei gibt es in diesem Ordner schon. Benennen Sie die Datei um oder wählen Sie einen anderen Ordner.',
+  'media.upload.existsShort': 'Gibt es schon',
   'media.upload.overall': 'Gesamtfortschritt der Uploads',
   'media.upload.uploading': 'Wird hochgeladen…',
   'media.upload.done': 'Fertig',

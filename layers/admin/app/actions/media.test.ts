@@ -654,6 +654,34 @@ describe('upload', () => {
     expect(item.message).toBe(expected)
   })
 
+  it('words a name conflict as a localized skip without the server sentence, the status or an error id', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(409, 'media/default: "a.png" already exists in "photos"', { field: 'location' })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('skipped')
+    expect(item.code).toBe('NAME_TAKEN')
+    expect(item.message).toBe('media.upload.exists')
+    expect(item.shortMessage).toBe('media.upload.existsShort')
+    expect(item.requestId).toBeUndefined()
+    expect(item.runId).toBeUndefined()
+  })
+
+  it('keeps every other conflict on the error path with its sentence and error id', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(409, 'media/default: the folder is being renamed', { reason: 'busy' })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('failed')
+    expect(item.code).toBe('CONFLICT')
+    expect(item.message).not.toBe('media.upload.exists')
+    expect(item.shortMessage).toBeUndefined()
+  })
+
   it('names the dimensions, the limit and a smaller size when kestrel refuses an image for its pixels', async () => {
     const { deps } = fakeDeps()
     const details = { reason: 'too-many-pixels', width: 15360, height: 8640, maxPixels: 52_000_000 }
