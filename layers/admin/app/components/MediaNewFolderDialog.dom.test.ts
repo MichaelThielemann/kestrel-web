@@ -66,4 +66,24 @@ describe('MediaNewFolderDialog', () => {
     await wrapper.setProps({ tone: null })
     expect(dialog().querySelector('.ui-alert--error')?.textContent).toContain('taken')
   })
+
+  it('cannot be closed by the title bar or Escape while the folder is being created', async () => {
+    const wrapper = await mountSuspended(MediaNewFolderDialog, { props: { open: true, busy: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(dialog().querySelector<HTMLButtonElement>('[data-test="dialog-close"]')?.disabled).toBe(true)
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    dialog().dispatchEvent(escape)
+    await nextTick()
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+  })
+
+  it('can be closed by the title bar again when nothing runs', async () => {
+    const wrapper = await mountSuspended(MediaNewFolderDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(dialog().querySelector<HTMLButtonElement>('[data-test="dialog-close"]')?.disabled).toBe(false)
+  })
 })

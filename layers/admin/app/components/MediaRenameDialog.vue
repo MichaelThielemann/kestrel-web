@@ -22,7 +22,7 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" nested :title="t('media.rename')" @update:open="(v) => emit('update:open', v)">
+  <KestrelUiDialog :open="open" nested :title="t('media.rename')" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <KestrelUiField :label="t('media.newName')" :error="invalid ? t('media.folderNameInvalid') : null">
       <template #default="f">
         <KestrelUiTextInput v-model="draft" v-bind="f" @keydown.enter="submit" />
@@ -31,7 +31,7 @@ function submit() { if (canRename.value && !props.busy) emit('rename', draft.val
     <KestrelUiAlert v-if="error" class="media-rename__alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" :loading="busy" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

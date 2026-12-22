@@ -104,7 +104,7 @@ const confirmDiscard = () => confirm(t('mediaCrop.discardConfirm'))
 const unsaved = () => dirty.value || pending.value
 
 function onEscape(event: KeyboardEvent): void {
-  if (!unsaved()) return
+  if (event.defaultPrevented || !unsaved()) return
   if (confirmDiscard()) discardConfirmed = true
   else event.preventDefault()
 }
@@ -156,6 +156,7 @@ async function onSave(): Promise<void> {
     size="screen"
     :title="t('mediaCrop.title', { name: item?.filename ?? '' })"
     :description="description"
+    :locked="saving || busy"
     @update:open="onOpenChange"
     @open-auto-focus="onOpenAutoFocus"
     @escape-key-down="onEscape"

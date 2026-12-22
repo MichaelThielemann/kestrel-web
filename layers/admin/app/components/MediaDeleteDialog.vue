@@ -33,7 +33,7 @@ watch(() => props.state, (next, prev) => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
     <template v-if="state && view">
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-for="alert in view.alerts" :key="alert.text" :variant="alert.variant" class="media-remove__alert">{{ alert.text }}</KestrelUiAlert>

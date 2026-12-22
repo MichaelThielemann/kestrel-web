@@ -104,7 +104,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
+  <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <div v-if="refused && collection && conflicts" class="ui-dialog__stack">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
         {{ refusedText }}
@@ -143,14 +143,14 @@ onUnmounted(() => {
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton variant="danger-primary" :disabled="disabled" @click="emit('confirmTranslation')">
+        <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="disabled" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
-        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :disabled="disabled" @click="emit('confirm')">
+        <KestrelUiButton v-if="canDeleteAll" variant="danger-ghost" :loading="busy" :disabled="disabled" @click="emit('confirm')">
           {{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}
         </KestrelUiButton>
       </template>
-      <KestrelUiButton v-else-if="canDeleteAll" variant="danger-primary" :disabled="disabled" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="canDeleteAll" variant="danger-primary" :loading="busy" :disabled="disabled" @click="emit('confirm')">{{ t('common.delete') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

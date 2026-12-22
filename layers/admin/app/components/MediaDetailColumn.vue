@@ -52,7 +52,7 @@ function onOpenViewer() {
     />
     <p v-else class="media-detail-column__empty" data-test="media-detail-empty">{{ selectionCount && selectionCount > 1 ? countMessage(t, 'media.selection.count', selectionCount) : t('mediaDetail.empty') }}</p>
   </aside>
-  <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" @update:open="onOpenChange">
+  <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-delete="canDelete" :trash="trash" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" hide-name
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @delete="emit('delete')" @open-viewer="onOpenViewer"

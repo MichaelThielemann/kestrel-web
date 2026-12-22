@@ -46,7 +46,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" @update:open="(v) => { if (!v) emit('cancel') }">
+  <KestrelUiDialog :open="open" :title="title" :locked="busy && !state?.stoppable" @update:open="(v) => { if (!v) emit('cancel') }">
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
         <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
@@ -83,7 +83,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t('trash.restore
       </template>
       <template v-else>
         <KestrelUiButton variant="ghost" :disabled="busy && !state?.stoppable" @click="emit('cancel')">{{ stopLabel }}</KestrelUiButton>
-        <KestrelUiButton :variant="mode === 'restore' ? 'primary' : 'danger-primary'" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
+        <KestrelUiButton :variant="mode === 'restore' ? 'primary' : 'danger-primary'" :loading="busy" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
       </template>
     </template>
   </KestrelUiDialog>

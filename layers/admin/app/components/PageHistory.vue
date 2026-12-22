@@ -94,6 +94,7 @@ async function onLabel(label: string | null): Promise<void> {
     size="screen"
     :title="t('revisions.title')"
     :description="t('revisions.intro')"
+    :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
     <div class="page-history">
@@ -142,6 +143,7 @@ async function onLabel(label: string | null): Promise<void> {
       :open="confirmOpen"
       nested
       :title="staleRefusal ? t('revisions.restoreRefusedTitle') : t('revisions.confirmTitle')"
+      :locked="history.busy.value"
       @update:open="confirmOpen = $event"
     >
       <KestrelUiAlert v-if="staleRefusal" variant="warning"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>

@@ -289,6 +289,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
     <KestrelUiDialog
       :open="confirmOpen"
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"
+      :locked="restoreBusy !== null"
       @update:open="(v) => { if (!v) closeConfirm() }"
     >
       <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absoluteWithZone(confirmAt) }) }}</p>

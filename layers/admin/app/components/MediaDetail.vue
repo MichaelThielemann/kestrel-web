@@ -85,7 +85,7 @@ function submit() {
       <KestrelUiAlert v-if="diverged" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div v-if="canSave" class="media-detail__save">
-        <KestrelUiButton type="submit" size="sm" variant="primary" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+        <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
         <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
       </div>
     </form>

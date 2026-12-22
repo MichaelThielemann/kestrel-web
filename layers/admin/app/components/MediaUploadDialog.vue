@@ -95,6 +95,7 @@ function confirm() {
     nested
     :title="t('media.upload.title')"
     :description="description"
+    :locked="busy"
     @update:open="(v) => emit('update:open', v)"
   >
     <div v-if="renames.length" class="media-upload__renamed">
@@ -136,7 +137,7 @@ function confirm() {
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading || busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

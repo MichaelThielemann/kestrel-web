@@ -72,7 +72,7 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" @update:open="(v) => { if (!v) requestClose() }">
+  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template v-if="enrollmentCode === null">
       <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>

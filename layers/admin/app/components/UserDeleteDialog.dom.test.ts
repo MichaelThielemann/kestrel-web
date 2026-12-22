@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody } from 'h3'
+import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, User } from '#kestrel-admin/types/api'
@@ -42,6 +43,31 @@ describe('UserDeleteDialog', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
+  })
+
+  it('keeps the dialog open against the title bar close and Escape while the delete request runs', async () => {
+    let release: () => void = () => {}
+    unregisterAll.push(registerEndpoint('/api/users/u1', {
+      method: 'DELETE',
+      handler: async () => {
+        await new Promise<void>((resolve) => { release = resolve })
+        return { ok: true, reassignTo: null }
+      },
+    }))
+    const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(selects().length).toBe(1))
+    const close = () => document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')
+    expect(close()?.disabled).toBe(false)
+
+    clickDelete()
+
+    await vi.waitFor(() => expect(close()?.disabled).toBe(true))
+    document.body.querySelector('.ui-dialog__content')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(wrapper.emitted('update:user')).toBeUndefined()
+    release()
+    await vi.waitFor(() => expect(close()?.disabled).toBe(false))
   })
 
   it('anonymises by default and says that the content stays', async () => {

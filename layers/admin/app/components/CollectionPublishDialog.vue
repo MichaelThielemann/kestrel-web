@@ -53,7 +53,7 @@ const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.va
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" @update:open="(v) => emit('update:open', v)">
+  <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <div class="ui-dialog__stack">
       <p>{{ t('list.publishIntro') }}</p>
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>

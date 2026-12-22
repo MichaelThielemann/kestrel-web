@@ -72,7 +72,7 @@ const submit = guard(async () => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.new')" @update:open="(v) => (open = v)">
+  <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (open = v)">
     <form :id="formId" class="user-new" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">

@@ -77,7 +77,7 @@ async function onConfirmDelete() {
     </template>
   </KestrelUiPanel>
 
-  <KestrelUiDialog :open="confirmOpen" :title="t('media.reconcile.delete')" @update:open="(v) => { confirmOpen = v }">
+  <KestrelUiDialog :open="confirmOpen" :title="t('media.reconcile.delete')" :locked="busy" @update:open="(v) => { confirmOpen = v }">
     <p>{{ t(orphanBlobs.length === 1 ? 'media.reconcile.deleteConfirm_one' : 'media.reconcile.deleteConfirm_other', { count: orphanBlobs.length }) }}</p>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>

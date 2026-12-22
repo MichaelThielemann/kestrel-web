@@ -69,7 +69,7 @@ const submit = guard(async () => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('account.password.title')" @update:open="(v) => (open = v)">
+  <KestrelUiDialog :open="open" :title="t('account.password.title')" :locked="busy" @update:open="(v) => (open = v)">
     <form :id="formId" class="change-password" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="currentField" :label="t('account.password.current')" :error="currentError">

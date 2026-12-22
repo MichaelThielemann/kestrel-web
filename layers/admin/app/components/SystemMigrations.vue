@@ -142,7 +142,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       </KestrelUiPanel>
     </template>
 
-    <KestrelUiDialog :open="confirmApply" :title="t('migrations.apply')" @update:open="(v) => { if (!v) confirmApply = false }">
+    <KestrelUiDialog :open="confirmApply" :title="t('migrations.apply')" :locked="applyBusy" @update:open="(v) => { if (!v) confirmApply = false }">
       <p>{{ t(`migrations.confirmApply_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</p>
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="applyBusy" @click="confirmApply = false">{{ t('common.cancel') }}</KestrelUiButton>

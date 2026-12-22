@@ -37,7 +37,7 @@ function onCreate() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" nested :title="t('media.newFolder')" @update:open="(v) => emit('update:open', v)" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="open" nested :title="t('media.newFolder')" :locked="busy" @update:open="(v) => emit('update:open', v)" @open-auto-focus="onOpenAutoFocus">
     <KestrelUiField :label="t('media.folderName')" :error="invalid ? t('media.folderNameInvalid') : null">
       <template #default="f">
         <KestrelUiTextInput
@@ -56,7 +56,7 @@ function onCreate() {
     <KestrelUiAlert v-if="error" class="folder-alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
-      <KestrelUiButton variant="primary" :disabled="busy || !canCreate" @click="onCreate">{{ t('common.create') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" :loading="busy" :disabled="busy || !canCreate" @click="onCreate">{{ t('common.create') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
