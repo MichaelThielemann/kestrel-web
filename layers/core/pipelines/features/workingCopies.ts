@@ -5,7 +5,8 @@ import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
 import { bodyOf, lastStepOf } from "../compose";
 import type { Patch, PresetEntry } from "../compose";
-import { resolveWorkflow } from "../../collections-ui/workflow";
+import { fieldOptions, resolveWorkflow } from "../../collections-ui/workflow";
+import type { Workflow } from "../../app/types/kestrel";
 import { collectionNames, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { Feature } from "../checkPreset";
@@ -14,12 +15,19 @@ import { liveStateLocked, liveWriteRule } from "../workflow";
 
 export const WORKING_COPY_REVISIONS_MODULE = "@michaelthielemann/kestrel-revisions-default";
 
-/** The `workingCopies` the revisions module entry in `modules` is configured with; empty without an entry. */
-export function workingCopiesOf(modules: readonly { use: string; config?: unknown }[]): string[] {
+function revisionsConfigOf(modules: readonly { use: string; config?: unknown }[]): Record<string, unknown> {
   const entry = modules.find((candidate) => candidate.use === WORKING_COPY_REVISIONS_MODULE);
   const config: unknown = entry === undefined ? undefined : effectiveModuleConfig(entry);
-  const listed = isRecord(config) ? config.workingCopies : undefined;
-  return Array.isArray(listed) ? listed.filter((name): name is string => typeof name === "string") : [];
+  return isRecord(config) ? config : {};
+}
+
+function strings(value: unknown): string[] | undefined {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : undefined;
+}
+
+/** The `workingCopies` the revisions module entry in `modules` is configured with; empty without an entry. */
+export function workingCopiesOf(modules: readonly { use: string; config?: unknown }[]): string[] {
+  return strings(revisionsConfigOf(modules).workingCopies) ?? [];
 }
 
 export interface WorkingCopyPipelineNames {
@@ -96,6 +104,24 @@ export function workingCopyPipelines(context: PresetContext, name: string, updat
   return pipelines;
 }
 
+function liveStateFindings(context: PresetContext, name: string, model: CollectionModel, workflow: Workflow): { code: string; message: string }[] {
+  const config = revisionsConfigOf(context.modules ?? []);
+  const statusField = typeof config.statusField === "string" ? config.statusField : "status";
+  if (workflow.field !== statusField) {
+    return [{ code: "preset/working-copy-status-field", message: `preset: the workflow of "${name}" keeps its state in field "${workflow.field}", but the revisions module reads "${statusField}" for every collection, so a save would write straight onto the live page – keep the state of every collection in "workingCopies" in one field and set it as "statusField" of the revisions module, or take "${name}" out of "workingCopies"` }];
+  }
+  const liveStatuses = strings(config.liveStatuses) ?? ["published"];
+  const findings: { code: string; message: string }[] = [];
+  if (!liveStatuses.includes(workflow.live)) {
+    findings.push({ code: "preset/working-copy-live-status", message: `preset: "${name}" is live in "${workflow.live}", which "liveStatuses" of the revisions module does not list, so a save would write straight onto the live page – add it to "liveStatuses", or take "${name}" out of "workingCopies"` });
+  }
+  const states = fieldOptions(model, workflow.field) ?? [workflow.draft, ...(workflow.done === undefined ? [] : [workflow.done])];
+  for (const state of states.filter((value) => value !== workflow.live && liveStatuses.includes(value))) {
+    findings.push({ code: "preset/working-copy-live-status", message: `preset: "liveStatuses" of the revisions module lists "${state}", which is not live in "${name}", so a save of an entry in that state would be refused as if it were live – the module has one list for all collections: give them the same live state, or take "${name}" out of "workingCopies"` });
+  }
+  return findings;
+}
+
 /** What is wrong with the collections the revisions module keeps working copies for; empty when each can be composed. */
 export function workingCopyFindings(context: PresetContext, revisionsEnabled: boolean): { code: string; message: string }[] {
   const collections = context.collections ?? DEFAULT_COLLECTIONS;
@@ -111,10 +137,12 @@ export function workingCopyFindings(context: PresetContext, revisionsEnabled: bo
       findings.push({ code: "preset/working-copy-unknown-collection", message: `preset: "workingCopies" names "${name}", which is not a multi collection of the model` });
       continue;
     }
-    if (resolveWorkflow(name, model, context.collectionsUi?.[name]) === undefined) {
+    const workflow = resolveWorkflow(name, model, context.collectionsUi?.[name]);
+    if (workflow === undefined) {
       findings.push({ code: "preset/working-copy-without-status", message: `preset: "workingCopies" names "${name}", which has no status field with a live value – nothing there is ever live, so no copy would be kept` });
       continue;
     }
+    findings.push(...liveStateFindings(context, name, model, workflow));
     if (liveStateLocked(context.modules ?? [], collections, name)) {
       findings.push({ code: "preset/working-copy-locked-live", message: `preset: the live state of "${name}" is locked, so applying a working copy would be refused like any write – take the lock off the live state; with a working copy the live content changes only by applying one` });
     }

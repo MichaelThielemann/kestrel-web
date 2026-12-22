@@ -533,7 +533,7 @@
 - Working copies for live pages: with `revisions: { workingCopy: true | [collections] }`, saving a live entry stores a
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard
-  confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
+  confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. The preset refuses a collection whose status field or live state the revisions module's one `statusField` and `liveStatuses` do not match. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
 - The page history compares two versions and previews one. The details pane has a "Compare with" select (the editor or
   any other version), "Show differences" opens a dialog with the changed fields and blocks, and "Preview this version"
   shows the stored content as the website renders it, without touching the editor. Text and richtext differ word by

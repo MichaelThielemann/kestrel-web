@@ -213,4 +213,37 @@ describe("working copies, refused configurations", () => {
     const modules = presetModuleConfig(options(features, { ...copies, workflow: { pages: "review" }, model: { locales: ["de", "en"], defaultLocale: "de", types: reviewed } })).map((entry) => (entry.use === "@michaelthielemann/kestrel-workflow-default" ? { use: entry.use, config: { collections: { pages: { template: "review", states: { published: { locked: true } } } } } } : entry));
     expect(checkPreset({ modules, features, collections: reviewed }).problems.map((problem) => problem.code)).toContain("preset/working-copy-locked-live");
   });
+
+  const onStage = { news: { workflow: { field: "stage", live: "published", draft: "draft" } } };
+  const staged: Record<string, CollectionModel> = { ...types, news: { kind: "multi", fields: { ...types.news?.fields, stage: status } } };
+  const finishedLive = { news: { workflow: { field: "status", live: "finished", draft: "draft" } } };
+  const readingBy = (statusField: string, liveStatuses: string[]) => entryWith(["news"]).map((entry) => (entry.use === REVISIONS ? { use: REVISIONS, config: { ...isRecordOf(entry.config), statusField, liveStatuses } } : entry));
+  const found = (result: ReturnType<typeof checkPreset>) => result.problems.filter((problem) => problem.code.startsWith("preset/working-copy"));
+  const codes = (result: ReturnType<typeof checkPreset>) => found(result).map((problem) => problem.code);
+  const messages = (result: ReturnType<typeof checkPreset>) => found(result).map((problem) => problem.message).join("\n");
+
+  it("reports a workflow on another field than the one the revisions module reads", () => {
+    const result = checkPreset({ modules: readingBy("status", ["published"]), features: ["revisions"], collections: staged, collectionsUi: onStage });
+    expect(codes(result)).toEqual(["preset/working-copy-status-field"]);
+    expect(messages(result)).toMatch(/"news".*"stage".*"status".*"workingCopies"/);
+  });
+
+  it("accepts a workflow on another field when the revisions module reads that field", () => {
+    const result = checkPreset({ modules: readingBy("stage", ["published"]), features: ["revisions"], collections: staged, collectionsUi: onStage });
+    expect(found(result)).toEqual([]);
+  });
+
+  it("reports a live state the revisions module does not count as live", () => {
+    const result = checkPreset({ modules: readingBy("status", ["published"]), features: ["revisions"], collections: types, collectionsUi: finishedLive });
+    expect(codes(result)).toEqual(["preset/working-copy-live-status", "preset/working-copy-live-status"]);
+    expect(messages(result)).toMatch(/"news".*"finished".*straight onto the live page/);
+    expect(messages(result)).toMatch(/"published".*not live in "news"/);
+  });
+
+  it("reports a state that is live elsewhere and therefore refuses the saves of a collection with working copies", () => {
+    const modules = presetModuleConfig(options(features, { ...copies, collectionsUi: finishedLive }));
+    const result = checkPreset({ modules, features, collections: types, collectionsUi: finishedLive });
+    expect(codes(result)).toEqual(["preset/working-copy-live-status"]);
+    expect(messages(result)).toMatch(/"finished".*not live in "pages"/);
+  });
 });
