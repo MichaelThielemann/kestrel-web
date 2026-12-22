@@ -1,12 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { consoleLogger } from "@michaelthielemann/kestrel";
+import { consoleLogger, type Logger } from "@michaelthielemann/kestrel";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 
-const project = vi.hoisted(() => ({ modules: [] as { use: string; config?: unknown }[], pipelines: [] as PipelineDefinition[] }));
+const project = vi.hoisted(() => ({ modules: [] as { use: string; config?: unknown }[], pipelines: [] as PipelineDefinition[], logger: undefined as Logger | undefined }));
 
 vi.mock("~~/kestrel.config", () => ({ default: { modules: project.modules } }));
+vi.mock("#kestrel/consumer-logger", () => ({ get default() { return project.logger ?? consoleLogger; } }));
 vi.mock("#kestrel/consumer-pipelines", () => ({ pipelines: project.pipelines }));
 
 type Plugin = () => void;
@@ -149,11 +150,19 @@ describe("access plugin open admin warning", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    project.logger = undefined;
   });
 
   function openAdminWarnings(warn: { mock: { calls: unknown[][] } }): unknown[] {
     return warn.mock.calls.map((call) => call[0]).filter((message) => typeof message === "string" && message.includes("NUXT_KESTREL_ACCESS_ADMIN"));
   }
+
+  it("writes the start warnings to the logger of the project", async () => {
+    const warnings: string[] = [];
+    project.logger = { step: () => undefined, info: () => undefined, error: () => undefined, warn: (message: string) => { warnings.push(message); } };
+    await loadWith({});
+    expect(warnings.some((message) => message.includes("NUXT_KESTREL_ACCESS_ADMIN"))).toBe(true);
+  });
 
   it("warns once at start when the admin list is empty and no second factor is active", async () => {
     const warn = vi.spyOn(consoleLogger, "warn").mockImplementation(() => undefined);

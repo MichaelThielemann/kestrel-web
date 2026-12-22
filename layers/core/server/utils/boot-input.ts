@@ -23,6 +23,20 @@ export function validateOutputSetting(dev: boolean, env: Record<string, string |
   return dev && env.KESTREL_VALIDATE_OUTPUT !== "0";
 }
 
+const LOGGER_METHODS = ["step", "info", "warn", "error"] as const;
+
+function checkedLogger(logger: Logger | undefined): Logger {
+  if (logger === undefined) return consoleLogger;
+  const candidate: unknown = logger;
+  const record = typeof candidate === "object" && candidate !== null ? candidate : undefined;
+  const missing = LOGGER_METHODS.filter((method) => {
+    const value: unknown = record === undefined ? undefined : Reflect.get(record, method);
+    return method === "warn" ? value !== undefined && typeof value !== "function" : typeof value !== "function";
+  });
+  if (missing.length > 0) throw new Error(`kestrel.logger.ts: the default export must be a Logger with the functions step, info and error (and warn, when present); ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing or not a function`);
+  return logger;
+}
+
 /** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, whether step results are validated against their declared output and the logger. */
 export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> {
   const triggers = source.config.triggers ?? [];
@@ -33,6 +47,6 @@ export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "c
     modules: migrated.definitions,
     pipelines: transfer.pipelines,
     validateOutput: source.validateOutput === true,
-    logger: source.logger ?? consoleLogger,
+    logger: checkedLogger(source.logger),
   };
 }

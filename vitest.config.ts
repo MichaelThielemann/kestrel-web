@@ -23,6 +23,7 @@ export default defineConfig({
           alias: [
             { find: "#kestrel/collections-ui", replacement: collectionsUiEntry },
             { find: "#kestrel/cast", replacement: castEntry },
+            { find: "#kestrel/consumer-logger", replacement: consumerLoggerEntry },
             { find: "#kestrel/pipelines", replacement: pipelinesEntry },
             { find: /^#kestrel-admin\//, replacement: `${adminAppDir}/` },
             { find: /^#kestrel-core\//, replacement: `${coreLayerDir}/` },

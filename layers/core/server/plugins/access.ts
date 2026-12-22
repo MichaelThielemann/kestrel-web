@@ -1,11 +1,12 @@
 import type { BlockList } from "node:net";
-import { clientIpResolver, consoleLogger, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
+import { clientIpResolver, forwardingWarner, type ClientAddress, type PeerRequest } from "@michaelthielemann/kestrel";
 import { sessionCookieName } from "@michaelthielemann/kestrel-contracts/helpers/session";
 import { pipelines } from "#kestrel/consumer-pipelines";
 import config from "~~/kestrel.config";
 import { anonymousMediaList, clientIpOptions, listEntries, openAdminWarning, parseAllowlist, type ClientAddressPolicy, type ProbeAccess } from "../utils/ip-allowlist";
 import type { ProbeDetails } from "../utils/probe-details";
 import { secureCookies } from "../../pipelines/ratelimit-buckets";
+import logger from "#kestrel/consumer-logger";
 
 /** Whether a `site` request from outside the set `admin` list keeps `Authorization` and the session cookie: `admin` strips them, `all` keeps them. */
 export type SiteCredentials = "admin" | "all";
@@ -55,15 +56,15 @@ export default defineNitroPlugin(() => {
     trustedProxies: listEntries(String(access.trustedProxies ?? "")),
   };
   const forwardingVariables = !policy.trustProxy && policy.trustedHeader === "" ? "NUXT_KESTREL_ACCESS_TRUST_PROXY or NUXT_KESTREL_ACCESS_TRUSTED_HEADER" : "NUXT_KESTREL_ACCESS_TRUSTED_PROXIES";
-  const warnForwarding = forwardingWarner((message) => consoleLogger.warn?.(`ip allowlist: ${message} (${forwardingVariables})`));
+  const warnForwarding = forwardingWarner((message) => logger.warn?.(`ip allowlist: ${message} (${forwardingVariables})`));
   const probes = choice("probes", access.probes, ["listed", "minimal"] as const);
   const probeDetails = choice("probeDetails", access.probeDetails, ["all", "admin"] as const, "admin");
   const siteCredentials = choice("siteCredentials", access.siteCredentials, ["admin", "all"] as const);
   const stripSiteCredentials = siteCredentials === "admin" ? sessionCookieName(secureCookies(config.modules)) : undefined;
   lists = { admin: parseAllowlist(access.admin), site: parseAllowlist(access.site), policy, probes, probeDetails, siteCredentials, ...(stripSiteCredentials === undefined ? {} : { stripSiteCredentials }), anonymousMediaList: anonymousMediaList(config.modules), resolve: clientIpResolver(clientIpOptions(policy)), warnForwarding };
   const open = openAdminWarning({ admin: lists.admin, dev: import.meta.dev, modules: config.modules, pipelines });
-  if (open !== undefined) consoleLogger.warn?.(open);
+  if (open !== undefined) logger.warn?.(open);
   if (process.env.NITRO_UNIX_SOCKET && !policy.trustProxy && policy.trustedHeader === "") {
-    consoleLogger.warn?.("ip allowlist: listening on a Unix socket without trustProxy or trustedHeader; no request has a client address, so rate limits share one key and a set allowlist refuses every request");
+    logger.warn?.("ip allowlist: listening on a Unix socket without trustProxy or trustedHeader; no request has a client address, so rate limits share one key and a set allowlist refuses every request");
   }
 });

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const project = vi.hoisted(() => ({ warn: vi.fn<(message: string) => void>() }));
+
+vi.mock("#kestrel/consumer-logger", () => ({ default: { step: () => undefined, info: () => undefined, error: () => undefined, warn: (message: string) => { project.warn(message); } } }));
+
 interface HtmlContext {
   htmlAttrs: string[];
   head: string[];
@@ -69,6 +73,10 @@ function adminPolicy(nonce: string): string {
 function tags(html: HtmlContext, pattern: RegExp): string[] {
   return [...html.head, ...html.bodyPrepend, ...html.body, ...html.bodyAppend].flatMap((chunk) => chunk.match(pattern) ?? []);
 }
+
+beforeEach(() => {
+  project.warn.mockClear();
+});
 
 describe("admin content security policy", () => {
   beforeEach(() => {
@@ -219,7 +227,6 @@ describe("admin content security policy directives of the project", () => {
   it("appends them to the report-only policy as well", async () => {
     adminCsp.value = "report-only";
     directives.value = "default-src 'self'";
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const event: FakeEvent = { path: "/admin", headers: new Map(), context: {} };
     (await loadHook())(shell(), { event });
     expect(String(event.headers.get("content-security-policy-report-only"))).toMatch(/; default-src 'self'$/);
@@ -273,7 +280,6 @@ describe("admin content security policy mode", () => {
 
   it("sends the same policy as report-only in report-only mode, with the nonce and no-store, and no enforcing header", async () => {
     adminCsp.value = "report-only";
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const event: FakeEvent = { path: "/admin/login", headers: new Map(), context: {} };
     const html = shell();
     (await loadHook())(html, { event });
@@ -286,7 +292,7 @@ describe("admin content security policy mode", () => {
 
   it("sends no policy, no nonce and no cache header in off mode, and says so at the start", async () => {
     adminCsp.value = "off";
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = project.warn;
     const event: FakeEvent = { path: "/admin/login", headers: new Map(), context: {} };
     const html = shell();
     const module = await import("./admin-csp");
@@ -302,14 +308,14 @@ describe("admin content security policy mode", () => {
 
   it("enforces an unknown value and warns about it", async () => {
     adminCsp.value = "enforced";
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = project.warn;
     const { csp } = render(await loadHook(), "/admin/login");
     expect(csp).toBe(adminPolicy(nonceOf(csp)));
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("does not warn when the policy is enforced", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = project.warn;
     await loadHook();
     expect(warn).not.toHaveBeenCalled();
   });

@@ -1,6 +1,7 @@
 import { AUTHZ } from "@michaelthielemann/kestrel-contracts/authz";
-import { consoleLogger, requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
+import { requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
+import logger from "#kestrel/consumer-logger";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { customFieldTypes } from "../../../collections-ui";
@@ -24,7 +25,7 @@ export default defineEventHandler((event) => {
   const { ip } = accessLists().resolve(event.node.req);
   const request = { requestId: requestIdOf(headers["x-request-id"]), method: event.method, path: getRequestURL(event).pathname, begin, ip };
 
-  return logSchemaOutcome(consoleLogger, request, async (outcome) => {
+  return logSchemaOutcome(logger, request, async (outcome) => {
     const kestrel = await getKestrel().catch(() => undefined);
     if (kestrel === undefined) throw createError(bootFailure(getKestrelState(), probeDetailsSetting()));
 

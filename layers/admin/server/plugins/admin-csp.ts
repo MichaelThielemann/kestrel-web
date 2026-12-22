@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { H3Event } from "h3";
 import { isAdminPath } from "#kestrel-core/admin-path";
+import logger from "#kestrel/consumer-logger";
 
 const NONCED_TAG = /<script(?=[\s>])[^>]*>|<link(?=\s)[^>]*\srel=["']?modulepreload\b[^>]*>/gi;
 const NONCE_ATTRIBUTE = /\snonce=("[^"]*"|'[^']*'|[^\s>]*)/gi;
@@ -90,7 +91,7 @@ export default defineNitroPlugin((nitro) => {
   const extra = adminCspDirectives(useRuntimeConfig().kestrel?.adminCspDirectives);
   const mode = adminCspMode(configured);
   const warning = adminCspStartupWarning(configured);
-  if (warning !== undefined) console.warn(warning);
+  if (warning !== undefined) logger.warn?.(warning);
   if (mode === "off") return;
   const header = mode === "report-only" ? "content-security-policy-report-only" : "content-security-policy";
   nitro.hooks.hook("render:html", (html, { event }) => {
