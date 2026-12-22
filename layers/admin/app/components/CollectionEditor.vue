@@ -140,6 +140,7 @@ defineExpose({
   fieldKeys,
   blocksField: f.blocksField,
   reload: f.reload,
+  workflowSync: f.workflowSync,
   expectedUpdatedAt: f.expectedUpdatedAt,
   checkFreshness: f.checkFreshness,
   gone: f.gone,

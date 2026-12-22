@@ -2934,6 +2934,8 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.conflictBody': 'Der Eintrag wurde geändert, nachdem diese Arbeitskopie begonnen hat. Diese Felder unterscheiden sich im Eintrag und in Ihrer Arbeitskopie. Wählen Sie je Feld, welche Fassung die Arbeitskopie enthält; danach lässt sie sich veröffentlichen. Alle übrigen Änderungen bleiben erhalten.',
   'workingCopy.conflictPage': 'Veröffentlichte Fassung',
   'workingCopy.conflictOffline': 'Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.',
+  'workingCopy.conflictTitleOffline': 'Eintrag inzwischen offline',
+  'workingCopy.conflictSaveAsVersion': 'Als Stand speichern',
   'workingCopy.conflictCopy': 'Arbeitskopie',
   'workingCopy.discardStale': 'Die Arbeitskopie wurde inzwischen erneut gespeichert und deshalb nicht verworfen. Der Editor zeigt jetzt ihren aktuellen Stand.',
   'workingCopy.liveRefused': 'Dieser Eintrag ist inzwischen live, deshalb wurde nichts gespeichert. Ihre Eingaben bleiben erhalten; speichern Sie sie als Arbeitskopie.',

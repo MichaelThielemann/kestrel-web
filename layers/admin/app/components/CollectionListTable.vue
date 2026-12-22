@@ -255,6 +255,11 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     gap: var(--k-space-2);
   }
 
+  .list-table__status--card {
+    flex-wrap: wrap;
+    row-gap: var(--k-space-4);
+  }
+
   .list-table__missing {
     display: block;
     color: var(--k-text-secondary);

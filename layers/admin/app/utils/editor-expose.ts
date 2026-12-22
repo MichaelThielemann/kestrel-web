@@ -68,6 +68,8 @@ export interface EditorExpose {
 
   /** Reads the record again and loads it, or says it changed, when it was stored elsewhere since it was read. */
   checkFreshness: () => Promise<void>
+  /** Counts the times the editor learned that the entry's workflow state changed elsewhere, so the status and transitions are read again. */
+  workflowSync: number
   /** The record was deleted while it was edited and saving creates it again. */
   gone: boolean
   /** A newer version of the record was stored elsewhere than the one the form was read from, and the form does not show it. */

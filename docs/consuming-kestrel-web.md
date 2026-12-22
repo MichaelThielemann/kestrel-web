@@ -1748,7 +1748,7 @@ Per collection `<c>` the feature composes `<c>WorkingCopy` (`GET /admin/<c>/:id/
 `list<Plural>WorkingCopies` (`GET /admin/<c>/working-copies`); `list<Plural>` marks the rows that have a copy. Saving,
 reading and discarding need `<c>.write`. Applying needs the permission the workflow demands for the transition into the
 live state (`<c>.write` without a workflow); when several transitions lead there with different permissions the preset
-reports `preset/working-copy-live-permission`. When every such transition carries a `notBy` condition (four eyes), the
+reports `preset/working-copy-live-permission`. The apply right also shows the working copy and the state it started from, as `base` in the page-changed refusal. When every such transition carries a `notBy` condition (four eyes), the
 person who saved the copy cannot apply it. Applying sets the live entry, records the revision under the person who
 applies and drops the copy; if the copy was saved again since it was read, it answers 409 with the current copy.
 If the page changed after the copy began (another language, an import), the apply answers 409 as well, and the editor

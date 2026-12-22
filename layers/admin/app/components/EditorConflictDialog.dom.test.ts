@@ -69,6 +69,8 @@ describe('EditorConflictDialog', () => {
   it('warns that the entry went offline and that the copy is saved as the ordinary version', async () => {
     await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: [], blocks: false }, { workingCopy: 'offline' })
     expect(dialog().textContent).toContain(en['workingCopy.conflictOffline'])
+    expect(dialog().textContent).toContain(en['workingCopy.conflictTitleOffline'])
+    expect(button(en['workingCopy.conflictSaveAsVersion'])).toBeDefined()
     expect(dialog().textContent).not.toContain(en['editor.conflictKeptBody'])
   })
 

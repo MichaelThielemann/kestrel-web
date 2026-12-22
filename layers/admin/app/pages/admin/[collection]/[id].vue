@@ -89,7 +89,7 @@ const steps = useWorkflowControls({
   locale: () => editorRef.value?.locale ?? localeParam.value ?? primaryLocale.value,
   editor: () => editorRef.value,
 })
-watch(() => [editorRef.value?.locale, def.value?.name] as const, () => { void steps.reload() }, { immediate: true })
+watch(() => [editorRef.value?.locale, def.value?.name, editorRef.value?.workflowSync] as const, () => { void steps.reload() }, { immediate: true })
 
 const skipGuard = ref(false)
 const bypassGuard = () => { skipGuard.value = true }

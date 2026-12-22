@@ -92,7 +92,9 @@ test("a working copy applied after the entry went offline warns first and is the
   await page.getByRole("button", { name: "Arbeitskopie veröffentlichen" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
+  await expect(page.getByRole("button", { name: "Zur Prüfung einreichen", includeHidden: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Zurückziehen", includeHidden: true })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Als Stand speichern" }).click();
   await expect(dialog).toBeHidden();
 
   const stored = await admin.call("GET", `/admin/blog/${id}?locale=de`);

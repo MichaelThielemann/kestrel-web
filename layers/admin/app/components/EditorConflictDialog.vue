@@ -96,7 +96,7 @@ const hint = computed(() => {
 
 const title = computed(() => {
   if (props.conflict.kind === 'gone') return t('editor.conflictGoneTitle')
-  if (props.workingCopy) return t('workingCopy.conflictTitle')
+  if (props.workingCopy) return t(props.workingCopy === 'offline' ? 'workingCopy.conflictTitleOffline' : 'workingCopy.conflictTitle')
   return t(blocks.value ? 'editor.conflictBlocksTitle' : 'editor.conflictTitle')
 })
 
@@ -221,7 +221,7 @@ function onOpen(open: boolean): void {
           </template>
           <template v-else-if="conflict.kind === 'overlap'">
             <p v-if="!complete" :id="hintId" class="conflict__hint">{{ hint }}</p>
-            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t('editor.conflictApply') }}</KestrelUiButton>
+            <KestrelUiButton variant="primary" :loading="busy" :disabled="!complete" :aria-describedby="complete ? undefined : hintId" @click="apply">{{ t(workingCopy === 'offline' ? 'workingCopy.conflictSaveAsVersion' : 'editor.conflictApply') }}</KestrelUiButton>
           </template>
         </template>
       </div>
