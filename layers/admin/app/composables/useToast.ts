@@ -13,6 +13,8 @@ export interface ToastOptions {
   /** Milliseconds until the toast leaves; 0 keeps it until dismissed. */
   timeout?: number
   action?: ToastAction
+  /** Heard once when the toast leaves, however it does. */
+  onClose?: () => void
 }
 
 /** Why a toast's timeout is held: the pointer rests on it, or focus is inside it. */
@@ -26,7 +28,14 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   const defaultTimeout = opts.defaultTimeout ?? 4000
   const items = reactive<Toast[]>([])
   const timers = new Map<number, Timer>()
+  const closing = new Map<number, () => void>()
   let seq = 0
+
+  function closed(id: number): void {
+    const onClose = closing.get(id)
+    closing.delete(id)
+    onClose?.()
+  }
 
   function stopTimer(id: number): void {
     const timer = timers.get(id)
@@ -43,6 +52,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     stopTimer(id)
     const i = items.findIndex((t) => t.id === id)
     if (i !== -1) items.splice(i, 1)
+    closed(id)
   }
 
   function evict(): void {
@@ -54,8 +64,9 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   }
 
   function push(type: ToastType, message: DisplayText, options: number | ToastOptions = {}): number {
-    const { timeout = defaultTimeout, action } = typeof options === 'number' ? { timeout: options } : options
+    const { timeout = defaultTimeout, action, onClose } = typeof options === 'number' ? { timeout: options } : options
     const id = ++seq
+    if (onClose) closing.set(id, onClose)
     items.push(action ? { id, type, message, action } : { id, type, message })
     if (timeout > 0) {
       const timer: Timer = { handle: null, remaining: timeout, startedAt: 0, holds: new Set() }
@@ -93,6 +104,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   function clear(): void {
     for (const id of [...timers.keys()]) stopTimer(id)
     items.splice(0)
+    for (const id of [...closing.keys()]) closed(id)
   }
 
   return {

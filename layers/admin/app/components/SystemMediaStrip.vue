@@ -51,6 +51,7 @@ function outcomeText(report: StripReport): string {
   return [
     t('media.strip.done', { changed: report.changed, failed: report.failed.length }),
     ...(report.cancelled ? [t('media.strip.stopped', { pages: report.pages })] : []),
+    ...(!report.cancelled && !report.complete ? [t('media.strip.interrupted', { pages: report.pages })] : []),
     ...(report.copyFailed.length ? [count('copyFailed', report.copyFailed.length)] : []),
   ].join(' ')
 }
@@ -112,6 +113,7 @@ onUnmounted(() => {
       </ul>
       <p v-if="result.pages > 0 && result.complete && !result.changed && !result.failed.length" class="strip__desc">{{ t('media.strip.nothingToDo') }}</p>
       <p v-if="result.cancelled" class="strip__desc">{{ t('media.strip.stopped', { pages: result.pages }) }}</p>
+      <p v-else-if="result.pages > 0 && !result.complete" class="strip__desc">{{ t('media.strip.interrupted', { pages: result.pages }) }}</p>
       <KestrelUiAlert v-if="result.failed.length" variant="warning" live="off">
         <p class="strip__desc">{{ t('media.strip.failedHint') }}</p>
         <ul class="strip__failures">

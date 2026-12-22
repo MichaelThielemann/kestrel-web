@@ -200,3 +200,12 @@ describe('removalView after a move to the trash that left something behind', () 
     expect(removalView(t, finished({ done: 1, total: 2 })).title).toBe(t('media.remove.title.partlyMoved'))
   })
 })
+
+describe('removalView after a folder could not be moved', () => {
+  it('counts items rather than files and draws the folder row as a folder', () => {
+    const failure = { id: 'events', name: 'events', reason: 'no' }
+    const view = removalView(t, removalState('trash', { folders: 1, folderRows: [{ path: 'events', files: null, refs: [] }], failures: [failure], finished: true, outcome: { done: 1, total: 2 } }))
+    expect(view.alerts.map((a) => a.text)).toEqual([t('media.remove.someItemsNotMoved')])
+    expect(view.rows[0]?.folder).toBe(true)
+  })
+})

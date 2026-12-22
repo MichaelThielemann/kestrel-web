@@ -611,6 +611,8 @@ describe('MediaLibrary copy retry offer', () => {
     expect(wrapper.find('[data-test="media-undo"]').exists()).toBe(true)
     expect(wrapper.get('.media-undo [role="status"]').text()).toContain(`${en['media.trash.moved']}. `)
     expect(wrapper.get('.media-undo [role="status"]').text()).toContain('a.jpg')
+    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(en['media.trash.copyStillOnline'].replace('{names}', 'a.jpg'))
+    expect(wrapper.find('.media-undo__actions').findAll('button')).toHaveLength(3)
 
     await wrapper.get('[data-test="media-undo"]').trigger('click')
 
@@ -626,4 +628,45 @@ describe('MediaLibrary copy retry offer', () => {
 
     expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(true)
   })
+
+  it('retries the files that still apply and leaves out the one restored elsewhere', async () => {
+    await trashLeavingCopies(['a.jpg', 'b.jpg'])
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    trashed.delete('f1')
+
+    useToast().runAction(retryToasts()[0]?.id ?? 0)
+
+    await vi.waitFor(() => expect(trashPosts()).toHaveLength(2))
+    expect(trashPosts()[1]?.body).toEqual({ ids: ['f2'] })
+    expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(false)
+  })
+
+  it('waits for an undo still in flight before it decides what to send', async () => {
+    const wrapper = await trashLeavingCopies(['a.jpg'])
+    let answer: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => { answer = resolve })
+    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        await gate
+        posted.push({ path: '/media/trash/restore', body })
+        for (const id of body.ids) trashed.delete(id)
+        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {} }
+      },
+    }))
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    const retry = retryToasts()[0]?.id ?? 0
+
+    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    useToast().runAction(retry)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(trashPosts()).toHaveLength(1)
+    answer()
+
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    expect(trashPosts()).toHaveLength(1)
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+  })
 })
+

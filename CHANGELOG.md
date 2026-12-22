@@ -535,8 +535,10 @@
   be written, and offers a retry for the copies. A later undo, restore or move of the same files withdraws the retry.
   Admin strings `media.trash.copyFailedTrash`, `media.trash.copyFailedRestore`, `media.trash.copyRetry`,
   `media.trash.copyRetryAgain`, `media.trash.copyRetryStale`, `media.trash.copyDone`, `media.trash.namesMore`,
-  `media.trash.unnamedFile`, `media.remove.title.noneMoved`, `media.remove.title.partlyMoved`,
-  `media.remove.someNotMoved` and `media.remove.someNotMovedPlural`.
+  `media.trash.copyStillOnline`, `media.trash.copyStillUnwritten`, `media.trash.unnamedFile`, `media.trash.movedItems`,
+  `media.trash.movedItemsPlural`, `media.remove.title.noneMoved`, `media.remove.title.partlyMoved`,
+  `media.remove.someNotMoved`, `media.remove.someNotMovedPlural`, `media.remove.someItemsNotMoved` and
+  `media.remove.someItemsNotMovedPlural`.
 - An upload refused because the image's metadata cannot be removed (AVIF, HEIC, TIFF, JPEG XL, an unreadable JPEG or
   PNG) says to convert it to JPEG or PNG. Admin strings `media.upload.metadataFormat`, `media.upload.metadataDamaged`,
   `media.upload.metadataFormatTile` and `media.upload.metadataDamagedTile`.

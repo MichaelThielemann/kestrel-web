@@ -177,10 +177,11 @@ function namesText(t: Translate, ids: readonly string[], nameOf: (id: string) =>
   return ids.length > NAMES_LISTED ? t('media.trash.namesMore', { names: shown, n: ids.length - NAMES_LISTED }) : shown
 }
 
-/** The sentence for the items of `retry`: done, while their public copy is not; an item without a known name is called a file, never by its id. */
-export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string) => string): DisplayText {
+/** The sentence for the items of `retry`: done, while their public copy is not, or with `after` only the latter, to follow a sentence that says they are done; an item without a known name is called a file, never by its id. */
+export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string) => string, options: { after?: boolean } = {}): DisplayText {
   const named = (id: string) => (nameOf(id) === id ? t('media.trash.unnamedFile') : nameOf(id))
-  const text = t(retry.kind === 'trash' ? 'media.trash.copyFailedTrash' : 'media.trash.copyFailedRestore', { names: namesText(t, retry.ids, named) })
+  const [alone, following] = retry.kind === 'trash' ? ['media.trash.copyFailedTrash', 'media.trash.copyStillOnline'] : ['media.trash.copyFailedRestore', 'media.trash.copyStillUnwritten']
+  const text = t(options.after && !retry.again ? following : alone, { names: namesText(t, retry.ids, named) })
   if (!retry.again) return text
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
   return retry.failure ? failureDisplay(t, again, retry.failure) : again
@@ -234,8 +235,8 @@ export function countMessage(t: Translate, key: string, n: number): string {
   return n === 1 ? t(key, { n }) : t(`${key}Plural`, { n })
 }
 
-/** What a trash run did to its targets: `moved` targets are in the trash, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */
-export interface TrashOutcome { moved: number; emptied: number; undoIds: string[] }
+/** What a trash run did to its targets: `moved` targets are in the trash, `folders` of them folders, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */
+export interface TrashOutcome { moved: number; emptied: number; undoIds: string[]; folders?: number }
 
 /** Reads a trash report against its targets; `counts` are the folder counts from before the run. */
 export function trashOutcome(targets: readonly OpItem[], report: BulkReport, counts: Map<string, number>): TrashOutcome {
@@ -244,6 +245,7 @@ export function trashOutcome(targets: readonly OpItem[], report: BulkReport, cou
   const folders = new Map(report.folders.map((f) => [f.path, f.moved]))
   let moved = 0
   let emptied = 0
+  let movedFolders = 0
   for (const target of targets) {
     if (target.type === 'file') {
       if (done.has(target.id)) moved++
@@ -251,9 +253,11 @@ export function trashOutcome(targets: readonly OpItem[], report: BulkReport, cou
     }
     const ids = folders.get(target.path)
     if (ids === undefined) continue
-    if (ids.length) moved++
-    else emptied++
+    if (ids.length) {
+      moved++
+      movedFolders++
+    } else emptied++
     emptied += emptyFoldersBelow(target.path, counts).length
   }
-  return { moved, emptied, undoIds: report.done.filter((id) => !unchanged.has(id)) }
+  return { moved, emptied, undoIds: report.done.filter((id) => !unchanged.has(id)), ...(movedFolders ? { folders: movedFolders } : {}) }
 }

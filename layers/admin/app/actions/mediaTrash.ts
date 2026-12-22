@@ -1,6 +1,6 @@
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { notifyMediaStateRun } from '../composables/useMediaChanges'
+import { mediaRunSent, notifyMediaStateRun } from '../composables/useMediaChanges'
 import type { FailureTrace } from '../utils/api-failure'
 import type { ApiRoute } from '../utils/capabilities'
 import { defineUiStep } from './define'
@@ -97,6 +97,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
     const report = emptyBulkReport()
     ctx.result = report
     const list = calls(ctx)
+    const settle = list.map((call) => mediaRunSent(call.ids))
     for (const [index, call] of list.entries()) {
       if (signal?.aborted) {
         report.cancelled = true
@@ -118,8 +119,10 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
         const failure = failureOf(e)
         report.failed.push(...call.ids.map((id) => ({ id, ...failure })))
       }
+      settle[index]?.()
       onProgress?.(index + 1, list.length)
     }
+    for (const release of settle) release()
     ctx.input.report?.(report)
   })
 }

@@ -96,3 +96,17 @@ describe('toast store', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('toast onClose', () => {
+  it('hears every way a toast leaves, once', () => {
+    const store = createToastStore({ limit: 1 })
+    const closed: string[] = []
+    const id = store.push('info', 'a', { timeout: 0, onClose: () => closed.push('a') })
+    store.dismiss(id)
+    store.dismiss(id)
+    store.push('info', 'b', { timeout: 0, onClose: () => closed.push('b') })
+    store.push('info', 'c', { timeout: 0, onClose: () => closed.push('c') })
+    store.clear()
+    expect(closed).toEqual(['a', 'b', 'c'])
+  })
+})

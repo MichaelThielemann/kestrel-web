@@ -85,12 +85,18 @@ function someInUse(t: Translate, key: string, used: number, total: number): stri
   return used === 1 ? t(`${key}One`, { total }) : t(key, { used, total })
 }
 
+function failedKey(state: RemovalDialogState): string {
+  if (state.mode !== 'trash') return 'media.remove.someFailed'
+  const folder = state.failures.some((failure) => state.folderRows.some((row) => row.path === failure.id))
+  return folder ? 'media.remove.someItemsNotMoved' : 'media.remove.someNotMoved'
+}
+
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
   const alerts: RemovalAlert[] = []
   if (state.finished) {
     const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length).length : 0
     if (kept) alerts.push({ variant: 'warning', text: plural(t, 'media.remove.keptInUse', kept) })
-    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, state.mode === 'trash' ? 'media.remove.someNotMoved' : 'media.remove.someFailed', state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
+    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, failedKey(state), state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
     if (state.cancelled) alerts.push({ variant: 'info', text: t(state.mode === 'trash' ? 'media.remove.cancelledTrash' : 'media.remove.cancelled') })
     return alerts
   }

@@ -32,11 +32,16 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
     const wording = redirectRuleError(t, { row, ...(field ? { field } : {}), reason, ...(path ? { path } : {}) })
     if (wording) notes[row - 1] = { text: t('redirects.rule.skipped', { reason: wording.text }), field: field ?? 'from' }
   }
+  const byPath = new Map<string, LivePage>()
+  for (const page of pages) if (!byPath.has(page.path)) byPath.set(page.path, page)
   const byRow = new Map<number, LivePage[]>()
   for (const { path, rule } of answer.matches) {
-    const page = pages.find((p) => p.path === path)
-    if (!rule || !page) continue
-    byRow.set(rule.row, [...(byRow.get(rule.row) ?? []), page])
+    if (!rule) continue
+    const page = byPath.get(path)
+    if (!page) continue
+    const hit = byRow.get(rule.row)
+    if (hit) hit.push(page)
+    else byRow.set(rule.row, [page])
   }
   for (const [row, hit] of byRow) {
     const first = hit[0]

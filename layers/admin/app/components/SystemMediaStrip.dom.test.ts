@@ -123,6 +123,7 @@ describe('SystemMediaStrip', () => {
     await vi.waitFor(() => expect(wrapper.find('.strip__result').exists()).toBe(true))
     expect(wrapper.find('.ui-alert--error').exists()).toBe(true)
     expect(wrapper.find('.strip__counts').text()).toContain(en['media.strip.changed_other'].replace('{count}', '5'))
+    expect(wrapper.text()).toContain(en['media.strip.interrupted'].replace('{pages}', '1'))
     expect(wrapper.get('.ui-badge').attributes('data-variant')).toBe('warning')
     wrapper.unmount()
   })

@@ -4,7 +4,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { useDeliveredRedirect } from '../composables/useDeliveredRedirect'
+import { savedAddress, useDeliveredRedirect } from '../composables/useDeliveredRedirect'
 import { PARENT_FIELD, pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
@@ -137,7 +137,7 @@ defineExpose({
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
   deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait, slug,
-  redirected: useDeliveredRedirect(useActionDeps(), () => delivery.value?.find((entry) => entry.locale === f.locale.value) ?? null),
+  redirected: useDeliveredRedirect(useActionDeps(), () => delivery.value?.find((entry) => entry.locale === f.locale.value) ?? null, () => savedAddress(props.collection, props.id, f.locale.value, savedValues.value, fieldKeys.value)),
   values: fieldValues,
   fieldKeys,
   blocksField: f.blocksField,

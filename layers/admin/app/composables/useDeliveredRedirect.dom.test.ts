@@ -16,26 +16,36 @@ function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   }
 }
 
-async function setup(initial: DeliveryEntry | null) {
+interface Saved { slug: string, parent?: string | null }
+
+async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, initiallyCovered: string[] = ['/about']) {
   const asked: unknown[] = []
-  let covered = ['/about']
-  function api<T>(_route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+  const previews: unknown[] = []
+  let covered = initiallyCovered
+  let broken = false
+  function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+    if (route.path.endsWith('/preview-path')) {
+      previews.push(init?.body)
+      const { slug } = boundaryCast<{ slug: string }>(init?.body, 'json')
+      return Promise.resolve(boundaryCast<T>({ path: `/${slug}`, reachable: true, conflict: null, reason: null }, 'json'))
+    }
+    if (broken) return Promise.reject(new Error('unavailable'))
     asked.push(init?.body)
     const paths = boundaryCast<{ paths: string[] }>(init?.body, 'json').paths
     return Promise.resolve(boundaryCast<T>({ matches: paths.map((path) => ({ path, rule: covered.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null })), skippedRules: [] }, 'json'))
   }
   const delivered = ref(initial)
+  const stored = ref(saved)
   let redirected!: ReturnType<typeof useDeliveredRedirect>
   await mountSuspended(defineComponent({
     setup() {
-      redirected = useDeliveredRedirect({ api, capabilities: fullAccessCapabilities }, () => delivered.value)
+      redirected = useDeliveredRedirect({ api, capabilities: { ...fullAccessCapabilities, hasVerb: () => true, verbRoute: () => ({ method: 'POST', path: '/pages/preview-path' }) } }, () => delivered.value, () => stored.value && { collection: 'pages', id: 'p1', locale: 'en', ...stored.value })
       return () => h('div')
     },
   }))
   await flushPromises()
-  return { asked, delivered, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths } }
+  return { asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
 }
-
 describe('useDeliveredRedirect', () => {
   it('asks the match pipeline about the delivered path and follows its answer', async () => {
     const s = await setup(entry())
@@ -58,5 +68,32 @@ describe('useDeliveredRedirect', () => {
     await flushPromises()
     expect(s.asked).toEqual([])
     expect(s.redirected()).toBe(false)
+  })
+
+  it('asks about the saved address when the first publish failed and has no delivered path', async () => {
+    const s = await setup(entry({ state: 'error', path: null, publishedAt: null }), { slug: 'about' })
+    expect(s.previews).toEqual([{ slug: 'about', locale: 'en', id: 'p1' }])
+    expect(s.redirected()).toBe(true)
+  })
+
+  it('asks about the saved address of a live page moved to a covered one, whose error row keeps the old path', async () => {
+    const s = await setup(entry({ state: 'error', path: '/old' }), { slug: 'about', parent: null })
+    expect(s.previews).toEqual([{ slug: 'about', locale: 'en', id: 'p1', parent: null }])
+    expect(s.asked).toEqual([{ paths: ['/about'] }])
+    expect(s.redirected()).toBe(true)
+  })
+
+  it('keeps a real failure a failure, whatever slug is not saved yet', async () => {
+    const s = await setup(entry({ state: 'error', path: '/team' }), { slug: 'team' })
+    expect(s.asked).toEqual([{ paths: ['/team'] }])
+    expect(s.redirected()).toBe(false)
+  })
+
+  it('keeps the last answer when asking again fails', async () => {
+    const s = await setup(entry())
+    s.fail()
+    s.delivered.value = entry()
+    await flushPromises()
+    expect(s.redirected()).toBe(true)
   })
 })

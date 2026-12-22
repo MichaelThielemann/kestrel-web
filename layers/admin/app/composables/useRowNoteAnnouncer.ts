@@ -11,7 +11,7 @@ export function useRowNoteAnnouncer(notes: () => Record<number, RowNote>, say: (
   const stop = watch(notes, (current) => {
     clearTimeout(timer)
     timer = setTimeout(() => {
-      const texts = Object.values(current).map((note) => note.text)
+      const texts = [...new Set(Object.values(current).map((note) => note.text))]
       const fresh = texts.filter((text) => !spoken.has(text))
       spoken = new Set(texts)
       if (fresh.length > 0) say(fresh.join(' '))

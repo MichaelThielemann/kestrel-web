@@ -5,7 +5,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import { copyMessage, copyRetryMessages, restoreMessages, type CopyRetry, type RunMessage } from '../utils/media-removal'
 import { lookUpMedia } from '../utils/media-lookup'
 import { joinTexts, withMessage, type DisplayText } from '../utils/display-text'
-import { notifyMediaChanged, onMediaStateRun } from './useMediaChanges'
+import { mediaRunInFlight, mediaRunsSettled, notifyMediaChanged, onMediaStateRun } from './useMediaChanges'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -34,7 +34,7 @@ function withoutIds(retry: CopyRetry, covered: readonly string[]): CopyRetry | n
   return ids.length ? { ...retry, ids } : null
 }
 
-/** The undo of a move to the trash, and the retry of unfinished public copies. In toasts by default; `inline` keeps both offers and the outcome in `notice` for the view to show, which a modal dialog needs because a toast outside it is out of reach. An offer made with `hold` waits in `held` for a dialog to show: `runHeld` undoes it from there, and `release` makes the usual offer once the dialog closed. The restore reloads every mounted media view, not only the one that offered it; `onRestored` then hears the ids that came back. A retry loses the ids that any later run covers, wherever it was started, and sends nothing when its files are no longer in the state it assumes. */
+/** The undo of a move to the trash, and the retry of unfinished public copies. In toasts by default; `inline` keeps both offers and the outcome in `notice` for the view to show, which a modal dialog needs because a toast outside it is out of reach. An offer made with `hold` waits in `held` for a dialog to show: `runHeld` undoes it from there, and `release` makes the usual offer once the dialog closed. The restore reloads every mounted media view, not only the one that offered it; `onRestored` then hears the ids that came back. A retry loses the ids that any later run covers, wherever it was started, waits for runs on their way, and sends only the files that are still in the state it assumes. */
 export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: readonly string[]) => void }) {
   const deps = useActionDeps()
   const capabilities = useCapabilities()
@@ -58,7 +58,10 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     const copies = pending.value
     if (!main && !copies.length) return null
     const type = main?.type === 'error' ? 'error' : copies.length ? 'warning' : (main?.type ?? 'success')
-    const texts = [...(main ? [copies.length ? asSentence(main.message) : main.message] : []), ...copies.map(({ retry, names }) => copyMessage(t, retry, nameIn(names)))]
+    const texts = [
+      ...(main ? [copies.length ? asSentence(main.message) : main.message] : []),
+      ...copies.map(({ retry, names }, index) => copyMessage(t, retry, nameIn(names), { after: index === 0 && main?.type === 'success' })),
+    ]
     return {
       type,
       message: joinTexts(texts),
@@ -80,17 +83,17 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
       pending.value = [...pending.value, { retry, names }]
       return
     }
-    const id = toasts.push('warning', copyMessage(t, retry, nameIn(names)), {
-      timeout: 0,
-      action: { label: t('media.trash.copyRetry'), run: () => { stop(); void retryCopies(retry, names) } },
-    })
+    let id = 0
     const stop = onMediaStateRun((covered) => {
       const left = withoutIds(retry, covered)
       if (left === retry) return
-      stop()
-      if (!toasts.items.some((item) => item.id === id)) return
       toasts.dismiss(id)
       if (left) offerRetry(left, names)
+    })
+    id = toasts.push('warning', copyMessage(t, retry, nameIn(names)), {
+      timeout: 0,
+      onClose: stop,
+      action: { label: t('media.trash.copyRetry'), run: () => { void retryCopies(retry, names) } },
     })
   }
 
@@ -142,30 +145,37 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     if (report.done.length) opts.onRestored?.(report.done)
   }
 
-  async function stillApplies(retry: CopyRetry): Promise<boolean> {
-    if (!capabilities.has('listMedia')) return true
-    const live = await lookUpMedia(deps.api, capabilities.route('listMedia'), retry.ids)
-    return retry.kind === 'trash' ? live.length === 0 : retry.ids.every((id) => live.some((item) => item.id === id))
+  async function applying(retry: CopyRetry): Promise<CopyRetry | null> {
+    if (!capabilities.has('listMedia')) return retry
+    const live = new Set((await lookUpMedia(deps.api, capabilities.route('listMedia'), retry.ids)).map((item) => item.id))
+    return withoutIds(retry, retry.ids.filter((id) => live.has(id) === (retry.kind === 'trash')))
   }
 
-  async function retryCopies(retry: CopyRetry, names: Names) {
+  async function retryCopies(offeredRetry: CopyRetry, names: Names) {
     offered.value = null
-    let covered = false
-    const stop = onMediaStateRun((ids) => { covered ||= withoutIds(retry, ids) !== retry })
+    const rest: { retry: CopyRetry | null } = { retry: offeredRetry }
+    const stop = onMediaStateRun((ids) => { rest.retry &&= withoutIds(rest.retry, ids) })
     try {
-      if (!(await stillApplies(retry))) {
-        say([{ type: 'info', message: t('media.trash.copyRetryStale') }])
-        return
+      while (rest.retry) {
+        await mediaRunsSettled(rest.retry.ids)
+        if (!rest.retry) break
+        const found = await applying(rest.retry)
+        rest.retry &&= found && withoutIds(rest.retry, rest.retry.ids.filter((id) => !found.ids.includes(id)))
+        if (!rest.retry || !mediaRunInFlight(rest.retry.ids)) break
       }
     } catch (e) {
       const failure = failureOf(e)
-      const report = { ...emptyBulkReport(), failed: retry.ids.map((id) => ({ id, ...failure })) }
-      say(copyRetryMessages(t, report, nameIn(names), retry.kind), undefined, names)
+      const failed = (rest.retry?.ids ?? []).map((id) => ({ id, ...failure }))
+      if (failed.length) say(copyRetryMessages(t, { ...emptyBulkReport(), failed }, nameIn(names), offeredRetry.kind), undefined, names)
       return
     } finally {
       stop()
     }
-    if (covered) return
+    const retry = rest.retry
+    if (!retry) {
+      say([{ type: 'info', message: t('media.trash.copyRetryStale') }])
+      return
+    }
     if (retry.kind === 'restore') {
       await run(retry.ids, names, true)
       return

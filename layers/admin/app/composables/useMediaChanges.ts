@@ -46,6 +46,31 @@ export function onMediaStateRun(listener: MediaStateListener): () => void {
   return subscribe(stateListeners, listener)
 }
 
+interface SentRun { ids: ReadonlySet<string>, settled: Promise<void> }
+const sent = new Set<SentRun>()
+const overlapping = (ids: readonly string[]) => [...sent].filter((run) => ids.some((id) => run.ids.has(id)))
+
+/** Records that a trash, restore or purge request for these ids is on its way; call the returned function once it is answered or has failed. */
+export function mediaRunSent(ids: readonly string[]): () => void {
+  let settle: () => void = () => undefined
+  const run: SentRun = { ids: new Set(ids), settled: new Promise<void>((resolve) => { settle = resolve }) }
+  sent.add(run)
+  return () => {
+    sent.delete(run)
+    settle()
+  }
+}
+
+/** Whether a request for any of these ids is on its way. */
+export function mediaRunInFlight(ids: readonly string[]): boolean {
+  return overlapping(ids).length > 0
+}
+
+/** Resolves once no request for any of these ids is on its way. */
+export async function mediaRunsSettled(ids: readonly string[]): Promise<void> {
+  for (let busy = overlapping(ids); busy.length; busy = overlapping(ids)) await Promise.all(busy.map((run) => run.settled))
+}
+
 /** Tells every mounted listener that these files left the library, to the trash or for good, and resolves once each has handled it. */
 export async function notifyMediaRemoved(fileIds: readonly string[]): Promise<void> {
   if (!fileIds.length) return

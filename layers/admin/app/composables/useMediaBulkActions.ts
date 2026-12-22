@@ -147,8 +147,8 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     finish(left ? { ...problems, outcome: { done: outcome.moved + outcome.emptied, total: targets.length } } : null, 'trash')
   }
 
-  function trashMessage({ moved, emptied }: TrashOutcome): string {
-    const movedText = countMessage(t, 'media.trash.moved', moved)
+  function trashMessage({ moved, emptied, folders }: TrashOutcome): string {
+    const movedText = countMessage(t, folders ? 'media.trash.movedItems' : 'media.trash.moved', moved)
     const emptiedText = countMessage(t, 'media.trash.emptied', emptied)
     if (moved && emptied) return t('media.trash.summary', { moved: movedText, emptied: emptiedText })
     return moved ? movedText : emptiedText
@@ -198,7 +198,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
 
   function finish(problems: Problems | null, mode: RemovalDialogState['mode']) {
     if (problems) {
-      state.value = { ...(state.value ?? removalState(mode, { ...counts(), entries })), ...problems, progress: null, stoppable: false, finished: true }
+      state.value = { ...(state.value ?? removalState(mode, { ...counts(), entries, folderRows: foldersOf(false) })), ...problems, progress: null, stoppable: false, finished: true }
       return
     }
     settle()

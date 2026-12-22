@@ -4,7 +4,7 @@ import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
 import { plainText } from './display-text'
-import { copyFailedMessages, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
+import { copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -20,7 +20,7 @@ describe('trashOutcome', () => {
       new Map([['events', 3]]),
     )
 
-    expect(outcome).toEqual({ moved: 3, emptied: 0, undoIds: ['a', 'new1', 'new2'] })
+    expect(outcome).toEqual({ moved: 3, emptied: 0, folders: 1, undoIds: ['a', 'new1', 'new2'] })
   })
 
   it('counts only the targets that were sent and succeeded after a stop', () => {
@@ -40,7 +40,7 @@ describe('trashOutcome', () => {
       new Map([['drafts', 0], ['events', 1], ['events/empty', 0], ['events/full', 0], ['events/full/deep', 2]]),
     )
 
-    expect(outcome).toEqual({ moved: 1, emptied: 2, undoIds: ['e1'] })
+    expect(outcome).toEqual({ moved: 1, emptied: 2, folders: 1, undoIds: ['e1'] })
   })
 
   it('does not count a failed folder at all', () => {
@@ -286,6 +286,23 @@ describe('copyRetryMessages when the request fails', () => {
     expect(shown).toContain('abcdefabcdef')
     expect(shown).not.toContain('media.trash.trashFailed')
     expect(shown).not.toContain('f-1')
+  })
+})
+
+describe('trashOutcome with folders', () => {
+  it('counts the folders among what moved', () => {
+    const outcome = trashOutcome([{ type: 'file', id: 'a' }, { type: 'folder', path: 'events' }], report({ done: ['a', 'e'], folders: [{ path: 'events', moved: ['e'] }] }), new Map([['events', 1]]))
+    expect(outcome).toMatchObject({ moved: 2, folders: 1 })
+  })
+})
+
+describe('copyMessage after the sentence of the move', () => {
+  const t = (key: string) => key
+
+  it('does not say a second time that the file is in the trash', () => {
+    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg', { after: true })).toBe('media.trash.copyStillOnline')
+    expect(copyMessage(t, { kind: 'restore', ids: ['a'] }, () => 'a.jpg', { after: true })).toBe('media.trash.copyStillUnwritten')
+    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg')).toBe('media.trash.copyFailedTrash')
   })
 })
 

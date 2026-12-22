@@ -10,11 +10,11 @@ const { t } = useT()
 <template>
   <div class="media-undo" :class="notice ? `media-undo--${notice.type}` : 'media-undo--idle'">
     <p class="media-undo__message" role="status" aria-live="polite"><KestrelUiMessageLines :text="notice?.message ?? ''" /></p>
-    <template v-if="notice">
+    <div v-if="notice" class="media-undo__actions">
       <KestrelUiButton v-if="notice.undo" size="sm" variant="ghost" icon="rotate-ccw" data-test="media-undo" @click="notice.undo()">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiButton v-if="notice.retry" size="sm" variant="ghost" icon="rotate-cw" data-test="media-copy-retry" @click="notice.retry()">{{ t('media.trash.copyRetry') }}</KestrelUiButton>
       <KestrelUiButton size="sm" variant="ghost" icon="x" :aria-label="t('toast.dismiss')" @click="emit('dismiss')" />
-    </template>
+    </div>
   </div>
 </template>
 
@@ -51,6 +51,18 @@ const { t } = useT()
     flex: 1 1 12rem;
     min-width: 0;
     margin: 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--k-space-6);
+    margin-inline-start: auto;
+  }
+
+  @media (width <= 600px) {
+    &__message { flex-basis: 100%; }
   }
 }
 </style>

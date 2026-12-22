@@ -36,16 +36,18 @@ export interface CoveringRule {
 
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
 
-/** The stored redirect rule that sends `path` elsewhere; null when none does or the rules cannot be asked. */
-export async function coveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
+/** The stored redirect rule that sends `path` elsewhere, null when none does or the role cannot ask; rejects when the request fails. */
+export async function askCoveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
   if (!deps.capabilities.has('matchRedirects')) return null
-  try {
-    const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
-    const rule = answer.matches[0]?.rule
-    return rule ? { from: rule.from, to: rule.to } : null
-  } catch {
-    return null
-  }
+  const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
+  const rule = answer.matches[0]?.rule
+  return rule ? { from: rule.from, to: rule.to } : null
+}
+
+/** The body the `previewPath` verb takes: a document that is not stored yet goes without its id, a collection without a parent field without `parent`. */
+export function previewBody(address: { id: string, slug: string, locale: string, parent: string | null | undefined }): Record<string, unknown> {
+  const { id, slug, locale, parent } = address
+  return { slug, locale, ...(id === 'new' ? {} : { id }), ...(parent === undefined ? {} : { parent }) }
 }
 
 /** Asks `site-default` for the public path the form's slug and parent would give the document, debounced per change; nothing without the collection's `previewPath` verb. */
@@ -58,10 +60,10 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
 
   async function load(slug: string, locale: string, parent: string | null | undefined): Promise<void> {
     const current = ++request
-    const body = { slug, locale, ...(source.id === 'new' ? {} : { id: source.id }), ...(parent === undefined ? {} : { parent }) }
+    const body = previewBody({ id: source.id, slug, locale, parent })
     try {
       const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body })
-      const rule = await coveringRule(deps, result.path)
+      const rule = await askCoveringRule(deps, result.path).catch(() => null)
       if (current !== request) return
       preview.value = result
       covering.value = rule

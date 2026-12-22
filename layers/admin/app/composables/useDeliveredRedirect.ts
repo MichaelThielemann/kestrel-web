@@ -1,24 +1,70 @@
 import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { ActionDeps } from '../actions/types'
-import type { DeliveryEntry } from '../types/api'
-import { coveringRule } from './usePathPreview'
+import type { DeliveryEntry, PathPreview } from '../types/api'
+import { askCoveringRule, PARENT_FIELD, previewBody, SLUG_FIELD } from './usePathPreview'
 
-/** Whether a stored redirect rule sends the delivered address of an entry elsewhere, asked anew whenever the delivery is read again; a draft and an entry without a delivered path are never redirected. */
-export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilities'>, delivered: () => DeliveryEntry | null): Ref<boolean> {
+/** The stored document's own address parts, as the last save left them. */
+export interface SavedAddress {
+  collection: string
+  id: string
+  locale: string
+  slug: string
+  /** `undefined` when the collection has no parent field. */
+  parent?: string | null
+}
+
+/** The `SavedAddress` of a document, from its stored values; null when it has no slug field. */
+export function savedAddress(collection: string, id: string, locale: string, values: Record<string, unknown>, fields: readonly string[]): SavedAddress | null {
+  if (!fields.includes(SLUG_FIELD)) return null
+  const slug = values[SLUG_FIELD]
+  const parent = values[PARENT_FIELD]
+  return {
+    collection, id, locale,
+    slug: typeof slug === 'string' ? slug : '',
+    ...(fields.includes(PARENT_FIELD) ? { parent: typeof parent === 'string' && parent !== '' ? parent : null } : {}),
+  }
+}
+
+/**
+ * Whether a stored redirect rule sends the address of an entry elsewhere, asked anew whenever the delivery is read
+ * again. That is the delivered address; a failed delivery has none, or still the one it had before, so there it is the
+ * address the saved slug and parent give. A draft is never redirected, and a failed request keeps the last answer.
+ */
+export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilities'>, delivered: () => DeliveryEntry | null, saved: () => SavedAddress | null): Ref<boolean> {
   const redirected = ref(false)
   let asked: string | null = null
   let request = 0
 
-  watch(delivered, async (entry) => {
-    const path = entry && entry.state !== 'draft' ? (entry.path ?? null) : null
+  async function savedPath(): Promise<string | null> {
+    const address = saved()
+    if (address === null || !deps.capabilities.hasVerb(address.collection, 'previewPath')) return null
+    const body = previewBody({ id: address.id, slug: address.slug, locale: address.locale, parent: address.parent })
+    return (await deps.api<PathPreview>(deps.capabilities.verbRoute(address.collection, 'previewPath'), { body })).path
+  }
+
+  async function ask(): Promise<void> {
+    const entry = delivered()
     const current = ++request
-    if (path !== asked) redirected.value = false
-    asked = path
-    if (path === null) return
-    const rule = await coveringRule(deps, path)
-    if (current === request) redirected.value = rule !== null
-  }, { immediate: true })
+    if (entry === null || entry.state === 'draft') {
+      asked = null
+      redirected.value = false
+      return
+    }
+    try {
+      const path = (entry.state === 'error' ? await savedPath() : null) ?? entry.path ?? null
+      if (current !== request) return
+      if (path !== asked) redirected.value = false
+      asked = path
+      if (path === null) return
+      const rule = await askCoveringRule(deps, path)
+      if (current === request) redirected.value = rule !== null
+    } catch {
+      return
+    }
+  }
+
+  watch([delivered, () => JSON.stringify(saved())], () => { void ask() }, { immediate: true })
 
   return redirected
 }
