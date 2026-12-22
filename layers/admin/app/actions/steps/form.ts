@@ -3,7 +3,7 @@ import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
 import { joinTexts, plainText, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
-import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
+import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
 import { schemaRowErrorsOf } from '../../utils/row-errors'
@@ -118,7 +118,7 @@ function mapRowError(form: EditFormPort, message: string): boolean {
 }
 
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): string[] {
-  const fields = fieldErrorsFromDetails(details, form.fieldKeys())
+  const fields = fieldErrorsFromDetails(details, form.fieldKeys(), form.locales?.())
   for (const field of fields) form.setFieldError(field.field, humanizeSchemaMessage(t, lang, serverDetail(field.message)), field.reason)
   return fields.map((field) => field.field)
 }
@@ -141,11 +141,18 @@ function problemField(path: string): string {
   return path.replace(/^\$\.?|^\//, '').split(/[./]/)[0] ?? ''
 }
 
-function unmappedProblems(details: ApiErrorDetails | undefined, mapped: string[]): string[] {
+function hasOtherLocaleProblem(details: ApiErrorDetails | undefined, form: EditFormPort): boolean {
+  const where = form.locales?.()
+  return where !== undefined && otherLocaleProblems(details, form.fieldKeys(), where).length > 0
+}
+
+function unmappedProblems(details: ApiErrorDetails | undefined, mapped: string[], form: EditFormPort): string[] {
   const parts = (details?.fields ?? []).filter((field) => !mapped.includes(field.field)).map((field) => `${field.field}: ${field.message}`)
+  const where = form.locales?.()
   for (const problem of details?.problems ?? []) {
-    const name = problemField(problem.path)
-    if (!mapped.includes(name)) parts.push(`${name}: ${problem.message}`)
+    const target = where ? schemaProblemTarget(problem.path, form.fieldKeys(), where.locales) : null
+    if (target?.locale !== undefined && target.locale !== where?.locale) parts.push(`${target.field} (${target.locale.toUpperCase()}): ${problem.message}`)
+    else if (!mapped.includes(problemField(problem.path))) parts.push(`${problemField(problem.path)}: ${problem.message}`)
   }
   return parts
 }
@@ -293,8 +300,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       }
       if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
       const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && mappedFields.length) {
-        const unmapped = unmappedProblems(problems.details, mappedFields)
+      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && (mappedFields.length || hasOtherLocaleProblem(details, form))) {
+        const unmapped = unmappedProblems(problems.details, mappedFields, form)
         if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
         else setFormError(withDetail(t, t('editor.saveFailed'), unmapped.join('; ')))
         return

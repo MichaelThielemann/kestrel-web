@@ -42,6 +42,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     saving: () => false,
     blocksField: () => options.blocksField ?? '',
     fieldKeys: () => options.fieldKeys ?? ['title', 'slug', 'status'],
+    locales: () => ({ locale: 'de', locales: ['de', 'en'] }),
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
@@ -189,6 +190,23 @@ describe('formMapErrors', () => {
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
     expect(state.formError).toBe('editor.fixPageFields')
+  })
+
+  it('marks the field for a schema problem of the locale being edited', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'refused',
+      step: 'content.update:pages', details: { problems: [{ path: '$.title.de', message: 'must be string' }] },
+    })
+    expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+  })
+
+  it('names the language of a schema problem of another locale in the notice and marks no field for it', () => {
+    const state = runMapErrors({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'refused',
+      step: 'content.update:pages', details: { problems: [{ path: '/title/en', message: 'must be string' }, { path: '/slug/de', message: 'must be string' }] },
+    })
+    expect(state.fieldErrors).toEqual({ slug: 'validation.required' })
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title (EN): must be string'), 400))
   })
 
   it('names only the marked fields once every problem of the answer is on a field', () => {

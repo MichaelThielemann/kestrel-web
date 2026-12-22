@@ -8,6 +8,7 @@ import {
   buildBody,
   emptyForField,
   fieldErrorsFromDetails,
+  otherLocaleProblems,
   hasAdditionalPropertiesProblem,
   initialValues,
   mergeInFlightEdits,
@@ -373,6 +374,19 @@ describe('fieldErrorsFromDetails', () => {
   it('reads a top-level schema problem as the error of its field, after the structured field errors', () => {
     expect(fieldErrorsFromDetails({ fields: [{ field: 'slug', message: 'is not unique' }], problems: [{ path: '$.title', message: 'must be string' }, { path: '/status', message: 'must be string' }, { path: '$.slug', message: 'must be string' }] }, keys))
       .toEqual([{ field: 'slug', message: 'is not unique' }, { field: 'title', message: 'must be string' }, { field: 'status', message: 'must be string' }])
+  })
+
+  it('reads a problem per locale as the error of its field only for the locale being edited', () => {
+    const where = { locale: 'de', locales: ['de', 'en'] }
+    expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.en', message: 'x' }, { path: '/slug/de', message: 'y' }] }, keys, where))
+      .toEqual([{ field: 'slug', message: 'y' }])
+    expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.de', message: 'x' }] }, keys)).toEqual([])
+  })
+
+  it('lists the problems of other locales with their language', () => {
+    const where = { locale: 'de', locales: ['de', 'en'] }
+    expect(otherLocaleProblems({ problems: [{ path: '$.title.en', message: 'x' }, { path: '$.title.de', message: 'y' }, { path: '$.title.nope', message: 'z' }] }, keys, where))
+      .toEqual([{ field: 'title', locale: 'en', message: 'x' }])
   })
 
   it('leaves schema problems inside a field, on the document or on an unknown field to the callers that read them', () => {

@@ -247,6 +247,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const actions = useEditFormActions({
+    contentLocales: () => contentLocales.value,
     deps,
     statusShown: opts.statusShown === true,
     homeSlug: () => homeSlugOf(schema.value),

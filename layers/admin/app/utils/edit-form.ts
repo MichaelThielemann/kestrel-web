@@ -101,11 +101,23 @@ export function initialValues(fields: Record<string, SerializedField>): Record<s
   return out
 }
 
-const TOP_LEVEL_PROBLEM_PATH = /^(?:\$\.?|\/)([^./]+)$/
+const FIELD_PROBLEM_PATH = /^(?:\$\.?|\/)([^./]+)(?:[./]([^./]+))?$/
 
 export interface FieldErrorEntry { field: string; message: string; reason?: string }
 
-export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[]): FieldErrorEntry[] {
+export interface FieldLocales { locale: string, locales: readonly string[] }
+
+/** The field a schema problem path names and, for a path into a field per locale (`$.title.de`), that locale; null for any other path. */
+export function schemaProblemTarget(path: string, keys: readonly string[], locales: readonly string[] = []): { field: string, locale?: string } | null {
+  const match = FIELD_PROBLEM_PATH.exec(path)
+  const field = match?.[1]
+  if (field === undefined || !keys.includes(field)) return null
+  const locale = match?.[2]
+  if (locale === undefined) return { field }
+  return locales.includes(locale) ? { field, locale } : null
+}
+
+export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[], where?: FieldLocales): FieldErrorEntry[] {
   const known = new Set(keys)
   const seen = new Set<string>()
   const out: FieldErrorEntry[] = []
@@ -116,10 +128,21 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
     out.push({ field: entry.field, message: entry.message, ...(entry.reason === undefined ? {} : { reason: entry.reason }) })
   }
   for (const problem of details?.problems ?? []) {
-    const field = TOP_LEVEL_PROBLEM_PATH.exec(problem?.path ?? '')?.[1]
-    if (field === undefined || typeof problem.message !== 'string' || !known.has(field) || seen.has(field)) continue
-    seen.add(field)
-    out.push({ field, message: problem.message })
+    const target = schemaProblemTarget(problem?.path ?? '', keys, where?.locales)
+    if (target === null || typeof problem.message !== 'string' || seen.has(target.field)) continue
+    if (target.locale !== undefined && target.locale !== where?.locale) continue
+    seen.add(target.field)
+    out.push({ field: target.field, message: problem.message })
+  }
+  return out
+}
+
+/** The schema problems that sit in a locale other than the edited one, each named with its field and language. */
+export function otherLocaleProblems(details: ApiErrorDetails | undefined, keys: readonly string[], where: FieldLocales): { field: string, locale: string, message: string }[] {
+  const out: { field: string, locale: string, message: string }[] = []
+  for (const problem of details?.problems ?? []) {
+    const target = schemaProblemTarget(problem?.path ?? '', keys, where.locales)
+    if (target?.locale !== undefined && target.locale !== where.locale && typeof problem.message === 'string') out.push({ field: target.field, locale: target.locale, message: problem.message })
   }
   return out
 }

@@ -55,6 +55,7 @@ export interface UseEditFormActionsOptions {
   editorOpen: () => boolean
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
+  contentLocales: () => readonly string[]
   baseline: Ref<Record<string, unknown>>
   loadedUpdatedAt: Ref<number | null>
   readStored: () => Promise<StoredRecord | null>
@@ -98,6 +99,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       saving: () => saving.value,
       blocksField: () => blocksField.value,
       fieldKeys,
+      locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
       dirtyKeys: () => dirtyKeys(),
       bodyFor,
       blocks: () => blocksOf(values, blocksField.value),

@@ -81,6 +81,8 @@ export interface EditFormPort {
   saving: () => boolean
   blocksField: () => string
   fieldKeys: () => string[]
+  /** The locale being edited and the locales of the content, to tell a schema problem of this locale from one of another. */
+  locales?: () => { locale: string, locales: readonly string[] }
   dirtyKeys: () => string[]
   bodyFor: (keys: string[]) => Record<string, unknown>
   blocks: () => BlockRow[]
