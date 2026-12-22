@@ -369,6 +369,19 @@ test("hands the focus of the page link to More when the link folds", async ({ pa
   await expect(page.locator(".record-actions__more")).toBeFocused();
 });
 
+test("hands the focus of an action to More when the window shrinks to the phone header", async ({ page }) => {
+  await signIn(page, []);
+  await page.setViewportSize({ width: 2400, height: 900 });
+  await open(page, paths[2] ?? "");
+  const actions = page.locator(".record-actions");
+  for (const name of ["Versionsverlauf", "Duplizieren", "Löschen", "Zurückziehen"]) {
+    await page.setViewportSize({ width: 2400, height: 900 });
+    await actions.getByRole("button", { name, exact: true }).focus();
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expect(page.locator(".record-actions__more-phone"), name).toBeFocused();
+  }
+});
+
 test("shows the progress of a folded workflow step on More", async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 1100, height: 900 });

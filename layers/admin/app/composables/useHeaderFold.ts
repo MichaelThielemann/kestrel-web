@@ -57,18 +57,20 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
 
   let held = false
 
+  const menuTrigger = (): HTMLElement | null | undefined => root.value?.querySelector<HTMLElement>('.record-actions__more, .record-actions__more-phone')
+
   function focusMenuIfHidden(): void {
     const active = document.activeElement
     const gone = held && (active === null || active === document.body)
     held = false
     if (gone) {
-      root.value?.querySelector<HTMLElement>('.record-actions__more')?.focus()
+      menuTrigger()?.focus()
       return
     }
     if (!(active instanceof HTMLElement) || !root.value?.contains(active)) return
     for (let el: HTMLElement | null = active; el && el !== root.value; el = el.parentElement) {
       if (getComputedStyle(el).display === 'none') {
-        root.value.querySelector<HTMLElement>('.record-actions__more')?.focus()
+        menuTrigger()?.focus()
         return
       }
     }

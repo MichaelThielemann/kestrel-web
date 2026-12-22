@@ -337,7 +337,7 @@ function onOverflowSelect(value: string) {
       </template>
       <template v-else>
         <KestrelUiTooltip v-if="historyOnly">
-          <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+          <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" class="record-actions__more-phone" @click="emit('history')" />
           <template #content>{{ t('revisions.open') }}</template>
         </KestrelUiTooltip>
         <KestrelUiActionMenu
