@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import { useDialogPin } from '#kestrel-admin/composables/useDialogPin'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -26,6 +27,8 @@ const { target: portalTarget } = useAdminPortal()
 provide(viewOnlyKey, ref(false))
 const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
+
+const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
 
 const returnTarget = shallowRef<HTMLElement | null>(null)
 const stopOpenWatch = watch(() => props.open, (open) => {
@@ -86,6 +89,8 @@ function onKeydown(e: KeyboardEvent) {
         class="ui-dialog__content"
         :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested, 'ui-dialog__content--top': anchor === 'top' }]"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
+        @pointerdown.capture="pin"
+        @keydown.capture="pin"
         @keydown="onKeydown"
         @open-auto-focus="emit('openAutoFocus', $event)"
         @escape-key-down="onEscapeKeyDown"

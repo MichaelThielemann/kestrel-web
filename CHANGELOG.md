@@ -2138,6 +2138,7 @@
 
 ### Fixed
 
+- The footer buttons of a dialog stay where they were pressed when an error or a further step appears in it; a centred dialog grows and shrinks upwards from then on.
 - Focus on a record header action moves to the More menu when the window shrinks to the phone header, instead of falling to the page.
 - A title field written as rich text no longer shows its HTML tags in the SEO preview, the meta title placeholder or the public page title.
 - In a narrow list row, such as in the delete dialogs on a phone, a detail like a file count stays beside the name while it fits, and the thumbnail or folder icon lines up with the name.
