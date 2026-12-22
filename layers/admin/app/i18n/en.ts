@@ -484,6 +484,8 @@ export const en = {
   'redirects.note.open': 'Open the redirects',
   'redirects.rule.coversPage': 'This source also matches the live page “{title}” ({path}). Visitors are sent on and no longer see that page.',
   'redirects.rule.coversPages': 'This source also matches {n} live pages, for instance “{title}” ({path}). Visitors are sent on and no longer see them.',
+  'redirects.rule.coversPath': 'This source also matches the live page {path}. Visitors are sent on and no longer see that page.',
+  'redirects.rule.coversPaths': 'This source also matches {n} live pages, for instance {path}. Visitors are sent on and no longer see them.',
   'field.slug.reason.locale': '"{slug}" is a language code and cannot start an address.',
   'field.slug.reason.reserved': 'The address {path} lies under {reserved}, which the system uses.',
   'field.slug.reason.parentWithoutSlug': 'A parent page above it has no URL segment in this language.',

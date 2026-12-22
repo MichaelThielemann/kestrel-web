@@ -3,15 +3,17 @@ import type { RowNote } from './row-notes'
 
 export interface LivePage {
   path: string
-  label: string
+  /** The page's title; absent where the tree knows it only by id, which is every locale but the primary one. */
+  label?: string
 }
 
-/** The pages that are live and reachable in `locale`, with their public path. */
-export function livePages(tree: readonly PageTreeNode[], locale: string): LivePage[] {
+/** The pages that are live and reachable in any locale, with their public path; the title is the tree's label in the primary locale. */
+export function livePages(tree: readonly PageTreeNode[], primary: string): LivePage[] {
   const pages: LivePage[] = []
   for (const node of tree) {
-    const path = node.paths[locale]
-    if (path && node.live[locale] === true) pages.push({ path, label: node.label })
+    for (const [locale, path] of Object.entries(node.paths)) {
+      if (path && node.live[locale] === true) pages.push(locale === primary ? { path, label: node.label } : { path })
+    }
   }
   return pages
 }
@@ -30,7 +32,12 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
   for (const [row, hit] of byRow) {
     const first = hit[0]
     if (!first) continue
-    const text = hit.length === 1 ? t('redirects.rule.coversPage', { title: first.label, path: first.path }) : t('redirects.rule.coversPages', { n: hit.length, title: first.label, path: first.path })
+    const params = { n: hit.length, title: first.label ?? first.path, path: first.path }
+    const titled = first.label !== undefined
+    const key = hit.length === 1
+      ? (titled ? 'redirects.rule.coversPage' : 'redirects.rule.coversPath')
+      : (titled ? 'redirects.rule.coversPages' : 'redirects.rule.coversPaths')
+    const text = t(key, params)
     notes[row - 1] = { text, field: 'from' }
   }
   return notes

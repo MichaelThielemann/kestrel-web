@@ -486,6 +486,8 @@ export const de: Record<CatalogKey, string> = {
   'redirects.note.open': 'Weiterleitungen öffnen',
   'redirects.rule.coversPage': 'Diese Quelle trifft auch die veröffentlichte Seite „{title}“ ({path}). Besucher werden weitergeleitet und sehen diese Seite nicht mehr.',
   'redirects.rule.coversPages': 'Diese Quelle trifft auch {n} veröffentlichte Seiten, zum Beispiel „{title}“ ({path}). Besucher werden weitergeleitet und sehen diese Seiten nicht mehr.',
+  'redirects.rule.coversPath': 'Diese Quelle trifft auch die veröffentlichte Seite {path}. Besucher werden weitergeleitet und sehen diese Seite nicht mehr.',
+  'redirects.rule.coversPaths': 'Diese Quelle trifft auch {n} veröffentlichte Seiten, zum Beispiel {path}. Besucher werden weitergeleitet und sehen diese Seiten nicht mehr.',
   'field.slug.reason.locale': '„{slug}“ ist ein Sprachkürzel und kann keine Adresse beginnen.',
   'field.slug.reason.reserved': 'Die Adresse {path} liegt unter {reserved}, das vom System verwendet wird.',
   'field.slug.reason.parentWithoutSlug': 'Eine übergeordnete Seite hat in dieser Sprache keinen Adressteil.',

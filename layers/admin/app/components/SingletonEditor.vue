@@ -26,7 +26,7 @@ const { present, enabled: presenceEnabled } = usePresence({ collection: props.co
 
 if (props.collection === 'redirects') {
   const { primary } = useContentLocales()
-  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), () => editorRef.value?.values.rules, () => props.localeParam ?? primary.value))
+  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), () => editorRef.value?.values.rules, () => primary.value))
 }
 
 defineExpose({ editor: editorRef, present, presenceEnabled })

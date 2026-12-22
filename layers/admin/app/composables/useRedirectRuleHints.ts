@@ -27,7 +27,7 @@ function draftRules(value: unknown): { from?: string, to?: string, status?: stri
  * Which rules of the redirects editor redirect a live page, per row: asks `redirects.match` about the live page paths
  * with the rules as the form holds them, debounced per change. Nothing without the match pipeline or the page tree.
  */
-export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>, rules: () => unknown, locale: () => string) {
+export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>, rules: () => unknown, primary: () => string) {
   const notes = ref<Record<string, Record<number, RowNote>>>({})
   const available = deps.capabilities.has('matchRedirects') && deps.capabilities.hasVerb('pages', 'tree')
   let pages: LivePage[] | null = null
@@ -39,7 +39,7 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
     try {
       if (pages === null) {
         const tree = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute('pages', 'tree'))
-        pages = livePages(tree, locale())
+        pages = livePages(tree, primary())
       }
       const sent = pages.slice(0, MAX_PATHS)
       const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: sent.map((p) => p.path), rules: draftRules(rules()) } })
