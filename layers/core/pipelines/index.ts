@@ -78,6 +78,7 @@ export type {
   FeatureModule,
   Preset,
   PresetOptions,
+  PresetPatch,
   PresetPipelineName,
   PresetProblem,
   QueueWiring,

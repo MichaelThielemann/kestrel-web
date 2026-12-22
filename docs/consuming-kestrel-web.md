@@ -2111,7 +2111,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
 
 ### Options
 
-`definePreset({ modules, features, collections?, collectionsUi?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, audit?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug? })`:
+`definePreset({ modules, features, collections?, collectionsUi?, patches?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, audit?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug? })`:
 
 - `collections` — your `contentTypes` record (or a reduced one with just `kind` and field names per
   type). Omitted, it defaults to a single `pages` entry. Pass your real `contentTypes` so every
@@ -2124,6 +2124,24 @@ use it, and that the new file must be of the same type; only then does it ask fo
   `definePreset({ modules, features, collections: contentTypes, collectionsUi })`. The import is safe:
   `shared/collections-ui.ts` only pulls type declarations back out of `#kestrel/pipelines`, so there is no
   cycle with `kestrel.config.ts`.
+- `patches` inserts steps into a composed pipeline instead of replacing it, so the pipeline keeps the
+  feature patches, the guard steps and the atomic groups the preset gives it. Each entry has the shape of a
+  feature patch: `pipeline`, `steps`, `at` (`"before"`, `"after"`, `"start"` or `"end"`) and, for `before` and
+  `after`, an `anchor` step of the composed list. Patches apply in the order given, after the features' own
+  insertions and before `overrides`; the anchor of a later patch may be a step an earlier one added. An anchor that
+  sits inside an atomic group puts the steps into that group. `authz.requireRole` and `events.relay` are placed after
+  the patches and cannot be anchors.
+
+  ```ts
+  patches: [
+    { pipeline: "updatePage", steps: ["authn.requireRecentAuth:300"], at: "after", anchor: "authz.require:pages.write" },
+  ],
+  ```
+
+  An unknown pipeline, an anchor that is missing or occurs twice, and a step the pipeline already runs stop the
+  start with `preset/patch`. A patch for a pipeline that is also overridden or excluded changes nothing and is
+  reported as `preset/patch-replaced`; when the override then leaves out a guard step the patch added, the usual
+  `preset/override-drops-guard` follows. `presetModuleConfig()` and `presetAuthzPipelines()` do not see patches.
 - `overrides` replaces the **fully composed** step list of a named preset pipeline — feature patches no
   longer apply to it, you own the whole list. Collection-derived names (`listNews`, `getProfile`, …)
   work here too. **A preset write pipeline has an atomic group**: `createPage`, `updatePage`,

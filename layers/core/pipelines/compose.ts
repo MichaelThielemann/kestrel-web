@@ -47,18 +47,19 @@ export function applyFeaturePatches<F extends string>(
   feature: F,
   patches: readonly Patch<F>[],
   enabledFeatures: ReadonlySet<F>,
+  owner: string = `feature "${feature}"`,
 ): Record<string, PresetEntry[]> {
   const result = clonePipelines(pipelines);
   for (const patch of patches) {
     if (patch.when !== undefined && !enabledFeatures.has(patch.when)) continue;
     const current = result[patch.pipeline];
     if (current === undefined) {
-      throw new Error(`preset: feature "${feature}" patches unknown pipeline "${patch.pipeline}"`);
+      throw new Error(`preset: ${owner} patches unknown pipeline "${patch.pipeline}"`);
     }
     const flatSteps = pipelineSteps(current);
     for (const step of patch.steps) {
       if (flatSteps.includes(step)) {
-        throw new Error(`preset: feature "${feature}" step "${step}" already present in pipeline "${patch.pipeline}"`);
+        throw new Error(`preset: ${owner} step "${step}" already present in pipeline "${patch.pipeline}"`);
       }
     }
     if (patch.at === "start") {
@@ -69,7 +70,7 @@ export function applyFeaturePatches<F extends string>(
       const groups = current.filter(isAtomicGroup);
       if (groups.length !== 1) {
         const problem = groups.length === 0 ? "not found" : "found more than once";
-        throw new Error(`preset: feature "${feature}" pipeline "${patch.pipeline}" anchor "${ATOMIC_END}" ${problem}`);
+        throw new Error(`preset: ${owner} pipeline "${patch.pipeline}" anchor "${ATOMIC_END}" ${problem}`);
       }
       const group = groups[0]!;
       const groupIndex = current.indexOf(group);
@@ -83,7 +84,7 @@ export function applyFeaturePatches<F extends string>(
       const matches = flat.filter((ref) => ref.step === patch.anchor);
       if (matches.length !== 1) {
         const problem = matches.length === 0 ? "not found" : "found more than once";
-        throw new Error(`preset: feature "${feature}" pipeline "${patch.pipeline}" anchor "${patch.anchor}" ${problem}`);
+        throw new Error(`preset: ${owner} pipeline "${patch.pipeline}" anchor "${patch.anchor}" ${problem}`);
       }
       const ref = matches[0]!;
       if (ref.subIndex === undefined) {

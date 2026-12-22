@@ -494,6 +494,11 @@
 
 ### Added
 
+- `definePreset()` takes `patches`: steps inserted into a composed pipeline with `pipeline`, `steps`, `at` and `anchor`, applied
+  after the feature patches and before `overrides`, so a pipeline keeps its guard steps and atomic groups where an
+  override would replace the whole list. A failing patch is `preset/patch`; one for an overridden or excluded pipeline
+  is `preset/patch-replaced`, and a guard step it added that the override drops is still `preset/override-drops-guard`.
+  Without the option nothing changes. See "Options" in the consuming guide.
 - Working copies for live pages: with `revisions: { workingCopy: true | [collections] }`, saving a live entry stores a
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard

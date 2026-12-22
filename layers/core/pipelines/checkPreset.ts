@@ -125,6 +125,15 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
 
 export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions";
 
+/**
+ * One insertion into a composed pipeline, given to `definePreset()` as `patches`: `steps` go `before` or `after` the
+ * step named by `anchor` (an entry of an atomic group is addressed by its own name and the steps join that group),
+ * or at the `start` or `end` of the list.
+ */
+export type PresetPatch<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> =
+  | { pipeline: PresetPipelineName<C>; steps: readonly NoInfer<S>[]; at: "before" | "after"; anchor: NoInfer<S> }
+  | { pipeline: PresetPipelineName<C>; steps: readonly NoInfer<S>[]; at: "start" | "end" };
+
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
   modules: readonly { use: string; config?: unknown }[];
   features: readonly Feature[];
@@ -132,6 +141,16 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }>; editor?: "fields" | "blocks"; hiddenBlocks?: boolean }>;
   fieldTypes?: FieldTypes;
   overrides?: Partial<Record<PresetPipelineName<C>, readonly PresetEntry<NoInfer<S>>[]>>;
+  /**
+   * Steps inserted into composed pipelines, in the order given, after the features' own insertions and before
+   * `overrides` apply: the pipeline keeps everything the preset composes for it, guard steps included. A patch that
+   * names an unknown pipeline or anchor, an anchor found more than once, or a step the pipeline already runs is
+   * reported as `preset/patch`. A patch for a pipeline that is also overridden or excluded changes nothing in the
+   * result and is reported as `preset/patch-replaced`; a guard step it added and the override drops is reported as
+   * `preset/override-drops-guard`. The anchor names a step of the composed list as the features leave it: `authz.requireRole` and `events.relay`
+   * are added afterwards and cannot be anchors. `presetModuleConfig()` and `presetAuthzPipelines()` do not see patches.
+   */
+  patches?: readonly PresetPatch<C, S>[];
   /**
    * Per overridden pipeline, the guard steps its override drops on purpose, each mapped to the step that takes
    * its place: `{ deletePage: { "authz.require:pages.delete": "authz.require:pages.manage" } }`. A guard step
@@ -986,6 +1005,14 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  for (const patch of options.patches ?? []) {
+    try {
+      pipelines = applyFeaturePatches(pipelines, "patches", [patch], enabledFeatures, 'option "patches"');
+    } catch (err) {
+      sink.report({ code: "preset/patch", pipeline: patch.pipeline, message: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
   if (enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE)) checkWorkflow(options.modules, collections, options.collectionsUi, sink);
 
   const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
@@ -1117,6 +1144,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const name of excludeNames) {
     if (overrideNames.has(name)) {
       sink.report({ code: "preset/override-and-exclude", pipeline: name, message: `preset: pipeline "${name}" is both overridden and excluded` });
+    }
+  }
+
+  for (const name of new Set((options.patches ?? []).map((patch) => patch.pipeline))) {
+    if (overrideNames.has(name) || excludeNames.has(name)) {
+      const how = overrideNames.has(name) ? "overridden, and the override replaces the whole step list" : "excluded";
+      sink.warn({ code: "preset/patch-replaced", pipeline: name, message: `preset: patches for pipeline "${name}" have no effect – it is ${how}` });
     }
   }
 
