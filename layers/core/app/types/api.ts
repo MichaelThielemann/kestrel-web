@@ -38,6 +38,8 @@ export interface ApiFieldError {
   segment?: string
   /** The reserved path the refused path lies under, for reason `reserved`. */
   reservedPath?: string
+  /** The collection and locale of each published document below that would lose its path, for reason `publishedBelowLosePath`. */
+  affected?: { type: string; locale: string }[]
 }
 
 /** A reference a write refused: the field that holds it and the target; a media file of a type its field does not accept also carries where it sits in the value (`path`), its `contentType` and the media types the field `accept`s. */

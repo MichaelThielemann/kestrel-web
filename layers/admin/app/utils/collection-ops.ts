@@ -13,6 +13,8 @@ export interface BatchDeleteReport {
   plainCount: number
   checked: boolean
   verifiable: boolean
+  /** The ids in the order to delete them: every record after the selected ones that refer to it, and those that stay last. */
+  order: string[]
   /** The reference check stopped because the session expired; nothing may be deleted until it is signed in again. */
   sessionExpired?: boolean
 }
@@ -39,5 +41,6 @@ export function buildDeleteReport(ids: string[], referencesById: Map<string, Ref
     plainCount: ids.filter((id) => external(id).some((r) => !isMountReferrer(r))).length,
     checked,
     verifiable,
+    order: [...going, ...ids.filter((id) => !going.has(id))],
   }
 }

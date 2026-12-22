@@ -274,6 +274,14 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
           ctx.fail(err.message)
           return
         }
+        const below = err.details?.fields?.find((f) => f.reason === 'publishedBelowLosePath')
+        if (below) {
+          const locales = new Set((below.affected ?? []).map((a) => a.locale || ctx.input.locale))
+          if (locales.size === 0) locales.add(ctx.input.locale)
+          ctx.input.ops.setError?.(t('editor.translationDeleteBelow', { locales: [...locales].map((l) => l.toUpperCase()).join(', ') }), 'warning')
+          ctx.fail(err.message)
+          return
+        }
         toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), err)
         ctx.fail(err.message)
       },

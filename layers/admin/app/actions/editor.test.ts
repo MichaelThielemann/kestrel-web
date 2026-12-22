@@ -836,6 +836,17 @@ describe('deleteTranslation', () => {
     }
   }
 
+  it('words the refusal for entries published below as a warning, without the server text or an error id', async () => {
+    const message = 'pages (de) is published below and would lose its path; give the page a slug in that locale or withdraw them first'
+    const { deps, toast } = fakeDeps([apiError(400, message, { fields: [{ field: 'slug', message, reason: 'publishedBelowLosePath', affected: [{ type: 'pages', locale: 'de' }] }] })])
+    const { input, ops } = translationInput(deps)
+
+    await runAction(deleteTranslation, input)
+
+    expect(ops.setError).toHaveBeenCalledWith(`editor.translationDeleteBelow:${JSON.stringify({ locales: 'DE' })}`, 'warning')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('does nothing when the dialog was not confirmed', async () => {
     const { deps, calls } = fakeDeps([])
     const { input, navigate } = translationInput(deps, false)

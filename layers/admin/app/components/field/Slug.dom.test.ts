@@ -183,6 +183,14 @@ describe('field/Slug full path preview', () => {
     expect(wrapper.get('input').attributes('aria-describedby')).toContain(notes.attributes('id'))
   })
 
+  it('names a parent with a rich text title by its words', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
+      ...previewing({ path: '/ueber-uns/team', exposesParentSlug: { type: 'pages', id: 'p1', label: '<h1>About <em>us</em></h1>' } }),
+    })
+    expect(wrapper.get('.field-slug__notes').text()).toBe('This address includes the part of "About us", which is not published in this language.')
+  })
+
   it('names in the admin language why a live page would not be reachable', async () => {
     const reason = 'refused'
     const wrapper = await mountSuspended(FieldSlug, {

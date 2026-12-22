@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { computed } from 'vue'
 import { slugify } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -74,7 +75,7 @@ const taken = computed(() => {
   const conflict = preview.value?.conflict
   if (!conflict) return undefined
   const locale = conflict.locale.toUpperCase()
-  return capabilities.hasVerb(conflict.type, 'readAny') ? t('field.slug.taken', { path: conflict.path, locale, label: conflict.label }) : t('editor.pathTaken', { path: conflict.path, locale })
+  return capabilities.hasVerb(conflict.type, 'readAny') ? t('field.slug.taken', { path: conflict.path, locale, label: titleText(conflict.label) }) : t('editor.pathTaken', { path: conflict.path, locale })
 })
 const displayError = computed(() => {
   if (reserved.value) return t('field.slug.reserved', { slug: model.value ?? '' })
@@ -85,8 +86,8 @@ const displayError = computed(() => {
 const notes = computed(() => {
   const current = preview.value
   if (!current) return []
-  const out = current.shadows.map((shadow) => t('field.slug.shadows', { path: shadow.path, label: shadow.label }))
-  if (current.exposesParentSlug) out.push(t('field.slug.exposesParent', { label: current.exposesParentSlug.label }))
+  const out = current.shadows.map((shadow) => t('field.slug.shadows', { path: shadow.path, label: titleText(shadow.label) }))
+  if (current.exposesParentSlug) out.push(t('field.slug.exposesParent', { label: titleText(current.exposesParentSlug.label) }))
   const unreachable = paths?.unreachable.value
   const parentHasError = isParentCode(form?.errorReasons[PARENT_FIELD]) && isParentCode(current.reasonDetail?.code)
   if (unreachable && !displayError.value && !parentHasError) out.push(t('field.slug.unreachable', { reason: pathReasonText(t, current) }))

@@ -6,6 +6,7 @@ import { fakeDeps, ledFailure, noTrashCapabilities, referencedFailure } from './
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
+import { buildDeleteReport } from '../utils/collection-ops'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
 import type { DisplayText } from '../utils/display-text'
 import { en } from '../i18n/en'
@@ -443,5 +444,19 @@ describe('bulkDelete of entries that refer to each other', () => {
     const { gone, refused } = await run(['parent', 'child'], { parent: ['child'] }, ['child'])
     expect(gone).toEqual([])
     expect(refused).toEqual(['parent'])
+  })
+})
+
+describe('bulkDelete in the order the delete preview gives', () => {
+  it('sends one request for each of many nested entries', async () => {
+    const ids = Array.from({ length: 32 }, (_, i) => `p${i}`)
+    const references = new Map(ids.slice(0, -1).map((id, i) => [id, [{ type: 'pages', id: `p${i + 1}`, field: 'parent' }]]))
+    const { order } = buildDeleteReport(ids, references, true, 'pages')
+    const { deps, calls } = fakeDeps([])
+
+    await runAction(bulkDelete, { deps, collection: 'pages', ids: order, confirmed: true, ops: fakeOps(), refresh: vi.fn() })
+
+    expect(order).toEqual([...ids].reverse())
+    expect(calls).toHaveLength(32)
   })
 })

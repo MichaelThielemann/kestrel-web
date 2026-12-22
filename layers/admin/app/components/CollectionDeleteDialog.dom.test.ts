@@ -6,7 +6,7 @@ import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
 function reportOf(overrides: Partial<BatchDeleteReport>): BatchDeleteReport {
-  return { count: 1, referencedCount: 0, referenced: [], references: [], mountedCount: 0, plainCount: 0, checked: true, verifiable: true, ...overrides }
+  return { count: 1, referencedCount: 0, referenced: [], references: [], mountedCount: 0, plainCount: 0, checked: true, verifiable: true, order: [], ...overrides }
 }
 
 describe('CollectionDeleteDialog', () => {
@@ -401,5 +401,26 @@ describe('CollectionDeleteDialog', () => {
       expect(en[key]).not.toMatch(/\bpage\b/i)
       expect(de[key]).not.toMatch(/Seite/)
     }
+  })
+
+  it('promises no number while the reference check is incomplete', async () => {
+    const several = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false }) }, attachTo: document.body })
+    onTestFinished(() => several.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteSummaryUpTo'].replace('{n}', '3'))
+    expect(document.body.textContent).not.toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
+    several.unmount()
+
+    const rest = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, checked: false, referencedCount: 1, plainCount: 1, references: [{ type: 'news', id: 'n', field: 'body' }] }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => rest.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteSummaryUpToOne'])
+  })
+
+  it('keeps the number where the collection has no reference check at all', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false, verifiable: false }) }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
   })
 })

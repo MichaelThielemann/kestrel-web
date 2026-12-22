@@ -76,6 +76,11 @@ const refusedText = computed(() => {
 const summary = computed(() => {
   const count = props.report?.count ?? 0
   const rest = count - (props.report?.referencedCount ?? 0)
+  if (count > 1 && props.report?.verifiable && !props.report.checked) {
+    const most = rest || count
+    if (trash.value) return t(most === 1 ? 'list.trashSummaryUpToOne' : 'list.trashSummaryUpTo', { n: most })
+    return t(most === 1 ? 'list.deleteSummaryUpToOne' : 'list.deleteSummaryUpTo', { n: most })
+  }
   if (rest > 0 && rest < count) {
     const values = { n: rest, total: count }
     if (trash.value) return t(rest === 1 ? 'list.trashSummaryPartOne' : 'list.trashSummaryPart', values)
