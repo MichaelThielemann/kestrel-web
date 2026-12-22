@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { headerAction } from "../../support/header.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -16,7 +17,7 @@ test("deleting a page moves it to the trash, takes it from visitors, and restori
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "papierkorb-seite", title: "Papierkorb Seite", status: "published", body }));
   try {
     await page.goto(`/admin/pages/${id}?locale=de`);
-    await page.getByRole("button", { name: "Löschen", exact: true }).first().click();
+    await headerAction(page, "Löschen");
     const dialog = page.getByRole("dialog", { name: /löschen/i });
     await expect(dialog).toContainText("Papierkorb");
     await expect(dialog).not.toContainText("nicht rückgängig");

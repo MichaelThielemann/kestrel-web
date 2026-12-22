@@ -91,9 +91,6 @@ function onHistorySelect(value: string) {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;
     }
-    &__ampel .editor-status:not(:has(.editor-status__dot, .editor-status__mark)) {
-      padding-inline-start: calc(var(--k-space-4) + 14px + var(--k-space-6));
-    }
     &__hint {
       @include mixins.sr-only;
     }

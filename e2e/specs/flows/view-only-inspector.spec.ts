@@ -28,7 +28,7 @@ test("an account that may only read sees the visibility of a block as text and h
     await expect(page.getByText("Ausgeblendet").first()).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Auf der Website anzeigen" })).toHaveValue("Aus");
     await expect(page.getByRole("button", { name: "Block ausblenden" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Löschen" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Löschen", includeHidden: true })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Überschrift" })).toHaveAttribute("readonly", "");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

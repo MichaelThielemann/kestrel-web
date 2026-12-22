@@ -4,6 +4,7 @@ import { idOf, type Api } from "../../support/api.ts";
 import { ADMIN_STATE, SITE_URL } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { exportedPage, pageFile, siteFile, sitemapLocs } from "../../support/site-export.ts";
+import { headerAction } from "../../support/header.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -78,7 +79,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
   let removed = false;
   try {
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
-    await page.getByRole("button", { name: "Löschen", exact: true }).click();
+    await headerAction(page, "Löschen");
     let dialog = page.getByRole("dialog", { name: "Löschen nicht möglich" });
     await expect(dialog.getByText("Dieser Eintrag kann nicht gelöscht werden, weil andere Einträge darauf verweisen.")).toBeVisible();
     await expect(dialog.getByText("Verweis geloescht")).toBeVisible();
@@ -91,7 +92,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
 
     await adminApi.write("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
-    await page.getByRole("button", { name: "Löschen", exact: true }).click();
+    await headerAction(page, "Löschen");
     dialog = page.getByRole("dialog", { name: "Löschen" });
     await expect(dialog.getByText("Verweis geloescht")).toBeHidden();
     const deleted = waitForPageWrite(page, "DELETE");

@@ -3,6 +3,7 @@ import { save } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { chooseOption } from "../../support/select.ts";
+import { headerAction } from "../../support/header.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -28,7 +29,7 @@ test("a translation created from the copied content is published under its own a
     expect(html).toContain("Deutscher Absatz zum Übernehmen.");
     expect((await visitor.get("/uebersetzung")).status()).toBe(200);
 
-    await page.getByRole("button", { name: "Löschen", exact: true }).click();
+    await headerAction(page, "Löschen");
     const dialog = page.getByRole("dialog", { name: "Löschen" });
     await expect(dialog.getByText(/EN ist eine von 2 Sprachen/)).toBeVisible();
     const removed = page.waitForResponse((response) => response.request().method() === "DELETE" && response.ok());

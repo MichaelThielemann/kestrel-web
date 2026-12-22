@@ -1,6 +1,7 @@
 import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { headerAction } from "../../support/header.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -12,7 +13,7 @@ test("restoring the oldest version from the history shows its content in the edi
 
     await page.goto(`/admin/pages/${id}?locale=de`);
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Zweite Fassung");
-    await page.getByRole("button", { name: "Versionsverlauf" }).click();
+    await headerAction(page, "Versionsverlauf");
     const history = page.getByRole("dialog", { name: "Versionsverlauf" });
     const versions = history.getByRole("listbox", { name: "Versionen, neueste zuerst" }).getByRole("option");
     await expect(versions).toHaveCount(2);

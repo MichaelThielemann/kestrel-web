@@ -2,6 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE, EDITOR_STATE } from "../../support/env.ts";
 import { expect, test, type CspWatch } from "../../support/fixtures.ts";
+import { headerAction } from "../../support/header.ts";
 
 test.use({ storageState: EDITOR_STATE });
 
@@ -34,8 +35,8 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await expect(other.getByRole("tooltip")).toContainText("Wird gerade auch von editor bearbeitet");
     await expect(line).toHaveAccessibleDescription("");
     await line.blur();
-    const deleteButton = other.getByRole("button", { name: "Löschen", exact: true });
-    const before = await deleteButton.boundingBox();
+    const firstAction = other.locator(".record-actions button:visible").first();
+    const before = await firstAction.boundingBox();
     await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von editor bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
@@ -44,7 +45,7 @@ test("an editor sees who else has the page open, until that person leaves the ed
     expect((await left).status()).toBe(200);
     await expect(line).toHaveCount(0, { timeout: 45_000 });
     await expect(other.locator(".presence-slot")).toHaveCount(1);
-    expect((await deleteButton.boundingBox())?.x).toBe(before?.x);
+    expect((await firstAction.boundingBox())?.x).toBe(before?.x);
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/pages/${id}`);
@@ -59,7 +60,7 @@ test("the delete confirmation of a collection entry names the person who has it 
     await openRecord(other, "blog", id);
     await expect(other.locator(".presence-status__line")).toHaveText("editor");
 
-    await other.getByRole("button", { name: "Löschen", exact: true }).click();
+    await headerAction(other, "Löschen");
     const dialog = other.getByRole("dialog");
     await expect(dialog).toContainText("Wird gerade auch von editor bearbeitet.");
     await dialog.getByRole("button", { name: "Abbrechen" }).click();

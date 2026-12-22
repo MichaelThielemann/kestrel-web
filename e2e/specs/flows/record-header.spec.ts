@@ -223,5 +223,9 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await expect(remove).toHaveClass(/ui-menu__item--danger/);
   await remove.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(more).toBeFocused();
 });
