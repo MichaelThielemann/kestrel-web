@@ -996,7 +996,7 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.copyFailedTrash': 'Im Papierkorb, aber die öffentliche Kopie von {names} ist noch online. Erneut versuchen entfernt sie.',
   'media.trash.copyFailedRestore': 'Wiederhergestellt, aber die öffentliche Kopie von {names} konnte noch nicht geschrieben werden. Erneut versuchen schreibt sie.',
   'media.trash.copyRetry': 'Erneut versuchen',
-  'media.trash.unnamedFile': 'eine Datei',
+  'media.trash.unnamedFile': 'einer Datei',
   'media.trash.copyRetryAgain': 'Erneut versucht, ohne Erfolg.',
   'media.trash.copyDone': 'Die öffentlichen Kopien sind in Ordnung.',
   'media.trash.notRestored': 'Nicht wiederhergestellt: {names}',
