@@ -11,7 +11,7 @@ const stubs = { KestrelCollectionEditor: true, KestrelRedirectsAuto: true, Kestr
 const calls: string[] = []
 const WritableEditor = defineComponent({
   setup(_props, { expose }) {
-    expose({ canWrite: true, canUndo: true, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => calls.push('undo'), redo: () => calls.push('redo') })
+    expose({ values: {}, canWrite: true, canUndo: true, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => calls.push('undo'), redo: () => calls.push('redo') })
     return () => h('div')
   },
 })
@@ -38,7 +38,7 @@ async function mountWritable(phone: boolean) {
 
 async function mountFor(collection: string) {
   stubMatchMedia(false)
-  return mountSuspended(SingletonEditor, { props: { collection, title: collection }, global: { stubs } })
+  return mountSuspended(SingletonEditor, { props: { collection, title: collection }, global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } } })
 }
 
 describe('SingletonEditor', () => {
