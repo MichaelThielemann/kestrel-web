@@ -17,7 +17,7 @@ describe('trashStatus', () => {
 })
 
 describe('trashComesBack', () => {
-  const run = { method: 'POST', path: '/x' }
+  const run = { method: 'POST', path: '/x' } as const
 
   it('is live without steps, and for a caller who holds a step into the live state', () => {
     expect(trashComesBack(undefined, workflow)).toBe('live')
