@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiTextInput from './TextInput.vue'
 import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, type ShallowRef } from 'vue'
 import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
 import { getLocalTimeZone, now, toCalendarDate, type DateValue } from '@internationalized/date'
@@ -10,7 +11,8 @@ import UiTimeInput from './TimeInput.vue'
 import UiDateRangeCalendar from './DateRangeCalendar.vue'
 import UiDateRangeTimes from './DateRangeTimes.vue'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
-import { segmentText } from '../../utils/date-segment'
+import { segmentNames, segmentText } from '../../utils/date-segment'
+import { shownDate } from '../../utils/date-shown'
 import { timeTextOf } from '../../utils/time-text'
 import { defaultTime, normalizeRange, type DateRangeValue, type RangeEnd } from '../../utils/date-range'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -216,6 +218,12 @@ function returnFocus(event: Event) {
       @set="write"
       @invalid="(end, invalid) => emit('invalid', end, invalid)"
     />
+    <div v-else-if="viewOnly" class="ui-daterange__ends">
+      <div v-for="end in ENDS" :key="end" class="ui-daterange__end" :class="timed ? 'ui-daterange__end--timed' : 'ui-daterange__end--time'">
+        <span :id="labelIds[end]" class="ui-daterange__label">{{ labelOf(end) }}</span>
+        <UiTextInput :id="end === 'from' ? fromId : undefined" :model-value="shownDate(range[end], datePrecision, displayLocale)" readonly :aria-labelledby="labelIds[end]" />
+      </div>
+    </div>
     <PopoverRoot v-else v-model:open="open">
       <PopoverAnchor as-child>
       <div class="ui-daterange__ends">
@@ -240,12 +248,12 @@ function returnFocus(event: Event) {
             @update:model-value="(v: DateValue | undefined) => onField(end, v)"
           >
             <span class="ui-datepicker__segments">
-              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty" role="textbox" tabindex="0" aria-readonly="true" :aria-labelledby="labelIds[end]"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
               <template v-else>
-                <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
+                <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" v-bind="segmentNames(item.part, item.value, t)" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
               </template>
             </span>
-            <UiTooltip v-if="!viewOnly && !(readonly && !valueOf(end))">
+            <UiTooltip v-if="!(readonly && !valueOf(end))">
             <button
               :ref="(el) => setEl(triggerEls, end, el)"
               type="button"

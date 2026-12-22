@@ -5,6 +5,7 @@ import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { resolveLocalized } from '../../utils/localized'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { storedValueText } from '../../utils/kestrel/datetime-value'
 import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -35,7 +36,7 @@ const shownZone = computed(() => (showsUtc.value ? 'UTC' : zoneName.value))
 const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => {
   if (zoneBlocks.value) return zone.own.value ? undefined : t('field.datetime.zone_unavailable')
-  return unreadable.value ? t('field.datetime.unreadable') : undefined
+  return unreadable.value ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', { value: storedValueText(model.value) }) : undefined
 })
 const typedInvalid = reactive({ from: false, to: false })
 const incomplete = ref(false)
@@ -80,7 +81,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
       <UiDateRangePicker
         v-model="text"
         :precision="mode"
-        :disabled="(disabled && !viewOnly) || (zoneBlocks && !showsUtc)"
+        :disabled="!viewOnly && (disabled || (zoneBlocks && !showsUtc))"
         :readonly="viewOnly || showsUtc"
         :aria-label="label"
         :from-label="labels.from"

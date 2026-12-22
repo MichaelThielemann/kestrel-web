@@ -70,7 +70,7 @@ const warning = computed(() => {
     box-sizing: border-box;
     inline-size: 100%;
     min-block-size: var(--k-h-control);
-    padding: var(--k-space-8);
+    padding: var(--k-space-4) var(--k-space-8);
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
     background: var(--k-bg-subtle);

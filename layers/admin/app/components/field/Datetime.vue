@@ -28,7 +28,7 @@ const showsUtc = computed(() => zoneBlocks.value && stored.value !== null)
 const shownZone = computed(() => (showsUtc.value ? 'UTC' : zone.name.value))
 const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => (zoneBlocks.value && !zone.own.value ? t('field.datetime.zone_unavailable') : undefined))
-const shownError = computed(() => (unreadable.value ? t('field.datetime.unreadable', { value: storedValueText(model.value) }) : typedInvalid.value || incomplete.value ? null : props.error))
+const shownError = computed(() => (unreadable.value ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', { value: storedValueText(model.value) }) : typedInvalid.value || incomplete.value ? null : props.error))
 const root = ref<HTMLElement | null>(null)
 function clearStored() {
   model.value = null
@@ -55,7 +55,7 @@ const single = computed<string | null>({
         <UiDatePicker
           v-model="single"
           :precision="precision"
-          :disabled="(disabled && !viewOnly) || (zoneBlocks && !showsUtc)"
+          :disabled="!viewOnly && (disabled || (zoneBlocks && !showsUtc))"
           :readonly="viewOnly || showsUtc"
           :aria-label="label"
           :locale="lang"

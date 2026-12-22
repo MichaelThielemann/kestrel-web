@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiButton from '../ui/Button.vue'
 import UiButtonGroup from '../ui/ButtonGroup.vue'
@@ -9,6 +9,7 @@ import LinkInternalPicker from './LinkInternalPicker.vue'
 import LinkSettings from './LinkSettings.vue'
 import LinkOpen from './LinkOpen.vue'
 import { hasExtras, useLinkField } from '../../composables/useLinkField'
+import type { IconName } from '../../utils/icons'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
 import { fieldIs, type LinkType, type LinkValue } from '#kestrel-admin/types/kestrel'
@@ -42,12 +43,16 @@ const internalCollections = computed(() => {
 
 const { currentType, typeModel, url, email, tel, label, collection, recordId, hash } = useLinkField(model, allowed)
 
-const openTarget = computed<{ href: string; newTab?: boolean } | null>(() => {
-  if (currentType.value === 'external' && /^(https?:\/\/|\/(?![/\\]))/i.test(url.value)) return { href: url.value, newTab: true }
-  if (currentType.value === 'email' && email.value) return { href: `mailto:${encodeURI(email.value)}` }
-  if (currentType.value === 'tel' && tel.value) return { href: `tel:${encodeURI(tel.value)}` }
+const openTarget = computed<{ href: string; icon: IconName; newTab?: boolean } | null>(() => {
+  if (currentType.value === 'external' && /^(https?:\/\/|\/(?![/\\]))/i.test(url.value)) return { href: url.value, icon: 'external-link', newTab: true }
+  if (currentType.value === 'email' && email.value) return { href: `mailto:${encodeURI(email.value)}`, icon: 'message-square' }
+  if (currentType.value === 'tel' && tel.value) return { href: `tel:${encodeURI(tel.value)}`, icon: 'smartphone' }
   return null
 })
+
+const textLabelId = useId()
+const anchorLabelId = useId()
+const shownAnchor = computed(() => (currentType.value === 'tel' || currentType.value === 'email' ? '' : hash.value))
 
 const hasSettings = computed(() => hasExtras(model.value))
 const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value.includes(ltype)).map((ltype) => ({ value: ltype, label: t(TYPE_KEYS[ltype]) })))
@@ -179,18 +184,16 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
           </template>
         </LinkInternalPicker>
       </div>
-      <template v-if="viewOnly">
-        <UiField v-if="label" class="ui-link__extra" :label="t('field.link.text')">
-          <template #default="extra">
-            <UiTextInput :model-value="label" :lang="lang" readonly v-bind="extra" />
-          </template>
-        </UiField>
-        <UiField v-if="hash && currentType !== 'tel' && currentType !== 'email'" class="ui-link__extra" :label="t('field.link.anchor')">
-          <template #default="extra">
-            <UiTextInput :model-value="hash" readonly v-bind="extra" />
-          </template>
-        </UiField>
-      </template>
+      <div v-if="viewOnly && (label || shownAnchor)" class="ui-link__extras" role="group" :aria-label="name">
+        <div v-if="label">
+          <span :id="textLabelId" class="ui-link__extra-label">{{ t('field.link.text') }}</span>
+          <UiTextInput :model-value="label" :lang="lang" readonly :aria-labelledby="textLabelId" />
+        </div>
+        <div v-if="shownAnchor">
+          <span :id="anchorLabelId" class="ui-link__extra-label">{{ t('field.link.anchor') }}</span>
+          <UiTextInput :model-value="shownAnchor" readonly :aria-labelledby="anchorLabelId" />
+        </div>
+      </div>
     </template>
   </UiField>
 </template>
@@ -208,8 +211,16 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
   .ui-link__row {
     display: flex;
   }
-  .ui-link__extra {
+  .ui-link__extras {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-6);
     margin-block-start: var(--k-space-6);
+  }
+  .ui-link__extra-label {
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
   }
   .ui-link__row > * {
     flex: 1 1 auto;

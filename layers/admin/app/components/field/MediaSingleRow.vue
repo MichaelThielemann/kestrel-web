@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { dimensionsLabel } from '../../utils/media-crop'
 import { typeLabel } from '../../utils/library'
@@ -31,19 +31,23 @@ const meta = computed(() => {
   return `${kind} · ${formatSize(item.size)}`
 })
 const altMissing = computed(() => props.item !== null && props.item.contentType.startsWith('image/') && !(props.item.alt ?? '').trim())
+const trashedId = useId()
+const altId = useId()
+const trashed = computed(() => !props.item && props.trashedName !== undefined)
+const description = computed(() => [props.describedby, trashed.value ? trashedId : undefined, altMissing.value ? altId : undefined].filter(Boolean).join(' ') || undefined)
 </script>
 
 <template>
   <div class="field-media-row">
     <div
-      :id="readonly ? controlId : undefined" class="field-media__item" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
-      :aria-label="readonly ? `${name}: ${[shownName, meta].filter(Boolean).join(', ')}` : undefined" :aria-describedby="readonly ? describedby : undefined"
+      :id="readonly ? controlId : undefined" class="field-media__item" :class="{ 'field-media__item--readonly': readonly }" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
+      :aria-label="readonly ? `${name}: ${[shownName, meta].filter(Boolean).join(', ')}` : undefined" :aria-describedby="readonly ? description : undefined"
     >
       <KestrelMediaThumb :path="item?.path ?? null" class="field-media-row__thumb" :content-type="item?.contentType" :alt="''" />
       <span class="field-media-row__text">
         <KestrelUiClipped class="field-media__filename" :text="shownName">{{ shownName }}</KestrelUiClipped>
         <span v-if="meta" class="field-media-row__meta">{{ meta }}</span>
-        <span v-else-if="!item && trashedName !== undefined" class="field-media__trashed">{{ t('field.media.trashed') }}</span>
+        <span v-else-if="trashed" :id="trashedId" class="field-media__trashed">{{ t('field.media.trashed') }}</span>
       </span>
       <span class="field-media-row__actions">
         <KestrelUiTooltip v-if="canCrop && !readonly">
@@ -63,7 +67,7 @@ const altMissing = computed(() => props.item !== null && props.item.contentType.
         </KestrelUiTooltip>
       </span>
     </div>
-    <p v-if="altMissing" class="field-media-row__warning" data-test="media-alt-warning"><KestrelUiIcon name="triangle-alert" :size="14" aria-hidden="true" />{{ t('field.media.altMissing') }}</p>
+    <p v-if="altMissing" :id="altId" class="field-media-row__warning" data-test="media-alt-warning"><KestrelUiIcon name="triangle-alert" :size="14" aria-hidden="true" />{{ t('field.media.altMissing') }}</p>
   </div>
 </template>
 
@@ -82,6 +86,7 @@ const altMissing = computed(() => props.item !== null && props.item.contentType.
   border: var(--k-line) solid var(--k-border);
   border-radius: var(--k-radius-md);
 }
+.field-media__item--readonly { background: var(--k-bg-subtle); }
 .field-media-row__thumb {
   display: grid;
   place-items: center;

@@ -4,6 +4,7 @@ import { noticeIcon } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
+import UiTextInput from './TextInput.vue'
 import {
   DatePickerRoot, DatePickerField, DatePickerInput, DatePickerTrigger,
   DatePickerContent,
@@ -14,7 +15,8 @@ import {
 import { getLocalTimeZone, now, today, toCalendarDate, type DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { timeTextOf } from '../../utils/time-text'
-import { segmentText } from '../../utils/date-segment'
+import { segmentNames, segmentText } from '../../utils/date-segment'
+import { shownDate } from '../../utils/date-shown'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -148,7 +150,9 @@ function clear() {
 </script>
 
 <template>
+  <UiTextInput v-if="viewOnly" :model-value="shownDate(model, precision, displayLocale)" readonly :aria-label="ariaLabel" :aria-labelledby="labelledby" :aria-describedby="describedby" />
   <DatePickerRoot
+    v-else
     v-model="value"
     v-model:open="open"
     granularity="day"
@@ -169,17 +173,18 @@ function clear() {
         :aria-required="required || undefined"
       >
         <span class="ui-datepicker__segments">
-          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty" role="textbox" tabindex="0" aria-readonly="true" :aria-label="ariaLabel" :aria-labelledby="labelledby" :aria-describedby="describedby"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
           <template v-else>
             <DatePickerInput
               v-for="item in segments"
               :key="item.part"
               :part="item.part"
+              v-bind="segmentNames(item.part, item.value, t)"
               class="ui-datepicker__segment"
             >{{ segmentText(item.part, item.value) }}</DatePickerInput>
           </template>
         </span>
-        <DatePickerTrigger v-if="!viewOnly && !(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
+        <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
         <div class="ui-datepicker__clock">

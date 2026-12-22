@@ -1,8 +1,11 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { resetLocalTimeZone, today } from '@internationalized/date'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import DatePicker from './DatePicker.vue'
+
+const adminLang = vi.hoisted(() => ({ value: 'en' }))
+mockNuxtImport('useAdminLang', () => () => adminLang)
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -169,5 +172,16 @@ describe('Today and Now in the given time zone', () => {
     nowButton?.click()
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-08T03:30:00'])
+  })
+})
+
+describe('UiDatePicker parts to type into', () => {
+  it('are named in the language of the admin, an empty one also saying so', async () => {
+    adminLang.value = 'de'
+    onTestFinished(() => { adminLang.value = 'en' })
+    const wrapper = await mountSuspended(DatePicker, { props: { precision: 'date', locale: 'de', modelValue: null } })
+    const parts = wrapper.findAll('[role="spinbutton"]')
+    expect(parts.map((part) => part.attributes('aria-label'))).toEqual(['Tag', 'Monat', 'Jahr'])
+    expect(parts.map((part) => part.attributes('aria-valuetext'))).toEqual(['leer', 'leer', 'leer'])
   })
 })

@@ -2,6 +2,7 @@
 import { ref, computed, useAttrs } from 'vue'
 import type { IconName } from '../../utils/icons'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 
 defineOptions({ inheritAttrs: false })
 
@@ -22,7 +23,10 @@ const props = withDefaults(
 const model = defineModel<string | null>()
 const { t } = useT()
 const attrs = useAttrs()
-const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.readonly !== false ? '—' : props.placeholder))
+const isReadonly = computed(() => attrs.readonly !== undefined && attrs.readonly !== false)
+const shownPlaceholder = computed(() => (isReadonly.value ? '—' : props.placeholder))
+const readonlyInput = ref<HTMLInputElement | null>(null)
+const clipped = useTruncated(readonlyInput, () => model.value ?? '')
 
 const revealable = computed(() => props.type === 'password' || props.reveal)
 const revealed = ref(false)
@@ -33,7 +37,21 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
 <template>
   <div class="ui-input-wrap">
     <KestrelUiIcon v-if="icon" :name="icon" :size="14" class="ui-input__icon" />
+    <KestrelUiTooltip v-if="isReadonly && !revealable" touch :disabled="!clipped">
+      <input
+        ref="readonlyInput"
+        :value="model"
+        :type="type"
+        :placeholder="shownPlaceholder"
+        :disabled="disabled"
+        class="ui-input"
+        :class="{ 'ui-input--slim': slim, 'ui-input--icon': icon }"
+        v-bind="$attrs"
+      >
+      <template #content><span class="ui-input__full">{{ model }}</span></template>
+    </KestrelUiTooltip>
     <input
+      v-else
       v-model="model"
       :type="inputType"
       :placeholder="shownPlaceholder"
@@ -82,6 +100,10 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     &--icon {
       padding-inline-start: calc(var(--k-space-8) + var(--k-icon-sm) + var(--k-space-6));
     }
+  }
+
+  .ui-input__full {
+    overflow-wrap: anywhere;
   }
 
   .ui-input__icon {

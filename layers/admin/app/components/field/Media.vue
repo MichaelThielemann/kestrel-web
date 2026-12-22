@@ -276,7 +276,7 @@ async function onConfirm(picked: string[]) {
           :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error"
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
-        <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" :model-value="t('field.media.empty')" readonly :aria-describedby="f['aria-describedby']" />
+        <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
         <p v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</p>
         <KestrelFieldMediaDropzone
           v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error"

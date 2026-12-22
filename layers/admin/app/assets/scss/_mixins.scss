@@ -128,6 +128,7 @@
     box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
   }
   &[readonly] {
+    text-overflow: ellipsis;
     border-color: var(--k-border);
     background: var(--k-bg-subtle);
     color: var(--k-text);

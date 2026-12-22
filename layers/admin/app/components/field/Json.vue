@@ -51,6 +51,7 @@ function onInput(value: string | null | undefined) {
   }
 }
 
+const rows = computed(() => (viewOnly.value ? Math.min(16, Math.max(1, raw.value.split('\n').length)) : 6))
 const shownError = computed(() => localError.value ?? props.error ?? null)
 </script>
 
@@ -59,7 +60,8 @@ const shownError = computed(() => localError.value ?? props.error ?? null)
     <template #default="f">
       <UiTextarea
         :model-value="raw"
-        :rows="6"
+        class="field-json__value"
+        :rows="rows"
         :lang="lang"
         :disabled="disabled && !viewOnly"
         :readonly="viewOnly"
@@ -69,3 +71,13 @@ const shownError = computed(() => localError.value ?? props.error ?? null)
     </template>
   </UiField>
 </template>
+
+<style lang="scss" scoped>
+.field-json__value[readonly] {
+  field-sizing: content;
+  max-block-size: 22rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-border-strong) transparent;
+}
+</style>

@@ -75,7 +75,7 @@ const readOnlyText = computed(() => {
         :aria-describedby="describedby"
       />
       <div v-if="openPath" class="ui-link__text-suffix">
-        <LinkOpen :to="openPath" :name="name ?? ''" />
+        <LinkOpen :to="openPath" icon="file-text" :name="name ?? ''" />
       </div>
     </div>
     <UiSelect
