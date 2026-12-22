@@ -44,6 +44,7 @@ const props = defineProps<{
   savedAt?: number | null
 
   workingCopy?: boolean
+  neverSaved?: boolean
 }>()
 const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
@@ -73,7 +74,7 @@ onUnmounted(() => {
 })
 
 const stopSavedWatch = watch(() => props.saving, (saving, was) => {
-  if (saving || !was || props.dirty) return
+  if (saving || !was || props.dirty || props.neverSaved) return
   now.value = Date.now()
   savedLocally.value = now.value
   savedNow.value = true
@@ -127,6 +128,7 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
 const save = computed<{ state: SaveState; tone: Tone; word: string; detail: string; when?: string }>(() => {
   if (props.saving) return { state: 'saving', tone: 'amber', word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
+  if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
   if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')

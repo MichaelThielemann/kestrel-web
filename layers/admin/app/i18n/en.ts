@@ -514,6 +514,7 @@ export const en = {
   'editorStatus.word.savedOn': 'Saved on {date}',
   'editorStatus.detail.saving': 'Saving your changes…',
   'editorStatus.detail.unsaved': 'You have unsaved local changes.',
+  'editorStatus.detail.neverSaved': 'This entry has not been saved yet.',
   'editorStatus.detail.draft': 'Saved as a draft — not on the live site.',
   'editorStatus.detail.published': 'Saved and published.',
   'editorStatus.detail.saved': 'All changes saved.',

@@ -516,6 +516,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.savedOn': 'Gespeichert am {date}',
   'editorStatus.detail.saving': 'Änderungen werden gespeichert…',
   'editorStatus.detail.unsaved': 'Es gibt ungespeicherte lokale Änderungen.',
+  'editorStatus.detail.neverSaved': 'Dieser Eintrag ist noch nicht gespeichert.',
   'editorStatus.detail.draft': 'Als Entwurf gespeichert — nicht auf der Live-Seite.',
   'editorStatus.detail.published': 'Gespeichert und veröffentlicht.',
   'editorStatus.detail.saved': 'Alle Änderungen gespeichert.',

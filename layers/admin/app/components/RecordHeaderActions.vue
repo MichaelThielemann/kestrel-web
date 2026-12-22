@@ -29,6 +29,7 @@ const props = defineProps<{
   status?: string
   stateWord?: string
   savedAt?: number | null
+  neverSaved?: boolean
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
   deliveryLoading: boolean
@@ -188,6 +189,7 @@ function onOverflowSelect(value: string) {
         :state-word="stateWord"
         :saved-at="savedAt"
         :working-copy="copy?.pending === true && copy.live"
+        :never-saved="neverSaved"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"
         :delivery-loading="deliveryLoading"

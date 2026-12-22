@@ -137,6 +137,24 @@ describe('EditorStatus save state', () => {
       expect(wrapper.find('.editor-status').attributes('data-state')).toBe('unsaved')
       wrapper.unmount()
     })
+
+    it('does not say saved after a refused first save of a new entry', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true, neverSaved: true } })
+      await wrapper.setProps({ saving: false, dirty: false })
+      expect(wrapper.find('.editor-status').attributes('data-state')).toBe('unsaved')
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.unsaved'])
+      expect(wrapper.find('.editor-status').attributes('aria-label')).toContain(en['editorStatus.detail.neverSaved'])
+      expect(wrapper.find('.editor-status svg').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('says unsaved for a new entry nobody has stored yet, before and after saving fails', async () => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, neverSaved: true } })
+      expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.unsaved'])
+      await wrapper.setProps({ neverSaved: false, savedAt: Date.now() })
+      expect(wrapper.find('.editor-status').attributes('data-state')).toBe('rest')
+      wrapper.unmount()
+    })
   })
 })
 
