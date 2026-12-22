@@ -163,12 +163,16 @@ export interface EventsRetryAllInput extends WithDeps {
   ops: BusyPort
   refresh: RefreshPort
   count: number
+  /** Where the warning about dead events left out of the retry is shown; without it, nothing is shown. */
+  notice?: (message: string) => void
 }
 
 export interface EventsRetryOneInput extends WithDeps {
   ops: BusyPort
   refresh: RefreshPort
   id: string
+  /** Where a refusal because the abandoned run is still going is shown; without it, a toast shows it. */
+  notice?: (message: string) => void
 }
 
 export interface EventsAbandonInput extends WithDeps {
@@ -708,7 +712,10 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryDead') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
-        ctx.input.deps.toast.success(ctx.input.deps.t(`events.retriedAll_${pluralRule(ctx.input.deps.lang?.(), value.retried)}`, { count: value.retried }))
+        const { deps, notice } = ctx.input
+        const skipped = value.skipped ?? 0
+        if (value.retried > 0 || skipped === 0) deps.toast.success(deps.t(`events.retriedAll_${pluralRule(deps.lang?.(), value.retried)}`, { count: value.retried }))
+        if (skipped > 0) notice?.(deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }))
       },
       onError: (ctx, err) => {
         const { deps, ops } = ctx.input
@@ -761,6 +768,7 @@ export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResul
       },
       onError: (ctx, err) => {
         if (err.code === 'NOT_FOUND') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryNotFound'), err)
+        else if (err.code === 'RUN_ALIVE' && ctx.input.notice) ctx.input.notice(ctx.input.deps.t('events.retryRunAlive'))
         else if (err.code === 'RUN_ALIVE') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryRunAlive'), err)
         else toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('events.retryFailed')), err)
         ctx.fail(err.message || 'events.retryFailed')

@@ -267,7 +267,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue every dead-letter event */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue every dead-letter event except those whose abandoned run is still going in this process; skipped counts those */
         post: operations["eventsRetryDead"];
         delete?: never;
         options?: never;
@@ -5183,6 +5183,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         retried: number;
+                        skipped: number;
                     };
                 };
             };

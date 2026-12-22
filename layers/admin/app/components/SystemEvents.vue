@@ -9,6 +9,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '../utils/validation-text'
+import { deadReasonText } from '../utils/dead-reason'
 import { humanizeRelativeTime } from '../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -34,6 +35,7 @@ const retryOneBusy = ref<string | null>(null)
 const confirmRetryAll = ref(false)
 const retryAllError = ref<DisplayText | null>(null)
 const retryAllTone = ref<'warning' | null>(null)
+const retryNotice = ref<string | null>(null)
 
 let inFlight = false
 
@@ -80,6 +82,7 @@ async function reload() {
 }
 
 function askRetryAll() {
+  retryNotice.value = null
   retryAllError.value = null
   confirmRetryAll.value = true
 }
@@ -97,6 +100,7 @@ async function retryAll() {
     },
     refresh: reload,
     count: dead.value.length,
+    notice: (message) => { retryNotice.value = message },
   })
   const unexpected = unexpectedText(t, r, t('events.retryFailed'))
   if (unexpected !== null) {
@@ -107,11 +111,13 @@ async function retryAll() {
 }
 
 async function retryOne(event: DeadEvent) {
+  retryNotice.value = null
   const r = await runAction(eventsRetryOne, {
     deps,
     ops: { setBusy: (on) => { retryOneBusy.value = on ? event.id : null }, busy: () => retryOneBusy.value === event.id },
     refresh: reload,
     id: event.id,
+    notice: (message) => { retryNotice.value = message },
   })
   toastUnexpected(deps, r, t('events.retryFailed'))
   return r
@@ -156,6 +162,7 @@ async function retryOne(event: DeadEvent) {
             {{ t('events.retryAll') }}
           </KestrelUiButton>
         </template>
+        <div v-if="retryNotice" class="events__notice"><KestrelUiAlert variant="warning">{{ retryNotice }}</KestrelUiAlert></div>
         <KestrelUiEmptyState v-if="canDead && dead.length === 0" icon="check" :title="t('events.noDead')" />
         <KestrelUiTableScroll v-else-if="canDead" :label="t('system.tabs.events')">
           <KestrelUiTable stack>
@@ -175,7 +182,7 @@ async function retryOne(event: DeadEvent) {
                 <td class="events__mono">{{ event.pipeline || '—' }}</td>
                 <td class="events__mono">{{ event.runId || '—' }}</td>
                 <td>{{ event.attempts }}</td>
-                <td class="events__error">{{ event.error }}</td>
+                <td class="events__error">{{ deadReasonText(t, event.error) }}</td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">
@@ -225,6 +232,10 @@ async function retryOne(event: DeadEvent) {
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);
+    }
+
+    &__notice {
+      padding: var(--k-space-4);
     }
 
     &__error {

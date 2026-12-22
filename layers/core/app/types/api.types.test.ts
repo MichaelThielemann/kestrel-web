@@ -198,7 +198,7 @@ interface ExpectedInsightsRecentFailure {
   message?: string
 }
 
-interface ExpectedEventsRetryResult { retried: number }
+interface ExpectedEventsRetryResult { retried: number, skipped?: number }
 
 interface ExpectedIdentity { id: string; claims: { roles: string[]; username?: string } }
 

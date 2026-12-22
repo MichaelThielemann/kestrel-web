@@ -442,7 +442,7 @@ export type EventsQueueStatus = ResponseOf<'eventsQueueStatus', 200>
 
 export type DeadEventsResponse = ResponseOf<'eventsDead', 200>
 export type DeadEvent = DeadEventsResponse['items'][number]
-export interface EventsRetryResult { retried: number }
+export interface EventsRetryResult { retried: number, skipped?: number }
 export type EventsAbandonResult = ResponseOf<'eventsAbandon', 200>
 
 /** Where the effective robots.txt policy comes from: the project's configuration, `KESTREL_ROBOTS_POLICY`, or delivery-static's rule for a missing policy (`allow` in a production process, else `disallow`). */

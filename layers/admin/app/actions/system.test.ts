@@ -1230,6 +1230,29 @@ describe('eventsRetryAll', () => {
     expect(busyLog).toEqual([true, false])
   })
 
+  it('warns instead of toasting success when every dead event was skipped because its run is still going', async () => {
+    const { deps, toast } = fakeMigrationsOrEventsDeps([{ retried: 0, skipped: 2 }])
+    const { ops } = fakeOps()
+    const notice = vi.fn()
+
+    const result = await runAction(eventsRetryAll, { deps, ops, refresh: fakeRefresh().refresh, count: 2, notice })
+
+    expect(result.ok).toBe(true)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(notice).toHaveBeenCalledWith('events.retrySkipped_other:{"count":2}')
+  })
+
+  it('toasts the retried count and warns about the skipped ones on a partial retry', async () => {
+    const { deps, toast } = fakeMigrationsOrEventsDeps([{ retried: 2, skipped: 1 }])
+    const { ops } = fakeOps()
+    const notice = vi.fn()
+
+    await runAction(eventsRetryAll, { deps, ops, refresh: fakeRefresh().refresh, count: 3, notice })
+
+    expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":2}')
+    expect(notice).toHaveBeenCalledWith('events.retrySkipped_one:{"count":1}')
+  })
+
   it('fails the dialog guard and makes no request when count is 0', async () => {
     const { deps, calls } = fakeMigrationsOrEventsDeps([])
     const { ops } = fakeOps()
@@ -1364,17 +1387,19 @@ describe('eventsRetryOne', () => {
     expect(refreshCalls.length).toBe(0)
   })
 
-  it('warns that the run is still going on a 409 RUN_ALIVE, without an error id, and skips the reload', async () => {
+  it('puts the refusal of a 409 RUN_ALIVE into the notice, without a toast or an error id, and skips the reload', async () => {
     const refusal = Object.assign(apiError(409, 'events/queue: the abandoned run of event "evt-1" is still going', { reason: 'run-alive' }), { data: { error: 'still going', code: 'RUN_ALIVE', retryable: false, runId: 'run-5', details: { reason: 'run-alive' } } })
     const { deps, toast } = fakeMigrationsOrEventsDeps([refusal])
     const warning = vi.fn()
+    const notice = vi.fn()
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1' })
+    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1', notice })
 
     expect(result.ok).toBe(false)
-    expect(warning).toHaveBeenCalledWith('events.retryRunAlive')
+    expect(notice).toHaveBeenCalledWith('events.retryRunAlive')
+    expect(warning).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
   })
