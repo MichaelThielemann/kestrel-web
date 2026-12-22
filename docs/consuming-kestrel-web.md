@@ -1927,8 +1927,9 @@ when that field is localized and none otherwise. `checkPreset()` compares them a
 
 A collection without a workflow definition is live in what `collectionsUi` declares, `published` of `status` without a
 declaration. `presetModuleConfig()` gives its `delivery-static` type that `statusField` and `publishedValue` when they
-differ from this default, and `checkPreset()` reports a hand-written type that disagrees as
-`preset/delivery-live-differs`.
+differ from this default. With the `delivery` feature, `checkPreset()` reports a hand-written type that disagrees as
+`preset/delivery-live-differs`, and a `site-default` route whose `liveWhen` names another state, or none where the live
+state is not the default, as `preset/route-live-state-differs`.
 
 #### Who else is editing (`presence`)
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your

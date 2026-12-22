@@ -671,12 +671,12 @@ function checkWorkflow(
   collections: Record<string, CollectionModel>,
   collectionsUi: Record<string, WorkflowUi> | undefined,
   sink: PresetSink,
-): WorkflowDefinitions {
+): WorkflowDefinitions | undefined {
   const resolved = resolveWorkflowDefinitions(modules, collections);
   if (resolved === undefined) return {};
   if ("problem" in resolved) {
     sink.report({ code: "preset/workflow-definition", message: `preset: ${resolved.problem}` });
-    return {};
+    return undefined;
   }
   for (const finding of workflowProblems(resolved.definitions, collections, collectionsUi)) sink.report(finding);
   for (const finding of workflowConsistencyFindings(modules, resolved.definitions, collections)) sink.report(finding);
@@ -1020,7 +1020,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   }
 
   const definitions = enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE) ? checkWorkflow(options.modules, collections, options.collectionsUi, sink) : {};
-  for (const finding of deliveryLiveFindings(options.modules, definitions, collections, options.collectionsUi)) sink.report(finding);
+  if (enabledFeatures.has("delivery") && definitions !== undefined) {
+    for (const finding of deliveryLiveFindings(options.modules, definitions, collections, options.collectionsUi)) sink.report(finding);
+  }
 
   const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
   pipelines = withHiddenBlocksOmitted(pipelines, hiddenBlockOptions);

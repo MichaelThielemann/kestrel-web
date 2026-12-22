@@ -8,6 +8,7 @@ import { BUILTIN_WORKFLOW_STATES, BUILTIN_WORKFLOW_TRANSITIONS, resolveWorkflow,
 import type { WorkflowUi } from "../collections-ui/workflow";
 import type { Workflow } from "../app/types/kestrel";
 import { collectionNames, isGenericCollection, uncapitalize } from "./collections";
+import { normalised } from "./derived-consistency";
 import type { CollectionModel } from "./collections";
 import { anonymousHolds } from "./field-grants";
 import { isRecord, parsedConfigOf } from "./module-config";
@@ -207,12 +208,17 @@ export function workflowLiveValues(definitions: WorkflowDefinitions): Record<str
 
 const CONTENT_MODULE = "@michaelthielemann/kestrel-content-default";
 const DELIVERY_MODULE = "@michaelthielemann/kestrel-delivery-static";
+const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
 
-function typesOf(modules: readonly { use: string; config?: unknown }[], use: string): Record<string, unknown> {
+function recordOf(modules: readonly { use: string; config?: unknown }[], use: string, key: string): Record<string, unknown> {
   const entry = modules.find((candidate) => candidate.use === use);
   const config: unknown = entry === undefined ? undefined : effectiveModuleConfig(entry);
-  const types = isRecord(config) ? config.types : undefined;
-  return isRecord(types) ? types : {};
+  const value = isRecord(config) ? config[key] : undefined;
+  return isRecord(value) ? value : {};
+}
+
+function typesOf(modules: readonly { use: string; config?: unknown }[], use: string): Record<string, unknown> {
+  return recordOf(modules, use, "types");
 }
 
 function localizedStatus(model: CollectionModel | undefined, field: string): boolean {
@@ -254,9 +260,12 @@ export function workflowConsistencyFindings(
   return findings;
 }
 
+const OFFLINE_CONSEQUENCE = "entries in another state go offline with the first start of a new build";
+
 /**
- * The delivery-static types of the collections without a workflow definition that take another state as live than
- * `collectionsUi` and the status field declare. A setting the entry leaves out counts as the module's default.
+ * The delivery-static types and site-default routes of the collections without a workflow definition that take another
+ * state as live than `collectionsUi` and the status field declare. A delivery setting that is left out counts as the
+ * module's default, and a route without a condition on the status field is accepted where that default is declared.
  */
 export function deliveryLiveFindings(
   modules: readonly { use: string; config?: unknown }[],
@@ -265,17 +274,29 @@ export function deliveryLiveFindings(
   collectionsUi: Record<string, WorkflowUi> | undefined,
 ): WorkflowFinding[] {
   const findings: WorkflowFinding[] = [];
-  for (const [collection, routed] of Object.entries(typesOf(modules, DELIVERY_MODULE))) {
+  const declared = (collection: string): { field: string; live: string } | undefined => {
     const model = collections[collection];
-    if (Object.hasOwn(definitions, collection) || model === undefined || !isRecord(routed)) continue;
-    const workflow = resolveWorkflow(collection, model, collectionsUi?.[collection]);
-    if (workflow === undefined) continue;
+    return Object.hasOwn(definitions, collection) || model === undefined ? undefined : resolveWorkflow(collection, model, collectionsUi?.[collection]);
+  };
+  for (const [collection, routed] of Object.entries(typesOf(modules, DELIVERY_MODULE))) {
+    const workflow = declared(collection);
+    if (workflow === undefined || !isRecord(routed)) continue;
     const field = routed.statusField ?? "status";
     const live = routed.publishedValue ?? "published";
     if (field === workflow.field && live === workflow.live) continue;
     findings.push({
       code: "preset/delivery-live-differs",
-      message: `preset: delivery-static type "${collection}" takes ${JSON.stringify(live)} of ${JSON.stringify(field)} as live, but "${collection}" is live in "${workflow.live}" of "${workflow.field}" – set statusField: ${JSON.stringify(workflow.field)} and publishedValue: ${JSON.stringify(workflow.live)} (presetModuleConfig() does)`,
+      message: `preset: delivery-static type "${collection}" takes ${JSON.stringify(live)} of ${JSON.stringify(field)} as live, but "${collection}" is live in "${workflow.live}" of "${workflow.field}" – set statusField: ${JSON.stringify(workflow.field)} and publishedValue: ${JSON.stringify(workflow.live)} (presetModuleConfig() does); ${OFFLINE_CONSEQUENCE}`,
+    });
+  }
+  for (const [collection, route] of Object.entries(recordOf(modules, SITE_MODULE, "routes"))) {
+    const workflow = declared(collection);
+    if (workflow === undefined || !isRecord(route)) continue;
+    const condition = isRecord(route.liveWhen) ? route.liveWhen[workflow.field] : undefined;
+    if (condition === undefined ? workflow.field === "status" && workflow.live === "published" : normalised(condition) === normalised(workflow.live)) continue;
+    findings.push({
+      code: "preset/route-live-state-differs",
+      message: `preset: site-default route "${collection}" has liveWhen ${JSON.stringify(route.liveWhen) ?? "unset"}, but "${collection}" is live in "${workflow.live}" of "${workflow.field}" – set liveWhen: { ${JSON.stringify(workflow.field)}: ${JSON.stringify(workflow.live)} } on the route (presetModuleConfig() does); delivery publishes that state, and ${OFFLINE_CONSEQUENCE}`,
     });
   }
   return findings;

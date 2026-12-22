@@ -337,6 +337,49 @@ describe("delivery and content config of the workflow", () => {
     expect(codes(handWritten)).not.toContain("preset/delivery-live-differs");
   });
 
+  const deliveryFeatures: Feature[] = ["delivery", "sanitizeSvg"];
+  const replaced = (modules: readonly ModuleEntry[], use: string, change: Record<string, unknown>): ModuleEntry[] =>
+    modules.map((entry) => (entry.use === use ? { use, config: { ...boundaryCast<Record<string, unknown>>(effectiveModuleConfig(entry), "json"), ...change } } : entry));
+  const problemsOf = (modules: ModuleEntry[], features: Feature[], collectionsUi?: typeof finishedLive): ReturnType<typeof checkPreset>["problems"] =>
+    checkPreset({ modules, features, collections: types, ...(collectionsUi === undefined ? {} : { collectionsUi }) }).problems;
+  const liveCodes = (problems: ReturnType<typeof checkPreset>["problems"]): string[] => problems.map((problem) => problem.code).filter((code) => code === "preset/delivery-live-differs" || code === "preset/route-live-state-differs");
+  const OFFLINE = /offline with the first start of a new build/;
+
+  it("reports a site route without the declared live state and says what goes offline", () => {
+    const composedModules = presetModuleConfig(options(deliveryFeatures, { collectionsUi: finishedLive }));
+    expect(liveCodes(problemsOf(composedModules, deliveryFeatures, finishedLive))).toEqual([]);
+    for (const liveWhen of [undefined, { status: "published" }]) {
+      const modules = replaced(composedModules, "@michaelthielemann/kestrel-site-default", { routes: { pages: { home: "home", ...(liveWhen === undefined ? {} : { liveWhen }) } } });
+      const problems = problemsOf(modules, deliveryFeatures, finishedLive);
+      expect(liveCodes(problems)).toEqual(["preset/route-live-state-differs"]);
+      expect(problems.find((problem) => problem.code === "preset/route-live-state-differs")?.message).toMatch(OFFLINE);
+    }
+  });
+
+  it("accepts a site route without liveWhen where the live state is the default", () => {
+    const modules = replaced(presetModuleConfig(options(deliveryFeatures)), "@michaelthielemann/kestrel-site-default", { routes: { pages: { home: "home" } } });
+    expect(liveCodes(problemsOf(modules, deliveryFeatures))).toEqual([]);
+  });
+
+  it("says what goes offline when a delivery-static type disagrees with the declared live state", () => {
+    const modules = replaced(presetModuleConfig(options(deliveryFeatures, { collectionsUi: finishedLive })), "@michaelthielemann/kestrel-delivery-static", { types: { pages: {} } });
+    expect(problemsOf(modules, deliveryFeatures, finishedLive).find((problem) => problem.code === "preset/delivery-live-differs")?.message).toMatch(OFFLINE);
+  });
+
+  it("leaves the delivery comparison out when the workflow definition does not expand", () => {
+    const features: Feature[] = ["workflow", ...deliveryFeatures];
+    const broken = replaced(replaced(presetModuleConfig(options(features)), "@michaelthielemann/kestrel-delivery-static", { types: { pages: { statusField: "status", publishedValue: "finished" } } }), WORKFLOW_MODULE, { collections: { pages: "missing" } });
+    const problems = problemsOf(broken, features);
+    expect(problems.map((problem) => problem.code)).toContain("preset/workflow-definition");
+    expect(liveCodes(problems)).toEqual([]);
+  });
+
+  it("compares nothing about delivery while the delivery feature is off", () => {
+    const composedModules = presetModuleConfig(options(deliveryFeatures, { collectionsUi: finishedLive }));
+    const modules = replaced(replaced(composedModules, "@michaelthielemann/kestrel-delivery-static", { types: { pages: {} } }), "@michaelthielemann/kestrel-site-default", { routes: { pages: { home: "home" } } });
+    expect(liveCodes(problemsOf(modules, ["sanitizeSvg"], finishedLive))).toEqual([]);
+  });
+
   it("reports a hand-written delivery-static or content-default entry that disagrees with the workflow about what is live", () => {
     const composedModules = presetModuleConfig(options(["workflow", "delivery", "sanitizeSvg"]));
     const edited = (use: string, change: (types: Record<string, unknown>) => Record<string, unknown>): ModuleEntry[] => composedModules.map((entry) => {

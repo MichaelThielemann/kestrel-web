@@ -4,12 +4,10 @@
 
 ### Breaking
 
-- Delivery takes the live state of a collection without a workflow definition from `collectionsUi`, as the admin, the
-  site and `revisions` do. Until now `presetModuleConfig()` left it at `published` of `status`, so a routed collection
-  declaring another live state was delivered in the wrong state: after the upgrade its entries in the declared state are
-  published and those in `published` are not. `definePreset()` refuses a hand-written `delivery-static` type that
-  disagrees (`preset/delivery-live-differs`). Projects without such a declaration are unaffected. Upgrade rule:
-  `preset/problem` for the refusal; the change of what is delivered has none, by hand: publish all entries of the collection once.
+- With the `delivery` feature, `definePreset()` refuses a hand-written `delivery-static` type
+  (`preset/delivery-live-differs`) or `site-default` route (`preset/route-live-state-differs`) of a collection without a
+  workflow definition that takes another state as live than `collectionsUi` declares. A route without `liveWhen` counts
+  where the declared state is not `published` of `status`. Upgrade rule: `preset/problem`.
 - `kestrel-renderer-nuxt` provides `renderer@2` of Kestrel 7 instead of `renderer@1`: a page that answers with a
   redirect or with 410 is reported as not shown at its address, not as a failed render. A renderer of your own needs a
   release of its own. Upgrade rule: `contracts/renderer-v2` (Kestrel).
@@ -2140,6 +2138,9 @@
 
 ### Fixed
 
+- A routed collection without a workflow definition whose `collectionsUi` declares another live state than `published`
+  was not delivered at all, in neither state: `presetModuleConfig()` left delivery at `published`, which the site route
+  held back. Delivery now takes the declared state, and the entries in it appear with the first start of the new build.
 - `presetModuleConfig()` no longer throws for collections with different status fields when
   `overrides["@michaelthielemann/kestrel-revisions-default"]` sets both `statusField` and `liveStatuses`, as its error
   message recommends. With only one of the two set, the message names the missing one.

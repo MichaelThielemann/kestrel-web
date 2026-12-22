@@ -68,7 +68,7 @@ function scalarText(value: unknown): string | undefined {
 }
 
 
-function normalised(condition: unknown): string {
+export function normalised(condition: unknown): string {
   const scalar = scalarText(condition);
   if (scalar !== undefined) return JSON.stringify({ eq: scalar });
   if (!isRecord(condition) || Object.keys(condition).length !== 1) return JSON.stringify(condition);
