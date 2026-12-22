@@ -6,6 +6,7 @@ import TabList from './TabList.vue'
 const TABS = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'].map((id) => ({ id, label: id }))
 const TAB_WIDTH = 100
 const TRIGGER_WIDTH = 60
+const RESERVE_WIDTH = 40
 
 const originals = {
   clientWidth: Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth'),
@@ -17,14 +18,20 @@ function rect(left: number, right: number): DOMRect {
   return { left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }
 }
 
-function laidOut(frameWidth: number) {
+function offset(el: HTMLElement, labels: Record<string, number>): number {
+  if (el.classList.contains('ui-tabs__more')) return TRIGGER_WIDTH
+  if (el.classList.contains('ui-tabs__label')) return labels[el.textContent ?? ''] ?? 0
+  return el.classList.contains('ui-tabs__more-face') || el.classList.contains('ui-tabs__more-reserve') ? RESERVE_WIDTH : 0
+}
+
+function laidOut(frameWidth: number, labels: Record<string, number>) {
   Object.defineProperty(Element.prototype, 'clientWidth', {
     configurable: true,
     get(this: Element) { return this.classList.contains('ui-tabs-frame') ? frameWidth : 0 },
   })
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
     configurable: true,
-    get(this: HTMLElement) { return this.classList.contains('ui-tabs__more') ? TRIGGER_WIDTH : 0 },
+    get(this: HTMLElement) { return offset(this, labels) },
   })
   Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
     configurable: true,
@@ -36,8 +43,8 @@ function laidOut(frameWidth: number) {
   })
 }
 
-async function mountRow(frameWidth: number, props: Record<string, unknown> = {}) {
-  laidOut(frameWidth)
+async function mountRow(frameWidth: number, props: Record<string, unknown> = {}, labels: Record<string, number> = {}) {
+  laidOut(frameWidth, labels)
   const wrapper = await mountSuspended(TabList, {
     attachTo: document.body,
     props: {
@@ -128,6 +135,13 @@ describe('KestrelUiTabList with overflow="menu"', () => {
     const wrapper = await mountRow(520)
 
     expect(Array.from(document.querySelectorAll('.ui-tabs__label'), (label) => label.getAttribute('data-label'))).toEqual(TABS.map((tab) => tab.label))
+    wrapper.unmount()
+  })
+
+  it('leaves the menu trigger room for the widest tab name it may have to show', async () => {
+    const wrapper = await mountRow(370, {}, { delta: 120 })
+
+    expect(moved()).toEqual(['gamma', 'delta', 'epsilon'])
     wrapper.unmount()
   })
 

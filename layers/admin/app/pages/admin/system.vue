@@ -169,6 +169,11 @@ async function setTab(value: unknown) {
 #{$root} {
   .system {
     @include mixins.page-frame;
+    --admin-bar-primary: 16.5rem;
+
+    &:lang(de) {
+      --admin-bar-primary: 19rem;
+    }
 
     @media (max-width: 40rem) {
       .admin-bar__actions {

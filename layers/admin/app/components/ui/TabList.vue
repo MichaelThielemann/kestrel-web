@@ -94,12 +94,29 @@ function fit() {
     return rtl ? listBox.right - box.left : box.right - listBox.left
   }
   const boxes = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => ({ id: item.dataset.tab ?? '', right: extent(item) }))
-  const trigger = row.querySelector<HTMLElement>('.ui-tabs__more')
-  const moreWidth = trigger ? trigger.offsetWidth + (Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0) : 0
-  const next = hiddenFromRow(boxes, row.clientWidth, moreWidth)
+  const next = hiddenForMenu(row, el, boxes)
   if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
   const shown = boxes.filter((box) => !next.includes(box.id))
   moreOffset.value = shown.length > 0 ? shown[shown.length - 1]!.right : 0
+}
+
+function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, right: number }[]): string[] {
+  const trigger = row.querySelector<HTMLElement>('.ui-tabs__more')
+  const face = trigger?.querySelector<HTMLElement>('.ui-tabs__more-face')
+  const reserve = trigger?.querySelector<HTMLElement>('.ui-tabs__more-reserve')
+  if (!trigger || !face || !reserve) return hiddenFromRow(boxes, row.clientWidth, 0)
+  const margin = Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0
+  const chrome = margin + trigger.offsetWidth - face.offsetWidth
+  const icon = Number.parseFloat(getComputedStyle(reserve).paddingInlineEnd) || 0
+  const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0]))
+  let content = reserve.offsetWidth
+  let next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
+  for (;;) {
+    const widest = Math.max(content, ...next.map((id) => (nameWidths.get(id) ?? 0) + icon))
+    if (widest <= content) return next
+    content = widest
+    next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
+  }
 }
 
 function prefersReducedMotion(): boolean {
@@ -459,6 +476,7 @@ export type { TabListItem } from '../../utils/tab-list'
 
   .ui-tabs__more {
     display: inline-grid;
+    grid-template-columns: minmax(0, auto);
     justify-content: start;
 
     > * {
@@ -469,8 +487,7 @@ export type { TabListItem } from '../../utils/tab-list'
   .ui-tabs__more-face {
     display: flex;
     align-items: stretch;
-    inline-size: 0;
-    min-inline-size: 100%;
+    min-inline-size: 0;
   }
 
   .ui-tabs__more-fit {

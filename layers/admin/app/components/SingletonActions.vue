@@ -36,7 +36,7 @@ function onHistorySelect(value: string) {
       <span v-if="part === 'all'" class="singleton-actions__sep" aria-hidden="true" />
     </template>
     <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
-    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact no-working-copy :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
     <template v-if="canWrite && part !== 'secondary'">
       <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
         <KestrelUiButton
@@ -90,6 +90,9 @@ function onHistorySelect(value: string) {
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;
+    }
+    &__ampel .editor-status:not(:has(.editor-status__dot, .editor-status__mark)) {
+      padding-inline-start: calc(var(--k-space-4) + 14px + var(--k-space-6));
     }
     &__hint {
       @include mixins.sr-only;

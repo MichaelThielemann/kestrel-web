@@ -46,6 +46,7 @@ const props = defineProps<{
   savedAt?: number | null
 
   workingCopy?: boolean
+  noWorkingCopy?: boolean
   neverSaved?: boolean
 }>()
 const { t } = useT()
@@ -114,7 +115,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    t('workingCopy.word.saved'),
+    ...(props.noWorkingCopy ? [] : [t('workingCopy.word.saved')]),
     ...samples.map((age) => savedWord(at - age, at)),
   ])]
 })

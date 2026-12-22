@@ -474,6 +474,16 @@ describe('a steady save status', () => {
   })
 })
 
+describe('a steady save status of a form without a working copy', () => {
+  it('reserves no room for the working copy word', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, noWorkingCopy: true } })
+    const texts = wrapper.findAll('.editor-status__ghost').map((ghost) => ghost.text())
+    expect(texts).toContain(en['editorStatus.word.unsaved'])
+    expect(texts).not.toContain(en['workingCopy.word.saved'])
+    wrapper.unmount()
+  })
+})
+
 describe('EditorStatus with a working copy', () => {
   const live: Workflow = { field: 'status', live: 'published', draft: 'draft' }
 
