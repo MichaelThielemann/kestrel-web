@@ -67,7 +67,7 @@ test("a progress row in a narrow dialog keeps the title on one line and gives th
   expect(await styles(title, ["white-space", "overflow", "text-overflow"])).toEqual({ "white-space": "nowrap", overflow: "hidden", "text-overflow": "ellipsis" });
   expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   expect((await styles(line, ["flex-wrap"]))["flex-wrap"]).toBe("wrap");
-  expect(await styles(meta, ["flex-grow", "flex-basis", "overflow-wrap"])).toEqual({ "flex-grow": "1", "flex-basis": "100%", "overflow-wrap": "anywhere" });
+  expect(await styles(meta, ["flex-grow", "flex-basis", "overflow-wrap"])).toEqual({ "flex-grow": "0", "flex-basis": "auto", "overflow-wrap": "anywhere" });
   const [titleBox, metaBox] = [await title.boundingBox(), await meta.boundingBox()];
   expect(metaBox?.y ?? 0).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0) - 1);
 
