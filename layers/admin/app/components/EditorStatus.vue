@@ -51,6 +51,8 @@ const props = defineProps<{
   neverSaved?: boolean
 
   hideOpen?: boolean
+
+  hideLiveWord?: boolean
 }>()
 const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
@@ -96,6 +98,7 @@ const storedAt = computed(() => {
 
 const phone = useIsPhone()
 const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
+const narrowHead = useMediaQuery('(max-width: 1099px)')
 const short = computed(() => props.compact && (phone.value || narrow.value))
 
 function savedWord(at: number | null, reference: number): string {
@@ -234,21 +237,23 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     <KestrelUiPopover v-if="live" side="bottom" align="start">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-          <span :class="steady ? 'editor-status__slot' : 'editor-status__inline'">
+          <span :class="steady && !narrowHead ? 'editor-status__slot' : 'editor-status__inline'">
             <KestrelUiIcon v-if="live.icon ?? toneIcon[live.tone]" :name="live.icon ?? toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
             <span v-else class="editor-status-live__dot" aria-hidden="true" />
           </span>
-          <span v-if="steady && !phone" class="editor-status-live__word editor-status__overlap">
-            <span>{{ live.word }}</span>
-            <span v-for="key in LIVE_WORDS" :key="key" class="editor-status__ghost" aria-hidden="true">{{ t(key) }}</span>
-          </span>
-          <span v-else class="editor-status-live__word">{{ live.word }}</span>
+          <template v-if="!hideLiveWord">
+            <span v-if="steady && !narrowHead" class="editor-status-live__word editor-status__overlap">
+              <span>{{ live.word }}</span>
+              <span v-for="key in LIVE_WORDS" :key="key" class="editor-status__ghost" aria-hidden="true">{{ t(key) }}</span>
+            </span>
+            <span v-else class="editor-status-live__word">{{ live.word }}</span>
+          </template>
         </KestrelUiButton>
       </template>
       <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
     </KestrelUiPopover>
 
-    <a v-if="online && publicUrl && !hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
+    <a v-if="online && publicUrl" v-show="!hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />
       <span>{{ t('editorStatus.openPage') }}</span>
     </a>
@@ -262,6 +267,12 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-8);
+}
+
+@media (max-width: 40rem) {
+  .editor-status-group {
+    gap: var(--k-space-4);
+  }
 }
 
 .editor-status-sr {

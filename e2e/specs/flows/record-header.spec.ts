@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import { Api, idOf } from "../../support/api.ts";
-import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
+import { ADMIN, EXTRA_PORTS, SITE_URL, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -33,7 +33,6 @@ let made = 0;
 const paths: string[] = [];
 
 test.use({ baseURL: SERVER_URL, storageState: { cookies: [], origins: [] } });
-test.describe.configure({ mode: "serial" });
 
 async function transition(api: Api, type: string, id: string, name: string): Promise<void> {
   const version = await api.versionOf(`/${type}/${id}?locale=de`);
@@ -56,7 +55,7 @@ async function create({ kind, type, title }: Entry): Promise<string> {
 }
 
 test.beforeAll(async () => {
-  server = await startExtraServer(EXTRA_PORTS.recordHeader, DIR, { KESTREL_PLAYGROUND_WORKING_COPY: "1", KESTREL_PLAYGROUND_WORKFLOW: "review" });
+  server = await startExtraServer(EXTRA_PORTS.recordHeader, DIR, { KESTREL_PLAYGROUND_WORKING_COPY: "1", KESTREL_PLAYGROUND_WORKFLOW: "review", NUXT_PUBLIC_SITE_URL: SITE_URL });
   admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
   await admin.call("POST", "/users", { ...AUTHOR, roles: ["editor"] });
   author = await new Api(SERVER_URL).login(AUTHOR.username, AUTHOR.password);
@@ -230,4 +229,168 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(more).toBeFocused();
+});
+
+const NARROW = [1099, 1060, 1024, 1000, 999, 820, 700, 641, 480, 390, 360];
+
+const CEILING: Record<string, Partial<Record<Kind, number[]>>> = {
+  "de-DE": {
+    draft: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 137],
+    published: [71, 71, 71, 71, 99, 99, 99, 99, 129, 169, 169],
+    live: [71, 71, 71, 71, 99, 99, 99, 99, 129, 169, 169],
+    review: [44, 71, 71, 71, 99, 99, 99, 99, 105, 137, 137],
+    copy: [71, 71, 71, 71, 99, 131, 131, 163, 129, 169, 169],
+    offline: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 137],
+    new: [71, 71, 71, 71, 99, 99, 99, 131, 105, 105, 105],
+  },
+  "en-US": {
+    draft: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
+    published: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 161],
+    live: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 161],
+    review: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
+    copy: [71, 71, 71, 71, 99, 99, 131, 131, 105, 129, 161],
+    offline: [44, 44, 71, 71, 99, 99, 99, 99, 105, 105, 105],
+    new: [44, 44, 44, 44, 99, 99, 99, 99, 105, 105, 105],
+  },
+};
+
+for (const locale of ["de-DE", "en-US"]) {
+  test.describe(`${locale}, narrow`, () => {
+    test.use({ locale });
+
+    test("keeps every control in the bar and uncovered below 1100 px, without growing it", async ({ page }) => {
+      test.setTimeout(180_000);
+      await signIn(page);
+      for (const [index, entry] of ENTRIES.entries()) {
+        await page.setViewportSize({ width: NARROW[0] ?? 1099, height: 900 });
+        await open(page, paths[index] ?? "");
+        for (const [step, width] of NARROW.entries()) {
+          await page.setViewportSize({ width, height: 900 });
+          const found = await settled(page);
+          const state = `${entry.kind} at ${width}`;
+          expect.soft(found.outside, `${state}: controls beyond the bar`).toBeLessThanOrEqual(0);
+          expect.soft(found.overlaps, `${state}: covered controls`).toEqual([]);
+          expect.soft(found.height, `${state}: height`).toBeLessThanOrEqual(CEILING[locale]?.[entry.kind]?.[step] ?? 0);
+        }
+      }
+    });
+  });
+}
+
+async function positions(page: Page): Promise<Record<string, number>> {
+  await settled(page);
+  return page.locator(".record-actions").evaluate((root) => Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>("button, a"))
+    .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert]") === null && !element.matches(".editor-status, .editor-status-live, .presence-status"))
+    .map((element) => [element.matches("[type=submit]") ? "save" : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "", Math.round(element.getBoundingClientRect().left)])));
+}
+
+test("moves no action when the first save of a live entry creates its working copy", async ({ page }) => {
+  await signIn(page);
+  for (const width of [1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, await create({ kind: "live", type: "blog", title: LONG }));
+    const before = await positions(page);
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
+    await page.locator(".record-actions button[type=submit]").click();
+    await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toBeVisible();
+    const after = await positions(page);
+    delete after["working-copy-apply"];
+    expect(after, `${width}`).toEqual(before);
+  }
+});
+
+test("stays one row beside a navigation rail the person opened", async ({ page }) => {
+  await signIn(page);
+  for (const index of [0, 5]) {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await open(page, paths[index] ?? "");
+    await page.locator(".rail__toggle").click();
+    await expect(page.locator(".admin--rail-collapsed")).toHaveCount(0);
+    for (const width of [1100, 1110, 1150, 1200]) {
+      await page.setViewportSize({ width, height: 900 });
+      await oneRow(page, `rail open, ${ENTRIES[index]?.kind ?? ""} at ${width}`);
+    }
+  }
+});
+
+for (const [word, change] of [["Noch nicht ausgeliefert", null], ["Neu-Rendern fehlgeschlagen", { state: "live", stale: true, staleFailed: true }]] as const) {
+  test(`stays one row when the delivery reads "${word}"`, async ({ page }) => {
+    await signIn(page);
+    await page.route(/\/publish-status\//, async (route) => {
+      const response = await route.fetch();
+      const entries: unknown = await response.json();
+      await route.fulfill({ json: change === null || !Array.isArray(entries) ? [] : entries.map((entry: object) => ({ ...entry, ...change })) });
+    });
+    for (const index of [2, 5]) {
+      await page.setViewportSize({ width: 1100, height: 900 });
+      await open(page, paths[index] ?? "");
+      await expect(page.locator(".editor-status-live")).toHaveAccessibleName(new RegExp(word === "Noch nicht ausgeliefert" ? "^Noch nicht ausgeliefert" : "^Neu-Rendern fehlgeschlagen"));
+      for (const width of [1100, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await oneRow(page, `${word}, ${ENTRIES[index]?.kind ?? ""} at ${width}`);
+      }
+    }
+  });
+}
+
+test("stays one row when a draft shows an older version than the stored one", async ({ page }) => {
+  await signIn(page);
+  const path = await create({ kind: "draft", type: "pages", title: LONG });
+  const id = /pages\/([^?]+)/.exec(path)?.[1] ?? "";
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await open(page, path);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await title.fill("Eigene Fassung");
+  await admin.call("PATCH", `/pages/${id}?expectedUpdatedAt=${String(await admin.versionOf(`/pages/${id}?locale=de`))}`, { locale: "de", title: "Fremde Fassung" });
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await title.focus();
+  const status = page.locator(".record-actions .editor-status");
+  await expect(async () => {
+    await page.keyboard.press("Control+z");
+    await expect(status).toHaveAttribute("data-state", "behind", { timeout: 500 });
+  }).toPass();
+  for (const width of [1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await oneRow(page, `older version at ${width}`);
+  }
+});
+
+test("hands the focus of the page link to More when the link folds", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 2400, height: 900 });
+  await open(page, paths[2] ?? "");
+  await page.locator(".editor-status-open").focus();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect(page.locator(".record-actions__more")).toBeFocused();
+});
+
+test("shows the progress of a folded workflow step on More", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await open(page, await create({ kind: "live", type: "blog", title: LONG }));
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/transitions\//, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const more = page.locator(".record-actions__more");
+  await more.click();
+  await page.getByRole("menuitem", { name: "Zurückziehen", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  if (await dialog.isVisible()) await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
+  await expect(more).toHaveAttribute("aria-busy", "true");
+  release();
+});
+
+test("says on the short button labels that they act on the working copy, and keeps the back link large enough", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await open(page, paths[5] ?? "");
+  const save = page.locator(".record-actions button[type=submit]");
+  await expect(save).toHaveText("Speichern");
+  await save.locator("..").focus();
+  await expect(page.getByRole("tooltip")).toContainText("Arbeitskopie speichern");
+  const back = await page.locator(".record-title__back").boundingBox();
+  expect(Math.min(back?.width ?? 0, back?.height ?? 0)).toBeGreaterThanOrEqual(24);
 });

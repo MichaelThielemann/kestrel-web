@@ -340,6 +340,11 @@ async function toList() {
         flex: 0 0 auto;
       }
 
+      &[data-tight] .record-title__back {
+        justify-content: center;
+        min-inline-size: var(--k-h-target-min);
+      }
+
       &[data-tight] .record-title__back-text,
       &[data-tight] .record-title__sep {
         @include mixins.sr-only;
