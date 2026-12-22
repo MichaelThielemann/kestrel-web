@@ -1551,7 +1551,9 @@ production start of the same release with the same site URL sees no new build an
 public export keeps what the pages showed before the content migrations. The start gets no variable beyond the
 hook's `localBootEnv` and these, and `KESTREL_BOOT_REPORT`, which `kestrel update` sets for the check of the stored data:
 the server writes the warnings of its boot into the file that variable names before it answers `/api/ready`, so the
-check needs no setting of its own.
+check needs no setting of its own. The update also sets `KESTREL_LOCAL_START=1` for every local start, so the server
+starts no scheduler and no event consumer on the copy: no queue worker drains its queue and no cron or event-triggered
+pipeline runs.
 
 ## 10. Zero downtime, and why there is none
 

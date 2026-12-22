@@ -77,10 +77,29 @@ details, including a site below the host's root.
 
 ## Updating a deployed site
 
-`kestrel update prepare` and `kestrel update deploy` start the built site on a copy of the data, so the environment in
-`kestrel.environments.json` needs the `update.localBoot` block that starts `.output` (the command, the variables for
-the database copy, the blob directory and the port, and the ready path `/api/ready`). Without it both commands
-refuse. The deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md) §9, shows the block.
+`kestrel update prepare` and `kestrel update deploy` start the built site on a copy of the data, so every environment in
+`kestrel.environments.json` needs this block, next to the target, storage and backup settings, and both commands refuse
+without it:
+
+```json
+"update": {
+  "release": { "dir": ".output" },
+  "localBoot": {
+    "command": ["node", "server/index.mjs"],
+    "dir": ".",
+    "env": {
+      "KESTREL_DATABASE_FILE": "{database}",
+      "KESTREL_BLOBS_DIR": "{blobs}",
+      "PORT": "{port}",
+      "NITRO_PORT": "{port}",
+      "NUXT_APP_BUILD_ID": "{build}"
+    },
+    "readyPath": "/api/ready"
+  }
+}
+```
+
+The deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md) §9, explains each entry.
 
 ## Before you commit
 
