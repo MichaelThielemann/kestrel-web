@@ -170,6 +170,22 @@ describe('MediaLibrary with the trash', () => {
     expect(dialog()?.textContent).toContain('store refused')
   })
 
+  it('reports a failed file in the dialog while another file moved with a public copy left behind', async () => {
+    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')], () => ({ ids: ['f1'], skipped: [], failed: [{ id: 'f2', message: 'store refused' }], copyFailed: [{ id: 'f3', message: 'copy stayed' }] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'b.jpg')
+    await select(wrapper, 'c.jpg')
+    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('store refused'))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(dialog()?.textContent).toContain('store refused')
+    expect(useToast().items.some((item) => item.action?.label === en['media.trash.copyRetry'])).toBe(true)
+  })
+
   it('counts a file whose public copy stayed as moved, offers the undo, and removes the copy when the toast is retried', async () => {
     let broken = true
     serve([media('f1', 'a.jpg')], (ids) => {

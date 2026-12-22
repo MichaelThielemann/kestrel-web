@@ -657,14 +657,14 @@ describe('upload', () => {
     expect(item.message).toBe(expected)
   })
 
-  it('words the tile of an image whose metadata cannot be removed with the format to convert from', async () => {
+  it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored')])
     const item = uploadItem({ file: new File(['x'], 'scan.tiff', { type: 'image/tiff' }) })
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.shortMessage).toBe('media.upload.metadataFormatTile:{"type":"TIFF"}')
+    expect(item.shortMessage).toBe('media.upload.metadataFormatTile')
     expect(item.status).toBe('skipped')
   })
 

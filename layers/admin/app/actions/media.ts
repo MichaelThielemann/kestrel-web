@@ -340,7 +340,7 @@ function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: strin
   if (e.code === 'UNSUPPORTED') {
     const metadata = metadataRefusal(e.message)
     if (metadata === 'damaged') return t('media.upload.metadataDamagedTile')
-    if (metadata === 'format') return t('media.upload.metadataFormatTile', { type: metadataTypeName(file) })
+    if (metadata === 'format') return t('media.upload.metadataFormatTile')
     const label = fileTypeLabel(file)
     return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
   }
