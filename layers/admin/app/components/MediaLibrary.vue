@@ -166,9 +166,10 @@ const intake = useMediaIntake({
   folderExists: (path) => folderCounts.value.has(path), ensureUploadLimit: mediaUploads.ensureUploadLimit, enqueueUploads: mediaUploads.enqueueUploads,
   accepts: acceptPatterns ? (file) => matchesMediaAccept(file.type, acceptPatterns) : undefined,
 })
-const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, uploadRefusal } = intake
-watch([folder, lib.typeFilter], intake.dismissRefusal)
+const { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, folderFailure, uploadRefusal } = intake
+watch([folder, lib.typeFilter], () => { intake.dismissRefusal(); intake.dismissFolderFailure() })
 function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
+function onDismissFolderFailure() { intake.dismissFolderFailure(); focusLibrary() }
 
 const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
   deps, ops: opsPort, refresh: mediaRefresh, selection, currentFolder: () => folder.value,
@@ -235,6 +236,9 @@ defineExpose({ clearSelection: selection.clearListed })
     </div>
     <KestrelUiLiveStatus :message="selectionStatus" />
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
+    <KestrelUiAlert v-if="folderFailure && !uploadOpen" :variant="folderFailure.tone ?? 'error'" data-test="media-folder-failure">
+      <span class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiButton size="sm" variant="ghost" icon="x" :aria-label="t('toast.dismiss')" @click="onDismissFolderFailure" /></span>
+    </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
       <span class="media-library__alert-row">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
@@ -276,7 +280,7 @@ defineExpose({ clearSelection: selection.clearListed })
     />
     <KestrelUiAlert v-if="limitError" variant="error"><KestrelUiMessageLines :text="limitError" /></KestrelUiAlert>
     <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
-    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
+    <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :error="folderFailure?.text" :tone="folderFailure?.tone" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
       :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
@@ -386,6 +390,7 @@ defineExpose({ clearSelection: selection.clearListed })
 }
 .media-library__follow-up { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
 .media-library__follow-up--empty { margin-block-start: calc(var(--k-space-10) * -1); }
+.media-library__dismissible { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__empty--after { padding-block: var(--k-space-16); }
 .media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; }

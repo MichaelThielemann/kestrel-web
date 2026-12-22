@@ -11,7 +11,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; existingFolders?: string[]; folder: string; maxBytes?: number | null; maxPixels?: number | null; busy?: boolean; error?: DisplayText | null; refusal?: UploadRefusal | null; types?: string }>()
+const props = defineProps<{ open: boolean; uploads: PendingUpload[]; renamedFolders?: FolderRename[]; existingFolders?: string[]; folder: string; maxBytes?: number | null; maxPixels?: number | null; busy?: boolean; error?: DisplayText | null; tone?: 'warning'; refusal?: UploadRefusal | null; types?: string }>()
 const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
@@ -112,6 +112,7 @@ function confirm() {
       <li v-for="line in existingLines" :key="line">{{ line }}</li>
       <li v-if="existingHidden">{{ t('media.upload.foldersRenamedMore', { n: existingHidden }) }}</li>
     </ul>
+    <KestrelUiAlert v-if="error" :variant="tone ?? 'error'" class="media-upload__error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
     <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
       <li v-for="(row, i) in rows" :key="i">
@@ -141,7 +142,6 @@ function confirm() {
         </template>
       </KestrelUiField>
     </template>
-    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
       <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading || busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
@@ -172,6 +172,10 @@ function confirm() {
 .media-upload__existing {
   padding: 0;
   list-style: none;
+}
+
+.ui-alert.media-upload__error {
+  margin-block-end: var(--k-space-8);
 }
 
 .media-upload__list {

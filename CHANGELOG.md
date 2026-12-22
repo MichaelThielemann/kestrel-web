@@ -2142,6 +2142,8 @@
 
 ### Fixed
 
+- When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
+  names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls
   sideways and hides the file and the time.
 - In the media library, the error id of a failed move, rename, new folder, or of a failed save of texts, provenance or

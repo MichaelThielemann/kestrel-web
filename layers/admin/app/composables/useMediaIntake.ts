@@ -4,7 +4,7 @@ import { createFolder } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
-import type { DisplayText } from '../utils/display-text'
+import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { DropResult } from './useMediaDnd'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -26,6 +26,14 @@ export interface UseMediaIntakeOptions {
   accepts?: (file: File) => boolean
 }
 
+const FOLDERS_NAMED = 3
+
+/** The dropped folders that could not be created, as one text; `tone` is set when every one of them was refused. */
+export interface FolderFailure {
+  text: DisplayText
+  tone?: 'warning'
+}
+
 /** The picked or dropped files left out of the last upload because of their type. */
 export interface UploadRefusal {
   /** Grows with each refusal, so a new one is shown as a new notice. */
@@ -43,6 +51,7 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   const renamedFolders = ref<FolderRename[]>([])
   const existingFolders = ref<string[]>([])
   const uploadRefusal = ref<UploadRefusal | null>(null)
+  const folderFailure = ref<FolderFailure | null>(null)
   let refusals = 0
 
   function queueUploads(offered: PendingUpload[], renamed: FolderRename[] = [], existing: string[] = []) {
@@ -60,11 +69,13 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
   }
 
   function onUpload(files: File[]) {
+    folderFailure.value = null
     queueUploads(files.map((file) => ({ file, folder: opts.folder.value })))
   }
 
   function onConfirmUpload(provenance: Provenance) {
     uploadOpen.value = false
+    folderFailure.value = null
     const pending = pendingUploads.value
     pendingUploads.value = []
     void opts.enqueueUploads(pending, provenance)
@@ -87,10 +98,32 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     opts.ops.setError?.(null)
   }
 
-  async function addFolder(path: string): Promise<boolean> {
-    const r = await runAction(createFolder, { deps: opts.deps, path, ops: opts.ops, refresh: opts.refresh })
+  async function addFolder(path: string, ops: BusyPort = opts.ops): Promise<boolean> {
+    const r = await runAction(createFolder, { deps: opts.deps, path, ops, refresh: opts.refresh })
     toastUnexpected(opts.deps, r)
     return r.ok
+  }
+
+  function folderFailureOf(failures: readonly { name: string, text: DisplayText, tone?: 'warning' }[]): FolderFailure {
+    const { t } = opts.deps
+    const groups = new Map<string, string[]>()
+    for (const { name, text } of failures) groups.set(messageOf(text), [...(groups.get(messageOf(text)) ?? []), t('list.outcomeName', { name })])
+    const message = [...groups].map(([reason, names]) => {
+      const named = names.slice(0, FOLDERS_NAMED).join(', ')
+      return t('list.outcomeGroup', { names: names.length > FOLDERS_NAMED ? t('list.outcomeMore', { names: named, n: names.length - FOLDERS_NAMED }) : named, reason })
+    }).join(' ')
+    const technical = failures.map((failure) => technicalOf(failure.text)).find((parts) => parts.length > 0)
+    return { text: technical ? { message, technical } : message, ...(failures.every((failure) => failure.tone === 'warning') ? { tone: 'warning' as const } : {}) }
+  }
+
+  async function addDroppedFolders(paths: readonly string[]) {
+    const failures: { name: string, text: DisplayText, tone?: 'warning' }[] = []
+    opts.ops.setError?.(null)
+    for (const path of paths) {
+      const name = path.slice(path.lastIndexOf('/') + 1)
+      await addFolder(path, { ...opts.ops, setError: (text, tone) => { if (text !== null) failures.push({ name, text, tone }) } })
+    }
+    if (failures.length) folderFailure.value = folderFailureOf(failures)
   }
 
   async function onCreateFolder(name: string) {
@@ -102,13 +135,14 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     if (opts.error.value) return
     if (folders.length && !opts.canCreateFolder()) return
     const existing = dirs.filter(opts.folderExists)
-    for (const path of folders) {
-      if (!(await addFolder(path))) return
-    }
+    folderFailure.value = null
+    await addDroppedFolders(folders)
     queueUploads(uploads, renamed, existing)
   }
 
   function dismissRefusal() { uploadRefusal.value = null }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, uploadRefusal, dismissRefusal, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  function dismissFolderFailure() { folderFailure.value = null }
+
+  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, folderFailure, uploadRefusal, dismissRefusal, dismissFolderFailure, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
 }
