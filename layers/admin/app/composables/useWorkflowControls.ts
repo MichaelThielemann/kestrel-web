@@ -32,6 +32,18 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
   const dialogBusy = ref(false)
   let failureToasts: number[] = []
+
+  async function settling<R>(work: () => Promise<R>, succeeded: (result: R) => boolean): Promise<R> {
+    const shown = new Set(toasts.items.map((toast) => toast.id))
+    const result = await work()
+    if (succeeded(result)) {
+      for (const id of failureToasts) toasts.dismiss(id)
+      failureToasts = []
+    } else {
+      failureToasts = toasts.items.filter((toast) => !shown.has(toast.id) && toast.type !== 'success').map((toast) => toast.id)
+    }
+    return result
+  }
   const busy = computed(() => running.value !== null || (request.value !== null && dialogBusy.value))
 
   const savedState = computed(() => opts.editor()?.savedStatus || state.status.value?.state)
@@ -60,42 +72,36 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const editor = opts.editor()
     if (transition === undefined || collection === null || editor === null) return 'failed'
     const action = actionOf(name)
-    let stale = false
     running.value = name
-    const shown = new Set(toasts.items.map((toast) => toast.id))
-    const rememberFailure = (): void => {
-      failureToasts = toasts.items.filter((toast) => !shown.has(toast.id) && toast.type !== 'success').map((toast) => toast.id)
-    }
     try {
-      if (editor.dirty && !(await editor.save())) {
-        toastFailureText(deps, t('workflow.saveFailedLead', { action }), {})
-        rememberFailure()
-        return 'failed'
-      }
-      const result = await runAction(runTransition, {
-        deps,
-        collection: collection.name,
-        id: opts.id,
-        transition,
-        action,
-        locale: collection.translatable ? opts.locale() : undefined,
-        expectedUpdatedAt: opts.editor()?.expectedUpdatedAt ?? null,
-        stateAfter: stateLabel(collection, transition.to, t, lang.value),
-        comment,
-        onStale: () => {
-          stale = true
-          void editor.checkFreshness()
-        },
-      })
-      toastUnexpected(deps, result)
-      if (result.ok) {
-        for (const id of failureToasts) toasts.dismiss(id)
-        failureToasts = []
-        await refresh()
-        return 'done'
-      }
-      rememberFailure()
-      return stale ? 'stale' : 'failed'
+      return await settling(async () => {
+        if (editor.dirty && !(await editor.save())) {
+          toastFailureText(deps, t('workflow.saveFailedLead', { action }), {})
+          return 'failed'
+        }
+        let stale = false
+        const result = await runAction(runTransition, {
+          deps,
+          collection: collection.name,
+          id: opts.id,
+          transition,
+          action,
+          locale: collection.translatable ? opts.locale() : undefined,
+          expectedUpdatedAt: opts.editor()?.expectedUpdatedAt ?? null,
+          stateAfter: stateLabel(collection, transition.to, t, lang.value),
+          comment,
+          onStale: () => {
+            stale = true
+            void editor.checkFreshness()
+          },
+        })
+        toastUnexpected(deps, result)
+        if (result.ok) {
+          await refresh()
+          return 'done'
+        }
+        return stale ? 'stale' : 'failed'
+      }, (outcome) => outcome === 'done')
     } finally {
       running.value = null
     }
@@ -136,17 +142,20 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     if (current === null || transition === undefined || collection === null) return
     dialogBusy.value = true
     try {
-      const result = await runAction(scheduleTransition, {
-        deps,
-        collection: collection.name,
-        id: opts.id,
-        transition,
-        action: actionOf(current.name),
-        locale: collection.translatable ? opts.locale() : undefined,
-        at,
-        when: formatMoment(at),
-      })
-      toastUnexpected(deps, result)
+      const result = await settling(async () => {
+        const run = await runAction(scheduleTransition, {
+          deps,
+          collection: collection.name,
+          id: opts.id,
+          transition,
+          action: actionOf(current.name),
+          locale: collection.translatable ? opts.locale() : undefined,
+          at,
+          when: formatMoment(at),
+        })
+        toastUnexpected(deps, run)
+        return run
+      }, (run) => run.ok)
       if (result.ok) {
         close()
         await state.reload()
@@ -162,8 +171,11 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     if (transition === undefined || collection === null) return
     running.value = `schedule:${name}`
     try {
-      const result = await runAction(unscheduleTransition, { deps, collection: collection.name, id: opts.id, transition, locale: collection.translatable ? opts.locale() : undefined })
-      toastUnexpected(deps, result)
+      await settling(async () => {
+        const run = await runAction(unscheduleTransition, { deps, collection: collection.name, id: opts.id, transition, locale: collection.translatable ? opts.locale() : undefined })
+        toastUnexpected(deps, run)
+        return run
+      }, (run) => run.ok)
       await state.reload()
     } finally {
       running.value = null
