@@ -157,6 +157,20 @@ describe("the kestrel Nitro plugin", () => {
     expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, warnings: [] });
   }, 20000);
 
+  it("starts no scheduler and no event consumer and warns when KESTREL_LOCAL_START is 1, and does not warn without it", async () => {
+    const warn = vi.spyOn(consoleLogger, "warn");
+    const notice = /scheduled and event-triggered pipelines are off/;
+    const { getKestrel } = await startedPlugin(tempAppRoot());
+    await getKestrel();
+    expect(messages(warn).filter((message) => notice.test(message))).toEqual([]);
+    vi.resetModules();
+    vi.stubEnv("KESTREL_LOCAL_START", "1");
+    cleanups.push(() => vi.unstubAllEnvs());
+    const local = await startedPlugin(tempAppRoot());
+    await local.getKestrel();
+    expect(messages(warn).filter((message) => notice.test(message))).toHaveLength(1);
+  }, 30000);
+
   it("attaches the API handler for /api and the public media handler for /media/** to the Nitro app", async () => {
     const appRoot = tempAppRoot();
     const warn = vi.spyOn(consoleLogger, "warn");

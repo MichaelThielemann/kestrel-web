@@ -1,4 +1,4 @@
-import { writeBootReport, type Kestrel } from "@michaelthielemann/kestrel";
+import { localStartRequested, writeBootReport, type Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { setNuxtRenderer } from "@michaelthielemann/kestrel-renderer-nuxt";
 import buildAssets from "#kestrel/build-assets";
@@ -118,7 +118,7 @@ export function getKestrel(): Promise<Kestrel> {
       writeBootReport(kestrel.warnings);
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
-      await kestrel.start();
+      await kestrel.start({ localStart: localStartRequested() });
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) logger.warn?.(mismatch);
