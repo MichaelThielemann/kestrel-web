@@ -4197,8 +4197,9 @@ without a `siteId`, and `preset/problem` reports `preset/replica-site-id-unset` 
 out. Pass `replication: envReplication()` to `presetModuleConfig()` and set `KESTREL_REPLICA_SITE_ID` in every
 environment to a value of its own, read from a setting that is not part of the blobstore's credentials, as
 `create-kestrel` does. The first start of an environment writes it into the replica as `replica.json` and takes over
-a replica that has none, so the environment that owns an existing replica starts first; `docs/deployment.md` §9 has the
-rest.
+a replica that has none, so the environment that owns an existing replica starts first. `kestrel-ops` 7 records that
+name in each backup and refuses to place a backup under a replica of another site; a 6.x backup records none and is
+placed with a warning line. `docs/deployment.md` §9 has the rest.
 
 A module of your own that requires or optionally uses `persistence@1` fails the start, with a message that names the
 `persistence@2` provider: rebuild it against `@michaelthielemann/kestrel-contracts` 7 and import

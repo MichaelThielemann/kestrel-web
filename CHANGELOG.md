@@ -25,8 +25,11 @@
   preset takes the value from `replication: { siteId }`, which `envReplication()` reads from `KESTREL_REPLICA_SITE_ID`;
   it is still never derived from the site URL. `create-kestrel` sets `KESTREL_REPLICA_SITE_ID=<project name>-local` in `.env`
   and lists the variable empty in `.env.example`, with a note that it is required. Give every environment its own value, set before its first
-  start; the first start writes it into the replica as `replica.json` and takes over a replica that has none. Upgrade
-  rule: `preset/problem`, which reports the missing value as `preset/replica-site-id-unset`.
+  start; the first start writes it into the replica as `replica.json` and takes over a replica that has none. `kestrel-ops` 7 records the
+  value in each backup and refuses `kestrel restore` and `kestrel update rollback` into a replica whose `replica.json`
+  names another site, so the commands of `docs/deployment.md` install `kestrel-ops@7`. Upgrade rule: `preset/problem`,
+  which reports the missing value as `preset/replica-site-id-unset`, and Kestrel's `replication/site-id` for a
+  `replication-sqlite` entry of `kestrel.config.*` that you write by hand.
 - The layer requires Kestrel 7: every `@michaelthielemann/kestrel*` dependency is `^7.0.0`, the `kestrel` field declares
   `engine: "^7.0.0"` and plugin API 9. `presetModules()` returns a record keyed by the `use` of each `config.modules`
   entry instead of a list in the order of the entries, and `layerBootInput()`, `boot()` and the upgrade plugin's

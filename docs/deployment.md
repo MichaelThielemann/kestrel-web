@@ -1411,7 +1411,11 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   name, replace `replica.json` with `{ "siteId": "<new name>" }`. The value is required with the `replication` feature:
   without a `siteId` the server does not start, and `definePreset()` reports `preset/replica-site-id-unset`. There is no
   default, so an environment wired to another one's storage credentials by mistake cannot take over its replica
-  without a message.
+  without a message. `kestrel backup create` (`@michaelthielemann/kestrel-ops` 7) records the `siteId` of the replica's
+  `replica.json` in the backup, and `kestrel restore` and `kestrel update rollback` refuse, before they stop the app, to
+  place a backup under a `replica.json` that names another site or holds no readable name; a replica without the file
+  and a backup that records no site proceed with a line saying so. `kestrel-ops` never writes the file, and it cannot
+  tell an environment that points at the wrong replica as a whole, since an update backs up and places the same replica.
 - **Restore-on-start ordering.** `replication-sqlite` and `backup-blobstore` declare a `before` edge on
   `persistence@2`, so the backend sets either one up before `persistence-sqlite` opens the database file
   — regardless of the order modules are listed in. A custom blobstore module you write yourself must not
@@ -1450,7 +1454,7 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
 an app on a platform, a target package such as `@michaelthielemann/kestrel-target-cloudfoundry`:
 
 ```bash
-pnpm add -D @michaelthielemann/kestrel-ops@6 @michaelthielemann/kestrel-target-cloudfoundry@6
+pnpm add -D @michaelthielemann/kestrel-ops@7 @michaelthielemann/kestrel-target-cloudfoundry@7
 kestrel status --env prod
 kestrel backup create --env prod
 kestrel backup list --env prod

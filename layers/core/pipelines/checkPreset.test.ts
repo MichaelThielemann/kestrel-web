@@ -449,6 +449,16 @@ describe("references-default schemas on a hand-written module list", () => {
     expect(warningCodes(replicating({}))).not.toContain("preset/replica-site-id-unset");
   });
 
+  it("stops definePreset for a replication-sqlite entry without siteId, and not with one", () => {
+    const replicating = (config: Record<string, unknown>): PresetOptions => {
+      const options = withReferences({ targets, schemas: validated });
+      return { ...options, modules: [...options.modules, { use: "@michaelthielemann/kestrel-replication-sqlite", config: { file: "kestrel.db", ...config } }], features: ["references", "replication"] };
+    };
+    expect(() => definePreset(replicating({}))).toThrow(/has no siteId/);
+    expect(() => definePreset(replicating({ siteId: "" }))).toThrow(/has no siteId/);
+    expect(() => definePreset(replicating({ siteId: "production" }))).not.toThrow();
+  });
+
   it("warns about a links-default or references-default entry without reportVerb, and not with one", () => {
     const withoutVerb = withReferences({ targets, schemas: validated });
     const entries = withoutVerb.modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-references-default" ? { use: entry.use, config: { targets, schemas: validated } } : entry));
