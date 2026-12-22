@@ -1,3 +1,4 @@
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { ref, computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
@@ -59,8 +60,8 @@ export function useRecordOptions(
   const labelKey = () => labelField?.value ?? 'title'
 
   function rawLabel(doc: ListedRecord): string | null {
-    const raw = doc[labelKey()]
-    return typeof raw === 'string' && raw.trim() ? raw : null
+    const raw = titleText(doc[labelKey()])
+    return raw.trim() ? raw : null
   }
 
   function labelOf(doc: ListedRecord, primary: Map<string, string>): string {

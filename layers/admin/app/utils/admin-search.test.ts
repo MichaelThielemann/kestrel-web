@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isSearchShortcut, matchRank, selectEntries, type SearchEntry } from './admin-search'
-import { titleKeyOf } from './record-title'
+import { trashName } from './collection-trash'
+import { recordTitle, titleKeyOf } from './record-title'
 
 const entry = (key: string, label: string, group = 'Pages', detail?: string): SearchEntry => ({ key, group, label, to: `/admin/${key}`, ...(detail ? { detail } : {}) })
 
@@ -65,5 +66,19 @@ describe('titleKeyOf', () => {
     expect(titleKeyOf({ name: { type: 'text' }, title: { type: 'text' } })).toBe('title')
     expect(titleKeyOf({ count: { type: 'number' }, name: { type: 'text' } })).toBe('name')
     expect(titleKeyOf({ count: { type: 'number' } })).toBeUndefined()
+  })
+})
+
+describe('a title field written as rich text', () => {
+  const fields = { title: { type: 'richtext' }, name: { type: 'text' } }
+
+  it('stays the title of the record, read as words', () => {
+    expect(titleKeyOf(fields)).toBe('title')
+    expect(recordTitle(fields, { title: '<p>Our <em>story</em></p>', name: 'other' })).toBe('Our story')
+  })
+
+  it('names a trashed row by its words', () => {
+    expect(trashName({ fields: { title: '<h1>Our story</h1>' } }, 'Untitled')).toBe('Our story')
+    expect(trashName({ fields: { title: '<p></p>', slug: 'story' } }, 'Untitled')).toBe('story')
   })
 })

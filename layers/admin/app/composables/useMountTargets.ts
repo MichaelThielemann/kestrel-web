@@ -1,3 +1,4 @@
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { onMounted, ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
@@ -38,7 +39,7 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
         if (list.items.length < LIMIT || items.length >= list.total) break
       }
       pages.value = items
-        .map((doc) => ({ id: doc.id, label: typeof doc.title === 'string' && doc.title !== '' ? doc.title : doc.id, path: pathIn(doc, locale) }))
+        .map((doc) => ({ id: doc.id, label: titleText(doc.title) || doc.id, path: pathIn(doc, locale) }))
         .filter((page) => !isRootPath(page.path, locale))
         .sort((a, b) => a.label.localeCompare(b.label))
     } catch {

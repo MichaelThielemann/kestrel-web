@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { sortDirection } from '../utils/list-query'
-import { cellDisplay, columnLabel, stringOrEmpty } from '../utils/list-cell'
+import { cellDisplay, columnLabel } from '../utils/list-cell'
 import { boundaryCast } from '#kestrel/cast'
 import type { ListColumn } from '../utils/list-columns'
 import { statusLabel as labelOf } from '../utils/workflow-status'
@@ -74,10 +75,10 @@ function untranslated(row: Record<string, unknown>): boolean {
 const canDuplicateRow = (row: Record<string, unknown>): boolean => props.canDuplicate === true && !untranslated(row)
 
 function rowTitle(row: Record<string, unknown>): string {
-  return stringOrEmpty(row.title) || props.fallbackTitles?.[String(row.id)] || t('common.untitled')
+  return titleText(row.title) || titleText(props.fallbackTitles?.[String(row.id)]) || t('common.untitled')
 }
 const rowLabel = (row: Record<string, unknown>) => rowTitle(row)
-const isUntitledRow = (row: Record<string, unknown>) => !stringOrEmpty(row.title) && !props.fallbackTitles?.[String(row.id)]
+const isUntitledRow = (row: Record<string, unknown>) => !titleText(row.title) && !props.fallbackTitles?.[String(row.id)]
 
 const fallbackLocale = (row: Record<string, unknown>) =>
   !row.title && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''

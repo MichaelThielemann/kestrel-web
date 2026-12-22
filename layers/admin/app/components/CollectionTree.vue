@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { usePageTree } from '../composables/usePageTree'
 import type { PageTreeRow } from '../composables/usePageTree'
 import { usePageTreeTitles } from '../composables/usePageTreeTitles'
@@ -23,7 +24,7 @@ const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
 const { titles, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
-const nodeLabel = (node: PageTreeNode) => titles.value[node.id] || (node.label !== node.id ? node.label : '') || t('common.untitled')
+const nodeLabel = (node: PageTreeNode) => titleText(titles.value[node.id]) || (node.label !== node.id ? titleText(node.label) : '') || t('common.untitled')
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
 const filter = () => {

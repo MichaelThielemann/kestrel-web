@@ -80,4 +80,12 @@ describe('CollectionListTable', () => {
     expect(badges[2]!.text()).toBe(en['workingCopy.badge'])
     wrapper.unmount()
   })
+
+  it('lists a title written as rich text as its words', async () => {
+    const rows = [{ id: 'a', title: '<h1>Our <strong>story</strong></h1>', _translations: { en: true } }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
+    expect(wrapper.get('td.list-table__col--title').text()).toContain('Our story')
+    expect(wrapper.html()).not.toContain('&lt;h1')
+    wrapper.unmount()
+  })
 })

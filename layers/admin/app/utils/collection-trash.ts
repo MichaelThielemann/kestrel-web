@@ -1,3 +1,4 @@
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTrash'
@@ -9,11 +10,12 @@ const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
 /** What a row is called: its title, name or slug as it was, else the first plain text it held; `fallback` for an entry that held none. */
 export function trashName(item: Pick<CollectionTrashItem, 'fields'>, fallback: string): string {
   for (const key of NAME_FIELDS) {
-    const value = item.fields[key]
-    if (typeof value === 'string' && value.trim() !== '') return value.trim()
+    const value = titleText(item.fields[key]).trim()
+    if (value !== '') return value
   }
-  for (const value of Object.values(item.fields)) {
-    if (typeof value === 'string' && value.trim() !== '') return value.trim()
+  for (const field of Object.values(item.fields)) {
+    const value = titleText(field).trim()
+    if (value !== '') return value
   }
   return fallback
 }

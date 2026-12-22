@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { stringOrEmpty } from '../utils/list-cell'
@@ -113,7 +114,7 @@ function rowOf(id: string) {
 }
 function rowName(id: string): string | undefined {
   const row = rowOf(id)
-  return (row ? stringOrEmpty(row.title) : '') || fallbackTitles.value[id] || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
+  return titleText(row?.title) || titleText(fallbackTitles.value[id]) || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
 }
 function rowState(id: string): string | undefined {
   const field = workflow.value?.field

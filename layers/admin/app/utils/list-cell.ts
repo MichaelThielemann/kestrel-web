@@ -1,4 +1,5 @@
 
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { ListColumn } from './list-columns'
 import { ADMIN_DATE_TIME } from './date-format'
 
@@ -44,5 +45,5 @@ export function stringOrEmpty(value: unknown): string {
 }
 
 export function rowLabel(row: Record<string, unknown>): string {
-  return stringOrEmpty(row.title) || stringOrEmpty(row.slug) || `#${String(row.id)}`
+  return titleText(row.title) || stringOrEmpty(row.slug) || `#${String(row.id)}`
 }

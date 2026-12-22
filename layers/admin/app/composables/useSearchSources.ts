@@ -1,3 +1,4 @@
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import { computed, onUnmounted, shallowRef, watch, type Ref } from 'vue'
 import type { Document, ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
@@ -74,7 +75,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     const titleKey = titleKeyOf(collection.fields)
     const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
     return records.map((record) => {
-      const title = titleKey === undefined ? '' : text(record[titleKey])
+      const title = titleKey === undefined ? '' : titleText(record[titleKey]).trim()
       const slug = text(record.slug)
       const path = pathIn(record._paths, locale)
       const hint = statusHint(collection, record, lang.value, t)
