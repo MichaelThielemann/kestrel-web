@@ -17,6 +17,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, featureOrder, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature, PresetPipelineChanges } from "#kestrel/pipelines";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
+import { CONTENT_WRITE_STEP } from "../pipelines/compose";
 import { REQUEST_BOUND_READS, REQUEST_BOUND_STEPS } from "../pipelines/request-bound";
 import { uploadLimits } from "./utils/limits";
 import { inlineTypesFor } from "./utils/inline-types";
@@ -104,6 +105,9 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+const GUARDED_CONTENT_WRITES = ["create", "remove", "removeTranslation", "set", "update"];
+const UNGUARDED_CONTENT_WRITES = ["anonymizeTrashActor", "createWithId", "dropTrash", "markTranslationCurrent", "purgeTrash", "trash", "trashTranslation"];
 
 function replicationFor(features: readonly string[]): { replication?: { siteId: string } } {
   return features.includes("replication") ? { replication: { siteId: "test-site" } } : {};
@@ -462,6 +466,16 @@ describe("boot", () => {
         return read === undefined ? [] : [[step.name, read]];
       })));
       expect(Object.fromEntries(REQUEST_BOUND_STEPS)).toEqual(bound);
+    }, 15000);
+
+    it("keeps compose.ts's content write pattern in step with the write steps content/default declares", async () => {
+      const steps = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-content-writes-", { migrations: [], mode: "check" }, (kestrel) => kestrel.describe().steps.filter((step) => step.module === "content/default"));
+      const writes = steps.filter((step) => step.description.effect === "write").map((step) => step.name.replace(/^content\./, "")).sort();
+      const guarded = writes.filter((name) => CONTENT_WRITE_STEP.test(`content.${name}:docs`));
+      expect(guarded, "the write steps the override guard protects").toEqual(GUARDED_CONTENT_WRITES);
+      expect(writes, "a content/default write step that is neither guarded nor listed as unguarded: classify it in CONTENT_WRITE_STEP or UNGUARDED_CONTENT_WRITES").toEqual([...GUARDED_CONTENT_WRITES, ...UNGUARDED_CONTENT_WRITES].sort());
+      const reads = steps.filter((step) => step.description.effect !== "write").map((step) => step.name);
+      expect(reads.filter((name) => CONTENT_WRITE_STEP.test(`${name}:docs`)), "a step that only reads must not match the write pattern").toEqual([]);
     }, 15000);
 
     it("refuses to boot the default feature set with an empty anonymous role, naming the missing media.read permission", async () => {

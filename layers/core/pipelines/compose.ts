@@ -251,7 +251,8 @@ export function appendRelay<S extends string>(entries: readonly PresetEntry<S>[]
   return result;
 }
 
-const CONTENT_WRITE_STEP = /^content\.(?:create|update|remove|removeTranslation|set):([^?]+)/;
+/** Matches a `content.*` write step, by operation and `:collection`, that the override guard protects. */
+export const CONTENT_WRITE_STEP = /^content\.(?:create|update|remove|removeTranslation|set):([^?]+)/;
 const LAST_ADMIN_GUARDED_STEPS: ReadonlySet<string> = new Set(["authn.updateUser", "authn.deactivateUser", "authn.deleteUser"]);
 
 /** What the preset's override guard protects in a group: a content write, identified by its collection so a consumer may switch between `create`/`update`/`set`, or one of the user changes the last-admin guard serialises (`authn.updateUser`, `authn.deactivateUser`, `authn.deleteUser`), which have no target. */
