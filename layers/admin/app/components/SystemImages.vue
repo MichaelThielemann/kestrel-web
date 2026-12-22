@@ -22,12 +22,18 @@ const canRetryFailed = computed(() => deps.capabilities.has('retryFailedImages')
 const status = ref<ImagesStatus | null>(null)
 const loadError = ref<string | null>(null)
 
+let latest = 0
 async function load(background = false) {
+  const mine = ++latest
   try {
-    status.value = await deps.api<ImagesStatus>(deps.capabilities.route('imagesStatus'), { background })
+    const next = await deps.api<ImagesStatus>(deps.capabilities.route('imagesStatus'), { background })
+    if (mine !== latest) return
+    status.value = next
     loadError.value = null
   }
-  catch (e) { loadError.value = apiErrorText(t, e, t('images.loadError')) }
+  catch (e) {
+    if (mine === latest) loadError.value = apiErrorText(t, e, t('images.loadError'))
+  }
 }
 await load()
 
@@ -41,15 +47,30 @@ function stopPolling() {
 }
 async function poll() {
   await load(true)
-  if (status.value?.job?.state !== 'running') stopPolling()
+  if (loadError.value === null && status.value?.job?.state !== 'running') stopPolling()
 }
 function startPolling() {
   if (pollId !== null) return
   pollId = setInterval(() => { void poll() }, POLL_MS)
 }
 
-onMounted(() => { if (status.value?.job?.state === 'running') startPolling() })
+onMounted(() => { if (loadError.value !== null || status.value?.job?.state === 'running') startPolling() })
 onUnmounted(stopPolling)
+
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const reloading = ref(false)
+const recovered = ref('')
+async function reload() {
+  reloading.value = true
+  recovered.value = ''
+  await load()
+  reloading.value = false
+  if (loadError.value !== null || status.value?.job?.state === 'running') startPolling()
+  if (loadError.value !== null) return
+  recovered.value = t('common.reloaded')
+  await nextTick()
+  panel.value?.focusTitle()
+}
 
 const syncBusy = ref(false)
 async function onSync() {
@@ -165,12 +186,16 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
 
 <template>
   <section class="images">
+    <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiPanel v-if="loadError" :title="t('images.title')">
-      <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+      <KestrelUiAlert variant="error">
+        <KestrelUiMessageLines :text="loadError" />
+        <div class="images__retry"><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="images-retry" @click="reload">{{ t('common.retry') }}</KestrelUiButton></div>
+      </KestrelUiAlert>
     </KestrelUiPanel>
 
     <template v-else-if="status">
-      <KestrelUiPanel :title="t('images.title')" flush>
+      <KestrelUiPanel ref="panel" :title="t('images.title')" flush>
         <template #help>{{ t('images.desc') }}</template>
         <template #status>
           <KestrelUiBadge :variant="sizesPill.variant">{{ sizesPill.text }}</KestrelUiBadge>
@@ -264,6 +289,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     min-height: 0;
     overflow: hidden auto;
     flex: 1 1 auto;
+
+    &__retry { margin-block-start: var(--k-space-6); }
 
     &__notes {
       display: flex;

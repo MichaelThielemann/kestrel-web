@@ -147,6 +147,109 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
+  it('starts polling after a failed first load and recovers on its own once the server answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const calls = { status: 0 }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        calls.status += 1
+        if (calls.status === 1) {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        }
+        return status
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(false))
+    expect(wrapper.text()).toContain(en['images.failedTitle'])
+    const settled = calls.status
+    await vi.advanceTimersByTimeAsync(9000)
+    await settle()
+    expect(calls.status).toBe(settled)
+    wrapper.unmount()
+  })
+
+  it('keeps polling while the failure lasts and offers a retry that loads the status again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const calls = { status: 0 }
+    const answering = { on: false }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        calls.status += 1
+        if (answering.on) return status
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+    await vi.advanceTimersByTimeAsync(6000)
+    await vi.waitFor(() => expect(calls.status).toBeGreaterThanOrEqual(3))
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    const retry = wrapper.get('[data-test="images-retry"]')
+    expect(retry.text()).toBe(en['common.retry'])
+    answering.on = true
+    await retry.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(false))
+    expect(wrapper.text()).toContain(en['images.failedTitle'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.ui-panel__title').element))
+    expect(wrapper.get('.ui-live-status').text()).toBe(en['common.reloaded'])
+    wrapper.unmount()
+  })
+
+  it('moves focus to the panel heading after a retry even while a job is running', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const running: ImagesStatus = { ...status, job: runningJob }
+    const answering = { on: false }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        if (answering.on) return running
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+    answering.on = true
+    await wrapper.get('[data-test="images-retry"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('3 of 9 processed'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.ui-panel__title').element))
+    wrapper.unmount()
+  })
+
+  it('keeps the retry button and its place when the retry fails again', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+    const retry = wrapper.get('[data-test="images-retry"]').element
+    await wrapper.get('[data-test="images-retry"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-test="images-retry"]').element).toBe(retry)
+    expect(wrapper.find('.ui-live-status').text()).toBe('')
+    wrapper.unmount()
+  })
+
   it('names the warning icon of an orphaned size without placeholders, and keeps the counted hint above the table', async () => {
     const orphaned: ImagesStatus = {
       ...status,

@@ -302,6 +302,27 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  it('offers a retry in the error region that loads the queue again and puts focus on the view', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    const answering = { on: false }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => (answering.on ? status : failing(event)) }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(true)
+    const retry = wrapper.get('[data-test="events-retry"]')
+    expect(retry.text()).toBe(en['common.retry'])
+    answering.on = true
+    await retry.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    expect(wrapper.text()).toContain(en['events.pending'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.ui-panel__title').element))
+    expect(wrapper.get('.ui-live-status').text()).toBe(en['common.reloaded'])
+    wrapper.unmount()
+  })
+
   it('says the queue is not available for a NOT_FOUND answer, without an error region', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => failing(event, 'NOT_FOUND') }))

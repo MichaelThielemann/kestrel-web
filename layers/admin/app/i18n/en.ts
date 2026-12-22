@@ -10,6 +10,7 @@ export const en = {
   'common.delete': 'Delete',
   'common.close': 'Close',
   'common.retry': 'Retry',
+  'common.reloaded': 'Loaded again.',
   'table.scrollHint': 'Scroll sideways for more columns',
 
   'bootFailure.title': 'Kestrel failed to start',

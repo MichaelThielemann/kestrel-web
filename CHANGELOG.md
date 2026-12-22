@@ -2590,6 +2590,9 @@
   of the admin bar uses the same icon button as the bell.
 - The delete refusal that lists entries which started to use a file or page in the meantime says "Used in", as the list
   before it does.
+- System → Images and Events: a failed load of the status offers a Retry button that loads it again and puts focus back
+  on the view. Images keeps polling after a failed first load, so the view recovers by itself once the server answers,
+  where it used to wait for a manual reload.
 
 ### Upgrading
 

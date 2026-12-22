@@ -77,6 +77,20 @@ onUnmounted(() => {
   pollId = null
 })
 
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const reloading = ref(false)
+const recovered = ref('')
+async function reloadView() {
+  reloading.value = true
+  recovered.value = ''
+  await load()
+  reloading.value = false
+  if (loadError.value !== null) return
+  recovered.value = t('common.reloaded')
+  await nextTick()
+  panel.value?.focusTitle()
+}
+
 function refreshView() {
   retryNotice.value = null
   void load()
@@ -133,13 +147,17 @@ async function retryOne(event: DeadEvent) {
 
 <template>
   <section class="events">
+    <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiPanel v-if="notFound || loadError" :title="t('system.tabs.events')">
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else variant="error"><KestrelUiMessageLines :text="loadError ?? ''" /></KestrelUiAlert>
+      <KestrelUiAlert v-else variant="error">
+        <KestrelUiMessageLines :text="loadError ?? ''" />
+        <div class="events__retry"><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="events-retry" @click="reloadView">{{ t('common.retry') }}</KestrelUiButton></div>
+      </KestrelUiAlert>
     </KestrelUiPanel>
 
     <template v-else-if="status">
-      <KestrelUiPanel :title="t('events.queueTitle')" flush>
+      <KestrelUiPanel ref="panel" :title="t('events.queueTitle')" flush>
         <template #help>{{ t('events.atLeastOnce') }}</template>
         <template #status>
           <KestrelUiBadge :variant="status.worker.running ? 'success' : 'warning'">{{ status.worker.running ? t('events.pillRunning') : t('events.pillStopped') }}</KestrelUiBadge>
@@ -235,6 +253,8 @@ async function retryOne(event: DeadEvent) {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden auto;
+
+    &__retry { margin-block-start: var(--k-space-6); }
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);

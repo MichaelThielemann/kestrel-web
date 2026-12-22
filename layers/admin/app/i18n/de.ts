@@ -12,6 +12,7 @@ export const de: Record<CatalogKey, string> = {
   'common.delete': 'Löschen',
   'common.close': 'Schließen',
   'common.retry': 'Erneut versuchen',
+  'common.reloaded': 'Wieder geladen.',
   'table.scrollHint': 'Seitlich scrollen für weitere Spalten',
 
   'bootFailure.title': 'Kestrel konnte nicht gestartet werden',

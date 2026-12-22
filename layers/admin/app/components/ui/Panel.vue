@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { ref, useId } from 'vue'
 
 withDefaults(defineProps<{
   title: string
@@ -8,16 +8,20 @@ withDefaults(defineProps<{
 }>(), { flush: false, fill: false })
 
 const headingId = useId()
+const title_ = ref<HTMLElement | null>(null)
+
+function focusTitle(): void { title_.value?.focus() }
+defineExpose({ focusTitle })
 </script>
 
 <template>
   <section class="ui-panel" :class="{ 'ui-panel--fill': fill }" :aria-labelledby="headingId">
     <header class="ui-panel__head">
       <KestrelUiHeadingHelp v-if="$slots.help" :name="title">
-        <h2 :id="headingId" class="ui-panel__title">{{ title }}</h2>
+        <h2 :id="headingId" ref="title_" class="ui-panel__title" tabindex="-1">{{ title }}</h2>
         <template #help><slot name="help" /></template>
       </KestrelUiHeadingHelp>
-      <h2 v-else :id="headingId" class="ui-panel__title">{{ title }}</h2>
+      <h2 v-else :id="headingId" ref="title_" class="ui-panel__title" tabindex="-1">{{ title }}</h2>
       <div v-if="$slots.status || $slots.actions" class="ui-panel__aside">
         <slot name="status" />
         <slot name="actions" />
@@ -62,6 +66,11 @@ const headingId = useId()
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-semibold);
       color: var(--k-text);
+
+      &:focus {
+        outline: var(--k-focus-width) solid var(--k-focus-ring);
+        outline-offset: var(--k-focus-offset);
+      }
     }
 
     &__aside {
