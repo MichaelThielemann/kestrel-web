@@ -2539,6 +2539,7 @@
 - `kestrel upgrade check` reads the stored link values of a localized `json` field in a project with a region locale such
   as `de-CH` from the column `body__de_CH`. It looked for `body__de-CH`, which the store refuses, so the rule
   `data/link-target` could not check such a project.
+- The delete button of the media viewer and the Trash link of the path bar stay on one line at 390 px width in German.
 
 ### Upgrading
 

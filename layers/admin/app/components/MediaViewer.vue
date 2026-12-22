@@ -365,7 +365,7 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 }
 .media-viewer__details > * { min-width: 0; }
-.media-viewer__delete { margin-right: auto; }
+.media-viewer__delete { margin-right: auto; white-space: nowrap; }
 .media-viewer__status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .media-viewer__status {
   display: flex;

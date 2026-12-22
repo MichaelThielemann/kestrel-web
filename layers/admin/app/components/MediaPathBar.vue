@@ -101,6 +101,7 @@ function onFocusOut(event: FocusEvent) {
 
   &__end {
     margin-inline-start: auto;
+    white-space: nowrap;
   }
 
   &__seg[aria-current] {
