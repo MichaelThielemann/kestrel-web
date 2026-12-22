@@ -7,9 +7,11 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
 import { contentLang } from '../../utils/field-lang'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()
+const viewOnly = useViewOnly()
 const report = useHeldInput(() => props.fieldKey, () => props.name)
 const model = defineModel<unknown>()
 const c = computed(() => fieldConstraints(props.field))
@@ -59,7 +61,8 @@ const shownError = computed(() => localError.value ?? props.error ?? null)
         :model-value="raw"
         :rows="6"
         :lang="lang"
-        :disabled="disabled"
+        :disabled="disabled && !viewOnly"
+        :readonly="viewOnly"
         v-bind="f"
         @update:model-value="onInput"
       />

@@ -43,7 +43,7 @@ const warning = computed(() => {
 <template>
   <UiField class="field-date-zone" :label="label" :hint="hint" :warning="warning" :error="error" :required="required">
     <template #default="f">
-      <output v-if="viewOnly" :id="f.id" class="field-date-zone__readonly" :aria-describedby="f['aria-describedby']"><UiBreakableText :text="shown" /></output>
+      <output v-if="viewOnly" :id="f.id" class="field-date-zone__readonly" tabindex="0" :aria-describedby="f['aria-describedby']"><UiBreakableText :text="shown" /></output>
       <ZonePicker
         v-else
         v-model="model"
@@ -60,10 +60,12 @@ const warning = computed(() => {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
   .field-date-zone__readonly {
+    @include mixins.focus-ring;
     display: block;
     box-sizing: border-box;
     inline-size: 100%;

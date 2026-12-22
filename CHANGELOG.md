@@ -2150,6 +2150,7 @@
   framing has a copy button.
 - The sentence that a request did not reach the server ends with a full stop when its error id stands apart from it,
   as on an upload tile and in the upload panel.
+- A role that may only read sees JSON values as focusable, copyable read-only text instead of a disabled box; links offer to open their target and show link text and anchor; a single file and every file of a list can be focused and are named after their field, a list also showing size and dimensions; empty dates can be focused; date and time fields no longer show calendar and time-list buttons there. `docs/field-types.md` shows how a field type of your own uses `useViewOnly()`.
 - A build of an app that extends the layer no longer warns `[unimport] failed to resolve …#kestrel-core…, skip scanning`; the generated types and auto-imports are unchanged.
 - Deleting many nested entries sends the deletes in the order the reference check gives instead of trying until they go through; an incomplete check promises no number; refusing to delete one translation because entries are published below it is worded as a warning instead of showing the server text; rich text titles show as words in the slug hints.
 - A dialog that shrank after one of its buttons was pressed centres again once the button is released, and resizing the window during a press no longer moves the button away.

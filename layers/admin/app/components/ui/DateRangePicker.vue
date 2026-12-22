@@ -15,8 +15,10 @@ import { timeTextOf } from '../../utils/time-text'
 import { defaultTime, normalizeRange, type DateRangeValue, type RangeEnd } from '../../utils/date-range'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t } = useT()
+const viewOnly = useViewOnly()
 const { target: portalTarget } = useAdminPortal()
 
 const props = withDefaults(
@@ -238,12 +240,12 @@ function returnFocus(event: Event) {
             @update:model-value="(v: DateValue | undefined) => onField(end, v)"
           >
             <span class="ui-datepicker__segments">
-              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty" role="textbox" tabindex="0" aria-readonly="true" :aria-labelledby="labelIds[end]"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
               <template v-else>
                 <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
               </template>
             </span>
-            <UiTooltip v-if="!(readonly && !valueOf(end))">
+            <UiTooltip v-if="!viewOnly && !(readonly && !valueOf(end))">
             <button
               :ref="(el) => setEl(triggerEls, end, el)"
               type="button"

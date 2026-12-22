@@ -471,7 +471,7 @@ describe('CollectionEditor', () => {
     const wrapper = await mountEditor( { props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
   })
 })
 

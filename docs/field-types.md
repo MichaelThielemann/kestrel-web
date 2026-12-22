@@ -447,10 +447,12 @@ It is an ordinary consumer component and lives in the consumer's own `app/compon
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldComponentProps } from '#kestrel-admin/utils/field-component'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
 
+const viewOnly = useViewOnly()
 const required = computed(() => props.field.required === true)
 const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.value ?? undefined : undefined))
 </script>
@@ -460,12 +462,18 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
     <template #default="f">
       <span class="color-field">
         <span class="color-field__swatch" :style="{ background: swatch }" aria-hidden="true" />
-        <KestrelUiTextInput v-model="model" :disabled="disabled" placeholder="#2266cc" v-bind="f" />
+        <KestrelUiTextInput v-model="model" :disabled="disabled && !viewOnly" :readonly="viewOnly" placeholder="#2266cc" v-bind="f" />
       </span>
     </template>
   </KestrelUiField>
 </template>
 ```
+
+A person whose role may not change the entry reads it in read mode. `useViewOnly()` returns `true` there, and
+`disabled` is `true` as well, so a component that only passes `disabled` on looks disabled: its value has poor
+contrast and cannot be focused or copied. In read mode make the control `readonly` and not `disabled`, and leave out
+everything that changes the value (buttons, pickers, keyboard shortcuts). An empty read-only `KestrelUiTextInput` or
+`KestrelUiTextarea` shows "—" by itself.
 
 `KestrelUiField` owns the label, the required marker, the error line and the
 `id`/`aria-describedby`/`aria-invalid` wiring, which it passes to its default slot; bind them onto the

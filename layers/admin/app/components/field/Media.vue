@@ -240,7 +240,7 @@ async function onConfirm(picked: string[]) {
           <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
         </KestrelUiAlert>
         <KestrelUiSortList
-          v-if="multiple"
+          v-if="multiple && !viewOnly"
           class="field-media__list"
           :items="sortItems"
           :label="name"
@@ -272,8 +272,8 @@ async function onConfirm(picked: string[]) {
           </template>
         </KestrelUiSortList>
         <KestrelFieldMediaSingleRow
-          v-for="r in (multiple ? [] : listed)" :key="r.id" :item="r.item" :name="name" :trashed-name="trashed[r.id]" :disabled="disabled" :readonly="viewOnly"
-          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="f.id" :describedby="f['aria-describedby']" :invalid="!!error"
+          v-for="(r, index) in (multiple && !viewOnly ? [] : listed)" :key="r.id" :item="r.item" :name="name" :trashed-name="trashed[r.id]" :disabled="disabled" :readonly="viewOnly"
+          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error"
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" :model-value="t('field.media.empty')" readonly :aria-describedby="f['aria-describedby']" />
@@ -283,7 +283,7 @@ async function onConfirm(picked: string[]) {
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
         />
         <KestrelUiButton
-          v-if="multiple && ids.length && !disabled && canLibrary"
+          v-if="multiple && ids.length && !disabled && !viewOnly && canLibrary"
           :id="f.id"
           type="button"
           variant="secondary"

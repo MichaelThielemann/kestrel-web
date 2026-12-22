@@ -17,8 +17,10 @@ import { timeTextOf } from '../../utils/time-text'
 import { segmentText } from '../../utils/date-segment'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t } = useT()
+const viewOnly = useViewOnly()
 const { target: portalTarget } = useAdminPortal()
 
 const props = withDefaults(
@@ -167,7 +169,7 @@ function clear() {
         :aria-required="required || undefined"
       >
         <span class="ui-datepicker__segments">
-          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty" role="textbox" tabindex="0" aria-readonly="true" :aria-label="ariaLabel" :aria-labelledby="labelledby" :aria-describedby="describedby"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
           <template v-else>
             <DatePickerInput
               v-for="item in segments"
@@ -177,7 +179,7 @@ function clear() {
             >{{ segmentText(item.part, item.value) }}</DatePickerInput>
           </template>
         </span>
-        <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
+        <DatePickerTrigger v-if="!viewOnly && !(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
         <div class="ui-datepicker__clock">

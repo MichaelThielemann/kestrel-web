@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { computed, nextTick, onUnmounted, ref, useAttrs, useId, watch } from 'vue'
 import {
   PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent,
@@ -39,6 +40,7 @@ const listEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
 let returnToInput = false
 
+const viewOnly = useViewOnly()
 const slots = computed(() => timeSlots(props.step))
 const selected = computed(() => timeTextOf(model.value) || undefined)
 const locked = computed(() => props.disabled || props.readonly)
@@ -157,7 +159,7 @@ onUnmounted(() => {
             @blur="commit"
             @keydown="onKeydown"
           >
-          <UiTooltip>
+          <UiTooltip v-if="!viewOnly">
             <PopoverTrigger
               class="ui-time__toggle"
               :disabled="locked"

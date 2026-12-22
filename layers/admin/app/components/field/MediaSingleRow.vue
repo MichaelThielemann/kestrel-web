@@ -35,7 +35,10 @@ const altMissing = computed(() => props.item !== null && props.item.contentType.
 
 <template>
   <div class="field-media-row">
-    <div class="field-media__item">
+    <div
+      :id="readonly ? controlId : undefined" class="field-media__item" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
+      :aria-label="readonly ? `${name}: ${[shownName, meta].filter(Boolean).join(', ')}` : undefined" :aria-describedby="readonly ? describedby : undefined"
+    >
       <KestrelMediaThumb :path="item?.path ?? null" class="field-media-row__thumb" :content-type="item?.contentType" :alt="''" />
       <span class="field-media-row__text">
         <KestrelUiClipped class="field-media__filename" :text="shownName">{{ shownName }}</KestrelUiClipped>
@@ -47,14 +50,14 @@ const altMissing = computed(() => props.item !== null && props.item.contentType.
           <KestrelUiButton variant="icon" size="sm" class="field-media__crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: shownName })" @click="emit('crop')"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
           <template #content>{{ t('mediaCrop.openFor', { name: shownName }) }}</template>
         </KestrelUiTooltip>
-        <KestrelUiTooltip v-if="canReplace && !disabled">
+        <KestrelUiTooltip v-if="canReplace && !disabled && !readonly">
           <KestrelUiButton
             :id="controlId" variant="icon" size="sm" class="field-media__replace" :aria-label="t('field.media.replaceName', { name: shownName })" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
             @click="emit('replace')"
           ><KestrelUiIcon name="refresh" :size="16" /></KestrelUiButton>
           <template #content>{{ t('field.media.replaceName', { name: shownName }) }}</template>
         </KestrelUiTooltip>
-        <KestrelUiTooltip v-if="!disabled">
+        <KestrelUiTooltip v-if="!disabled && !readonly">
           <KestrelUiButton variant="icon" size="sm" class="field-media__remove" :aria-label="t('field.media.remove', { name: shownName })" @click="emit('remove')"><KestrelUiIcon name="x" :size="16" /></KestrelUiButton>
           <template #content>{{ t('field.media.remove', { name: shownName }) }}</template>
         </KestrelUiTooltip>
@@ -65,8 +68,11 @@ const altMissing = computed(() => props.item !== null && props.item.contentType.
 </template>
 
 <style lang="scss" scoped>
+@use '../../assets/scss/mixins';
+
 .field-media-row { display: flex; flex-direction: column; gap: var(--k-space-4); align-self: stretch; min-width: 0; }
 .field-media__item {
+  @include mixins.focus-ring;
   display: flex;
   align-items: center;
   gap: var(--k-space-8);

@@ -85,7 +85,7 @@ describe('field/Time', () => {
   it('is read-only for a reader who may not change the record', async () => {
     const wrapper = await mountTime({ modelValue: '08:00' }, { [viewOnlyKey as symbol]: ref(true) })
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
-    expect(wrapper.get('.ui-time__toggle').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.ui-time__toggle').exists()).toBe(false)
     wrapper.unmount()
   })
 })

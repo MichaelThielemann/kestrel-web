@@ -3,6 +3,7 @@ import { ref, computed, onMounted, toRef } from 'vue'
 import UiSelect from '../ui/Select.vue'
 import UiCombobox from '../ui/Combobox.vue'
 import UiTextInput from '../ui/TextInput.vue'
+import LinkOpen from './LinkOpen.vue'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { useRecordOptions } from '../../composables/useRecordOptions'
 import { resolveLocalized } from '../../utils/localized'
@@ -19,6 +20,7 @@ const props = defineProps<{
   invalid?: boolean
   describedby?: string
   required?: boolean
+  name?: string
 }>()
 
 const collection = defineModel<string | null>('collection')
@@ -51,6 +53,11 @@ const ids = computed(() => (recordId.value != null ? [recordId.value] : []))
 const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(coll, ids, toRef(props, 'locale'))
 
 const viewOnly = useViewOnly()
+const openPath = computed(() => {
+  const target = selected.value[0]
+  if (!collection.value || target === undefined || target.placeholder) return undefined
+  return `/admin/${encodeURIComponent(collection.value)}/${encodeURIComponent(target.value)}?locale=${encodeURIComponent(props.locale)}`
+})
 const readOnlyText = computed(() => {
   const record = selected.value.find((option) => option.value === recordId.value)?.label ?? ''
   const area = collectionOptions.value.find((option) => option.value === collection.value)?.label ?? ''
@@ -60,13 +67,17 @@ const readOnlyText = computed(() => {
 
 <template>
   <div class="ui-link-internal">
-    <UiTextInput
-      v-if="viewOnly"
-      :id="inputId"
-      :model-value="readOnlyText"
-      readonly
-      :aria-describedby="describedby"
-    />
+    <div v-if="viewOnly" class="ui-link__text-wrap">
+      <UiTextInput
+        :id="inputId"
+        :model-value="readOnlyText"
+        readonly
+        :aria-describedby="describedby"
+      />
+      <div v-if="openPath" class="ui-link__text-suffix">
+        <LinkOpen :to="openPath" :name="name ?? ''" />
+      </div>
+    </div>
     <UiSelect
       v-else-if="showSelect"
       :model-value="collection"

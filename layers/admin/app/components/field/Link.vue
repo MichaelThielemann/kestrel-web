@@ -7,6 +7,7 @@ import UiTextInput from '../ui/TextInput.vue'
 import UiIcon from '../ui/Icon.vue'
 import LinkInternalPicker from './LinkInternalPicker.vue'
 import LinkSettings from './LinkSettings.vue'
+import LinkOpen from './LinkOpen.vue'
 import { hasExtras, useLinkField } from '../../composables/useLinkField'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
@@ -41,6 +42,13 @@ const internalCollections = computed(() => {
 
 const { currentType, typeModel, url, email, tel, label, collection, recordId, hash } = useLinkField(model, allowed)
 
+const openTarget = computed<{ href: string; newTab?: boolean } | null>(() => {
+  if (currentType.value === 'external' && /^(https?:\/\/|\/(?![/\\]))/i.test(url.value)) return { href: url.value, newTab: true }
+  if (currentType.value === 'email' && email.value) return { href: `mailto:${encodeURI(email.value)}` }
+  if (currentType.value === 'tel' && tel.value) return { href: `tel:${encodeURI(tel.value)}` }
+  return null
+})
+
 const hasSettings = computed(() => hasExtras(model.value))
 const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value.includes(ltype)).map((ltype) => ({ value: ltype, label: t(TYPE_KEYS[ltype]) })))
 </script>
@@ -67,6 +75,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
             v-bind="f"
           />
           <div class="ui-link__text-suffix">
+            <LinkOpen v-if="viewOnly && openTarget" v-bind="openTarget" :name="name" />
             <UiButton
               v-if="url && !viewOnly"
               variant="icon"
@@ -95,6 +104,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
             v-bind="f"
           />
           <div class="ui-link__text-suffix">
+            <LinkOpen v-if="viewOnly && openTarget" v-bind="openTarget" :name="name" />
             <UiButton
               v-if="email && !viewOnly"
               variant="icon"
@@ -123,6 +133,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
             v-bind="f"
           />
           <div class="ui-link__text-suffix">
+            <LinkOpen v-if="viewOnly && openTarget" v-bind="openTarget" :name="name" />
             <UiButton
               v-if="tel && !viewOnly"
               variant="icon"
@@ -148,6 +159,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
           v-model:record-id="recordId"
           :collections="internalCollections"
           :locale="locale"
+          :name="name"
           :disabled="disabled"
           :input-id="f.id"
           :invalid="f['aria-invalid'] === 'true'"
@@ -167,6 +179,18 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
           </template>
         </LinkInternalPicker>
       </div>
+      <template v-if="viewOnly">
+        <UiField v-if="label" class="ui-link__extra" :label="t('field.link.text')">
+          <template #default="extra">
+            <UiTextInput :model-value="label" :lang="lang" readonly v-bind="extra" />
+          </template>
+        </UiField>
+        <UiField v-if="hash && currentType !== 'tel' && currentType !== 'email'" class="ui-link__extra" :label="t('field.link.anchor')">
+          <template #default="extra">
+            <UiTextInput :model-value="hash" readonly v-bind="extra" />
+          </template>
+        </UiField>
+      </template>
     </template>
   </UiField>
 </template>
@@ -183,6 +207,9 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
   }
   .ui-link__row {
     display: flex;
+  }
+  .ui-link__extra {
+    margin-block-start: var(--k-space-6);
   }
   .ui-link__row > * {
     flex: 1 1 auto;
