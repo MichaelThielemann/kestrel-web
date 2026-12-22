@@ -187,6 +187,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
             <span class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
             <span v-if="row.head" class="history-tree__badge history-tree__badge--head">{{ t('revisions.headMarker') }}</span>
             <span v-if="row.revision.live" class="history-tree__badge history-tree__badge--live">{{ t('revisions.liveMarker') }}</span>
+            <span v-if="row.fork" class="history-tree__badge">{{ t('revisions.forkMarker') }}</span>
             <span v-if="row.revision.kind === 'restore'" class="history-tree__badge">{{ t('revisions.kindRestore') }}</span>
             <span v-if="row.revision.skipped" class="history-tree__badge history-tree__badge--skipped">{{ t('revisions.skippedMarker') }}</span>
           </span>
@@ -347,6 +348,9 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 }
 @media (max-width: 30rem) {
   .history-tree__lanes { display: none; }
+  .history-tree__row { padding-block: var(--k-space-4); }
+  .history-tree__line-1 { flex-wrap: wrap; row-gap: var(--k-space-2); }
+  .history-tree__time { overflow: visible; text-overflow: clip; }
   .history-tree__row {
     margin-inline-start: var(--lane-indent, 0);
     border-inline-start: 3px solid var(--lane-colour, var(--k-border));

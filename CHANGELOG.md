@@ -2593,6 +2593,9 @@
 - System → Images and Events: a failed load of the status offers a Retry button that loads it again and puts focus back
   on the view. Images keeps polling after a failed first load, so the view recovers by itself once the server answers,
   where it used to wait for a manual reload.
+- Version history: at phone width the badges of a row wrap below the time, so the time stays readable when a version is
+  current, published and restored at once. A version where the history branches shows a "Branch point" badge, where
+  only the screen reader sentence and the line graphic told it before.
 
 ### Upgrading
 

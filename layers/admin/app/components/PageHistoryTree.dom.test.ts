@@ -107,6 +107,14 @@ describe('PageHistoryTree', () => {
     wrapper.unmount()
   })
 
+  it('shows the branch point as a badge in the visible row, and a plain save as none', async () => {
+    const wrapper = await mountTree()
+    const options = wrapper.findAll('[role="option"]')
+    expect(options[3]?.find('.history-tree__text').text()).toContain('Branch point')
+    expect(options[0]?.find('.history-tree__text').text()).not.toContain('Branch point')
+    wrapper.unmount()
+  })
+
   it('lets a branch arm meet the node circle at its vertical centre', async () => {
     const wrapper = await mountTree()
     const fork = wrapper.findAll('[role="option"]')[3]
