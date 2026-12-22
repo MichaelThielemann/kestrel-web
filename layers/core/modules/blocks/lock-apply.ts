@@ -9,7 +9,7 @@ export interface ApplyLockInput {
   migrationsDir: string;
   /** Read only when the project has a lock file or asks for one, since it scans every block. */
   definitions: () => readonly SerializedBlock[];
-  /** `build` aborts on a violation, `prepare` and `dev` only warn; the release works in `build` and `prepare`. */
+  /** `build` aborts on a violation, `prepare` and `dev` only warn; the release works in `build` only. */
   mode: "build" | "prepare" | "dev";
   env: Readonly<Record<string, string | undefined>>;
   log: (line: string) => void;
@@ -24,15 +24,19 @@ function readIfPresent(path: string): string | undefined {
   }
 }
 
+function behindMessage(migrations: readonly string[]): string {
+  return `${BLOCK_LOCK_FILE} is behind the blocks, but ${migrations.join(", ")} in migrations/ is newer than the lock; run ${BLOCK_LOCK_RELEASE_VARIABLE}=release nuxt build once the migration is applied to record the current blocks.`;
+}
+
 /**
  * Compares the block schema with the project's lock file, when it has one: a violation aborts `nuxt build` with an
  * error and is a warning in `nuxt prepare` and in the dev server; `KESTREL_BLOCKS_LOCK=release` rewrites (or creates)
- * the lock file in `nuxt build` and `nuxt prepare` and logs the diff.
+ * the lock file in `nuxt build` and logs the diff.
  */
 export function applyBlockLock(input: ApplyLockInput): void {
   const path = join(input.rootDir, BLOCK_LOCK_FILE);
   const lockText = readIfPresent(path);
-  const release = input.mode !== "dev" && input.env[BLOCK_LOCK_RELEASE_VARIABLE] === "release";
+  const release = input.mode === "build" && input.env[BLOCK_LOCK_RELEASE_VARIABLE] === "release";
   if (lockText === undefined && !release) return;
   const outcome = evaluateBlockLock({
     lockText,
@@ -50,7 +54,7 @@ export function applyBlockLock(input: ApplyLockInput): void {
       input.log([`${outcome.created ? "Created" : "Rewrote"} ${BLOCK_LOCK_FILE}:`, ...outcome.diff.map((line) => `  ${line}`)].join("\n"));
       return;
     case "migrated":
-      input.log(`${BLOCK_LOCK_FILE} is behind the blocks, but ${outcome.migrations.join(", ")} in migrations/ is newer than the lock; run ${BLOCK_LOCK_RELEASE_VARIABLE}=release nuxt prepare once the migration is applied to record the current blocks.`);
+      input.log(behindMessage(outcome.migrations));
       return;
     case "violated":
       if (input.mode === "build") throw new Error(outcome.message);
@@ -58,10 +62,12 @@ export function applyBlockLock(input: ApplyLockInput): void {
   }
 }
 
-/** The message of a block schema that left the project's lock file and that no newer migration file lifts, `undefined` otherwise; reads only, whatever the release variable says. */
-export function blockLockViolation(input: Pick<ApplyLockInput, "rootDir" | "migrationsDir" | "definitions">): string | undefined {
+/** How the block schema stands against the project's lock file without a nuxt run: an `error` for a violation, a `warning` when only a newer migration file holds the lock up; `undefined` with no lock file or while they match. Reads only, whatever the release variable says. */
+export function blockLockState(input: Pick<ApplyLockInput, "rootDir" | "migrationsDir" | "definitions">): { severity: "error" | "warning"; message: string } | undefined {
   const lockText = readIfPresent(join(input.rootDir, BLOCK_LOCK_FILE));
   if (lockText === undefined) return undefined;
   const outcome = evaluateBlockLock({ lockText, definitions: input.definitions(), migrationFiles: listMigrationFiles(input.migrationsDir).map((file) => basename(file)), release: false });
-  return outcome.status === "violated" ? outcome.message : undefined;
+  if (outcome.status === "violated") return { severity: "error", message: outcome.message };
+  if (outcome.status === "migrated") return { severity: "warning", message: behindMessage(outcome.migrations) };
+  return undefined;
 }

@@ -30,6 +30,8 @@ export interface LayerHostCheckInput {
   blockLayoutProblems?: readonly string[];
   /** The block schema's departure from the project's lock file, which fails `nuxt build` unless released. */
   blockLockProblems?: readonly string[];
+  /** The lock file is behind the blocks, which only a newer migration file holds up. */
+  blockLockWarnings?: readonly string[];
   presetProblems: readonly { code: string; pipeline?: string; message: string }[];
   /** The preset's warnings, which `definePreset()` logs at boot without stopping it. */
   presetWarnings?: readonly { code: string; pipeline?: string; message: string }[];
@@ -67,6 +69,7 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   for (const layout of input.blockLayoutProblems ?? []) problems.push(error("block-layout", layout));
 
   for (const lock of input.blockLockProblems ?? []) problems.push(error("block-lock", lock));
+  for (const lock of input.blockLockWarnings ?? []) problems.push({ code: "block-lock", severity: "warning", owner: OWNER, reason: lock });
 
   const { contentTypes, fieldTypes } = input;
   if (contentTypes !== undefined && fieldTypes !== undefined) {

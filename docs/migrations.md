@@ -151,11 +151,11 @@ build time instead of after the deploy. Without the file nothing is compared and
 The lock is `schemas/pages.body.lock.json`. Create it once, on purpose:
 
 ```sh
-KESTREL_BLOCKS_LOCK=release pnpm exec nuxt prepare
+KESTREL_BLOCKS_LOCK=release pnpm exec nuxt build
 ```
 
 It records each block's props with their field type, whether they are required and whether they have a default,
-and the names of the files in `migrations/` at that moment. Check it in with the project. From then on the layer
+and the name of the newest file in `migrations/` at that moment. Check it in with the project. From then on the layer
 compares the blocks of every layer with it:
 
 - a block or prop that is gone, a prop whose field type changed, and a prop that is required without a default
@@ -164,11 +164,13 @@ compares the blocks of every layer with it:
 - `nuxt build` stops on a violation. The message names each changed block and prop. `nuxt prepare`, which runs on
   every `pnpm install`, and the dev server only log it as a warning, and `kestrel check` reports it as
   `block-lock`.
-- A new file in `migrations/` that the lock does not list lifts the stop: the migration is the answer to the change
-  (`renameBlock`, `renameProp`, `omit`). The build logs that the lock is behind.
+- A new file in `migrations/` whose name sorts after the newest one the lock records lifts the stop: the migration is
+  the answer to the change (`renameBlock`, `renameProp`, `omit`). A file named before it does not. The build logs
+  that the lock is behind, and `kestrel check` warns as `block-lock`; the lock is never rewritten on its own, so
+  release it once the migration is in place, or later changes would pass under the same migration.
 - To accept a change without a migration, for example when no stored page uses the block, release it:
-  `KESTREL_BLOCKS_LOCK=release pnpm exec nuxt build` (or `nuxt prepare`). The lock is rewritten to the current
-  blocks and migration files, and the diff of what changed is printed. Check the rewritten file in. A lock that is
+  `KESTREL_BLOCKS_LOCK=release pnpm exec nuxt build`. The lock is rewritten to the current
+  blocks and newest migration file, and the diff of what changed is printed. Check the rewritten file in. A lock that is
   not valid JSON stops the build too, until it is released or deleted.
 
 The lock compares field types, not their options: a changed choice list or bound is not a violation. Deleting the

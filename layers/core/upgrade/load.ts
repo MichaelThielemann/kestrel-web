@@ -23,8 +23,8 @@ import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
 import { blockLayoutGaps, collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { BLOCK_LOCK_FILE } from "../modules/blocks/lock";
-import { blockLockViolation } from "../modules/blocks/lock-apply";
-import { MIGRATIONS_DIR_DEFAULT } from "../modules/migrations/scan";
+import { blockLockState } from "../modules/blocks/lock-apply";
+import { configuredMigrationsDir } from "./contentMigrations";
 import { nuxtLayerRoots } from "./layerRoots";
 import type { CollectionModel } from "../pipelines/collections";
 import { stampBlockFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
@@ -60,6 +60,8 @@ export interface LayerProjectData {
   blockLayoutProblems?: string[];
   /** The block schema's departure from `schemas/pages.body.lock.json`, when the project has that file. */
   blockLockProblems?: string[];
+  /** The lock file is behind the blocks, held up only by a newer migration file. */
+  blockLockWarnings?: string[];
   /** The `contentTypes` of `shared/model.ts`. */
   contentTypes?: Record<string, FieldTypesModel>;
   /** The field types of `shared/field-types.ts`. */
@@ -324,13 +326,16 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       issues.push({ file: FIELD_TYPES_ENTRY, message: err instanceof Error ? err.message : String(err) });
     }
 
+    const blockLock = await checkBlockLock(scratch, fieldTypes ?? {}, issues);
+
     const data: LayerProjectData = {
       presetProblems,
       presetWarnings,
       collectionsUi: server.collectionsUi,
       layoutProblems: server.layoutProblems,
       blockLayoutProblems: server.blockLayoutProblems,
-      blockLockProblems: await blockLockProblemsOf(scratch, fieldTypes ?? {}).catch(() => []),
+      ...(blockLock.errors.length === 0 ? {} : { blockLockProblems: blockLock.errors }),
+      ...(blockLock.warnings.length === 0 ? {} : { blockLockWarnings: blockLock.warnings }),
       ...(server.contentTypes === undefined ? {} : { contentTypes: server.contentTypes }),
       ...(fieldTypes === undefined ? {} : { fieldTypes }),
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
@@ -352,11 +357,21 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
   }
 }
 
-async function blockLockProblemsOf(scratch: string, fieldTypes: FieldTypes): Promise<string[]> {
-  if (!existsSync(join(scratch, BLOCK_LOCK_FILE))) return [];
-  const blocks = stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(scratch)), undefined, undefined, undefined, undefined, () => undefined), fieldTypes);
-  const message = blockLockViolation({ rootDir: scratch, migrationsDir: join(scratch, MIGRATIONS_DIR_DEFAULT), definitions: () => blocks });
-  return message === undefined ? [] : [message];
+/**
+ * The block schema's departure from `schemas/pages.body.lock.json` in the project at `root`, as errors, and the lock
+ * being behind with only a migration file holding it up, as warnings. A check that cannot run is pushed to `issues`.
+ */
+export async function checkBlockLock(root: string, fieldTypes: FieldTypes, issues: LoadIssue[]): Promise<{ errors: string[]; warnings: string[] }> {
+  if (!existsSync(join(root, BLOCK_LOCK_FILE))) return { errors: [], warnings: [] };
+  try {
+    const blocks = stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(root)), undefined, undefined, undefined, undefined, () => undefined), fieldTypes);
+    const state = blockLockState({ rootDir: root, migrationsDir: join(root, configuredMigrationsDir(root)), definitions: () => blocks });
+    if (state === undefined) return { errors: [], warnings: [] };
+    return state.severity === "error" ? { errors: [state.message], warnings: [] } : { errors: [], warnings: [state.message] };
+  } catch (err) {
+    issues.push({ file: BLOCK_LOCK_FILE, message: err instanceof Error ? err.message : String(err) });
+    return { errors: [], warnings: [] };
+  }
 }
 
 export function layerProjectData(project: LoadedProject): LayerProjectData | undefined {

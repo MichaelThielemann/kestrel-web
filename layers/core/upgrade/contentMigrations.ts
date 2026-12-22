@@ -13,7 +13,8 @@ function plainTemplateText(node: AstNode): string | undefined {
   return typeof cooked === "string" ? cooked : undefined;
 }
 
-function configuredMigrationsDir(root: string): string {
+/** The `kestrel.migrationsDir` of the project's `nuxt.config.ts`, relative to the root; the default directory without one. */
+export function configuredMigrationsDir(root: string): string {
   const path = join(root, "nuxt.config.ts");
   if (!existsSync(path)) return MIGRATIONS_DIR_DEFAULT;
   let dir: string | undefined;

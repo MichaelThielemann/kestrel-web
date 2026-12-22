@@ -24,6 +24,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
     layoutProblems: data?.layoutProblems ?? [],
     blockLayoutProblems: data?.blockLayoutProblems ?? [],
     blockLockProblems: data?.blockLockProblems ?? [],
+    blockLockWarnings: data?.blockLockWarnings ?? [],
     ...(data?.contentTypes === undefined ? {} : { contentTypes: data.contentTypes }),
     ...(data?.fieldTypes === undefined ? {} : { fieldTypes: data.fieldTypes }),
     presetProblems: data?.presetProblems ?? [],

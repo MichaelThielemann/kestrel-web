@@ -16,7 +16,8 @@ export interface LockedProp {
 /** The block schema as the lock file holds it: every block's props, and the migration files that existed when it was written. */
 export interface BlockLock {
   version: 1;
-  migrations: string[];
+  /** The name of the newest file in `migrations/` when the lock was written, `null` when there was none; only a file named after it lifts a violation. */
+  lastMigration: string | null;
   blocks: Record<string, Record<string, LockedProp>>;
 }
 
@@ -38,7 +39,7 @@ function sorted<T>(entries: Iterable<[string, T]>): Record<string, T> {
   return Object.fromEntries([...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
-/** The lock for `definitions`, recording `migrations` as the migration files that are already in place. */
+/** The lock for `definitions`, recording the newest of `migrations` as the last migration file already in place. */
 export function blockLockOf(definitions: readonly SerializedBlock[], migrations: readonly string[]): BlockLock {
   const blocks = sorted(
     definitions.map((definition): [string, Record<string, LockedProp>] => [
@@ -46,7 +47,7 @@ export function blockLockOf(definitions: readonly SerializedBlock[], migrations:
       sorted(Object.entries(definition.fields).map(([prop, field]): [string, LockedProp] => [prop, { type: typeSignature(field), required: field.required, default: field.default !== undefined }])),
     ]),
   );
-  return { version: 1, migrations: [...migrations], blocks };
+  return { version: 1, lastMigration: [...migrations].sort().at(-1) ?? null, blocks };
 }
 
 /** The text of the lock file. */
@@ -72,8 +73,7 @@ export function parseBlockLock(text: string): { lock: BlockLock } | { error: str
   } catch {
     return invalid("it is not JSON");
   }
-  if (!isRecord(data) || data.version !== 1 || !Array.isArray(data.migrations) || !isRecord(data.blocks)) return invalid('it is not a lock of version 1 with "migrations" and "blocks"');
-  const migrations = data.migrations.filter((entry): entry is string => typeof entry === "string");
+  if (!isRecord(data) || data.version !== 1 || (data.lastMigration !== null && typeof data.lastMigration !== "string") || !isRecord(data.blocks)) return invalid('it is not a lock of version 1 with "lastMigration" and "blocks"');
   const blocks: Record<string, Record<string, LockedProp>> = {};
   for (const [name, props] of Object.entries(data.blocks)) {
     if (!isRecord(props)) return invalid(`block "${name}" is not an object`);
@@ -85,7 +85,7 @@ export function parseBlockLock(text: string): { lock: BlockLock } | { error: str
     }
     blocks[name] = locked;
   }
-  return { lock: { version: 1, migrations, blocks } };
+  return { lock: { version: 1, lastMigration: data.lastMigration, blocks } };
 }
 
 /**
@@ -189,14 +189,14 @@ export function evaluateBlockLock(input: LockInput): LockOutcome {
     const locked = parsed !== undefined && "lock" in parsed ? parsed.lock : undefined;
     const text = renderBlockLock(current);
     if (input.lockText === text) return { status: "unchanged" };
-    return { status: "released", created: input.lockText === undefined, diff: lockDiffLines(locked ?? { version: 1, migrations: [], blocks: {} }, current), text };
+    return { status: "released", created: input.lockText === undefined, diff: lockDiffLines(locked ?? { version: 1, lastMigration: null, blocks: {} }, current), text };
   }
   if (parsed === undefined) return { status: "absent" };
   if ("error" in parsed) return { status: "violated", changes: [], message: parsed.error };
   const changes = compareBlockLock(parsed.lock, current);
   if (changes.length === 0) return { status: "unchanged" };
-  const known = new Set(parsed.lock.migrations);
-  const newer = input.migrationFiles.filter((file) => !known.has(file));
+  const last = parsed.lock.lastMigration;
+  const newer = input.migrationFiles.filter((file) => last === null || file > last);
   if (newer.length > 0) return { status: "migrated", changes, migrations: newer };
   return { status: "violated", changes, message: violationMessage(changes) };
 }

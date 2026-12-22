@@ -32,13 +32,13 @@ describe("block lock file", () => {
     expect(lock.blocks.list?.when?.type).toBe("custom>number");
   });
 
-  it("renders and parses back to the same lock, with the migration files it was written against", () => {
+  it("renders and parses back to the same lock, with the newest migration file it was written against", () => {
     const lock = blockLockOf([hero], ["2026-01-01-a.ts"]);
     expect(renderBlockLock(lock).endsWith("\n")).toBe(true);
     expect(parseBlockLock(renderBlockLock(lock))).toEqual({ lock });
   });
 
-  it.each([["not json"], ["[]"], ['{"version":2,"blocks":{}}'], ['{"version":1,"migrations":[],"blocks":{"hero":{"title":{"type":1}}}}']])("refuses %s", (text) => {
+  it.each([["not json"], ["[]"], ['{"version":2,"blocks":{}}'], ['{"version":1,"lastMigration":null,"blocks":{"hero":{"title":{"type":1}}}}']])("refuses %s", (text) => {
     const result = parseBlockLock(text);
     expect("error" in result && result.error.includes(BLOCK_LOCK_FILE)).toBe(true);
   });
@@ -115,6 +115,20 @@ describe("evaluating the lock", () => {
     const outcome = run({ migrationFiles: ["2026-01-01-a.ts", "2026-02-01-b.ts"] });
     expect(outcome.status).toBe("migrated");
     if (outcome.status === "migrated") expect(outcome.changes).toEqual([{ kind: "block-removed", block: "teaser" }]);
+  });
+
+  it("is not lifted by a migration file that sorts before the newest one the lock knows", () => {
+    expect(run({ migrationFiles: ["2025-12-01-old.ts", "2026-01-01-a.ts"] }).status).toBe("violated");
+  });
+
+  it("is lifted by any migration file when the lock was written without one", () => {
+    const text = renderBlockLock(blockLockOf([hero, teaser], []));
+    expect(run({ lockText: text, migrationFiles: ["2026-01-01-a.ts"] }).status).toBe("migrated");
+  });
+
+  it("records the newest migration file name in the lock", () => {
+    expect(blockLockOf([hero], ["2026-02-01-b.ts", "2026-01-01-a.ts"]).lastMigration).toBe("2026-02-01-b.ts");
+    expect(blockLockOf([hero], []).lastMigration).toBeNull();
   });
 
   it("treats a lock that cannot be read as a violation that names the file", () => {

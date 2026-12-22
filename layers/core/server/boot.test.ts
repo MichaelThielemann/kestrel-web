@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { boot, defineConfig, defineModule, definePipeline, effectiveModuleConfig, isOk, KestrelBootError, type Kestrel, type Logger, type ModuleDefinition } from "@michaelthielemann/kestrel";
 import { failure } from "@michaelthielemann/kestrel/errors";
 import { err } from "@michaelthielemann/kestrel/result";
@@ -15,7 +16,7 @@ import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
 import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, featureOrder, presetModuleConfig } from "#kestrel/pipelines";
-import type { Feature, PresetModuleConfigOptions, PresetPipelineChanges } from "#kestrel/pipelines";
+import type { Feature, PresetModuleConfigOptions, PresetPipelineChanges, PresetStep } from "#kestrel/pipelines";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
 import { CONTENT_WRITE_STEP } from "../pipelines/compose";
 import { GUARDED_WRITE } from "../pipelines/precondition";
@@ -941,6 +942,57 @@ describe("boot", () => {
 
     await expect(boot({ config, modules: {}, pipelines, logger: collectingLogger() })).rejects.toThrow(KestrelBootError);
     await expect(boot({ config, modules: {}, pipelines, logger: collectingLogger() })).rejects.toThrow(/totally\.not\.a\.step/);
+  });
+
+  describe("steps a preset patch adds", () => {
+    let appRoot: string;
+
+    beforeAll(() => {
+      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-patches-"));
+      process.env.KESTREL_APP_ROOT = appRoot;
+    });
+
+    afterAll(() => {
+      delete process.env.KESTREL_APP_ROOT;
+      rmSync(appRoot, { recursive: true, force: true });
+    });
+
+    async function bootPatched(patch: { pipeline: "getUser"; steps: string[]; at: "end" }, layer: boolean): Promise<void> {
+      const types = {
+        settings: { kind: "single", fields: { title: { type: "text" } } },
+        pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } },
+      } as const;
+      const features = asFeatures(["ratelimit"]);
+      const modules = presetModuleConfig({
+        dataDir: appRoot,
+        blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs-patches") } },
+        model: { types },
+        features,
+        roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read"] },
+        bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
+        overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
+      });
+      const preset = definePreset({ modules, features, collections: types, patches: [{ ...patch, steps: patch.steps.map((step) => boundaryCast<PresetStep>(step, "json")) }] });
+      const config = defineConfig({ modules, triggers: preset.triggers, http: null });
+      const definitions = presetModules(config.modules);
+      const input = layer
+        ? layerBootInput({ config, modules: definitions, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } })
+        : { config, modules: definitions, pipelines: preset.pipelines };
+      const kestrel = await boot({ ...input, logger: collectingLogger() });
+      await kestrel.stop();
+    }
+
+    it("refuses a validate.check: step for a key the validator has no schema for", async () => {
+      await expect(bootPatched({ pipeline: "getUser", steps: ["validate.check:pages.unknown"], at: "end" }, true)).rejects.toThrow(/pages\.unknown/);
+    }, 15000);
+
+    it("refuses a ratelimit.check: step for a bucket the rate limit module does not configure", async () => {
+      await expect(bootPatched({ pipeline: "getUser", steps: ["ratelimit.check:newBucket"], at: "end" }, false)).rejects.toThrow(/newBucket/);
+    }, 15000);
+
+    it("refuses a ratelimit.check: step for a new bucket in a layer project too", async () => {
+      await expect(bootPatched({ pipeline: "getUser", steps: ["ratelimit.check:newBucket"], at: "end" }, true)).rejects.toThrow(/unknown bucket "newBucket"/);
+    }, 15000);
   });
 
   describe("config origin in the booted manifest", () => {

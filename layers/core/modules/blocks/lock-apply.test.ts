@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applyBlockLock, blockLockViolation } from "./lock-apply";
+import { applyBlockLock, blockLockState } from "./lock-apply";
 import { BLOCK_LOCK_FILE, BLOCK_LOCK_RELEASE_VARIABLE, blockLockOf, renderBlockLock } from "./lock";
 import type { SerializedBlock } from "../../app/types/kestrel";
 
@@ -78,10 +78,15 @@ describe("applying the block lock in a nuxt run", () => {
     expect(lines).toEqual([]);
   });
 
-  it("creates the lock on release when there is none, also in nuxt prepare", () => {
-    apply("prepare", [hero], { [BLOCK_LOCK_RELEASE_VARIABLE]: "release" });
+  it("creates the lock on release when there is none", () => {
+    apply("build", [hero], { [BLOCK_LOCK_RELEASE_VARIABLE]: "release" });
     expect(readFileSync(join(root, BLOCK_LOCK_FILE), "utf8")).toBe(renderBlockLock(blockLockOf([hero], [])));
     expect(lines.join("\n")).toContain('+ block "hero"');
+  });
+
+  it.each(["prepare", "dev"] as const)("does not release in %s", (mode) => {
+    apply(mode, [hero], { [BLOCK_LOCK_RELEASE_VARIABLE]: "release" });
+    expect(existsSync(join(root, BLOCK_LOCK_FILE))).toBe(false);
   });
 
   it("does not release in the dev server and ignores any other value of the variable", () => {
@@ -93,7 +98,7 @@ describe("applying the block lock in a nuxt run", () => {
 });
 
 describe("checking the block lock without a nuxt run", () => {
-  const check = (definitions: SerializedBlock[]) => blockLockViolation({ rootDir: root, migrationsDir: join(root, "migrations"), definitions: () => definitions });
+  const check = (definitions: SerializedBlock[]) => blockLockState({ rootDir: root, migrationsDir: join(root, "migrations"), definitions: () => definitions });
 
   it("answers nothing without a lock file or while the blocks match it", () => {
     expect(check([hero])).toBeUndefined();
@@ -101,15 +106,19 @@ describe("checking the block lock without a nuxt run", () => {
     expect(check([hero, teaser])).toBeUndefined();
   });
 
-  it("answers the message of a violation, which names the changed block and the release", () => {
+  it("answers the message of a violation as an error, which names the changed block and the release", () => {
     writeLock([hero, teaser]);
-    expect(check([hero])).toMatch(/block "teaser" was removed[\s\S]*KESTREL_BLOCKS_LOCK=release/);
+    const state = check([hero]);
+    expect(state?.severity).toBe("error");
+    expect(state?.message).toMatch(/block "teaser" was removed[\s\S]*KESTREL_BLOCKS_LOCK=release/);
   });
 
-  it("answers nothing for a violation a newer migration file lifts", () => {
+  it("answers a warning that the lock is behind for a violation a newer migration file lifts", () => {
     writeLock([hero, teaser]);
     mkdirSync(join(root, "migrations"));
     writeFileSync(join(root, "migrations", "2026-02-01-drop-teaser.ts"), "export default {};\n");
-    expect(check([hero])).toBeUndefined();
+    const state = check([hero]);
+    expect(state?.severity).toBe("warning");
+    expect(state?.message).toContain("2026-02-01-drop-teaser.ts");
   });
 });

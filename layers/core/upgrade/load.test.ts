@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { loadDataModel } from "./load";
+import { checkBlockLock, loadDataModel } from "./load";
+import { BLOCK_LOCK_FILE, blockLockOf, renderBlockLock } from "../modules/blocks/lock";
+import type { SerializedBlock } from "../app/types/kestrel";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "__fixtures__");
 
@@ -52,5 +54,83 @@ describe("loadDataModel", () => {
     expect(model?.routes).toEqual({ pages: { slugField: "slug", parentField: "parent", liveWhen: { status: "published" } } });
     expect(model?.mounts).toBeUndefined();
     expect(model?.defaultLocale).toBe("en");
+  });
+});
+
+describe("checkBlockLock", () => {
+  const hero: SerializedBlock = { name: "hero", fields: { title: { type: "text", required: false, unique: false } } };
+  const teaser: SerializedBlock = { name: "teaser", fields: { text: { type: "richtext", required: false, unique: false } } };
+  const block = (title: string): string => `<script setup lang="ts">\ndefineProps({ ${title}: textField({}) })\ndefineBlock({ label: "${title}" })\n</script>\n<template><section /></template>\n`;
+
+  function project(nuxtConfig: string, lockedWith: SerializedBlock[], files: Record<string, string> = {}): string {
+    const root = mkdtempSync(join(tmpdir(), "kestrel-block-lock-check-"));
+    mkdirSync(join(root, "app", "blocks"), { recursive: true });
+    mkdirSync(join(root, "schemas"));
+    writeFileSync(join(root, "nuxt.config.ts"), nuxtConfig);
+    writeFileSync(join(root, "app", "blocks", "Hero.vue"), block("title"));
+    writeFileSync(join(root, BLOCK_LOCK_FILE), renderBlockLock(blockLockOf(lockedWith, [])));
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    }
+    return root;
+  }
+
+  it("reports a block the lock knows and the project no longer has as an error", async () => {
+    const root = project("export default {};\n", [hero, teaser]);
+    try {
+      const issues: { file: string; message: string }[] = [];
+      const found = await checkBlockLock(root, {}, issues);
+      expect(issues).toEqual([]);
+      expect(found.warnings).toEqual([]);
+      expect(found.errors).toEqual([expect.stringContaining('block "teaser" was removed')]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the migrations from the directory the nuxt config names, as the build does", async () => {
+    const root = project('export default { kestrel: { migrationsDir: "db/changes" } };\n', [hero, teaser], { "db/changes/2026-02-01-drop-teaser.ts": "export default {};\n" });
+    try {
+      const found = await checkBlockLock(root, {}, []);
+      expect(found.errors).toEqual([]);
+      expect(found.warnings).toEqual([expect.stringContaining("2026-02-01-drop-teaser.ts")]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not take a migration in the default directory when the config names another", async () => {
+    const root = project('export default { kestrel: { migrationsDir: "db/changes" } };\n', [hero, teaser], { "migrations/2026-02-01-drop-teaser.ts": "export default {};\n" });
+    try {
+      const found = await checkBlockLock(root, {}, []);
+      expect(found.errors).toHaveLength(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a check that cannot run as an issue instead of passing", async () => {
+    const root = project("const dir = String(1);\nexport default { kestrel: { migrationsDir: dir } };\n", [hero, teaser]);
+    try {
+      const issues: { file: string; message: string }[] = [];
+      const found = await checkBlockLock(root, {}, issues);
+      expect(found).toEqual({ errors: [], warnings: [] });
+      expect(issues.map((issue) => issue.file)).toEqual([BLOCK_LOCK_FILE]);
+      expect(issues[0]?.message).toContain("migrationsDir");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("checks nothing for a project without a lock file", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kestrel-block-lock-none-"));
+    try {
+      const issues: { file: string; message: string }[] = [];
+      expect(await checkBlockLock(root, {}, issues)).toEqual({ errors: [], warnings: [] });
+      expect(issues).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

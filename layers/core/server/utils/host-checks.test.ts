@@ -72,6 +72,11 @@ describe("layerHostProblems", () => {
     expect(layerHostProblems(input({ blockLockProblems: [message] }))).toEqual([{ code: "block-lock", severity: "error", owner: "kestrel-web", reason: message }]);
   });
 
+  it("reports a lock file that only a migration holds up as a warning", () => {
+    const message = "schemas/pages.body.lock.json is behind the blocks";
+    expect(layerHostProblems(input({ blockLockWarnings: [message] }))).toEqual([{ code: "block-lock", severity: "warning", owner: "kestrel-web", reason: message }]);
+  });
+
   it("reports a site-default config that disagrees with shared/model", () => {
     const configModules = [{ use: "@michaelthielemann/kestrel-site-default", config: { prefixPrimary: false, routes: { pages: { home: "start" } } } }];
     const problems = layerHostProblems(input({ configModules, siteModel: { prefixPrimary: true, homeSlug: "start" } }));
