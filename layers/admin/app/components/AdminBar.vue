@@ -251,6 +251,10 @@ onUnmounted(stopFit)
       min-block-size: 0;
       padding-block: 0;
 
+      &:not(:has(.admin-bar__actions)) {
+        --admin-bar-reserve: calc(28px + var(--k-h-control-sm) + var(--k-space-8));
+      }
+
       .admin-bar__head {
         flex-wrap: nowrap;
         white-space: nowrap;
