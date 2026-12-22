@@ -223,6 +223,24 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['live', entry()],
+    ['stale', entry({ stale: true })],
+    ['failed', entry({ state: 'error', error: 'x' })],
+    ['stale and failed', entry({ stale: true, staleFailed: true })],
+  ])('says redirected in warning tone when a rule covers the delivered address of a %s entry', async (_name, delivered) => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [delivered] } })
+    expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.redirected'])
+    wrapper.unmount()
+  })
+
+  it('keeps a draft not live although a rule covers its former address', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [entry({ state: 'draft' })] } })
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.notLive'])
+    wrapper.unmount()
+  })
+
   it('keeps the error for a failed render when no rule covers the address', async () => {
     expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))).word).toBe(en['editorStatus.word.error'])
   })

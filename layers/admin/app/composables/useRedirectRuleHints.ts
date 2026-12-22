@@ -2,12 +2,13 @@ import { onUnmounted, ref, watch } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
-import { livePages, ruleNotes } from '../utils/redirect-hints'
+import { inBlocks } from '../utils/in-blocks'
+import { livePages, ruleNotes, uncheckedNotes } from '../utils/redirect-hints'
 import type { LivePage } from '../utils/redirect-hints'
 import type { RowNote } from '../utils/row-notes'
 
 const DEBOUNCE_MS = 600
-const MAX_PATHS = 1000
+const PATHS_PER_REQUEST = 1000
 
 interface RuleDraft { from?: unknown, to?: unknown, status?: unknown }
 
@@ -34,19 +35,32 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
 
+  async function match(paths: string[], drafts: ReturnType<typeof draftRules>): Promise<RedirectsMatchAnswer | null> {
+    try {
+      return await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths, rules: drafts } })
+    } catch {
+      return null
+    }
+  }
+
   async function load(): Promise<void> {
     const current = ++request
+    const drafts = draftRules(rules())
     try {
       if (pages === null) {
         const tree = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute('pages', 'tree'))
         pages = livePages(tree, primary())
       }
-      const sent = pages.slice(0, MAX_PATHS)
-      const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: sent.map((p) => p.path), rules: draftRules(rules()) } })
-      if (current === request) notes.value = { rules: ruleNotes(deps.t, sent, answer) }
     } catch {
-      if (current === request) notes.value = {}
+      if (current === request) notes.value = { rules: uncheckedNotes(deps.t, drafts, {}) }
+      return
     }
+    const blocks = inBlocks(pages.map((p) => p.path), PATHS_PER_REQUEST)
+    const answers = await Promise.all((blocks.length ? blocks : [[]]).map((paths) => match(paths, drafts)))
+    if (current !== request) return
+    const answered = answers.filter((answer) => answer !== null)
+    const found = ruleNotes(deps.t, pages, { matches: answered.flatMap((a) => a.matches), skippedRules: answered[0]?.skippedRules ?? [] })
+    notes.value = { rules: answered.length === answers.length ? found : uncheckedNotes(deps.t, drafts, found) }
   }
 
   const stop = watch(() => JSON.stringify(draftRules(rules())), () => {

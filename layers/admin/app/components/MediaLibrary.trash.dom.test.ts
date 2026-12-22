@@ -11,6 +11,7 @@ import MediaLibrary from './MediaLibrary.vue'
 import MediaTrash from './MediaTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { notifyMediaStateRun } from '#kestrel-admin/composables/useMediaChanges'
 
 const trashCapabilities: AdminSchema['capabilities'] = {
   listMediaFolders: { method: 'GET', path: '/media/folders' },
@@ -318,7 +319,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     expect(dialog()?.textContent).toContain('drafts')
     expect(dialog()?.textContent).toContain(en['media.remove.failed'])
     expect(sentIds.drafts).toMatch(/^[0-9a-f]{12}$/)
@@ -355,7 +356,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'b.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noneMoved']))
     expect(dialog()?.textContent).toContain(en['media.trash.reason.notFound'])
     expect(dialog()?.textContent).not.toContain(en['media.remove.kept'])
   })
@@ -371,7 +372,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     expect(dialog()?.textContent).toContain(en['media.trash.moved'])
     expect(dialogButton(en['media.trash.undo'])).toBeDefined()
     expect(useToast().items.some((item) => item.action)).toBe(false)
@@ -419,10 +420,10 @@ describe('MediaLibrary with the trash', () => {
     const what = text('media.remove.both', { files: en['media.remove.files'], folders: en['media.remove.folders'] })
     dialogButton(text('media.remove.confirm.trash', { what }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['media.trash.undo'])))
     const status = dialog()?.querySelector('[role="status"]')?.textContent ?? ''
-    expect(status).toContain(en['media.remove.title.partial'])
+    expect(status).toContain(en['media.remove.title.partlyMoved'])
     expect(status).toContain(en['media.trash.moved'])
   })
 
@@ -507,5 +508,122 @@ describe('MediaLibrary and the trash view switching', () => {
     onTestFinished(() => trashView.unmount())
     await vi.waitFor(() => expect(trashView.text()).toContain(en['media.trash.empty']))
     expect(document.activeElement).toBe(document.body)
+  })
+})
+
+describe('MediaLibrary copy retry offer', () => {
+  const retryToasts = () => useToast().items.filter((item) => item.action?.label === en['media.trash.copyRetry'])
+  const toastText = () => JSON.stringify(retryToasts().map((item) => item.message))
+  const trashPosts = () => posted.filter((p) => p.path === '/media/trash')
+
+  async function trashLeavingCopies(names: string[], props: Record<string, unknown> = {}) {
+    let broken = true
+    serve(names.map((name, i) => media(`f${i + 1}`, name)), (ids) => {
+      const copyFailed = broken ? ids.map((id) => ({ id, message: 'copy stayed' })) : []
+      broken = false
+      return { ids, skipped: [], ...(copyFailed.length ? { copyFailed } : {}) }
+    })
+    const wrapper = await mountLibrary(props)
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    if (props.pick) await wrapper.get('[data-test="file-f1"]').trigger('click')
+    else for (const name of names) await select(wrapper, name)
+    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
+    return wrapper
+  }
+
+  it('warns, and is withdrawn once the move is undone', async () => {
+    const wrapper = await trashLeavingCopies(['a.jpg'])
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    expect(retryToasts()[0]?.type).toBe('warning')
+
+    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    expect(retryToasts()).toHaveLength(0)
+    expect(trashPosts()).toHaveLength(1)
+  })
+
+  it('keeps only the files another run did not cover', async () => {
+    await trashLeavingCopies(['a.jpg', 'b.jpg'])
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+
+    notifyMediaStateRun(['f1'])
+
+    expect(retryToasts()).toHaveLength(1)
+    expect(toastText()).toContain('b.jpg')
+    expect(toastText()).not.toContain('a.jpg')
+    useToast().runAction(retryToasts()[0]?.id ?? 0)
+    await vi.waitFor(() => expect(trashPosts()).toHaveLength(2))
+    expect(trashPosts()[1]?.body).toEqual({ ids: ['f2'] })
+  })
+
+  it('sends nothing when the file is live again without this view having seen why', async () => {
+    await trashLeavingCopies(['a.jpg'])
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    trashed.delete('f1')
+
+    useToast().runAction(retryToasts()[0]?.id ?? 0)
+
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    expect(trashPosts()).toHaveLength(1)
+    expect(retryToasts()).toHaveLength(0)
+  })
+
+  it('does not restore again a file that went back to the trash', async () => {
+    const wrapper = await trashLeavingCopies(['a.jpg'])
+    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        posted.push({ path: '/media/trash/restore', body })
+        for (const id of body.ids) trashed.delete(id)
+        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {}, copyFailed: body.ids.map((id) => ({ id, message: 'copy stayed' })) }
+      },
+    }))
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    trashed.add('f1')
+
+    useToast().runAction(retryToasts()[0]?.id ?? 0)
+
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    expect(posted.filter((p) => p.path === '/media/trash/restore')).toHaveLength(1)
+  })
+
+  it('says the copy is still open, and offers again, when the retry request fails', async () => {
+    await trashLeavingCopies(['a.jpg'])
+    await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
+    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'POST', handler: () => { throw createError({ statusCode: 503, statusMessage: 'storage unavailable' }) } }))
+
+    useToast().runAction(retryToasts()[0]?.id ?? 0)
+
+    await vi.waitFor(() => expect(toastText()).toContain(en['media.trash.copyRetryAgain']))
+    expect(toastText()).toContain('a.jpg')
+    expect(toastText()).not.toContain(en['media.trash.trashFailed'])
+  })
+
+  it('offers both the undo and the retry inside the picker, and drops the retry with the undo', async () => {
+    const wrapper = await trashLeavingCopies(['a.jpg'], { pick: true, multiple: true })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="media-undo"]').exists()).toBe(true)
+    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(en['media.trash.moved'])
+    expect(wrapper.get('.media-undo [role="status"]').text()).toContain('a.jpg')
+
+    await wrapper.get('[data-test="media-undo"]').trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(false)
+  })
+
+  it('keeps the retry inside the picker while the offer to undo is replaced', async () => {
+    const wrapper = await trashLeavingCopies(['a.jpg'], { pick: true, multiple: true })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(true))
+
+    notifyMediaStateRun(['other'])
+
+    expect(wrapper.find('[data-test="media-copy-retry"]').exists()).toBe(true)
   })
 })

@@ -185,3 +185,18 @@ describe('removalView after a run', () => {
     expect(rows.map((r) => [r.id, r.folder])).toEqual([['inside', false], ['archive', true]])
   })
 })
+
+describe('removalView after a move to the trash that left something behind', () => {
+  const failed = { id: 'a', name: 'a.jpg', reason: 'no' }
+  const finished = (outcome: { done: number; total: number }) => removalState('trash', { files: 1, entries: [entry('a')], failures: [failed], finished: true, outcome })
+
+  it('says that nothing was moved when nothing was', () => {
+    const view = removalView(t, finished({ done: 0, total: 1 }))
+    expect(view.title).toBe(t('media.remove.title.noneMoved'))
+    expect(view.alerts.map((a) => a.text)).toEqual([t('media.remove.someNotMoved')])
+  })
+
+  it('says that not everything was moved otherwise', () => {
+    expect(removalView(t, finished({ done: 1, total: 2 })).title).toBe(t('media.remove.title.partlyMoved'))
+  })
+})

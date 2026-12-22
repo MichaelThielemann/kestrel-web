@@ -36,7 +36,7 @@ watch(() => props.state, (next, prev) => {
   <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
     <template v-if="state && view">
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
-      <KestrelUiAlert v-for="alert in view.alerts" :key="alert.text" :variant="alert.variant" class="media-remove__alert">{{ alert.text }}<template v-if="alert.errorId"> ({{ t('error.id', { id: alert.errorId }) }}) <KestrelErrorIdCopy :id="alert.errorId" /></template></KestrelUiAlert>
+      <KestrelUiAlert v-for="alert in view.alerts" :key="alert.text" :variant="alert.variant" class="media-remove__alert">{{ alert.text }}<span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
       <p v-if="view.hint" class="media-remove__muted">{{ view.hint }}</p>
@@ -61,6 +61,13 @@ watch(() => props.state, (next, prev) => {
 
 <style lang="scss" scoped>
 .media-remove__alert { margin-bottom: var(--k-space-8); }
+.media-remove__error-id {
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-4);
+
+  > :first-child { min-width: 0; overflow-wrap: anywhere; }
+}
 .media-remove__muted {
   margin: var(--k-space-6) 0 0;
   color: var(--k-text-secondary);

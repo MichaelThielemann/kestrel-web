@@ -36,6 +36,18 @@ export interface CoveringRule {
 
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
 
+/** The stored redirect rule that sends `path` elsewhere; null when none does or the rules cannot be asked. */
+export async function coveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
+  if (!deps.capabilities.has('matchRedirects')) return null
+  try {
+    const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
+    const rule = answer.matches[0]?.rule
+    return rule ? { from: rule.from, to: rule.to } : null
+  } catch {
+    return null
+  }
+}
+
 /** Asks `site-default` for the public path the form's slug and parent would give the document, debounced per change; nothing without the collection's `previewPath` verb. */
 export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, source: PathPreviewSource): PathPreviewState {
   const preview = ref<PathPreview | null>(null)
@@ -44,23 +56,12 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
 
-  async function coveringRule(path: string): Promise<CoveringRule | null> {
-    if (!deps.capabilities.has('matchRedirects')) return null
-    try {
-      const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
-      const rule = answer.matches[0]?.rule
-      return rule ? { from: rule.from, to: rule.to } : null
-    } catch {
-      return null
-    }
-  }
-
   async function load(slug: string, locale: string, parent: string | null | undefined): Promise<void> {
     const current = ++request
     const body = { slug, locale, ...(source.id === 'new' ? {} : { id: source.id }), ...(parent === undefined ? {} : { parent }) }
     try {
       const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body })
-      const rule = await coveringRule(result.path)
+      const rule = await coveringRule(deps, result.path)
       if (current !== request) return
       preview.value = result
       covering.value = rule

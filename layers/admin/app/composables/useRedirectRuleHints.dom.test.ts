@@ -64,4 +64,45 @@ describe('useRedirectRuleHints', () => {
     expect(s.calls).toHaveLength(0)
     expect(s.notes().value).toEqual({})
   })
+
+  const manyPages = Array.from({ length: 1500 }, (_, i) => ({ id: `p${i}`, label: `Page ${i}`, parent: null, paths: { en: `/p${i}` }, live: { en: true } }))
+
+  async function hintsFor(from: string, answerMatch: (body: Record<string, unknown> | FormData | undefined, call: number) => unknown) {
+    vi.useFakeTimers()
+    const sizes: number[] = []
+    function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+      if (!route.path.endsWith('/match')) return Promise.resolve(boundaryCast<T>(manyPages, 'json'))
+      const body = init?.body
+      sizes.push(body instanceof FormData ? 0 : boundaryCast<unknown[]>(body?.paths, 'json').length)
+      try {
+        return Promise.resolve(boundaryCast<T>(answerMatch(body, sizes.length), 'json'))
+      } catch (e) {
+        return Promise.reject(e instanceof Error ? e : new Error('failed'))
+      }
+    }
+    const rules = ref<unknown>([{ from, to: '/x', status: '301' }])
+    let notes!: ReturnType<typeof useRedirectRuleHints>
+    await mountSuspended(defineComponent({
+      setup() {
+        notes = useRedirectRuleHints({ api, capabilities: fullAccessCapabilities, t: (key: string) => key }, () => rules.value, () => 'en')
+        return () => h('div')
+      },
+    }))
+    await vi.advanceTimersByTimeAsync(700)
+    return { sizes, notes: () => notes.value.rules ?? {} }
+  }
+
+  it('asks about every live page, in blocks, and warns about a page past the first block', async () => {
+    const s = await hintsFor('/p1200', matchAnswer)
+    expect(s.sizes).toEqual([1000, 500])
+    expect(s.notes()[0]?.text).toBe('redirects.rule.coversPage')
+  })
+
+  it('says it could not check, rather than nothing, when a block fails', async () => {
+    const s = await hintsFor('/p1200', (body, call) => {
+      if (call === 2) throw new Error('unavailable')
+      return matchAnswer(body)
+    })
+    expect(s.notes()[0]?.text).toBe('redirects.rule.unchecked')
+  })
 })

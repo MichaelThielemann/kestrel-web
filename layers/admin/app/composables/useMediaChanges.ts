@@ -32,6 +32,20 @@ export function onMediaChanged(listener: MediaChangeListener): () => void {
   return subscribe(listeners, listener)
 }
 
+type MediaStateListener = (ids: readonly string[]) => void
+const stateListeners = new Set<MediaStateListener>()
+
+/** Tells every listener that a trash, restore or purge run was answered for these ids, which outdates whatever was offered for their earlier state. */
+export function notifyMediaStateRun(ids: readonly string[]): void {
+  if (!ids.length) return
+  for (const listener of [...stateListeners]) listener(ids)
+}
+
+/** Calls `listener` with the ids of every answered run until the calling component unmounts or the returned stop function runs. */
+export function onMediaStateRun(listener: MediaStateListener): () => void {
+  return subscribe(stateListeners, listener)
+}
+
 /** Tells every mounted listener that these files left the library, to the trash or for good, and resolves once each has handled it. */
 export async function notifyMediaRemoved(fileIds: readonly string[]): Promise<void> {
   if (!fileIds.length) return

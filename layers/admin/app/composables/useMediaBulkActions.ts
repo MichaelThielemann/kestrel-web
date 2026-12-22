@@ -85,7 +85,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     if (!items.length || !opts.canDeleteTargets(items) || opts.ops.busy()) return
     const my = ++request
     opts.ops.setError?.(null)
-    undo.dismiss()
+    undo.clearOffer()
     fromViewer = origin === 'viewer'
     targets = items
     listed = resolveFileTargets(items, opts.files.value)
@@ -144,7 +144,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const outcome = trashOutcome(targets, report, before)
     if (outcome.moved || outcome.emptied) undo.offer(trashMessage(outcome), outcome.undoIds, new Map(entries.map((e) => [e.id, e.name])), { hold: left })
     undo.say(copyFailedMessages(t, report, nameOf, 'trash'), undefined, new Map(entries.map((e) => [e.id, e.name])))
-    finish(left ? problems : null, 'trash')
+    finish(left ? { ...problems, outcome: { done: outcome.moved + outcome.emptied, total: targets.length } } : null, 'trash')
   }
 
   function trashMessage({ moved, emptied }: TrashOutcome): string {

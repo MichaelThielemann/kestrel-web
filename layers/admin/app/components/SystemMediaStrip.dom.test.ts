@@ -178,4 +178,51 @@ describe('SystemMediaStrip', () => {
     expect(wrapper.findAll('.strip__failures li')).toHaveLength(1)
     wrapper.unmount()
   })
+
+  async function runStrip(wrapper: Awaited<ReturnType<typeof mountWith>>['wrapper']) {
+    button(document.body, en['media.strip.run']).click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    button(dialog(), en['media.strip.run']).click()
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert, .strip__result').exists()).toBe(true))
+    await flushPromises()
+  }
+
+  it('announces no empty counts when the first page fails', async () => {
+    const { wrapper } = await mountWith(capable, (_body, event) => {
+      setResponseStatus(event, 503)
+      return boundaryCast<MediaStripPage>({ error: 'storage unavailable', code: 'TRANSIENT' }, 'json')
+    })
+    await runStrip(wrapper)
+    expect(wrapper.get('.ui-live-status').text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('announces an open public copy and names the tab that repairs it, with a link', async () => {
+    const { wrapper } = await mountWith({ ...capable, repairPublicMedia: { method: 'POST', path: '/admin/media/repair' } }, () => page({
+      counts: { scanned: 1, changed: 1, unchanged: 0, failed: 0 }, copyFailed: [{ id: 'a', message: 'copy', reason: 'copy-write' }],
+    }))
+    await runStrip(wrapper)
+    expect(wrapper.get('.ui-live-status').text()).toContain(en['media.strip.copyFailed_one'])
+    expect(wrapper.get('.ui-alert--warning').text()).toContain(en['system.tabs.delivery'])
+    expect(wrapper.get('.ui-alert--warning a').attributes('href')).toBe('/admin/system?tab=delivery')
+    wrapper.unmount()
+  })
+
+  it('announces that a run was stopped', async () => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const { wrapper } = await mountWith(capable, async () => {
+      await gate
+      return page({ counts: { scanned: 1, changed: 1, unchanged: 0, failed: 0 }, next: 'p1' })
+    })
+    button(document.body, en['media.strip.run']).click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    button(dialog(), en['media.strip.run']).click()
+    await vi.waitFor(() => expect(document.querySelector('[data-test="strip-stop"]')).not.toBeNull())
+    button(dialog(), en['media.strip.stop']).click()
+    release()
+    await vi.waitFor(() => expect(wrapper.find('.strip__result').exists()).toBe(true))
+    expect(wrapper.get('.ui-live-status').text()).toContain(en['media.strip.stopped'].replace('{pages}', '1'))
+    wrapper.unmount()
+  })
 })

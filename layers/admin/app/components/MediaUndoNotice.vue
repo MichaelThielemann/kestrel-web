@@ -36,6 +36,7 @@ const { t } = useT()
 
   &--success { border-inline-start-color: var(--k-success); }
   &--error { border-inline-start-color: var(--k-danger); }
+  &--warning { border-inline-start-color: var(--k-warning-icon); }
   &--info { border-inline-start-color: var(--k-accent); }
 
   &--idle {

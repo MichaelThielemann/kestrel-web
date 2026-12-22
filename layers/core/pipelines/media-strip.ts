@@ -3,8 +3,7 @@ import type { PresetStep } from "../module-registry";
 import type { PresetEntry } from "./compose";
 import { MEDIA_TRASH_MODULE } from "./media-trash";
 
-/** The pipeline that removes image metadata from the originals stored earlier, one page of the library per request. */
-export const MEDIA_STRIP_PIPELINE = "stripStoredMedia";
+const MEDIA_STRIP_PIPELINE = "stripStoredMedia";
 
 /** Whether `modules` configure media-default with `stripImageMetadata` on, which is its default: only then does `media.stripStored` run instead of refusing with a conflict. */
 export function mediaStripEnabled(modules: readonly { use: string; config?: unknown }[] | undefined): boolean {

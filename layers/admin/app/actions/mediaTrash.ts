@@ -1,5 +1,6 @@
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { notifyMediaStateRun } from '../composables/useMediaChanges'
 import type { FailureTrace } from '../utils/api-failure'
 import type { ApiRoute } from '../utils/capabilities'
 import { defineUiStep } from './define'
@@ -80,7 +81,8 @@ export function emptyBulkReport(): BulkReport {
   return { done: [], unchanged: [], skipped: [], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }
 }
 
-function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
+/** What a `BulkFailure` says about the request that threw `e`. */
+export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   const err = toApiError(e)
   return {
     message: err.message, status: err.status, code: err.code, reached: err.reached,
@@ -104,6 +106,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
       try {
         const answer = await deps.api<BulkAnswer>(call.route, call.body ? { body: call.body } : undefined)
         const unchanged = answer.unchanged ?? []
+        notifyMediaStateRun([...answer.ids, ...(answer.skipped ?? []).filter((s) => s.reason === 'not_found').map((s) => s.id)])
         report.done.push(...answer.ids)
         report.unchanged.push(...unchanged)
         report.skipped.push(...(answer.skipped ?? []))

@@ -1,10 +1,11 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { restoreItems, trashItems, type BulkReport } from '../actions/mediaTrash'
+import { emptyBulkReport, failureOf, restoreItems, trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
-import { copyRetryMessages, restoreMessages, type CopyRetry, type RunMessage } from '../utils/media-removal'
+import { copyMessage, copyRetryMessages, restoreMessages, type CopyRetry, type RunMessage } from '../utils/media-removal'
+import { lookUpMedia } from '../utils/media-lookup'
 import { joinTexts, type DisplayText } from '../utils/display-text'
-import { notifyMediaChanged } from './useMediaChanges'
+import { notifyMediaChanged, onMediaStateRun } from './useMediaChanges'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -19,55 +20,115 @@ export interface UndoNotice { type: RunMessage['type']; message: DisplayText; un
 /** An offer kept back while a dialog is open: its message and, where the role may restore, the undo. */
 export interface HeldUndo { message: string; undo?: () => void }
 
-/** The undo of a move to the trash. In a toast by default; `inline` keeps the offer and the outcome in `notice` for the view to show, which a modal dialog needs because a toast outside it is out of reach. An offer made with `hold` waits in `held` for a dialog to show: `runHeld` undoes it from there, and `release` makes the usual offer once the dialog closed. The restore reloads every mounted media view, not only the one that offered it; `onRestored` then hears the ids that came back. */
+type Names = ReadonlyMap<string, string>
+
+interface PendingCopy { retry: CopyRetry; names: Names }
+
+const nameIn = (names: Names) => (id: string) => names.get(id) ?? id
+
+function withoutIds(retry: CopyRetry, covered: readonly string[]): CopyRetry | null {
+  const ids = retry.ids.filter((id) => !covered.includes(id))
+  if (ids.length === retry.ids.length) return retry
+  return ids.length ? { ...retry, ids } : null
+}
+
+/** The undo of a move to the trash, and the retry of unfinished public copies. In toasts by default; `inline` keeps both offers and the outcome in `notice` for the view to show, which a modal dialog needs because a toast outside it is out of reach. An offer made with `hold` waits in `held` for a dialog to show: `runHeld` undoes it from there, and `release` makes the usual offer once the dialog closed. The restore reloads every mounted media view, not only the one that offered it; `onRestored` then hears the ids that came back. A retry loses the ids that any later run covers, wherever it was started, and sends nothing when its files are no longer in the state it assumes. */
 export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: readonly string[]) => void }) {
   const deps = useActionDeps()
   const capabilities = useCapabilities()
   const toasts = useToast()
   const { t } = useT()
-  const notice = ref<UndoNotice | null>(null)
+  const offered = ref<{ type: RunMessage['type']; message: DisplayText; undo?: () => void } | null>(null)
+  const pending = shallowRef<PendingCopy[]>([])
   const held = shallowRef<HeldUndo | null>(null)
 
-  function retryOf(retry: CopyRetry | undefined, names: ReadonlyMap<string, string>): (() => void) | undefined {
-    return retry && capabilities.has(retry.kind === 'trash' ? 'trashMedia' : 'restoreMedia') ? () => { void retryCopies(retry, names) } : undefined
+  if (opts.inline) {
+    onMediaStateRun((ids) => {
+      pending.value = pending.value.flatMap((entry) => {
+        const retry = withoutIds(entry.retry, ids)
+        return retry ? [{ ...entry, retry }] : []
+      })
+    })
   }
 
-  function say(messages: RunMessage[], undo?: () => void, names: ReadonlyMap<string, string> = new Map()) {
-    if (!messages.length) return
+  const notice = computed<UndoNotice | null>(() => {
+    const main = offered.value
+    const copies = pending.value
+    if (!main && !copies.length) return null
+    const type = main?.type === 'error' ? 'error' : copies.length ? 'warning' : (main?.type ?? 'success')
+    const texts = [...(main ? [main.message] : []), ...copies.map(({ retry, names }) => copyMessage(t, retry, nameIn(names)))]
+    return {
+      type,
+      message: joinTexts(texts),
+      ...(main?.undo ? { undo: main.undo } : {}),
+      ...(copies.length ? { retry: () => { void retryPending() } } : {}),
+    }
+  })
+
+  const mayRetry = (retry: CopyRetry) => capabilities.has(retry.kind === 'trash' ? 'trashMedia' : 'restoreMedia')
+
+  async function retryPending() {
+    const copies = pending.value
+    pending.value = []
+    for (const { retry, names } of copies) await retryCopies(retry, names)
+  }
+
+  function offerRetry(retry: CopyRetry, names: Names) {
     if (opts.inline) {
-      const type = messages.some((m) => m.type === 'error') ? 'error' : (messages[0]?.type ?? 'success')
-      const retry = messages.map((m) => retryOf(m.retry, names)).find((run) => run !== undefined)
-      notice.value = { type, message: joinTexts(messages.map((m) => m.message)), ...(undo ? { undo } : {}), ...(retry ? { retry } : {}) }
+      pending.value = [...pending.value, { retry, names }]
       return
     }
-    for (const { type, message, timeout, retry } of messages) {
-      const again = retryOf(retry, names)
-      if (again) toasts.push(type, message, { timeout: 0, action: { label: t('media.trash.copyRetry'), run: again } })
-      else if (undo) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.undo'), run: undo } })
-      else toasts[type](message, timeout)
-    }
+    const id = toasts.push('warning', copyMessage(t, retry, nameIn(names)), {
+      timeout: 0,
+      action: { label: t('media.trash.copyRetry'), run: () => { stop(); void retryCopies(retry, names) } },
+    })
+    const stop = onMediaStateRun((covered) => {
+      const left = withoutIds(retry, covered)
+      if (left === retry) return
+      stop()
+      if (!toasts.items.some((item) => item.id === id)) return
+      toasts.dismiss(id)
+      if (left) offerRetry(left, names)
+    })
   }
 
-  function offer(message: string, ids: readonly string[], names: ReadonlyMap<string, string>, opts: { hold?: boolean } = {}) {
+  function say(messages: RunMessage[], undo?: () => void, names: Names = new Map()) {
+    const plain = messages.filter((m) => !(m.retry && mayRetry(m.retry)))
+    if (opts.inline) {
+      const first = plain[0]
+      if (first) {
+        const type = plain.some((m) => m.type === 'error') ? 'error' : first.type
+        offered.value = { type, message: joinTexts(plain.map((m) => m.message)), ...(undo ? { undo } : {}) }
+      }
+    } else {
+      for (const { type, message, timeout } of plain) {
+        if (undo) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.undo'), run: undo } })
+        else toasts[type](message, timeout)
+      }
+    }
+    for (const { retry } of messages) if (retry && mayRetry(retry)) offerRetry(retry, names)
+  }
+
+  function offer(message: string, ids: readonly string[], names: Names, opts: { hold?: boolean } = {}) {
     const undo = ids.length && capabilities.has('restoreMedia') ? () => { void run(ids, names) } : undefined
     if (opts.hold) held.value = { message, ...(undo ? { undo } : {}) }
     else say([{ type: 'success', message }], undo)
   }
 
   function release() {
-    const offered = held.value
+    const waiting = held.value
     held.value = null
-    if (offered) say([{ type: 'success', message: offered.message }], offered.undo)
+    if (waiting) say([{ type: 'success', message: waiting.message }], waiting.undo)
   }
 
   function runHeld() {
-    const offered = held.value
+    const waiting = held.value
     held.value = null
-    offered?.undo?.()
+    waiting?.undo?.()
   }
 
-  async function run(ids: readonly string[], names: ReadonlyMap<string, string>, copies = false) {
-    notice.value = null
+  async function run(ids: readonly string[], names: Names, copies = false) {
+    offered.value = null
     const reported: { report?: BulkReport } = {}
     const r = await runAction(restoreItems, {
       deps, ids, refresh: () => notifyMediaChanged({ restored: ids }), report: (report) => { reported.report = report },
@@ -75,30 +136,56 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    const nameOf = (id: string) => names.get(id) ?? id
-    say(copies ? copyRetryMessages(t, report, nameOf, 'restore') : restoreMessages(t, report, nameOf), undefined, names)
+    say(copies ? copyRetryMessages(t, report, nameIn(names), 'restore') : restoreMessages(t, report, nameIn(names)), undefined, names)
     if (report.done.length) opts.onRestored?.(report.done)
   }
 
-  async function retryCopies(retry: CopyRetry, names: ReadonlyMap<string, string>) {
+  async function stillApplies(retry: CopyRetry): Promise<boolean> {
+    if (!capabilities.has('listMedia')) return true
+    const live = await lookUpMedia(deps.api, capabilities.route('listMedia'), retry.ids)
+    return retry.kind === 'trash' ? live.length === 0 : retry.ids.every((id) => live.some((item) => item.id === id))
+  }
+
+  async function retryCopies(retry: CopyRetry, names: Names) {
+    offered.value = null
+    let covered = false
+    const stop = onMediaStateRun((ids) => { covered ||= withoutIds(retry, ids) !== retry })
+    try {
+      if (!(await stillApplies(retry))) {
+        say([{ type: 'info', message: t('media.trash.copyRetryStale') }])
+        return
+      }
+    } catch (e) {
+      const failure = failureOf(e)
+      const report = { ...emptyBulkReport(), failed: retry.ids.map((id) => ({ id, ...failure })) }
+      say(copyRetryMessages(t, report, nameIn(names), retry.kind), undefined, names)
+      return
+    } finally {
+      stop()
+    }
+    if (covered) return
     if (retry.kind === 'restore') {
       await run(retry.ids, names, true)
       return
     }
-    notice.value = null
     const reported: { report?: BulkReport } = {}
     const r = await runAction(trashItems, {
       deps, fileIds: retry.ids, folderPaths: [], report: (report) => { reported.report = report },
     })
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
-    if (report) say(copyRetryMessages(t, report, (id) => names.get(id) ?? id, 'trash'), undefined, names)
+    if (report) say(copyRetryMessages(t, report, nameIn(names), 'trash'), undefined, names)
   }
 
-  function dismiss() {
-    notice.value = null
+  function clearOffer() {
+    offered.value = null
     held.value = null
   }
 
-  return { notice, held, offer, release, runHeld, dismiss, say }
+  function dismiss() {
+    clearOffer()
+    pending.value = []
+  }
+
+  return { notice, held, offer, release, runHeld, clearOffer, dismiss, say }
 }

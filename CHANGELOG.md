@@ -530,18 +530,25 @@
   rewritten for good), walks the library page by page with a stop, and reports the cleaned, unchanged and failed images,
   the public copies still to repair and the originals that wait. The preset composes the pipeline `stripStoredMedia`
   (`POST /admin/media/strip-stored`, `media.manage`) while `media-default` strips image metadata. Admin strings
-  `media.strip.*`.
+  `media.strip.*` and `media.failureReason.*`.
 - A trash or restore that moves only part of the items reports the ones that failed and the public copies that could not
-  be written, and offers a retry for the copies. Admin strings `media.trash.copyFailedTrash`, `copyFailedRestore`,
-  `copyRetry`, `copyDone`, `namesMore`.
-- An upload refused because the image's metadata cannot be removed (AVIF, HEIC, TIFF, JPEG XL, an unreadable JPEG or PNG)
-  says to convert it to JPEG or PNG. Admin strings `media.upload.metadataFormat`, `metadataDamaged` and their tile forms.
+  be written, and offers a retry for the copies. A later undo, restore or move of the same files withdraws the retry.
+  Admin strings `media.trash.copyFailedTrash`, `media.trash.copyFailedRestore`, `media.trash.copyRetry`,
+  `media.trash.copyRetryAgain`, `media.trash.copyRetryStale`, `media.trash.copyDone`, `media.trash.namesMore`,
+  `media.trash.unnamedFile`, `media.remove.title.noneMoved`, `media.remove.title.partlyMoved`,
+  `media.remove.someNotMoved` and `media.remove.someNotMovedPlural`.
+- An upload refused because the image's metadata cannot be removed (AVIF, HEIC, TIFF, JPEG XL, an unreadable JPEG or
+  PNG) says to convert it to JPEG or PNG. Admin strings `media.upload.metadataFormat`, `media.upload.metadataDamaged`,
+  `media.upload.metadataFormatTile` and `media.upload.metadataDamagedTile`.
 - The redirects editor warns at a rule whose source redirects a live page, and the slug field names the rule that covers
   the page's address, with a link to System > Redirects. Both ask the new pipeline `matchRedirects`
-  (`POST /admin/redirects/match`, `redirects.read`). Admin strings `redirects.rule.*`, `redirects.note.open`,
+  (`POST /admin/redirects/match`, `redirects.read`). Admin strings `redirects.rule.*`, `redirects.note.open` and
   `field.slug.redirected`.
-- A published page whose address a redirect rule covers shows "Redirected" in the editor header, in words and without a status code, instead of a failed render. Admin strings `editorStatus.word.redirected`, `editorStatus.live.redirected`.
-- The admin words a refused upload by `details.reason` (`metadata-format` with the sniffed `format`, `metadata-unreadable`) and a failed strip by the `reason` of each item, never by the server's sentence.
+- A live page whose delivered address a saved redirect rule covers shows "Redirected" in the editor header, in words and
+  without a status code, whatever its delivery state; a draft stays "Not live". Admin strings
+  `editorStatus.word.redirected` and `editorStatus.live.redirected`.
+- The admin words a refused upload by `details.reason` (`metadata-format` with the sniffed `format`,
+  `metadata-unreadable`) and a failed strip by the `reason` of each item, never by the server's sentence.
 - The served index files answer a matching `If-None-Match` with an empty 304 to GET and HEAD; covered by tests.
 - `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
   backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.
@@ -2110,7 +2117,7 @@
 ### Fixed
 
 - The editor header of a new entry no longer says it is saved after the first save was refused; it stays on unsaved.
-
+  Admin string `editorStatus.detail.neverSaved`.
 - The warning toast of a save that was refused, such as a body that is too large, no longer stays next to the field messages of
   the next save that is stopped at a field; like the error toast of a failed save, it goes down when the next save starts.
 - A refused save whose answer names a field only in `details.problems` (`$.title`, `/title`), as the schema check of the content

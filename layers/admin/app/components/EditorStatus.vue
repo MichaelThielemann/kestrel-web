@@ -170,13 +170,13 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
       : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
+  if (entry.state !== 'draft' && props.redirected === true)
+    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected') }
   if (entry.state !== 'draft' && entry.staleFailed)
   {
     const reference = deliveryReference(entry.staleError)
     return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), ...(reference === undefined ? {} : { reference }) }
   }
-  if (entry.state === 'error' && props.redirected === true)
-    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected') }
   if (entry.state === 'error') {
     const note = renderProblemsNote(entry)
     const reference = note === undefined ? deliveryReference(entry.error) : undefined

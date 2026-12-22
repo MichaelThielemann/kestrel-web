@@ -54,3 +54,12 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
   }
   return notes
 }
+
+/** `found` with every other rule that has a source noted as not checked against all live pages, so that a missing note never reads as "matches none". */
+export function uncheckedNotes(t: Translate, rules: readonly { from?: string }[], found: Record<number, RowNote>): Record<number, RowNote> {
+  const notes = { ...found }
+  rules.forEach((rule, row) => {
+    if (rule.from) notes[row] ??= { field: 'from', text: t('redirects.rule.unchecked') }
+  })
+  return notes
+}

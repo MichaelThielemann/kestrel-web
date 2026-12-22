@@ -46,8 +46,18 @@ const nameOf = (id: string) => result.value?.names[id] ?? t('media.strip.unnamed
 const listedCopyFailures = computed(() => (result.value?.copyFailed ?? []).slice(0, FAILURES_LISTED))
 const hiddenCopyFailures = computed(() => Math.max(0, (result.value?.copyFailed.length ?? 0) - FAILURES_LISTED))
 
+function outcomeText(report: StripReport): string {
+  if (!report.pages && !report.cancelled) return ''
+  return [
+    t('media.strip.done', { changed: report.changed, failed: report.failed.length }),
+    ...(report.cancelled ? [t('media.strip.stopped', { pages: report.pages })] : []),
+    ...(report.copyFailed.length ? [count('copyFailed', report.copyFailed.length)] : []),
+  ].join(' ')
+}
+
 function open() {
   error.value = null
+  announcement.value = ''
   stopping.value = false
   progress.value = emptyStripReport()
   confirmOpen.value = true
@@ -73,7 +83,7 @@ async function run() {
   confirmOpen.value = false
   if (!report) return
   result.value = report
-  announcement.value = t('media.strip.done', { changed: report.changed, failed: report.failed.length })
+  announcement.value = outcomeText(report)
 }
 
 onUnmounted(() => {
@@ -112,7 +122,13 @@ onUnmounted(() => {
         </ul>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="result.copyFailed.length" variant="warning" live="off">
-        <p class="strip__desc">{{ count('copyFailed', result.copyFailed.length) }} {{ t('media.strip.copyFailedHint', { action: t('delivery.repairPublic') }) }}</p>
+        <p class="strip__desc">
+          {{ count('copyFailed', result.copyFailed.length) }}
+          <template v-if="deps.capabilities.has('repairPublicMedia')">
+            {{ t(`media.strip.copyFailedHint_${pluralRule(lang, result.copyFailed.length)}`, { action: t('delivery.repairPublic'), tab: t('system.tabs.delivery') }) }}
+            <NuxtLink to="/admin/system?tab=delivery" class="strip__link">{{ t('media.strip.openRepair', { tab: t('system.tabs.delivery') }) }}</NuxtLink>
+          </template>
+        </p>
         <ul class="strip__failures">
           <li v-for="item in listedCopyFailures" :key="item.id"><span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span></li>
           <li v-if="hiddenCopyFailures">{{ t('media.strip.moreFailed', { n: hiddenCopyFailures }) }}</li>
@@ -169,6 +185,10 @@ onUnmounted(() => {
       flex-wrap: wrap;
       gap: var(--k-space-4) var(--k-space-12);
       color: var(--k-text);
+    }
+    &__link {
+      color: var(--k-accent);
+      font-weight: var(--k-weight-semibold);
     }
     &__count--bad {
       color: var(--k-danger-text);

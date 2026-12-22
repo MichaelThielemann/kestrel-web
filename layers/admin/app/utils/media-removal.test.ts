@@ -3,6 +3,7 @@ import { emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/m
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
+import { plainText } from './display-text'
 import { copyFailedMessages, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
@@ -103,7 +104,7 @@ describe('copy failures of a trash or restore run', () => {
   it('says a moved item is done and offers to run the move again for its public copy', () => {
     const messages = copyFailedMessages(t, report({ done: ['a', 'b'], copyFailed: [{ id: 'b', message: 'x' }] }), nameOf, 'trash')
 
-    expect(messages).toEqual([{ type: 'info', message: 'media.trash.copyFailedTrash:{"names":"b.jpg"}', retry: { kind: 'trash', ids: ['b'] } }])
+    expect(messages).toEqual([{ type: 'warning', message: 'media.trash.copyFailedTrash:{"names":"b.jpg"}', retry: { kind: 'trash', ids: ['b'] } }])
   })
 
   it('names at most three files and counts the rest', () => {
@@ -119,7 +120,7 @@ describe('copy failures of a trash or restore run', () => {
   it('adds the copy offer to what a restore did', () => {
     const messages = restoreMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: 'x' }] }), nameOf)
 
-    expect(messages.map((m) => m.type)).toEqual(['success', 'info'])
+    expect(messages.map((m) => m.type)).toEqual(['success', 'warning'])
     expect(messages[1]?.retry).toEqual({ kind: 'restore', ids: ['a'] })
   })
 
@@ -130,7 +131,7 @@ describe('copy failures of a trash or restore run', () => {
   it('confirms a repeated run that finished the copies, and offers again for the ones left', () => {
     expect(copyRetryMessages(t, report({ done: ['a'], unchanged: ['a'] }), nameOf, 'trash')).toEqual([{ type: 'success', message: 'media.trash.copyDone' }])
     const again = copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')
-    expect(again[0]?.retry).toEqual({ kind: 'trash', ids: ['a'] })
+    expect(again[0]?.retry).toEqual({ kind: 'trash', ids: ['a'], again: true })
     expect(again[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
     expect(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'restore')[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
   })
@@ -268,6 +269,23 @@ describe('copyFailedMessages names', () => {
   it('call a file the library does not know by a generic word, never by its id', () => {
     const [message] = copyFailedMessages(t, report({ copyFailed: [{ id: 'f-1', message: '' }] }), (id) => id, 'trash')
     expect(message?.message).toBe('media.trash.copyFailedTrash:{"names":"media.trash.unnamedFile:{}"}')
+  })
+})
+
+describe('copyRetryMessages when the request fails', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+
+  it('words it as a copy still open, offers the retry again and keeps the error id, without a raw file id', () => {
+    const messages = copyRetryMessages(t, report({ failed: [failure('f-1', 'storage unavailable', 503, 'abcdefabcdef')] }), (id) => id, 'trash')
+
+    expect(messages).toHaveLength(1)
+    expect(messages[0]?.type).toBe('warning')
+    expect(messages[0]?.retry?.ids).toEqual(['f-1'])
+    const shown = plainText(messages[0]?.message ?? '')
+    expect(shown).toContain('media.trash.copyFailedTrash')
+    expect(shown).toContain('abcdefabcdef')
+    expect(shown).not.toContain('media.trash.trashFailed')
+    expect(shown).not.toContain('f-1')
   })
 })
 

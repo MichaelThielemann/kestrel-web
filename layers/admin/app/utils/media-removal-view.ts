@@ -43,6 +43,7 @@ const plural = (t: Translate, key: string, n: number) => (n === 1 ? t(key) : t(`
 function title(t: Translate, state: RemovalDialogState): string {
   if (!state.finished) return t(`media.remove.title.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
   const { outcome } = state
+  if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
   if (!outcome) return t('media.remove.title.partial')
   if (outcome.done === 0) return t(state.folders === 0 ? 'media.remove.title.noFile' : 'media.remove.title.none')
   return t('media.remove.title.some', outcome)
@@ -89,7 +90,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   if (state.finished) {
     const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length).length : 0
     if (kept) alerts.push({ variant: 'warning', text: plural(t, 'media.remove.keptInUse', kept) })
-    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, 'media.remove.someFailed', state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
+    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, state.mode === 'trash' ? 'media.remove.someNotMoved' : 'media.remove.someFailed', state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
     if (state.cancelled) alerts.push({ variant: 'info', text: t(state.mode === 'trash' ? 'media.remove.cancelledTrash' : 'media.remove.cancelled') })
     return alerts
   }
