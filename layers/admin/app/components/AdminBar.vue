@@ -27,10 +27,29 @@ const reserve = ref<HTMLElement | null>(null)
 const header = ref<HTMLElement | null>(null)
 let observer: ResizeObserver | null = null
 
+const MENU_MIN_PX = 40
+
+const stacked = ref(false)
+
+function widthOf(selector: string): number {
+  return header.value?.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
+}
+
+function needsRows(actions: number): boolean {
+  const bar = header.value
+  const head = bar?.querySelector<HTMLElement>(':scope > .admin-bar__head')
+  if (!bar || !head) return false
+  const style = getComputedStyle(bar)
+  const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const control = widthOf('.admin-bar__tools > :last-child')
+  return overflows(head.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'), inner)
+}
+
 function measureTabsRoom() {
   const bar = header.value
   const tabs = bar?.querySelector<HTMLElement>(':scope > .admin-bar__tabs')
-  if (!bar || !tabs || !fitting.value) {
+  if (!bar || !tabs || !fitting.value || stacked.value) {
     bar?.style.removeProperty('--ui-tabs-room')
     return
   }
@@ -50,6 +69,7 @@ function measure() {
   const reserved = fitting.value && widest ? Math.max(widest.offsetWidth, primary.value?.offsetWidth ?? 0) : null
   if (reserved === null) header.value?.style.removeProperty('--admin-bar-primary')
   else header.value?.style.setProperty('--admin-bar-primary', `${reserved}px`)
+  stacked.value = reserved !== null && needsRows(reserved)
   const box = room.value
   const second = secondary.value
   const first = primary.value
@@ -87,7 +107,7 @@ onUnmounted(stopFit)
 </script>
 
 <template>
-  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" ref="header">
+  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" :data-stacked="stacked || undefined" ref="header">
     <div class="admin-bar__head">
       <slot name="title">
         <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
@@ -271,6 +291,34 @@ onUnmounted(stopFit)
         inset-inline-end: 0;
         opacity: 0;
         pointer-events: none;
+      }
+    }
+  }
+
+  @media (min-width: 40.0625rem) {
+    .admin-bar--tabbed[data-stacked] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: var(--k-h-bar) auto var(--k-h-bar);
+      block-size: auto;
+
+      .admin-bar__end {
+        display: contents;
+      }
+
+      .admin-bar__head {
+        grid-area: 1 / 1;
+      }
+
+      .admin-bar__tools {
+        grid-area: 1 / 2;
+      }
+
+      .admin-bar__actions--fit {
+        grid-area: 2 / 1 / 3 / 3;
+      }
+
+      .admin-bar__tabs {
+        grid-area: 3 / 1 / 4 / 3;
       }
     }
   }

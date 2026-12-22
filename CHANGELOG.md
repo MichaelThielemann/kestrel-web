@@ -2138,7 +2138,8 @@
   sections". It reserves the width the actions can take with the strings of the admin language, so the same sections
   stay in the row in every section, save state and with a colleague present. The name of a selected section in the menu
   is no longer cut off while the bar has room for it, also on narrow windows where no section fits in the row, and
-  its underline sits on the line of the other sections.
+  its underline sits on the line of the other sections. A System bar too narrow for the title, the menu and the actions
+  in one row takes separate rows, as on a phone.
 - The editor header of a new entry no longer says it is saved after the first save was refused; it stays on unsaved.
   Admin string `editorStatus.detail.neverSaved`.
 - The warning toast of a save that was refused, such as a body that is too large, no longer stays next to the field messages of

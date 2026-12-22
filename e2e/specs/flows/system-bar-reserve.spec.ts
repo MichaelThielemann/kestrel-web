@@ -70,7 +70,10 @@ async function checkedRow(page: Page, state: string): Promise<string[]> {
       .filter((element) => box(element).width > 0);
     const labels = Array.from(bar.querySelectorAll<HTMLElement>(".ui-tabs__label"));
     if (menu) labels.push(...menu.querySelectorAll<HTMLElement>(".ui-tabs__more-label"));
+    const status = bar.querySelector<HTMLElement>(".admin-bar__primary .editor-status");
+    const copy = bar.querySelector<HTMLElement>(".admin-bar__reserve .editor-status");
     return {
+      unreserved: status && copy ? status.offsetWidth - copy.offsetWidth : 0,
       shown: tabs.map((tab) => tab.textContent?.trim() ?? ""),
       gap: Math.min(...actions.map((element) => box(element).left)) - end,
       cut: labels.filter((label) => label.scrollWidth > label.clientWidth && getComputedStyle(label).overflow === "hidden").map((label) => label.textContent ?? ""),
@@ -78,6 +81,7 @@ async function checkedRow(page: Page, state: string): Promise<string[]> {
   });
   expect(found.gap, `${state}: room between the sections and the first action`).toBeGreaterThanOrEqual(0);
   expect(found.cut, `${state}: labels cut off`).toEqual([]);
+  expect(found.unreserved, `${state}: width of the save status beyond what is reserved`).toBeLessThanOrEqual(0);
   return found.shown;
 }
 
@@ -220,20 +224,29 @@ for (const { variant, widths } of EVERY_SECTION) {
   });
 }
 
-async function menuRoom(page: Page): Promise<{ gap: number; cut: number; shown: number }> {
+async function menuRoom(page: Page): Promise<{ overlap: number; gap: number; cut: number; menu: number | null; height: number }> {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   return page.locator("header.admin-bar").first().evaluate((bar) => {
-    const box = (element: Element) => element.getBoundingClientRect();
-    const tabs = Array.from(bar.querySelectorAll("[role=tab]:not([data-overflow])"));
+    const boxes = (selector: string) => Array.from(bar.querySelectorAll(selector), (element) => element.getBoundingClientRect()).filter((box) => box.width > 1);
     const menu = bar.querySelector<HTMLElement>(".ui-tabs__more:not([data-idle])");
     const label = menu?.querySelector<HTMLElement>(".ui-tabs__more-label");
-    const end = Math.max(...[...tabs, ...(menu ? [menu] : [])].map((element) => box(element).right));
-    const actions = Array.from(bar.querySelectorAll(".admin-bar__actions:not([data-collapsed]) .admin-bar__secondary, .admin-bar__more, .admin-bar__primary > * > *, .admin-bar__tools"))
-      .filter((element) => box(element).width > 1);
+    const sections = [...boxes("[role=tab]:not([data-overflow])"), ...(menu ? [menu.getBoundingClientRect()] : [])];
+    const others = boxes(".admin-bar__title, .admin-bar__actions:not([data-collapsed]) .admin-bar__secondary, .admin-bar__more, .admin-bar__primary > * > *, .admin-bar__tools");
+    let overlap = 0;
+    let gap = Number.MAX_SAFE_INTEGER;
+    for (const section of sections) {
+      for (const other of others) {
+        if (other.bottom <= section.top || other.top >= section.bottom) continue;
+        overlap = Math.max(overlap, Math.floor(Math.min(section.right, other.right) - Math.max(section.left, other.left)));
+        if (other.left >= section.right) gap = Math.min(gap, Math.floor(other.left - section.right));
+      }
+    }
     return {
-      shown: tabs.length,
-      gap: Math.floor(Math.min(...actions.map((element) => box(element).left)) - end),
+      overlap,
+      gap,
       cut: label ? label.scrollWidth - label.clientWidth : 0,
+      menu: menu ? menu.getBoundingClientRect().width : null,
+      height: bar.getBoundingClientRect().height,
     };
   });
 }
@@ -257,8 +270,10 @@ for (const variant of NARROW) {
           await page.goto(`/admin/system?tab=${section}`);
           await page.waitForLoadState("networkidle");
           await page.evaluate(() => document.fonts.ready);
-          await expect.poll(async () => (await menuRoom(page)).gap, `${width} ${section}: overlap`).toBeGreaterThanOrEqual(0);
+          await expect.poll(async () => (await menuRoom(page)).overlap, `${width} ${section}: overlap`).toBe(0);
           const room = await menuRoom(page);
+          if (room.menu !== null) expect(room.menu, `${width} ${section}: width of the menu`).toBeGreaterThanOrEqual(36);
+          if (width >= 900) expect(room.height, `${width} ${section}: one row`).toBeLessThanOrEqual(45);
           if (room.cut > 0) expect(room.gap, `${width} ${section}: name cut by ${room.cut} px`).toBeLessThanOrEqual(8);
         }
       }
