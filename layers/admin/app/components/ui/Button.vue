@@ -298,6 +298,10 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
     cursor: progress;
   }
 
+  .ui-button:is(.ui-button--primary, .ui-button--danger-primary):focus-visible {
+    box-shadow: 0 0 0 var(--k-focus-offset) var(--k-bg-surface);
+  }
+
   .ui-button:is(.ui-button--primary, .ui-button--danger-primary).ui-button--loading:focus-visible {
     outline-offset: calc(-1 * var(--k-focus-width));
     box-shadow: inset 0 0 0 calc(var(--k-focus-width) + var(--k-line)) var(--k-bg-surface);

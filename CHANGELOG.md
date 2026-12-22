@@ -2057,6 +2057,8 @@
 
 ### Fixed
 
+- The keyboard focus ring of a filled primary or danger button sits on a two-pixel gap in the surface colour, so the ring
+  contrasts with the page and the gap contrasts with the fill, in the light and the dark theme.
 - The text area of a localized JSON field carries the `lang` of the edited locale, like the other text inputs; a field shared by
   all locales has none.
 - System → Events: retrying a failed delivery whose abandoned run is still going shows a warning that the run has not ended yet,
