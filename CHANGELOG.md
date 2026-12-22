@@ -498,6 +498,11 @@
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard
   confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
+- The page history compares two versions and previews one. The details pane has a "Compare with" select (the editor or
+  any other version), "Show differences" opens a dialog with the changed fields and blocks, and "Preview this version"
+  shows the stored content as the website renders it, without touching the editor. Text and richtext differ word by
+  word (added text underlined, removed text struck through, both read out by screen readers), the rows of a repeater
+  are compared row by row, nested repeaters included, and a long unchanged stretch is folded.
 - `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
   backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.
   Without the file the output is unchanged. Creating or deleting the file needs a dev restart.

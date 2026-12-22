@@ -40,6 +40,35 @@ function publish(): void {
   ready.value = true
 }
 
+const frame = ref<HTMLIFrameElement | null>(null)
+let frameDocument: Document | null = null
+
+function insideLink(target: EventTarget | null): boolean {
+  const element = boundaryCast<Partial<Element> | null>(target, 'host')
+  return typeof element?.closest === 'function' && element.closest('a[href]') !== null
+}
+
+function stopNavigation(event: Event): void {
+  if (event.type === 'submit' || insideLink(event.target)) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
+
+function detachFrame(): void {
+  frameDocument?.removeEventListener('click', stopNavigation, true)
+  frameDocument?.removeEventListener('submit', stopNavigation, true)
+  frameDocument = null
+}
+
+function onLoad(): void {
+  loaded.value = true
+  detachFrame()
+  frameDocument = frame.value?.contentDocument ?? null
+  frameDocument?.addEventListener('click', stopNavigation, true)
+  frameDocument?.addEventListener('submit', stopNavigation, true)
+}
+
 const stopWatch = watch(() => [key.value, props.snapshot] as const, () => {
   loaded.value = false
   publish()
@@ -47,6 +76,7 @@ const stopWatch = watch(() => [key.value, props.snapshot] as const, () => {
 
 onUnmounted(() => {
   stopWatch()
+  detachFrame()
   if (import.meta.client) window.sessionStorage.removeItem(previewStorageKey(key.value))
 })
 </script>
@@ -61,10 +91,12 @@ onUnmounted(() => {
         <iframe
           v-if="ready"
           :key="key"
+          ref="frame"
           class="history-preview__frame"
           :src="`${previewTabPath(key)}?embed=1`"
           :title="t('revisions.previewFrameTitle')"
-          @load="loaded = true"
+          sandbox="allow-same-origin allow-scripts"
+          @load="onLoad"
         />
       </div>
     </template>

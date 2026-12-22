@@ -75,8 +75,9 @@ function rowFields(fields: Record<string, SerializedField>, before: Record<strin
 
 function diffRows(field: SerializedField, before: unknown, after: unknown): ValueDiff | null {
   const fields = subFields(field)
+  if (Object.keys(fields).length === 0) return { kind: 'value', before, after }
   const known = (row: Record<string, unknown>): string => {
-    const shown = Object.keys(fields).length ? Object.fromEntries(Object.keys(fields).map((name) => [name, row[name]])) : row
+    const shown = Object.fromEntries(Object.keys(fields).map((name) => [name, row[name]]))
     return stable(dropEmpty(shown))
   }
   const rowsBefore = asRows(before)
@@ -146,8 +147,8 @@ export function blockPropDiffs(
   for (const block of flatAfter) {
     const match = earlier.get(block.id)
     if (!match || match.type !== block.type) continue
-    const fields = definitions[block.type] ?? {}
-    const props = Object.keys(fields).length ? fields : Object.fromEntries([...new Set([...Object.keys(match.props), ...Object.keys(block.props)])].map((name) => [name, undefined]))
+    const fields = definitions[block.type]
+    const props = fields ?? Object.fromEntries([...new Set([...Object.keys(match.props), ...Object.keys(block.props)])].map((name) => [name, undefined]))
     const changes: FieldChange[] = []
     for (const name of Object.keys(props)) {
       const diff = diffValue(props[name], match.props[name], block.props[name])

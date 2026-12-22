@@ -45,6 +45,14 @@ describe('diffValue', () => {
   })
 })
 
+describe('diffValue on a repeater without sub-fields', () => {
+  it('compares the rows as a whole value', () => {
+    const bare = field('repeater')
+    expect(diffValue(bare, [{ a: 1 }], [{ a: 2 }])).toEqual({ kind: 'value', before: [{ a: 1 }], after: [{ a: 2 }] })
+    expect(diffValue(bare, [{ a: 1 }], [{ a: 1 }])).toBeNull()
+  })
+})
+
 describe('diffValue on repeaters', () => {
   const row = (title: string, body = '<p>x</p>') => ({ title, body })
 
@@ -128,6 +136,12 @@ describe('blockPropDiffs', () => {
     const before = [block('a', 'text', { heading: 'x' }), block('b', 'text', { heading: 'y' }), block('c', 'text', { heading: 'z' })]
     const after = [block('b', 'text', { heading: 'y' }), block('a', 'gallery', { slides: [] }), block('d', 'text', { heading: 'z' })]
     expect(blockPropDiffs(before, after, definitions)).toEqual({})
+  })
+
+  it('ignores the props of a type that is defined without fields and compares those of an undefined type', () => {
+    const changed = (type: string) => blockPropDiffs([block('a', type, { x: 'old' })], [block('a', type, { x: 'new' })], { plain: {} })
+    expect(changed('plain')).toEqual({})
+    expect(Object.keys(changed('gone'))).toEqual(['a'])
   })
 
   it('returns nothing when a block has no id', () => {

@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, type ComponentPublicInstance } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -31,6 +31,35 @@ describe('PageHistoryWords', () => {
     expect(wrapper.find('ins').text()).toBe(`${en['revisions.wordAddedStart']}new${en['revisions.wordEnd']}`)
     expect(wrapper.find('del').text()).toBe(`${en['revisions.wordRemovedStart']}old${en['revisions.wordEnd']}`)
     expect(wrapper.text().replace(en['revisions.wordAddedStart'], '').replace(en['revisions.wordRemovedStart'], '').replaceAll(en['revisions.wordEnd'], '')).toBe('The oldnew text')
+  })
+})
+
+describe('PageHistoryWords folding', () => {
+  const long = (prefix: string): string => Array.from({ length: 40 }, (_, i) => `${prefix}${i}`).join(' ')
+  const ops: WordOp[] = [{ kind: 'same', text: `${long('a')} ` }, { kind: 'removed', text: 'old' }, { kind: 'added', text: 'new' }, { kind: 'same', text: ` ${long('b')}` }]
+
+  it('folds long unchanged text behind buttons that open it from the keyboard', async () => {
+    const wrapper = await mountSuspended(PageHistoryWords, { props: { ops }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const buttons = wrapper.findAll('button')
+    expect(buttons).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('a0 ')
+    expect(wrapper.text()).toContain('a39')
+    expect(buttons[0]?.attributes('type')).toBe('button')
+    const first = buttons[0]?.element
+    first?.focus()
+    expect(document.activeElement).toBe(first)
+    await buttons[0]?.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('a0 ')
+    expect(document.activeElement?.getAttribute('data-fold')).toBe('0')
+    expect(wrapper.findAll('button')).toHaveLength(1)
+  })
+
+  it('keeps the whitespace around a change outside the mark and puts the removed and added text side by side', async () => {
+    const wrapper = await mountSuspended(PageHistoryWords, { props: { ops: [{ kind: 'same', text: 'to' }, { kind: 'added', text: ' the team ' }, { kind: 'same', text: 'now' }] } })
+    expect(wrapper.find('ins').text()).not.toMatch(/^\s|\s$/)
+    expect(wrapper.text()).toBe(`to ${en['revisions.wordAddedStart']}the team${en['revisions.wordEnd']} now`)
   })
 })
 
@@ -101,6 +130,22 @@ describe('PageHistoryPreview', () => {
     wrapper.unmount()
     expect(window.sessionStorage.getItem('kestrel:preview:p1~r9')).toBeNull()
     window.sessionStorage.removeItem('kestrel:preview:p1')
+  })
+
+  it('sandboxes the frame and keeps links in it from navigating', async () => {
+    const wrapper = await mountSuspended(PageHistoryPreview, { props: { ...props, snapshot: { title: 'Old', body: [] } }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const frame = wrapper.find('iframe')
+    expect(frame.attributes('sandbox')).toBe('allow-same-origin allow-scripts')
+    const inner = boundaryCast<HTMLIFrameElement>(frame.element, 'host').contentDocument
+    if (!inner) throw new Error('the frame has no document')
+    inner.write('<a id="out" href="#elsewhere">out</a>')
+    await frame.trigger('load')
+    const anchor = inner.getElementById('out')
+    if (!anchor) throw new Error('the link is missing')
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    anchor.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
   })
 
   it('shows no frame for a version without content', async () => {

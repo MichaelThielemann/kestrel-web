@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
+import { alignLists, diffWords, foldWords, richtextPlainText, splitEdges, type WordOp } from './revision-word-diff'
 
 const compact = (ops: WordOp[]): string => ops.map((op) => `${op.kind === 'same' ? '=' : op.kind === 'added' ? '+' : '-'}${op.text}`).join('|')
 
@@ -83,5 +83,41 @@ describe('alignLists', () => {
 
   it('returns no pairs when nothing matches', () => {
     expect(alignLists(['a'], ['b'])).toEqual([])
+  })
+})
+
+const words = (count: number, prefix: string): string => Array.from({ length: count }, (_, i) => `${prefix}${i}`).join(' ')
+
+describe('foldWords', () => {
+  it('keeps a few words around each change and folds the rest', () => {
+    const before = `${words(40, 'a')} x ${words(40, 'b')}`
+    const after = `${words(40, 'a')} y ${words(40, 'b')}`
+    const runs = foldWords(diffWords(before, after), 3)
+    expect(runs.map((run) => run.kind)).toEqual(['folded', 'same', 'removed', 'added', 'same', 'folded'])
+    const folded = runs.filter((run) => run.kind === 'folded')
+    expect(folded.map((run) => run.kind === 'folded' && run.words)).toEqual([37, 37])
+    expect(runs.map((run) => run.text).join('').replace(/ {2,}/g, ' ')).toContain('a39')
+  })
+
+  it('does not fold a short stretch or text without a change', () => {
+    expect(foldWords(diffWords('a b c d e f', 'a b c d e g'), 2).some((run) => run.kind === 'folded')).toBe(false)
+    const same = diffWords(words(50, 'w'), words(50, 'w'))
+    expect(foldWords(same)).toEqual(same)
+  })
+
+  it('loses no text when the runs are joined', () => {
+    const before = `${words(30, 'a')} x ${words(30, 'b')} z`
+    const after = `${words(30, 'a')} y ${words(30, 'b')}`
+    const ops = diffWords(before, after)
+    const joined = (runs: readonly { kind: string; text: string }[]): string => runs.filter((run) => run.kind !== 'added').map((run) => run.text).join('')
+    expect(joined(foldWords(ops, 2))).toBe(before)
+  })
+})
+
+describe('splitEdges', () => {
+  it('moves the whitespace at both ends out of the marked text', () => {
+    expect(splitEdges(' to the team ')).toEqual({ lead: ' ', core: 'to the team', trail: ' ' })
+    expect(splitEdges('word')).toEqual({ lead: '', core: 'word', trail: '' })
+    expect(splitEdges('\n ')).toEqual({ lead: '\n ', core: '', trail: '' })
   })
 })

@@ -7,7 +7,7 @@ import { pluralRule } from '../utils/validation-text'
 import type { ValueDiff } from '../utils/revision-value-diff'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ diff: ValueDiff; field?: SerializedField }>()
+const props = withDefaults(defineProps<{ diff: ValueDiff; field?: SerializedField; path?: readonly string[] }>(), { path: () => [] })
 const { t, lang } = useT()
 
 const subFields = computed<Record<string, SerializedField>>(() => {
@@ -17,6 +17,7 @@ const subFields = computed<Record<string, SerializedField>>(() => {
 
 const labelOf = (name: string): string => resolveLocalized(subFields.value[name]?.label, lang.value) ?? humanizeFieldName(name)
 const ROW_KEYS = { added: 'revisions.diffRowAdded', removed: 'revisions.diffRowRemoved', changed: 'revisions.diffRowChanged' } as const
+const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
 </script>
 
 <template>
@@ -36,11 +37,12 @@ const ROW_KEYS = { added: 'revisions.diffRowAdded', removed: 'revisions.diffRowR
     <template v-else>
       <ol class="value-diff__rows">
         <li v-for="row in diff.rows" :key="`${row.status}:${row.position}`" class="value-diff__row">
+          <p v-if="path.length > 1" class="value-diff__row-path">{{ path.join(' › ') }}</p>
           <p class="value-diff__row-title">{{ t(ROW_KEYS[row.status], { n: row.position }) }}</p>
           <ul class="value-diff__fields">
             <li v-for="entry in row.fields" :key="entry.name" class="value-diff__field">
               <span class="value-diff__field-label">{{ labelOf(entry.name) }}</span>
-              <PageHistoryValueDiff :diff="entry.diff" :field="subFields[entry.name]" />
+              <PageHistoryValueDiff :diff="entry.diff" :field="subFields[entry.name]" :path="[...path, itemLabel(row.position), labelOf(entry.name)]" />
             </li>
           </ul>
         </li>
@@ -96,6 +98,13 @@ const ROW_KEYS = { added: 'revisions.diffRowAdded', removed: 'revisions.diffRowR
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
   font-weight: var(--k-weight-medium);
+}
+.value-diff__row-path {
+  margin: 0;
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  overflow-wrap: anywhere;
 }
 .value-diff__field {
   display: flex;

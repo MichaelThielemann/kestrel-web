@@ -2155,10 +2155,27 @@ siblings), `changed` (the block's own props, named; children count separately) a
 `hidden: true` differs). A block has one entry
 carrying all its kinds and its 1-based position in the depth-first order of the editor's tree (of the
 version's tree for a removed block); the entries are sorted by that position. A tree with a missing or
-repeated `id` has no list and shows the "block content changed" line alone. Repeater rows and text are
-compared as whole values, not row by row or word by word. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
+repeated `id` has no list and shows the "block content changed" line alone. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
-selection and the detail fetch. After a restore the editor reloads through
+selection and the detail fetch.
+
+The values themselves are compared by `utils/revision-value-diff.ts` (`diffValue`): `text`, `slug` and richtext (by
+its plain text, `richtextPlainText`) word by word through `utils/revision-word-diff.ts` (`diffWords`, a local
+longest-common-subsequence over word and whitespace tokens with a size cap that falls back to one removed and one
+added run), a `repeater` row by row (rows are aligned by their normalized known fields, rows between two equal rows
+are paired in order as changed, the rest is added or removed) with the same comparison recursively for every field
+of a row, everything else as a before/after pair. A repeater without sub-fields is compared as a whole value, and
+block props are compared against the block's definition (a type without a definition is compared prop by prop).
+`composables/useRevisionComparison.ts` turns a snapshot and a second set of values (the editor's, or a second
+snapshot) into the changed fields and block entries; `usePageHistory` keeps `compareId`/`compareDetail` for the
+second version, read through the same `readRevision` endpoint. The details pane offers the target in a select
+("Compare with": the editor, or any loaded version), "Show differences" opens `PageHistoryCompare` in a nested
+dialog and "Preview this version" opens `PageHistoryPreview`. Added text is an `<ins>` (underlined, green tint) and
+removed text a `<del>` (struck through, red tint), each with a screen-reader label, so colour never carries the
+meaning alone; a long unchanged stretch is folded to a few words of context behind a button. The preview publishes
+the snapshot to `sessionStorage` under the key `<documentId>~<revisionId>` (the editor's own preview key stays
+untouched), shows it in a sandboxed frame of `/_preview/<key>?embed=1` whose links and forms are inert, and removes
+the key when the dialog closes. Neither dialog writes to the form: restoring still goes through the confirmation. After a restore the editor reloads through
 `EditorExpose.reload()` (`useEditForm`'s `reload`, which re-fetches the row and re-baselines) and the
 history reloads, so the head marker moves without a page reload. The restore confirmation also lists the blocks the
 restore makes visible or hides (`visibilityChanges` in `revision-block-diff.ts`, saved record against version): a

@@ -41,7 +41,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
 
 <template>
   <div class="history-compare">
-    <p class="history-compare__range">{{ t('revisions.differencesRange', { from: fromLabel, to: toLabel }) }}</p>
+    <p class="history-compare__range">{{ against === 'editor' ? t('revisions.differencesRangeEditor', { from: fromLabel }) : t('revisions.differencesRange', { from: fromLabel, to: toLabel }) }}</p>
     <p v-if="!snapshot" class="history-compare__muted">{{ t('revisions.noSnapshot') }}</p>
     <p v-else-if="diff?.equal" class="history-compare__muted">{{ t('revisions.differencesNone') }}</p>
     <template v-else>
@@ -52,7 +52,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
         <ul class="history-compare__list">
           <li v-for="entry in fieldDiffs" :key="entry.name" class="history-compare__item">
             <span class="history-compare__label">{{ entry.label }}</span>
-            <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" />
+            <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" :path="[entry.label]" />
           </li>
         </ul>
       </section>
@@ -60,7 +60,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
       <section v-if="blockEntries.length || diff?.blockContentChanged" class="history-compare__section" :aria-label="t('revisions.differencesBlocks')">
         <h4 class="history-compare__heading">{{ t('revisions.differencesBlocks') }}</h4>
         <p v-if="diff && diff.blocksBefore !== diff.blocksAfter" class="history-compare__muted">
-          {{ t(against === 'editor' ? 'revisions.diffBlockCount' : 'revisions.compareBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
+          {{ t('revisions.differencesBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
         </p>
         <ul v-if="blockEntries.length" class="history-compare__list">
           <li v-for="entry in blockEntries" :key="entry.key" class="history-compare__item">
@@ -68,7 +68,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
             <ul v-if="entry.props.length" class="history-compare__props">
               <li v-for="prop in entry.props" :key="prop.name" class="history-compare__prop">
                 <span class="history-compare__prop-label">{{ blockPropLabel(entry.fields, prop.name) }}</span>
-                <KestrelPageHistoryValueDiff :diff="prop.diff" :field="entry.fields[prop.name]" />
+                <KestrelPageHistoryValueDiff :diff="prop.diff" :field="entry.fields[prop.name]" :path="[blockPropLabel(entry.fields, prop.name)]" />
               </li>
             </ul>
           </li>

@@ -112,6 +112,42 @@ export function diffWords(before: string, after: string): WordOp[] {
   return ops
 }
 
+/** A run of the folded word diff: marked text, shown text, or an unchanged stretch that is hidden until it is opened. */
+export type FoldedRun = WordOp | { kind: 'folded'; text: string; words: number }
+
+/**
+ * Keeps `context` words of unchanged text on each side of a change and folds the stretch in between (and the
+ * text before the first and after the last change) when it holds at least `minFolded` words. A diff without a change is returned as it is.
+ */
+export function foldWords(ops: readonly WordOp[], context = 8, minFolded = 12): FoldedRun[] {
+  if (!ops.some((op) => op.kind !== 'same')) return [...ops]
+  const result: FoldedRun[] = []
+  ops.forEach((op, index) => {
+    if (op.kind !== 'same') {
+      result.push(op)
+      return
+    }
+    const chunks = op.text.match(/\s*\S+\s*/g) ?? [op.text]
+    const keepHead = index > 0 ? context : 0
+    const keepTail = index < ops.length - 1 ? context : 0
+    const hidden = chunks.length - keepHead - keepTail
+    if (hidden < minFolded) {
+      result.push(op)
+      return
+    }
+    if (keepHead) result.push({ kind: 'same', text: chunks.slice(0, keepHead).join('') })
+    result.push({ kind: 'folded', text: chunks.slice(keepHead, chunks.length - keepTail).join(''), words: hidden })
+    if (keepTail) result.push({ kind: 'same', text: chunks.slice(chunks.length - keepTail).join('') })
+  })
+  return result
+}
+
+/** Splits the whitespace at both ends of a marked run off, so it can be shown outside the mark. */
+export function splitEdges(text: string): { lead: string; core: string; trail: string } {
+  const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text)
+  return { lead: match?.[1] ?? '', core: match?.[2] ?? text, trail: match?.[3] ?? '' }
+}
+
 const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
 /** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends. */
