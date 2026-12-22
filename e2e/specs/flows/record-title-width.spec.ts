@@ -34,9 +34,9 @@ test("the record title shows in full when it fits and takes the free width of th
     expect(cut.client).toBeGreaterThanOrEqual(90);
     expect(cut.scroll).toBeGreaterThan(cut.client);
     const title = await long.heading.boundingBox();
-    const history = await page.getByRole("button", { name: "Versionsverlauf" }).first().boundingBox();
-    expect(title!.x + title!.width).toBeLessThanOrEqual(history!.x);
-    expect(history!.x - (title!.x + title!.width)).toBeLessThan(48);
+    const first = await page.locator(".record-actions button:visible").first().boundingBox();
+    expect(title!.x + title!.width).toBeLessThanOrEqual(first!.x);
+    expect(first!.x - (title!.x + title!.width)).toBeLessThan(48);
   } finally {
     await adminApi.raw("DELETE", `/pages/${long.id}`);
   }

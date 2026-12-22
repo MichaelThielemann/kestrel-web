@@ -49,6 +49,8 @@ const props = defineProps<{
   reserveWorkingCopy?: boolean
   reserveDate?: boolean
   neverSaved?: boolean
+
+  hideOpen?: boolean
 }>()
 const { t } = useT()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
@@ -121,6 +123,7 @@ const saveWords = computed(() => {
     ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
 })
+const LIVE_WORDS = ['editorStatus.word.loading', 'editorStatus.word.live', 'editorStatus.word.waiting', 'editorStatus.word.notLive'] as const
 const pill = computed<{ word: string; detail: string } | null>(() => {
   const workflow = props.workflow
   if (!workflow) return null
@@ -213,9 +216,11 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     <KestrelUiPopover side="bottom" align="start">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="save.when ? `${save.when} — ${save.detail}` : `${save.word} — ${save.detail}`">
-          <KestrelUiMark v-if="save.state === 'saving'" :size="14" busy class="editor-status__mark" />
-          <KestrelUiIcon v-else-if="save.state === 'saved-now'" :name="noticeIcon.success" :size="14" class="editor-status__mark" />
-          <span v-else-if="save.state === 'unsaved' || save.state === 'behind'" class="editor-status__dot" aria-hidden="true" />
+          <span :class="steady ? 'editor-status__slot' : 'editor-status__inline'">
+            <KestrelUiMark v-if="save.state === 'saving'" :size="14" busy class="editor-status__mark" />
+            <KestrelUiIcon v-else-if="save.state === 'saved-now'" :name="noticeIcon.success" :size="14" class="editor-status__mark" />
+            <span v-else-if="save.state === 'unsaved' || save.state === 'behind'" class="editor-status__dot" aria-hidden="true" />
+          </span>
           <span v-if="steady" class="editor-status__word editor-status__overlap">
             <span>{{ save.word }}</span>
             <span v-for="word in saveWords" :key="word" class="editor-status__ghost" aria-hidden="true">{{ word }}</span>
@@ -229,15 +234,21 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     <KestrelUiPopover v-if="live" side="bottom" align="start">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-          <KestrelUiIcon v-if="live.icon ?? toneIcon[live.tone]" :name="live.icon ?? toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
-          <span v-else class="editor-status-live__dot" aria-hidden="true" />
-          <span class="editor-status-live__word">{{ live.word }}</span>
+          <span :class="steady ? 'editor-status__slot' : 'editor-status__inline'">
+            <KestrelUiIcon v-if="live.icon ?? toneIcon[live.tone]" :name="live.icon ?? toneIcon[live.tone] ?? 'check'" :size="14" class="editor-status-live__mark" />
+            <span v-else class="editor-status-live__dot" aria-hidden="true" />
+          </span>
+          <span v-if="steady && !phone" class="editor-status-live__word editor-status__overlap">
+            <span>{{ live.word }}</span>
+            <span v-for="key in LIVE_WORDS" :key="key" class="editor-status__ghost" aria-hidden="true">{{ t(key) }}</span>
+          </span>
+          <span v-else class="editor-status-live__word">{{ live.word }}</span>
         </KestrelUiButton>
       </template>
       <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
     </KestrelUiPopover>
 
-    <a v-if="online && publicUrl" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
+    <a v-if="online && publicUrl && !hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />
       <span>{{ t('editorStatus.openPage') }}</span>
     </a>
@@ -307,8 +318,15 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       grid-area: 1 / 1;
     }
   }
-  &--steady &__dot {
-    margin-inline: var(--k-space-4);
+  &__inline {
+    display: contents;
+  }
+  &__slot {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--k-icon-md);
   }
   &__ghost {
     block-size: 0;

@@ -6,6 +6,7 @@ import { layoutTransitions, type TransitionView } from '../utils/workflow-transi
 import type { WorkingCopyState } from '../utils/working-copy'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
+import { useHeaderFold } from '#kestrel-admin/composables/useHeaderFold'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -63,20 +64,31 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const isPhone = useIsPhone()
-const narrow = useMediaQuery('(max-width: 1399px)')
-const narrowWithSteps = useMediaQuery('(max-width: 1599px)')
-const isCompact = computed(() => (props.transitions === undefined ? narrow.value : narrowWithSteps.value))
+const narrow = useMediaQuery('(max-width: 1099px)')
+const root = ref<HTMLElement | null>(null)
+const { level } = useHeaderFold(root, computed(() => (isPhone.value ? 0 : narrow.value ? 4 : null)))
+const folded = computed(() => ({
+  duplicate: level.value >= 1,
+  delete: level.value >= 2,
+  history: level.value >= 3,
+  cancel: level.value >= 4,
+  secondary: level.value >= 5,
+  open: level.value >= 6,
+  steps: level.value >= 7,
+  tight: level.value >= 8,
+  short: level.value >= 9,
+}))
+
+const copyReserved = ref(false)
+const stopCopyReserve = watch(() => [props.savesCopy, props.copy?.live], ([saves, live]) => {
+  if (saves) copyReserved.value = true
+  else if (live !== true) copyReserved.value = false
+}, { immediate: true })
+onUnmounted(stopCopyReserve)
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
 const blockReason = computed(() => (props.copy?.blocked === 'sameActor' ? t('workingCopy.blockedSameActor') : props.copy?.blocked === 'noRight' ? t('workingCopy.blockedNoRight') : undefined))
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
-
-const compactItems = computed(() => [
-  ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
-  ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
-  { label: props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: props.saving },
-  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true, separatorBefore: true }] : []),
-])
 
 const transitionLayout = computed(() => (props.transitions === undefined ? undefined : layoutTransitions(props.transitions, props.workflow?.live)))
 const stepsBusy = computed(() => props.saving || props.gone === true || props.running !== null && props.running !== undefined)
@@ -85,20 +97,53 @@ const stepMenuItems = computed(() => [
   ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
   ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
 ])
-const foldedMenu = computed(() => !isPhone.value && isCompact.value && compactItems.value.length > 1)
 const copyItems = computed(() => (props.copy?.canDiscard ? [{ label: t('workingCopy.discard'), value: 'discardCopy', disabled: props.saving || props.gone, danger: true, separatorBefore: true }] : []))
-const baseMenu = computed(() => {
-  if (!isCompact.value) return stepMenuItems.value
-  const folded = foldedMenu.value ? compactItems.value : []
-  return stepMenuItems.value.length > 0 && folded.length > 0 ? [...folded, ...stepMenuItems.value.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item))] : [...folded, ...stepMenuItems.value]
-})
-const moreMenu = computed(() => (isPhone.value ? [] : [...baseMenu.value, ...copyItems.value]))
-
-const hasLeading = computed(() => props.showHistory || props.canDuplicate || props.canDelete)
-
 const publishFirst = computed(() => props.transitions === undefined
   ? props.workflow !== undefined && props.canPublish && !props.published
   : props.transitions.some((view) => view.transition.to === props.workflow?.live && view.available))
+
+const secondaryStep = computed(() => {
+  const main = transitionLayout.value?.main
+  return main !== undefined && main.transition.from.includes(props.workflow?.live ?? '') ? main : undefined
+})
+const unpublishes = computed(() => props.transitions === undefined && props.workflow !== undefined && props.canPublish && !publishFirst.value)
+
+const historyItem = computed(() => (props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []))
+const duplicateItem = computed(() => (props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []))
+const deleteItem = computed(() => (props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true, separatorBefore: true }] : []))
+const cancelItem = computed(() => ({ label: props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: props.saving }))
+
+const cancelFolded = computed(() => !isPhone.value && folded.value.cancel && (props.showHistory || props.canDuplicate || props.canDelete))
+
+const foldedItems = computed(() => [
+  ...(folded.value.history ? historyItem.value : []),
+  ...(folded.value.steps && props.canWrite
+    ? [
+        { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
+        { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
+      ]
+    : []),
+  ...(folded.value.duplicate ? duplicateItem.value : []),
+  ...(folded.value.open && props.publicUrl && online.value ? [{ label: t('editorStatus.openPage'), value: 'openPage' }] : []),
+  ...(folded.value.secondary && secondaryStep.value ? [{ label: secondaryStep.value.label, value: `transition:${secondaryStep.value.transition.name}`, disabled: stepsBusy.value || !secondaryStep.value.available, ...(secondaryStep.value.available ? {} : { hint: secondaryStep.value.reason }) }] : []),
+  ...(folded.value.secondary && unpublishes.value ? [{ label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }] : []),
+  ...(cancelFolded.value ? [cancelItem.value] : []),
+  ...(folded.value.delete ? deleteItem.value : []),
+])
+
+const moreMenu = computed(() => {
+  if (isPhone.value) return []
+  const steps = stepMenuItems.value.map((item, index) => (index === 0 && foldedItems.value.length > 0 ? { ...item, separatorBefore: true } : item))
+  return [...foldedItems.value, ...steps, ...copyItems.value]
+})
+
+const online = computed(() => {
+  const entry = props.delivery?.find((d) => d.locale === props.locale)
+  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
+})
+
+const inRow = (show: boolean, away: boolean): boolean => show && !isPhone.value && !(narrow.value && away)
+const hasLeading = computed(() => (props.showHistory && !folded.value.history) || (props.canDuplicate && !folded.value.duplicate) || (props.canDelete && !folded.value.delete))
 
 const transitionItems = computed(() => [
   ...(props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
@@ -137,6 +182,7 @@ const overflowHandlers: Record<string, () => void> = {
   publish: () => emit('publish'),
   unpublish: () => emit('unpublish'),
   applyCopy: () => emit('apply'),
+  openPage: () => { window.open(props.publicUrl, '_blank', 'noopener') },
   discardCopy: () => emit('discard'),
 }
 
@@ -150,19 +196,23 @@ function onOverflowSelect(value: string) {
 </script>
 
 <template>
-  <div class="record-actions">
+  <div ref="root" class="record-actions">
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
-    <template v-if="!isPhone && !isCompact">
-        <KestrelUiTooltip v-if="showHistory" side="bottom">
-          <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
-          <template #content>{{ t('revisions.open') }}</template>
-        </KestrelUiTooltip>
-        <KestrelUiTooltip v-if="canDuplicate" side="bottom">
-          <KestrelUiButton type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
-          <template #content>{{ t('editor.duplicate') }}</template>
-        </KestrelUiTooltip>
-    </template>
-    <KestrelUiButton v-if="canDelete && !isPhone && !isCompact" variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+    <span v-if="inRow(showHistory, folded.history)" v-show="!folded.history" class="record-actions__fold">
+      <KestrelUiTooltip side="bottom">
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+        <template #content>{{ t('revisions.open') }}</template>
+      </KestrelUiTooltip>
+    </span>
+    <span v-if="inRow(canDuplicate, folded.duplicate)" v-show="!folded.duplicate" class="record-actions__fold">
+      <KestrelUiTooltip side="bottom">
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
+        <template #content>{{ t('editor.duplicate') }}</template>
+      </KestrelUiTooltip>
+    </span>
+    <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
+      <KestrelUiButton variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+    </span>
     <KestrelUiActionMenu
       v-if="moreMenu.length"
       :items="moreMenu"
@@ -171,13 +221,15 @@ function onOverflowSelect(value: string) {
       @select="onOverflowSelect"
     >
       <template #trigger>
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="more-horizontal" :loading="duplicating || deleting" :aria-label="t('editor.moreActions')" class="record-actions__more">{{ t('editor.moreShort') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="more-horizontal" :loading="duplicating || deleting || (folded.secondary && !!stepping)" :aria-label="t('editor.moreActions')" class="record-actions__more">{{ folded.tight ? '' : t('editor.moreShort') }}</KestrelUiButton>
       </template>
     </KestrelUiActionMenu>
 
-    <span v-if="!isPhone && canWrite && (moreMenu.length > 0 || (hasLeading && !isCompact))" class="record-actions__sep" aria-hidden="true" />
-    <KestrelEditHistoryButtons v-if="!isPhone && canWrite" :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
-    <span v-if="!isPhone && (canWrite || moreMenu.length > 0 || (hasLeading && !isCompact))" class="record-actions__sep" aria-hidden="true" />
+    <span v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" aria-hidden="true" />
+    <span v-if="!isPhone && canWrite" v-show="!folded.steps" class="record-actions__fold">
+      <KestrelEditHistoryButtons :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
+    </span>
+    <span v-if="!isPhone && (canWrite || moreMenu.length > 0 || hasLeading)" class="record-actions__sep" aria-hidden="true" />
 
     <div class="record-actions__status">
       <KestrelEditorStatus
@@ -191,7 +243,9 @@ function onOverflowSelect(value: string) {
         :state-word="stateWord"
         :saved-at="savedAt"
         :working-copy="copy?.pending === true && copy.live"
-        :reserve-working-copy="savesCopy"
+        :reserve-working-copy="copyReserved"
+        reserve-date
+        :hide-open="folded.open"
         :never-saved="neverSaved"
         :delivery-enabled="deliveryEnabled"
         :delivery="delivery"
@@ -205,7 +259,9 @@ function onOverflowSelect(value: string) {
     </div>
 
     <div class="record-actions__main">
-      <KestrelUiButton v-if="!foldedMenu" type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
+      <span v-if="isPhone || !(narrow && cancelFolded)" v-show="!cancelFolded" class="record-actions__fold">
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
+      </span>
       <template v-if="canWrite">
         <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
           <KestrelUiButton
@@ -217,21 +273,24 @@ function onOverflowSelect(value: string) {
             :loading="saving && !stepping"
             :disabled="!canSave || saving"
             :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-          >{{ gone && canRecreate ? t('editor.conflictRecreate') : savesCopy ? t('workingCopy.save') : t('common.save') }}</KestrelUiButton>
+            :aria-label="folded.short && savesCopy && !(gone && canRecreate) ? t('workingCopy.save') : undefined"
+          ><span class="record-actions__label" :data-reserve="copyReserved && !folded.short ? (savesCopy ? t('common.save') : t('workingCopy.save')) : undefined">{{ gone && canRecreate ? t('editor.conflictRecreate') : savesCopy && !folded.short ? t('workingCopy.save') : t('common.save') }}</span></KestrelUiButton>
         </KestrelUiDisabledHint>
         <KestrelUiDisabledHint v-if="!isPhone && (copy?.canApply || copy?.blocked === 'noRight')" :reason="blockReason">
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="saving || gone || copy.blocked !== null" data-test="working-copy-apply" @click="emit('apply')">{{ t('workingCopy.apply') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="saving || gone || copy.blocked !== null" data-test="working-copy-apply" :aria-label="folded.short ? t('workingCopy.apply') : undefined" @click="emit('apply')">{{ folded.short ? t('common.publish') : t('workingCopy.apply') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
         <span :id="NO_CHANGES_ID" class="record-actions__hint">{{ t('editor.noChangesToSave') }}</span>
       </template>
-      <template v-if="!isPhone && transitions">
+      <span v-if="!isPhone && transitions" v-show="!(folded.secondary && secondaryStep)" class="record-actions__fold">
         <KestrelRecordTransitions :views="transitions" :live="workflow?.live" :busy="stepsBusy" :running="running" @run="emit('transition', $event)" />
-      </template>
+      </span>
       <template v-else-if="!isPhone">
         <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
           <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
         </KestrelUiDisabledHint>
-        <KestrelUiButton v-else-if="workflow && canPublish" type="button" variant="secondary" size="sm" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+        <span v-else-if="unpublishes" v-show="!folded.secondary" class="record-actions__fold">
+          <KestrelUiButton type="button" variant="secondary" size="sm" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+        </span>
         <span v-if="publishFirst && publishBlocked" :id="PUBLISH_BLOCKED_ID" class="record-actions__hint">{{ t('editor.publishNeedsTranslation') }}</span>
       </template>
       <template v-else>
@@ -264,6 +323,17 @@ function onOverflowSelect(value: string) {
     min-width: 0;
     margin-inline-start: auto;
 
+    &__fold {
+      display: contents;
+    }
+
+    &__label::after {
+      content: attr(data-reserve) / '';
+      display: block;
+      block-size: 0;
+      overflow: hidden;
+    }
+
     &__more {
       flex-shrink: 0;
     }
@@ -287,7 +357,7 @@ function onOverflowSelect(value: string) {
 
     &__status {
       display: flex;
-      flex-shrink: 100000;
+      flex-shrink: 0;
       align-items: center;
       gap: var(--k-space-8);
       min-width: 0;

@@ -40,8 +40,7 @@ function stubMatchMedia(viewport: Viewport | boolean) {
   const width = viewport === true ? 'phone' : viewport === false ? 'desktop' : viewport
   const answers: Record<string, boolean> = {
     '(max-width: 640px)': width === 'phone',
-    '(max-width: 1399px)': width !== 'desktop',
-    '(max-width: 1599px)': width !== 'desktop',
+    '(max-width: 1099px)': width !== 'desktop',
   }
   window.matchMedia = (media: string) => ({
     matches: answers[media] ?? false,

@@ -339,6 +339,11 @@ async function toList() {
       > .admin-bar__actions {
         flex: 0 0 auto;
       }
+
+      &[data-tight] .record-title__back-text,
+      &[data-tight] .record-title__sep {
+        @include mixins.sr-only;
+      }
     }
 
     > .editor {
