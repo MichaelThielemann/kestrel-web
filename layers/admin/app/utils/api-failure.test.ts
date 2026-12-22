@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
+import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
 import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail } from './api-failure'
@@ -161,8 +161,8 @@ describe('failureText', () => {
 
   it('does not claim that nothing answered when a proxy answered, and leaves no empty reference behind', () => {
     const real = (key: string, params?: Record<string, unknown>) => (key === 'error.unreached' ? `Nicht erreicht (${String(params?.reference)})` : key)
-    expect(failureText(real, '', { status: 413, reached: false }, { id: false })).toBe('Nicht erreicht')
-    expect(failureText(real, '', { status: 0, reached: false }, { id: false })).toBe('Nicht erreicht (error.noAnswer)')
+    expect(failureText(real, '', { status: 413, reached: false }, { id: false })).toBe('Nicht erreicht.')
+    expect(failureText(real, '', { status: 0, reached: false }, { id: false })).toBe('Nicht erreicht (error.noAnswer).')
   })
 
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
@@ -303,5 +303,25 @@ describe('apiErrorText', () => {
     expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'title too long' }))
     expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toBe('lead')
     expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toBe('lead')
+  })
+})
+
+describe('a sentence about a request that did not reach the server, apart from its error id', () => {
+  const unreached = 'The request did not reach the server or was refused in front of it'
+
+  it.each(['en', 'de'] as const)('closes with a full stop in %s when nothing stands in brackets after it', (lang) => {
+    const parts = failureParts(catalogTranslate(lang), '', { status: 502, requestId: 'a1b2c3d4e5f6', reached: false }, { idApart: true })
+    expect(parts.message.endsWith('.')).toBe(true)
+    expect(parts.message).not.toContain('(')
+    expect(parts.technical?.[0]?.errorId).toBe('a1b2c3d4e5f6')
+  })
+
+  it('closes after the note in brackets that nothing answered', () => {
+    const parts = failureParts(catalogTranslate('en'), '', { status: 0, requestId: 'a1b2c3d4e5f6', reached: false }, { idApart: true })
+    expect(parts.message).toBe(`${unreached} (no answer).`)
+  })
+
+  it('closes when the id is shown elsewhere and no reference is left', () => {
+    expect(failureText(catalogTranslate('en'), 'Saving failed.', { status: 502, requestId: 'a1b2c3d4e5f6', reached: false }, { id: false })).toBe(`Saving failed. ${unreached}.`)
   })
 })

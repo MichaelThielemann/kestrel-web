@@ -3,7 +3,9 @@ import { defineAction, runAction } from '#kestrel-core/app/utils/actions'
 import type { BusyPort, EachReport, WithDeps } from '../types'
 import { fakeDeps as sharedFakeDeps } from '../__fixtures__/fake-deps'
 import { dialogConfirm } from './guard'
-import { FAILURE_TOAST_MS, opsBusy, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
+import { catalogTranslate } from '../../i18n/__fixtures__/catalog-translate'
+import { messageOf } from '../../utils/display-text'
+import { FAILURE_TOAST_MS, itemReason, itemReasonDisplay, opsBusy, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
 
 function fakeDeps(responses: Array<unknown | Error> = []) {
   const { deps, toast, t } = sharedFakeDeps(responses)
@@ -141,5 +143,16 @@ describe('notify steps', () => {
 
     expect(result).toEqual({ ok: false, error: 'dialog.confirm' })
     expect(busyKey).toBe('a')
+  })
+})
+
+describe('the reason of a list item whose request did not reach the server', () => {
+  const offline = { id: 'a', ok: false as const, code: 'INTERNAL', status: 0, message: 'Request failed', retryable: false, reached: false, requestId: 'a1b2c3d4e5f6' }
+
+  it.each(['en', 'de'] as const)('closes with a full stop in %s, as text and with the error id apart', (lang) => {
+    const t = catalogTranslate(lang)
+
+    expect(itemReason(t, offline)).toMatch(/\)\.$/)
+    expect(messageOf(itemReasonDisplay(t, offline))).toBe(itemReason(t, offline))
   })
 })

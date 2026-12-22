@@ -8,7 +8,7 @@ import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
 import { buildDeleteReport } from '../utils/collection-ops'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
-import type { DisplayText } from '../utils/display-text'
+import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 
@@ -258,6 +258,21 @@ describe('bulkSetStatus', () => {
     expect(result).toEqual({ ok: false, error: 'guard.selection' })
     expect(calls).toEqual([])
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('bulkSetStatus while the server cannot be reached', () => {
+  it('closes the reason in the outcome toast with a full stop', async () => {
+    const offline = () => new ApiError(0, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6', reached: false })
+    const { deps, toast } = englishDeps([offline(), offline()])
+
+    await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
+
+    const shown = boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
+    const hint = `${en['error.unreached'].replace('{reference}', en['error.noAnswer'])}.`
+    expect(messageOf(shown).endsWith(hint)).toBe(true)
+    expect(messageOf(shown).split(en['error.unreached'].split(' (')[0]!)).toHaveLength(2)
+    expect(technicalOf(shown)[0]?.errorId).toBe('a1b2c3d4e5f6')
   })
 })
 

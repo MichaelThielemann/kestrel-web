@@ -119,7 +119,8 @@ export const failureText = (t: Translate, message: string, trace: FailureTrace, 
 function failureSentence(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
   const reference = failureReference(t, trace, options.id !== false)
   if (trace.reached === false) {
-    const hint = reference ? t(hintKey(trace), { reference }) : t(hintKey(trace), { reference }).replace(/\s*\(\)$/, '')
+    const filled = t(hintKey(trace), { reference })
+    const hint = !reference ? filled.replace(/\s*\(\)$/, '.') : options.id === false ? filled.replace(/\)$/, ').') : filled
     const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
     return context ? t('error.withHint', { message: context, hint }) : hint
   }

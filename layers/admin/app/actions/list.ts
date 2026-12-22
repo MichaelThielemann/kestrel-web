@@ -6,9 +6,10 @@ import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { itemReason, opsBusy, toastFailure, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import { itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import type { DisplayText } from '../utils/display-text'
 import { listRefresh } from './steps/route'
-import { isAnsweredRefusal } from '../utils/api-failure'
+import { errorIdPart, isAnsweredRefusal, type FailureTrace } from '../utils/api-failure'
 import { isStaleConflict, isVersionUnknown, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import type { BusyPort, EachItemResult, EachReport, RefreshPort, Translate, WithDeps } from './types'
@@ -86,6 +87,11 @@ function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: Bul
 
 const OPEN_TOAST_MS = 10_000
 
+function unreachedOutcome(t: Translate, text: string, trace: FailureTrace): DisplayText {
+  const id = errorIdPart(t, trace)
+  return id ? { message: text, technical: [id] } : text
+}
+
 function toastStatusOutcome() {
   return defineUiStep<BulkStatusInput, EachReport<unknown>>('toast.statusOutcome', (ctx) => {
     const report = eachReport(ctx, 'toast.statusOutcome')
@@ -101,7 +107,8 @@ function toastStatusOutcome() {
       return
     }
     const trace = failed.find((item) => !isAnsweredRefusal(item) && !isVersionUnknown(item)) ?? failed.find((item) => isAnsweredRefusal(item))
-    if (trace) toastFailure(deps, text, trace)
+    if (trace?.reached === false) toastFailureText(deps, unreachedOutcome(deps.t, text, trace), trace)
+    else if (trace) toastFailure(deps, text, trace)
     else (deps.toast.warning ?? deps.toast.error)(text)
   })
 }
