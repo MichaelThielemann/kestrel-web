@@ -16,7 +16,7 @@ export function useOwnSessions() {
   const loadError = shallowRef<unknown>(null)
 
   async function load(): Promise<void> {
-    state.value = 'loading'
+    if (state.value !== 'ready') state.value = 'loading'
     loadError.value = null
     try {
       sessions.value = await api<OwnSession[]>(capabilities.route('listOwnSessions'))
@@ -40,5 +40,11 @@ export function useOwnSessions() {
     return answer.ended
   }
 
-  return { sessions, state, loadError, load, end, endOthers }
+  function reset(): void {
+    state.value = 'idle'
+    sessions.value = []
+    loadError.value = null
+  }
+
+  return { sessions, state, loadError, load, reset, end, endOthers }
 }

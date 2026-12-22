@@ -501,7 +501,9 @@
   `endOwnSession`, `endOtherSessions`), open to every signed-in account with a role and limited to its own sessions.
   Each session shows when it began, when it was last active (only with an idle limit) and whether it is the current
   one; ending the current one asks first and signs the account out. Needs `kestrel-authn-multi` with
-  `authn.listSessions`, `authn.endSession` and `authn.endOtherSessions`.
+  `authn.listSessions`, `authn.endSession` and `authn.endOtherSessions`. A hand-written `permissionlessPipelines`
+  list of `authz-roles` needs `listOwnSessions`, `endOwnSession` and `endOtherSessions` added, or the list taken from
+  `presetAuthzPipelines()`.
 - A collection of `shared/model.ts` takes `indexes`, lists of field names of the collection or `createdAt` and
   `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
   `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is

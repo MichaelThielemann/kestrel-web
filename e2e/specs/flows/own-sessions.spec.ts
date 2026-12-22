@@ -7,7 +7,10 @@ const PASSWORD = "session owner passphrase";
 async function bearer(request: import("@playwright/test").APIRequestContext, username: string): Promise<string> {
   const login = await request.post("/api/login", { data: { username, password: PASSWORD }, headers: { "sec-fetch-site": "same-origin" } });
   expect(login.status()).toBe(200);
-  return String((await login.json()).token);
+  const body: unknown = await login.json();
+  const token: unknown = typeof body === "object" && body !== null ? Reflect.get(body, "token") : undefined;
+  if (typeof token !== "string") throw new Error("login answered no token");
+  return token;
 }
 
 test("an account lists its sessions, ends one, ends the others and signs itself out", async ({ page, adminApi, playwright, baseURL }) => {
@@ -15,7 +18,9 @@ test("an account lists its sessions, ends one, ends the others and signs itself 
   await adminApi.call("POST", "/users", { username: "session-other", password: PASSWORD, roles: ["editor"] });
   const api = await playwright.request.newContext({ baseURL });
   const otherToken = await bearer(api, "session-other");
-  const otherSessions = await (await api.get("/api/me/sessions", { headers: { authorization: `Bearer ${otherToken}` } })).json();
+  const otherList: unknown = await (await api.get("/api/me/sessions", { headers: { authorization: `Bearer ${otherToken}` } })).json();
+  const first: unknown = Array.isArray(otherList) ? otherList[0] : undefined;
+  const otherId = typeof first === "object" && first !== null ? String(Reflect.get(first, "id")) : "";
 
   await page.goto("/admin/login");
   await page.getByRole("textbox", { name: "Benutzername" }).fill("session-owner");
@@ -31,7 +36,7 @@ test("an account lists its sessions, ends one, ends the others and signs itself 
   await expect(dialog.locator(".sessions__item")).toHaveCount(3);
   await expect(dialog.locator("[data-test=session-current]")).toHaveCount(1);
 
-  const foreign = await api.delete(`/api/me/sessions/${otherSessions[0].id}`, { headers: { authorization: `Bearer ${second}` } });
+  const foreign = await api.delete(`/api/me/sessions/${otherId}`, { headers: { authorization: `Bearer ${second}` } });
   expect(foreign.status()).toBe(404);
   expect((await api.get("/api/me", { headers: { authorization: `Bearer ${otherToken}` } })).status()).toBe(200);
 

@@ -8,7 +8,8 @@ export const PRECONDITION_REQUIRED = "expectedUpdatedAt=required";
 /** The content writes `content-default` can make refuse a request without `expectedUpdatedAt`. */
 export type GuardedWriteStep = `content.${"set" | "update" | "removeTranslation" | "markTranslationCurrent"}:${string}`;
 
-const GUARDED_WRITE = /^content\.(?:set|update|removeTranslation|markTranslationCurrent):([^?]+)(\?.*)?$/;
+/** Matches the `content.*` write steps that can refuse a request without `expectedUpdatedAt`. */
+export const GUARDED_WRITE = /^content\.(?:set|update|removeTranslation|markTranslationCurrent):([^?]+)(\?.*)?$/;
 
 /** The collection a `content.set:`, `content.update:`, `content.removeTranslation:` or `content.markTranslationCurrent:` step writes, read by the part before `?`; `undefined` for any other step. */
 export function guardedWriteTarget(step: string): string | undefined {

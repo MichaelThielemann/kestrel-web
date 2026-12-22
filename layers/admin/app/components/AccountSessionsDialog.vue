@@ -10,7 +10,8 @@ import type { SessionConfirm } from '../utils/session-confirm'
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useT()
 const toast = useToast()
-const { sessions, state, loadError, load, end, endOthers } = useOwnSessions()
+const { sessions, state, loadError, load, reset, end, endOthers } = useOwnSessions()
+const listEl = ref<HTMLElement | null>(null)
 
 const confirming = ref<SessionConfirm | null>(null)
 const busy = ref(false)
@@ -20,7 +21,7 @@ const loadFailure = computed(() => apiErrorDisplay(t, loadError.value, t('accoun
 
 const stopOpen = watch(open, (isOpen) => {
   if (isOpen) void load()
-  else confirming.value = null
+  else { confirming.value = null; reset() }
 }, { immediate: true })
 onUnmounted(() => stopOpen())
 
@@ -29,9 +30,18 @@ function ask(target: SessionConfirm) {
   confirming.value = target
 }
 
+function focusAfterEnd(index: number) {
+  void nextTick(() => requestAnimationFrame(() => {
+    const buttons = listEl.value?.querySelectorAll<HTMLElement>('[data-test="session-end"]')
+    const target = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)]
+    target?.focus()
+  }))
+}
+
 async function run() {
   const target = confirming.value
   if (!target || busy.value) return
+  const index = target.kind === 'one' ? sessions.value.indexOf(target.session) : 0
   busy.value = true
   failure.value = null
   try {
@@ -45,11 +55,13 @@ async function run() {
     }
     confirming.value = null
     await load()
+    focusAfterEnd(index)
   } catch (e) {
     if (apiErrorStatus(e) === 404) {
       confirming.value = null
       toast.info(t('account.sessions.gone'))
       await load()
+      focusAfterEnd(index)
     } else {
       failure.value = apiErrorDisplay(t, e, t('account.sessions.endFailed'))
     }
@@ -67,16 +79,19 @@ async function run() {
       <KestrelUiButton variant="secondary" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton>
     </div>
     <template v-else>
-      <ul class="sessions__list" :aria-label="t('account.sessions.listLabel')">
+      <ul ref="listEl" class="sessions__list" :aria-label="t('account.sessions.listLabel')">
         <li v-for="s in sessions" :key="s.id" class="sessions__item" :data-current="s.current || undefined">
-          <div class="sessions__main">
-            <KestrelUiBadge v-if="s.current" variant="info" data-test="session-current">{{ t('account.sessions.current') }}</KestrelUiBadge>
-            <dl class="sessions__facts">
-              <div><dt>{{ t('account.sessions.signedIn') }}</dt><dd><KestrelUiRelativeTime :at="s.createdAt" stacked /></dd></div>
-              <div v-if="s.lastSeenAt !== null"><dt>{{ t('account.sessions.lastActive') }}</dt><dd><KestrelUiRelativeTime :at="s.lastSeenAt" stacked /></dd></div>
-            </dl>
-          </div>
-          <KestrelUiButton variant="ghost" data-test="session-end" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
+          <span class="sessions__fact">
+            <span class="sessions__label">{{ t('account.sessions.signedIn') }}</span>
+            <KestrelUiRelativeTime :at="s.createdAt" stacked />
+          </span>
+          <span class="sessions__fact">
+            <span class="sessions__label">{{ t('account.sessions.lastActive') }}</span>
+            <KestrelUiRelativeTime v-if="s.lastSeenAt !== null" :at="s.lastSeenAt" stacked />
+            <span v-else class="sessions__unknown" data-test="session-unknown">{{ t('account.sessions.unknown') }}</span>
+          </span>
+          <span class="sessions__tag"><KestrelUiBadge v-if="s.current" variant="info" data-test="session-current">{{ t('account.sessions.current') }}</KestrelUiBadge></span>
+          <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
         </li>
       </ul>
       <p v-if="!others.length" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</p>
@@ -92,18 +107,25 @@ async function run() {
 <style lang="scss" scoped>
 .sessions__status { display: flex; align-items: center; gap: var(--k-space-8); margin: 0; color: var(--k-text-secondary); }
 .sessions__failed { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-8); }
-.sessions__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--k-space-8); }
+.sessions__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: max-content max-content 1fr auto; gap: var(--k-space-8);
+}
 .sessions__item {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-12);
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; column-gap: var(--k-space-24);
   padding: var(--k-space-8) var(--k-space-12);
   border: 1px solid var(--k-border); border-radius: var(--k-radius-md); background: var(--k-bg-surface);
   &[data-current] { border-color: var(--k-accent); }
 }
-.sessions__main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-6); min-width: 0; }
-.sessions__facts { display: flex; flex-wrap: wrap; gap: var(--k-space-6) var(--k-space-16); margin: 0;
-  div { display: flex; flex-direction: column; }
-  dt { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
-  dd { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
-}
+.sessions__fact { display: flex; flex-direction: column; min-width: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
+.sessions__label { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+.sessions__unknown { color: var(--k-text-secondary); }
+.sessions__end { flex-shrink: 0; white-space: nowrap; }
 .sessions__none { margin: var(--k-space-8) 0 0; color: var(--k-text-secondary); }
+@media (max-width: 640px) {
+  .sessions__list { grid-template-columns: 1fr 1fr; }
+  .sessions__item { grid-template-columns: subgrid; row-gap: var(--k-space-6); column-gap: var(--k-space-12); }
+  .sessions__tag { grid-column: 1 / -1; grid-row: 1; &:empty, &:not(:has(*)) { display: none; } }
+  .sessions__end { grid-column: 1 / -1; justify-self: start; }
+}
 </style>

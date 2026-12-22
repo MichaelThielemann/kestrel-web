@@ -18,6 +18,7 @@ import { definePreset, featureOrder, presetModuleConfig } from "#kestrel/pipelin
 import type { Feature, PresetPipelineChanges } from "#kestrel/pipelines";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
 import { CONTENT_WRITE_STEP } from "../pipelines/compose";
+import { GUARDED_WRITE } from "../pipelines/precondition";
 import { REQUEST_BOUND_READS, REQUEST_BOUND_STEPS } from "../pipelines/request-bound";
 import { uploadLimits } from "./utils/limits";
 import { inlineTypesFor } from "./utils/inline-types";
@@ -107,6 +108,7 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
 }
 
 const GUARDED_CONTENT_WRITES = ["create", "remove", "removeTranslation", "set", "update"];
+const PRECONDITION_CONTENT_WRITES = ["markTranslationCurrent", "removeTranslation", "set", "update"];
 const UNGUARDED_CONTENT_WRITES = ["anonymizeTrashActor", "createWithId", "dropTrash", "markTranslationCurrent", "purgeTrash", "trash", "trashTranslation"];
 
 function replicationFor(features: readonly string[]): { replication?: { siteId: string } } {
@@ -468,12 +470,14 @@ describe("boot", () => {
       expect(Object.fromEntries(REQUEST_BOUND_STEPS)).toEqual(bound);
     }, 15000);
 
-    it("keeps compose.ts's content write pattern in step with the write steps content/default declares", async () => {
+    it("keeps compose.ts's and precondition.ts's content write patterns in step with the write steps content/default declares", async () => {
       const steps = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-content-writes-", { migrations: [], mode: "check" }, (kestrel) => kestrel.describe().steps.filter((step) => step.module === "content/default"));
       const writes = steps.filter((step) => step.description.effect === "write").map((step) => step.name.replace(/^content\./, "")).sort();
       const guarded = writes.filter((name) => CONTENT_WRITE_STEP.test(`content.${name}:docs`));
       expect(guarded, "the write steps the override guard protects").toEqual(GUARDED_CONTENT_WRITES);
       expect(writes, "a content/default write step that is neither guarded nor listed as unguarded: classify it in CONTENT_WRITE_STEP or UNGUARDED_CONTENT_WRITES").toEqual([...GUARDED_CONTENT_WRITES, ...UNGUARDED_CONTENT_WRITES].sort());
+      const preconditioned = writes.filter((name) => GUARDED_WRITE.test(`content.${name}:docs`));
+      expect(preconditioned, "the write steps that can require expectedUpdatedAt, matched by precondition.ts").toEqual(PRECONDITION_CONTENT_WRITES);
       const reads = steps.filter((step) => step.description.effect !== "write").map((step) => step.name);
       expect(reads.filter((name) => CONTENT_WRITE_STEP.test(`${name}:docs`)), "a step that only reads must not match the write pattern").toEqual([]);
     }, 15000);

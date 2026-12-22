@@ -54,7 +54,8 @@ describe('AccountSessionsDialog', () => {
     expect(all('[data-test="session-current"]')).toHaveLength(1)
     expect(all('.sessions__item')[0]!.hasAttribute('data-current')).toBe(true)
     expect(q('.sessions__list')!.textContent).not.toContain('other')
-    expect(all('.sessions__item')[1]!.textContent).not.toContain('Last active')
+    expect(all('.sessions__item')[1]!.querySelector('[data-test="session-unknown"]')).not.toBeNull()
+    expect(all('.sessions__item')[0]!.querySelector('[data-test="session-unknown"]')).toBeNull()
   })
 
   it('asks before ending one session and ends it on confirm', async () => {
@@ -67,6 +68,7 @@ describe('AccountSessionsDialog', () => {
     await vi.waitFor(() => expect(calls).toEqual(['end other']))
     await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
     expect(q('[data-test="sessions-empty"]')).not.toBeNull()
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'))
   })
 
   it('asks before ending all other sessions', async () => {
