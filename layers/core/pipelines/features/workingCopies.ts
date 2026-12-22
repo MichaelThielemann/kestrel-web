@@ -110,14 +110,16 @@ function liveStateFindings(context: PresetContext, name: string, model: Collecti
   if (workflow.field !== statusField) {
     return [{ code: "preset/working-copy-status-field", message: `preset: the workflow of "${name}" keeps its state in field "${workflow.field}", but the revisions module reads "${statusField}" for every collection, so a save would write straight onto the live page – keep the state of every collection in "workingCopies" in one field and set it as "statusField" of the revisions module, or take "${name}" out of "workingCopies"` }];
   }
-  const liveStatuses = strings(config.liveStatuses) ?? ["published"];
+  const configured = strings(config.liveStatuses);
+  const liveStatuses = configured ?? ["published"];
   const findings: { code: string; message: string }[] = [];
   if (!liveStatuses.includes(workflow.live)) {
     findings.push({ code: "preset/working-copy-live-status", message: `preset: "${name}" is live in "${workflow.live}", which "liveStatuses" of the revisions module does not list, so a save would write straight onto the live page – add it to "liveStatuses", or take "${name}" out of "workingCopies"` });
   }
   const states = fieldOptions(model, workflow.field) ?? [workflow.draft, ...(workflow.done === undefined ? [] : [workflow.done])];
   for (const state of states.filter((value) => value !== workflow.live && liveStatuses.includes(value))) {
-    findings.push({ code: "preset/working-copy-live-status", message: `preset: "liveStatuses" of the revisions module lists "${state}", which is not live in "${name}", so a save of an entry in that state would be refused as if it were live – the module has one list for all collections: give them the same live state, or take "${name}" out of "workingCopies"` });
+    const counted = configured === undefined ? `"${state}" is the module's default of "liveStatuses" and` : `"liveStatuses" of the revisions module lists "${state}", which`;
+    findings.push({ code: "preset/working-copy-live-status", message: `preset: ${counted} is not live in "${name}", so a save of an entry in that state would be refused as if it were live – the module has one list for all collections: remove it from "liveStatuses" if no other collection is live in it, give them the same live state, or take "${name}" out of "workingCopies"` });
   }
   return findings;
 }

@@ -246,4 +246,12 @@ describe("working copies, refused configurations", () => {
     expect(codes(result)).toEqual(["preset/working-copy-live-status"]);
     expect(messages(result)).toMatch(/"finished".*not live in "pages"/);
   });
+
+  it("names published as the module's default when a hand-written list leaves liveStatuses out", () => {
+    const modules = entryWith(["news"]).map((entry) => (entry.use === REVISIONS ? { use: REVISIONS, config: { workingCopies: ["news"] } } : entry));
+    const result = checkPreset({ modules, features: ["revisions"], collections: types, collectionsUi: finishedLive });
+    expect(codes(result)).toEqual(["preset/working-copy-live-status", "preset/working-copy-live-status"]);
+    expect(messages(result)).toMatch(/"published" is the module's default of "liveStatuses".*not live in "news".*remove it from "liveStatuses" if no other collection is live in it/);
+    expect(messages(result)).not.toMatch(/lists "published"/);
+  });
 });

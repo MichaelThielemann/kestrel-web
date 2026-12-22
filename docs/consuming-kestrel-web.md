@@ -1758,7 +1758,9 @@ that collection. `definePreset()` refuses the rest with `preset/working-copy-sta
 `preset/working-copy-live-status`. `presetModuleConfig()` derives both settings from all `multi` collections with a
 workflow. When their fields differ it throws, unless `overrides["@michaelthielemann/kestrel-revisions-default"]` sets
 both `statusField` and `liveStatuses`; a collection with working copies on another field is still refused by
-`definePreset()`. The derived list holds every live state, so a state that is live in one collection must not be a non-live state of a collection with working copies.
+`definePreset()`. A collection on another field has no revision marked live, so pruning does not spare its live
+versions; that concerns its history, not its content. The derived list holds every live state, so a state that is live
+in one collection must not be a non-live state of a collection with working copies.
 
 Per collection `<c>` the feature composes `<c>WorkingCopy` (`GET /admin/<c>/:id/working-copy`), `save<C>WorkingCopy`
 (`PUT`), `discard<C>WorkingCopy` (`DELETE`), `apply<C>WorkingCopy` (`POST /admin/<c>/:id/working-copy/apply`) and
