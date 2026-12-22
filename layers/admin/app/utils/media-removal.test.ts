@@ -3,7 +3,7 @@ import { emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/m
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
-import { deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
+import { copyFailedMessages, copyRetryMessages, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -93,6 +93,43 @@ describe('restoreMessages', () => {
       { type: 'success', message: 'media.trash.restoredPlural:{"n":2}' },
       { type: 'info', message: 'media.trash.renamed:{"names":"c.jpg → c-2.jpg"}' },
     ])
+  })
+})
+
+describe('copy failures of a trash or restore run', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const nameOf = (id: string) => `${id}.jpg`
+
+  it('says a moved item is done and offers to run the move again for its public copy', () => {
+    const messages = copyFailedMessages(t, report({ done: ['a', 'b'], copyFailed: [{ id: 'b', message: 'x' }] }), nameOf, 'trash')
+
+    expect(messages).toEqual([{ type: 'info', message: 'media.trash.copyFailedTrash:{"names":"b.jpg"}', retry: { kind: 'trash', ids: ['b'] } }])
+  })
+
+  it('names at most three files and counts the rest', () => {
+    const copyFailed = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, message: '' }))
+
+    const [message] = copyFailedMessages(t, report({ copyFailed }), nameOf, 'restore')
+
+    expect(message?.message).toContain('media.trash.namesMore')
+    expect(message?.message).toContain('n\\":2')
+    expect(message?.retry?.ids).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('adds the copy offer to what a restore did', () => {
+    const messages = restoreMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: 'x' }] }), nameOf)
+
+    expect(messages.map((m) => m.type)).toEqual(['success', 'info'])
+    expect(messages[1]?.retry).toEqual({ kind: 'restore', ids: ['a'] })
+  })
+
+  it('says nothing for a run without copy failures', () => {
+    expect(copyFailedMessages(t, report({ done: ['a'] }), nameOf, 'trash')).toEqual([])
+  })
+
+  it('confirms a repeated run that finished the copies, and offers again for the ones left', () => {
+    expect(copyRetryMessages(t, report({ done: ['a'], unchanged: ['a'] }), nameOf, 'trash')).toEqual([{ type: 'success', message: 'media.trash.copyDone' }])
+    expect(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')[0]?.retry).toEqual({ kind: 'trash', ids: ['a'] })
   })
 })
 

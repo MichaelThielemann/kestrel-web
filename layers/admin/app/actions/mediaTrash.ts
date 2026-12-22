@@ -24,6 +24,9 @@ export interface BulkFailure extends FailureTrace {
 
 export interface BulkRename { id: string; from: string; to: string }
 
+/** An id that is in its target state, but whose public copy could not be removed (trash) or written (restore); repeating the request finishes the copy. */
+export interface BulkCopyFailure { id: string; message: string }
+
 /** The id a failed empty-trash request is reported under; it names the whole trash, not an item. */
 export const WHOLE_TRASH = ''
 
@@ -40,6 +43,8 @@ export interface BulkReport {
   failed: BulkFailure[]
   /** Restored items that came back under a new display name. */
   renamed: BulkRename[]
+  /** Ids in `done` whose public copy is not in step with their state yet. */
+  copyFailed: BulkCopyFailure[]
   /** The run stopped between two blocks because its signal aborted. */
   cancelled: boolean
   /** File ids and folder paths of the blocks never sent because the run stopped. */
@@ -64,12 +69,15 @@ export interface TrashIdsInput extends BulkInput {
   ids: readonly string[]
 }
 
-interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]; renamed?: BulkRename[] }
+interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]; renamed?: BulkRename[]; failed?: BulkCopyFailure[]; copyFailed?: BulkCopyFailure[] }
+
+/** The failure of an id the server could not move: its store's message, in an answer that otherwise succeeded. */
+export const MOVE_FAILED = 'MOVE_FAILED'
 
 interface BulkCall { route: ApiRoute; body?: Record<string, unknown>; ids: readonly string[]; folder?: string }
 
 export function emptyBulkReport(): BulkReport {
-  return { done: [], unchanged: [], skipped: [], failed: [], renamed: [], cancelled: false, unsent: [], folders: [] }
+  return { done: [], unchanged: [], skipped: [], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }
 }
 
 function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
@@ -100,6 +108,8 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
         report.unchanged.push(...unchanged)
         report.skipped.push(...(answer.skipped ?? []))
         report.renamed.push(...(answer.renamed ?? []))
+        report.copyFailed.push(...(answer.copyFailed ?? []))
+        report.failed.push(...(answer.failed ?? []).map(({ id, message }) => ({ id, message, status: 0, code: MOVE_FAILED, reached: true })))
         if (call.folder !== undefined) report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
       } catch (e) {
         const failure = failureOf(e)

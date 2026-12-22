@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { emptyTrash, purgeItems, restoreItems, trashItems } from './mediaTrash'
+import { MOVE_FAILED, emptyTrash, purgeItems, restoreItems, trashItems } from './mediaTrash'
 import { fakeDeps, unansweredFetchError } from './__fixtures__/fake-deps'
 
 const apiError = (status: number, message: string) => Object.assign(new Error(message), {
@@ -32,7 +32,7 @@ describe('trashItems', () => {
     expect(progress.mock.calls).toEqual([[1, 3], [2, 3], [3, 3]])
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(result).toEqual({ ok: true, result: {
-      done: [...files.slice(0, 200), 'd1', 'd2'], unchanged: [], skipped: [{ id: 'f200', reason: 'not_found' }], failed: [], renamed: [], cancelled: false,
+      done: [...files.slice(0, 200), 'd1', 'd2'], unchanged: [], skipped: [{ id: 'f200', reason: 'not_found' }], failed: [], renamed: [], copyFailed: [], cancelled: false,
       unsent: [], folders: [{ path: 'docs', moved: ['d1', 'd2'] }],
     } })
   })
@@ -144,8 +144,38 @@ describe('purgeItems', () => {
     const result = await runAction(purgeItems, { deps, ids: ['a', 'b'] })
 
     expect(result.ok && result.result).toEqual({
-      done: ['a'], unchanged: [], skipped: [{ id: 'b', reason: 'referenced' }], failed: [], renamed: [], cancelled: false, unsent: [], folders: [],
+      done: ['a'], unchanged: [], skipped: [{ id: 'b', reason: 'referenced' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [],
     })
+  })
+})
+
+describe('a partly failed trash or restore answer', () => {
+  it('counts the ids whose public copy stayed as done and keeps them apart as copy failures', async () => {
+    const { deps } = fakeDeps([{ ids: ['a', 'b'], unchanged: [], skipped: [], copyFailed: [{ id: 'b', message: 'copy gone wrong' }] }])
+
+    const result = await runAction(trashItems, { deps, fileIds: ['a', 'b'], folderPaths: [], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.done).toEqual(['a', 'b'])
+    expect(result.ok && result.result?.copyFailed).toEqual([{ id: 'b', message: 'copy gone wrong' }])
+    expect(result.ok && result.result?.failed).toEqual([])
+  })
+
+  it('reports the ids the store could not move as failures with its message, and leaves them out of done', async () => {
+    const { deps } = fakeDeps([{ ids: ['a'], unchanged: [], skipped: [], failed: [{ id: 'c', message: 'store refused' }] }])
+
+    const result = await runAction(restoreItems, { deps, ids: ['a', 'c'], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.done).toEqual(['a'])
+    expect(result.ok && result.result?.failed).toEqual([{ id: 'c', message: 'store refused', status: 0, code: MOVE_FAILED, reached: true }])
+  })
+
+  it('reads the failed and copyFailed lists of a folder run the same way', async () => {
+    const { deps } = fakeDeps([{ path: 'docs', ids: ['d1'], unchanged: [], failed: [{ id: 'd2', message: 'no' }], copyFailed: [{ id: 'd1', message: 'copy' }] }])
+
+    const result = await runAction(trashItems, { deps, fileIds: [], folderPaths: ['docs'], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.failed.map((f) => f.id)).toEqual(['d2'])
+    expect(result.ok && result.result?.copyFailed.map((f) => f.id)).toEqual(['d1'])
   })
 })
 

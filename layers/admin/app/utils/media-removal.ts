@@ -150,8 +150,34 @@ export function hasProblems(problems: Pick<RemovalDialogState, 'failures' | 'ski
   return problems.failures.length > 0 || problems.cancelled || problems.skipped.some((p) => !p.gone)
 }
 
-/** A message about the outcome of a run, with the tone of a toast; `timeout` overrides how long its toast stays. */
-export interface RunMessage { type: 'success' | 'info' | 'error'; message: DisplayText; timeout?: number }
+/** The ids a message offers to run again: the move or restore that left their public copy out of step. */
+export interface CopyRetry { kind: 'trash' | 'restore'; ids: string[] }
+
+/** A message about the outcome of a run, with the tone of a toast; `timeout` overrides how long its toast stays, `retry` offers to finish the public copies. */
+export interface RunMessage { type: 'success' | 'info' | 'error'; message: DisplayText; timeout?: number; retry?: CopyRetry }
+
+const NAMES_LISTED = 3
+
+function namesText(t: Translate, ids: readonly string[], nameOf: (id: string) => string): string {
+  const shown = ids.slice(0, NAMES_LISTED).map(nameOf).join(', ')
+  return ids.length > NAMES_LISTED ? t('media.trash.namesMore', { names: shown, n: ids.length - NAMES_LISTED }) : shown
+}
+
+/** The items of a trash or restore run that are in their target state while their public copy is not: said as done, with an offer to repeat the run, which finishes the copy. */
+export function copyFailedMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string, kind: CopyRetry['kind']): RunMessage[] {
+  const ids = [...new Set(report.copyFailed.map((f) => f.id))]
+  if (!ids.length) return []
+  const key = kind === 'trash' ? 'media.trash.copyFailedTrash' : 'media.trash.copyFailedRestore'
+  return [{ type: 'info', message: t(key, { names: namesText(t, ids, nameOf) }), retry: { kind, ids } }]
+}
+
+/** What repeating a run for items with an unfinished public copy did: the copies are in order, or the ones still left, offered once more. */
+export function copyRetryMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string, kind: CopyRetry['kind']): RunMessage[] {
+  const left = copyFailedMessages(t, report, nameOf, kind)
+  const problems = report.failed.length ? [{ type: 'error' as const, message: t(kind === 'trash' ? 'media.trash.trashFailed' : 'media.trash.restoreFailed', { names: namesText(t, report.failed.map((f) => f.id), nameOf) }) }] : []
+  if (left.length || problems.length) return [...problems, ...left]
+  return [{ type: 'success', message: t('media.trash.copyDone') }]
+}
 
 function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (id: string) => string): RunMessage[] {
   const byRequest = new Map<string, BulkFailure[]>()
@@ -175,6 +201,7 @@ export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: s
   if (skipped.length) messages.push({ type: 'info', message: t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${plainText(p.reason)})`).join(', ') }) })
   messages.push(...restoreFailures(t, report.failed, nameOf))
   if (report.renamed.length) messages.push({ type: 'info', message: t('media.trash.renamed', { names: report.renamed.map((rn) => `${rn.from} → ${rn.to}`).join(', ') }) })
+  messages.push(...copyFailedMessages(t, report, nameOf, 'restore'))
   return messages
 }
 

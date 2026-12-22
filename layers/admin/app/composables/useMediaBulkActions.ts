@@ -7,7 +7,7 @@ import { trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
 import { folderIsEmpty } from '../utils/library'
-import { countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByUse, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
+import { copyFailedMessages, countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByUse, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
@@ -142,6 +142,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const left = hasProblems(problems)
     const outcome = trashOutcome(targets, report, before)
     if (outcome.moved || outcome.emptied) undo.offer(trashMessage(outcome), outcome.undoIds, new Map(entries.map((e) => [e.id, e.name])), { hold: left })
+    undo.say(copyFailedMessages(t, report, nameOf, 'trash'), undefined, new Map(entries.map((e) => [e.id, e.name])))
     finish(left ? problems : null, 'trash')
   }
 

@@ -119,6 +119,54 @@ describe('MediaTrash', () => {
     expect(useToast().items.some((item) => item.message === en['media.trash.restored'])).toBe(true)
   })
 
+  it('names an item the store could not restore as an error, leaves it in the trash and puts the focus back on a row', async () => {
+    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        posted.push({ path: '/media/trash/restore', body })
+        items = items.filter((item) => item.id !== 'f1')
+        return { ids: ['f1'], skipped: [], renamed: [], unchanged: [], trashVersions: {}, failed: [{ id: 'f2', message: 'store refused' }] }
+      },
+    }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'a.png')
+    await select(wrapper, 'b.png')
+    await button(wrapper, en['media.trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    const toasts = useToast().items
+    expect(toasts.some((item) => item.type === 'success' && item.message === en['media.trash.restored'])).toBe(true)
+    expect(toasts.some((item) => item.type === 'error' && JSON.stringify(item.message).includes('b.png'))).toBe(true)
+    await vi.waitFor(() => expect(document.activeElement?.closest('tbody')).not.toBeNull())
+  })
+
+  it('says a restored item is back but its public copy is not written, and writes the copy when the toast is retried', async () => {
+    let copyBroken = true
+    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        posted.push({ path: '/media/trash/restore', body })
+        items = items.filter((item) => !body.ids.includes(item.id))
+        const copyFailed = copyBroken ? [{ id: 'f1', message: 'no copy' }] : []
+        copyBroken = false
+        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {}, ...(copyFailed.length ? { copyFailed } : {}) }
+      },
+    }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'a.png')
+    await button(wrapper, en['media.trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.action?.label === en['media.trash.copyRetry'])).toBe(true))
+    const retry = useToast().items.find((item) => item.action?.label === en['media.trash.copyRetry'])
+    expect(JSON.stringify(retry?.message)).toContain('a.png')
+    retry?.action?.run()
+    await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash/restore')).toHaveLength(2))
+    expect(posted[1]).toEqual({ path: '/media/trash/restore', body: { ids: ['f1'] } })
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.restored'])).toBe(true))
+  })
+
   it('deletes for good only after a dialog that starts on Cancel, and reports an item still in use as kept', async () => {
     const wrapper = await mountTrash()
     await select(wrapper, 'a.png')

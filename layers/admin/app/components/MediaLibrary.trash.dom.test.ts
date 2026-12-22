@@ -46,7 +46,7 @@ const trashed = new Set<string>()
 const posted: { path: string; body: unknown }[] = []
 let folderList: string[] = []
 
-function serve(files: MediaItem[], answer: (ids: string[]) => { ids: string[]; skipped: { id: string; reason: string }[] } = (ids) => ({ ids, skipped: [] })) {
+function serve(files: MediaItem[], answer: (ids: string[]) => { ids: string[]; skipped: { id: string; reason: string }[]; failed?: { id: string; message: string }[]; copyFailed?: { id: string; message: string }[] } = (ids) => ({ ids, skipped: [] })) {
   unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folderList.map((folder) => ({ folder, count: 0 })) }))
   unregisterAll.push(registerEndpoint('/api/media', {
     method: 'GET',
@@ -152,6 +152,47 @@ describe('MediaLibrary with the trash', () => {
     toast?.action?.run()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(posted[1]).toEqual({ path: '/media/trash/restore', body: { ids: ['f1', 'f2'] } })
+  })
+
+  it('keeps a file the store could not move in the library and says so, while the others move with an undo', async () => {
+    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')], () => ({ ids: ['f1'], skipped: [], failed: [{ id: 'f2', message: 'store refused' }] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'b.jpg')
+    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
+    expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('b.jpg'))
+    expect(dialog()?.textContent).toContain(en['media.trash.trashFailed'].replace(/\.$/, ''))
+    expect(dialog()?.textContent).toContain('store refused')
+  })
+
+  it('counts a file whose public copy stayed as moved, offers the undo, and removes the copy when the toast is retried', async () => {
+    let broken = true
+    serve([media('f1', 'a.jpg')], (ids) => {
+      const copyFailed = broken ? [{ id: 'f1', message: 'copy stayed' }] : []
+      broken = false
+      return { ids, skipped: [], ...(copyFailed.length ? { copyFailed } : {}) }
+    })
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
+    const moved = useToast().items.find((item) => item.message === en['media.trash.moved'])
+    expect(moved?.action?.label).toBe(en['media.trash.undo'])
+    const retry = useToast().items.find((item) => item.action?.label === en['media.trash.copyRetry'])
+    expect(JSON.stringify(retry?.message)).toContain('a.jpg')
+
+    retry?.action?.run()
+    await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash')).toHaveLength(2))
+    expect(posted[1]).toEqual({ path: '/media/trash', body: { ids: ['f1'] } })
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyDone'])).toBe(true))
   })
 
   it('offers no undo to a role that may not restore', async () => {

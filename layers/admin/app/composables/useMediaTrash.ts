@@ -10,6 +10,7 @@ import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
 import { apiErrorText } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
+import { useMediaUndo } from './useMediaUndo'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -73,6 +74,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const capabilities = useCapabilities()
   const deps = useActionDeps()
   const toasts = useToast()
+  const undo = useMediaUndo({ inline: false })
   const { t } = useT()
   const { primary } = useContentLocales()
 
@@ -137,7 +139,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    for (const { type, message, timeout } of restoreMessages(t, report, (id) => names.get(id) ?? id)) toasts[type](message, timeout)
+    undo.say(restoreMessages(t, report, (id) => names.get(id) ?? id), undefined, names)
     opts.onSettled?.()
   }
 

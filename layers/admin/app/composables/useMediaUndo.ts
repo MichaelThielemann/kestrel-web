@@ -1,8 +1,8 @@
 import { ref, shallowRef } from 'vue'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { restoreItems, type BulkReport } from '../actions/mediaTrash'
+import { restoreItems, trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
-import { restoreMessages, type RunMessage } from '../utils/media-removal'
+import { copyRetryMessages, restoreMessages, type CopyRetry, type RunMessage } from '../utils/media-removal'
 import { joinTexts, type DisplayText } from '../utils/display-text'
 import { notifyMediaChanged } from './useMediaChanges'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -14,7 +14,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 export const UNDO_TIMEOUT_MS = 8000
 
 /** What the view shows in place of a toast: a message and, while it can still be undone, the undo. */
-export interface UndoNotice { type: RunMessage['type']; message: DisplayText; undo?: () => void }
+export interface UndoNotice { type: RunMessage['type']; message: DisplayText; undo?: () => void; retry?: () => void }
 
 /** An offer kept back while a dialog is open: its message and, where the role may restore, the undo. */
 export interface HeldUndo { message: string; undo?: () => void }
@@ -28,15 +28,22 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
   const notice = ref<UndoNotice | null>(null)
   const held = shallowRef<HeldUndo | null>(null)
 
-  function say(messages: RunMessage[], undo?: () => void) {
+  function retryOf(retry: CopyRetry | undefined, names: ReadonlyMap<string, string>): (() => void) | undefined {
+    return retry && capabilities.has(retry.kind === 'trash' ? 'trashMedia' : 'restoreMedia') ? () => { void retryCopies(retry, names) } : undefined
+  }
+
+  function say(messages: RunMessage[], undo?: () => void, names: ReadonlyMap<string, string> = new Map()) {
     if (!messages.length) return
     if (opts.inline) {
       const type = messages.some((m) => m.type === 'error') ? 'error' : (messages[0]?.type ?? 'success')
-      notice.value = { type, message: joinTexts(messages.map((m) => m.message)), ...(undo ? { undo } : {}) }
+      const retry = messages.map((m) => retryOf(m.retry, names)).find((run) => run !== undefined)
+      notice.value = { type, message: joinTexts(messages.map((m) => m.message)), ...(undo ? { undo } : {}), ...(retry ? { retry } : {}) }
       return
     }
-    for (const { type, message, timeout } of messages) {
-      if (undo) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.undo'), run: undo } })
+    for (const { type, message, timeout, retry } of messages) {
+      const again = retryOf(retry, names)
+      if (again) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.copyRetry'), run: again } })
+      else if (undo) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.undo'), run: undo } })
       else toasts[type](message, timeout)
     }
   }
@@ -68,8 +75,23 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    say(restoreMessages(t, report, (id) => names.get(id) ?? id))
+    say(restoreMessages(t, report, (id) => names.get(id) ?? id), undefined, names)
     if (report.done.length) opts.onRestored?.(report.done)
+  }
+
+  async function retryCopies(retry: CopyRetry, names: ReadonlyMap<string, string>) {
+    if (retry.kind === 'restore') {
+      await run(retry.ids, names)
+      return
+    }
+    notice.value = null
+    const reported: { report?: BulkReport } = {}
+    const r = await runAction(trashItems, {
+      deps, fileIds: retry.ids, folderPaths: [], report: (report) => { reported.report = report },
+    })
+    toastUnexpected(deps, r)
+    const report = (r.ok ? r.result : undefined) ?? reported.report
+    if (report) say(copyRetryMessages(t, report, (id) => names.get(id) ?? id, 'trash'), undefined, names)
   }
 
   function dismiss() {
@@ -77,5 +99,5 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     held.value = null
   }
 
-  return { notice, held, offer, release, runHeld, dismiss }
+  return { notice, held, offer, release, runHeld, dismiss, say }
 }
