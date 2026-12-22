@@ -47,6 +47,7 @@ const props = defineProps<{
 
   workingCopy?: boolean
   noWorkingCopy?: boolean
+  reserveDate?: boolean
   neverSaved?: boolean
 }>()
 const { t } = useT()
@@ -117,7 +118,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.saved'),
     ...(props.noWorkingCopy ? [] : [t('workingCopy.word.saved')]),
     ...samples.map((age) => savedWord(at - age, at)),
-    ...(props.compact ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
+    ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
 })
 const pill = computed<{ word: string; detail: string } | null>(() => {

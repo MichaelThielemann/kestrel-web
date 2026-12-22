@@ -474,12 +474,21 @@ describe('a steady save status', () => {
   })
 })
 
-describe('a compact steady save status', () => {
-  it('reserves the width of a save date older than a week as well', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, compact: true } })
-    const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(2000, 11, 28))
-    expect(wrapper.findAll('.editor-status__ghost').map((ghost) => ghost.text())).toContain(en['editorStatus.word.savedOn'].replace('{date}', date))
+describe('the save date in a steady status', () => {
+  const date = () => en['editorStatus.word.savedOn'].replace('{date}', new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(2000, 11, 28)))
+  const ghosts = async (props: Record<string, unknown>) => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, steady: true, compact: true, ...props } })
+    const texts = wrapper.findAll('.editor-status__ghost').map((ghost) => ghost.text())
     wrapper.unmount()
+    return texts
+  }
+
+  it('is reserved where a form asks for room for it', async () => {
+    expect(await ghosts({ reserveDate: true })).toContain(date())
+  })
+
+  it('is not reserved in a compact status that does not ask', async () => {
+    expect(await ghosts({})).not.toContain(date())
   })
 })
 

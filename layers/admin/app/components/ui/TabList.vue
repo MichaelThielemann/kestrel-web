@@ -57,6 +57,7 @@ const list = ref<HTMLElement | null>(null)
 const hidden = ref<readonly string[]>([])
 const moreOffset = ref(0)
 const hiddenSet = computed(() => new Set(menuMode.value ? hidden.value : []))
+const bare = computed(() => menuMode.value && props.tabs.length > 0 && hiddenSet.value.size === props.tabs.length)
 const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.has(tab.id)))
 const selectedHidden = computed(() => hiddenSet.value.has(props.modelValue))
 const selectedLabel = computed(() => props.tabs.find((tab) => tab.id === props.modelValue)?.label ?? '')
@@ -222,7 +223,7 @@ export type { TabListItem } from '../../utils/tab-list'
 </script>
 
 <template>
-  <div ref="frame" class="ui-tabs-frame" :data-orientation="orientation" :data-overflow="menuMode ? 'menu' : undefined">
+  <div ref="frame" class="ui-tabs-frame" :data-orientation="orientation" :data-overflow="menuMode ? 'menu' : undefined" :data-bare="bare || undefined">
     <div
       ref="list"
       v-bind="$attrs"
@@ -508,12 +509,23 @@ export type { TabListItem } from '../../utils/tab-list'
   }
 
   .ui-tabs__more-reserve {
+    justify-self: start;
+    font-weight: var(--k-weight-regular);
     block-size: 0;
     overflow: hidden;
     padding-inline-end: calc(var(--k-icon-md) + var(--k-space-4));
     opacity: 0;
     white-space: nowrap;
   }
+}
+
+#{$root} .ui-tabs-frame[data-overflow='menu'][data-bare] .ui-tabs__more {
+  --_room: calc(var(--ui-tabs-room, 100vw) - var(--k-space-4));
+  inline-size: max-content;
+  max-inline-size: var(--_room);
+  min-inline-size: 0;
+  padding-inline: clamp(0px, calc((var(--_room) - var(--k-icon-md)) / 2), var(--k-space-10));
+  overflow-x: clip;
 }
 
 #{$root} .ui-tabs--segmented {

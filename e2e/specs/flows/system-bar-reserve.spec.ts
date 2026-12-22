@@ -173,3 +173,95 @@ for (const variant of VARIANTS) {
     });
   });
 }
+
+async function openSection(page: Page, id: string): Promise<void> {
+  const tab = page.locator(`header.admin-bar [role=tab][data-tab="${id}"]`);
+  if (await tab.getAttribute("data-overflow") === null) await tab.click();
+  else {
+    const name = (await tab.textContent())?.trim() ?? "";
+    await page.locator("header.admin-bar .ui-tabs__more").click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+  }
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
+const EVERY_SECTION: { variant: Variant; widths: number[] }[] = [
+  { variant: { name: "German", locale: "de-DE" }, widths: [1346, 1454, 1517] },
+  { variant: { name: "German with every section", locale: "de-DE", sections: true }, widths: [1492, 1600, 1663, 1754, 1817, 1916] },
+];
+
+for (const { variant, widths } of EVERY_SECTION) {
+  test.describe(`${variant.name}, every section`, () => {
+    test.use({ locale: variant.locale });
+
+    for (const width of widths) {
+      test(`keeps the same sections in the row at ${width} px whichever section is open, by address and by click`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await prepare(page, variant);
+        await page.setViewportSize({ width, height: 900 });
+        const primary = page.locator("header.admin-bar .admin-bar__primary");
+        await page.goto("/admin/system?tab=settings");
+        await expect(primary.locator(".presence-status")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const before = await checkedRow(page, `${width} settings`);
+        const ids = await page.locator("header.admin-bar [role=tab]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-tab") ?? ""));
+        for (const id of ids) {
+          await page.goto(`/admin/system?tab=${id}`);
+          await expect(page.locator(`header.admin-bar [role=tab][data-tab="${id}"]`)).toHaveAttribute("aria-selected", "true");
+          await page.evaluate(() => document.fonts.ready);
+          await expect.poll(() => checkedRow(page, `${width} ${id} by address`), `${width} ${id} by address`).toEqual(before);
+        }
+        for (const id of ids) {
+          await openSection(page, id);
+          await expect.poll(() => checkedRow(page, `${width} ${id} by click`), `${width} ${id} by click`).toEqual(before);
+        }
+      });
+    }
+  });
+}
+
+async function menuRoom(page: Page): Promise<{ gap: number; cut: number; shown: number }> {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return page.locator("header.admin-bar").first().evaluate((bar) => {
+    const box = (element: Element) => element.getBoundingClientRect();
+    const tabs = Array.from(bar.querySelectorAll("[role=tab]:not([data-overflow])"));
+    const menu = bar.querySelector<HTMLElement>(".ui-tabs__more:not([data-idle])");
+    const label = menu?.querySelector<HTMLElement>(".ui-tabs__more-label");
+    const end = Math.max(...[...tabs, ...(menu ? [menu] : [])].map((element) => box(element).right));
+    const actions = Array.from(bar.querySelectorAll(".admin-bar__actions:not([data-collapsed]) .admin-bar__secondary, .admin-bar__more, .admin-bar__primary > * > *, .admin-bar__tools"))
+      .filter((element) => box(element).width > 1);
+    return {
+      shown: tabs.length,
+      gap: Math.floor(Math.min(...actions.map((element) => box(element).left)) - end),
+      cut: label ? label.scrollWidth - label.clientWidth : 0,
+    };
+  });
+}
+
+const NARROW: Variant[] = [
+  { name: "German", locale: "de-DE" },
+  { name: "English", locale: "en-US" },
+  { name: "German with a long save label", locale: "de-DE", saveLabel: "Änderungen speichern" },
+];
+
+for (const variant of NARROW) {
+  test.describe(`${variant.name}, narrow`, () => {
+    test.use({ locale: variant.locale });
+
+    test("never puts the section menu under an action and cuts its name only when there is no room", async ({ page }) => {
+      test.setTimeout(120_000);
+      await prepare(page, variant);
+      for (const width of [641, 700, 768, 860, 900]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const section of ["settings", "images", "users"]) {
+          await page.goto(`/admin/system?tab=${section}`);
+          await page.waitForLoadState("networkidle");
+          await page.evaluate(() => document.fonts.ready);
+          await expect.poll(async () => (await menuRoom(page)).gap, `${width} ${section}: overlap`).toBeGreaterThanOrEqual(0);
+          const room = await menuRoom(page);
+          if (room.cut > 0) expect(room.gap, `${width} ${section}: name cut by ${room.cut} px`).toBeLessThanOrEqual(8);
+        }
+      }
+    });
+  });
+}

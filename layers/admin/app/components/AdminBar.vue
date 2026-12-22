@@ -27,7 +27,25 @@ const reserve = ref<HTMLElement | null>(null)
 const header = ref<HTMLElement | null>(null)
 let observer: ResizeObserver | null = null
 
+function measureTabsRoom() {
+  const bar = header.value
+  const tabs = bar?.querySelector<HTMLElement>(':scope > .admin-bar__tabs')
+  if (!bar || !tabs || !fitting.value) {
+    bar?.style.removeProperty('--ui-tabs-room')
+    return
+  }
+  const rtl = getComputedStyle(bar).direction === 'rtl'
+  const start = tabs.getBoundingClientRect()
+  const after = bar.querySelectorAll<HTMLElement>('.admin-bar__context--end, .admin-bar__actions:not([data-collapsed]) > .admin-bar__secondary, .admin-bar__more, .admin-bar__primary, .admin-bar__tools')
+  const distances = Array.from(after, (el) => el.getBoundingClientRect())
+    .filter((box) => box.width > 0)
+    .map((box) => (rtl ? start.right - box.right : box.left - start.left))
+  if (distances.length === 0) bar.style.removeProperty('--ui-tabs-room')
+  else bar.style.setProperty('--ui-tabs-room', `${Math.max(0, Math.floor(Math.min(...distances)))}px`)
+}
+
 function measure() {
+  void nextTick(measureTabsRoom)
   const widest = reserve.value
   const reserved = fitting.value && widest ? Math.max(widest.offsetWidth, primary.value?.offsetWidth ?? 0) : null
   if (reserved === null) header.value?.style.removeProperty('--admin-bar-primary')
@@ -47,7 +65,7 @@ function observe() {
   observer?.disconnect()
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
-  for (const el of [room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
+  for (const el of [header.value, room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
 }
 
 onMounted(() => {
