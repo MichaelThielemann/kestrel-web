@@ -30,9 +30,9 @@ export interface WithheldRow { key: string, path: string, to?: string, target?: 
 /** The addresses withheld for one reason: the sentence about all of them, the listed ones and how many more there are. */
 export interface WithheldGroup { reason: 'redirected' | 'gone', text: string, rows: WithheldRow[], more: number }
 
-function entryLink(output: { type: string, docId: string, locale: string }, canOpen: (type: string) => boolean): { to?: string } {
-  if (!canOpen(output.type)) return {}
-  return { to: `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}` }
+function entryLink(output: { type: string, docId: string, locale: string }, canOpen: (type: string) => boolean): string | undefined {
+  if (!canOpen(output.type)) return undefined
+  return `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}`
 }
 
 /** The sentence under `key` for `n` pages, taking the key ending in `One` for exactly one. */
@@ -59,7 +59,7 @@ export function withheldGroups(t: Translate, status: StaleStatus | null, canOpen
       reason: 'redirected',
       text: counted(t, key, redirected),
       rows: listed.map((output): WithheldRow => {
-        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, ...entryLink(output, canOpen), target: output.target }
+        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryLink(output, canOpen), target: output.target }
         if (mixed) row.note = t(output.filesKept ? 'delivery.fileKept' : 'delivery.fileNone')
         return row
       }),
@@ -71,7 +71,7 @@ export function withheldGroups(t: Translate, status: StaleStatus | null, canOpen
     groups.push({
       reason: 'gone',
       text: counted(t, 'delivery.gone', gone),
-      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, ...entryLink(output, canOpen) })),
+      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryLink(output, canOpen) })),
       more: listed.length > 0 ? gone - listed.length : 0,
     })
   }
