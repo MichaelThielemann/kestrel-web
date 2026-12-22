@@ -1,4 +1,4 @@
-import type { EventRelayStatus, EventsAbandonResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
+import type { EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
@@ -171,6 +171,8 @@ export interface EventsRetryOneInput extends WithDeps {
   ops: BusyPort
   refresh: RefreshPort
   id: string
+  /** The name of the event, which the refusal names. */
+  event: string
   /** Where a refusal because the abandoned run is still going is shown; without it, a toast shows it. */
   notice?: (message: string) => void
 }
@@ -702,18 +704,18 @@ export const imagesRegisterAndSync = defineAction<ImagesRegisterInput, ImagesJob
   always: [opsBusy<ImagesRegisterInput, ImagesJob>(false)],
 })
 
-export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResult>({
+export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryAllResult>({
   name: 'eventsRetryAll',
   exclusive: true,
   steps: [
-    dialogConfirm<EventsRetryAllInput, EventsRetryResult>((ctx) => ctx.input.count > 0),
-    opsBusy<EventsRetryAllInput, EventsRetryResult>(true),
-    apiRequest<EventsRetryAllInput, EventsRetryResult, EventsRetryResult>('api.request', {
+    dialogConfirm<EventsRetryAllInput, EventsRetryAllResult>((ctx) => ctx.input.count > 0),
+    opsBusy<EventsRetryAllInput, EventsRetryAllResult>(true),
+    apiRequest<EventsRetryAllInput, EventsRetryAllResult, EventsRetryAllResult>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryDead') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         const { deps, notice } = ctx.input
-        const skipped = value.skipped ?? 0
+        const { skipped } = value
         if (value.retried > 0 || skipped === 0) deps.toast.success(deps.t(`events.retriedAll_${pluralRule(deps.lang?.(), value.retried)}`, { count: value.retried }))
         if (skipped > 0) notice?.(deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }))
       },
@@ -725,9 +727,9 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryResul
         ctx.fail(err.message || 'events.retryFailed')
       },
     }),
-    dataReload<EventsRetryAllInput, EventsRetryResult>(),
+    dataReload<EventsRetryAllInput, EventsRetryAllResult>(),
   ],
-  always: [opsBusy<EventsRetryAllInput, EventsRetryResult>(false)],
+  always: [opsBusy<EventsRetryAllInput, EventsRetryAllResult>(false)],
 })
 
 /** Fails with `meta.gone` when the event is no longer pending or running, which a refresh of the lists clears up. */
@@ -768,8 +770,8 @@ export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResul
       },
       onError: (ctx, err) => {
         if (err.code === 'NOT_FOUND') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryNotFound'), err)
-        else if (err.code === 'RUN_ALIVE' && ctx.input.notice) ctx.input.notice(ctx.input.deps.t('events.retryRunAlive'))
-        else if (err.code === 'RUN_ALIVE') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryRunAlive'), err)
+        else if (err.code === 'RUN_ALIVE' && ctx.input.notice) ctx.input.notice(ctx.input.deps.t('events.retryRunAlive', { event: ctx.input.event }))
+        else if (err.code === 'RUN_ALIVE') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryRunAlive', { event: ctx.input.event }), err)
         else toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('events.retryFailed')), err)
         ctx.fail(err.message || 'events.retryFailed')
       },

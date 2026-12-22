@@ -4968,6 +4968,8 @@ export interface operations {
                             id: string;
                             name: string;
                             pipeline: string;
+                            /** @enum {string} */
+                            reason: "abandoned" | "crashed" | "failed";
                             runId: string;
                         }[];
                     };

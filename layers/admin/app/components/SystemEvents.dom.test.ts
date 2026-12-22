@@ -51,7 +51,7 @@ const status: EventsQueueStatus = {
 }
 
 const dead: DeadEvent[] = [
-  { id: 'evt-1', name: 'user.deleted', pipeline: 'anonymizeAuditUser', runId: 'run-1', attempts: 5, error: 'boom', createdAt: 0, availableAt: 0 },
+  { id: 'evt-1', name: 'user.deleted', pipeline: 'anonymizeAuditUser', runId: 'run-1', attempts: 5, error: 'boom', reason: 'failed', createdAt: 0, availableAt: 0 },
 ]
 
 describe('SystemEvents', () => {
@@ -199,6 +199,34 @@ describe('SystemEvents', () => {
     confirm.click()
     await vi.waitFor(() => expect(rail.count.value).toBe(0))
     await flushPromises()
+    wrapper.unmount()
+  })
+
+  it('names the event in the notice a refused retry leaves and clears it when the view is refreshed', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead/evt-1/retry', {
+      method: 'POST',
+      handler: (event) => {
+        event.node.res.statusCode = 409
+        return { error: 'still going', code: 'RUN_ALIVE', retryable: false, details: { reason: 'run-alive' } }
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+
+    await wrapper.get(`button[aria-label="${en['events.retryOne']}"]`).trigger('click')
+    const notice = await vi.waitFor(() => {
+      const shown = wrapper.find('.ui-alert--warning')
+      if (!shown.exists()) throw new Error('the refusal is not shown yet')
+      return shown
+    })
+    expect(notice.text()).toBe(`The abandoned run of \u201cuser.deleted\u201d is still going. Try again once it has ended.`)
+
+    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await settle()
+    expect(wrapper.find('.ui-alert--warning').exists()).toBe(false)
     wrapper.unmount()
   })
 

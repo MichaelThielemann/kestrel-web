@@ -77,6 +77,11 @@ onUnmounted(() => {
   pollId = null
 })
 
+function refreshView() {
+  retryNotice.value = null
+  void load()
+}
+
 async function reload() {
   await Promise.all([load(), refreshRailCount()])
 }
@@ -117,6 +122,7 @@ async function retryOne(event: DeadEvent) {
     ops: { setBusy: (on) => { retryOneBusy.value = on ? event.id : null }, busy: () => retryOneBusy.value === event.id },
     refresh: reload,
     id: event.id,
+    event: event.name,
     notice: (message) => { retryNotice.value = message },
   })
   toastUnexpected(deps, r, t('events.retryFailed'))
@@ -139,7 +145,7 @@ async function retryOne(event: DeadEvent) {
           <KestrelUiBadge :variant="status.worker.running ? 'success' : 'warning'">{{ status.worker.running ? t('events.pillRunning') : t('events.pillStopped') }}</KestrelUiBadge>
         </template>
         <template #actions>
-          <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{ t('events.refresh') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="refreshView">{{ t('events.refresh') }}</KestrelUiButton>
         </template>
         <KestrelUiStatStrip :label="t('events.queueTitle')">
           <KestrelUiStat :label="t('events.pending')" :value="status.pending" />
@@ -162,7 +168,7 @@ async function retryOne(event: DeadEvent) {
             {{ t('events.retryAll') }}
           </KestrelUiButton>
         </template>
-        <div v-if="retryNotice" class="events__notice"><KestrelUiAlert variant="warning">{{ retryNotice }}</KestrelUiAlert></div>
+        <KestrelUiAlert v-if="retryNotice" variant="warning" band>{{ retryNotice }}</KestrelUiAlert>
         <KestrelUiEmptyState v-if="canDead && dead.length === 0" icon="check" :title="t('events.noDead')" />
         <KestrelUiTableScroll v-else-if="canDead" :label="t('system.tabs.events')">
           <KestrelUiTable stack>
@@ -182,7 +188,7 @@ async function retryOne(event: DeadEvent) {
                 <td class="events__mono">{{ event.pipeline || '—' }}</td>
                 <td class="events__mono">{{ event.runId || '—' }}</td>
                 <td>{{ event.attempts }}</td>
-                <td class="events__error">{{ deadReasonText(t, event.error) }}</td>
+                <td class="events__error">{{ deadReasonText(t, event) }}</td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">
@@ -232,10 +238,6 @@ async function retryOne(event: DeadEvent) {
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);
-    }
-
-    &__notice {
-      padding: var(--k-space-4);
     }
 
     &__error {

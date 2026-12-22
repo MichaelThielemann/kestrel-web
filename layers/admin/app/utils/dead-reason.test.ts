@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { ABANDONED_ERROR, deadReasonText } from './dead-reason'
+import { deadReasonText } from './dead-reason'
 
 const t = (key: string) => `t:${key}`
 
 describe('deadReasonText', () => {
-  it('translates the error of an abandoned row', () => {
-    expect(deadReasonText(t, ABANDONED_ERROR)).toBe('t:events.reasonAbandoned')
+  it('translates an abandoned and a crashed row by its reason code', () => {
+    expect(deadReasonText(t, { reason: 'abandoned', error: 'any text' })).toBe('t:events.reasonAbandoned')
+    expect(deadReasonText(t, { reason: 'crashed', error: 'any text' })).toBe('t:events.reasonCrashed')
   })
 
-  it('keeps any other recorded error as it is', () => {
-    expect(deadReasonText(t, 'status 500')).toBe('status 500')
+  it('keeps the recorded error of a failed row', () => {
+    expect(deadReasonText(t, { reason: 'failed', error: 'status 500' })).toBe('status 500')
   })
 })

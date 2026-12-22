@@ -1217,7 +1217,7 @@ describe('imagesRegisterAndSync', () => {
 
 describe('eventsRetryAll', () => {
   it('retries all, toasts the count and reloads', async () => {
-    const { deps, calls, toast } = fakeMigrationsOrEventsDeps([{ retried: 3 }])
+    const { deps, calls, toast } = fakeMigrationsOrEventsDeps([{ retried: 3, skipped: 0 }])
     const { ops, busyLog } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
@@ -1367,7 +1367,7 @@ describe('eventsRetryOne', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1' })
+    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1', event: 'page.saved' })
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/dead/evt-1/retry' }, body: undefined, query: undefined }])
@@ -1380,7 +1380,7 @@ describe('eventsRetryOne', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1' })
+    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1', event: 'page.saved' })
 
     expect(result.ok).toBe(false)
     expect(toast.error).toHaveBeenCalledWith(referencedFailure('events.retryNotFound', 404))
@@ -1395,10 +1395,10 @@ describe('eventsRetryOne', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1', notice })
+    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1', event: 'page.saved', notice })
 
     expect(result.ok).toBe(false)
-    expect(notice).toHaveBeenCalledWith('events.retryRunAlive')
+    expect(notice).toHaveBeenCalledWith('events.retryRunAlive:{"event":"page.saved"}')
     expect(warning).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
@@ -1409,7 +1409,7 @@ describe('eventsRetryOne', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1' })
+    const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1', event: 'page.saved' })
 
     expect(result.ok).toBe(false)
     expect(toast.error).toHaveBeenCalledWith(referencedFailure('events.retryFailed', 500))

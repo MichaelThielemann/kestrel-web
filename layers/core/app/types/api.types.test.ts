@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
+import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryAllResult, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
 
 interface ExpectedMediaItem {
   alt: string | null
@@ -91,6 +91,7 @@ interface ExpectedDeadEvent {
   runId: string
   attempts: number
   error: string
+  reason: 'abandoned' | 'crashed' | 'failed'
   createdAt: number
   availableAt: number
 }
@@ -198,7 +199,9 @@ interface ExpectedInsightsRecentFailure {
   message?: string
 }
 
-interface ExpectedEventsRetryResult { retried: number, skipped?: number }
+interface ExpectedEventsRetryResult { retried: number }
+
+interface ExpectedEventsRetryAllResult { retried: number; skipped: number }
 
 interface ExpectedIdentity { id: string; claims: { roles: string[]; username?: string } }
 
@@ -466,6 +469,10 @@ describe('the public API types keep exactly their published shape', () => {
 
   it('EventsRetryResult', () => {
     expectTypeOf<EventsRetryResult>().toEqualTypeOf<ExpectedEventsRetryResult>()
+  })
+
+  it('EventsRetryAllResult', () => {
+    expectTypeOf<EventsRetryAllResult>().toEqualTypeOf<ExpectedEventsRetryAllResult>()
   })
 
   it('Identity, with the roles every authn module sets and the username only authn-multi sets', () => {
