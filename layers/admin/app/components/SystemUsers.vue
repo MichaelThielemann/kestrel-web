@@ -179,6 +179,10 @@ const { formatDateTime } = useAdminFormat()
 
     &__date {
       white-space: nowrap;
+
+      @media (max-width: 40rem) {
+        white-space: normal;
+      }
     }
   }
 }

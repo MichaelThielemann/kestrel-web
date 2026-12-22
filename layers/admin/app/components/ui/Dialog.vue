@@ -221,6 +221,7 @@ function onKeydown(e: KeyboardEvent) {
     flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
+    hyphens: auto;
     font-size: var(--k-text-lg);
     line-height: var(--k-leading-lg);
     font-weight: var(--k-weight-bold);

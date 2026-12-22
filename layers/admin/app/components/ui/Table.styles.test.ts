@@ -34,6 +34,26 @@ describe('KestrelUiTable styles', () => {
   })
 })
 
+describe('stacked table cards', () => {
+  const css = compiledStyles('./Table.vue')
+  const panel = compiledStyles('./Panel.vue')
+  const phone = css.slice(css.indexOf('@media (max-width: 40rem)'))
+
+  it('push the row actions to the end of the card so a menu opens next to its trigger', () => {
+    expect(phone).toMatch(/td\.ui-table__col--actions \{[^}]*display: flex;[^}]*justify-content: flex-end;/)
+  })
+
+  it('hyphenate long words and break a word that cannot be hyphenated, so no cell runs past the card', () => {
+    expect(phone).toMatch(/tbody td \{[^}]*overflow-wrap: anywhere;[^}]*hyphens: auto;/)
+    expect(phone).toMatch(/tbody th \{[^}]*overflow-wrap: anywhere;[^}]*hyphens: auto;/)
+  })
+
+  it('keep the first cell of every row aligned with the rest inside a flush panel', () => {
+    expect(panel).toMatch(/\.ui-table:not\(\.ui-table--stack\) th:first-child/)
+    expect(panel).toMatch(/@media \(min-width: 40\.0625rem\) \{\s*[^{]*\.ui-table--stack th:first-child/)
+  })
+})
+
 describe('media tile names', () => {
   const grid = compiledStyles('../MediaGrid.vue')
   const upload = compiledStyles('../MediaUploadTile.vue')

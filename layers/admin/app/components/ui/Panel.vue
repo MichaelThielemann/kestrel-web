@@ -99,7 +99,9 @@ const headingId = useId()
         .ui-table {
           border: 0;
           border-radius: 0;
+        }
 
+        .ui-table:not(.ui-table--stack) {
           th:first-child,
           td:first-child {
             padding-inline-start: var(--k-space-12);
@@ -108,6 +110,20 @@ const headingId = useId()
           th:last-child,
           td:last-child {
             padding-inline-end: var(--k-space-12);
+          }
+        }
+
+        @media (min-width: 40.0625rem) {
+          .ui-table--stack {
+            th:first-child,
+            td:first-child {
+              padding-inline-start: var(--k-space-12);
+            }
+
+            th:last-child,
+            td:last-child {
+              padding-inline-end: var(--k-space-12);
+            }
           }
         }
 

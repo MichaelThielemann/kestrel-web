@@ -1752,7 +1752,7 @@ export const de: Record<CatalogKey, string> = {
 
   'refs.referencedByMore': '+ {n} weitere',
   'refs.locales': 'Sprachen:',
-  'refs.conflictAfterPrecheck': 'Inzwischen referenziert von — nicht gelöscht:',
+  'refs.conflictAfterPrecheck': 'Inzwischen verwendet in — nicht gelöscht:',
 
   'nav.system': 'System',
   'nav.systemDead_one': '1 fehlgeschlagene Zustellung',

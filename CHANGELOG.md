@@ -2584,6 +2584,12 @@
 - Saving in the media viewer shows the loading state on the Save button, and the viewer stays open until the request ends: the close button, Escape and a click outside no longer close it meanwhile. After a save the viewer closes and a toast says that the changes were saved.
 - A dialog no longer closes through the title bar, Escape or a click outside while its action runs, such as creating a folder, renaming, deleting or restoring a record, changing a password, managing users, the media upload and the replication restore.
 - A name conflict on a media upload shows a localized warning that names renaming the file or choosing another folder, without the English server sentence, the HTTP status or an error id; the file counts as skipped, and the upload summary shows the warning icon only when a file was skipped for that reason.
+- A stacked table card at 390 px width keeps its first row in line with the other rows inside a flush panel, and the row
+  actions sit at the end of the card, so their menu opens next to the button instead of at the left screen edge. Long
+  words in table cells and dialog titles break with a hyphen instead of in the middle of a syllable. The search button
+  of the admin bar uses the same icon button as the bell.
+- The delete refusal that lists entries which started to use a file or page in the meantime says "Used in", as the list
+  before it does.
 
 ### Upgrading
 

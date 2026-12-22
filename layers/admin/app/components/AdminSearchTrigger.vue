@@ -28,7 +28,7 @@ const { keys, shortcut } = useSearchKey()
   </AdminRailTip>
   <KestrelUiTooltip v-else side="bottom">
     <KestrelUiButton
-      variant="secondary"
+      variant="icon"
       size="sm"
       icon="search"
       class="admin-search-trigger"

@@ -1750,7 +1750,7 @@ export const en = {
 
   'refs.referencedByMore': '+ {n} more',
   'refs.locales': 'Languages:',
-  'refs.conflictAfterPrecheck': 'Referenced in the meantime — not deleted:',
+  'refs.conflictAfterPrecheck': 'Used in the meantime — not deleted:',
 
   'nav.system': 'System',
   'nav.systemDead_one': '1 failed delivery',
