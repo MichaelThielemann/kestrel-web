@@ -2075,7 +2075,7 @@ export const de: Record<CatalogKey, string> = {
   'events.retrySkipped_one': '1 fehlgeschlagene Zustellung wurde nicht erneut versucht: ihr aufgegebener Lauf läuft noch. Bitte versuchen Sie es erneut, sobald er beendet ist.',
   'events.retrySkipped_other': '{count} fehlgeschlagene Zustellungen wurden nicht erneut versucht: ihre aufgegebenen Läufe laufen noch. Bitte versuchen Sie es erneut, sobald sie beendet sind.',
   'events.reasonAbandoned': 'Von einem Administrator aufgegeben',
-  'events.reasonCrashed': 'Der Prozess endete, während der Handler lief.',
+  'events.reasonCrashed': 'Der Server wurde beendet, während die Zustellung lief.',
   'events.retryFailed': 'Erneuter Versuch fehlgeschlagen.',
   'events.colEvent': 'Ereignis',
   'events.colPipeline': 'Pipeline',

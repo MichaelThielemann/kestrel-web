@@ -2073,7 +2073,7 @@ export const en = {
   'events.retrySkipped_one': '1 failed delivery was not retried: its abandoned run is still going. Try again once it has ended.',
   'events.retrySkipped_other': '{count} failed deliveries were not retried: their abandoned runs are still going. Try again once they have ended.',
   'events.reasonAbandoned': 'Abandoned by an administrator',
-  'events.reasonCrashed': 'The process ended while the handler ran.',
+  'events.reasonCrashed': 'The server ended while the delivery was running.',
   'events.retryFailed': 'Retry failed.',
   'events.colEvent': 'Event',
   'events.colPipeline': 'Pipeline',

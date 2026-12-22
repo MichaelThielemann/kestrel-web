@@ -491,6 +491,11 @@
 
 ### Added
 
+- System → Events: when "Retry all" leaves failed deliveries out because their abandoned run is still going, a warning above
+  the list says how many; a refused retry of one delivery names its event in the same warning, which clears on
+  "Refresh". The reason column shows an abandoned and a crashed delivery in the editor's language, mapped from the
+  `reason` of `events.listDead`.
+
 - A collection of `shared/model.ts` takes `indexes`, lists of field names of the collection or `createdAt` and
   `updatedAt`, as in `indexes: [["slug"], ["status", "updatedAt"]]`. `presetModuleConfig()` writes them into the
   `indexes` key of the `content-default` entry, which builds a secondary index per list; a localized field in a list is
