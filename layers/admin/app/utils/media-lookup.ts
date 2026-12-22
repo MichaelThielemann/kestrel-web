@@ -1,5 +1,5 @@
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
-import { inBlocks } from '../actions/mediaPrecheck'
+import { inBlocks } from './in-blocks'
 import type { ApiClient } from '../actions/types'
 import type { ApiRoute } from './capabilities'
 

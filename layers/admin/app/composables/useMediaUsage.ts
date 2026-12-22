@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import type { MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
-import { inBlocks } from '../actions/mediaPrecheck'
+import { inBlocks } from '../utils/in-blocks'
 import type { LibraryItem } from '../utils/library'
 import { uniquePages } from '../utils/media-removal'
 import { useAdminApi } from './useAdminApi'

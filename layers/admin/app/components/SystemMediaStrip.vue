@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { emptyStripReport, stripStoredMedia, type StripReport } from '#kestrel-admin/actions/mediaStrip'
+import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -67,6 +68,7 @@ async function run() {
     report: (report) => { reported.report = report },
   })
   controller = null
+  toastUnexpected(deps, r)
   const report = (r.ok ? r.result : undefined) ?? reported.report
   confirmOpen.value = false
   if (!report) return

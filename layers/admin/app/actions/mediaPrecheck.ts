@@ -3,20 +3,11 @@ import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorText } from '../utils/api-failure'
 import { routeFrom } from '../utils/capabilities'
+import { inBlocks } from '../utils/in-blocks'
 import { defineUiStep } from './define'
 import type { ActionDeps, WithDeps } from './types'
 
-/** Ids per request on the bulk media routes; the server refuses more. */
-export const MEDIA_BLOCK_SIZE = 200
-
 const FOLDER_PAGE_SIZE = 100
-
-/** Splits a list into consecutive blocks of at most `size` entries. */
-export function inBlocks<T>(list: readonly T[], size = MEDIA_BLOCK_SIZE): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
-  return out
-}
 
 export interface PreviewMediaDeleteInput extends WithDeps {
   fileIds: readonly string[]

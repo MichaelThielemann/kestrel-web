@@ -1,7 +1,8 @@
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { describe, expect, it } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { inBlocks, needsWarning, previewDeleteItems, type PreviewMediaDeleteInput } from './mediaPrecheck'
+import { needsWarning, previewDeleteItems, type PreviewMediaDeleteInput } from './mediaPrecheck'
+import { inBlocks } from '../utils/in-blocks'
 import { fakeDeps, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 
 const MANY: Capability = { method: 'GET', path: '/admin/references/to/media' }

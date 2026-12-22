@@ -9,7 +9,7 @@ import { humanizeFieldName } from '../utils/humanize'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
-import { inBlocks } from './mediaPrecheck'
+import { inBlocks } from '../utils/in-blocks'
 import { dataReload } from './steps/route'
 import type { ActionDeps, RefreshPort, WithDeps } from './types'
 
