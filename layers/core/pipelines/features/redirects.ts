@@ -38,8 +38,8 @@ function automaticRedirects(routed: boolean, audited: boolean, delivered: boolea
   };
 }
 
-function requeue(routed: boolean): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
-  const events = routed ? [REDIRECTS_UPDATED_EVENT, REDIRECTS_AUTO_RECORDED_EVENT, REDIRECTS_AUTO_REMOVED_EVENT] : [REDIRECTS_UPDATED_EVENT];
+function requeue(): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
+  const events = [REDIRECTS_UPDATED_EVENT, REDIRECTS_AUTO_RECORDED_EVENT, REDIRECTS_AUTO_REMOVED_EVENT];
   return {
     pipelines: { [REDIRECTS_REQUEUE_PIPELINE]: ["delivery.markWithheld:redirected", "delivery.servedPaths", "redirects.coveredPaths", "delivery.markPaths"] },
     triggers: events.map((event) => ({ event, pipeline: REDIRECTS_REQUEUE_PIPELINE })),
@@ -50,7 +50,7 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
   const models = collections ?? DEFAULT_COLLECTIONS;
   const delivered = deliveryEnabled === true;
   const automatic = automaticRedirects("pages" in models, auditChanges === true, delivered);
-  const requeued = delivered ? requeue("pages" in models) : { pipelines: {}, triggers: [] };
+  const requeued = delivered ? requeue() : { pipelines: {}, triggers: [] };
   const resolveStep = mountedCollections(models).length > 0 ? "site.route" : "site.resolve";
   return {
     modules: ["@michaelthielemann/kestrel-redirects-default"],

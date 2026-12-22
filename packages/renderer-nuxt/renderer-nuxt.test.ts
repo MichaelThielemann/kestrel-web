@@ -87,6 +87,13 @@ describe("renderer/nuxt", () => {
     }
   });
 
+  it("keeps an absolute or external Location as the target, as answered", async () => {
+    for (const location of ["https://www.example.test/neu", "https://elsewhere.example/page?from=old#top", "//cdn.example.test/neu"]) {
+      const result = await createRendererNuxt(config, () => answering(301, location)).render(input);
+      expect(expectOk(result), location).toEqual({ kind: "withheld", reason: "redirected", target: location });
+    }
+  });
+
   it("withholds a page that answers 410 as gone", async () => {
     const result = await createRendererNuxt(config, () => answering(410)).render(input);
     expect(expectOk(result)).toEqual({ kind: "withheld", reason: "gone" });

@@ -1,5 +1,6 @@
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import type { IconName } from './icons'
+import { counted } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
@@ -30,7 +31,7 @@ export interface StaleLine { tone: 'waiting' | 'failed' | 'unknown' | 'current',
 
 function upToDateText(t: Translate, status: StaleStatus): string {
   const { redirected, gone } = status.withheld
-  return t(redirected + gone > 0 ? 'delivery.upToDateOthers' : 'delivery.upToDate')
+  return redirected + gone > 0 ? counted(t, 'delivery.upToDateOthers', redirected + gone) : t('delivery.upToDate')
 }
 
 /** One line per non-zero count, or a single line saying every page is current. */

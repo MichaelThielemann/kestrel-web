@@ -216,7 +216,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('words a failed render of a page whose address a redirect rule covers as a warning in words', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [entry({ state: 'error', error: 'anything the renderer said' })] } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [entry({ state: 'error', error: 'anything the renderer said' })] } })
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
     expect(wrapper.text()).toContain(en['editorStatus.word.redirected'])
     expect(wrapper.text()).not.toContain(en['editorStatus.word.error'])
@@ -229,7 +229,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     ['failed', entry({ state: 'error', error: 'x' })],
     ['stale and failed', entry({ stale: true, staleFailed: true })],
   ])('says redirected in warning tone when a rule covers the delivered address of a %s entry', async (_name, delivered) => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [delivered] } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [delivered] } })
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
     expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.redirected'])
     wrapper.unmount()
@@ -241,7 +241,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     ['the address is gone', { reason: 'gone', filesKept: false } as const, 'editorStatus.word.gone', 'editorStatus.live.gone'],
   ] as const)('words a withheld page in warning tone, not as live or failed, when %s', async (_name, withheld, word, detail) => {
     const delivered = entry({ state: 'withheld', withheld })
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', redirected: false, delivery: [delivered] } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', redirected: null, delivery: [delivered] } })
     const lamp = wrapper.get('.editor-status-live')
     expect(lamp.attributes('data-tone')).toBe('amber')
     expect(lamp.text()).toBe(en[word])
@@ -250,13 +250,30 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     wrapper.unmount()
   })
 
-  it('reports a failed re-render of a withheld page as such', async () => {
-    const withheld = { reason: 'gone', filesKept: false } as const
-    expect((await liveLamp(entry({ state: 'withheld', withheld, stale: true, staleFailed: true }))).word).toBe(en['editorStatus.word.staleFailed'])
+  it.each([
+    ['redirected', { reason: 'redirected', target: '/team', filesKept: true } as const, 'editorStatus.delivery.redirectedWaiting'],
+    ['gone', { reason: 'gone', filesKept: false } as const, 'editorStatus.delivery.goneWaiting'],
+  ] as const)('says a re-render is waiting for a marked %s page', async (_name, withheld, detail) => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'withheld', withheld, stale: true })] } })
+    const lamp = wrapper.get('.editor-status-live')
+    expect(lamp.attributes('data-tone')).toBe('amber')
+    expect(lamp.text()).toBe(en['editorStatus.word.waiting'])
+    expect(lamp.attributes('aria-label')).toBe(`${en['editorStatus.word.waiting']} — ${en[detail]}`)
+    wrapper.unmount()
+  })
+
+  it('keeps saying redirected, and that the last attempt failed, for a withheld page whose re-render failed', async () => {
+    const withheld = { reason: 'redirected', target: '/team', filesKept: true } as const
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'withheld', withheld, stale: true, staleFailed: true, staleError: 'x' })] } })
+    const lamp = wrapper.get('.editor-status-live')
+    expect(lamp.attributes('data-tone')).toBe('amber')
+    expect(lamp.text()).toBe(en['editorStatus.word.redirected'])
+    expect(lamp.attributes('aria-label')).toContain(en['editorStatus.delivery.staleFailed'])
+    wrapper.unmount()
   })
 
   it('keeps a draft not live although a rule covers its former address', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: true, delivery: [entry({ state: 'draft' })] } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [entry({ state: 'draft' })] } })
     expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.notLive'])
     wrapper.unmount()
   })

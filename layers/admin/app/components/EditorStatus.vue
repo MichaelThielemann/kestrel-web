@@ -31,7 +31,7 @@ const props = defineProps<{
   delivery?: DeliveryEntry[] | null
 
   deliveryLoading?: boolean
-  redirected?: boolean
+  redirected?: string | null
 
   deliveryWait?: 'pending' | 'overdue' | null
 
@@ -171,10 +171,10 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
       : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
-  if (entry.withheld !== null && entry.state === 'withheld' && !entry.staleFailed)
-    return { tone: 'amber', icon: noticeIcon.warning, ...withheldStatus(t, entry.withheld, entry.path ?? null) }
-  if (entry.state !== 'draft' && props.redirected === true)
-    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected') }
+  if (entry.withheld !== null && entry.state === 'withheld')
+    return { tone: 'amber', icon: noticeIcon.warning, ...withheldStatus(t, entry, entry.withheld) }
+  if (entry.state !== 'draft' && props.redirected)
+    return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected', { path: props.redirected }) }
   if (entry.state !== 'draft' && entry.staleFailed)
   {
     const reference = deliveryReference(entry.staleError)

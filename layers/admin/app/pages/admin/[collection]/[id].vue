@@ -205,7 +205,7 @@ async function toList() {
         :delivery-enabled="(editorRef?.deliveryEnabled ?? false) && id !== 'new'"
         :delivery="editorRef?.delivery ?? null"
         :delivery-loading="editorRef?.deliveryLoading ?? false"
-        :redirected="editorRef?.redirected ?? false"
+        :redirected="editorRef?.redirected ?? null"
         :delivery-wait="editorRef?.deliveryWait ?? null"
         :locale="editorRef?.locale"
         :public-url="publicUrl"

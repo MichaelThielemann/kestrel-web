@@ -157,7 +157,7 @@ describe("dependents: marking the pages that read a change", () => {
   it("refuses an override that drops the emit a dependents pipeline listens to, naming the pipeline", () => {
     expect(() =>
       compose(["delivery"], { overrides: { setSettings: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, "events.relay"] } }),
-    ).toThrow('preset: override for "setSettings" drops "events.emit:settings.updated" – the pages that show what it writes would never be re-rendered; keep the emit, or exclude the pipeline and define your own');
+    ).toThrow('preset: override for "setSettings" drops "events.emit:settings.updated" – the pages a change by it concerns would never be re-rendered; keep the emit, or exclude the pipeline and define your own');
     expect(() => compose(["delivery"], { overrides: { setProfile: ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] } })).toThrow(
       'preset: override for "setProfile" drops "events.emit:profile.updated"',
     );

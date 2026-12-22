@@ -120,6 +120,8 @@ pipelines handle it:
 - `pathsMovedRedirects` (feature `redirects`) records an automatic `301` from each old path to the
   document's current one. An old path always points at the current path, never along a chain, and a path
   another document has taken since answers that document instead. Editor rules take precedence.
+  With `delivery` it then emits `redirects.autoRecorded`, and `requeueRedirectCoverage` re-renders the pages a
+  redirect rule covers and those withheld as redirected.
 - `pathsMovedDelivery` (feature `delivery`) re-renders the moved pages and every page linking to one of
   them; each re-render removes the old export files.
 

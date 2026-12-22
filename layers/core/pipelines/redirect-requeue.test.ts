@@ -1,6 +1,8 @@
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
-import { definePreset } from "./index";
+import { checkPreset, definePreset } from "./index";
+import type { PresetStep } from "./index";
 import { presetModuleConfig } from "./config";
 import { allFeatures, allModules, fieldTypes, queuedFeatures, queuedModules } from "./__fixtures__/golden-cases";
 import { contentTypes } from "../../../playground/shared/model";
@@ -80,7 +82,34 @@ describe("presetModuleConfig redirectedFiles", () => {
 });
 
 describe("definePreset overriding a pipeline that changes redirects", () => {
-  it("reports an override of pathsMovedRedirects that drops the event and its relay", () => {
-    expect(() => definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, overrides: { pathsMovedRedirects: ["redirects.recordMoves", "redirects.export"] } })).toThrow(/events\.relay/);
+  const base = { modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes };
+  const composed = definePreset(base).pipelines;
+
+  const findings = (name: string, change: (steps: readonly PresetStep[]) => readonly unknown[]) => {
+    const own = composed.find((pipeline) => pipeline.name === name);
+    if (own === undefined) throw new Error(`no pipeline ${name}`);
+    const overrides = { [name]: boundaryCast<PresetStep[]>(change(boundaryCast<PresetStep[]>(pipelineSteps(own.steps), "host")), "host") };
+    return checkPreset({ ...base, overrides }).problems.filter((problem) => problem.pipeline === name);
+  };
+
+  describe.each([
+    ["setRedirects", "redirects.updated"],
+    ["pathsMovedRedirects", "redirects.autoRecorded"],
+    ["removeAutoRedirect", "redirects.autoRemoved"],
+  ])("%s", (name, event) => {
+    const emit = `events.emit:${event}`;
+
+    it.each([
+      ["keeps the relay but drops the event", (steps: readonly PresetStep[]) => steps.filter((step) => step !== emit)],
+      ["raises another event instead", (steps: readonly PresetStep[]) => steps.map((step) => (step === emit ? "events.emit:project.changed" : step))],
+      ["drops the event and the relay", (steps: readonly PresetStep[]) => steps.filter((step) => step !== emit && step !== "events.relay")],
+    ])("is reported, naming the event, when the override %s", (_how, change) => {
+      const watched = findings(name, change).filter((problem) => problem.code === "preset/override-drops-watched-emit");
+      expect(watched.map((problem) => problem.message)).toEqual([expect.stringContaining(`"${emit}"`)]);
+    });
+
+    it("is not reported while the override keeps the event", () => {
+      expect(findings(name, (steps) => steps)).toEqual([]);
+    });
   });
 });

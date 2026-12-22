@@ -1,21 +1,41 @@
 import type { DeliveryEntry, StaleStatus } from '#kestrel-admin/types/api'
+import { deliveryReference } from './delivery-reference'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
-/** What the editor says about a page whose address is not shown as a page: its word, and a detail that follows whether the last rendered file is still at the address. */
-export function withheldStatus(t: Translate, withheld: NonNullable<DeliveryEntry['withheld']>, path: string | null): { word: string, detail: string } {
-  if (withheld.reason === 'gone') return { word: t('editorStatus.word.gone'), detail: t('editorStatus.live.gone', { path: path ?? '' }) }
-  const key = withheld.filesKept ? 'editorStatus.live.redirectedKept' : 'editorStatus.live.redirectedRemoved'
-  return { word: t('editorStatus.word.redirected'), detail: t(key, { path: path ?? '', target: withheld.target }) }
+/** What the editor says about a delivery: its word, the detail and, for a failed re-render, the reference to look it up with. */
+export interface WithheldStatus { word: string, detail: string, reference?: string }
+
+/**
+ * What the editor says about a page whose address is not shown as a page. The detail follows whether the last
+ * rendered file is still at the address; while a re-render waits it says so, and after one failed it adds that.
+ */
+export function withheldStatus(t: Translate, entry: DeliveryEntry, withheld: NonNullable<DeliveryEntry['withheld']>): WithheldStatus {
+  if (entry.stale && !entry.staleFailed) {
+    return { word: t('editorStatus.word.waiting'), detail: t(withheld.reason === 'gone' ? 'editorStatus.delivery.goneWaiting' : 'editorStatus.delivery.redirectedWaiting') }
+  }
+  const path = entry.path ?? ''
+  const word = t(withheld.reason === 'gone' ? 'editorStatus.word.gone' : 'editorStatus.word.redirected')
+  const detail = withheld.reason === 'gone'
+    ? t('editorStatus.live.gone', { path })
+    : t(withheld.filesKept ? 'editorStatus.live.redirectedKept' : 'editorStatus.live.redirectedRemoved', { path, target: withheld.target })
+  if (!entry.staleFailed) return { word, detail }
+  const reference = deliveryReference(entry.staleError)
+  return { word, detail: `${detail} ${t('editorStatus.delivery.staleFailed')}`, ...(reference === undefined ? {} : { reference }) }
 }
 
 /** One withheld address of a group; `target` for a redirected one, `note` where the addresses of the group differ in what happened to their file. */
-export interface WithheldRow { key: string, path: string, target?: string, note?: string }
+export interface WithheldRow { key: string, path: string, to: string, target?: string, note?: string }
 
 /** The addresses withheld for one reason: the sentence about all of them, the listed ones and how many more there are. */
 export interface WithheldGroup { reason: 'redirected' | 'gone', text: string, rows: WithheldRow[], more: number }
 
-function counted(t: Translate, key: string, n: number): string {
+function entryRoute(output: { type: string, docId: string, locale: string }): string {
+  return `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}`
+}
+
+/** The sentence under `key` for `n` pages, taking the key ending in `One` for exactly one. */
+export function counted(t: Translate, key: string, n: number): string {
   return t(n === 1 ? `${key}One` : key, { n })
 }
 
@@ -38,11 +58,11 @@ export function withheldGroups(t: Translate, status: StaleStatus | null): Withhe
       reason: 'redirected',
       text: counted(t, key, redirected),
       rows: listed.map((output): WithheldRow => {
-        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, target: output.target }
+        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryRoute(output), target: output.target }
         if (mixed) row.note = t(output.filesKept ? 'delivery.fileKept' : 'delivery.fileNone')
         return row
       }),
-      more: redirected - listed.length,
+      more: listed.length > 0 ? redirected - listed.length : 0,
     })
   }
   if (gone > 0) {
@@ -50,8 +70,8 @@ export function withheldGroups(t: Translate, status: StaleStatus | null): Withhe
     groups.push({
       reason: 'gone',
       text: counted(t, 'delivery.gone', gone),
-      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path })),
-      more: gone - listed.length,
+      rows: listed.map((output) => ({ key: `${output.type}/${output.docId}/${output.locale}`, path: output.path, to: entryRoute(output) })),
+      more: listed.length > 0 ? gone - listed.length : 0,
     })
   }
   return groups

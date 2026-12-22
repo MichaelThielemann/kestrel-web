@@ -44,7 +44,7 @@ async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, 
     },
   }))
   await flushPromises()
-  return { asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
+  return { asked, previews, delivered, stored, redirected: () => redirected.value !== null, address: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
 }
 describe('useDeliveredRedirect', () => {
   it('asks the match pipeline about the delivered path and follows its answer', async () => {

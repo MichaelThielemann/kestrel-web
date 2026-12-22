@@ -50,7 +50,7 @@ export interface EditorExpose {
   deliveryLoading: boolean
 
   /** Whether a stored redirect rule sends the page's public path elsewhere. */
-  redirected: boolean
+  redirected: string | null
 
   /** Whether the queue still owes the page's own delivery (`pending`, or `overdue` once it took longer than expected), so the editor shows it as waiting rather than live. */
   deliveryWait: 'pending' | 'overdue' | null

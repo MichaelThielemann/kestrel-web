@@ -25,6 +25,12 @@ const schema: AdminSchema = {
 
 const noneWithheld: StaleStatus['withheld'] = { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }
 
+const redirectRules: AdminSchema['collections'][number] = {
+  name: 'redirects', mode: 'single', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false,
+  layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'system', fields: {}, fieldLayout: [],
+  capabilities: { get: { method: 'GET', path: '/redirects' } },
+}
+
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
   return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
 }
@@ -62,6 +68,7 @@ describe('SystemDeliveryStale', () => {
     schema.robots = true
     delete schema.robotsPolicy
     schema.sitemap = true
+    schema.collections = []
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
   })
 
@@ -369,7 +376,7 @@ describe('SystemDeliveryStale', () => {
     expect(groups(wrapper)[1]!.findAll('li').map((item) => item.text())).toEqual(['/old'])
     expect(wrapper.findAll('[data-tone="failed"]')).toHaveLength(0)
     expect(wrapper.findAll('button').map((button) => button.text())).not.toContain(en['delivery.retryFailed'])
-    expect(wrapper.text()).toContain(en['delivery.upToDateOthers'])
+    expect(wrapper.text()).toContain(text('delivery.upToDateOthers', { n: 2 }))
     expect(wrapper.text()).not.toContain(en['delivery.upToDate'])
     expect(wrapper.text()).toContain(en['delivery.statusCurrent'])
     wrapper.unmount()
@@ -387,6 +394,51 @@ describe('SystemDeliveryStale', () => {
     const wrapper = await mountWith(staleStatus())
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
     expect(groups(wrapper)).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('lets a long address wrap after each slash, in path and target', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a/b/c', 'https://elsewhere.example/x', true)]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    const item = groups(wrapper)[0]!.get('li')
+    expect(item.html().match(/<wbr>/g)).toHaveLength(5)
+    expect(item.get('a').element.innerHTML.replace(/<!--.*?-->/g, '')).toBe('/a/<wbr>b/<wbr>c')
+    wrapper.unmount()
+  })
+
+  it('links each path to its entry and the redirected group to the redirect rules', async () => {
+    schema.collections = [redirectRules]
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
+    expect(groups(wrapper)[0]!.get('li a').attributes('href')).toBe('/admin/pages//a?locale=en')
+    expect(groups(wrapper)[1]!.get('li a').attributes('href')).toBe('/admin/pages//old?locale=en')
+    const rules = groups(wrapper)[0]!.get('p a')
+    expect(rules.attributes('href')).toBe('/admin/system?tab=redirects')
+    expect(rules.text()).toBe(en['redirects.note.open'])
+    expect(groups(wrapper)[1]!.find('p a').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('offers no link to the redirect rules to someone who cannot read them', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true)]) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    expect(groups(wrapper)[0]!.find('p a').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('counts no further addresses for a reason that lists none', async () => {
+    const wrapper = await mountWith(staleStatus({ withheld: withheld([], { redirected: 3 }) }))
+    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    expect(groups(wrapper)[0]!.find('li').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(text('delivery.withheldMore', { n: 3 }))
+    wrapper.unmount()
+  })
+
+  it('puts the retry of failed re-renders directly below the line about them', async () => {
+    const wrapper = await mountWith(staleStatus({ failed: 2, stale: 1, withheld: withheld([goneRow('/old')]) }))
+    await vi.waitFor(() => expect(wrapper.find('[data-tone="failed"]').exists()).toBe(true))
+    const next = wrapper.get('[data-tone="failed"]').element.nextElementSibling
+    expect(next?.textContent?.trim()).toBe(en['delivery.retryFailed'])
     wrapper.unmount()
   })
 })

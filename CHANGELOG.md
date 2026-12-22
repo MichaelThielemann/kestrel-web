@@ -10,7 +10,8 @@
 - With the `redirects` and `delivery` features, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit an
   event and end with `events.relay`, with or without `audit`. An override of one of them adds
   `events.emit:redirects.updated`, `events.emit:redirects.autoRemoved` or `events.emit:redirects.autoRecorded`
-  followed by `events.relay`; `definePreset()` refuses one without them (`preset/override-drops-relay`). Upgrade rule:
+  followed by `events.relay`; `definePreset()` refuses one that drops either (`preset/override-drops-watched-emit`,
+  which names the event, and `preset/override-drops-relay`). Upgrade rule:
   `preset/problem`.
 - `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
   Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what

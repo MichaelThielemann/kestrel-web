@@ -6,6 +6,7 @@ import { languageName, staleLines, staleProgressText, staleStatusPill, undeliver
 import { exportFormat } from '../utils/export-messages'
 import { withheldGroups } from '../utils/withheld-messages'
 import { collectionTypeLabel } from '../utils/referrer-label'
+import BreakablePath from './BreakablePath.vue'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -21,6 +22,7 @@ const publishing = ref(false)
 const retrying = ref(false)
 const canPublish = computed(() => deps.capabilities.has('publishAllPages'))
 const canRetry = computed(() => deps.capabilities.has('retryStalePages'))
+const canReadRules = computed(() => deps.capabilities.hasVerb('redirects', 'get'))
 
 const progressText = computed(() => (progress.value ? staleProgressText(t, progress.value) : ''))
 const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
@@ -69,24 +71,32 @@ async function onRetry() {
           <KestrelUiIcon name="triangle-alert" :size="16" />
           <span>{{ loadError }}</span>
         </p>
-        <p v-for="line in lines" :key="line.tone" class="delivery-stale__line" :data-tone="line.tone">
-          <KestrelUiIcon :name="line.icon" :size="16" />
-          <span>{{ line.text }}</span>
-        </p>
+        <template v-for="line in lines" :key="line.tone">
+          <p class="delivery-stale__line" :data-tone="line.tone">
+            <KestrelUiIcon :name="line.icon" :size="16" />
+            <span>{{ line.text }}</span>
+          </p>
+          <div v-if="line.tone === 'failed' && canRetry" class="delivery-stale__actions">
+            <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
+          </div>
+        </template>
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
       </div>
       <div v-for="group in withheld" :key="group.reason" class="delivery-stale__withheld">
         <p class="delivery-stale__note">
           <KestrelUiIcon name="info" :size="16" />
-          <span>{{ group.text }}</span>
+          <span>
+            {{ group.text }}
+            <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects" class="delivery-stale__link">{{ t('redirects.note.open') }}</NuxtLink>
+          </span>
         </p>
-        <ul class="delivery-stale__list">
+        <ul v-if="group.rows.length" class="delivery-stale__list">
           <li v-for="row in group.rows" :key="row.key">
-            {{ row.path }}
+            <NuxtLink :to="row.to" class="delivery-stale__link"><BreakablePath :path="row.path" /></NuxtLink>
             <template v-if="row.target !== undefined">
-              <span aria-hidden="true">→</span>{{ ' ' }}
-              <span class="delivery-stale__sr">{{ t('delivery.redirectsTo') }}</span>
-              {{ row.target }}
+              {{ ' ' }}<span aria-hidden="true">→</span>{{ ' ' }}
+              <span class="delivery-stale__sr">{{ t('delivery.redirectsTo') }}</span>{{ ' ' }}
+              <BreakablePath :path="row.target" />
             </template>
             <template v-if="row.note">{{ ' ' }}<span class="delivery-stale__note-suffix">({{ row.note }})</span></template>
           </li>
@@ -103,9 +113,6 @@ async function onRetry() {
         </ul>
       </div>
       <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
-      <div v-if="canRetry && (status?.failed ?? 0) > 0" class="delivery-stale__actions">
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
-      </div>
     </template>
   </KestrelUiPanel>
   <KestrelSystemDeliveryExports v-if="available && status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
@@ -185,6 +192,10 @@ async function onRetry() {
         flex: none;
         margin-top: 0.125rem;
       }
+    }
+
+    &__link {
+      color: var(--k-accent);
     }
 
     &__note-suffix {

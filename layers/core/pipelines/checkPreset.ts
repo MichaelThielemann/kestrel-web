@@ -30,7 +30,7 @@ import references from "./features/references";
 import links from "./features/links";
 import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE } from "./features/delivery";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
-import redirects from "./features/redirects";
+import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
 import replication from "./features/replication";
 import migrations from "./features/migrations";
@@ -174,7 +174,8 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * media, saved the settings, changed redirects, prepared a restore or applied migrations, and the roles an
    * account got through `updateUser`: the pipelines `auditContentDeletions`, `auditMediaDeletions`, `auditSettings`,
    * `auditRedirects`, `auditRestore` and `auditMigrations`, and the events `setRedirects`, `removeAutoRedirect`
-   * and `replicationRestore` emit for them. Default off: the preset composes what it composes without the option.
+   * and `replicationRestore` emit for them (with the `delivery` feature `setRedirects` and `removeAutoRedirect`
+   * emit theirs without it too, for `requeueRedirectCoverage`). Default off: the preset composes what it composes without the option.
    * This is the only place the option lives; `presetModuleConfig()` refuses it. `true` without the `audit` feature,
    * a value that is not a boolean and any other key are reported as `preset/audit-changes-unused` and
    * `preset/audit-option`. Clear the recording with the employee representation where one exists before switching
@@ -1186,9 +1187,10 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     validSchedules.push([name, cron]);
   }
 
+  const rerendering = new Set([...dependentsPipelineNames(collections), REDIRECTS_REQUEUE_PIPELINE]);
   const watchedEvents = new Set(
     enabledFeatures.has("delivery")
-      ? triggers.flatMap((trigger) => ("event" in trigger && dependentsPipelineNames(collections).includes(trigger.pipeline) ? [trigger.event] : []))
+      ? triggers.flatMap((trigger) => ("event" in trigger && rerendering.has(trigger.pipeline) ? [trigger.event] : []))
       : [],
   );
   const emitsBefore = new Map(Object.entries(pipelines).map(([name, entries]) => [name, emitsOf(entries).filter((event) => watchedEvents.has(event))]));
@@ -1222,7 +1224,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       sink.report({
         code: "preset/override-drops-watched-emit",
         pipeline: name,
-        message: `preset: override for "${name}" drops "events.emit:${dropped}" – the pages that show what it writes would never be re-rendered; keep the emit, or exclude the pipeline and define your own`,
+        message: `preset: override for "${name}" drops "events.emit:${dropped}" – the pages a change by it concerns would never be re-rendered; keep the emit, or exclude the pipeline and define your own`,
       });
     }
   }

@@ -33,7 +33,7 @@ const props = defineProps<{
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
   deliveryLoading: boolean
-  redirected?: boolean
+  redirected?: string | null
   deliveryWait: 'pending' | 'overdue' | null
   locale?: string
   publicUrl: string

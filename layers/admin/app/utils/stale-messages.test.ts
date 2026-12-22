@@ -104,3 +104,14 @@ describe('staleAnnouncement', () => {
     expect(staleAnnouncement(tEn, status({ stale: 4, failed: 1 }), status({ stale: 3, failed: 1 }))).toBeNull()
   })
 })
+
+describe('the current line beside withheld addresses', () => {
+  const t = (key: string, params: Record<string, unknown> = {}) => `${key} ${JSON.stringify(params)}`
+  const withheld = { redirected: 2, gone: 1, redirectedFiles: 'keep' as const, outputs: [] }
+
+  it('names how many addresses it leaves out, in the line and in the announcement', () => {
+    const next = status({ withheld })
+    expect(staleLines(t, next).map((line) => line.text)).toEqual(['delivery.upToDateOthers {"n":3}'])
+    expect(staleAnnouncement(t, status({ stale: 1 }), next)).toBe('delivery.upToDateOthers {"n":3}')
+  })
+})

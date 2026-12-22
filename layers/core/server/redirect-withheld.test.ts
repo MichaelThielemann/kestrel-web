@@ -30,7 +30,12 @@ async function until(check: () => boolean | Promise<boolean>, label: string): Pr
   }
 }
 
-describe.each(["keep", "remove"] as const)("a redirect rule over a delivered page, with redirectedFiles %s", (redirectedFiles) => {
+describe.each([
+  ["keep", "in the request"],
+  ["remove", "in the request"],
+  ["keep", "through the events queue"],
+  ["remove", "through the events queue"],
+] as const)("a redirect rule over a delivered page, with redirectedFiles %s, events delivered %s", (redirectedFiles, delivered) => {
   let appRoot = "";
   let kestrel: Kestrel | undefined;
   let server: Server | undefined;
@@ -77,7 +82,8 @@ describe.each(["keep", "remove"] as const)("a redirect rule over a delivered pag
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     vi.stubEnv("NUXT_PUBLIC_SITE_URL", SITE_URL);
     setNuxtRenderer({ fetch: renderPage, dev: false, baseURL: "/" });
-    const features: Feature[] = ["delivery", "redirects", "sanitizeSvg"];
+    const queued = delivered === "through the events queue";
+    const features: Feature[] = ["delivery", "redirects", "sanitizeSvg", ...(queued ? ["eventsQueue" as const] : [])];
     const modules = presetModuleConfig({
       dataDir: appRoot,
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
@@ -88,6 +94,7 @@ describe.each(["keep", "remove"] as const)("a redirect rule over a delivered pag
       bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
       robots: { policy: "allow" },
       redirectedFiles,
+      ...(queued ? { eventsQueue: { pollMs: 50 } } : {}),
     });
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
