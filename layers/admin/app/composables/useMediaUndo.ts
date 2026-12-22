@@ -42,7 +42,7 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     }
     for (const { type, message, timeout, retry } of messages) {
       const again = retryOf(retry, names)
-      if (again) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.copyRetry'), run: again } })
+      if (again) toasts.push(type, message, { timeout: 0, action: { label: t('media.trash.copyRetry'), run: again } })
       else if (undo) toasts.push(type, message, { timeout: UNDO_TIMEOUT_MS, action: { label: t('media.trash.undo'), run: undo } })
       else toasts[type](message, timeout)
     }
@@ -66,7 +66,7 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     offered?.undo?.()
   }
 
-  async function run(ids: readonly string[], names: ReadonlyMap<string, string>) {
+  async function run(ids: readonly string[], names: ReadonlyMap<string, string>, copies = false) {
     notice.value = null
     const reported: { report?: BulkReport } = {}
     const r = await runAction(restoreItems, {
@@ -75,13 +75,14 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    say(restoreMessages(t, report, (id) => names.get(id) ?? id), undefined, names)
+    const nameOf = (id: string) => names.get(id) ?? id
+    say(copies ? copyRetryMessages(t, report, nameOf, 'restore') : restoreMessages(t, report, nameOf), undefined, names)
     if (report.done.length) opts.onRestored?.(report.done)
   }
 
   async function retryCopies(retry: CopyRetry, names: ReadonlyMap<string, string>) {
     if (retry.kind === 'restore') {
-      await run(retry.ids, names)
+      await run(retry.ids, names, true)
       return
     }
     notice.value = null

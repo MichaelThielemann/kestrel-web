@@ -117,7 +117,7 @@ export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
-  return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, failure.message) } : failure
+  return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */

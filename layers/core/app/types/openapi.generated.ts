@@ -8545,6 +8545,11 @@ export interface operations {
                         copyFailed?: {
                             id: string;
                             message: string;
+                            /**
+                             * @description missing: the stored bytes are gone; unreadable: the file cannot be read to its end or is not a cleanable format; copy-write: the public copy could not be written; unknown: a store refused or the item changed meanwhile
+                             * @enum {string}
+                             */
+                            reason: "missing" | "unreadable" | "copy-write" | "unknown";
                         }[];
                         counts: {
                             changed: number;
@@ -8556,6 +8561,11 @@ export interface operations {
                         failed: {
                             id: string;
                             message: string;
+                            /**
+                             * @description missing: the stored bytes are gone; unreadable: the file cannot be read to its end or is not a cleanable format; copy-write: the public copy could not be written; unknown: a store refused or the item changed meanwhile
+                             * @enum {string}
+                             */
+                            reason: "missing" | "unreadable" | "copy-write" | "unknown";
                         }[];
                         /** @description the items whose stored bytes, row or public copy were rewritten; a following events.emit step announces them */
                         ids: string[];

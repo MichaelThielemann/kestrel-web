@@ -5,14 +5,13 @@ const t = (key: string) => key
 
 describe('mediaFailureReason', () => {
   it.each([
-    ['the stored file is missing', 'media.failureReason.missing'],
-    ['ENOENT: no such file', 'media.failureReason.missing'],
-    ['could not be read to its end', 'media.failureReason.unreadable'],
-    ['the volume is read-only', 'media.failureReason.storage'],
-    ['EACCES: permission denied', 'media.failureReason.storage'],
-    ['something else entirely', 'media.failureReason.generic'],
-    ['', 'media.failureReason.generic'],
-  ])('words %j as %s without showing the store text', (message, key) => {
-    expect(mediaFailureReason(t, message)).toBe(key)
+    ['missing', 'media.failureReason.missing'],
+    ['unreadable', 'media.failureReason.unreadable'],
+    ['copy-write', 'media.failureReason.copyWrite'],
+    ['unknown', 'media.failureReason.generic'],
+    ['something new', 'media.failureReason.generic'],
+    [undefined, 'media.failureReason.generic'],
+  ])('words the code %s as %s', (reason, key) => {
+    expect(mediaFailureReason(t, reason)).toBe(key)
   })
 })

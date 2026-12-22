@@ -1,13 +1,12 @@
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
-const MISSING = /\b(missing|not found|no such|does not exist|enoent)\b/i
-const UNREADABLE = /\b(read to its end|corrupt|malformed|damaged|unreadable|invalid|decode|unsupported)\b/i
-const STORAGE = /\b(read-only|readonly|permission|denied|eacces|erofs|quota|no space|unavailable|timed? ?out|write|written)\b/i
+const KEYS: Readonly<Record<string, string>> = {
+  missing: 'media.failureReason.missing',
+  unreadable: 'media.failureReason.unreadable',
+  'copy-write': 'media.failureReason.copyWrite',
+}
 
-/** The reason a store gave for a file it could not process, in the admin's language: the store's own sentence is English and names no remedy, so it is only classified. */
-export function mediaFailureReason(t: Translate, message: string): string {
-  if (MISSING.test(message)) return t('media.failureReason.missing')
-  if (UNREADABLE.test(message)) return t('media.failureReason.unreadable')
-  if (STORAGE.test(message)) return t('media.failureReason.storage')
-  return t('media.failureReason.generic')
+/** The reason code a store reported for a file it could not process, in the admin's language; a code this admin does not know reads as the generic reason, and the store's own sentence is never shown. */
+export function mediaFailureReason(t: Translate, reason: string | undefined): string {
+  return t((reason !== undefined && KEYS[reason]) || 'media.failureReason.generic')
 }

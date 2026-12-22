@@ -93,6 +93,8 @@ export interface ApiErrorDetails {
   width?: number
   height?: number
   maxPixels?: number
+  /** The media type of an image refused with `reason: 'metadata-format'`, as its bytes sniff. */
+  format?: string
 }
 
 /** What `redirects-default` gives as the reason of a rejected or skipped redirect rule. */

@@ -304,24 +304,22 @@ function tooLargeMessage(t: Translate, message: string, file: File, lang?: strin
   return t('media.uploadTooLarge', { detail: humanizeSize(file.size, lang) })
 }
 
-const METADATA_REFUSAL = /\bmetadata\b[^.]*\bcannot be removed\b/
-const UNREADABLE_IMAGE = /\bcould not be read to its end\b/
+const METADATA_FORMAT_NAMES: Readonly<Record<string, string>> = { 'image/avif': 'AVIF', 'image/heic': 'HEIC', 'image/heif': 'HEIF', 'image/tiff': 'TIFF', 'image/jxl': 'JPEG XL' }
 
-function metadataRefusal(message: string): 'format' | 'damaged' | undefined {
-  if (!METADATA_REFUSAL.test(message)) return undefined
-  return UNREADABLE_IMAGE.test(message) ? 'damaged' : 'format'
+type MetadataRefusal = { kind: 'format', type: string } | { kind: 'damaged' }
+
+function metadataRefusal(e: ApiError): MetadataRefusal | undefined {
+  if (e.details?.reason === 'metadata-unreadable') return { kind: 'damaged' }
+  if (e.details?.reason !== 'metadata-format') return undefined
+  const type = e.details.format === undefined ? undefined : METADATA_FORMAT_NAMES[e.details.format]
+  return type === undefined ? undefined : { kind: 'format', type }
 }
 
-function metadataTypeName(file: File): string {
-  const label = fileTypeLabel(file)
-  return (label.startsWith('.') ? label.slice(1) : label.split('/').pop() ?? label).toUpperCase()
-}
-
-function unsupportedMessage(t: Translate, message: string, file: File): string {
-  const metadata = metadataRefusal(message)
-  if (metadata === 'damaged') return t('media.upload.metadataDamaged')
-  if (metadata === 'format') return t('media.upload.metadataFormat', { type: metadataTypeName(file) })
-  const type = /\btype "([^"]+)"/.exec(message)?.[1] ?? file.type
+function unsupportedMessage(t: Translate, e: ApiError, file: File): string {
+  const metadata = metadataRefusal(e)
+  if (metadata?.kind === 'damaged') return t('media.upload.metadataDamaged')
+  if (metadata) return t('media.upload.metadataFormat', { type: metadata.type })
+  const type = /\btype "([^"]+)"/.exec(e.message)?.[1] ?? file.type
   return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
 }
 
@@ -338,9 +336,9 @@ function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: strin
     return limit ? t('media.upload.tooLargeTile', { size: humanizeSize(file.size, lang), limit: humanizeSize(Number(limit), lang) }) : undefined
   }
   if (e.code === 'UNSUPPORTED') {
-    const metadata = metadataRefusal(e.message)
-    if (metadata === 'damaged') return t('media.upload.metadataDamagedTile')
-    if (metadata === 'format') return t('media.upload.metadataFormatTile')
+    const metadata = metadataRefusal(e)
+    if (metadata?.kind === 'damaged') return t('media.upload.metadataDamagedTile')
+    if (metadata) return t('media.upload.metadataFormatTile')
     const label = fileTypeLabel(file)
     return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
   }
@@ -371,7 +369,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   const pixels = pixelDetails(e)
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
-  if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e.message, file)
+  if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
   if (isNameTaken(e)) return t('media.upload.exists')
   if (e.status >= 500) return t('media.upload.serverFailed')
   const detail = humanizeByteCounts(serverDetail(e.message), lang)

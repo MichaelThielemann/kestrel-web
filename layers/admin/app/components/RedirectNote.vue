@@ -46,7 +46,7 @@ const { t } = useT()
     &__icon { flex: none; margin-block-start: var(--k-space-2); color: var(--k-warning-icon); }
     &__body { display: flex; flex-direction: column; gap: var(--k-space-2); min-inline-size: 0; }
     &__text { margin: 0; }
-    &__items { margin: 0; padding-inline-start: var(--k-space-12); }
+    &__items { margin: 0; padding: 0; list-style: none; }
     &__link { color: var(--k-accent); font-weight: var(--k-weight-semibold); }
   }
 }

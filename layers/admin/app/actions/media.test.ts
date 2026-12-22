@@ -642,9 +642,6 @@ describe('upload', () => {
     ['names only the size when the request body as a whole was refused', 413, 'body exceeds 6291456 bytes', sizedItem(7 * 1024 * 1024), 'media.uploadTooLarge:{"detail":"7.0 MB"}'],
     ['names only the refused type, without the module or the server sentence', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1), 'media.uploadUnsupported:{"detail":"application/octet-stream"}'],
     ['falls back to the type the browser reports', 415, 'type not allowed', sizedItem(1, 'image/tiff'), 'media.uploadUnsupported:{"detail":"image/tiff"}'],
-    ['asks to convert a format whose metadata cannot be removed', 415, 'media/default: photo.heic is HEIC and its metadata, such as the place it was taken, cannot be removed, so it was not stored – convert it to JPEG or PNG and upload that.', uploadItem({ file: new File(['x'], 'photo.heic', { type: 'image/heic' }) }), 'media.upload.metadataFormat:{"type":"HEIC"}'],
-    ['names the type of an AVIF file by its extension', 415, 'media/default: a.avif is AVIF and its metadata cannot be removed, so it was not stored', uploadItem({ file: new File(['x'], 'a.avif') }), 'media.upload.metadataFormat:{"type":"AVIF"}'],
-    ['asks to save a damaged image again', 415, 'media/default: a.png could not be read to its end, so its metadata, such as the place it was taken, cannot be removed and it was not stored', uploadItem({ file: new File(['x'], 'a.png', { type: 'image/png' }) }), 'media.upload.metadataDamaged'],
     ['says the type is not allowed when no type is known', 415, 'type not allowed', sizedItem(1), 'media.upload.unsupported'],
     ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), 'media.upload.failedDetail:{"detail":"storage is read-only"}'],
   ])('%s', async (_title, status, message, item, expected) => {
@@ -657,9 +654,25 @@ describe('upload', () => {
     expect(item.message).toBe(expected)
   })
 
+  it.each([
+    ['asks to convert a format whose metadata cannot be removed', { reason: 'metadata-format', format: 'image/heic' }, 'photo.heic', 'media.upload.metadataFormat:{"type":"HEIC"}'],
+    ['names a JPEG XL image by the format the bytes sniff as, not by its extension', { reason: 'metadata-format', format: 'image/jxl' }, 'a.jpg', 'media.upload.metadataFormat:{"type":"JPEG XL"}'],
+    ['asks to save a damaged image again', { reason: 'metadata-unreadable' }, 'a.png', 'media.upload.metadataDamaged'],
+    ['falls back to the type when the refusal names no known format', { reason: 'metadata-format', format: 'image/unknown' }, 'a.png', 'media.uploadUnsupported:{"detail":"image/png"}'],
+    ['falls back to the type when the refusal carries no reason, whatever its sentence says', undefined, 'a.png', 'media.uploadUnsupported:{"detail":"image/png"}'],
+  ])('%s', async (_title, details, name, expected) => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(415, 'media/default: a.png is HEIC and its metadata cannot be removed', details)])
+    const item = uploadItem({ file: new File(['x'], name, { type: 'image/png' }) })
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.message).toBe(expected)
+  })
+
   it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored')])
+    const { transport } = fakeTransport([apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored', { reason: 'metadata-format', format: 'image/tiff' })])
     const item = uploadItem({ file: new File(['x'], 'scan.tiff', { type: 'image/tiff' }) })
 
     await runAction(upload, { deps, item, transport })

@@ -95,7 +95,7 @@ describe('SystemMediaStrip', () => {
   it('lists an item that could not be cleaned and an unfinished public copy as a warning, and counts what still waits', async () => {
     const { wrapper } = await mountWith(capable, () => page({
       ids: ['a'], counts: { scanned: 3, changed: 1, unchanged: 1, failed: 1 },
-      failed: [{ id: 'media/broken-1.jpg', message: 'bytes are missing' }], copyFailed: [{ id: 'a', message: 'copy' }], pending: 1,
+      failed: [{ id: 'media/broken-1.jpg', message: 'bytes are missing', reason: 'missing' }], copyFailed: [{ id: 'a', message: 'copy', reason: 'copy-write' }], pending: 1,
     }))
     button(document.body, en['media.strip.run']).click()
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
@@ -164,6 +164,18 @@ describe('SystemMediaStrip', () => {
     expect(wrapper.find('.strip__counts').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['media.strip.noneLeft'])
     expect(useToast().items).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('lists an item once when two pages report it', async () => {
+    const { wrapper } = await mountWith(capable, (body) => page({
+      counts: { scanned: 1, changed: 0, unchanged: 0, failed: 1 }, failed: [{ id: 'same', message: 'x', reason: 'unknown' }], next: body.after === undefined ? 'p1' : null,
+    }))
+    button(document.body, en['media.strip.run']).click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    button(dialog(), en['media.strip.run']).click()
+    await vi.waitFor(() => expect(wrapper.find('.strip__failures').exists()).toBe(true))
+    expect(wrapper.findAll('.strip__failures li')).toHaveLength(1)
     wrapper.unmount()
   })
 })

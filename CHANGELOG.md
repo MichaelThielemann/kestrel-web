@@ -540,6 +540,8 @@
   the page's address, with a link to System > Redirects. Both ask the new pipeline `matchRedirects`
   (`POST /admin/redirects/match`, `redirects.read`). Admin strings `redirects.rule.*`, `redirects.note.open`,
   `field.slug.redirected`.
+- A published page whose address a redirect rule covers shows "Redirected" in the editor header, in words and without a status code, instead of a failed render. Admin strings `editorStatus.word.redirected`, `editorStatus.live.redirected`.
+- The admin words a refused upload by `details.reason` (`metadata-format` with the sniffed `format`, `metadata-unreadable`) and a failed strip by the `reason` of each item, never by the server's sentence.
 - The served index files answer a matching `If-None-Match` with an empty 304 to GET and HEAD; covered by tests.
 - `kestrel.logger.ts` at the project root: a default-exported `Logger` replaces the console logger of the embedded
   backend. The boot, the request handlers, the boot failure report and the start-up checks of the layer write to it.

@@ -106,7 +106,7 @@ onUnmounted(() => {
         <p class="strip__desc">{{ t('media.strip.failedHint') }}</p>
         <ul class="strip__failures">
           <li v-for="item in listedFailures" :key="item.id">
-            <span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span>: {{ mediaFailureReason(t, item.message) }}
+            <span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span>: {{ mediaFailureReason(t, item.reason) }}
           </li>
           <li v-if="hiddenFailures">{{ t('media.strip.moreFailed', { n: hiddenFailures }) }}</li>
         </ul>
@@ -172,10 +172,6 @@ onUnmounted(() => {
     }
     &__count--bad {
       color: var(--k-danger-text);
-    }
-    &__failures {
-      max-height: 12rem;
-      overflow: auto;
     }
     &__busy {
       display: flex;

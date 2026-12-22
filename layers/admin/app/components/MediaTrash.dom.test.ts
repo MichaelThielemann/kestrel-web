@@ -164,7 +164,7 @@ describe('MediaTrash', () => {
     retry?.action?.run()
     await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash/restore')).toHaveLength(2))
     expect(posted[1]).toEqual({ path: '/media/trash/restore', body: { ids: ['f1'] } })
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.restored'])).toBe(true))
+    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyDone'])).toBe(true))
   })
 
   it('deletes for good only after a dialog that starts on Cancel, and reports an item still in use as kept', async () => {

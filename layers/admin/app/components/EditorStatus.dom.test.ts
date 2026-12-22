@@ -215,6 +215,14 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     })
   })
 
+  it('words a render that was answered with a redirect as a warning in words, without the status code', async () => {
+    const lamp = await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))
+    expect(lamp.tone).toBe('amber')
+    expect(lamp.word).toBe(en['editorStatus.word.redirected'])
+    expect(lamp.label).toBe(`${en['editorStatus.word.redirected']} — ${en['editorStatus.live.redirected'].replace('{path}', '/about')}`)
+    expect(lamp.label).not.toContain('301')
+  })
+
   it('reads the count from the wording older stored publish errors carry', async () => {
     const reason = 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'
     expect((await liveLamp(entry({ state: 'error', error: reason }))).label).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))

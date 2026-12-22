@@ -8,8 +8,8 @@ import { dialogConfirm } from './steps/guard'
 import { opsBusy } from './steps/notify'
 import type { BusyPort, WithDeps } from './types'
 
-/** An item the walk could not clean, or whose public copy it could not write, with the message of the store. */
-export interface StripItemFailure { id: string; message: string }
+/** An item the walk could not clean, or whose public copy it could not write, with the message of the store and its reason code. */
+export type StripItemFailure = MediaStripPage['failed'][number]
 
 /** What the pages walked so far did. */
 export interface StripReport {
@@ -46,13 +46,18 @@ export function emptyStripReport(): StripReport {
   return { pages: 0, scanned: 0, changed: 0, unchanged: 0, failed: [], copyFailed: [], pending: null, complete: false, cancelled: false, names: {} }
 }
 
+function fresh<T extends { id: string }>(known: readonly T[], items: readonly T[]): T[] {
+  const seen = new Set(known.map((item) => item.id))
+  return items.filter((item) => !seen.has(item.id) && seen.add(item.id))
+}
+
 function add(report: StripReport, page: MediaStripPage): void {
   report.pages += 1
   report.scanned += page.counts.scanned
   report.changed += page.counts.changed
   report.unchanged += page.counts.unchanged
-  report.failed.push(...page.failed)
-  report.copyFailed.push(...(page.copyFailed ?? []))
+  report.failed.push(...fresh(report.failed, page.failed))
+  report.copyFailed.push(...fresh(report.copyFailed, page.copyFailed ?? []))
   report.pending = page.pending
 }
 
