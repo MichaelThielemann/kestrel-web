@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
 import MediaPathBar from './MediaPathBar.vue'
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
@@ -114,31 +115,32 @@ describe('MediaPathBar focus', () => {
       wrapper.unmount()
     })
 
-    it('stays open while focus moves between the input and a suggestion', async () => {
+    it('stays open and keeps the focus in the input when a suggestion is pressed', async () => {
       const wrapper = await mountBar()
       await startEditing()
 
-      q<HTMLButtonElement>('.media-pathbar__suggestion')?.focus()
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      q('.media-pathbar__suggestion')?.dispatchEvent(press)
       await nextTick()
-      expect(input()).not.toBeNull()
 
-      input()?.focus()
-      await nextTick()
+      expect(press.defaultPrevented).toBe(true)
       expect(input()).not.toBeNull()
+      expect(document.activeElement).toBe(input())
       wrapper.unmount()
     })
 
-    it('returns focus to the edit button when Escape is pressed on a focused suggestion', async () => {
+    it('returns focus to the edit button when Escape is pressed with an active suggestion', async () => {
       const wrapper = await mountBar()
       await startEditing()
-      const suggestion = q<HTMLButtonElement>('.media-pathbar__suggestion')
-      suggestion?.focus()
+      key(input(), 'ArrowDown')
+      await nextTick()
 
-      key(suggestion, 'Escape')
+      key(input(), 'Escape')
       await nextTick()
       await nextTick()
 
       expect(input()).toBeNull()
+      expect(wrapper.emitted('navigate')).toBeUndefined()
       expect(document.activeElement).toBe(editButton())
       wrapper.unmount()
     })
@@ -160,15 +162,151 @@ describe('MediaPathBar focus', () => {
       wrapper.unmount()
     })
 
-    it('does not reach them from a focused suggestion either', async () => {
+    it('does not reach them with an active suggestion either', async () => {
       const wrapper = await mountBar()
       await startEditing()
+      key(input(), 'ArrowDown')
+      await nextTick()
+      onWindowKey.mockClear()
 
-      key(q('.media-pathbar__suggestion'), 'Escape')
+      key(input(), 'Escape')
       await nextTick()
 
       expect(onWindowKey).not.toHaveBeenCalled()
       wrapper.unmount()
     })
+  })
+})
+
+describe('MediaPathBar combobox', () => {
+  beforeEach(() => { document.body.innerHTML = '' })
+  afterEach(() => vi.restoreAllMocks())
+
+  const options = () => Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'))
+  const type = async (value: string) => {
+    input()!.value = value
+    input()!.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+  }
+
+  it('exposes the input as a collapsed-or-expanded list combobox that controls the listbox', async () => {
+    const wrapper = await mountBar(['photos', 'press', 'video'])
+    await startEditing()
+
+    expect(input()?.getAttribute('role')).toBe('combobox')
+    expect(input()?.getAttribute('aria-autocomplete')).toBe('list')
+    expect(input()?.getAttribute('aria-expanded')).toBe('true')
+    const list = q('[role="listbox"]')
+    expect(list?.id).not.toBe('')
+    expect(input()?.getAttribute('aria-controls')).toBe(list?.id)
+    expect(list?.getAttribute('aria-label')).toBe(en['mediaPath.suggestionsLabel'])
+    expect(options().map((o) => o.textContent)).toEqual(['/photos/', '/press/', '/video/'])
+    expect(options().every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true)
+    expect(input()?.hasAttribute('aria-activedescendant')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('collapses and drops aria-controls when nothing matches', async () => {
+    const wrapper = await mountBar()
+    await startEditing()
+
+    await type('/zzz')
+
+    expect(q('[role="listbox"]')).toBeNull()
+    expect(input()?.getAttribute('aria-expanded')).toBe('false')
+    expect(input()?.hasAttribute('aria-controls')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows and announces that no folder matches', async () => {
+    const wrapper = await mountBar()
+    await startEditing()
+
+    await type('/zzz')
+
+    expect(q('[data-test="path-no-match"]')?.textContent).toBe(en['mediaPath.noMatch'])
+    expect(q('.media-pathbar__live')?.textContent).toBe(en['mediaPath.noMatch'])
+    wrapper.unmount()
+  })
+
+  it('marks the typed part of each suggestion and shows the active one as a keyboard focus only after an arrow key', async () => {
+    const wrapper = await mountBar(['photos', 'press', 'video'])
+    await startEditing()
+    await type('/ph')
+
+    expect(q('[role="option"] mark')?.textContent).toBe('ph')
+    expect(q('[role="listbox"]')?.classList.contains('is-keyboard')).toBe(false)
+    key(input(), 'ArrowDown')
+    await nextTick()
+    expect(q('[role="listbox"]')?.classList.contains('is-keyboard')).toBe(true)
+    expect(options()[0]?.hasAttribute('data-active')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('announces how many suggestions there are', async () => {
+    const wrapper = await mountBar(['photos', 'press', 'video'])
+    await startEditing()
+    expect(q('.media-pathbar__live')?.textContent).toBe(en['mediaPath.suggestionCount'].replace('{n}', '3'))
+
+    await type('/ph')
+    expect(q('.media-pathbar__live')?.textContent).toBe(en['mediaPath.suggestionCount_one'])
+    wrapper.unmount()
+  })
+
+  it('moves the active suggestion with the arrow keys, keeps the focus in the input and wraps around', async () => {
+    const wrapper = await mountBar(['photos', 'press', 'video'])
+    await startEditing()
+
+    const down = key(input(), 'ArrowDown')
+    await nextTick()
+    expect(down.defaultPrevented).toBe(true)
+    expect(options()[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(input()?.getAttribute('aria-activedescendant')).toBe(options()[0]?.id)
+
+    key(input(), 'ArrowDown')
+    await nextTick()
+    expect(input()?.getAttribute('aria-activedescendant')).toBe(options()[1]?.id)
+
+    key(input(), 'ArrowUp')
+    key(input(), 'ArrowUp')
+    await nextTick()
+    expect(input()?.getAttribute('aria-activedescendant')).toBe(options()[2]?.id)
+
+    key(input(), 'ArrowDown')
+    await nextTick()
+    expect(input()?.getAttribute('aria-activedescendant')).toBe(options()[0]?.id)
+    expect(document.activeElement).toBe(input())
+    wrapper.unmount()
+  })
+
+  it('takes the active suggestion on Enter and returns the focus to the edit button', async () => {
+    const wrapper = await mountBar(['photos', 'press', 'video'])
+    await startEditing()
+    key(input(), 'ArrowDown')
+    key(input(), 'ArrowDown')
+    await nextTick()
+
+    key(input(), 'Enter')
+    await nextTick()
+    await nextTick()
+
+    expect(wrapper.emitted('navigate')).toEqual([['press']])
+    expect(document.activeElement).toBe(editButton())
+    wrapper.unmount()
+  })
+
+  it('takes the typed path on Enter when no suggestion is active, and forgets the active one when the text changes', async () => {
+    const wrapper = await mountBar(['photos', 'press'])
+    await startEditing()
+    key(input(), 'ArrowDown')
+    await nextTick()
+
+    await type('/new/place')
+    expect(input()?.hasAttribute('aria-activedescendant')).toBe(false)
+    key(input(), 'Enter')
+    await nextTick()
+
+    expect(wrapper.emitted('navigate')).toEqual([['new/place']])
+    wrapper.unmount()
   })
 })

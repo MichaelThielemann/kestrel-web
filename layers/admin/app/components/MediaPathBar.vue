@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, useId, watch } from 'vue'
 import { splitPathInput, joinFolder, displayFolderPath } from '../utils/library'
+import { pluralRule } from '../utils/validation-text'
+import { matchParts } from '../utils/match-parts'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ folder: string; folders: string[] }>()
 const emit = defineEmits<{ navigate: [string] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
+const listId = useId()
 
 const editing = ref(false)
 const draft = ref('')
@@ -31,6 +34,31 @@ const suggestions = computed(() => {
     return inParent && path.slice(at + 1).toLowerCase().includes(frag)
   })
 })
+
+const active = ref(-1)
+const viaKeyboard = ref(false)
+const fragment = computed(() => splitPathInput(draft.value).fragment)
+const noMatch = computed(() => editing.value && suggestions.value.length === 0)
+watch(draft, () => { active.value = -1 })
+const optionId = (index: number) => `${listId}-option-${index}`
+const activeId = computed(() => (active.value >= 0 ? optionId(active.value) : undefined))
+const countText = computed(() => {
+  const n = suggestions.value.length
+  return n === 0 ? t('mediaPath.noMatch') : t(pluralRule(lang.value, n) === 'one' ? 'mediaPath.suggestionCount_one' : 'mediaPath.suggestionCount', { n })
+})
+
+function move(step: 1 | -1) {
+  const count = suggestions.value.length
+  if (count === 0) return
+  viaKeyboard.value = true
+  const next = active.value + step
+  active.value = next < 0 ? count - 1 : next >= count ? 0 : next
+  void nextTick(() => document.getElementById(optionId(active.value))?.scrollIntoView?.({ block: 'nearest' }))
+}
+function accept() {
+  const chosen = suggestions.value[active.value]
+  commit(chosen ?? joinFolder(draft.value))
+}
 
 function startEdit() {
   draft.value = displayFolderPath(props.folder)
@@ -67,14 +95,41 @@ function onFocusOut(event: FocusEvent) {
         v-model="draft"
         class="media-pathbar__input"
         slim
+        role="combobox"
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        :aria-expanded="suggestions.length > 0"
+        :aria-controls="suggestions.length ? listId : undefined"
+        :aria-activedescendant="activeId"
         :aria-label="t('mediaPath.inputAriaLabel')"
-        @keydown.enter.prevent="commit(joinFolder(draft))"
+        autocomplete="off"
+        @keydown.down.prevent="move(1)"
+        @keydown.up.prevent="move(-1)"
+        @keydown.enter.prevent="accept"
       />
-      <ul v-if="suggestions.length" class="media-pathbar__suggestions" @mousedown.prevent>
-        <li v-for="s in suggestions" :key="s">
-          <KestrelUiButton variant="bare" class="media-pathbar__suggestion" @click="commit(s)">{{ displayFolderPath(s) }}</KestrelUiButton>
-        </li>
+      <span class="media-pathbar__live" role="status">{{ countText }}</span>
+      <ul
+        v-if="suggestions.length"
+        :id="listId"
+        class="media-pathbar__suggestions"
+        :class="{ 'is-keyboard': viaKeyboard }"
+        role="listbox"
+        :aria-label="t('mediaPath.suggestionsLabel')"
+        @mousedown.prevent
+      >
+        <li
+          v-for="(s, i) in suggestions"
+          :id="optionId(i)"
+          :key="s"
+          role="option"
+          class="ui-combobox__item media-pathbar__suggestion"
+          :data-active="i === active || undefined"
+          :aria-selected="i === active"
+          @pointermove="active = i; viaKeyboard = false"
+          @click="commit(s)"
+        ><span class="ui-combobox__title"><template v-for="(part, n) in matchParts(displayFolderPath(s), fragment)" :key="n"><mark v-if="part.match" class="ui-combobox__match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span></li>
       </ul>
+      <p v-else-if="noMatch" class="media-pathbar__suggestions ui-combobox__note" data-test="path-no-match" @mousedown.prevent>{{ t('mediaPath.noMatch') }}</p>
     </div>
     <span v-if="$slots.end" class="media-pathbar__end"><slot name="end" /></span>
   </div>
@@ -130,20 +185,37 @@ function onFocusOut(event: FocusEvent) {
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     min-width: 18rem;
+    max-inline-size: min(32rem, 90vw);
+    max-block-size: min(16rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    text-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-line);
+
+    &.is-keyboard :deep(.ui-combobox__item[data-active]) {
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
+    }
   }
 
   &__suggestion {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: var(--k-space-4) var(--k-space-6);
-    border-radius: var(--k-radius-sm);
+    flex: none;
+    padding-block: var(--k-space-4);
+    overflow-wrap: anywhere;
+    color: var(--k-text);
+  }
 
-    @media (hover: hover) {
-      &:hover {
-        background: var(--k-bg-subtle);
-      }
-    }
+  &__live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 </style>

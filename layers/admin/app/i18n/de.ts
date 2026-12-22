@@ -1109,6 +1109,10 @@ export const de: Record<CatalogKey, string> = {
   'mediaPath.navAriaLabel': 'Pfad',
   'mediaPath.editAriaLabel': 'Pfad bearbeiten',
   'mediaPath.inputAriaLabel': 'Pfad eingeben',
+  'mediaPath.noMatch': 'Kein Ordner gefunden',
+  'mediaPath.suggestionsLabel': 'Ordnervorschläge',
+  'mediaPath.suggestionCount': '{n} Vorschläge verfügbar',
+  'mediaPath.suggestionCount_one': '1 Vorschlag verfügbar',
 
   'nav.collections': 'Sammlungen',
 

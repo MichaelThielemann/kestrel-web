@@ -1107,6 +1107,10 @@ export const en = {
   'mediaPath.navAriaLabel': 'Path',
   'mediaPath.editAriaLabel': 'Edit path',
   'mediaPath.inputAriaLabel': 'Enter path',
+  'mediaPath.noMatch': 'No folder found',
+  'mediaPath.suggestionsLabel': 'Folder suggestions',
+  'mediaPath.suggestionCount': '{n} suggestions available',
+  'mediaPath.suggestionCount_one': '1 suggestion available',
 
   'nav.collections': 'Collections',
 

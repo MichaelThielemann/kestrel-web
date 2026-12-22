@@ -1974,6 +1974,8 @@
 - The consuming guide describes the `mixed-versions` warning of `kestrel check` for a partial update of the Kestrel
   packages and states that the layer's ranges allow any release of the major line.
 - The media viewer shows the status "Unsaved" with its explanation in the footer while the texts or the origin of the file have unsaved changes, and "Saving…" while the save runs, like the editors do.
+- The path bar of the media library offers its folder suggestions as a combobox: the arrow keys move through them, Enter takes the active one or the typed path, Escape still closes the editor, shows the typed part of each suggestion, says "No folder found" when nothing matches, and a screen reader hears the number of suggestions and the active one.
+- The media library searches the alt text, title and description of the files as well as their names, with the `texts` parameter of Kestrel 7. A role whose field grant for media does not cover a text field gets the search by file name only, without an error.
 
 ### Deprecated
 
