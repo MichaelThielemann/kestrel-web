@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import { localePath } from '#kestrel-admin/utils/kestrel'
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { PageSeo } from '#kestrel-admin/types/api'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSiteDescription } from '#kestrel-admin/composables/useSiteDescription'
@@ -32,7 +33,8 @@ function patch(next: Partial<PageSeo>) {
 
 const { text: siteDescription, status: siteStatus } = useSiteDescription(toRef(props, 'locale'))
 
-const ownTitle = computed(() => props.value.title?.trim() || props.pageTitle?.trim() || '')
+const pageTitleText = computed(() => titleText(props.pageTitle))
+const ownTitle = computed(() => props.value.title?.trim() || pageTitleText.value.trim())
 const previewTitle = computed(() => ownTitle.value || t('common.untitled'))
 const ownDescription = computed(() => props.value.description?.trim() ?? '')
 const previewDesc = computed(() => {
@@ -73,7 +75,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       <template #default="f">
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
-          :placeholder="pageTitle"
+          :placeholder="pageTitleText"
           :lang="textLang"
           :disabled="disabled && !viewOnly"
           :readonly="viewOnly"

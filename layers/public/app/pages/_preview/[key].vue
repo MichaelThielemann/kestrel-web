@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { LayoutKey } from '#app'
 import { defaultLocale } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
@@ -127,7 +128,7 @@ useHead(() => {
   return {
     htmlAttrs: { lang: previewLocale.value },
     titleTemplate: siteTitleTemplate(siteSettings.value?.title, siteSettings.value?.titleSeparator, siteSettings.value?.titlePosition),
-    title: seo.title || page.value?.title || '',
+    title: seo.title || titleText(page.value?.title),
     meta: [
       { name: 'robots', content: 'noindex' },
       ...(description ? [{ name: 'description', content: description }, { property: 'og:description', content: description }] : []),

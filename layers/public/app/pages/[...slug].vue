@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { LayoutKey } from '#app'
 import { defaultLocale, homeSlug, locales, prefixPrimary } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
@@ -111,7 +112,7 @@ const canonical = computed(() => {
 })
 useHead(() => {
   const seo = page.value?.seo ?? {}
-  const title = seo.title || page.value?.title || ''
+  const title = seo.title || titleText(page.value?.title)
   const description = metaDescription(seo.description, siteSettings.value?.description)
   const image = shareItem.value ? absoluteUrl(siteUrl, shareItem.value.path) : ''
   const siteName = siteSettings.value?.title

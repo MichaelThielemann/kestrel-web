@@ -28,4 +28,10 @@ describe('SeoFields language of the edited content', () => {
     expect(wrapper.find('.seo-preview__title--untitled').exists()).toBe(true)
     wrapper.unmount()
   })
+  it('shows a title written as rich text without its tags, in the preview and as the placeholder', async () => {
+    const wrapper = await mountSuspended(SeoFields, { props: { value: { title: '', description: '' }, pageTitle: '<h1>Our story</h1><p>so far</p>', locale: 'en' } })
+    expect(wrapper.get('.seo-preview__title').text()).toBe('Our story so far')
+    expect(wrapper.get('input').attributes('placeholder')).toBe('Our story so far')
+    wrapper.unmount()
+  })
 })

@@ -2138,6 +2138,7 @@
 
 ### Fixed
 
+- A title field written as rich text no longer shows its HTML tags in the SEO preview, the meta title placeholder or the public page title.
 - In a narrow list row, such as in the delete dialogs on a phone, a detail like a file count stays beside the name while it fits, and the thumbnail or folder icon lines up with the name.
 - Emptying a collection trash that holds one entry speaks of it in the singular instead of announcing "All 1 entries".
 - The delete dialog of a collection states what happens: with some of the selected entries still referenced it counts only the others, and an unchecked reference lookup no longer announces broken links for entries the server refuses to delete.
