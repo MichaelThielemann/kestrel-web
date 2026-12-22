@@ -1734,6 +1734,36 @@ A snapshot older than a model change still restores: fields your model no longer
 fields it gained keep their current value, and both lists are named in the history — as a warning
 before the restore, in the confirmation, and in the toast afterwards.
 
+#### Working copies for live pages (`revisions: { workingCopy }`)
+Off by default. With `revisions: { workingCopy: true }` (every `multi` collection that has a status workflow) or
+`workingCopy: ["pages"]` (only the named ones), saving a live entry in the editor stores a working copy beside it
+instead of changing the published page; the delivered page stays as it was. The collections must be listed in the
+`revisions` feature and carry a status field; `definePreset()` refuses the others with
+`preset/working-copy-without-revisions`, `preset/working-copy-unknown-collection` and `preset/working-copy-without-status`.
+Without the option nothing changes: no table, no pipeline, no route. `presetModuleConfig()` writes the names into the
+module's `workingCopies`.
+
+Per collection `<c>` the feature composes `<c>WorkingCopy` (`GET /admin/<c>/:id/working-copy`), `save<C>WorkingCopy`
+(`PUT`), `discard<C>WorkingCopy` (`DELETE`), `apply<C>WorkingCopy` (`POST /admin/<c>/:id/working-copy/apply`) and
+`list<Plural>WorkingCopies` (`GET /admin/<c>/working-copies`); `list<Plural>` marks the rows that have a copy. Saving,
+reading and discarding need `<c>.write`. Applying needs the permission the workflow demands for the transition into the
+live state (`<c>.write` without a workflow); when several transitions lead there with different permissions the preset
+reports `preset/working-copy-live-permission`. When every such transition carries a `notBy` condition (four eyes), the
+person who saved the copy cannot apply it. Applying sets the live entry, records the revision under the person who
+applies and drops the copy; if the copy or the page changed since it was read, it answers 409 with the current copy.
+
+The editor saves into the copy while the language is live, shows an "Arbeitskopie gespeichert" state and an apply
+button, offers discarding behind a confirmation, loads a history version into the form instead of restoring it, and the
+list shows a badge and a filter for entries with a copy. No editor names are stored or shown. The admin schema carries
+the verbs `workingCopy`, `saveWorkingCopy`, `applyWorkingCopy`, `discardWorkingCopy` and `listWorkingCopies`.
+
+Every other write that sets a listed collection's live content must say what it does to a copy. The preset adds
+`revisions.keepLive` before the content update of the save pipelines and a copy-dropping step after it, and gives the
+import pipelines of `transfer` `revisions.keepLive?origin=import`. Scheduled and manual transitions go through the
+workflow module and restoring from the trash creates the entry anew; neither needs it. A pipeline of your own that
+updates a listed collection without `keepLive` fails the start. The playground turns the feature on with
+`KESTREL_PLAYGROUND_WORKING_COPY=1`.
+
 #### Messages to the user (`inbox`)
 Turn it on by adding `"inbox"` to `features` and `@michaelthielemann/kestrel-inbox-default` to your dependencies;
 `presetModuleConfig()` adds the module and names the message types the composed pipelines deliver. The admin bar then
