@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery } from 'h3'
+import { createError, getQuery, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
@@ -31,16 +31,17 @@ function media(id: string, filename: string, folder: string): MediaItem {
   }
 }
 
-const everything = [media('a', 'cover.jpg', ''), media('b', 'logo.png', 'brand/2026'), media('c', 'logo-old.png', 'brand')]
+const everything = [{ ...media('a', 'cover.jpg', ''), alt: 'Harbour at dusk' }, media('b', 'logo.png', 'brand/2026'), media('c', 'logo-old.png', 'brand')]
 const requests: Record<string, unknown>[] = []
 const unregisterAll: (() => void)[] = []
-const gate: { hold: boolean; failing: boolean; release: (() => void) | null } = { hold: false, failing: false, release: null }
+const gate: { hold: boolean; failing: boolean; textsRefused: boolean; release: (() => void) | null } = { hold: false, failing: false, textsRefused: false, release: null }
 const releaseHeld = () => { gate.release?.() }
 
 beforeEach(async () => {
   requests.length = 0
   gate.hold = false
   gate.failing = false
+  gate.textsRefused = false
   gate.release = null
   localStorage.removeItem('kestrel-media-view')
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -57,10 +58,14 @@ beforeEach(async () => {
         gate.hold = false
         await new Promise<void>((resolve) => { gate.release = resolve })
       }
+      if (gate.textsRefused && query.texts !== undefined) {
+        setResponseStatus(event, 400)
+        return { error: 'authz.fields:media: cannot search "description"', code: 'VALIDATION', retryable: false, step: 'authz.fields:media?shape=list', details: { reason: 'unreadable-field', field: 'description' } }
+      }
       if (gate.failing && typeof query.q === 'string') throw createError({ statusCode: 500, statusMessage: 'unavailable' })
       const q = typeof query.q === 'string' ? query.q : ''
       const inScope = typeof query.folder === 'string' ? everything.filter((f) => f.folder === query.folder) : everything
-      const items = q ? inScope.filter((f) => f.filename.includes(q)) : inScope
+      const items = q ? inScope.filter((f) => f.filename.includes(q) || (query.texts !== undefined && f.alt?.includes(q))) : inScope
       return { items, total: items.length }
     },
   }))
@@ -83,6 +88,46 @@ async function search(wrapper: Awaited<ReturnType<typeof mountLibrary>>, value: 
 }
 
 describe('MediaLibrary search', () => {
+  it('asks kestrel to search the alt text, title and description with the file name', async () => {
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"]').exists()).toBe(true))
+    expect(requests[0]).not.toHaveProperty('texts')
+
+    await search(wrapper, 'logo')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
+    expect(requests.at(-1)).toMatchObject({ q: 'logo', texts: 'true' })
+  })
+
+  it('says under a hit which text matched, and nothing under a hit by file name', async () => {
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"]').exists()).toBe(true))
+
+    await search(wrapper, 'dusk')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"] [data-test="text-hit"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="file-a"] [data-test="text-hit"]').text()).toBe(en['media.search.hit.alt'])
+
+    await search(wrapper, 'logo')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="text-hit"]').exists()).toBe(false)
+  })
+
+  it('repeats a search without the texts and shows its hits when the role may not search them', async () => {
+    gate.textsRefused = true
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"]').exists()).toBe(true))
+
+    await search(wrapper, 'logo')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-b"]').exists()).toBe(true))
+    const searches = requests.filter((request) => request.q === 'logo')
+    expect(searches).toHaveLength(2)
+    expect(searches[0]).toHaveProperty('texts')
+    expect(searches[1]).not.toHaveProperty('texts')
+    expect(wrapper.text()).not.toContain(en['media.loadError'])
+    expect(wrapper.get('[data-test="names-only"]').text()).toBe(en['mediaToolbar.namesOnly'])
+  })
+
   it('lists the root folder with its subfolders and no folder line before a search', async () => {
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"]').exists()).toBe(true))

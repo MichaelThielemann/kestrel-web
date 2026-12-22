@@ -9,6 +9,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { MenuItem } from '../utils/ops'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { textHit } from '../utils/text-hit'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
@@ -20,6 +21,7 @@ const props = defineProps<{
   sort?: string
   parentPath?: string | null
   showFolder?: boolean
+  searchTerm?: string
   upLabel?: string
   pick?: boolean
   variantOverride?: ReadonlyMap<string, VariantWatchEntry>
@@ -128,6 +130,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td>
             <span class="media-table__name"><template v-for="(part, n) in nameParts(item.file.filename)" :key="n">{{ part }}<wbr></template></span>
             <span v-if="showFolder" class="media-table__folder-line"><bdi>{{ folderLabel(item.file) }}</bdi></span>
+            <span v-if="searchTerm && textHit(item.file, searchTerm)" class="media-table__hit" data-test="text-hit">{{ t(`media.search.hit.${textHit(item.file, searchTerm)}`) }}</span>
             <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <KestrelMediaAltMissing v-if="altTextMissing(item.file)" class="media-table__alt" />
@@ -167,6 +170,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row:focus-visible > td { box-shadow: inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__row:focus-visible > td:first-child { box-shadow: inset var(--k-focus-width) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__row:focus-visible > td:last-child { box-shadow: inset calc(-1 * var(--k-focus-width)) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
+.media-table__hit { display: block; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__folder,
 .media-table__folder-line { display: block; max-inline-size: 24rem; overflow-wrap: anywhere; }
 .media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }

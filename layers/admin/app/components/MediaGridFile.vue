@@ -4,6 +4,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin, provenanceShortKey } from '../utils/provenance'
 import { altTextMissing, folderOrigin, typeLabel } from '../utils/library'
+import { textHit } from '../utils/text-hit'
 import { storedVariantChip, variantChip } from '../utils/variant-state'
 import { dimensionsLabel } from '../utils/media-crop'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -11,7 +12,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useVariantChipText } from '#kestrel-admin/composables/useVariantChipText'
 
-const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; usage?: number | null; usagePending?: boolean }>()
+const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; searchTerm?: string; usage?: number | null; usagePending?: boolean }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
@@ -29,6 +30,7 @@ const meta = computed(() => {
   return `${lead} · ${size}`
 })
 const altMissing = computed(() => altTextMissing(props.file))
+const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchTerm) : null))
 </script>
 
 <template>
@@ -57,6 +59,7 @@ const altMissing = computed(() => altTextMissing(props.file))
   <span class="media-grid__meta">{{ meta }}</span>
   <KestrelMediaAltMissing v-if="altMissing" />
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
+  <span v-if="hit" class="media-grid__hit" data-test="text-hit">{{ t(`media.search.hit.${hit}`) }}</span>
   <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
 </template>
@@ -111,5 +114,6 @@ const altMissing = computed(() => altTextMissing(props.file))
 .media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
+.media-grid__hit { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow-wrap: anywhere; margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

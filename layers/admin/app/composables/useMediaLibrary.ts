@@ -4,6 +4,7 @@ import type { ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { parentFolder, folderCounts, childFolders, type LibraryItem, type MediaTypeFilter } from '../utils/library'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { acceptTypeFilter } from '#kestrel-admin/utils/media-accept'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -13,6 +14,13 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const VIEW_KEY = 'kestrel-media-view'
 const LAST_FOLDER_KEY = 'kestrel-media-last-folder'
+
+const TEXT_FIELDS: ReadonlySet<string> = new Set(['alt', 'title', 'description'])
+
+function refusesTextSearch(e: unknown): boolean {
+  const err = toApiError(e)
+  return err.status === 400 && err.code === 'VALIDATION' && err.details?.reason === 'unreadable-field' && TEXT_FIELDS.has(String(err.details.field))
+}
 
 export type SortField = 'filename' | 'size' | 'createdAt'
 
@@ -67,6 +75,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const loaded = ref(false)
   const searchActive = computed(() => search.value.trim() !== '')
   const searchListed = ref(false)
+  const searchNamesOnly = ref(false)
   const error = ref<string | null>(null)
   let token = 0
   let latestFiles: Promise<void> = Promise.resolve()
@@ -121,16 +130,21 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     try {
       const q = search.value.trim()
 
-      const page1 = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
+      const listPage = (withTexts: boolean) => api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
         query: {
           ...(q ? {} : { folder: folder.value }),
           limit: perPage.value,
           offset: (page.value - 1) * perPage.value,
           sort: sort.value,
           locale: displayLocale.value,
-          ...(q ? { q } : {}),
+          ...(q ? { q, ...(withTexts ? { texts: true } : {}) } : {}),
           ...(typeFilter.value === 'all' ? {} : { type: typeFilter.value }),
         },
+      })
+      let namesOnly = false
+      const page1 = await listPage(q !== '').catch((e: unknown) => {
+        if (q !== '' && refusesTextSearch(e)) { namesOnly = true; return listPage(false) }
+        throw e
       })
       if (my !== token) return await latestFiles
       const last = Math.max(1, Math.ceil(page1.total / perPage.value))
@@ -142,6 +156,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
       files.value = page1.items
       total.value = page1.total
       searchListed.value = q !== ''
+      searchNamesOnly.value = namesOnly
       loaded.value = true
       checkFolder()
     } catch (e) {
@@ -220,7 +235,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   onMounted(() => fetchLibrary())
 
   return {
-    folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed,
+    folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed, searchNamesOnly,
     page, perPage, maxLimit, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,

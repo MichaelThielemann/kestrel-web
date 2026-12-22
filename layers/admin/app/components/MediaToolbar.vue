@@ -21,6 +21,7 @@ const props = defineProps<{
   quietCount?: boolean
   loading?: boolean
   searching?: boolean
+  namesOnly?: boolean
   hideActions?: boolean
   sort?: string
   usageFilter?: MediaUsageFilter | null
@@ -153,6 +154,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
       </div>
     </div>
     <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
+    <span v-if="namesOnly" class="media-toolbar__count" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
   </div>
 </template>
 
