@@ -125,6 +125,14 @@ describe("project-specific eslint rules have a violating fixture", { timeout: 20
     expectMessage(impl, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows media-default's transliterate subpath in the admin, and only that subpath of media-default", async () => {
+    const subpath = await lintVirtual('import { transliterate } from "@michaelthielemann/kestrel-media-default/transliterate";\n', "layers/admin/app/probe.ts");
+    expect(subpath.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+
+    const root = await lintVirtual('import media from "@michaelthielemann/kestrel-media-default";\n', "layers/admin/app/probe.ts");
+    expectMessage(root, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
+  });
+
   it("kestrel/backend-types-only-in-core-app-types: bans a value import of a Kestrel backend package", async () => {
     const messages = await lintVirtual('import { x } from "@michaelthielemann/kestrel";\n', "layers/core/app/types/probe.ts");
     expectMessage(messages, "@typescript-eslint/no-restricted-imports", "layers/core/app/types may import Kestrel backend packages as types only.");

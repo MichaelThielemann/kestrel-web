@@ -1,5 +1,5 @@
 import type { MediaFolder, MediaItem } from '#kestrel-admin/types/api'
-import { transliterate } from './kestrel/slugify'
+import { transliterate } from '@michaelthielemann/kestrel-media-default/transliterate'
 
 export interface LibraryFolder { path: string; name: string; count: number }
 
