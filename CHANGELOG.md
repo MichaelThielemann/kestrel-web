@@ -2138,6 +2138,7 @@
 
 ### Fixed
 
+- A dialog that shrank after one of its buttons was pressed centres again once the button is released, and resizing the window during a press no longer moves the button away.
 - A title field written as rich text is read as words in the list, the tree, the search, the trash and wherever a record is named, and stays the record's title.
 - Deleting entries of a collection together with entries that refer to them works in any order of selection: the referring ones are deleted first, and the preview counts only what will really be deleted. The translation dialog of a record limits its refusal to deleting all languages, disables that button, and speaks of an entry in every collection.
 - The footer buttons of a dialog stay where they were pressed when an error or a further step appears in it; a centred dialog grows and shrinks upwards from then on.
