@@ -411,7 +411,7 @@ server {
 
   client_max_body_size 6m;
 
-  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9-]+\.json)$ {
+  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json)$ {
     root /srv/mysite/data/blobs/site;
     charset utf-8;
     expires -1;
@@ -519,8 +519,9 @@ Points that matter:
   process sends as they are (an example page of 23 KB goes out as about 6 KB). The nested locations for
   `/api`, `/admin` and `/_preview` turn it off again and inherit the rest of the proxy settings, so those
   answers travel as the process sends them. The API answers hold tokens and per-user data, and compressing a
-  secret next to text a request can choose is how BREACH reads it; `application/json` is not in the list
-  for the same reason. nginx compresses at its default level, per response; a
+  secret next to text a request can choose is how BREACH reads it. `application/json` is in the list for the
+  search index files, which hold published text only; that is why the `/api` location must say `gzip off`, since its
+  answers are JSON too. nginx compresses at its default level, per response; a
   static export holds precompressed copies only when `delivery-static` writes them (`precompress`, §7.5), and
   without them `gzip_static` has nothing to serve. The Node process does not
   compress at all: without a proxy or CDN in front, every page travels several times larger.
@@ -1016,7 +1017,7 @@ in nginx. The two `map` blocks belong in the `http` context, like the ones of th
 map $uri $kestrel_object {
   ~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;
   ~^/(?:robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$  /site$uri;
-  ~^/_search/[A-Za-z0-9-]+\.json$                           /site$uri;
+  ~^/_search/[A-Za-z0-9_-]+\.json$                           /site$uri;
   /                                                          /site/index.html;
   ~^/(?<page>[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)/?$          /site/$page/index.html;
   default                                                    "";

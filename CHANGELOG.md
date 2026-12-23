@@ -543,7 +543,9 @@
 - Site search from the static export: `presetModuleConfig({ search: true })` has delivery-static write
   `_search/<locale>.json`, serves it at `GET /_search/:file`, lists its export under System → Delivery, and
   `create-kestrel` sets it in a project with `delivery`. Off by default; an existing project is composed as before.
-  `application/json` belongs in the host's `gzip_types`, and `/_search/` in its rules.
+  `application/json` belongs in the host's `gzip_types`, and `/_search/` in its rules. A host that adds the type and
+  also proxies `/api/` needs `gzip off` in that location: compressing answers that hold tokens is how BREACH reads
+  them.
 - `unlistedPaths` in `presetModuleConfig()`. `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index files name
   or contain every delivered page, `llms-full.txt` with its whole text: a folder that only the web server protects is
   open in them unless it is listed here. This holds for existing sites with `llms-full.txt` too.

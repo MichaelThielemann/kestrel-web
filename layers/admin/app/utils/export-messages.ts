@@ -13,6 +13,8 @@ export interface ExportLine {
   icon: IconName
   text: string
   error: string | null
+  /** What a failure means for the site and what to do, shown before the error. */
+  hint: string | null
 }
 
 /** The line naming the policy robots.txt carries and where it comes from. */
@@ -45,12 +47,12 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
 }
 
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
-  if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null }
+  if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), error: outcome.error }
-  if (outcome.skipped) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null }
+  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), error: outcome.error, hint: t('delivery.indexExportFailedHint') }
+  if (outcome.skipped) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
-  return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null }
+  return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }
 }
 
 /**
@@ -148,10 +150,10 @@ export function exportsRecordedSince(since: StaleStatus['exports'] | null, next:
   return ids.every((id) => recordedSince(since?.[id], next[id]))
 }
 
-/** The one-word state of the index exports: a failure first, then a skipped export, then that the files were written; none while nothing was recorded. */
+/** The one-word state of the index exports: a failure first, then a skipped export, then that every file was written; none while one has no recorded export. */
 export function exportStatusPill(t: Translate, lines: readonly ExportLine[]): { variant: 'success' | 'warning' | 'danger', text: string } | null {
   if (lines.some((entry) => entry.tone === 'failed')) return { variant: 'danger', text: t('delivery.statusFailed') }
   if (lines.some((entry) => entry.tone === 'skipped')) return { variant: 'warning', text: t('delivery.statusSkipped') }
-  if (lines.some((entry) => entry.tone === 'current')) return { variant: 'success', text: t('delivery.statusWritten') }
+  if (lines.length > 0 && lines.every((entry) => entry.tone === 'current')) return { variant: 'success', text: t('delivery.statusWritten') }
   return null
 }

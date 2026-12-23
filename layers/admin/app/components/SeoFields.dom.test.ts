@@ -1,9 +1,20 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { computed } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
+import SectionLabel from './SectionLabel.vue'
 import SeoFields from './SeoFields.vue'
 
 const value = { title: 'About us', description: 'We build sites.' }
+
+const schema: { search?: boolean, locales: { all: string[], primary: string, prefixPrimary: boolean } } = { locales: { all: ['en'], primary: 'en', prefixPrimary: false } }
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 describe('SeoFields language of the edited content', () => {
   it('puts the edited locale on the meta title and description of a localized seo field', async () => {
@@ -32,6 +43,16 @@ describe('SeoFields language of the edited content', () => {
     const wrapper = await mountSuspended(SeoFields, { props: { value: { title: '', description: '' }, pageTitle: '<h1>Our story</h1><p>so far</p>', locale: 'en' } })
     expect(wrapper.get('.seo-preview__title').text()).toBe('Our story so far')
     expect(wrapper.get('input').attributes('placeholder')).toBe('Our story so far')
+    wrapper.unmount()
+  })
+})
+
+describe('SeoFields noindex while the site has a search', () => {
+  it.each([[true, 'seo.noindexLabelSearch', 'seo.sectionHintSearch'], [false, 'seo.noindexLabel', 'seo.sectionHint']] as const)('says what noindex takes the page out of, with search %s', async (search, label, hint) => {
+    schema.search = search
+    const wrapper = await mountSuspended(SeoFields, { props: { value, locale: 'en' } })
+    expect(wrapper.text()).toContain(en[label])
+    expect(wrapper.findComponent(SectionLabel).props('hint')).toBe(en[hint])
     wrapper.unmount()
   })
 })

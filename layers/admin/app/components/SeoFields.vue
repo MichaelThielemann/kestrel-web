@@ -3,6 +3,7 @@ import { computed, toRef } from 'vue'
 import { localePath } from '#kestrel-admin/utils/kestrel'
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { PageSeo } from '#kestrel-admin/types/api'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSiteDescription } from '#kestrel-admin/composables/useSiteDescription'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -22,6 +23,9 @@ const props = defineProps<{
 const emit = defineEmits<{ update: [seo: PageSeo] }>()
 const { t } = useT()
 const viewOnly = useViewOnly()
+const { schema } = useSchema()
+const searched = computed(() => schema.value?.search === true)
+const noindexLabel = computed(() => t(searched.value ? 'seo.noindexLabelSearch' : 'seo.noindexLabel'))
 const { primary, prefixPrimary } = useContentLocales()
 
 const TITLE_MAX = 60
@@ -62,7 +66,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
 <template>
   <div class="seo-fields">
-    <KestrelSectionLabel class="seo-fields__section-label" :label="t('seo.sectionLabel')" :hint="t('seo.sectionHint')" />
+    <KestrelSectionLabel class="seo-fields__section-label" :label="t('seo.sectionLabel')" :hint="t(searched ? 'seo.sectionHintSearch' : 'seo.sectionHint')" />
 
     <div class="seo-preview" :aria-busy="previewPending">
       <div class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
@@ -102,7 +106,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     </KestrelUiField>
     <KestrelFieldSource v-if="source" :name="t('seo.metaDescription')" :locale="source.locale" :text="sourceDescription" :empty="sourceDescription === ''" :same="(value.description ?? '').trim() === sourceDescription" :can-copy="!disabled" @copy="patch({ description: sourceDescription })" />
 
-    <KestrelUiField v-if="viewOnly" :label="t('seo.noindexLabel')">
+    <KestrelUiField v-if="viewOnly" :label="noindexLabel">
       <template #default="f">
         <KestrelUiTextInput :model-value="value.noindex ? t('field.boolean.yes') : t('field.boolean.no')" readonly v-bind="f" />
       </template>
@@ -113,7 +117,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         :disabled="disabled"
         @update:model-value="(v) => patch({ noindex: v })"
       />
-      <span>{{ t('seo.noindexLabel') }}</span>
+      <span>{{ noindexLabel }}</span>
     </label>
 
     <slot />

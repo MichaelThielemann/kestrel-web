@@ -231,11 +231,7 @@ export function llmsFullOf(modules: readonly { use: string; config?: unknown }[]
   return config !== undefined && isRecord(config.llms) && config.llms.full === true;
 }
 
-/** Whether `delivery-static` in a module list writes the search index files: its `search.enabled`, off by default. */
-export function searchOf(modules: readonly { use: string; config?: unknown }[]): boolean {
-  const config = deliveryConfig(modules);
-  return config !== undefined && isRecord(config.search) && config.search.enabled === true;
-}
+export { searchConfigured as searchOf } from "../../pipelines/features/delivery";
 
 /** Whether `delivery-static` in a module list writes robots.txt: always, unless its `robots` is `false`. */
 export function robotsOf(modules: readonly { use: string; config?: unknown }[]): boolean {

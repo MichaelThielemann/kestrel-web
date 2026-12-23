@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { exportAnnouncement, exportLines, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine } from './export-messages'
+import { exportAnnouncement, exportLines, exportStatusPill, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine } from './export-messages'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
@@ -25,8 +25,8 @@ describe('exportLines', () => {
 
   it('gives one line for the index files and one for llms-full.txt, each saying no export was recorded yet', () => {
     expect(exportLines(tFor(en), exports(), format, all)).toEqual([
-      { id: 'indexes', name: 'sitemap.xml + robots.txt + llms.txt', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null },
-      { id: 'llmsFull', name: 'llms-full.txt', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null },
+      { id: 'indexes', name: 'sitemap.xml + robots.txt + llms.txt', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null },
+      { id: 'llmsFull', name: 'llms-full.txt', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null },
     ])
   })
 
@@ -63,12 +63,30 @@ describe('exportLines', () => {
     const searching = { ...noLlmsFull, search: true }
     const of = (search: StaleStatus['exports']['search'], catalog = en) => exportLines(tFor(catalog), exports({ search }), format, searching)[1]
     expect(exportLines(tFor(en), exports({ search: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
-    expect(of(null)).toEqual({ id: 'search', name: 'Search index', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null })
+    expect(of(null)).toEqual({ id: 'search', name: 'Search index', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
     expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
     expect(of({ at: 6, entries: 0, error: 'blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'blobstore unavailable' })
     expect(of({ at: 7, entries: 0, error: null, skipped: true })).toMatchObject({ tone: 'skipped', text: 'Skipped at <7>: published pages have no rendered output yet, so the search index was left as it is.' })
     expect(of(null, de)).toMatchObject({ name: 'Suchindex' })
     expect(of({ at: 7, entries: 0, error: null, skipped: true }, de)).toMatchObject({ text: 'Am <7> übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.' })
+  })
+
+  it('tells an editor before a failure message what it means and what to do', () => {
+    const failed = exports({ indexes: { at: 9, entries: 0, error: 'EACCES: sitemap.xml', skipped: false } })
+    expect(exportLines(tFor(en), failed, format, all)[0]?.hint).toBe('Visitors keep finding the state of the last export; it is tried again. If the error stays, pass the message on to your technical staff.')
+    expect(exportLines(tFor(de), failed, format, all)[0]?.hint).toBe('Besucher finden weiterhin den Stand des letzten Exports; er wird erneut versucht. Bleibt der Fehler, geben Sie die Meldung an die Technik weiter.')
+    const written = exports({ indexes: { at: 9, entries: 1, error: null, skipped: false } })
+    expect(exportLines(tFor(en), written, format, all)[0]?.hint).toBeNull()
+  })
+
+  it('says the files are written only when every one of them was', () => {
+    const ok = { at: 1, entries: 2, error: null, skipped: false }
+    const pill = (over: Partial<StaleStatus['exports']>, files = { ...all, search: true }) => exportStatusPill(tFor(en), exportLines(tFor(en), exports(over), format, files))
+    expect(pill({ indexes: ok, llmsFull: ok, search: ok })?.variant).toBe('success')
+    expect(pill({ indexes: ok, llmsFull: ok })).toBeNull()
+    expect(pill({ indexes: ok, search: ok })).toBeNull()
+    expect(pill({ indexes: ok, llmsFull: ok, search: { ...ok, error: 'x' } })?.variant).toBe('danger')
+    expect(pill({ indexes: ok }, noLlmsFull)?.variant).toBe('success')
   })
 
   it('has every sentence in German', () => {

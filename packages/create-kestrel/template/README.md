@@ -57,7 +57,7 @@ to the proxy to the Node server, for example with nginx and the filesystem blobs
 `KESTREL_DATA_DIR` or `data/` under the app root:
 
 ```nginx
-location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9-]+\.json)$ {
+location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json)$ {
   root <data dir>/blobs/site;
   charset utf-8;
   expires -1;

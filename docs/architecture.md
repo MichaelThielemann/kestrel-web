@@ -2814,7 +2814,9 @@ entry matches the path itself and everything below it). Without `delivery` the r
 handler answers 404. The same routes also answer under `/api`, as the media file route does. The handler
 answers every request with the full body; neither it nor kestrel's h3 adapter answers `If-None-Match` with a
 304, so the `ETag` is informational. `asset-404` and the routes match the four unprefixed paths, so the files
-are answered only while `app.baseURL` is `/`; below another base URL they answer 404.
+are answered only while `app.baseURL` is `/`; below another base URL they answer 404. The search index files are the
+exception: with `search`, the same handler answers `GET`/`HEAD /_search/:file` below `app.baseURL`, where the browser
+asks for them (`serveSearchIndex`, "Site search").
 
 Nitro serves the app's public assets (`public/`, and `.output/public` in a build) before any server handler,
 so a `public/robots.txt` of the consumer's own is what the Node server sends at `/robots.txt`. A static host

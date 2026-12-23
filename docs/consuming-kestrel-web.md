@@ -3791,7 +3791,8 @@ Nuxt answers its public files before any server route and before the allowlist, 
 your own is what the Node server sends, to every address, while the export still writes its own `robots.txt`
 under the prefix unless `robots: false`. The Node server answers the four paths only while `app.baseURL` is
 `/`; below another base URL they answer 404.
-With `search`, the Node server answers `/_search/<locale>.json` the same way, through `serveSearchIndex`.
+With `search`, the Node server answers `/_search/<locale>.json` the same way, through `serveSearchIndex`, and below
+`app.baseURL` where that is not `/`.
 The preset's pipelines behind the four paths are `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt` and
 `serveLlmsFullTxt`, each `delivery.readIndexFile:<file>`; they exist only with `delivery`, and without it the
 four paths answer 404. Under `nuxt dev` no page is rendered, so `sitemap.xml` and `llms.txt` are there only
@@ -4158,6 +4159,9 @@ matching library, MiniSearch, is loaded with it: a site that does not use the co
 request is the one for the file, the same for every visitor; the term is not sent, stored, logged or written into the
 address. The static host should answer the file with `Cache-Control: no-cache`, so that a withdrawn page does not live
 on in caches. The strict `script-src 'self'` and `connect-src 'self'` are enough.
+
+Under `nuxt dev` no page is rendered, so no index is written: the search answers from the files a production start on
+the same data directory exported, and is `unavailable` where there are none.
 
 ```ts
 const { query, status, total, hits, searched, partial, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
@@ -4901,7 +4905,7 @@ A route of your own that answers a path ending in a file extension (`server/rout
 `/calendar.ics`) needs one more step. The layer's `asset-404` middleware answers every path with an extension other
 than `.html` with an empty 404 before the router runs, so scanner requests such as `/wp-login.php` or `/.env` never
 reach the renderer. It lets through `/api`, `/media`, the build assets, `/__nuxt`, `/__nuxt_island`, `/_ipx`,
-`/.well-known` and the four index files of §7; below a non-root `app.baseURL`, the build assets, `/__nuxt`, `/__nuxt_island` and `/_ipx` sit under that base URL, while `/api`, `/media` and `/.well-known` stay at the origin root. Name your own paths in the runtime key `kestrel.serverRoutePrefixes`,
+`/.well-known`, the four index files of §7 and the search index files `/_search/<locale>.json` below `app.baseURL`; below a non-root `app.baseURL`, the build assets, `/__nuxt`, `/__nuxt_island` and `/_ipx` sit under that base URL, while `/api`, `/media` and `/.well-known` stay at the origin root. Name your own paths in the runtime key `kestrel.serverRoutePrefixes`,
 a comma or whitespace separated list with a leading slash on every entry, relative to `app.baseURL` (`/feed.xml` frees `/site/feed.xml` below `/site/`):
 
 ```ts

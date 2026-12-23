@@ -1,5 +1,9 @@
 <script setup lang="ts">
-defineBlock({ label: { en: 'Search', de: 'Suche' }, icon: 'search' })
+defineBlock({
+  label: { en: 'Search', de: 'Suche' },
+  description: { en: 'Search field with a list of hits. Finds published pages of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten dieser Website.' },
+  icon: 'search',
+})
 
 const ANNOUNCE_AFTER_MS = 500
 const QUERY_SHOWN_CHARACTERS = 60
@@ -164,15 +168,18 @@ async function more(): Promise<void> {
       color: inherit;
       font: inherit;
     }
-    @media (forced-colors: none) {
-      input::-webkit-search-cancel-button {
-        appearance: none;
-        width: 1.5rem;
-        height: 1.5rem;
-        cursor: pointer;
-        background:
-          linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
-          linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
+    input::-webkit-search-cancel-button {
+      appearance: none;
+      width: 1.5rem;
+      height: 1.5rem;
+      cursor: pointer;
+      background:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        color: FieldText;
       }
     }
   }
@@ -228,6 +235,7 @@ async function more(): Promise<void> {
   &__excerpt {
     max-width: 70ch;
     hyphens: auto;
+    hyphenate-limit-chars: 10;
   }
   &__path,
   &__excerpt span {
