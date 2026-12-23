@@ -62,7 +62,7 @@ export const en = {
   'inbox.detail.failedEntries': 'Entries that failed: {failed}',
   'inbox.type.unknown': 'You have a new notification.',
   'inbox.type.account.passwordSet': 'Your password was changed by someone else. If you did not ask for this, contact an administrator.',
-  'inbox.type.account.updated': 'Your account was changed by someone else.',
+  'inbox.type.account.updated': 'Your account was changed by someone else. If you did not ask for this, contact an administrator.',
   'inbox.type.account.secondFactorReset': 'Your second factor was reset. If you did not ask for this, contact an administrator.',
   'inbox.type.transfer.finished': 'Your import or export has finished.',
   'inbox.type.transfer.finished.import': 'Your import has finished.',
