@@ -177,3 +177,16 @@ describe('CollectionEditor saving an entry whose status changed meanwhile', () =
     expect(dialogText()).toContain(en['editor.conflictStatusGoesLive'])
   })
 })
+
+describe('CollectionEditor hearing of a status set elsewhere', () => {
+  it('has the workflow status read again when it takes an entry whose status another tab or a schedule set', async () => {
+    const server = serve([])
+    const { editor } = await mountEditor()
+    const before = editor().workflowSync
+
+    server.stored = record({ status: 'published', updatedAt: 2 })
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    await vi.waitFor(() => expect(editor().workflowSync).toBeGreaterThan(before))
+  })
+})

@@ -249,8 +249,9 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  async function withdrawn(before: PublishStatusEntry | null, answers: PublishStatusEntry[]) {
-    const api = vi.fn().mockResolvedValueOnce(before === null ? [] : [before]).mockImplementation(() => Promise.resolve([answers.length > 1 ? answers.shift() : answers[0]]))
+  async function withdrawn(before: PublishStatusEntry | null, answers: PublishStatusEntry[], unreadable = false) {
+    const first = vi.fn()
+    const api = (unreadable ? first.mockRejectedValueOnce(new Error('unreachable')) : first.mockResolvedValueOnce(before === null ? [] : [before])).mockImplementation(() => Promise.resolve([answers.length > 1 ? answers.shift() : answers[0]]))
     const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
     const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 20_000 })
     await form.snapshotDelivery()
@@ -309,6 +310,60 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(done).toBe(false)
     await vi.advanceTimersByTimeAsync(200)
     expect(done).toBe(true)
+  })
+
+  it('does not report a failure the loaded entry had not seen, written before the save, when the status cannot be read', async () => {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValueOnce(new Error('unreachable')).mockResolvedValue([entry({ staleFailed: true, stale: true, updatedAt: 4 })])
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+    await form.loadDelivery()
+    await form.snapshotDelivery()
+    form.trackDelivery(SAVED_AT, true)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(form.deliveryWait.value).toBe('pending')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('follows a withdrawal whose earlier state is unknown, and no withdrawal of a language that had no entry', async () => {
+    const unknown = await withdrawn(null, [entry()], true)
+    expect(unknown.deliveryWait.value).toBe('pending')
+  })
+
+  it('holds nobody up with a status read that does not answer, and takes the answer when it comes', async () => {
+    let answer: (value: PublishStatusEntry[]) => void = () => {}
+    const api = vi.fn().mockImplementation(() => new Promise<PublishStatusEntry[]>((resolve) => { answer = resolve }))
+    const form = useEditFormDelivery({ deps: deps({ api }), collection: 'pages', id: 'p1', locale: () => 'de' })
+    let done = false
+    void form.loadDelivery().then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(done).toBe(true)
+    answer([entry()])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(form.delivery.value).toEqual([entry()])
+    expect(form.deliveryLoading.value).toBe(false)
+  })
+
+  it('follows a change made elsewhere from the entry it had loaded, to the version of that change', async () => {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValueOnce([entry()]).mockResolvedValue([entry({ updatedAt: 9, sourceUpdatedAt: 9 })])
+    const form = useEditFormDelivery({ deps: deps({ api }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+    await form.loadDelivery()
+    await form.followChange(() => Promise.resolve({ savedAt: 8, withdrawing: false }))
+    expect(form.deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(form.deliveryWait.value).toBeNull()
+  })
+
+  it('follows a withdrawal made elsewhere even when loading it reads the new status already', async () => {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValue([entry({ state: 'draft', updatedAt: 9, sourceUpdatedAt: null })])
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+    await form.loadDelivery()
+    await form.followChange(async () => {
+      await form.loadDelivery()
+      return { savedAt: 8, withdrawing: true }
+    })
+    expect(form.deliveryWait.value).toBeNull()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('drops an answer that arrives after a newer request was made', async () => {

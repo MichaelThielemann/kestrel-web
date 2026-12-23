@@ -1,5 +1,6 @@
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
-import type { Document } from '#kestrel-admin/types/api'
+import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
+import { deliveryFailedText, followWrite, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
@@ -101,7 +102,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadTranslationContext, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
-  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
+  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
@@ -131,7 +132,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirty: () => dirty.value,
     savedStatus: knownStatus,
     save: async () => (await submit()).ok,
-    reload: () => reload(),
+    reload: () => followReload(),
     sync: () => sync(),
     hold: (work) => holdSaves(work),
     warn: (message) => {
@@ -624,6 +625,22 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const ready = init().then(() => draft.begin())
 
+  const liveStatusOf = (status: unknown): boolean => workflow.value === undefined || typeof status !== 'string' || status === workflow.value.live
+
+  async function followReload(): Promise<void> {
+    if (!hasDelivery.value) return reload()
+    await followChange(async () => {
+      await reload()
+      return { savedAt: workingCopy.pageVersion.value ?? loadedUpdatedAt.value, withdrawing: !liveStatusOf(readStatus()) }
+    })
+  }
+
+  async function followDelivery(record: (Document & { _events?: EventRelayStatus }) | null): Promise<void> {
+    const events = record?._events
+    await followWrite({ deliveryEnabled: deliveryEnabled.value, hasDelivery: hasDelivery.value, workflow: () => workflow.value, loadDelivery, trackDelivery }, record, events)
+    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+  }
+
   const freshness = useEditFormFreshness({
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,
@@ -644,6 +661,12 @@ export function useEditForm(opts: UseEditFormOptions) {
       return workingCopy.moved(record.row)
     },
     statusChange: changedStatus,
+    changed: (record) => {
+      const status = workflow.value === undefined ? undefined : record.row[workflow.value.field]
+      if (status !== readStatus()) workflowSync.value += 1
+      if (!hasDelivery.value) return
+      void followChange(() => Promise.resolve({ savedAt: record.updatedAt, withdrawing: !liveStatusOf(status) }))
+    },
     adopt: (updatedAt) => {
       loadedUpdatedAt.value = updatedAt
       if (lastSeen?.updatedAt === updatedAt) workingCopy.commit(lastSeen.row)
@@ -738,6 +761,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     submit,
     setStatus,
     reload,
+    followReload,
+    snapshotDelivery,
+    followDelivery,
     expectedUpdatedAt: loadedUpdatedAt,
     conflict,
     resolveOverlap: actions.resolveOverlap,

@@ -48,10 +48,10 @@ describe('the sentences for a save that would make the page tree invalid', () =>
   })
 
   it.each([
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', 'Unter der Startseite dürfen keine Seiten liegen. Ändern Sie zuerst „Über uns“.'],
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Unter der Startseite dürfen keine Seiten liegen. Ändern Sie zuerst die übergeordnete Seite.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Ändern Sie zuerst „Über uns“.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 1 }, 'Über uns', 'Hier läge diese Seite zu tief. Erlaubt ist eine Ebene. Entfernen Sie die übergeordnete Seite.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', '„Über uns“ ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Geben Sie ihr zuerst eine andere Adresse.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Geben Sie ihr zuerst eine andere Adresse.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Verschieben Sie zuerst „Über uns“ weiter nach oben.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 1 }, 'Über uns', 'Solange nur eine Ebene erlaubt ist, lässt sich diese Seite nicht unter einer anderen wiederherstellen.'],
   ])('words %o for an entry in the trash with the parent %s', (field, parent, sentence) => {
     expect(localizedPathProblems(deps(de), { fields: [{ message: 'server text', ...field }] }, { parent }).texts).toEqual([sentence])
   })

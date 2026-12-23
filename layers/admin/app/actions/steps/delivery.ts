@@ -1,6 +1,6 @@
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { isOwnDeliveryPipeline } from '#kestrel-core/pipelines/delivery-names'
-import type { EventRelayStatus } from '#kestrel-admin/types/api'
+import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { defineUiStep } from '../define'
 import type { EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
 import { saveOutcome } from './form'
@@ -23,18 +23,26 @@ export function deliverySnapshot<I extends { form: EditFormPort }>(): ActionStep
   })
 }
 
+/** What following a write needs of the form. */
+export type FollowPort = Pick<EditFormPort, 'deliveryEnabled' | 'hasDelivery' | 'workflow' | 'loadDelivery' | 'trackDelivery'>
+
+/** Reads the delivery status after a write of the record and follows the delivery the queue still owes for it. */
+export async function followWrite(form: FollowPort, record: Document | null, events: EventRelayStatus | null | undefined): Promise<void> {
+  if (!form.deliveryEnabled) return
+  await form.loadDelivery()
+  const own = form.hasDelivery ? ownDeliveryStatus(events) : undefined
+  const workflow = form.workflow()
+  const state = workflow === undefined || record === null ? undefined : Reflect.get(record, workflow.field)
+  const withdrawn = typeof state === 'string' && state !== workflow?.live
+  const savedAt = record?.updatedAt
+  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), withdrawn)
+}
+
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('delivery.refresh', async (ctx) => {
     const outcome = saveOutcome(ctx, 'delivery.refresh')
-    const { form } = ctx.input
-    if (outcome.failed || !form.deliveryEnabled) return
-    await form.loadDelivery()
-    const own = form.hasDelivery ? ownDeliveryStatus(outcome.events) : undefined
-    const savedAt = outcome.record?.updatedAt
-    const workflow = form.workflow()
-    const state = workflow === undefined || outcome.record === null ? undefined : Reflect.get(outcome.record, workflow.field)
-    const withdrawn = typeof state === 'string' && state !== workflow?.live
-    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), withdrawn)
+    if (outcome.failed) return
+    await followWrite(ctx.input.form, outcome.record, outcome.events)
   })
 }
 

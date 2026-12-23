@@ -1879,6 +1879,8 @@ listed name is never registered.
 | `api.request:register` | `actions/system.ts` | Inline step (not the `api.request` factory): a no-op when the declared size list is empty, otherwise `PUT /admin/images/sizes`; a 409 (name collision with a `source: "config"` size) returns silently, the same as the empty-list case — nothing is written to `ctx.result` either way. Used by `imagesRegisterAndSync`. |
 | `api.request:sync` | `actions/system.ts` | The `api.request` factory under this name — the sync half of `imagesRegisterAndSync`, run after `api.request:register`. Named separately so the two requests of one action log as distinct steps, the same convention as `media.each:files`/`media.each:folders`. |
 
+A write that is no save follows the same way (`followWrite`): a workflow step (`useWorkflowControls`, `snapshotDelivery` before it, `followDelivery` after), and a restored version, an applied working copy (`followReload`) or a change another tab or a schedule made (`useEditFormFreshness`'s `changed`), which judge by the entry the editor had loaded. `loadDelivery` waits two seconds at most.
+
 `api.write` picks its request from the form's mode and id: `PUT /{collection}` in single mode,
 `POST /{collection}` for a new record, `PATCH /{collection}/{id}` for an existing one. Only the `PATCH`
 sends a partial body — the dirty keys; the other two send every field key. The `PUT` and the `PATCH`

@@ -61,7 +61,7 @@ describe('useWorkflowControls', () => {
   })
 
   it.each([
-    ['saves the form first and reads the entry again', true, false, ['save', 'hold', 'sync'], false],
+    ['saves the form first, follows the delivery of the step and reads the entry again', true, false, ['save', 'hold', 'snapshot', 'run', 'sync', 'follow'], false],
     ['asks again with the reason when a step out of the live state cannot save the input', false, true, ['save'], true],
   ])('%s', async (_title, stored, leaves, expected, refused) => {
     registerEndpoint('/api/admin/blog/b2/workflow', {
@@ -73,10 +73,12 @@ describe('useWorkflowControls', () => {
       method: 'POST',
       handler: (event) => {
         versions.push(getQuery(event).expectedUpdatedAt)
-        return {}
+        calls.push('run')
+        return { id: 'b2', updatedAt: 60 }
       },
     })
     const calls: string[] = []
+    const followed: unknown[] = []
     const editor = boundaryCast<EditorExpose>({
       dirty: true,
       savedStatus: 'draft',
@@ -87,6 +89,8 @@ describe('useWorkflowControls', () => {
       takeRefusal: () => 'Title is missing.',
       currentVersion: () => Promise.resolve(50),
       save: () => { calls.push('save'); return Promise.resolve(stored) },
+      snapshotDelivery: () => { calls.push('snapshot'); return Promise.resolve() },
+      followDelivery: (record: unknown) => { followed.push(record); calls.push('follow'); return Promise.resolve() },
       reload: () => { calls.push('reload'); return Promise.resolve() },
       sync: () => { calls.push('sync'); return Promise.resolve() },
       holdSaves: async (work: () => Promise<unknown>) => {
@@ -111,9 +115,10 @@ describe('useWorkflowControls', () => {
       expect(controls?.request.value?.refused).toBe('Title is missing.')
       expect(versions).toEqual([])
       await controls?.confirmRun('', true)
-      expect(calls).toEqual(['save', 'hold', 'reload', 'sync'])
+      expect(calls).toEqual(['save', 'hold', 'snapshot', 'run', 'reload', 'sync', 'follow'])
     }
     expect(versions).toEqual([refused ? '50' : '7'])
+    expect(followed).toEqual([{ id: 'b2', updatedAt: 60 }])
     expect(controls?.request.value).toBeNull()
     wrapper.unmount()
   })

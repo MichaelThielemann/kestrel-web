@@ -38,6 +38,8 @@ export interface UseEditFormFreshnessOptions {
   entryMoved?: (stored: StoredRecord) => boolean
   /** The status of `stored` when it is another one than the form was read with. */
   statusChange?: (stored: StoredRecord) => string | undefined
+  /** Hears of a record stored elsewhere, before the form takes anything of it. */
+  changed?: (stored: StoredRecord) => void
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => boolean
@@ -77,6 +79,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
           return
         }
       }
+      opts.changed?.(stored)
       if (!opts.dirty()) {
         opts.apply(stored)
         change.value = { at: stored.updatedAt, author: null, reloaded: true }

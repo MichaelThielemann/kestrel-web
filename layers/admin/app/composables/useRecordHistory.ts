@@ -22,7 +22,7 @@ export function useRecordHistory(opts: { collection: string, id: string, def: Co
     ),
   )
   async function onRestored() {
-    await opts.editor()?.reload()
+    await opts.editor()?.followReload()
   }
   return { historyOpen, showHistory, canLabel, canRestore, fieldLabels, onRestored }
 }

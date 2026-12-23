@@ -48,6 +48,17 @@ async function returnToTab(): Promise<void> {
 }
 
 describe('useEditFormFreshness', () => {
+  it('announces a record stored elsewhere before the form takes it, whether the form is changed or not', async () => {
+    for (const dirty of [false, true]) {
+      const order: string[] = []
+      const { api } = await mountProbe({ dirty: () => dirty, changed: (record) => order.push(`changed ${record.updatedAt}`), apply: () => order.push('apply') })
+
+      await api.check()
+
+      expect(order).toEqual(dirty ? ['changed 9'] : ['changed 9', 'apply'])
+    }
+  })
+
   it('loads a record stored elsewhere into an unchanged form on return to the tab and says by whom', async () => {
     const { api, apply } = await mountProbe({})
 

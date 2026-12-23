@@ -4,7 +4,7 @@ import type { ActionContext } from '#kestrel-core/app/utils/actions'
 import type { EventRelayStatus } from '#kestrel-admin/types/api'
 import type { EditFormPort, SaveOutcome, WithDeps } from '../types'
 import { fakeDeps } from '../__fixtures__/fake-deps'
-import { deliveryRefresh, deliveryToast, retrySuffix } from './delivery'
+import { deliveryRefresh, deliveryToast, followWrite, retrySuffix } from './delivery'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -165,5 +165,17 @@ describe('deliveryRefresh', () => {
 
   it('follows it without a time to settle by when the save answered no updatedAt', async () => {
     expect(await tracked(null)).toEqual([[null, true]])
+  })
+})
+
+describe('followWrite', () => {
+  it('follows a queued delivery of a workflow step by the state the written record has', async () => {
+    const calls: Array<[number | null, boolean, boolean | undefined]> = []
+    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing) => { calls.push([savedAt, queued, withdrawing]) } }
+
+    await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, ownDeliveryEvents('queued'))
+    await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 43, status: 'published' }, ownDeliveryEvents('done'))
+
+    expect(calls).toEqual([[42, true, true], [43, false, false]])
   })
 })

@@ -85,6 +85,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
         }
         return editor.holdSaves<'done' | 'stale' | 'failed'>(async () => {
           let stale = false
+          await editor.snapshotDelivery()
           const result = await runAction(runTransition, {
             deps,
             collection: collection.name,
@@ -104,6 +105,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           if (result.ok) {
             if (withoutInput) await editor.reload()
             await refresh()
+            await editor.followDelivery(result.result ?? null)
             return 'done'
           }
           return stale ? 'stale' : 'failed'

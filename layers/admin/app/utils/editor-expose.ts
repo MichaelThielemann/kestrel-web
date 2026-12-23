@@ -1,5 +1,5 @@
 import type { DisplayText } from './display-text'
-import type { DeliveryEntry } from '#kestrel-admin/types/api'
+import type { DeliveryEntry, Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
 
@@ -66,6 +66,13 @@ export interface EditorExpose {
   blocksField: string
 
   reload: () => Promise<void>
+
+  /** Reads the delivery status before a write that changes what is live, as a save does. */
+  snapshotDelivery: () => Promise<void>
+  /** Follows the delivery of such a write, by the record it answered. */
+  followDelivery: (record: (Document & { _events?: EventRelayStatus }) | null) => Promise<void>
+  /** `reload` after a write that no save sent, such as restoring a version, following its delivery. */
+  followReload: () => Promise<void>
 
   /** Reads the record again, keeping the fields the form holds unsaved. */
   sync: () => Promise<void>

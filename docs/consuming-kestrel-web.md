@@ -641,8 +641,9 @@ for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-de
 above ignores.
 
 **What removing one translation would refuse.** `GET /admin/references/to/<collection>/:id?locale=de` also answers
-`translation: { locale, refusals }`, what `DELETE /<collection>/:id/translations/de` would refuse over, with the
-`details.reason` it would answer as `reason`; no `translation` means unknown. The preset adds these steps to the
+`translation: { locale, refusals }`, what `DELETE /<collection>/:id/translations/de` would refuse over. `reason` is
+the one the delete would answer: in `details.reason`, or for a path reason in `details.fields[].reason`. No
+`translation` means unknown. The preset adds these steps to the
 referrer pipeline of one entry, after its other steps, each while the delete of the translation runs the step it
 speaks for: `content.translationRefusals`, `workflow.translationRefusals` (with a workflow) and
 `site.translationRefusals` (routed collections), with `?deletedBy=` naming that delete. A referrer pipeline you

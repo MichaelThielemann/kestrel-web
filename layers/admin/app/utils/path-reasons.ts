@@ -30,7 +30,8 @@ export function treeReasonText(t: Translate, field: TreeReason, collectionLabel:
   const parent = (): string => (record?.parent ? t('trash.tree.namedParent', { title: record.parent }) : t('trash.tree.parent'))
   switch (reason) {
     case 'homeHasNoChildren':
-      return record === undefined ? t('field.parent.reason.homeHasNoChildren') : t('trash.tree.homeHasNoChildren', { parent: parent() })
+      if (record === undefined) return t('field.parent.reason.homeHasNoChildren')
+      return record.parent ? t('trash.tree.homeHasNoChildren', { parent: parent() }) : t('trash.tree.homeHasNoChildrenUnnamed')
     case 'homeHasNoParent':
       return t('field.parent.reason.homeHasNoParent')
     case 'homeHasSubpages':
@@ -42,6 +43,7 @@ export function treeReasonText(t: Translate, field: TreeReason, collectionLabel:
     }
     case 'tooDeep': {
       if (count === undefined || maxDepth === undefined) return undefined
+      if (record !== undefined && maxDepth === 1) return t('trash.tree.oneLevel')
       const depth = maxDepth === 1 ? t('field.parent.reason.depthOne') : t('field.parent.reason.depthMany', { depth: maxDepth })
       const action = maxDepth === 1
         ? t('field.parent.reason.removeParent')
