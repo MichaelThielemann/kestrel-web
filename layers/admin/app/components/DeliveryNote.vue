@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { WithheldRow } from '../utils/withheld-messages'
 import BreakablePath from './BreakablePath.vue'
+import RenderFailureList from './RenderFailureList.vue'
+import type { RenderFailureView } from '../utils/render-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
 withDefaults(defineProps<{
@@ -9,9 +11,10 @@ withDefaults(defineProps<{
   cause?: string
   fix?: string
   server?: string
+  failure?: RenderFailureView
   rows: WithheldRow[]
   more: number
-}>(), { cause: undefined, fix: undefined, server: undefined })
+}>(), { cause: undefined, fix: undefined, server: undefined, failure: undefined })
 
 const { t } = useT()
 </script>
@@ -25,6 +28,7 @@ const { t } = useT()
         <p v-if="cause" class="delivery-note__cause"><KestrelInlineCodeText :text="cause" /></p>
         <KestrelUiFixLine v-if="fix" :fix="fix" />
         <KestrelServerMessage v-if="server" :text="server" />
+        <RenderFailureList v-if="failure" :failure="failure" />
       </div>
     </div>
     <ul v-if="rows.length || more > 0" class="delivery-note__list">

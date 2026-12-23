@@ -38,4 +38,18 @@ describe('deliveryNotes', () => {
       ['orphans', 'delivery.orphans{"n":3}', undefined],
     ])
   })
+
+  it('words a render that left parts out as the editor does, one note for pages with the same parts, without the text of the server', () => {
+    const reason = (path: string) => `${path}: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message`
+    const listed = [output('a', reason('/a'), 'render', 0), output('b', reason('/b'), 'render', 0)]
+
+    const notes = deliveryNotes(t, status({ total: 2, withoutType: 0 }), listed, { ...reader(true), canRender: () => true })
+
+    expect(notes).toHaveLength(1)
+    expect(notes[0]).toMatchObject({ rows: [{ path: '/a' }, { path: '/b' }] })
+    expect(notes[0]).not.toHaveProperty('server')
+    expect(notes[0]).not.toHaveProperty('cause')
+    expect(notes[0]?.failure?.rows.map((row) => [row.name, row.cause])).toEqual([['editor.conflictBlockQuoted{"block":"Hero"}', 'editorStatus.failure.block']])
+    expect(notes[0]?.failure?.fix).toBe('editorStatus.failure.fixBlockError{"step":"editorStatus.failure.step.save"}')
+  })
 })
