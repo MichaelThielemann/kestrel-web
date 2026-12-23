@@ -62,6 +62,13 @@ describe('replication notes', () => {
     expect(replicationNoteSummary((key, params) => `${key} ${String(params?.at)}`, view, String)).toBe('replication.notes.replica-unused undefined')
   })
 
+  it.each([
+    ['en', en, ['move the database with its `-wal` and `-shm` somewhere else', '`.previous-<time>-wal`']],
+    ['de', de, ['verschieben Sie die Datenbank samt `-wal` und `-shm`', '`.previous-<Zeit>-wal`']],
+  ])('tells in %s to move the database away before the previous one takes its name', (_lang, catalog, steps) => {
+    for (const step of steps) expect(catalog['replication.notes.restore-applied']).toContain(step)
+  })
+
   it('reads the lone note of an older kestrel with the generic summary', () => {
     expect(replicationNoteView(null, 'x').summaryKey).toBe('replication.noteAction')
   })
