@@ -9,7 +9,8 @@ const props = withDefaults(defineProps<{
   part?: 'all' | 'primary' | 'secondary'
   present?: readonly string[]
   presenceEnabled?: boolean
-}>(), { part: 'all', present: () => [], presenceEnabled: false })
+  primaryFirst?: boolean
+}>(), { part: 'all', present: () => [], presenceEnabled: false, primaryFirst: false })
 
 const { t } = useT()
 const NO_CHANGES_ID = 'singleton-editor-no-changes'
@@ -17,6 +18,9 @@ const saving = computed(() => props.editor?.saving ?? false)
 const canSave = computed(() => props.editor?.canSave ?? false)
 const canWrite = computed(() => props.editor?.canWrite ?? false)
 const isPhone = useIsPhone()
+const blocks = computed(() => (props.primaryFirst
+  ? ['save', 'history', 'presence', 'status', 'menu'] as const
+  : ['history', 'presence', 'status', 'save', 'menu'] as const))
 
 const historyItems = computed<MenuItem[]>(() => [
   { label: t('history.undo'), value: 'undo', disabled: saving.value || !props.editor?.canUndo },
@@ -31,32 +35,44 @@ function onHistorySelect(value: string) {
 
 <template>
   <div class="singleton-actions">
-    <template v-if="canWrite && !isPhone && part !== 'primary'">
-      <KestrelEditHistoryButtons :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
-      <KestrelUiSeparator v-if="part === 'all'" />
-    </template>
-    <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
-    <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
-    <template v-if="canWrite && part !== 'secondary'">
-      <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
-        <KestrelUiButton
-          type="submit"
-          :form="editor?.formId"
-          variant="primary"
-          size="sm"
-          icon="save"
-          :loading="saving"
-          :disabled="!canSave"
-          :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-        >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
-      </KestrelUiDisabledHint>
-      <span :id="NO_CHANGES_ID" class="singleton-actions__hint">{{ t('editor.noChangesToSave') }}</span>
-      <KestrelUiActionMenu
-        v-if="isPhone"
-        :items="historyItems"
-        :label="t('editor.moreActions')"
-        @select="onHistorySelect"
-      />
+    <template v-for="block in blocks" :key="block">
+      <template v-if="block === 'history'">
+        <template v-if="canWrite && !isPhone && part !== 'primary'">
+          <KestrelEditHistoryButtons :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
+          <KestrelUiSeparator v-if="part === 'all'" />
+        </template>
+      </template>
+      <template v-else-if="block === 'presence'">
+        <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
+      </template>
+      <template v-else-if="block === 'status'">
+        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+      </template>
+      <template v-else-if="block === 'save'">
+        <template v-if="canWrite && part !== 'secondary'">
+          <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
+            <KestrelUiButton
+              type="submit"
+              :form="editor?.formId"
+              variant="primary"
+              size="sm"
+              icon="save"
+              :loading="saving"
+              :disabled="!canSave"
+              :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
+            >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
+          </KestrelUiDisabledHint>
+          <span :id="NO_CHANGES_ID" class="singleton-actions__hint">{{ t('editor.noChangesToSave') }}</span>
+        </template>
+      </template>
+      <template v-else>
+        <KestrelUiActionMenu
+          v-if="canWrite && part !== 'secondary' && isPhone"
+          :items="historyItems"
+          :label="t('editor.moreActions')"
+          @select="onHistorySelect"
+        />
+      </template>
     </template>
   </div>
 </template>

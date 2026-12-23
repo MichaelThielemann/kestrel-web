@@ -91,6 +91,9 @@ describe('KestrelAdminBar', () => {
       await nextTick()
 
       expect(bar.attributes('data-wrapped')).toBe('true')
+      const end = wrapper.get('.admin-bar__end').element
+      expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__tools', 'admin-bar__actions', 'ui-separator'])
+      expect(wrapper.get('.admin-bar__actions').attributes('data-primary-first')).toBe('true')
       wrapper.unmount()
     } finally {
       if (offset) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', offset)

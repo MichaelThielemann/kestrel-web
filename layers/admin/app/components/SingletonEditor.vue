@@ -37,7 +37,9 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
 <template>
   <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
     <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :class="{ 'singleton__bar--presence': presenceEnabled }" :title="heading ? title : undefined">
-      <KestrelSingletonActions :editor="editorRef" :present="present" :presence-enabled="presenceEnabled" />
+      <template #default="{ primaryFirst }">
+        <KestrelSingletonActions :editor="editorRef" :present="present" :presence-enabled="presenceEnabled" :primary-first="primaryFirst" />
+      </template>
     </KestrelAdminBar>
     <KestrelCollectionEditor
       id="single"

@@ -4,6 +4,7 @@ import { Api, idOf } from "../../support/api.ts";
 import { ADMIN, EXTRA_PORTS, SITE_URL, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { seenOutOfOrder } from "../../support/head-order.ts";
 
 const SERVER_URL = `http://127.0.0.1:${EXTRA_PORTS.recordHeader}`;
 const DIR = join(WORK_DIR, "record-header");
@@ -271,6 +272,8 @@ for (const locale of ["de-DE", "en-US"]) {
           const state = `${entry.kind} at ${width}`;
           expect.soft(found.outside, `${state}: controls beyond the bar`).toBeLessThanOrEqual(0);
           expect.soft(found.overlaps, `${state}: covered controls`).toEqual([]);
+          const order = await seenOutOfOrder(page);
+          expect.soft(order.document, `${state}: document order`).toEqual(order.shown);
           expect.soft(found.height, `${state}: height`).toBeLessThanOrEqual(CEILING[locale]?.[entry.kind]?.[step] ?? 0);
         }
       }

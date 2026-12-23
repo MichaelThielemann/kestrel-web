@@ -46,4 +46,10 @@ describe('SingletonActions', () => {
     expect(labels.at(-1)).toBe(en['editor.moreActions'])
     expect(labels.at(-2)).toBe(en['common.save'])
   })
+
+  it('comes with save first in the document where the page head puts the primary button first', async () => {
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true, canUndo: true }), primaryFirst: true } })
+    const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
+    expect(labels[0]).toBe(en['common.save'])
+  })
 })

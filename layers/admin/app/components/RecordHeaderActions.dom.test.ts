@@ -34,13 +34,14 @@ const baseProps = {
   publicUrl: '',
 }
 
-type Viewport = 'desktop' | 'compact' | 'phone'
+type Viewport = 'desktop' | 'compact' | 'wrapping' | 'phone'
 
 function stubMatchMedia(viewport: Viewport | boolean) {
   const width = viewport === true ? 'phone' : viewport === false ? 'desktop' : viewport
   const answers: Record<string, boolean> = {
     '(max-width: 640px)': width === 'phone',
     '(max-width: 1099px)': width !== 'desktop',
+    '(max-width: 999px)': width === 'wrapping' || width === 'phone',
   }
   window.matchMedia = (media: string) => ({
     matches: answers[media] ?? false,
@@ -65,6 +66,17 @@ async function openCompactMenu(props: Record<string, unknown>) {
 }
 
 describe('RecordHeaderActions', () => {
+  it.each([['desktop', ['record-actions__status', 'record-actions__main']], ['wrapping', ['record-actions__main', 'record-actions__status']]] as const)('holds status and buttons in the document in the order a %s window shows them', async (viewport, order) => {
+    stubMatchMedia(viewport)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    const shown = Array.from(wrapper.get('.record-actions').element.children, (child) => child.className).filter((name) => name === 'record-actions__status' || name === 'record-actions__main')
+
+    expect(shown).toEqual(order)
+  })
+
   it('shows every action inline on a desktop viewport, with both status lamps and their text labels', async () => {
     stubMatchMedia(false)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
@@ -124,7 +136,7 @@ describe('RecordHeaderActions', () => {
 
     const main = wrapper.get('.record-actions__main')
     expect(main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())).toEqual([en['common.cancel'], en['common.save'], en['editor.moreActions']])
-    expect(wrapper.get('.record-actions').element.lastElementChild).toBe(main.element)
+    expect(main.element.nextElementSibling).toBe(wrapper.get('.record-actions__status').element)
   })
 
   it('disables delete while the record saves', async () => {

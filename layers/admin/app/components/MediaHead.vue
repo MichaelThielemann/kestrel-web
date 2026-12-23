@@ -20,6 +20,11 @@ const emit = defineEmits<{ upload: [File[]]; 'new-folder': [] }>()
 const { t } = useT()
 const fileAccept = computed(() => mediaAcceptPatterns(props.accept)?.join(',') ?? undefined)
 const fileInput = ref<{ open: () => void } | null>(null)
+
+function actionsInOrder(primaryFirst: boolean) {
+  if (!primaryFirst) return ['trash', 'folder', 'upload'] as const
+  return props.quiet ? ['folder', 'upload', 'trash'] as const : ['upload', 'folder', 'trash'] as const
+}
 </script>
 
 <template>
@@ -28,17 +33,23 @@ const fileInput = ref<{ open: () => void } | null>(null)
       <h1 class="admin-bar__title">{{ title }}</h1>
     </template>
     <template v-if="total != null" #context>{{ countMessage(t, 'media.head.total', total) }}</template>
-    <KestrelUiButton v-if="trashCount != null && trashTo" variant="ghost" icon="trash" :to="trashTo" data-test="media-trash-entry">
-      <span class="media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
-    </KestrelUiButton>
-    <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" data-test="media-new-folder" @click="emit('new-folder')">
-      <span class="media-head__label">{{ t('mediaToolbar.newFolder') }}</span>
-    </KestrelUiButton>
-    <template v-if="canUpload">
-      <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-      <KestrelUiButton :variant="quiet ? 'secondary' : 'primary'" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
-        <span class="media-head__label">{{ t('mediaToolbar.upload') }}</span>
-      </KestrelUiButton>
+    <template #default="{ primaryFirst }">
+      <KestrelUiFileInput v-if="canUpload" ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
+      <template v-for="action in actionsInOrder(primaryFirst)" :key="action">
+        <template v-if="action === 'trash'">
+          <KestrelUiButton v-if="trashCount != null && trashTo" variant="ghost" icon="trash" :to="trashTo" data-test="media-trash-entry">
+            <span class="media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
+          </KestrelUiButton>
+        </template>
+        <template v-else-if="action === 'folder'">
+          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" data-test="media-new-folder" @click="emit('new-folder')">
+            <span class="media-head__label">{{ t('mediaToolbar.newFolder') }}</span>
+          </KestrelUiButton>
+        </template>
+        <KestrelUiButton v-else-if="canUpload" :variant="quiet ? 'secondary' : 'primary'" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
+          <span class="media-head__label">{{ t('mediaToolbar.upload') }}</span>
+        </KestrelUiButton>
+      </template>
     </template>
   </KestrelAdminBar>
 </template>

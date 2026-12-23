@@ -4,6 +4,8 @@ import type { MenuItem } from './ui/Menu.vue'
 import { overflows } from '../utils/row-fit'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useKeptFocus } from '#kestrel-admin/composables/useKeptFocus'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -33,6 +35,38 @@ let changes: MutationObserver | null = null
 const MENU_MIN_PX = 40
 
 const stacked = ref(false)
+const recordHead = ref(false)
+const belowRecordRow = useMediaQuery('(max-width: 999px)')
+const pinnedTools = useMediaQuery('(min-width: 1000px) and (max-width: 1099px)')
+const actionsBelow = ref(false)
+
+const tabsLast = computed(() => props.tabbed === true && (stacked.value || isPhone.value))
+const toolsFirst = computed(() => wrapped.value || stacked.value || (recordHead.value && (belowRecordRow.value || (pinnedTools.value && actionsBelow.value))))
+const primaryFirst = computed(() => wrapped.value || (props.tabbed === true && isPhone.value))
+const sections = computed(() => (tabsLast.value ? ['head', 'end', 'tabs'] as const : ['head', 'tabs', 'end'] as const))
+const endParts = computed(() => (toolsFirst.value ? ['context', 'tools', 'actions', 'divider'] as const : ['context', 'actions', 'divider', 'tools'] as const))
+const fitParts = computed(() => (primaryFirst.value ? ['primary', 'secondary', 'more'] as const : ['secondary', 'more', 'primary'] as const))
+useKeptFocus([tabsLast, toolsFirst, primaryFirst])
+
+function setRoom(element: unknown) {
+  room.value = element instanceof HTMLElement ? element : null
+}
+
+function setSecondary(element: unknown) {
+  secondary.value = element instanceof HTMLElement ? element : null
+}
+
+function setPrimary(element: unknown) {
+  primary.value = element instanceof HTMLElement ? element : null
+}
+
+function setReserve(element: unknown) {
+  reserve.value = element instanceof HTMLElement ? element : null
+}
+
+function setPlain(element: unknown) {
+  plain.value = element instanceof HTMLElement ? element : null
+}
 
 function widthOf(selector: string): number {
   return header.value?.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
@@ -98,8 +132,16 @@ function measureTabsRoom() {
   else bar.style.setProperty('--ui-tabs-room', `${Math.max(0, Math.floor(Math.min(...distances)))}px`)
 }
 
+function startsBelow(lower: string, upper: string): boolean {
+  const first = header.value?.querySelector(upper)?.getBoundingClientRect()
+  const second = header.value?.querySelector(lower)?.getBoundingClientRect()
+  return first !== undefined && second !== undefined && first.height > 0 && second.top >= first.bottom
+}
+
 function measure() {
   void nextTick(measureTabsRoom)
+  recordHead.value = header.value?.querySelector('.record-actions, .record-title--fit') != null
+  actionsBelow.value = startsBelow('.admin-bar__actions', '.admin-bar__head')
   const widest = reserve.value
   const reserved = fitting.value && widest ? Math.max(widest.offsetWidth, primary.value?.offsetWidth ?? 0) : null
   if (reserved === null) header.value?.style.removeProperty('--admin-bar-primary')
@@ -154,41 +196,59 @@ onUnmounted(stopFit)
 
 <template>
   <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" :data-stacked="stacked || undefined" :data-wrapped="wrapped || undefined" ref="header">
-    <div class="admin-bar__head">
-      <slot name="title">
-        <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
-      </slot>
-      <p v-if="$slots.context && !fitting" class="admin-bar__context"><slot name="context" /></p>
-    </div>
-    <div v-if="$slots.tabs" class="admin-bar__tabs">
-      <slot name="tabs" />
-    </div>
-    <div class="admin-bar__end">
-      <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" /></p>
-      <div v-if="$slots.reserve && fitting" ref="reserve" class="admin-bar__reserve" aria-hidden="true" inert>
-        <slot name="reserve" />
+    <template v-for="section in sections" :key="section">
+      <div v-if="section === 'head'" class="admin-bar__head">
+        <slot name="title">
+          <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
+        </slot>
+        <p v-if="$slots.context && !fitting" class="admin-bar__context"><slot name="context" /></p>
       </div>
-      <div v-if="$slots.default && tabbed" ref="room" class="admin-bar__actions admin-bar__actions--fit" :data-collapsed="collapsed || undefined">
-        <div v-if="$slots.secondary" ref="secondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
-          <slot name="secondary" />
+      <template v-else-if="section === 'tabs'">
+        <div v-if="$slots.tabs" class="admin-bar__tabs">
+          <slot name="tabs" />
         </div>
-        <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
-          <KestrelUiIcon name="more-horizontal" :size="16" />
-        </KestrelUiActionMenu>
-        <div ref="primary" class="admin-bar__primary">
-          <slot />
-        </div>
+      </template>
+      <div v-else class="admin-bar__end">
+        <template v-for="part in endParts" :key="part">
+          <template v-if="part === 'context'">
+            <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" /></p>
+            <div v-if="$slots.reserve && fitting" :ref="setReserve" class="admin-bar__reserve" aria-hidden="true" inert>
+              <slot name="reserve" />
+            </div>
+          </template>
+          <template v-else-if="part === 'actions'">
+            <div v-if="$slots.default && tabbed" :ref="setRoom" class="admin-bar__actions admin-bar__actions--fit" :data-collapsed="collapsed || undefined" :data-primary-first="primaryFirst || undefined">
+              <template v-for="fit in fitParts" :key="fit">
+                <template v-if="fit === 'secondary'">
+                  <div v-if="$slots.secondary" :ref="setSecondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
+                    <slot name="secondary" />
+                  </div>
+                </template>
+                <template v-else-if="fit === 'more'">
+                  <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
+                    <KestrelUiIcon name="more-horizontal" :size="16" />
+                  </KestrelUiActionMenu>
+                </template>
+                <div v-else :ref="setPrimary" class="admin-bar__primary">
+                  <slot :primary-first="primaryFirst" />
+                </div>
+              </template>
+            </div>
+            <div v-else-if="$slots.default" :ref="setPlain" class="admin-bar__actions" :data-primary-first="primaryFirst || undefined">
+              <slot :primary-first="primaryFirst" />
+            </div>
+          </template>
+          <template v-else-if="part === 'divider'">
+            <KestrelUiSeparator v-if="$slots.default" class="admin-bar__divider" />
+          </template>
+          <div v-else class="admin-bar__tools">
+            <KestrelAdminSearchTrigger v-if="isPhone" />
+            <KestrelAdminBell />
+            <KestrelAdminAccount />
+          </div>
+        </template>
       </div>
-      <div v-else-if="$slots.default" ref="plain" class="admin-bar__actions">
-        <slot />
-      </div>
-      <KestrelUiSeparator v-if="$slots.default" class="admin-bar__divider" />
-      <div class="admin-bar__tools">
-        <KestrelAdminSearchTrigger v-if="isPhone" />
-        <KestrelAdminBell />
-        <KestrelAdminAccount />
-      </div>
-    </div>
+    </template>
   </header>
 </template>
 
@@ -216,7 +276,6 @@ onUnmounted(stopFit)
   padding-block: var(--k-space-10) var(--k-space-4);
 
   .admin-bar__actions {
-    order: 1;
     flex: 1 0 100%;
     justify-content: flex-start;
     min-width: 0;
@@ -478,21 +537,6 @@ onUnmounted(stopFit)
     }
   }
 
-  .admin-bar[data-wrapped] {
-    .admin-bar__actions .ui-button--primary,
-    .admin-bar__actions :has(> .ui-button--primary) {
-      order: -1;
-    }
-
-    .admin-bar__actions > .ui-button--ghost {
-      order: 1;
-    }
-
-    .admin-bar__primary {
-      order: -1;
-    }
-  }
-
   @media (min-width: 1100px) {
     .admin-bar:has(.record-actions, .record-title--fit) {
       .admin-bell {
@@ -547,11 +591,6 @@ onUnmounted(stopFit)
         flex: 0 0 auto;
       }
 
-      .admin-bar__actions :has(> .ui-button--primary),
-      .admin-bar__primary {
-        order: -1;
-      }
-
       &[data-wrapped] .admin-bar__end .admin-bar__actions {
         flex: 1 0 calc(100% + var(--admin-bar-tools));
         max-width: calc(100% + var(--admin-bar-tools));
@@ -560,7 +599,6 @@ onUnmounted(stopFit)
       }
 
       .admin-bar__tabs {
-        order: 3;
         flex: 1 0 calc(100% + var(--admin-bar-tools));
         max-width: calc(100% + var(--admin-bar-tools));
         margin-block-start: 0;

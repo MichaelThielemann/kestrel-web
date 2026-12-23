@@ -1740,8 +1740,10 @@
   the rail's edge, and reads `99+` above 99.
 - Page heads behave alike at every width: title, the page's buttons, then search, bell and account stay in the first
   row. Buttons that do not fit move to a second row that starts under the title, primary button first; the header
-  carries `data-wrapped` there. In the editor head the separators stand 4 px apart from their neighbours and the line
-  before the header tools 8 px after the last button.
+  carries `data-wrapped` there. The document follows the order shown, so focus and screen readers go the same way as
+  the eye. In the editor head the separators stand 4 px apart from their neighbours and the line before the header
+  tools 8 px after the last button. Where the head of a record is tight, the way back to the list gives up its text
+  before an action folds away; the arrow keeps the text as its accessible name.
 - On a phone the header tabs use the full width of the bar. The selected tab is scrolled fully into view also after
   the row or a name changes its size, and a name wider than the row is cut with an ellipsis (names sit in
   `ui-tabs__text`).
