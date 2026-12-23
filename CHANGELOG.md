@@ -1638,6 +1638,7 @@
   group starts a wrapped row, as in the toolbar of the media picker.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
+- The language chips of the page editor that can be activated carry the border of a control (`--k-border-strong`).
 - In the page editor the "SEO & GEO" heading stands at the start of its section in semibold, and the noindex checkbox sits
   on the first line of its text.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index

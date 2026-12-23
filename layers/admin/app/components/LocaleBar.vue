@@ -137,7 +137,7 @@ const up = (s: string) => s.toUpperCase()
       align-items: center;
       gap: var(--k-space-4);
       padding: var(--k-space-4) var(--k-space-6);
-      border: 1px solid var(--k-border);
+      border: 1px solid var(--k-border-strong);
       border-radius: var(--k-radius-sm);
       background: transparent;
       color: var(--k-text-secondary);
