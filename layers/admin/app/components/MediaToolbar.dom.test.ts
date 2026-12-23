@@ -56,7 +56,7 @@ describe('MediaToolbar filter row', () => {
     const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    const items = wrapper.findAll('.media-toolbar__actions > .ui-btngroup .ui-btngroup__item')
+    const items = wrapper.findAll('.media-toolbar__views > .ui-btngroup .ui-btngroup__item')
     expect(items.map((item) => item.get('.ui-btngroup__vh').text())).toEqual(['Grid', 'Table'])
     expect(items.map((item) => item.attributes('aria-pressed'))).toEqual(['true', 'false'])
     await items[1]?.trigger('focus')

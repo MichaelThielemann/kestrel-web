@@ -1,11 +1,10 @@
 <script lang="ts">
-import { ref, watch } from 'vue'
+import { ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { Primitive, DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import UiTooltip from './Tooltip.vue'
-import { useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
