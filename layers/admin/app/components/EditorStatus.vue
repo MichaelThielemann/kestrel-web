@@ -193,7 +193,8 @@ function retryingLamp(entry: DeliveryEntry) {
 function withdrawalFailed(entry: DeliveryEntry): boolean {
   if (props.workflow === undefined || props.status === undefined || props.status === props.workflow.live) return false
   if (entry.state === 'draft' || entry.state === 'withheld' || !entry.publishedAt) return false
-  return entry.state === 'error' || (entry.stale && entry.staleError !== null)
+  const savedAt = props.savedAt ?? null
+  return entry.stale && entry.staleError !== null && savedAt !== null && (entry.staleSince ?? 0) >= savedAt
 }
 
 function withdrawalLamp(entry: DeliveryEntry) {

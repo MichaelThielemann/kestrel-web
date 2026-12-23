@@ -1,6 +1,6 @@
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
-import { deliveryFailedText, followWrite, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
+import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
@@ -643,7 +643,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function followDelivery(record: (Document & { _events?: EventRelayStatus }) | null): Promise<void> {
     const events = record?._events
     await followWrite({ deliveryEnabled: deliveryEnabled.value, hasDelivery: hasDelivery.value, workflow: () => workflow.value, loadDelivery, trackDelivery }, record, events)
-    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t, isWithdrawn(workflow.value, record), deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
   let followedOutside = ''

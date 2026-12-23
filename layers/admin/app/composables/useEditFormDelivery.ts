@@ -1,6 +1,6 @@
 import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
-import { deliveryFailedText, nextStepText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
+import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
 import { isRetrying } from '../utils/delivery-retry'
 
@@ -31,7 +31,7 @@ function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, bef
   if (entry === null) return null
   if (!withdrawing && savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
   if (!withdrawing && savedAt !== null && entry.updatedAt >= savedAt && isRetrying(entry)) return 'retrying'
-  if (withdrawing && entry.state !== 'draft' && entry.stale && entry.staleError !== null && (!before?.stale || before.staleError !== entry.staleError)) return entry.staleFailed ? 'failed' : 'retrying'
+  if (withdrawing && entry.state !== 'draft' && entry.stale && entry.staleError !== null && (entry.staleSince ?? 0) > (before?.staleSince ?? 0)) return entry.staleFailed ? 'failed' : 'retrying'
   if (before === undefined || entry.updatedAt === (before?.updatedAt ?? null)) return null
   if (held && (savedAt === null || entry.updatedAt < savedAt)) return null
   if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
@@ -150,8 +150,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   }
 
   function sayFailed(withdrawing: boolean): void {
-    const text = withdrawing ? `${deps.t('editorStatus.delivery.withdrawFailed')} ${nextStepText(deps.t, capabilities.has('publishAllPages'))}` : deliveryFailedText(deps.t)
-    deps.toast.error(text, RETRY_TOAST_MS)
+    deps.toast.error(deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false): void {

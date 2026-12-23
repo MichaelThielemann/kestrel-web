@@ -1,10 +1,14 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
 import { WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
+
+const rights = vi.hoisted(() => ({ all: false }))
+
+vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all }) }))
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -597,7 +601,7 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     ['is tried again', entry({ stale: true, staleError: 'x' }), 'editorStatus.delivery.withdrawRetrying'],
     ['gave up', entry({ state: 'error', error: 'x', stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.delivery.withdrawFailed'],
   ] as const)('says a withdrawn page is still online when withdrawing it failed and %s', async (_case, delivered, key) => {
-    const lamp = await open(delivered, { workflow, status: 'draft' })
+    const lamp = await open({ ...delivered, staleSince: 11 }, { workflow, status: 'draft', savedAt: 10 })
     expect(lamp.tone).toBe('red')
     expect(lamp.label).toContain(en[key])
     expect(lamp.label).not.toContain(en['editorStatus.live.keepsPrevious'])
@@ -605,5 +609,16 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
 
   it('says overdue without naming a tab the person cannot open', async () => {
     expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(en['editorStatus.delivery.overdueAdmin'])
+  })
+
+  it('does not blame a withdrawal for a failure marked before the page was saved', async () => {
+    const lamp = await open(entry({ stale: true, staleSince: 9, staleError: 'x' }), { workflow, status: 'draft', savedAt: 10 })
+    expect(lamp.label).not.toContain(en['editorStatus.delivery.withdrawRetrying'])
+  })
+
+  it('names the events tab in the overdue text to someone who may open it', async () => {
+    rights.all = true
+    onTestFinished(() => { rights.all = false })
+    expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']))
   })
 })

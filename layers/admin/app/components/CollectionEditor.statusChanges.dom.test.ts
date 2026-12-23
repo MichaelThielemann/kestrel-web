@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { EditorExpose } from '../utils/editor-expose'
+import { useToast } from '../composables/useToast'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
@@ -216,5 +217,24 @@ describe('CollectionEditor hearing of an outside change while it holds unsaved i
     await new Promise((resolve) => setTimeout(resolve, 200))
 
     expect(reads).toBe(first)
+  })
+})
+
+describe('CollectionEditor after a status step whose delivery failed in the answer', () => {
+  it('says the withdrawal failed, not that the page was saved', async () => {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    const { published, capabilities } = posts
+    posts.published = true
+    posts.capabilities = { ...capabilities, publishStatus: { method: 'GET', path: '/admin/posts/:id/publish-status' } }
+    onTestFinished(() => { Object.assign(posts, { published, capabilities }) })
+    serve([])
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
+    const { editor } = await mountEditor()
+    useToast().clear()
+
+    await editor().followDelivery({ ...record(), _events: { status: 'error', pipelines: [{ event: 'page.updated', pipeline: 'publishPage', status: 'error', attempts: 1, dead: false, error: null }] } })
+
+    expect(useToast().items.map((item) => String(item.message))).toEqual([`${en['editorStatus.delivery.withdrawFailed']} ${en['editorStatus.delivery.askAdmin']}`])
   })
 })

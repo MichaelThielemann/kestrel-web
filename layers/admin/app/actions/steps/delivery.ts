@@ -26,16 +26,19 @@ export function deliverySnapshot<I extends { form: EditFormPort }>(): ActionStep
 /** What following a write needs of the form. */
 export type FollowPort = Pick<EditFormPort, 'deliveryEnabled' | 'hasDelivery' | 'workflow' | 'loadDelivery' | 'trackDelivery'>
 
+/** Whether the written record is in a state that takes its page off the site. */
+export function isWithdrawn(workflow: ReturnType<FollowPort['workflow']>, record: Document | null): boolean {
+  const state = workflow === undefined || record === null ? undefined : Reflect.get(record, workflow.field)
+  return typeof state === 'string' && state !== workflow?.live
+}
+
 /** Reads the delivery status after a write of the record and follows the delivery the queue still owes for it. */
 export async function followWrite(form: FollowPort, record: Document | null, events: EventRelayStatus | null | undefined): Promise<void> {
   if (!form.deliveryEnabled) return
   await form.loadDelivery()
   const own = form.hasDelivery ? ownDeliveryStatus(events) : undefined
-  const workflow = form.workflow()
-  const state = workflow === undefined || record === null ? undefined : Reflect.get(record, workflow.field)
-  const withdrawn = typeof state === 'string' && state !== workflow?.live
   const savedAt = record?.updatedAt
-  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), withdrawn)
+  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), isWithdrawn(form.workflow(), record))
 }
 
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
@@ -58,8 +61,9 @@ export function retrySuffix(t: Translate, queued: boolean): string {
 }
 
 /** The toast for a delivery that failed after the save answered, or whose answer said so. */
-export function deliveryFailedText(t: Translate): string {
-  return `${t('editorStatus.delivery.failed')}${retrySuffix(t, false)}`
+export function deliveryFailedText(t: Translate, withdrawn: boolean, canRerender: boolean): string {
+  const lead = t(withdrawn ? 'editorStatus.delivery.withdrawFailed' : 'editorStatus.delivery.failed')
+  return canRerender ? `${lead}${retrySuffix(t, false)}` : `${lead} ${t('editorStatus.delivery.askAdmin')}`
 }
 
 /** What a person can do about a delivery that failed for good: re-render it, or tell an administrator. */
@@ -91,7 +95,8 @@ export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): Ac
     const status = ownDeliveryStatus(outcome.events)
     if (status === undefined || status === 'done') return
     const { t, toast } = ctx.input.deps
-    if (status === 'error') toast.error(deliveryFailedText(t), RETRY_TOAST_MS)
+    const withdrawn = isWithdrawn(ctx.input.form.workflow(), outcome.record)
+    if (status === 'error') toast.error(deliveryFailedText(t, withdrawn, ctx.input.deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
     else ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
   })
 }

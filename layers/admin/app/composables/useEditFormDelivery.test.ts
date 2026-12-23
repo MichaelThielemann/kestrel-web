@@ -513,7 +513,7 @@ describe('useEditFormDelivery: polls, rights and a withdrawal that failed', () =
     ['is tried again', false, 'retrying', 'editorStatus.delivery.withdrawRetrying'],
     ['gave up', true, null, 'editorStatus.delivery.withdrawFailed'],
   ])('says the page is still online when a withdrawal failed and %s, although its entry did not change', async (_case, gaveUp, wait, text) => {
-    const failed = entry({ stale: true, staleError: 'x', staleFailed: gaveUp })
+    const failed = entry({ stale: true, staleSince: 9, staleError: 'x', staleFailed: gaveUp })
     const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValue([failed])
     const { form, toast } = following(api)
     await form.snapshotDelivery()
@@ -521,5 +521,18 @@ describe('useEditFormDelivery: polls, rights and a withdrawal that failed', () =
     await vi.advanceTimersByTimeAsync(1000)
     expect(form.deliveryWait.value).toBe(wait)
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text), expect.any(Number))
+  })
+
+  it.each([
+    ['is left alone while its mark is the one from before', 3, 'pending'],
+    ['counts once the withdrawal marked the page again', 9, 'retrying'],
+  ])('an earlier failed render with the same error %s', async (_case, staleSince, wait) => {
+    const earlier = entry({ stale: true, staleSince: 3, staleError: 'x' })
+    const api = vi.fn().mockResolvedValueOnce([earlier]).mockResolvedValue([{ ...earlier, staleSince }])
+    const { form } = following(api)
+    await form.snapshotDelivery()
+    form.trackDelivery(5, true, true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(form.deliveryWait.value).toBe(wait)
   })
 })

@@ -179,3 +179,28 @@ describe('followWrite', () => {
     expect(calls).toEqual([[42, true, true], [43, false, false]])
   })
 })
+
+describe('a withdrawal whose delivery the save answer reports as failed', () => {
+  async function toastOfWithdrawal(canRerender: boolean) {
+    const { deps, toast } = fakeDeps()
+    deps.capabilities = { ...deps.capabilities, has: () => canRerender }
+    const ctx: ActionContext<Input, SaveOutcome> = {
+      input: { deps, form: { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }) } },
+      result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('error'), failure: null, failed: false },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    }
+    await deliveryToast<Input>().run(ctx)
+    return toast
+  }
+
+  it('says the page is still online and where to re-render it', async () => {
+    const toast = await toastOfWithdrawal(true)
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.withdrawFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
+  })
+
+  it('names an administrator instead of the tab to someone who cannot re-render', async () => {
+    const toast = await toastOfWithdrawal(false)
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.withdrawFailed editorStatus.delivery.askAdmin', 10_000)
+  })
+})
