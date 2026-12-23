@@ -239,6 +239,16 @@ export interface PresetSession {
   secureCookie?: boolean;
 }
 
+/** The settings of the `presence` feature. */
+export interface PresetPresence {
+  /**
+   * Show in the page list, the tree, collection lists and the overview who is editing an entry. Off by default: the
+   * names then show only in the editor of a record, to people who have it open themselves. On, everyone who may write
+   * a collection sees who is editing its entries without opening them and without being named there.
+   */
+  inLists?: boolean;
+}
+
 export interface PresetModuleConfigOptions {
   dataDir: string;
   blobstore: ModuleEntry;
@@ -296,6 +306,8 @@ export interface PresetModuleConfigOptions {
   transfer?: PresetTransfer;
   /** The settings of the `inbox` feature. */
   inbox?: PresetInbox;
+  /** The settings of the `presence` feature. */
+  presence?: PresetPresence;
   /**
    * The workflow of each collection for the `workflow` feature, as a template name (`"default"`, `"review"`) or a
    * definition; `false` leaves a collection out. Every other multi collection with a status workflow gets `"default"`.
@@ -369,6 +381,17 @@ export function withMediaListing(roles: Record<string, string[]>): Record<string
 function requireOption<T>(value: T | undefined, name: string): T {
   if (value === undefined) throw new Error(`presetModuleConfig: option "${name}" is required`);
   return value;
+}
+
+function presenceInLists(presence: unknown, enabled: boolean): boolean {
+  if (presence === undefined) return false;
+  if (!isPlainRecord(presence)) throw new Error("presetModuleConfig: presence must be an object such as { inLists: true }");
+  const unknown = Object.keys(presence).find((key) => key !== "inLists");
+  if (unknown !== undefined) throw new Error(`presetModuleConfig: presence has no option "${unknown}"; the one it takes is inLists`);
+  const inLists: unknown = presence.inLists;
+  if (inLists !== undefined && typeof inLists !== "boolean") throw new Error("presetModuleConfig: presence.inLists must be true or false");
+  if (inLists === true && !enabled) throw new Error('presetModuleConfig: presence.inLists needs the feature "presence", which is off; add "presence" to features, or remove presence.inLists');
+  return inLists === true;
 }
 
 function imagePixelLimit(overrides: PresetModuleConfigOptions["overrides"]): number {
@@ -1003,7 +1026,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     }, { ...mfa }));
   }
   if (enabled.has("insights")) modules.push({ use: "@michaelthielemann/kestrel-insights", config: {} });
-  if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: {} });
+  const inLists = presenceInLists(options.presence, enabled.has("presence"));
+  if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: inLists ? { peek: true } : {} });
   if (enabled.has("inbox")) {
     modules.push(preset(INBOX_MODULE, {
       types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : []), ...(enabled.has("workflow") ? [{ use: WORKFLOW_MODULE }] : [])]),

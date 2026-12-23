@@ -275,7 +275,7 @@ export type WorkflowPipelineName<K extends string> =
   | `scheduleTransition${Capitalized<K>}${string}`
   | `unscheduleTransition${Capitalized<K>}${string}`;
 
-export type PresencePipelineName<K extends string> = `touch${Capitalized<K>}Presence` | `leave${Capitalized<K>}Presence`;
+export type PresencePipelineName<K extends string> = `touch${Capitalized<K>}Presence` | `leave${Capitalized<K>}Presence` | `peek${Capitalized<K>}Presence`;
 
 export type MultiCollectionPipelineName<K extends string> =
   | `list${Capitalized<K>}`

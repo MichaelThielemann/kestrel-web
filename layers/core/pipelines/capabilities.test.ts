@@ -32,7 +32,7 @@ const playgroundModules = [
   { use: "@michaelthielemann/kestrel-insights" },
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
-  { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-presence-memory", config: { peek: true } },
   { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset"] } },
 ];
 
@@ -63,8 +63,8 @@ describe("collectionVerbs", () => {
   });
 
   it("returns the fixed pipeline names for settings and redirects without restating the naming rule", () => {
-    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence", typeStatus: "settingsTypeStatus" });
-    expect(collectionVerbs("redirects", { kind: "single", fields: {} })).toEqual({ get: "getRedirects", set: "setRedirects", presence: "touchRedirectsPresence", leavePresence: "leaveRedirectsPresence", typeStatus: "redirectsTypeStatus" });
+    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence", peekPresence: "peekSettingsPresence", typeStatus: "settingsTypeStatus" });
+    expect(collectionVerbs("redirects", { kind: "single", fields: {} })).toEqual({ get: "getRedirects", set: "setRedirects", presence: "touchRedirectsPresence", leavePresence: "leaveRedirectsPresence", peekPresence: "peekRedirectsPresence", typeStatus: "redirectsTypeStatus" });
   });
 
   it("adds the delivery verbs only for pages and the reference verbs for every multi collection", () => {

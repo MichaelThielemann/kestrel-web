@@ -13,12 +13,12 @@ import { trashPipelineNames } from "./features/trash";
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll", "rerender",
-  "presence", "leavePresence", "typeStatus",
+  "presence", "leavePresence", "peekPresence", "typeStatus",
   "workingCopy", "saveWorkingCopy", "applyWorkingCopy", "discardWorkingCopy", "listWorkingCopies",
   "trash", "restoreFromTrash", "restoreTranslationFromTrash", "purgeTrash", "emptyTrash",
 ] as const;
 
-export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence", "typeStatus"] as const;
+export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence", "peekPresence", "typeStatus"] as const;
 
 export type MultiVerb = (typeof MULTI_VERBS)[number];
 export type SingleVerb = (typeof SINGLE_VERBS)[number];
@@ -56,7 +56,7 @@ export function collectionVerbs(
   workingCopies = false,
 ): Partial<Record<CollectionVerb, string>> {
   const presence = presencePipelineNames(name);
-  const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave, typeStatus: typeStatusPipeline(name) };
+  const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave, peekPresence: presence.peek, typeStatus: typeStatusPipeline(name) };
   if (name === "settings") return { ...SETTINGS_PIPELINES, ...presenceVerbs };
   if (name === "redirects") return { ...REDIRECTS_PIPELINES, ...presenceVerbs };
   if (!isGenericCollection(name)) return {};

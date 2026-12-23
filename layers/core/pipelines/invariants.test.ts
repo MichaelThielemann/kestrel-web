@@ -58,7 +58,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-insights" },
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
-  { use: "@michaelthielemann/kestrel-presence-memory" },
+  { use: "@michaelthielemann/kestrel-presence-memory", config: { peek: true } },
   { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed", "workflow.missed"] } },
   { use: "@michaelthielemann/kestrel-transfer-default" },
   { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: {} } },

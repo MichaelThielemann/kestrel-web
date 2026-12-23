@@ -46,7 +46,7 @@ import revisions, { revisionPipelineNames } from "./features/revisions";
 import { workingCopiesOf, workingCopyFindings, workingCopyPipelineNames } from "./features/workingCopies";
 import trash, { contentTrashConfigured, trashPipelineNames, trashedCollections } from "./features/trash";
 import mfa from "./features/mfa";
-import presence, { presencePipelineNames } from "./features/presence";
+import presence, { presencePeekAllowed, presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
 import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
@@ -115,7 +115,7 @@ export const staticPipelineNames = [
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
   "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash", "anonymizeTrashActor",
   "emitDueTransitions", "reassignWorkflowActor", "retryReassignWorkflowActor",
-  "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence",
+  "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence", "peekPagePresence", "peekSettingsPresence", "peekRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
@@ -925,6 +925,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.eventsQueued = enabledFeatures.has("eventsQueue");
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
+  context.presenceInLists = presencePeekAllowed(options.modules);
   context.redirectsEnabled = enabledFeatures.has("redirects");
   context.deliveryEnabled = enabledFeatures.has("delivery");
   context.revisionsRecorded = enabledFeatures.has("revisions");
@@ -973,6 +974,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const presenceNames = presencePipelineNames(name);
     composablePipelineNames.add(presenceNames.touch);
     composablePipelineNames.add(presenceNames.leave);
+    composablePipelineNames.add(presenceNames.peek);
     if (model.kind === "multi") {
       composablePipelineNames.add(workflowPipelineNames(name).missed);
       const names = revisionPipelineNames(name);

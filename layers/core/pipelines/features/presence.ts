@@ -1,3 +1,4 @@
+import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
@@ -11,12 +12,20 @@ export const PRESENCE_MODULE = "@michaelthielemann/kestrel-presence-memory";
 export interface PresencePipelineNames {
   touch: string;
   leave: string;
+  peek: string;
 }
 
-/** The pipelines that mark the caller as present on a record of `name`, or on a single collection itself, and end that mark: `touch<Singular>Presence`, `leave<Singular>Presence`. */
+/** Whether the presence module among `modules` allows peeking (`peek: true`), which composes the reads behind the marks in lists. */
+export function presencePeekAllowed(modules: readonly { use: string; config?: unknown }[]): boolean {
+  const entry = modules.find((candidate) => candidate.use === PRESENCE_MODULE);
+  const config: unknown = entry === undefined ? undefined : effectiveModuleConfig(entry);
+  return typeof config === "object" && config !== null && "peek" in config && config.peek === true;
+}
+
+/** The pipelines that mark the caller as present on a record of `name`, or on a single collection itself, end that mark and read who is there: `touch<Singular>Presence`, `leave<Singular>Presence`, `peek<Singular>Presence`. */
 export function presencePipelineNames(name: string): PresencePipelineNames {
   const { singular } = collectionNames(name);
-  return { touch: `touch${singular}Presence`, leave: `leave${singular}Presence` };
+  return { touch: `touch${singular}Presence`, leave: `leave${singular}Presence`, peek: `peek${singular}Presence` };
 }
 
 /**
@@ -36,8 +45,12 @@ export default function presence(context: PresetContext): FeatureModule {
     const guard: PresetEntry<PresetStep>[] = ["authn.requireUser", `authz.require:${name}.write`];
     pipelines[names.touch] = [...guard, `presence.touch:${name}`];
     pipelines[names.leave] = [...guard, `presence.leave:${name}`];
-    const path = collections[name]?.kind === "multi" && isGenericCollection(name) ? `/${name}/:id/presence` : `/${name}/presence`;
+    const many = collections[name]?.kind === "multi" && isGenericCollection(name);
+    const path = many ? `/${name}/:id/presence` : `/${name}/presence`;
     triggers.push({ http: `POST ${path}`, pipeline: names.touch }, { http: `DELETE ${path}`, pipeline: names.leave });
+    if (context.presenceInLists !== true) continue;
+    pipelines[names.peek] = [...guard, `presence.peek:${name}${many ? "" : "?single"}`];
+    triggers.push({ http: `GET /admin/presence/${name}`, pipeline: names.peek });
   }
   return {
     modules: [PRESENCE_MODULE],

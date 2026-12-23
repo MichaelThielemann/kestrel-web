@@ -63,6 +63,8 @@ export interface PresetContext {
   trashEnabled?: boolean;
   /** Whether the `workflow` feature is enabled; set once by `definePreset` before the features are built. */
   workflowEnabled?: boolean;
+  /** Whether the presence module allows peeking, which composes the reads behind the marks in lists; set once by `definePreset` before the features are built. */
+  presenceInLists?: boolean;
   /** Whether the `redirects` feature is enabled; set once by `definePreset` before the features are built. */
   redirectsEnabled?: boolean;
   /** Whether the `delivery` feature is enabled; set once by `definePreset` before the features are built. */

@@ -1,3 +1,6 @@
+import { MAX_PEEK_IDS } from "@michaelthielemann/kestrel-presence-memory";
+import { PRESENCE_PEEK_BATCH } from "../app/utils/presence-peek";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkPreset, collectionVerbs, presetModuleConfig } from "./index";
@@ -113,5 +116,69 @@ describe("presetModuleConfig with the presence feature", () => {
   it("adds the presence module only when the feature is listed", () => {
     expect(modulesFor(["presence"])).toContain(PRESENCE);
     expect(modulesFor([])).not.toContain(PRESENCE);
+  });
+});
+
+const listed = [...baseModules, { use: PRESENCE, config: { peek: true } }];
+
+describe("presence in lists", () => {
+  it("routes one read per collection behind sign-in and the write permission, a single document by its own form", () => {
+    const result = compose(["presence"], listed);
+    expect(result.problems).toEqual([]);
+    expect(stepsOf(result, "peekPagePresence")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "presence.peek:pages"]);
+    expect(stepsOf(result, "peekNewsPresence")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:news.write", "presence.peek:news"]);
+    expect(stepsOf(result, "peekFooterPresence")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:footer.write", "presence.peek:footer?single"]);
+    expect(httpTriggers(result).filter((trigger) => trigger.startsWith("GET "))).toEqual([
+      "GET /admin/presence/pages peekPagePresence",
+      "GET /admin/presence/news peekNewsPresence",
+      "GET /admin/presence/footer peekFooterPresence",
+      "GET /admin/presence/settings peekSettingsPresence",
+    ]);
+    expect(collectionVerbs("pages", collections.pages)).toMatchObject({ peekPresence: "peekPagePresence" });
+    expect(collectionVerbs("settings", collections.settings)).toMatchObject({ peekPresence: "peekSettingsPresence" });
+  });
+
+  it("routes nothing while the module does not allow peeking", () => {
+    for (const modules of [[...baseModules, { use: PRESENCE }], [...baseModules, { use: PRESENCE, config: { peek: false } }]]) {
+      const result = compose(["presence"], modules);
+      expect(result.preset.pipelines.filter((pipeline) => pipeline.name.startsWith("peek"))).toEqual([]);
+      expect(httpTriggers(result).filter((trigger) => trigger.startsWith("GET "))).toEqual([]);
+    }
+  });
+});
+
+describe("presetModuleConfig with presence in lists", () => {
+  function presenceEntry(features: readonly Feature[], presence?: unknown) {
+    const options: Record<string, unknown> = {
+      dataDir: "/srv/kestrel/data",
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve("/srv/kestrel/data", "blobs") } },
+      model: { types: { pages: { kind: "multi", fields: { slug: { type: "text" }, title: { type: "text" }, body: { type: "json" }, status: { type: "text" } } } } },
+      features,
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: "scrypt$00$00" },
+      ...(presence === undefined ? {} : { presence }),
+    };
+    return presetModuleConfig(boundaryCast<Parameters<typeof presetModuleConfig>[0]>(options, "json")).find((entry) => entry.use === PRESENCE);
+  }
+
+  it("allows peeking only when asked to", () => {
+    expect(presenceEntry(["presence"])?.config).toEqual({});
+    expect(presenceEntry(["presence"], { inLists: false })?.config).toEqual({});
+    expect(presenceEntry(["presence"], { inLists: true })?.config).toEqual({ peek: true });
+  });
+
+  it("refuses presence in lists without presence, naming the cause and the fix", () => {
+    expect(() => presenceEntry([], { inLists: true })).toThrow('presetModuleConfig: presence.inLists needs the feature "presence", which is off; add "presence" to features, or remove presence.inLists');
+  });
+
+  it("refuses a value that is no boolean and a key it does not know", () => {
+    expect(() => presenceEntry(["presence"], { inLists: "yes" })).toThrow("presetModuleConfig: presence.inLists must be true or false");
+    expect(() => presenceEntry(["presence"], { lists: true })).toThrow('presetModuleConfig: presence has no option "lists"; the one it takes is inLists');
+  });
+});
+
+describe("the batch a list asks for", () => {
+  it("stays far below the bound of the step", () => {
+    expect(PRESENCE_PEEK_BATCH * 2).toBeLessThanOrEqual(MAX_PEEK_IDS);
   });
 });
