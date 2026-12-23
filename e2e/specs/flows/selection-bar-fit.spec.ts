@@ -104,6 +104,19 @@ test("no control of the selection bar lies on another or on the padding at any w
   });
 });
 
+test("with reduced motion the narrow bar settles on a form that holds its content", async ({ page, adminApi }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await withRows(adminApi, async () => {
+    await tick(page, TRASH, 400);
+    const found: string[] = [];
+    for (const width of WALK.filter((value) => value >= 320 && value <= 400)) {
+      await resize(page, width);
+      found.push(...(await geometry(page)).map((what) => `${width}: ${what}`));
+    }
+    expect(found).toEqual([]);
+  });
+});
+
 test("focus stays on an action or on the menu button while the bar folds and unfolds", async ({ page, adminApi }) => {
   await withRows(adminApi, async () => {
     await patchSchema(page, reviewSteps);

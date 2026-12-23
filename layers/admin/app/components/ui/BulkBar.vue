@@ -176,6 +176,11 @@ onUnmounted(() => {
     white-space: nowrap;
   }
 
+  &,
+  & :deep(*:not(.ui-button)) {
+    transition-property: none;
+  }
+
   &__actions :deep(.ui-button) {
     flex: 0 0 auto;
   }
