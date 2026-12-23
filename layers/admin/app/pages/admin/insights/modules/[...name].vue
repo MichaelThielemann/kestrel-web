@@ -150,6 +150,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     &__body {
       @include mixins.page-body;
+      background: var(--k-bg-surface);
     }
 
     &__head {

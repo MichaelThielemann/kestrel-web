@@ -95,6 +95,8 @@ defineExpose({ focusTitle })
       gap: var(--k-space-8);
       min-block-size: 0;
       padding: var(--k-space-4) var(--k-space-12) var(--k-space-12);
+      border-block-start: var(--k-line) solid var(--k-border);
+      --ui-table-end-line: 0;
 
       &:empty {
         display: none;
@@ -103,7 +105,6 @@ defineExpose({ focusTitle })
       &--flush {
         gap: 0;
         padding: 0;
-        border-block-start: var(--k-line) solid var(--k-border);
 
         .ui-table {
           border: 0;
@@ -138,6 +139,10 @@ defineExpose({ focusTitle })
 
         .ui-empty {
           margin: var(--k-space-8) var(--k-space-12);
+        }
+
+        > .ui-stat-strip:last-child .ui-stat-strip__list {
+          margin-block-end: calc(-1 * var(--k-line));
         }
 
         @media (max-width: 40rem) {

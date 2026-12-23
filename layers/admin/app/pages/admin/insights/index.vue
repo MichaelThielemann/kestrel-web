@@ -24,7 +24,6 @@ const view = computed(() => {
 })
 
 const activeTab = computed<InsightsTabId>(() => insightsTabFromQuery(route.query.tab))
-const flush = computed(() => view.value === 'ready' && activeTab.value === 'live')
 
 function setTab(tab: InsightsTabId) {
   return router.replace({ query: { ...route.query, tab } })
@@ -65,7 +64,7 @@ function onTabSelect(id: string) {
       </template>
     </KestrelAdminBar>
 
-    <div class="insights__body" :class="{ 'insights__body--flush': flush }">
+    <div class="insights__body">
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
       <p v-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
@@ -102,16 +101,11 @@ function onTabSelect(id: string) {
     }
 
     &__body {
-      @include mixins.page-body;
+      @include mixins.list-body;
       overflow: hidden;
 
-      &--flush {
-        gap: 0;
-        padding: 0;
-
-        > :not(.insights__tabs) {
-          margin: var(--k-space-12) var(--k-space-12) 0;
-        }
+      > :not(.insights__tabs) {
+        margin: var(--k-space-8) var(--k-space-10) 0;
       }
     }
 

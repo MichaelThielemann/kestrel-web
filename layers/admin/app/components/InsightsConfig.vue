@@ -109,22 +109,19 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .insights-config-tab {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-8);
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
 
     &__bar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--k-space-6) var(--k-space-8);
+      @include mixins.list-bar;
     }
 
     &__segment,
@@ -157,7 +154,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     &__body {
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-10);
     }
 
     &__rest {
@@ -165,6 +161,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       flex-direction: column;
       align-items: flex-start;
       gap: var(--k-space-6);
+      padding: var(--k-space-8) var(--k-space-10) 0;
     }
 
     &__rest-list {

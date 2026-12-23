@@ -181,7 +181,7 @@ await fetchRows()
         <KestrelUiButton v-if="hasTrash" :to="trashLink" variant="ghost" size="sm" icon="trash" class="list__trash">{{ trashCount.count.value === null ? t('trash.title') : t('trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
       </div>
 
-      <KestrelUiAlert v-if="error" variant="error" class="list__error">
+      <KestrelUiAlert v-if="error" variant="error" band class="list__error">
         <KestrelUiMessageLines :text="error" />
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
@@ -205,7 +205,7 @@ await fetchRows()
         @duplicate="duplicate"
       />
 
-      <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" class="list__error">
+      <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" band class="list__error">
         {{ t('list.searchPageOnly') }}
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
@@ -347,10 +347,9 @@ await fetchRows()
     min-height: 0;
 
     &__body {
-      @include mixins.page-body;
+      @include mixins.list-body;
     }
 
-    &__bar,
     &__error,
     &__pager {
       flex: 0 0 auto;
@@ -358,18 +357,16 @@ await fetchRows()
 
     &__bulkbar {
       position: sticky;
-      inset-block-end: 0;
+      inset-block-end: var(--k-space-8);
       z-index: 1;
       flex: 0 0 auto;
       align-self: flex-start;
+      margin: var(--k-space-8);
       box-shadow: var(--k-shadow-popover);
     }
 
     &__bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--k-space-8);
+      @include mixins.list-bar;
     }
     &__trash { margin-inline-start: auto; }
     &__search {
@@ -390,7 +387,7 @@ await fetchRows()
       line-height: var(--k-leading-md);
     }
     &__search-status {
-      padding-block: var(--k-space-6);
+      padding: var(--k-space-6) var(--k-space-10);
     }
     &__searching {
       justify-content: center;

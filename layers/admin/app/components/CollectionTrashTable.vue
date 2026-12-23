@@ -113,11 +113,8 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
   text-decoration: underline dotted;
   text-underline-offset: var(--k-space-4);
 }
-@media (hover: hover) {
-  .collection-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
-}
 .collection-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
-.collection-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
+.collection-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset var(--k-space-4) 0 0 var(--k-accent); }
 .collection-trash-table__line {
   display: none;
   align-items: center;

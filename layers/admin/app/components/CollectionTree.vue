@@ -136,7 +136,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
 <template>
   <div class="collection-tree">
     <p class="collection-tree__vh" role="status" aria-live="polite">{{ matchStatus }}</p>
-    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiEmptyState
       v-else-if="!loading && rows.length === 0 && filtering"
       icon="search"
@@ -254,7 +254,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     }
     &__count {
       margin: 0;
-      padding-block: var(--k-space-6);
+      padding: var(--k-space-6) var(--k-space-10);
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);

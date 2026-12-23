@@ -214,8 +214,10 @@ async function setTab(value: unknown) {
         display: none;
       }
 
+      background: var(--k-bg-surface);
+
       &:not(.system__panel--form) {
-        background: var(--k-bg-surface);
+        --ui-table-end-line: var(--k-line);
       }
 
       &--form {

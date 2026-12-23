@@ -1582,6 +1582,10 @@
 - In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
   stands in the column of the drag handles. In the folder tree of the media library the selected folder has a bar over
   the whole height of its row and an icon in the accent colour.
+- Collection lists, the trash, System and Insights views sit on the white surface, flush with header and rail, with a
+  filter row closed by a line. `--ui-table-sticky-top`, `--ui-table-end-line` and the SCSS mixins `list-body` and
+  `list-bar` describe that layout. Table heads and sticky columns take the colour of the table, and panels draw a line
+  under their head.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

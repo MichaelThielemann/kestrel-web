@@ -82,22 +82,19 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .insights-pipelines {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-8);
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
 
     &__bar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--k-space-8);
+      @include mixins.list-bar;
     }
 
     &__count {

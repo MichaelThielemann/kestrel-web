@@ -82,7 +82,7 @@ function onKeydown(e: KeyboardEvent) {
       </KestrelUiBulkBar>
       <KestrelUiButton v-else-if="trash.canEmpty.value && total > 0" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" variant="error">
+    <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="collection-trash__retry" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton>
     </KestrelUiAlert>
@@ -102,35 +102,38 @@ function onKeydown(e: KeyboardEvent) {
   </section>
 </template>
 
-<style lang="scss" scoped>
-.collection-trash {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-10);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+<style lang="scss">
+@use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
+
+#{$root} .collection-trash {
+  @include mixins.list-body;
 }
+</style>
+
+<style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .collection-trash__lede {
   flex-shrink: 0;
   margin: 0;
+  padding: var(--k-space-8) var(--k-space-10);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 }
 .collection-trash__bar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  min-height: 2.5rem;
+  @include mixins.list-bar;
+  min-height: calc(var(--k-h-control) + 2 * var(--k-space-4) + var(--k-line));
 }
-.collection-trash__table { overflow-x: auto; }
+.collection-trash__table { flex-shrink: 0; overflow-x: auto; }
 .collection-trash__retry { margin-inline-start: var(--k-space-8); }
 .collection-trash__loading {
   display: flex;
   align-items: center;
   gap: var(--k-space-6);
   margin: 0;
+  padding: var(--k-space-12) var(--k-space-10);
   color: var(--k-text-secondary);
 }
 </style>

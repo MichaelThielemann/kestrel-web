@@ -76,7 +76,7 @@ const { t } = useT()
   .insights-triggers {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-16);
+    gap: var(--k-space-8);
     overflow-y: auto;
     min-height: 0;
 
@@ -84,7 +84,8 @@ const { t } = useT()
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
-      margin: 0 0 var(--k-space-6);
+      margin: 0;
+      padding: var(--k-space-8) var(--k-space-10) var(--k-space-6);
     }
 
     &__empty {

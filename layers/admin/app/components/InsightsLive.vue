@@ -186,8 +186,8 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
     &__content {
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-10);
-      padding: var(--k-space-12);
+      gap: var(--k-space-8);
+      padding-block-end: var(--k-space-12);
     }
 
     &__updated {
@@ -200,10 +200,12 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
-      margin: 0 0 var(--k-space-6);
+      margin: 0;
+      padding: var(--k-space-8) var(--k-space-10) var(--k-space-6);
     }
 
     &__empty {
+      padding-inline: var(--k-space-10);
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);

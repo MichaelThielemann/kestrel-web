@@ -37,6 +37,10 @@ onUpdated(labelCells)
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
+#{$root} :where(.ui-table:not(.ui-table--plain) tbody tr) {
+  background: var(--k-bg-surface);
+}
+
 #{$root} {
   .ui-table {
     --ui-table-select-w: 2.75rem;
@@ -65,7 +69,7 @@ onUpdated(labelCells)
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
-      background: var(--k-bg-canvas);
+      background: var(--k-bg-surface);
     }
 
     td[data-numeric] {
@@ -79,7 +83,7 @@ onUpdated(labelCells)
     }
 
     tbody tr:last-child > * {
-      border-bottom: 0;
+      border-bottom-width: var(--ui-table-end-line, 0);
     }
 
     &--sticky thead th {
@@ -128,7 +132,7 @@ onUpdated(labelCells)
       width: 1%;
       white-space: nowrap;
       vertical-align: middle;
-      background: var(--k-bg-canvas);
+      background: inherit;
     }
     &__col--select {
       left: 0;
