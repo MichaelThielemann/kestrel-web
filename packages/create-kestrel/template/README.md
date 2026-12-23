@@ -28,7 +28,9 @@ process environment instead. See `.env.example` for the full list.
 ## Site URL and robots.txt
 
 With the `delivery` feature, every published page is written as static HTML under `data/blobs/site/` (or the
-`site/` prefix of the S3 bucket), together with `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`.
+`site/` prefix of the S3 bucket), together with `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` and the search index `_search/<locale>.json`.
+These files name or contain every delivered page: list a folder that only your web server protects in `unlistedPaths`
+of `presetModuleConfig()` in `kestrel.config.ts`.
 
 - `NUXT_PUBLIC_SITE_URL` is the public site's absolute URL, such as `https://example.org` or, for a site
   below the host's root, `https://example.org/site`. Every page's canonical link and `og:url`, the
@@ -55,7 +57,7 @@ to the proxy to the Node server, for example with nginx and the filesystem blobs
 `KESTREL_DATA_DIR` or `data/` under the app root:
 
 ```nginx
-location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$ {
+location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9-]+\.json)$ {
   root <data dir>/blobs/site;
   charset utf-8;
   expires -1;

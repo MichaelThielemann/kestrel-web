@@ -115,7 +115,7 @@ overrides:
   links and SEO fields, every page's canonical link and `og:url`, and with `delivery` the URLs in
   `sitemap.xml`, `robots.txt` and the llms files. Under `nuxt dev`, left empty, it is the dev server's own
   origin (such as `http://localhost:3000`); a production build keeps it empty.
-- With `delivery`, the Node server answers `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt`
+- With `delivery`, the Node server answers `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` and, with `search`, `/_search/<locale>.json`
   with the bytes of the last export, the same files a static host serves from the export, and 404 for one
   not written; a file of the same name in the app's `public/` directory is served instead.
 - Admin UI is built from `layers/admin/app/components/ui` (see `docs/architecture.md` § UI kit first);

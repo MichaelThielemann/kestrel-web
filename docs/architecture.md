@@ -3092,6 +3092,12 @@ because of a failed request), so an empty field shows what will actually be deli
 
 ## Site search
 
+The preset option `search` sets `search.enabled` of `delivery-static` and reserves `/_search`; `features/delivery.ts`
+reads it off the module list and composes `serveSearchIndex` (`GET /_search/:file`, ending in the `indexFile` field
+cut) and, with `eventsQueue`, `refreshSearch` on `delivery.searchStale` in the `pages` lane. The handler for the index
+files at the site root answers it, `asset-404` lets `/_search/<name>.json` pass, and System → Delivery lists
+`exports.search`. `e2e/specs/flows/site-search.spec.ts` follows a page from the export to a search and out again.
+
 `app/composables/useSiteSearch.ts` (`layers/public`) holds the loading and the state: one file per URL and tab, shared
 by its users, the request aborted when the last one unmounts. `app/utils/site-search.ts` is the pure part: parsing the
 file, normalisation, matching, ranking and the highlight segments. MiniSearch is imported with `import()` in the

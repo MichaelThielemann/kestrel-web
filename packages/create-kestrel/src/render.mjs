@@ -75,6 +75,7 @@ export function templateValues(answers, versions) {
     FEATURES: jsonList(answers.features),
     MIGRATIONS_IMPORT: answers.features.includes(MIGRATIONS_FEATURE) ? "migrations" : null,
     MIGRATIONS: answers.features.includes(MIGRATIONS_FEATURE) ? "{ migrations }" : null,
+    SEARCH: answers.features.includes("delivery") ? "true" : null,
     AUDIT: answers.features.includes("audit") ? "{ retentionDays: 90 }" : null,
     MFA_KEY: answers.features.includes(MFA_FEATURE) ? "" : null,
     DEVICE_KEY: "",

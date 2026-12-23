@@ -20,6 +20,7 @@ const modules = presetModuleConfig({
   prefixPrimary,
   robots: envRobots(),
   replication: __ENV_REPLICATION__,
+  search: __SEARCH__,
   roles: {
     roles: { admin: ["*"], editor: [__PAGES_EDITOR_GRANTS__, "media.*", "images.read", "settings.read", "redirects.*"] },
     anonymous: ["pages.read", "settings.read", "media.read"],

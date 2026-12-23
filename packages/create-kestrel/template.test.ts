@@ -135,6 +135,11 @@ describe("projectFiles", () => {
     expect(files({ features: ["sanitizeSvg", "links"] }).has("app/blocks/Search.vue")).toBe(false);
   });
 
+  it("turns the search on in the preset only for a site with static delivery", () => {
+    expect(text(files({ features: ["sanitizeSvg", "delivery"] }), "kestrel.config.ts")).toContain("\n  search: true,\n");
+    expect(text(files({ features: ["sanitizeSvg", "links"] }), "kestrel.config.ts")).not.toContain("search:");
+  });
+
   it("uses the same search block as the playground", () => {
     const playground = readFileSync(new URL("../../playground/app/blocks/Search.vue", import.meta.url), "utf8");
     expect(text(files({}), "app/blocks/Search.vue")).toBe(playground);

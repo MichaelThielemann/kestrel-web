@@ -540,6 +540,13 @@
   `content.translationRefusals`, `workflow.translationRefusals` (with a workflow) and `site.translationRefusals`
   (routed collections) about the delete pipeline of the translation. An overridden referrer pipeline is left as
   written, and then the delete alone decides.
+- Site search from the static export: `presetModuleConfig({ search: true })` has delivery-static write
+  `_search/<locale>.json`, serves it at `GET /_search/:file`, lists its export under System → Delivery, and
+  `create-kestrel` sets it in a project with `delivery`. Off by default; an existing project is composed as before.
+  `application/json` belongs in the host's `gzip_types`, and `/_search/` in its rules.
+- `unlistedPaths` in `presetModuleConfig()`. `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index files name
+  or contain every delivered page, `llms-full.txt` with its whole text: a folder that only the web server protects is
+  open in them unless it is listed here. This holds for existing sites with `llms-full.txt` too.
 - `useSiteSearch()` in the public layer searches a site's pages in the browser, from the index file
   `/_search/<locale>.json` of the static export: ranked hits with marked words, typo tolerance, word starts and words
   inside compounds, German umlaut spellings. It renders nothing and sends no search term anywhere. The layer depends on
@@ -547,7 +554,6 @@
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
-  The preset does not yet configure the index file.
 - The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again

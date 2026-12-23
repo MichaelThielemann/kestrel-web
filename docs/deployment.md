@@ -411,7 +411,7 @@ server {
 
   client_max_body_size 6m;
 
-  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$ {
+  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9-]+\.json)$ {
     root /srv/mysite/data/blobs/site;
     charset utf-8;
     expires -1;
@@ -432,7 +432,7 @@ server {
 
     gzip on;
     gzip_vary on;
-    gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+    gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml application/json;
 
     location ^~ /api/ {
       gzip off;
@@ -552,6 +552,15 @@ Points that matter:
     collections. The page sizes of the collection lists, the media library and the media trash follow the value
     (25, 50, 100, 200, 250 and 500, those up to `maxLimit`).
 
+- **What the collected files hold.** `sitemap.xml`, `llms.txt`, `llms-full.txt` and, with the `search` option, the
+  search index files `_search/<locale>.json` name or contain every delivered page: addresses and titles in the first
+  two, the whole text in the last two. A folder that only the web server protects (basic auth, an address list) is
+  public in them. List every such folder in `unlistedPaths` of `presetModuleConfig()`, such as
+  `unlistedPaths: ["/intern", "/en/staff"]`: its pages are delivered as before and left out of all of them. Where the
+  whole site is protected, protect `/_search/` and the other files as strictly as the pages.
+- **The search index.** With `search: true`, `/_search/<locale>.json` is written beside the index files and served the
+  same way, by the Node server or by the location above. `application/json` belongs in `gzip_types` for it: an index
+  of 2,000 long pages is 7.7 MB, and 2.7 MB compressed. The `/api/` location keeps `gzip off`.
 - **Index files.** With `delivery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` are written to
   the blobstore under `site/` (`<dataDir>/blobs/site/` with the filesystem blobstore of §5). The Node server
   answers `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/llms-full.txt` from there: the bytes of the last
@@ -839,7 +848,7 @@ server {
 
   gzip on;
   gzip_vary on;
-  gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+  gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml application/json;
   gzip_static on;
 
   proxy_set_header Host $host;
@@ -1007,6 +1016,7 @@ in nginx. The two `map` blocks belong in the `http` context, like the ones of th
 map $uri $kestrel_object {
   ~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;
   ~^/(?:robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$  /site$uri;
+  ~^/_search/[A-Za-z0-9-]+\.json$                           /site$uri;
   /                                                          /site/index.html;
   ~^/(?<page>[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)/?$          /site/$page/index.html;
   default                                                    "";
@@ -1039,7 +1049,7 @@ server {
 
   gzip on;
   gzip_vary on;
-  gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+  gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml application/json;
 
   proxy_set_header Host $host;
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -1238,7 +1248,7 @@ nested locations inherit:
 
     gzip on;
     gzip_vary on;
-    gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+    gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml application/json;
 
     proxy_cache mysite;
     proxy_cache_key $host$uri;

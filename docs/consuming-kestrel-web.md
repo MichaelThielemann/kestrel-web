@@ -410,6 +410,8 @@ calls them before it has read a schema at all.
 | `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash"); `replaceOriginals: true` lets an editor replace a file by a new version of the same type under the same URL (§4, "Replacing a media file"), default `false` |
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
+| `search` | no | off — `true`, or `{ maxTextChars?, warnBytes? }`, writes the index files `useSiteSearch()` reads and serves them at `/_search/<locale>.json` (§8.5, "Site search"); needs the `delivery` feature |
+| `unlistedPaths` | no | none — public path prefixes, such as `"/intern"`, whose pages `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index leave out; every folder only the web server protects belongs here (§8, "Index files") |
 | `sitemap` | no | `true` — `false` writes no `sitemap.xml` |
 | `redirectedFiles` | no | `"keep"` — what static delivery does with the files of an address a redirect rule covers. `"keep"` leaves the last rendered page at the address, so nothing changes there until the host answers the rule. `"remove"` takes the files away; use it only with a host that answers rules at once (§9, "Redirects on a static host") |
 | `robots` | no | `{}` — `{ policy?: "allow" \| "disallow", extra?: string[] }` for `robots.txt`; without `policy`, the one `KESTREL_ROBOTS_POLICY` names, otherwise `allow` in a production build and `disallow` under `nuxt dev`, with a warning at boot. `extra` lines follow the policy verbatim. `false` leaves `robots.txt` to you. `envRobots()` from `#kestrel/config` reads the policy from `KESTREL_ROBOTS_POLICY` |
@@ -1424,7 +1426,7 @@ or a retry actually runs.
 | `sanitizeSvg` | kestrel-sanitize-svg | SVG sanitize step before the upload step in `uploadMedia`; only with this module configured does `layers/core` serve SVG inline (`inlineTypes`), otherwise SVGs are delivered as attachments. Required with `delivery` unless `image/svg+xml` is denied — see the note below the table |
 | `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, and a re-index step after the write of `setSettings`, `setRedirects` and each generic single |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
-| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
+| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
 | `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); with `delivery`, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
@@ -1653,7 +1655,8 @@ maxAgeSeconds: null, maxAttempts, backoffSeconds }`, because `definePreset()` re
 there (`preset/render-mode-needs-queue`) and a missing `rendererReadsDocument` or `render` falls back to the
 module's own defaults. A project whose own `dependencies` object leaves out `maxAgeSeconds` keeps the safety
 net off; the upgrade tool reports it. With `eventsQueue` it also
-gives the queue `delayMs: delaysFor(features)`, `{ refreshIndexes: 1000, refreshLlms: 3000 }`. Neither
+gives the queue `delayMs: delaysFor(features)`, `{ refreshIndexes: 1000, refreshLlms: 3000 }`, with `search` also `refreshSearch: 3000`
+(`delaysFor(features, { search: true })`). Neither
 delay is an option of `presetModuleConfig()`, and `definePreset()` refuses a `delayMs` that leaves out or
 changes the delay of a pipeline it composes, or a background `indexesDelayMs` other than 1000, whether
 `overrides` or a hand-written entry sets it (`preset/index-export-delays`). An override replaces the whole
@@ -1692,7 +1695,8 @@ worker: its row is due immediately, and `_events` reports it as `"queued"`, not 
 or unpublish therefore still completes before the write's response, while heavier or slower subscribers
 never share the request's time budget. Page re-renders and image renders run in lanes of their own, set
 on the `eventsQueue` module's `lanes` by the exported `lanesFor(features)`: `republishOutput` and
-`refreshLlms` in `pages` and `refreshIndexes` in `indexes` (with `delivery`), `generateImageVariants` in
+`refreshLlms` in `pages` and `refreshIndexes` in `indexes` (with `delivery`; with `search` also `refreshSearch` in
+`pages`, `lanesFor(features, { search: true })`), `generateImageVariants` in
 `variants` (with `images`). Each lane
 has its own worker loop that runs one job at a time, so a site-wide re-render never delays an upload's
 placeholders, a relayed publish, the login audit or an image render, and the relay never claims a lane row
@@ -3634,7 +3638,7 @@ Minimal nginx location for a filesystem blobstore (`root` = `<blobstore root>/si
 ```nginx
 gzip on;
 gzip_vary on;
-gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml;
+gzip_types text/css text/javascript application/javascript image/svg+xml text/plain text/xml application/xml application/json;
 gzip_static on;
 location /_nuxt/ { expires 1y; add_header Cache-Control "public, immutable"; }
 location ~ \.(meta\.json|kestrel-tmp)$ { return 404; }
@@ -3665,8 +3669,8 @@ they are served, about a quarter of their size for a typical page. nginx repeats
 export also holds a `<file>.gz` next to every text file, and `gzip_static on;` in the same block serves it as it is
 (about 0.02 ms). Set the option and `gzip_static` together, and only for a filesystem blobstore: a store behind
 another service, such as S3, serves no copies. Without the option the export holds no precompressed copies and
-`gzip_static` has nothing to serve. Leave `application/json` out of `gzip_types` wherever the same host
-also proxies the API. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the
+`gzip_static` has nothing to serve. `application/json` compresses the search index; a
+location that proxies the API keeps `gzip off`. `docs/deployment.md` §7.5 has the whole server block, including the proxied admin, and the
 variant for an S3 blobstore.
 
 Without more, an unknown path shows nginx's own English 404 page. `docs/deployment.md` §7.5 ("Serve the static
@@ -3727,7 +3731,7 @@ queue's retry (or, without the queue, re-run the delivery module's own removal) 
 
 ### Index files
 
-Next to the pages, `delivery-static` writes four files under its `prefix`, all from published content only:
+Next to the pages, `delivery-static` writes up to these files under its `prefix`, all from published content only:
 
 | file | holds | written from |
 |---|---|---|
@@ -3735,6 +3739,7 @@ Next to the pages, `delivery-static` writes four files under its `prefix`, all f
 | `robots.txt` | `Allow: /` or `Disallow: /` by the robots policy, the `extra` lines, and `Sitemap: <siteUrl>/sitemap.xml` when a sitemap is written | the config |
 | `llms.txt` | the index of https://llmstxt.org: H1 = `settings.title`, blockquote = `settings.description` (§3.5), then one section per delivered type with each page's `seo.title`/`title`, URL and `seo.description` | the database |
 | `llms-full.txt` | with `llms.full`, every page's `<main>` content as Markdown | the rendered HTML |
+| `_search/<locale>.json` | with `search`, every page's address, title, description, headings and `<main>` text, per language (§8.5, "Site search") | the rendered HTML |
 
 A page is listed while it serves a file: it has a path and its last render succeeded, or failed and still
 serves the previous output (after a failed blob write, a format written before the failure can already hold the new render). Drafts and pages whose `seo.noindex` is set are left out. A site with nothing
@@ -3742,14 +3747,21 @@ to list gets no `sitemap.xml` and a `robots.txt` without the `Sitemap:` line. Wh
 rendered output yet (before the first render, or when every render failed), the lists stay as they are and
 the export is recorded as skipped; `robots.txt` is still written.
 
+**These files name or contain every delivered page.** A folder that only the web server protects (basic auth, an
+address list) is open in them, `llms-full.txt` with its whole text. Put every such folder in `unlistedPaths` of
+`presetModuleConfig()`: `unlistedPaths: ["/intern"]` leaves `/intern` and everything below it, not `/internet`, out of
+`sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index. An entry is compared with the delivered path, locale
+prefix included; a changed list takes effect after a start.
+
 **When they are written.** Never inside a save: every change that alters what they list asks for an
 export (§4, the `delivery` notes), and the export runs on its own.
 
 - With `eventsQueue` (create-kestrel's default), `sitemap.xml`, `robots.txt` and `llms.txt` are written about
   one second after a save: `refreshIndexes` waits 1000 ms after the first request, so a burst of saves
   gives one export, and runs in the `indexes` lane, so a site-wide re-render never delays it.
-  `llms-full.txt` waits 3000 ms and runs in the `pages` lane after the re-renders queued before it, since
-  it reads their HTML.
+  `llms-full.txt` and the search index wait 3000 ms and run in the `pages` lane after the re-renders queued before
+  them, since they read their HTML. A page that was withdrawn leaves the search index with the index export, ahead of
+  those re-renders.
 - Without the queue, delivery-static's background loop writes `sitemap.xml`, `robots.txt` and `llms.txt` one
   second after the first request, before its next batch of renders, and `llms-full.txt` once no render is
   due. A failed export is retried after a backoff while the renders go on.
@@ -3779,6 +3791,7 @@ Nuxt answers its public files before any server route and before the allowlist, 
 your own is what the Node server sends, to every address, while the export still writes its own `robots.txt`
 under the prefix unless `robots: false`. The Node server answers the four paths only while `app.baseURL` is
 `/`; below another base URL they answer 404.
+With `search`, the Node server answers `/_search/<locale>.json` the same way, through `serveSearchIndex`.
 The preset's pipelines behind the four paths are `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt` and
 `serveLlmsFullTxt`, each `delivery.readIndexFile:<file>`; they exist only with `delivery`, and without it the
 four paths answer 404. Under `nuxt dev` no page is rendered, so `sitemap.xml` and `llms.txt` are there only
@@ -4134,7 +4147,11 @@ option:
 { "version": 1, "locale": "de", "entries": [{ "url": "/leistungen", "title": "…", "description": "…", "headings": ["…"], "text": "…" }] }
 ```
 
-The preset does not yet configure that option or serve the file at the origin.
+`search: true` in `presetModuleConfig()` turns it on: the export writes the files, the Node server answers
+`GET`/`HEAD /_search/:file` with them, and System → Delivery shows the last export as "Search index". It needs the
+`delivery` feature; `search: { maxTextChars, warnBytes }` cuts the text per page and sets the size a warning is logged
+at. `create-kestrel` sets it in a project with `delivery`. A page of the site opts out with `seo.noindex`, which also
+takes it out of search engines; a block that repeats other pages' teasers carries `data-kestrel-search="off"`.
 
 The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
 matching library, MiniSearch, is loaded with it: a site that does not use the composable ships none of it. The only
