@@ -181,7 +181,7 @@ describe('MediaLibrary selection in the grid', () => {
     expect(wrapper.find('.media-pick-bar').exists()).toBe(true)
   })
 
-  it('offers select all, then the delete as a danger action, in words at every width', async () => {
+  it('offers the details, select all, then the delete as a danger action, in words at every width', async () => {
     serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } })
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -189,7 +189,7 @@ describe('MediaLibrary selection in the grid', () => {
     await checkbox(wrapper, 'a.jpg').setValue(true)
 
     const buttons = bar(wrapper).findAll('button')
-    expect(buttons.map((b) => b.text() || b.attributes('aria-label'))).toEqual([text('media.selection.selectAllOnPage', { n: 2 }), en['mediaDetail.open'], en['media.selection.delete'], en['media.selection.clear']])
+    expect(buttons.map((b) => b.text() || b.attributes('aria-label'))).toEqual([en['mediaDetail.open'], text('media.selection.selectAllOnPage', { n: 2 }), en['media.selection.delete'], en['media.selection.clear']])
     expect(barButton(wrapper, en['media.selection.delete'])?.classes()).toContain('ui-button--danger')
     expect(bar(wrapper).find('.ui-button__hideable').exists()).toBe(false)
   })

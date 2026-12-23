@@ -1780,6 +1780,7 @@
 - The media library, its trash and the multi-file picker use `KestrelUiBulkBar` at the bottom above the pager, so
   ticking a file moves nothing. It no longer takes the place of the toolbar, or of the path and count in the picker, and
   "Empty trash" stays above the list. Its buttons are labelled at every width, and their tooltips show the key only.
+  "Details" comes first, so a narrow bar keeps it and moves "Select all" into its menu.
 - A media listing that a type or use filter empties says which filter did it and offers "Reset filters"
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,
