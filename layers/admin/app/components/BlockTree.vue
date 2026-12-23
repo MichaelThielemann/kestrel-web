@@ -84,6 +84,7 @@ function onMove(block: BlockRow, index: number, dir: -1 | 1): void {
 const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
   disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
   count: () => props.blocks.length,
+  keys: () => props.blocks.map((block) => block.id),
   commit: (from, to) => {
     const block = props.blocks[from]
     if (!block) return

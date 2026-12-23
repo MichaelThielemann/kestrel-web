@@ -49,6 +49,17 @@ async function firePointer(el: Element, type: string, init: { pointerId: number;
 }
 
 describe('BlockTree', () => {
+  it('drops a drag when the blocks change under it, so no other block is moved', async () => {
+    const ctx = createCtx()
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })
+    const grip = wrapper.findAll('.block-tree__handle')[0]!.element
+    await firePointer(grip, 'pointerdown', { pointerId: 1, clientY: 0 })
+    await firePointer(grip, 'pointermove', { pointerId: 1, clientY: 500 })
+    await wrapper.setProps({ blocks: [flatBlocks[1]!, flatBlocks[0]!] })
+    await firePointer(grip, 'pointerup', { pointerId: 1, clientY: 500 })
+    expect(ctx.ops.reorder).not.toHaveBeenCalled()
+  })
+
   it('puts the add button for the top level in the structure header, named plainly', async () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, sectionLabel: en['blocks.treeLabel'] } })
     const add = wrapper.get('.block-tree__section .block-tree__add-btn')
