@@ -1,20 +1,33 @@
 import type { Condition, ConditionOperator, ConditionRule } from "./app/types/kestrel";
 import { isEmptyValue } from "./empty-value";
 
-function resolvePath(field: string, scope: Record<string, unknown>): unknown {
-  const key = field.startsWith("./") ? field.slice(2) : field;
-  if (key === "" || key.startsWith("/") || key.startsWith("..") || key.includes("/") || key.includes(".")) {
-    return undefined;
-  }
-  return scope[key];
+/** The name of the field beside a condition that `path` refers to (`title` or `./title`); `undefined` for any other path. */
+export function siblingField(path: string): string | undefined {
+  const name = path.startsWith("./") ? path.slice(2) : path;
+  return name === "" || name.includes("/") || name.includes(".") ? undefined : name;
 }
 
-function compare(dep: unknown, target: number | string, op: "gt" | "gte" | "lt" | "lte"): boolean {
-  if (typeof dep !== typeof target || (typeof dep !== "number" && typeof dep !== "string")) return false;
+/** The names of the fields that `condition` reads, at any depth. */
+export function conditionFields(condition: Condition): string[] {
+  if ("and" in condition) return condition.and.flatMap(conditionFields);
+  if ("or" in condition) return condition.or.flatMap(conditionFields);
+  if ("not" in condition) return conditionFields(condition.not);
+  const name = siblingField(condition.field);
+  return name === undefined ? [] : [name];
+}
+
+type OrderOperator = "gt" | "gte" | "lt" | "lte";
+
+function inOrder<T extends number | string>(dep: T, target: T, op: OrderOperator): boolean {
   if (op === "gt") return dep > target;
   if (op === "gte") return dep >= target;
   if (op === "lt") return dep < target;
   return dep <= target;
+}
+
+function compare(dep: unknown, target: unknown, op: OrderOperator): boolean {
+  if (typeof dep === "number" && typeof target === "number") return inOrder(dep, target, op);
+  return typeof dep === "string" && typeof target === "string" && inOrder(dep, target, op);
 }
 
 function matchesPattern(dep: unknown, pattern: unknown): boolean {
@@ -41,8 +54,7 @@ function matchOperator(dep: unknown, op: ConditionOperator): boolean {
       case "gte":
       case "lt":
       case "lte":
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.entries(op) types values as `any` for a plain interface; op is declared ConditionOperator so target is number | string for these keys
-        ok = compare(dep, target as number | string, key);
+        ok = compare(dep, target, key);
         break;
       case "in":
         ok = Array.isArray(target) && (target as unknown[]).includes(dep);
@@ -65,7 +77,8 @@ function matchOperator(dep: unknown, op: ConditionOperator): boolean {
 }
 
 function evaluateRule(rule: ConditionRule, scope: Record<string, unknown>): boolean {
-  const dep = resolvePath(rule.field, scope);
+  const name = siblingField(rule.field);
+  const dep = name === undefined ? undefined : scope[name];
   if (rule.is !== undefined) return dep === rule.is;
   if (rule.op) return matchOperator(dep, rule.op);
   return !isEmptyValue(dep);

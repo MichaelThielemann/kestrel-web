@@ -2988,7 +2988,8 @@ not match.
 
 To catch a block change that breaks stored pages at build time, add the optional lock file
 `schemas/pages.body.lock.json`: with it, `nuxt build` stops when a block or prop is removed, a field type changes,
-a prop becomes required without a default or a required prop loses its default, unless a new migration file answers the change or you release it with
+a prop becomes required without a default, a required prop loses its default or the default changes of a prop that the
+condition of a required prop reads, unless a new migration file answers the change or you release it with
 `KESTREL_BLOCKS_LOCK=release nuxt build`, which rewrites the lock and prints the diff. Without the file nothing is
 compared. `kestrel check` reports a violation as `block-lock`. See "Lock the block schema" in `docs/migrations.md`.
 

@@ -217,9 +217,9 @@
   `role="combobox"` (new prop `ariaLabel` names it), the search input lives in the popover, and the admin string
   `combobox.toggle_options` is no longer used. Upgrade rule: drive the field in tests through the role `combobox` and
   the role `option`, and fill the search in the popover.
-- The editor refuses to save, publish or unpublish while a block has an empty required field (no value, `null`, `''`
-  or an empty list), the same as for the fields of the page. Before, the check was only advice: the block was stored
-  and the editor then reported that a block has problems without marking it. Now the block is marked in the block
+- The editor refuses to save, publish or unpublish while a block has an empty required field (no value and no default,
+  `null`, `''` or an empty list), the same as for the fields of the page. Before, the check was only advice: the block
+  was stored and the editor then reported that a block has problems without marking it. Now the block is marked in the block
   tree and opened, and its field takes the focus; on a phone the editor switches to the fields, also when a page field
   holds the error. A required block prop with a `condition` is required only while its condition shows it, in the
   admin and in the block schema the server checks alike (`if`/`then`); before, the server required it even while the
@@ -605,8 +605,8 @@
 - With `redirects` and `delivery`, the pipeline `requeueRedirectCoverage` re-renders the pages a change of the
   redirects concerns: those a rule now covers and those that were redirected.
 - An optional lock file for the block schema, `schemas/pages.body.lock.json`: when the project has it, `nuxt build` stops if a block
-  or prop is removed, a field type changes, a prop becomes required without a default or a required prop loses its default,
-  and names the changed blocks.
+  or prop is removed, a field type changes, a prop becomes required without a default, a required prop loses its default or
+  the default changes of a prop that the condition of a required prop reads, and names the changed blocks.
   A new file in `migrations/` named after the lock's newest one lifts the stop; `KESTREL_BLOCKS_LOCK=release nuxt build` accepts the change,
   rewrites the lock and prints the diff, and creates the file when there is none. `nuxt prepare` and the dev server only warn,
   and `kestrel check` reports `block-lock` (a warning when only a migration lifts the stop). Without the file nothing is compared. See "Lock the block schema" in `docs/migrations.md`.
@@ -2302,8 +2302,9 @@
 - A required block prop with a `default` may be missing in a stored page. The block schema and the admin refused it, so
   every page with the block failed to save and to import once the block got such a prop, although the block renders with
   the default. A stored `null` is still refused, the admin marks the field as required as before, and a field in a row
-  of a repeater has to be stored. The conditions of required props read the default of a prop that is not stored, as
-  the editor does.
+  of a repeater has to be stored. A default that is empty, or a date range without both ends, does not count. The
+  conditions of required props read the default of a prop that is not stored, as the editor does. A reader of the
+  content API can get a block without a required prop: the default is not in the answer.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload

@@ -1,5 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import type { SerializedBlock, SerializedField } from "../../app/types/kestrel";
-import { isEmptyValue } from "../../empty-value";
+import { boundaryCast } from "../../app/utils/cast";
+import { conditionFields } from "../../condition";
+import { ConditionSchemaError, checkCondition } from "../../condition-schema";
+import { defaultFillsRequired } from "../../prop-default";
 
 /** The optional lock file of the block schema, relative to the project root. It must not end in `.body.json`, which the schema scan bundles. */
 export const BLOCK_LOCK_FILE = "schemas/pages.body.lock.json";
@@ -7,11 +11,16 @@ export const BLOCK_LOCK_FILE = "schemas/pages.body.lock.json";
 /** The environment variable that releases a change of the block schema: with the value `release` the lock file is rewritten and the diff printed. */
 export const BLOCK_LOCK_RELEASE_VARIABLE = "KESTREL_BLOCKS_LOCK";
 
-/** What the lock records of one prop: the type signature of its field, whether it is required, and whether it has a default that is not empty. */
+/** What the lock records of one prop: the type signature of its field, whether it is required, and whether it has a default that a required field accepts. */
 export interface LockedProp {
   type: string;
   required: boolean;
   default: boolean;
+  /**
+   * Set for a prop that the condition of a required prop reads, with the default it has: the condition of a stored block
+   * without the prop is judged by it.
+   */
+  inCondition?: { default?: unknown };
 }
 
 /** The block schema as the lock file holds it: every block's props, and the migration files that existed when it was written. */
@@ -27,7 +36,9 @@ export type LockChange =
   | { kind: "block-removed"; block: string }
   | { kind: "prop-removed"; block: string; prop: string }
   | { kind: "prop-type-changed"; block: string; prop: string; from: string; to: string }
-  | { kind: "prop-required"; block: string; prop: string; added: boolean };
+  | { kind: "prop-required"; block: string; prop: string; added: boolean }
+  | { kind: "prop-default-lost"; block: string; prop: string }
+  | { kind: "prop-default-changed"; block: string; prop: string; from: unknown; to: unknown };
 
 function typeSignature(field: SerializedField): string {
   let signature: string = field.type;
@@ -40,14 +51,38 @@ function sorted<T>(entries: Iterable<[string, T]>): Record<string, T> {
   return Object.fromEntries([...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
-/** The lock for `definitions`, recording the newest of `migrations` as the last migration file already in place. */
-export function blockLockOf(definitions: readonly SerializedBlock[], migrations: readonly string[]): BlockLock {
-  const blocks = sorted(
-    definitions.map((definition): [string, Record<string, LockedProp>] => [
-      definition.name,
-      sorted(Object.entries(definition.fields).map(([prop, field]): [string, LockedProp] => [prop, { type: typeSignature(field), required: field.required, default: !isEmptyValue(field.default) }])),
+function readByRequired(fields: Record<string, SerializedField>): Set<string> {
+  const names = new Set<string>();
+  for (const { required, condition } of Object.values(fields)) {
+    if (!required || condition === undefined) continue;
+    try {
+      checkCondition(condition);
+    } catch (error) {
+      if (error instanceof ConditionSchemaError) continue;
+      throw error;
+    }
+    for (const name of conditionFields(condition)) names.add(name);
+  }
+  return names;
+}
+
+function defaultAsJson(field: SerializedField): { default?: unknown } {
+  return boundaryCast<{ default?: unknown }>(JSON.parse(JSON.stringify({ default: field.default })), "json");
+}
+
+function lockedProps(fields: Record<string, SerializedField>): Record<string, LockedProp> {
+  const read = readByRequired(fields);
+  return sorted(
+    Object.entries(fields).map(([prop, field]): [string, LockedProp] => [
+      prop,
+      { type: typeSignature(field), required: field.required, default: defaultFillsRequired(field), ...(read.has(prop) ? { inCondition: defaultAsJson(field) } : {}) },
     ]),
   );
+}
+
+/** The lock for `definitions`, recording the newest of `migrations` as the last migration file already in place. */
+export function blockLockOf(definitions: readonly SerializedBlock[], migrations: readonly string[]): BlockLock {
+  const blocks = sorted(definitions.map((definition): [string, Record<string, LockedProp>] => [definition.name, lockedProps(definition.fields)]));
   return { version: 1, lastMigration: [...migrations].sort().at(-1) ?? null, blocks };
 }
 
@@ -62,7 +97,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function lockedPropOf(value: unknown): LockedProp | undefined {
   if (!isRecord(value) || typeof value.type !== "string" || typeof value.required !== "boolean" || typeof value.default !== "boolean") return undefined;
-  return { type: value.type, required: value.required, default: value.default };
+  const prop: LockedProp = { type: value.type, required: value.required, default: value.default };
+  if (value.inCondition === undefined) return prop;
+  return isRecord(value.inCondition) ? { ...prop, inCondition: value.inCondition } : undefined;
 }
 
 /** Reads the text of a lock file; an unusable file is an `error` that names it. */
@@ -89,10 +126,14 @@ export function parseBlockLock(text: string): { lock: BlockLock } | { error: str
   return { lock: { version: 1, lastMigration: data.lastMigration, blocks } };
 }
 
+function conditionDefaultChanged(before: LockedProp, after: LockedProp): boolean {
+  return before.inCondition !== undefined && after.inCondition !== undefined && !isDeepStrictEqual(before.inCondition, after.inCondition);
+}
+
 /**
- * The changes of `current` against `locked` that break stored pages: a block or prop that is gone, a prop whose
- * field type changed, and a prop that is required without a default where the lock had none, an optional one or
- * one with a default.
+ * The changes of `current` against `locked` that can break stored pages: a block or prop that is gone, a prop whose
+ * field type changed, a prop that is required without a default where the lock had none, an optional one or one with a
+ * default, and another default of a prop that the condition of a required prop reads.
  * A new block, a new optional prop and a relaxed prop pass.
  */
 export function compareBlockLock(locked: BlockLock, current: BlockLock): LockChange[] {
@@ -107,7 +148,9 @@ export function compareBlockLock(locked: BlockLock, current: BlockLock): LockCha
       const after = props[prop];
       if (after === undefined) changes.push({ kind: "prop-removed", block, prop });
       else if (after.type !== before.type) changes.push({ kind: "prop-type-changed", block, prop, from: before.type, to: after.type });
-      else if (after.required && !after.default && (!before.required || before.default)) changes.push({ kind: "prop-required", block, prop, added: false });
+      else if (after.required && !after.default && !before.required) changes.push({ kind: "prop-required", block, prop, added: false });
+      else if (after.required && !after.default && before.default) changes.push({ kind: "prop-default-lost", block, prop });
+      else if (conditionDefaultChanged(before, after)) changes.push({ kind: "prop-default-changed", block, prop, from: before.inCondition?.default, to: after.inCondition?.default });
     }
     for (const [prop, after] of Object.entries(props)) {
       if (lockedProps[prop] === undefined && after.required && !after.default) changes.push({ kind: "prop-required", block, prop, added: true });
@@ -128,7 +171,11 @@ export function lockDiffLines(before: BlockLock, after: BlockLock): string[] {
       const now = afterProps[prop];
       if (now === undefined) lines.push(`- block "${block}": prop "${prop}" (${was.type})`);
       else if (now.type !== was.type) lines.push(`~ block "${block}": prop "${prop}" ${was.type} -> ${now.type}`);
-      else if (now.required !== was.required || now.default !== was.default) lines.push(`~ block "${block}": prop "${prop}" ${requirement(was)} -> ${requirement(now)}`);
+      else {
+        if (requirement(now) !== requirement(was)) lines.push(`~ block "${block}": prop "${prop}" ${requirement(was)} -> ${requirement(now)}`);
+        const read = conditionDiff(was, now);
+        if (read !== undefined) lines.push(`~ block "${block}": prop "${prop}" ${read}`);
+      }
     }
     for (const [prop, now] of Object.entries(afterProps)) if (beforeProps[prop] === undefined) lines.push(`+ block "${block}": prop "${prop}" (${now.type})`);
   }
@@ -139,6 +186,20 @@ function requirement(prop: LockedProp): string {
   return prop.required ? (prop.default ? "required with default" : "required") : "optional";
 }
 
+const MAX_SHOWN = 60;
+
+function shownValue(value: unknown): string {
+  const text = value === undefined ? "none" : JSON.stringify(value);
+  return text.length > MAX_SHOWN ? `${text.slice(0, MAX_SHOWN - 1)}…` : text;
+}
+
+function conditionDiff(was: LockedProp, now: LockedProp): string | undefined {
+  if (conditionDefaultChanged(was, now)) return `default ${shownValue(was.inCondition?.default)} -> ${shownValue(now.inCondition?.default)}`;
+  if (was.inCondition === undefined && now.inCondition !== undefined) return `now read by a condition of a required prop, default ${shownValue(now.inCondition.default)}`;
+  if (was.inCondition !== undefined && now.inCondition === undefined) return "no longer read by a condition of a required prop";
+  return undefined;
+}
+
 function describeChange(change: LockChange): string {
   switch (change.kind) {
     case "block-removed":
@@ -147,6 +208,10 @@ function describeChange(change: LockChange): string {
       return `block "${change.block}": prop "${change.prop}" was removed`;
     case "prop-type-changed":
       return `block "${change.block}": prop "${change.prop}" changed its type from ${change.from} to ${change.to}`;
+    case "prop-default-lost":
+      return `block "${change.block}": required prop "${change.prop}" lost its default`;
+    case "prop-default-changed":
+      return `block "${change.block}": prop "${change.prop}" changed its default from ${shownValue(change.from)} to ${shownValue(change.to)}, which a condition of a required prop reads`;
     case "prop-required":
       return `block "${change.block}": ${change.added ? "new" : "now"} required prop "${change.prop}" has no default`;
   }

@@ -135,11 +135,13 @@ describe("blockSchema and a prop with a default, which the component fills in wh
     },
   };
   const hollow = ["", null, []].map((value, i): SerializedBlock => ({ name: `hollow${String(i)}`, fields: { heading: { ...text, type: "json", default: value } } }));
+  const ends = { none: { from: null, to: null }, one: { from: 0, to: null }, both: { from: 0, to: 1 } };
+  const ranges = Object.entries(ends).map(([name, value]): SerializedBlock => ({ name: `range-${name}`, fields: { period: { type: "dateRange", required: true, unique: false, default: value } } }));
   let defaults: Validator;
   const accepts = (props: Record<string, unknown>, type = "defaulted"): boolean => defaults.check("pages.body", [{ type, props }]).ok;
 
   beforeAll(async () => {
-    defaults = await createValidator({ schemas: { "pages.body": blockSchema([defaulted, ...hollow]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+    defaults = await createValidator({ schemas: { "pages.body": blockSchema([defaulted, ...hollow, ...ranges]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
   });
 
   afterAll(() => {
@@ -159,6 +161,11 @@ describe("blockSchema and a prop with a default, which the component fills in wh
 
   it("keeps a prop required whose default is itself empty", () => {
     expect(hollow.map((block) => accepts({}, block.name))).toEqual([false, false, false]);
+  });
+
+  it("keeps a range required whose default lacks an end, as it refuses the same range stored", () => {
+    const named = Object.entries(ends).map(([name, value]) => [accepts({}, `range-${name}`), accepts({ period: value }, `range-${name}`)]);
+    expect(named).toEqual([[false, false], [false, false], [true, true]]);
   });
 
   it("keeps a field of a repeater row required, since a stored row gets no default", () => {

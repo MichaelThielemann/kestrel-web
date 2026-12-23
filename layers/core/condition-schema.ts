@@ -1,6 +1,6 @@
 import type { Condition, ConditionRule } from "./app/types/kestrel";
 import { boundaryCast } from "./app/utils/cast";
-import { evaluateCondition } from "./condition";
+import { evaluateCondition, siblingField } from "./condition";
 
 type Schema = Record<string, unknown>;
 
@@ -29,10 +29,8 @@ const NEVER: Schema = { not: {} };
 const BOUNDS: Record<string, string> = { gt: "exclusiveMinimum", gte: "minimum", lt: "exclusiveMaximum", lte: "maximum" };
 
 function fieldKey(path: string): string {
-  const key = path.startsWith("./") ? path.slice(2) : path;
-  if (key === "" || key.startsWith("/") || key.startsWith("..") || key.includes("/") || key.includes(".")) {
-    throw new ConditionSchemaError(`its condition refers to "${path}", which is not a field beside it`);
-  }
+  const key = siblingField(path);
+  if (key === undefined) throw new ConditionSchemaError(`its condition refers to "${path}", which is not a field beside it`);
   return key;
 }
 

@@ -214,8 +214,9 @@ A required prop drops the `null` branch; a required prop with a `condition` keep
 
 A required prop with a `default` may be missing, since the block renders with the default: a page stored before the
 block got the prop stays valid. A stored `null` is refused all the same, and a default that is empty itself (`null`,
-`''` or `[]`) does not count. A `condition` reads the default of a prop that is not stored. A field in a row of a
-repeater has to be stored whatever its default is, because a stored row gets none.
+`''`, `[]`, or a date range without both ends) does not count. A `condition` reads the default of a prop that is not
+stored. A field in a row of a repeater has to be stored whatever its default is, because a stored row gets none.
+Whoever reads the content API gets the block as it is stored: without the prop, and without the default.
 
 The schema asks only that a required value is there and not `null`. The admin goes further: it refuses to save a
 required field, on the page or in a block, that is blank — no value (and no default of a block prop), `null`, `''` or

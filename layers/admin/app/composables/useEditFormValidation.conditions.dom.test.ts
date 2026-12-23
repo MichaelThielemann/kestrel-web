@@ -24,8 +24,12 @@ const news: SerializedBlock = {
   },
 }
 
+const range = (name: string, value: unknown): SerializedBlock => ({ name, label: name, fields: { period: { type: 'dateRange', required: true, unique: false, default: value } } })
+const open = range('open', { from: null, to: null })
+const closed = range('closed', { from: 0, to: 1 })
+
 vi.mock('#kestrel-admin/composables/useBlocks', () => ({
-  useBlocks: () => ({ blocks: computed(() => [teaser, news]), load: () => [teaser, news] }),
+  useBlocks: () => ({ blocks: computed(() => [teaser, news, open, closed]), load: () => [teaser, news, open, closed] }),
 }))
 
 function validate(props: Record<string, unknown>, type = 'teaser') {
@@ -50,6 +54,11 @@ describe('useEditFormValidation and the conditions of block fields', () => {
     expect(validate({ format: 'long' }, 'news')).toEqual({ ok: true, errors: new Map() })
     expect(validate({ format: 'long', heading: null }, 'news').errors.get('b1')?.map((entry) => entry.field)).toEqual(['heading'])
     expect(validate({ format: 'long', heading: '' }, 'news').errors.get('b1')?.map((entry) => entry.field)).toEqual(['heading'])
+  })
+
+  it('does not take a range without both ends as the default of a required one', () => {
+    expect(validate({}, 'open').errors.get('b1')?.map((entry) => entry.field)).toEqual(['period'])
+    expect(validate({}, 'closed').ok).toBe(true)
   })
 
   it('judges a condition by the default of a field that is not stored', () => {

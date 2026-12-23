@@ -2,7 +2,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { isEmptyValue, isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
+import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
+import { defaultFillsRequired } from '#kestrel-core/prop-default'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
@@ -122,7 +123,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const props = b.props ?? {}
         const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (!isFieldVisible(field, shown) || (props[name] === undefined && !isEmptyValue(field.default))) continue
+          if (!isFieldVisible(field, shown) || (props[name] === undefined && defaultFillsRequired(field))) continue
           const msg = problemText(field, props[name], blocksField.value)
           if (msg) list.push({ field: name, message: msg })
         }

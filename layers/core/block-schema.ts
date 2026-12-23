@@ -6,8 +6,8 @@ import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
-import { isEmptyValue } from "./empty-value";
 import { itemsBounds, numberBounds, textBounds } from "./field-bounds";
+import { defaultFillsRequired } from "./prop-default";
 
 type Schema = Record<string, unknown>;
 
@@ -161,7 +161,7 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
   for (const [name, field] of Object.entries(fields)) {
     const problem = conditionProblem(name, field, where);
     if (problem !== undefined) throw new Error(problem);
-    const mustBeStored = isEmptyValue(defaults[name]);
+    const mustBeStored = !(name in defaults && defaultFillsRequired(field));
     if (field.required && field.condition !== undefined) {
       properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
       const present = field.type === "dateRange" ? dateRangeSchema(true, dateRangeMode(field.options)) : { not: { type: "null" } };

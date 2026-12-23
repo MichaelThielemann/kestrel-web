@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blockLockOf, compareBlockLock, evaluateBlockLock, lockDiffLines, parseBlockLock, renderBlockLock, BLOCK_LOCK_FILE, BLOCK_LOCK_RELEASE_VARIABLE } from "./lock";
-import type { SerializedBlock, SerializedField } from "../../app/types/kestrel";
+import type { Condition, SerializedBlock, SerializedField } from "../../app/types/kestrel";
+import { boundaryCast } from "../../app/utils/cast";
 
 function field(type: SerializedField["type"], extra: Partial<SerializedField> = {}): SerializedField {
   return { type, required: false, unique: false, ...extra };
@@ -76,12 +77,18 @@ describe("comparing the lock with the current blocks", () => {
 
   it("reports a required prop that loses its default, since a stored page may lack its value", () => {
     const toned = (extra: Partial<SerializedField>) => blockLockOf([block("hero", { tone: field("text", { required: true, ...extra }) })], []);
-    expect(compareBlockLock(toned({ default: "plain" }), toned({}))).toEqual([{ kind: "prop-required", block: "hero", prop: "tone", added: false }]);
+    expect(compareBlockLock(toned({ default: "plain" }), toned({}))).toEqual([{ kind: "prop-default-lost", block: "hero", prop: "tone" }]);
     expect(compareBlockLock(toned({}), toned({}))).toEqual([]);
   });
 
-  it.each([[""], [null], [[]]])("counts the empty default %j as none, as the block schema does", (empty) => {
-    const current = blockLockOf([block("hero", { ...hero.fields, tone: field("text", { required: true, default: empty }) }), teaser], []);
+  it.each([
+    ["text", ""],
+    ["text", null],
+    ["media", []],
+    ["dateRange", { from: null, to: null }],
+    ["dateRange", { from: 0, to: null }],
+  ])("counts the empty default of a %s field %j as none, as the block schema does", (type, empty) => {
+    const current = blockLockOf([block("hero", { ...hero.fields, tone: field(type, { required: true, default: empty }) }), teaser], []);
     expect(compareBlockLock(locked, current)).toEqual([{ kind: "prop-required", block: "hero", prop: "tone", added: true }]);
   });
 
@@ -94,6 +101,72 @@ describe("comparing the lock with the current blocks", () => {
       '~ block "hero": prop "title" text -> richtext',
       '+ block "hero": prop "subtitle" (text)',
     ]);
+  });
+});
+
+describe("the default of a prop that a condition of a required prop reads", () => {
+  const shownBy = (condition: Condition, dated: Partial<SerializedField>, format: Partial<SerializedField> = {}) =>
+    blockLockOf([block("news", { dated: field("boolean", dated), title: field("text", { default: "News" }), format: field("text", { required: true, condition, ...format }) })], []);
+  const dated: Condition = { field: "dated", is: true };
+  const changed = (from?: unknown, to?: unknown) => ({ kind: "prop-default-changed", block: "news", prop: "dated", ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) });
+
+  it("is recorded, and only there", () => {
+    const { news } = shownBy(dated, { default: false }).blocks;
+    expect(news?.dated).toEqual({ type: "boolean", required: false, default: true, inCondition: { default: false } });
+    expect(news?.title).toEqual({ type: "text", required: false, default: true });
+    expect(shownBy(dated, {}).blocks.news?.dated?.inCondition).toEqual({});
+    expect(shownBy(dated, { default: false }, { required: false }).blocks.news?.dated).not.toHaveProperty("inCondition");
+  });
+
+  it.each<[string, Condition]>([
+    ["alone", dated],
+    ["with the ./ form of its path", { field: "./dated", is: true }],
+    ["inside and, or and not", { and: [{ field: "title" }, { or: [{ field: "title", is: "x" }, { not: { field: "dated", op: { ne: true } } }] }] }],
+  ])("is reported when it changes, read %s", (_, condition) => {
+    const lock = (extra: Partial<SerializedField>) => shownBy(condition, extra);
+    expect(compareBlockLock(lock({ default: false }), lock({ default: true }))).toEqual([changed(false, true)]);
+    expect(compareBlockLock(lock({}), lock({ default: true }))).toEqual([changed(undefined, true)]);
+    expect(compareBlockLock(lock({ default: true }), lock({}))).toEqual([changed(true)]);
+    expect(compareBlockLock(lock({ default: true }), lock({ default: true }))).toEqual([]);
+  });
+
+  it("passes a changed default that no condition of a required prop reads", () => {
+    const optional = (value: boolean) => shownBy(dated, { default: value }, { required: false });
+    expect(compareBlockLock(optional(false), optional(true))).toEqual([]);
+  });
+
+  it("is not recorded for a row of a repeater, whose stored rows get no default", () => {
+    const rows = (value: boolean) => blockLockOf([block("list", { rows: field("repeater", { options: { fields: { dated: field("boolean", { default: value }), format: field("text", { required: true, condition: dated }) } } }) })], []);
+    expect(compareBlockLock(rows(false), rows(true))).toEqual([]);
+  });
+
+  it("survives the lock file, an object with an undefined member included", () => {
+    const lock = shownBy(dated, { default: { from: 1, to: undefined } });
+    expect(parseBlockLock(renderBlockLock(lock))).toEqual({ lock });
+    expect("lock" in parseBlockLock(renderBlockLock(lock)) && compareBlockLock(lock, shownBy(dated, { default: { from: 1, to: undefined } }))).toEqual([]);
+    expect(parseBlockLock('{"version":1,"lastMigration":null,"blocks":{"news":{"dated":{"type":"boolean","required":false,"default":true,"inCondition":1}}}}')).toHaveProperty("error");
+  });
+
+  it("leaves a condition the build refuses to the build", () => {
+    expect(() => shownBy(boundaryCast<Condition>({ and: "x" }, "json"), {})).not.toThrow();
+  });
+
+  it("is named in the message and in the diff, a long text shortened", () => {
+    const before = shownBy(dated, { default: false });
+    const outcome = evaluateBlockLock({ lockText: renderBlockLock(before), definitions: [block("news", { dated: field("boolean", { default: true }), title: field("text", { default: "News" }), format: field("text", { required: true, condition: dated }) })], migrationFiles: [], release: false });
+    expect(outcome.status === "violated" && outcome.message).toContain('block "news": prop "dated" changed its default from false to true, which a condition of a required prop reads');
+    expect(lockDiffLines(before, shownBy(dated, { default: true }))).toEqual(['~ block "news": prop "dated" default false -> true']);
+    expect(lockDiffLines(before, shownBy(dated, { default: "x".repeat(100) }))[0]).toBe(`~ block "news": prop "dated" default false -> "${"x".repeat(58)}…`);
+    expect(lockDiffLines(before, shownBy(dated, {}))).toEqual(['~ block "news": prop "dated" default false -> none']);
+    const unread = shownBy(dated, { default: false }, { required: false });
+    expect(lockDiffLines(unread, before)).toContain('~ block "news": prop "dated" now read by a condition of a required prop, default false');
+    expect(lockDiffLines(before, unread)).toContain('~ block "news": prop "dated" no longer read by a condition of a required prop');
+  });
+
+  it("says of a required prop without a default that it lost it", () => {
+    const outcome = evaluateBlockLock({ lockText: renderBlockLock(shownBy(dated, { required: true, default: true })), definitions: [block("news", { dated: field("boolean", { required: true }), title: field("text", { default: "News" }), format: field("text", { required: true, condition: dated }) })], migrationFiles: [], release: false });
+    expect(outcome.status === "violated" && outcome.changes).toEqual([{ kind: "prop-default-lost", block: "news", prop: "dated" }]);
+    expect(outcome.status === "violated" && outcome.message).toContain('block "news": required prop "dated" lost its default');
   });
 });
 

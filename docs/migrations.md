@@ -160,13 +160,17 @@ KESTREL_BLOCKS_LOCK=release pnpm exec nuxt build
 ```
 
 It records each block's props with their field type, whether they are required and whether they have a default,
-and the name of the newest file in `migrations/` at that moment. Check it in with the project. From then on the layer
+and the name of the newest file in `migrations/` at that moment. For a prop that the `condition` of a required prop
+reads it records the default itself. Check it in with the project. From then on the layer
 compares the blocks of every layer with it:
 
 - a block or prop that is gone, a prop whose field type changed, and a prop that is required without a default
   where the lock had none, an optional one or one with a default are violations. A new block, a new optional prop, a
   new required prop with a default and a relaxed prop pass: a stored page that lacks a required prop with a default
-  stays valid. A default that is empty (`null`, `''` or `[]`) counts as none.
+  stays valid. A default that is empty (`null`, `''`, `[]`, or a date range without both ends) counts as none.
+- another default of a prop that the `condition` of a required prop reads is a violation too. A stored page without the
+  prop is judged by the default, so the change can show a required prop there that has no value. The lock does not
+  compare the conditions themselves.
 - `nuxt build` stops on a violation. The message names each changed block and prop. `nuxt prepare`, which runs on
   every `pnpm install`, and the dev server only log it as a warning, and `kestrel check` reports it as
   `block-lock`.
