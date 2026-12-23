@@ -781,9 +781,15 @@ start, and the warning would never go away. Never stop the app to edit the datab
 container's disk and goes with it.
 
 On a host with a fixed disk the steps are the same: set the two variables where the server's environment lives
-(the `EnvironmentFile` of §5, the container's environment of §6), restart, sign in, remove them, restart. There,
-with the server stopped, `kestrel user set-password <name>` from the project root also sets a password, without the
-variables; it leaves the second factor as it is.
+(the `EnvironmentFile` of §5, the container's environment of §6), restart, sign in, remove them, restart.
+
+There, with the server stopped, two commands from the project root do the same without the variables:
+`kestrel user set-password <name>` sets a password and leaves the second factor as it is, and
+`kestrel user reset-mfa <name>` (with the `mfa` feature) removes the second factor and prints a new enrollment code
+where `requireEnrollmentCode` is set. Both end the account's sessions, are refused while a server holds the database
+file, and with the `audit` feature write an entry under the identity `cli` (§11, "Security events"). With the
+`replication` feature, start the server next, so that it ships the change. See the `kestrel` command reference for
+their output and exit codes.
 
 These steps have run against a local start. They have not run on Cloud Foundry yet.
 
@@ -2071,6 +2077,7 @@ the layer resolves it (§7, "Client address"):
 | `auth.secondFactorRequested` (with `mfa`) | a sign-in with the right password stopped to ask for the second-factor code, for setting one up or for an enrollment code the request did not carry, with the attempted username as for `auth.failed`; a sign-in with a second factor leaves this entry and no `auth.failed` |
 | `access.denied`, `access.rateLimited` | a 403 or 429 kestrel answered, with pipeline, step and code; a request the layer's IP allowlist refused never reaches kestrel and leaves no entry |
 | `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`, `user.secondFactorReset` (with `mfa`) | an account changed, with the acting identity and the account it concerns |
+| `user.passwordSet`, `user.secondFactorReset` (with `mfa`) under the identity `cli` | `kestrel user set-password` or `kestrel user reset-mfa` changed an account with the server stopped (§7, "Locked-out administrator"), with the account's id in `params.id` and no client address. A command that cannot write the entry still changes the account and says so on standard error |
 | `user.auditAnonymizeRetried`, `user.revisionsReassignRetried` (with `revisions`) | a caller with `users.manage` re-ran the audit anonymisation or the revision author reassignment of a deleted user (§4 of the consuming guide), with the acting identity but neither the deleted user's id nor any other param |
 
 With `audit: { recordChanges: true }` in `definePreset()` (only there) the log also records which
