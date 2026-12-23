@@ -1,9 +1,10 @@
 <script lang="ts">
 import { ref, watch } from 'vue'
-import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
+import { Primitive, DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
+import UiTooltip from './Tooltip.vue'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
@@ -24,6 +25,8 @@ export interface ActionMenuProps {
   /** Class of the button around the default slot. Ignored without that slot: the menu's own icon button takes no caller class. */
   triggerClass?: string
   triggerTabindex?: number
+  /** Text of a tooltip on the button. */
+  tooltip?: string
 }
 </script>
 
@@ -51,16 +54,19 @@ function choose(event: Event, value: string) {
 
 <template>
   <DropdownMenuRoot :open="open" @update:open="setOpen">
-    <DropdownMenuTrigger as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
-      <slot name="trigger">
-        <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
-          <slot />
-        </button>
-        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
-          <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
-        </UiButton>
-      </slot>
-    </DropdownMenuTrigger>
+    <component :is="tooltip ? UiTooltip : Primitive" v-bind="tooltip ? { side: 'bottom' } : { asChild: true }">
+      <DropdownMenuTrigger as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
+        <slot name="trigger">
+          <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
+            <slot />
+          </button>
+          <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
+            <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
+          </UiButton>
+        </slot>
+      </DropdownMenuTrigger>
+      <template v-if="tooltip" #content>{{ tooltip }}</template>
+    </component>
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
         <template v-for="it in items" :key="it.value">

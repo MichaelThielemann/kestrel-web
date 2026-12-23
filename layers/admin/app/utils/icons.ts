@@ -45,7 +45,7 @@ SOFTWARE.
 import { kestrelIcons, type KestrelIconName } from './kestrel-icons'
 
 type LucideIconName =
-  | 'grip' | 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'arrow-left'
+  | 'grip' | 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'arrow-left' | 'arrow-up-down'
   | 'copy' | 'clipboard' | 'clipboard-paste' | 'more-horizontal' | 'info' | 'trash' | 'x' | 'plus' | 'pencil' | 'check'
   | 'home' | 'file-text' | 'folder' | 'folder-plus' | 'folder-up' | 'panel-left-close' | 'panel-left-open' | 'log-out'
   | 'sun' | 'moon' | 'calendar' | 'upload' | 'layout-grid' | 'table'
@@ -87,6 +87,7 @@ const lucideIcons: Record<LucideIconName, string> = {
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  'arrow-up-down': '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
   'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   'info': '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',

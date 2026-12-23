@@ -119,7 +119,6 @@ const UNREFERENCED = [
   'list.createLocale',
   'list.deadRefs',
   'list.editLocale',
-  'list.filterClearAll',
   'list.filterPlaceholder',
   'list.noFilters',
   'list.noMatch.desc',

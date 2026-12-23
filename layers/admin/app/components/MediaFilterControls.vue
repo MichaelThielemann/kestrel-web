@@ -7,6 +7,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 const props = defineProps<{
   show: readonly ('type' | 'usage' | 'sort')[]
   labelled?: boolean
+  compact?: boolean
   disabled?: boolean
   typeOptions: { label: string; value: MediaTypeFilter }[]
   typeFilter?: MediaTypeFilter
@@ -35,6 +36,8 @@ const SORT_OPTIONS = computed(() => [
   { label: t('mediaToolbar.sortLargest'), value: '-size' },
   { label: t('mediaToolbar.sortSmallest'), value: 'size' },
 ])
+const sortItems = computed(() => SORT_OPTIONS.value.map((option) => ({ ...option, checked: option.value === props.sort })))
+const sortName = computed(() => `${t('mediaToolbar.sortLabel')}: ${SORT_OPTIONS.value.find((option) => option.value === props.sort)?.label ?? ''}`)
 const sortModel = computed<string | null>({
   get: () => props.sort ?? null,
   set: (v) => { if (v) emit('update:sort', v) },
@@ -65,7 +68,12 @@ const usageDescribedBy = computed(() => {
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('media.usage.filterLabel') }}</span>
     <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageDescribedBy" data-test="media-usage-filter" />
   </span>
-  <span v-if="show.includes('sort') && sort" class="media-toolbar__sort">
+  <KestrelUiActionMenu v-if="show.includes('sort') && sort && compact" :items="sortItems" selection="single" :label="sortName" :tooltip="sortName" @select="(value: string) => emit('update:sort', value)">
+    <template #trigger>
+      <KestrelUiButton size="sm" icon="arrow-up-down" :disabled="disabled" :aria-label="sortName" data-test="media-sort" />
+    </template>
+  </KestrelUiActionMenu>
+  <span v-else-if="show.includes('sort') && sort" class="media-toolbar__sort">
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('mediaToolbar.sortLabel') }}</span>
     <KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" />
   </span>

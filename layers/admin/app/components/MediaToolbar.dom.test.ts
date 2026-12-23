@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
+import { en } from '#kestrel-admin/i18n/en'
 import MediaToolbar from './MediaToolbar.vue'
 
 async function fileAccept(accept: MediaAccept | undefined) {
@@ -74,22 +75,56 @@ function narrowToolbar(width: number) {
 describe('MediaToolbar in a narrow column', () => {
   const props = { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', usageFilter: 'all', typeFilter: 'all' } as const
 
-  it('folds type, usage and sort into one filter button and opens them from it', async () => {
+  it('folds type and usage into one filter button and keeps the sort order beside it', async () => {
     narrowToolbar(736)
     const wrapper = await mountSuspended(MediaToolbar, { props: { ...props }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
     expect(wrapper.find('.media-toolbar__filter').exists()).toBe(false)
-    expect(wrapper.find('[data-test="media-sort"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-sort"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="media-usage-filter"]').exists()).toBe(false)
     const button = wrapper.get('[data-test="media-filters"]')
     expect(button.text()).toBe('Filter')
 
     await button.trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-sort"]')).not.toBeNull())
-    expect(document.body.querySelector('[data-test="media-usage-filter"]')).not.toBeNull()
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-usage-filter"]')).not.toBeNull())
     expect(document.body.querySelector('.media-toolbar__filter')).not.toBeNull()
+    expect(document.body.querySelector('.ui-popover [data-test="media-sort"]')).toBeNull()
+    expect(document.body.querySelector('[data-test="media-filters-clear"]')).toBeNull()
+  })
+
+  it('clears the type and the usage filter from the filter menu and closes it', async () => {
+    narrowToolbar(736)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, typeFilter: 'image', usageFilter: 'unused' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    await wrapper.get('[data-test="media-filters"]').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-filters-clear"]')).not.toBeNull())
+    const clear = document.body.querySelector<HTMLButtonElement>('[data-test="media-filters-clear"]')
+    expect(clear?.textContent?.trim()).toBe(en['list.filterClearAll'])
+    clear?.click()
+
+    expect(wrapper.emitted('update:typeFilter')).toEqual([['all']])
+    expect(wrapper.emitted('update:usageFilter')).toEqual([['all']])
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-filters-clear"]')).toBeNull())
+  })
+
+  it('shows the sort order of a phone-wide column as a button that names it and opens the orders', async () => {
+    narrowToolbar(318)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    const button = wrapper.get('[data-test="media-sort"]')
+    expect(button.attributes('aria-label')).toBe(`${en['mediaToolbar.sortLabel']}: ${en['mediaToolbar.sortNewest']}`)
+    await button.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.body.querySelectorAll('[role="menuitemradio"]')).toHaveLength(6))
+    const largest = [...document.body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) => item.textContent?.includes(en['mediaToolbar.sortLargest']))
+    largest?.click()
+
+    await vi.waitFor(() => expect(wrapper.emitted('update:sort')).toEqual([['-size']]))
   })
 
   it('counts the type and usage filters that are set on the button, not the sort order', async () => {

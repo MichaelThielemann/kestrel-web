@@ -86,7 +86,7 @@ function onFocusOut(event: FocusEvent) {
   <div class="media-pathbar">
     <template v-if="!editing">
       <nav class="media-pathbar__segments" :aria-label="t('mediaPath.navAriaLabel')">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')">{{ t('media.topLevel') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :class="{ 'media-pathbar__seg--short': collapsed }" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')"><span class="ui-button__hideable media-pathbar__root-label">{{ t('media.topLevel') }}</span></KestrelUiButton>
         <template v-if="middle.length">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
           <KestrelUiActionMenu :items="middle" :label="t('mediaPath.middleAriaLabel')" trigger-class="ui-button--icon ui-button--icon-sm" @select="(path: string) => emit('navigate', path)">
@@ -147,6 +147,7 @@ function onFocusOut(event: FocusEvent) {
 
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
+
 .media-pathbar {
   display: flex;
   align-items: center;
@@ -168,6 +169,12 @@ function onFocusOut(event: FocusEvent) {
   &__end {
     margin-inline-start: auto;
     white-space: nowrap;
+  }
+
+  @container (max-width: 48rem) {
+    &__seg--short .media-pathbar__root-label {
+      @include mixins.sr-only;
+    }
   }
 
   &__seg[aria-current] {

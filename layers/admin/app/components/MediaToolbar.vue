@@ -63,16 +63,24 @@ const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]
 const activeFilters = computed(() =>
   (TYPE_FILTER_OPTIONS.value.length > 1 && (props.typeFilter ?? 'all') !== 'all' ? 1 : 0)
   + (props.usageFilter != null && props.usageFilter !== 'all' ? 1 : 0))
-const hasFilters = computed(() => TYPE_FILTER_OPTIONS.value.length > 1 || props.usageFilter != null || !!props.sort)
+const hasFilters = computed(() => TYPE_FILTER_OPTIONS.value.length > 1 || props.usageFilter != null)
+const filtersOpen = ref(false)
+function onClearFilters() {
+  if (TYPE_FILTER_OPTIONS.value.length > 1) emit('update:typeFilter', 'all')
+  if (props.usageFilter != null) emit('update:usageFilter', 'all')
+  filtersOpen.value = false
+}
 
 const root = ref<HTMLElement | null>(null)
 const folded = ref(false)
+const narrow = ref(false)
 let observer: ResizeObserver | null = null
 function measure() {
   const width = root.value?.getBoundingClientRect().width
   if (!width) return
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   folded.value = width < rem * (props.split ? 56 : 75)
+  narrow.value = width < rem * 30
 }
 onMounted(() => {
   measure()
@@ -166,15 +174,19 @@ const fileInput = ref<{ open: () => void } | null>(null)
       <div class="media-toolbar__actions">
         <div class="media-toolbar__views">
           <KestrelMediaFilterControls v-if="!folded" :show="['usage', 'sort']" v-bind="filterProps" />
-          <KestrelUiPopover v-else-if="hasFilters" :label="t('list.filter')">
-            <template #trigger>
-              <KestrelUiButton size="sm" icon="filter" class="media-toolbar__filters" data-test="media-filters">
-                {{ t('list.filter') }}
-                <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent">{{ activeFilters }}</KestrelUiBadge>
-              </KestrelUiButton>
-            </template>
-            <KestrelMediaFilterControls :show="['type', 'usage', 'sort']" labelled v-bind="filterProps" />
-          </KestrelUiPopover>
+          <template v-else>
+            <KestrelMediaFilterControls :show="['sort']" :compact="narrow" v-bind="filterProps" />
+            <KestrelUiPopover v-if="hasFilters" v-model:open="filtersOpen" :label="t('list.filter')" :tooltip="t('list.filter')">
+              <template #trigger>
+                <KestrelUiButton size="sm" icon="filter" data-test="media-filters">
+                  <span class="ui-button__hideable media-toolbar__filters-label">{{ t('list.filter') }}</span>
+                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent">{{ activeFilters }}</KestrelUiBadge>
+                </KestrelUiButton>
+              </template>
+              <KestrelMediaFilterControls :show="['type', 'usage']" labelled v-bind="filterProps" />
+              <KestrelUiButton v-if="activeFilters" size="sm" variant="ghost" icon="x" data-test="media-filters-clear" @click="onClearFilters">{{ t('list.filterClearAll') }}</KestrelUiButton>
+            </KestrelUiPopover>
+          </template>
           <KestrelUiButtonGroup v-model="viewModel" icon-only :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
         </div>
         <KestrelUiSeparator v-if="!hideActions && (canUpload || canCreateFolder)">
@@ -207,7 +219,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
   &__lead {
     display: grid;
-    flex: 999 1 22rem;
+    flex: 999 1 14rem;
     min-inline-size: 0;
 
     > * {
@@ -235,7 +247,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
   }
 
   &__search {
-    flex: 1 1 10rem;
+    flex: 1 1 8rem;
     min-width: 8rem;
     max-width: 20rem;
 
@@ -282,15 +294,17 @@ const fileInput = ref<{ open: () => void } | null>(null)
     gap: var(--ui-bar-gap);
     min-inline-size: 0;
   }
-
-  &__filters :deep(.ui-badge) {
-    margin-inline-start: var(--k-space-6);
-  }
 }
 
 @container (max-width: 44rem) {
   .media-toolbar__lead {
     flex-basis: 100%;
+  }
+}
+
+@container (max-width: 48rem) {
+  .media-toolbar__filters-label {
+    @include mixins.sr-only;
   }
 }
 
