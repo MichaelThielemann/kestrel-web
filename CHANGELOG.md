@@ -1731,7 +1731,7 @@
   legend under the graph is gone, with its classes `insights-graph__legend*` and the admin strings
   `insights.graph.legend`, `legendContract`, `legendOptional`, `legendEvent`, `legendPipeline` and `legendTrigger`.
   Event connections are drawn in the visited link colour, pipeline connections dash-dot, the nodes have larger names,
-  and the details panel is 288 px wide.
+  optional contracts are long-dashed, and the details panel is 288 px wide.
 - In Insights a default in force reads "Default active" on a module's page as in the configuration table (the admin
   strings `insights.default` and `insights.defaultFromSource` are gone), is marked in neutral grey instead of blue,
   configuration values are set in 14 px, and a link that stands alone in a table cell is underlined only on hover and

@@ -2794,7 +2794,7 @@ export const en = {
   'insights.graph.show.events': 'Events',
   'insights.graph.show.pipelines': 'Pipelines',
   'insights.graph.show.triggers': 'Triggers',
-  'insights.graph.help': 'Arrows point from the module that provides a contract to the module that requires it, and from the module that starts a pipeline sending an event (or lists it in its emits) to the module whose pipeline the event starts. Select a module to highlight its connections. The list shows the same data as text. A solid grey line is a required contract, a thin dashed grey one an optional contract.',
+  'insights.graph.help': 'Arrows point from the module that provides a contract to the module that requires it, and from the module that starts a pipeline sending an event (or lists it in its emits) to the module whose pipeline the event starts. Select a module to highlight its connections. The list shows the same data as text. A solid grey line is a required contract, a thin long-dashed grey one an optional contract.',
   'insights.graph.searchLabel': 'Search modules',
   'insights.graph.searchPlaceholder': 'Search modules',
   'insights.graph.matches_one': '{count} match',

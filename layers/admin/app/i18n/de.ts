@@ -2796,7 +2796,7 @@ export const de: Record<CatalogKey, string> = {
   'insights.graph.show.events': 'Events',
   'insights.graph.show.pipelines': 'Pipelines',
   'insights.graph.show.triggers': 'Trigger',
-  'insights.graph.help': 'Pfeile zeigen vom Modul, das einen Contract bereitstellt, zu dem Modul, das ihn benötigt, und vom Modul, dessen Pipeline ein Event sendet (oder das es in emits aufführt), zu dem Modul, dessen Pipeline das Event startet. Wählen Sie ein Modul, um seine Verbindungen hervorzuheben. Die Liste zeigt dieselben Daten als Text. Eine durchgezogene graue Linie ist ein benötigter Contract, eine dünne gestrichelte graue ein optionaler.',
+  'insights.graph.help': 'Pfeile zeigen vom Modul, das einen Contract bereitstellt, zu dem Modul, das ihn benötigt, und vom Modul, dessen Pipeline ein Event sendet (oder das es in emits aufführt), zu dem Modul, dessen Pipeline das Event startet. Wählen Sie ein Modul, um seine Verbindungen hervorzuheben. Die Liste zeigt dieselben Daten als Text. Eine durchgezogene graue Linie ist ein benötigter Contract, eine dünne lang gestrichelte graue ein optionaler.',
   'insights.graph.searchLabel': 'Module suchen',
   'insights.graph.searchPlaceholder': 'Modul suchen',
   'insights.graph.matches_one': '{count} Treffer',

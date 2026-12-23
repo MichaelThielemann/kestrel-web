@@ -7,6 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { de } from '#kestrel-admin/i18n/de'
 import { en } from '#kestrel-admin/i18n/en'
 import manifestFixture from '../utils/__fixtures__/insights-manifest.json'
+import { CONNECTION_DASHES } from '../utils/insights-connections'
 import InsightsGraph from './InsightsGraph.vue'
 import InsightsGraphPanel from './InsightsGraphPanel.vue'
 
@@ -98,6 +99,7 @@ describe('InsightsGraph', () => {
     const lines = group.findAll('.ui-btngroup__item').map((item) => item.get('svg.insights-graph-toolbar__line'))
     expect(lines.map((line) => line.attributes('data-kind'))).toEqual(['contracts', 'events', 'pipelines', 'triggers'])
     expect(lines.every((line) => line.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(lines.map((line) => line.get('path').attributes('stroke-dasharray'))).toEqual([undefined, CONNECTION_DASHES.event, CONNECTION_DASHES.pipeline, CONNECTION_DASHES.trigger])
     expect(wrapper.find('.insights-graph__legend').exists()).toBe(false)
     wrapper.unmount()
   })

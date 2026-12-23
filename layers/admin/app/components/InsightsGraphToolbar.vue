@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
-import { ALL_CONNECTIONS, type GraphConnection } from '#kestrel-admin/utils/insights-connections'
+import { ALL_CONNECTIONS, CONNECTION_DASHES, type GraphConnection } from '#kestrel-admin/utils/insights-connections'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ matches: number | null; zoom: number | null; fullscreen: boolean; listOnly: boolean }>()
@@ -14,7 +14,7 @@ const view = defineModel<'graph' | 'list'>('view', { required: true })
 const { t } = useT()
 
 const connectionOptions = computed(() => ALL_CONNECTIONS.map((value) => ({ value, label: t(`insights.graph.show.${value}`) })))
-const LINE_DASHES: Record<GraphConnection, string | undefined> = { contracts: undefined, events: '5 3', pipelines: '4 2 2 2', triggers: '2 3' }
+const LINE_DASHES: Record<GraphConnection, string | undefined> = { contracts: CONNECTION_DASHES.contract, events: CONNECTION_DASHES.event, pipelines: CONNECTION_DASHES.pipeline, triggers: CONNECTION_DASHES.trigger }
 const viewOptions = computed(() => [
   { value: 'graph', label: t('insights.graph.viewGraph'), icon: 'graph' as const },
   { value: 'list', label: t('insights.graph.viewList'), icon: 'list' as const },

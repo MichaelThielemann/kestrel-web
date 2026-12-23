@@ -3,6 +3,7 @@ import { VueFlow, useVueFlow, Position, MarkerType } from '@vue-flow/core'
 import type { Edge, Node } from '@vue-flow/core'
 import type { GraphEdge, GraphNode } from '#kestrel-admin/utils/insights-graph'
 import { GRAPH_CARD, layoutGraph } from '#kestrel-admin/utils/insights-layout'
+import { CONNECTION_DASHES } from '#kestrel-admin/utils/insights-connections'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
 const props = defineProps<{ nodes: GraphNode[]; edges: GraphEdge[]; selectedId: string | null; dimmed: ReadonlySet<string> | null }>()
@@ -66,6 +67,7 @@ const flowEdges = computed<Edge[]>(() => props.edges.map((e) => {
     sourceHandle: e.sourceHandle,
     targetHandle: e.targetHandle,
     animated: !reducedMotion.value && e.kind === 'pipeline',
+    style: { '--insights-edge-dash': CONNECTION_DASHES[e.kind] },
     class: ['insights-graph-edge', `insights-graph-edge--${e.kind}`, active ? 'insights-graph-edge--active' : '', dim ? 'insights-graph-edge--dim' : ''],
     markerEnd: { type: MarkerType.ArrowClosed, color: active && e.kind.startsWith('contract') ? 'var(--k-accent)' : MARKER_COLOR[e.kind], width: 14, height: 14 },
     focusable: false,
@@ -187,25 +189,22 @@ defineExpose({ fitView: showAll, zoomIn: () => zoomIn(), zoomOut: () => zoomOut(
       stroke-width: 1.25;
     }
 
-    .insights-graph-edge--contract-optional .vue-flow__edge-path {
-      stroke-dasharray: 6 4;
+    .insights-graph-edge .vue-flow__edge-path {
+      stroke-dasharray: var(--insights-edge-dash, none);
     }
 
     .insights-graph-edge--pipeline .vue-flow__edge-path {
       stroke: var(--k-accent);
       stroke-width: 2;
-      stroke-dasharray: 4 2 2 2;
     }
 
     .insights-graph-edge--trigger .vue-flow__edge-path {
       stroke: var(--k-warning-icon);
-      stroke-dasharray: 2 3;
     }
 
     .insights-graph-edge--event .vue-flow__edge-path {
       stroke: var(--k-link-visited);
       stroke-width: 2;
-      stroke-dasharray: 6 4;
     }
 
     .insights-graph-edge--active:not(.insights-graph-edge--contract-optional) .vue-flow__edge-path {
