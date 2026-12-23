@@ -1,0 +1,46 @@
+<script setup lang="ts">
+defineProps<{ values?: 'end' }>()
+</script>
+
+<template>
+  <dl class="ui-fact-list" :data-values="values">
+    <slot />
+  </dl>
+</template>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root-where} .ui-fact-list {
+  display: grid;
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
+  gap: var(--k-space-4) var(--k-space-8);
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+
+  > div {
+    display: contents;
+  }
+
+  dt {
+    color: var(--k-text-muted);
+    font-weight: var(--k-weight-regular);
+  }
+
+  dd {
+    min-inline-size: 0;
+    margin: 0;
+    font-weight: var(--k-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  &[data-values='end'] dd {
+    overflow: hidden;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+</style>

@@ -244,14 +244,14 @@ function save() {
         <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
       </div>
       <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
-        <dl class="media-viewer__info">
+        <KestrelUiFactList class="media-viewer__info" values="end">
           <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
           <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
           <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensions }}</dd></div>
           <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd></div>
           <div><dt>{{ t('mediaViewer.uploaded') }}</dt><dd>{{ uploaded }}</dd></div>
           <div v-if="updated" data-test="viewer-updated"><dt>{{ t('mediaViewer.updated') }}</dt><dd>{{ updated }}</dd></div>
-        </dl>
+        </KestrelUiFactList>
         <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
         <div class="media-viewer__meta">
@@ -418,8 +418,4 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 .media-viewer__meta { display: flex; flex-direction: column; gap: var(--k-space-8); min-width: 0; }
 .media-viewer__meta-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-6); min-width: 0; }
 .media-viewer__meta-title { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); color: var(--k-text-secondary); }
-.media-viewer__info { display: flex; flex-direction: column; gap: var(--k-space-6); margin: 0; min-width: 0; }
-.media-viewer__info > div { display: flex; justify-content: space-between; gap: var(--k-space-8); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
-.media-viewer__info dt { flex: 0 0 auto; color: var(--k-text-secondary); }
-.media-viewer__info dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

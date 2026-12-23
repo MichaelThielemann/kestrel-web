@@ -82,7 +82,7 @@ useUnsavedInput(() => labelDirty.value)
     <KestrelUiEmptyState v-if="!summary" :title="t('revisions.selectHint')" />
     <template v-else>
       <h3 class="history-details__title">{{ formatDateTime(summary.createdAt) }}</h3>
-      <dl class="history-details__facts">
+      <KestrelUiFactList>
         <dt>{{ t('revisions.author') }}</dt>
         <dd>{{ revisionAuthorName(t, summary.author) }}</dd>
         <dt>{{ t('revisions.kind') }}</dt>
@@ -98,7 +98,7 @@ useUnsavedInput(() => labelDirty.value)
         <dd>{{ formatSize(summary.bytes) }}</dd>
         <dt>{{ t('revisions.locale') }}</dt>
         <dd>{{ summary.locale.toUpperCase() }}</dd>
-      </dl>
+      </KestrelUiFactList>
 
       <KestrelUiAlert v-if="summary.skipped" variant="warning">{{ t('revisions.skippedNotice') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="droppedFields.length || missingFields.length" variant="warning">
@@ -178,17 +178,6 @@ useUnsavedInput(() => labelDirty.value)
   font-size: var(--k-text-lg);
   line-height: var(--k-leading-lg);
   font-weight: var(--k-weight-bold);
-}
-.history-details__facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--k-space-4) var(--k-space-8);
-  margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-
-  dt { color: var(--k-text-secondary); }
-  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
 .history-details__live {
   margin-inline-start: var(--k-space-4);

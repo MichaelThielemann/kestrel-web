@@ -73,14 +73,14 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
       <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
 
       <template v-else-if="status">
-        <dl class="events-inline__facts">
+        <KestrelUiFactList class="events-inline__facts">
           <dt>{{ t('events.failedInline') }}</dt>
           <dd>{{ status.dead }}</dd>
           <dt>{{ t('events.since') }}</dt>
           <dd><KestrelUiRelativeTime :at="status.since" inline /></dd>
           <dt>{{ t('events.lastFailure') }}</dt>
           <dd><KestrelUiRelativeTime :at="status.lastDeadAt" inline /></dd>
-        </dl>
+        </KestrelUiFactList>
 
         <p class="events-inline__loss">{{ t('events.inlineLoss') }}</p>
         <p class="events-inline__hint">
@@ -99,23 +99,6 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden auto;
-
-    &__facts {
-      display: grid;
-      grid-template-columns: fit-content(60%) minmax(0, 1fr);
-      gap: var(--k-space-4) var(--k-space-8);
-      margin: 0;
-
-      dt {
-        color: var(--k-text-secondary);
-        font-size: var(--k-text-md);
-        line-height: var(--k-leading-md);
-      }
-      dd {
-        margin: 0;
-        font-weight: var(--k-weight-medium);
-      }
-    }
 
     &__loss,
     &__hint {

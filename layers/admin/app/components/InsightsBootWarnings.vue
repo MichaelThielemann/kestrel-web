@@ -24,12 +24,12 @@ function keyOf(warning: InsightsBootWarning): string {
       <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
         <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
         <span class="insights-warnings__message">{{ warning.message }}</span>
-        <dl v-if="contextFields(warning).length" class="insights-warnings__fields">
+        <KestrelUiFactList v-if="contextFields(warning).length">
           <template v-for="field in contextFields(warning)" :key="field.key">
             <dt>{{ field.label ? t(field.label) : field.key }}</dt>
             <dd><code>{{ field.value }}</code></dd>
           </template>
-        </dl>
+        </KestrelUiFactList>
       </li>
     </ul>
   </details>
@@ -89,23 +89,6 @@ function keyOf(warning: InsightsBootWarning): string {
 
     &__message {
       overflow-wrap: anywhere;
-    }
-
-    &__fields {
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: 0 var(--k-space-6);
-      margin: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-
-      dt {
-        color: var(--k-text-secondary);
-      }
-      dd {
-        margin: 0;
-        overflow-wrap: anywhere;
-      }
     }
   }
 }
