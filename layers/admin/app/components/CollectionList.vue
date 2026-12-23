@@ -11,6 +11,7 @@ import { useCollectionTrashCount } from '#kestrel-admin/composables/useCollectio
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
+import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useListSchedules } from '#kestrel-admin/composables/useListSchedules'
 import { useListRows } from '#kestrel-admin/composables/useListRows'
 import { useListSearch } from '#kestrel-admin/composables/useListSearch'
@@ -154,13 +155,26 @@ const srStatus = computed(() => {
   return selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value
 })
 
+const root = ref<HTMLElement | null>(null)
+const focus = useListFocusReturn({
+  root,
+  ids: () => filteredRows.value.map((row) => String(row.id)),
+  selected,
+  holding: () => opsBusy.value || deleteOpen.value || publishOpen.value,
+  heading: () => root.value?.querySelector<HTMLElement>('.admin-bar__title') ?? null,
+})
+function deleteRows(ids: string[]) { focus.acted(ids); void askDelete(ids) }
+function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
+function stepRows(name: string) { focus.acted([...selected]); askStep([...selected], name, props.locale) }
+function clearRows() { clearSelection(); focus.cleared() }
+
 watch([sort, page, perPage], fetchRows)
 
 await fetchRows()
 </script>
 
 <template>
-  <div class="list">
+  <div ref="root" class="list">
     <KestrelAdminBar :title="title ?? pluralLabel">
       <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" size="sm" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
     </KestrelAdminBar>
@@ -234,7 +248,7 @@ await fetchRows()
           @sort="setSort"
           @toggle-row="toggleRow"
           @toggle-all="toggleAll"
-          @delete="askDelete"
+          @delete="deleteRows"
           @duplicate="duplicate"
         />
 
@@ -270,10 +284,10 @@ await fetchRows()
         :can-delete="canBulkDelete"
         :busy="opsBusy"
         :steps="bulkSteps"
-        @set-status="(live) => setStatus([...selected], live, locale)"
-        @step="(name) => askStep([...selected], name, locale)"
-        @delete="askDelete([...selected])"
-        @clear="clearSelection"
+        @set-status="setRowsStatus"
+        @step="stepRows"
+        @delete="deleteRows([...selected])"
+        @clear="clearRows"
       />
       <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
       <KestrelCollectionListPager

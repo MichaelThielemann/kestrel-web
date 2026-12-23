@@ -92,7 +92,7 @@ test("ticking a row moves nothing, and the last row stays reachable and uncovere
     }
   } finally {
     for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
-    await adminApi.raw("POST", "/pages/trash/purge", { ids: trashed });
+    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: trashed });
   }
 });
 
@@ -146,7 +146,7 @@ test("the mark of a selected row is a straight stripe over its full height", asy
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
     await adminApi.raw("DELETE", `/blog/${post}`);
-    await adminApi.raw("POST", "/pages/trash/purge", { ids: [gone] });
+    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [gone] });
   }
 });
 
@@ -217,6 +217,6 @@ test("the selection bar takes two lines at most, keeps the way out in the first 
     }
   } finally {
     await adminApi.raw("DELETE", `/blog/${post}`);
-    await adminApi.raw("POST", "/pages/trash/purge", { ids: [gone] });
+    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [gone] });
   }
 });

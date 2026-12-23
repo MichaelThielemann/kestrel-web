@@ -1606,7 +1606,8 @@
   actions do not fit, those between the first and the destructive ones move into a "More actions" menu, and on the
   narrowest screens the buttons drop their icons before the first label is cut.
   A label that is cut shows whole in a tooltip, a running action keeps the width of the bar, and focus stays on an
-  action or goes to "More actions" when the bar folds. `KestrelUiActionMenu` emits
+  action or goes to "More actions" when the bar folds. After an action or clearing the selection, the collection list
+  and both trashes put focus on the row ticked last, else the next row, else the heading. `KestrelUiActionMenu` emits
   `closeAutoFocus` and exposes `isOpen()` and `close()`.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
