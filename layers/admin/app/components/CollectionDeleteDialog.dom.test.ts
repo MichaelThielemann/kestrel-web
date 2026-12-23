@@ -5,9 +5,15 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
+const noReasons = { links: [], children: [], mounts: [], other: false, others: [] }
+
 function reportOf(overrides: Partial<BatchDeleteReport>): BatchDeleteReport {
-  return { count: 1, referencedCount: 0, referenced: [], references: [], mountedCount: 0, plainCount: 0, checked: true, verifiable: true, order: [], ...overrides }
+  return { count: 1, blocked: [], reasons: noReasons, broken: [], unknown: [], checked: true, verifiable: true, order: [], ...overrides }
 }
+
+const linked = (refs: BatchDeleteReport['reasons']['links']) => ({ ...noReasons, links: refs })
+const mounted = (...ids: string[]) => ({ ...noReasons, mounts: ids.map((id) => ({ id, collection: 'blog', type: 'settings' })) })
+const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 
 describe('CollectionDeleteDialog', () => {
   it('warns about unverified references only when the collection has a referrers route', async () => {
@@ -64,14 +70,14 @@ describe('CollectionDeleteDialog', () => {
 
   it('refuses up front when every entry is referenced, with the referrers under one heading and only a close button', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, name: 'Kontakt', report: reportOf({ referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [{ type: 'pages', id: 'p1', field: 'body' }] }) },
+      props: { open: true, name: 'Kontakt', report: reportOf({ blocked: ['a'], reasons: linked([link('p1')]) }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
     expect(text).toContain(en['list.deleteBlockedOne'])
-    expect(text).toContain(en['media.remove.usedOn'])
+    expect(text).toContain(en['list.deleteReasonLink'])
     expect(text).not.toContain(en['list.deleteSummaryIrreversible'])
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
   })
@@ -189,14 +195,14 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('shows the pages that use the records as link chips, with the rest counted, and no bare list', async () => {
-    const references = Array.from({ length: 7 }, (_, i) => ({ type: 'pages', id: `p${i}`, field: 'hero' }))
+    const references = Array.from({ length: 7 }, (_, i) => ({ type: 'pages', id: `p${i}`, fields: ['hero'] }))
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 3, referencedCount: 2, plainCount: 2, references }) },
+      props: { open: true, report: reportOf({ count: 3, broken: references }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
-    const warn = document.body.querySelector('.collection-delete__warn')
+    const warn = document.body.querySelector('.delete-reasons')
     expect(warn?.classList.contains('ui-alert--warning')).toBe(true)
     const chips = Array.from(warn?.querySelectorAll('a.ui-reference-list__chip') ?? [])
     expect(chips).toHaveLength(5)
@@ -211,7 +217,7 @@ describe('CollectionDeleteDialog', () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: {
         open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', collection: 'pages', outcome: { done: 0, total: 2 },
-        conflicts: [{ id: 'a', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }, { id: 'b', refs: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p3', field: 'body' }] }],
+        conflicts: [{ id: 'a', refs: [link('p1')] }, { id: 'b', refs: [link('p2'), link('p3')] }],
       },
       attachTo: document.body,
     })
@@ -231,14 +237,13 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('titles the dialog as blocked and offers only the close button when a mount blocks the page', async () => {
-    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount], mountedCount: 1 }) },
+      props: { open: true, report: reportOf({ blocked: ['a'], reasons: mounted('a') }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
-    expect(text).toContain(en['list.deleteMountedWarn'])
+    expect(text).toContain(en['list.deleteReasonMount'].replace('{names}', 'Blog'))
     expect(text).not.toContain(en['list.deleteSummary'])
     expect(text).toContain(en['list.deleteBlockedTitle'])
     expect(text).toContain(en['field.mounts.label'])
@@ -246,9 +251,9 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('says how many of a batch it deletes when others refer to the rest', async () => {
-    const references = [{ type: 'pages', id: 'p1', field: 'body' }]
+    const reasons = linked([link('p1')])
     const some = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 3, referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }) },
+      props: { open: true, report: reportOf({ count: 3, blocked: ['a'], reasons }) },
       attachTo: document.body,
     })
     onTestFinished(() => some.unmount())
@@ -257,7 +262,7 @@ describe('CollectionDeleteDialog', () => {
     some.unmount()
 
     const one = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }) },
+      props: { open: true, report: reportOf({ count: 2, blocked: ['a'], reasons }) },
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
@@ -277,39 +282,59 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('names how many pages of a batch a mount blocks', async () => {
-    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const one = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, referencedCount: 1, referenced: [{ id: 'a', referrers: 1 }], references: [mount], mountedCount: 1 }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: ['a'], reasons: mounted('a') }) },
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteMountedWarnOne'])
+    expect(document.body.textContent).toContain(en['list.deleteReferrersWarnOne'])
+    expect(document.body.textContent).toContain(en['list.deleteReasonMountPages'].replace('{names}', 'Blog'))
     expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
     one.unmount()
 
     const many = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, referencedCount: 2, referenced: [{ id: 'a', referrers: 1 }, { id: 'b', referrers: 1 }], references: [mount], mountedCount: 2 }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: ['a', 'b'], reasons: mounted('a', 'b') }) },
       attachTo: document.body,
     })
     onTestFinished(() => many.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteMountedWarnPlural'].replace('{n}', '2'))
+    expect(document.body.textContent).toContain(en['list.deleteBlockedAll'].replace('{n}', '2'))
   })
 
-  it('keeps the delete button and names both kinds of referrers when a mount blocks only some pages', async () => {
-    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
+  it('keeps the delete button and names every reason when only some pages are blocked', async () => {
+    const reasons = { ...mounted('a'), links: [link('p1')], children: [link('c1')] }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 3, referencedCount: 2, referenced: [{ id: 'a', referrers: 1 }, { id: 'b', referrers: 1 }], references: [mount, { type: 'pages', id: 'p1', field: 'body' }], mountedCount: 1, plainCount: 1 }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 3, blocked: ['a', 'b'], reasons }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
-    const text = document.body.textContent ?? ''
-    expect(text).toContain(en['list.deleteMountedWarnOne'])
-    expect(text).toContain(en['list.deleteReferrersWarnOne'])
+    const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
+    expect(sections).toEqual(['staying', 'link', 'child', 'mount'])
+    expect(document.body.textContent).toContain(en['list.deleteReferrersWarn'].replace('{n}', '2'))
+    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+  })
+
+  it('words a reason it does not know generically and blocks', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ blocked: ['a'], reasons: { ...noReasons, other: true } }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).toContain(en['list.deleteReasonOther'])
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
+  })
+
+  it.each([['broken', 'list.deleteBrokenLinks'], ['unknown', 'list.deleteRefsUndecided']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ [kind]: [link('p1')] }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).toContain(en[key])
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
   })
 
   it('replaces the generic refusal sentence when only mounts refused, and appends to it when other referrers refused too', async () => {
-    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
+    const mount = { type: 'settings', id: 'singleton', fields: ['mounts.blog'] }
     const only = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 0, total: 1 }, conflicts: [{ id: 'a', refs: [mount] }] },
       attachTo: document.body,
@@ -321,7 +346,7 @@ describe('CollectionDeleteDialog', () => {
     only.unmount()
 
     const mixed = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 1, total: 3 }, conflicts: [{ id: 'a', refs: [mount] }, { id: 'b', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }] },
+      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 1, total: 3 }, conflicts: [{ id: 'a', refs: [mount] }, { id: 'b', refs: [link('p1')] }] },
       attachTo: document.body,
     })
     onTestFinished(() => mixed.unmount())
@@ -332,7 +357,7 @@ describe('CollectionDeleteDialog', () => {
 
   it('counts what was deleted in the title when only some records were refused', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 2, total: 3 }, conflicts: [{ id: 'a', refs: [{ type: 'pages', id: 'p1', field: 'body' }] }] },
+      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 2, total: 3 }, conflicts: [{ id: 'a', refs: [link('p1')] }] },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -370,9 +395,8 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it.each([undefined, true])('limits a refusal to deleting all languages and disables that, keeping the translation delete (workflow: %s)', async (workflow) => {
-    const references = [{ type: 'pages', id: 'p1', field: 'body' }]
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', workflow, report: reportOf({ referencedCount: 1, plainCount: 1, referenced: [{ id: 'a', referrers: 1 }], references }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      props: { open: true, collection: 'pages', workflow, report: reportOf({ blocked: ['a'], reasons: linked([link('p1')]) }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -385,14 +409,14 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('limits the unchecked and the mounted warning to deleting all languages', async () => {
-    const mount = { type: 'settings', id: 'singleton', field: 'mounts' }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ checked: false, referencedCount: 1, mountedCount: 1, references: [mount] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      props: { open: true, collection: 'pages', report: reportOf({ checked: false, blocked: ['a'], reasons: mounted('a') }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
-    expect(text).toContain(en['list.deleteAllMountedWarn'])
+    expect(text).toContain(en['list.deleteAllBlocked'])
+    expect(text).toContain(en['list.deleteReasonMount'].replace('{names}', 'Blog'))
     expect(text).toContain(en['list.deleteRefsUnverifiedAll'])
   })
 
@@ -411,7 +435,7 @@ describe('CollectionDeleteDialog', () => {
     several.unmount()
 
     const rest = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, checked: false, referencedCount: 1, plainCount: 1, references: [{ type: 'news', id: 'n', field: 'body' }] }) },
+      props: { open: true, report: reportOf({ count: 2, checked: false, blocked: ['a'], reasons: linked([link('n', 'news')]) }) },
       attachTo: document.body,
     })
     onTestFinished(() => rest.unmount())

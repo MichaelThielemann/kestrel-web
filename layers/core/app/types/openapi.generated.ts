@@ -1342,7 +1342,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
         get: operations["blogReferrersMany"];
         put?: never;
         post?: never;
@@ -1359,7 +1359,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
         get: operations["blogReferrers"];
         put?: never;
         post?: never;
@@ -1376,7 +1376,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 media ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 media ids and what the guard of deleteMedia refuses over */
         get: operations["mediaReferrersMany"];
         put?: never;
         post?: never;
@@ -1393,7 +1393,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a media */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a media and what the guard of deleteMedia refuses over */
         get: operations["mediaReferrers"];
         put?: never;
         post?: never;
@@ -1410,7 +1410,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
         get: operations["pageReferrersMany"];
         put?: never;
         post?: never;
@@ -1427,7 +1427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
         get: operations["pageReferrers"];
         put?: never;
         post?: never;
@@ -12304,15 +12304,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: {
-                            field: string;
-                            id: string;
-                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                            locales: string[];
-                            type: string;
-                            /** @enum {string} */
-                            via: "field" | "body";
-                        }[];
+                        referrers: {
+                            [key: string]: {
+                                fields: string[];
+                                id: string;
+                                /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                                locales: string[];
+                                type: string;
+                                /** @enum {string} */
+                                via: "field" | "body";
+                            }[];
+                        };
+                        refusals: {
+                            [key: string]: {
+                                /** @description the mounted collection; present for a mount only */
+                                collection?: string;
+                                /** @description the id of the blocking document; absent for a mount */
+                                id?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                reason: string;
+                                /** @description the step of the delete pipeline that refuses */
+                                step: string;
+                                /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                                type: string;
+                            }[];
+                        };
                     };
                 };
             };
@@ -12352,7 +12368,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12383,14 +12399,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        field: string;
-                        id: string;
-                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                        locales: string[];
-                        type: string;
-                        /** @enum {string} */
-                        via: "field" | "body";
-                    }[];
+                        referrers: {
+                            fields: string[];
+                            id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
+                            type: string;
+                            /** @enum {string} */
+                            via: "field" | "body";
+                        }[];
+                        refusals: {
+                            /** @description the mounted collection; present for a mount only */
+                            collection?: string;
+                            /** @description the id of the blocking document; absent for a mount */
+                            id?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            reason: string;
+                            /** @description the step of the delete pipeline that refuses */
+                            step: string;
+                            /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                            type: string;
+                        }[];
+                    };
                 };
             };
             /** @description missing id */
@@ -12429,7 +12459,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12460,15 +12490,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: {
-                            field: string;
-                            id: string;
-                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                            locales: string[];
-                            type: string;
-                            /** @enum {string} */
-                            via: "field" | "body";
-                        }[];
+                        referrers: {
+                            [key: string]: {
+                                fields: string[];
+                                id: string;
+                                /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                                locales: string[];
+                                type: string;
+                                /** @enum {string} */
+                                via: "field" | "body";
+                            }[];
+                        };
+                        refusals: {
+                            [key: string]: {
+                                /** @description the mounted collection; present for a mount only */
+                                collection?: string;
+                                /** @description the id of the blocking document; absent for a mount */
+                                id?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                reason: string;
+                                /** @description the step of the delete pipeline that refuses */
+                                step: string;
+                                /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                                type: string;
+                            }[];
+                        };
                     };
                 };
             };
@@ -12539,14 +12585,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        field: string;
-                        id: string;
-                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                        locales: string[];
-                        type: string;
-                        /** @enum {string} */
-                        via: "field" | "body";
-                    }[];
+                        referrers: {
+                            fields: string[];
+                            id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
+                            type: string;
+                            /** @enum {string} */
+                            via: "field" | "body";
+                        }[];
+                        refusals: {
+                            /** @description the mounted collection; present for a mount only */
+                            collection?: string;
+                            /** @description the id of the blocking document; absent for a mount */
+                            id?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            reason: string;
+                            /** @description the step of the delete pipeline that refuses */
+                            step: string;
+                            /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                            type: string;
+                        }[];
+                    };
                 };
             };
             /** @description missing id */
@@ -12616,15 +12676,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: {
-                            field: string;
-                            id: string;
-                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                            locales: string[];
-                            type: string;
-                            /** @enum {string} */
-                            via: "field" | "body";
-                        }[];
+                        referrers: {
+                            [key: string]: {
+                                fields: string[];
+                                id: string;
+                                /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                                locales: string[];
+                                type: string;
+                                /** @enum {string} */
+                                via: "field" | "body";
+                            }[];
+                        };
+                        refusals: {
+                            [key: string]: {
+                                /** @description the mounted collection; present for a mount only */
+                                collection?: string;
+                                /** @description the id of the blocking document; absent for a mount */
+                                id?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                reason: string;
+                                /** @description the step of the delete pipeline that refuses */
+                                step: string;
+                                /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                                type: string;
+                            }[];
+                        };
                     };
                 };
             };
@@ -12664,7 +12740,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12695,14 +12771,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        field: string;
-                        id: string;
-                        /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
-                        locales: string[];
-                        type: string;
-                        /** @enum {string} */
-                        via: "field" | "body";
-                    }[];
+                        referrers: {
+                            fields: string[];
+                            id: string;
+                            /** @description The locales under which the document references the target; empty when a reference sits in a field that is not localized, so the use holds in every language */
+                            locales: string[];
+                            type: string;
+                            /** @enum {string} */
+                            via: "field" | "body";
+                        }[];
+                        refusals: {
+                            /** @description the mounted collection; present for a mount only */
+                            collection?: string;
+                            /** @description the id of the blocking document; absent for a mount */
+                            id?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            reason: string;
+                            /** @description the step of the delete pipeline that refuses */
+                            step: string;
+                            /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                            type: string;
+                        }[];
+                    };
                 };
             };
             /** @description missing id */
@@ -12741,7 +12831,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13011,7 +13101,7 @@ export interface operations {
                         note: string | null;
                         notes: {
                             /** @enum {string} */
-                            code: "restore-prepared" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
+                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "restore-prepared" | "restore-rejected" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
                             text: string;
                         }[];
                         pendingRestore: string | null;

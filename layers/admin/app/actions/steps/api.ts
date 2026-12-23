@@ -1,6 +1,7 @@
-import type { Document, EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
+import type { Document, EventRelayStatus, DeleteRefusal, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
+import { inBlocks } from '../../utils/in-blocks'
 import { routeFrom } from '../../utils/capabilities'
 import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '#kestrel-core/app/utils/api-error'
 import { defineUiStep } from '../define'
@@ -145,38 +146,58 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
 }
 
 export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStepName, opts: {
+  /** The route that answers for one id, asked once per id when `many` is missing. */
   capability: (ctx: ActionContext<I, R>) => Capability | undefined
+  /** The route that answers for several ids, asked in blocks of 200. */
+  many?: (ctx: ActionContext<I, R>) => Capability | undefined
   ids: (ctx: ActionContext<I, R>) => readonly string[]
   onError: 'stop' | 'skip'
   onDone: (ctx: ActionContext<I, R>, report: PrecheckReport) => void
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
-    const capability = opts.capability(ctx)
-    if (capability === undefined) {
-      opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: false })
+    const one = opts.capability(ctx)
+    const many = opts.many?.(ctx)
+    if (one === undefined && many === undefined) {
+      opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: false })
       return
     }
 
     const byId = new Map<string, ReferenceTo[]>()
+    const refusals = new Map<string, DeleteRefusal[]>()
     let checked = true
 
-    for (const id of opts.ids(ctx)) {
+    const lookUp = async (ids: readonly string[]) => {
+      if (many !== undefined) {
+        const answer = await ctx.input.deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: ids.join(',') } })
+        for (const id of ids) {
+          byId.set(id, answer.referrers[id] ?? [])
+          if (answer.refusals !== undefined) refusals.set(id, answer.refusals[id] ?? [])
+        }
+        return
+      }
+      if (one === undefined) return
+      for (const id of ids) {
+        const answer = await ctx.input.deps.api<ReferrersAnswer>(routeFrom(one, { id }))
+        byId.set(id, answer.referrers)
+        if (answer.refusals !== undefined) refusals.set(id, answer.refusals)
+      }
+    }
+
+    const ids = opts.ids(ctx)
+    for (const block of many === undefined ? ids.map((id) => [id]) : inBlocks(ids)) {
       try {
-        byId.set(id, await ctx.input.deps.api<ReferenceTo[]>(routeFrom(capability, { id })))
+        await lookUp(block)
       } catch (e) {
         checked = false
-        if (apiErrorCode(e) === 'FORBIDDEN') {
-          opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: true })
-          return
-        }
-        if (apiErrorCode(e) === 'UNAUTHENTICATED') {
-          opts.onDone(ctx, { byId: new Map(), checked: false, verifiable: true, sessionExpired: true })
+        const code = apiErrorCode(e)
+        if (code === 'FORBIDDEN' || code === 'UNAUTHENTICATED') {
+          opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: true, ...(code === 'UNAUTHENTICATED' ? { sessionExpired: true } : {}) })
           return
         }
         if (opts.onError === 'stop') break
       }
     }
 
-    opts.onDone(ctx, { byId, checked, verifiable: true })
+    opts.onDone(ctx, { byId, refusals, checked, verifiable: true })
   })
 }

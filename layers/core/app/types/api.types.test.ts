@@ -72,7 +72,7 @@ interface ExpectedReplicationStatus {
   lastSyncAt: number | null
   lineage: number
   note: string | null
-  notes: { code: 'restore-prepared' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost', text: string }[]
+  notes: { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'restore-prepared' | 'restore-rejected' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost', text: string }[]
   pendingRestore: string | null
   segmentsSinceSnapshot: number
   shippedFrames: number

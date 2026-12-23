@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, Document, EventRelayStatus, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -204,6 +204,8 @@ export interface EachReport<T> {
 
 export interface PrecheckReport {
   byId: Map<string, ReferenceTo[]>
+  /** What the server would refuse to delete, per id; an id is missing when the answer does not say. */
+  refusals: Map<string, DeleteRefusal[]>
   checked: boolean
   verifiable: boolean
   /** The check stopped because the session expired. */

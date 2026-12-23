@@ -4,5 +4,5 @@ import type { ApiErrorDetails, ReferenceTo } from '#kestrel-admin/types/api'
 export function referrersOf(details: ApiErrorDetails | undefined): ReferenceTo[] {
   const referrers = details?.referrers
   if (!Array.isArray(referrers)) return []
-  return referrers.map((r) => ({ type: r.type, id: r.id, field: r.field ?? '' }))
+  return referrers.map((r) => ({ type: r.type, id: r.id, fields: r.fields ?? [] }))
 }

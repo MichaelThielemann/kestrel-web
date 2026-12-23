@@ -1,46 +1,103 @@
+import type { DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
+import { PARENT_FIELD } from '../composables/usePathPreview'
+import { isMountField } from './referrer-label'
 
-import type { ReferenceTo } from '#kestrel-admin/types/api'
-import { isMountReferrer } from './referrer-label'
+/** What keeps the blocked entries of a delete from going, gathered over all of them. */
+export interface DeleteReasons {
+  /** The documents whose links refuse the delete. */
+  links: ReferenceTo[]
+  children: ReferenceTo[]
+  /** Which entry has which collection mounted under it. */
+  mounts: { id: string; collection: string; type: string }[]
+  /** Something refuses for a reason this admin does not know. */
+  other: boolean
+  others: ReferenceTo[]
+}
 
 export interface BatchDeleteReport {
   count: number
-  referencedCount: number
-  referenced: { id: string; referrers: number }[]
-  references: ReferenceTo[]
-  /** How many of the records a collection is mounted under, which the server refuses to delete. */
-  mountedCount: number
-  /** How many of the records other records refer to besides a mount. */
-  plainCount: number
+  /** The ids the server's answer says it would refuse to delete. */
+  blocked: string[]
+  reasons: DeleteReasons
+  /** The documents that would lose their target: they link to an entry whose delete is not refused. */
+  broken: ReferenceTo[]
+  /** The documents linking to an entry whose answer does not say whether the delete is refused. */
+  unknown: ReferenceTo[]
   checked: boolean
   verifiable: boolean
-  /** The ids in the order to delete them: every record after the selected ones that refer to it, and those that stay last. */
+  /** The ids in the order to delete them: every record after the selected ones it waits for, and those that stay last. */
   order: string[]
   /** The reference check stopped because the session expired; nothing may be deleted until it is signed in again. */
   sessionExpired?: boolean
 }
 
-export function buildDeleteReport(ids: string[], referencesById: Map<string, ReferenceTo[]> = new Map(), checked = false, collection?: string, verifiable = true): BatchDeleteReport {
-  const deleting = new Set(ids)
-  const referrersOf = (id: string) => (referencesById.get(id) ?? []).filter((r) => !(collection && r.type === collection && r.id === id))
+const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])
+
+/**
+ * Builds the report of a delete from the referrers and refusals of each id. An id missing from `refusalsById` is
+ * unknown: it is never blocked, and its referrers among the selection are deleted before it.
+ */
+export function buildDeleteReport(
+  ids: string[],
+  referencesById: Map<string, ReferenceTo[]> = new Map(),
+  checked = false,
+  collection?: string,
+  verifiable = true,
+  refusalsById: Map<string, DeleteRefusal[]> = new Map(),
+): BatchDeleteReport {
+  const selected = new Set(ids)
+  const isSelf = (type: string, id: string | undefined, of: string) => collection !== undefined && type === collection && id === of
+  const referrersOf = (id: string) => (referencesById.get(id) ?? []).filter((r) => !isSelf(r.type, r.id, id))
+  const satisfiable = (r: DeleteRefusal) => (r.reason === 'reference' || r.reason === 'child') && r.type === collection && r.id !== undefined && selected.has(r.id)
+
   const going = new Set<string>()
-  const goesFirst = (r: ReferenceTo) => r.type === collection && deleting.has(r.id) && going.has(r.id)
+  const goesFirst = (type: string, id: string | undefined) => type === collection && id !== undefined && going.has(id)
+  const freed = (id: string): boolean => {
+    const refusals = refusalsById.get(id)
+    if (refusals === undefined) return referrersOf(id).every((r) => !(r.type === collection && selected.has(r.id)) || going.has(r.id))
+    return refusals.every((r) => satisfiable(r) && goesFirst(r.type, r.id))
+  }
   for (let size = -1; size < going.size;) {
     size = going.size
-    for (const id of ids) if (referrersOf(id).every(goesFirst)) going.add(id)
+    for (const id of ids) if (!going.has(id) && freed(id)) going.add(id)
   }
-  const external = (id: string) => referrersOf(id).filter((r) => !goesFirst(r))
-  const referenced = ids
-    .map((id) => ({ id, referrers: external(id).length }))
-    .filter((r) => r.referrers > 0)
-  return {
-    count: ids.length,
-    referencedCount: referenced.length,
-    referenced,
-    references: ids.flatMap((id) => external(id)),
-    mountedCount: ids.filter((id) => external(id).some(isMountReferrer)).length,
-    plainCount: ids.filter((id) => external(id).some((r) => !isMountReferrer(r))).length,
-    checked,
-    verifiable,
-    order: [...going, ...ids.filter((id) => !going.has(id))],
+
+  const reasons: DeleteReasons = { links: [], children: [], mounts: [], other: false, others: [] }
+  const blocked = ids.filter((id) => !going.has(id) && refusalsById.has(id))
+  const broken: ReferenceTo[] = []
+  const unknown: ReferenceTo[] = []
+  for (const id of ids) {
+    const refusals = refusalsById.get(id)
+    const referrers = referrersOf(id)
+    if (refusals === undefined) {
+      unknown.push(...referrers.filter((r) => !goesFirst(r.type, r.id)))
+      continue
+    }
+    const mounted = refusals.some((r) => r.reason === 'mount')
+    const children = new Set(refusals.flatMap((r) => (r.reason === 'child' && r.id !== undefined ? [r.id] : [])))
+    const linkable = referrers.flatMap((r) => {
+      const fields = r.fields.filter((field) => !(mounted && r.type === 'settings' && isMountField(field)) && !(r.type === collection && children.has(r.id) && field === PARENT_FIELD))
+      return fields.length || !r.fields.length ? [{ ...r, fields }] : []
+    })
+    if (going.has(id)) {
+      broken.push(...linkable.filter((r) => !goesFirst(r.type, r.id)))
+      continue
+    }
+    for (const r of refusals) {
+      if (satisfiable(r) && goesFirst(r.type, r.id)) continue
+      const named = r.id === undefined ? [] : [{ type: r.type, id: r.id, fields: [] }]
+      if (r.reason === 'mount') reasons.mounts.push({ id, collection: r.collection ?? '', type: r.type })
+      else if (r.reason === 'child') reasons.children.push(...named)
+      else if (r.reason === 'reference') {
+        const rows = linkable.filter((row) => row.type === r.type && row.id === r.id)
+        const listed = referrers.some((row) => row.type === r.type && row.id === r.id)
+        reasons.links.push(...(rows.length || listed ? rows : named))
+      }
+      if (!KNOWN_REASONS.has(r.reason)) {
+        reasons.other = true
+        reasons.others.push(...named)
+      }
+    }
   }
+  return { count: ids.length, blocked, reasons, broken, unknown, checked, verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
 }

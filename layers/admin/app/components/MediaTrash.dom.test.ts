@@ -434,7 +434,7 @@ describe('MediaTrash', () => {
 
   it('says an item in use stays instead of promising a date, and an expired one goes with the next cleanup', async () => {
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ f2: [{ type: 'pages', field: 'hero', id: 'p1' }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
     items = [{ ...trashedItem('f1', 'a.png'), expiresAt: Date.now() - DAY }, trashedItem('f2', 'b.png')]
     const wrapper = await mountTrash()
 

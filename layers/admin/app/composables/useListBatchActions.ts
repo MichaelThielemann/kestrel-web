@@ -68,8 +68,8 @@ export function useListBatchActions(
     deleteIds.value = ids
     deleteConflicts.value = []
     deleteOutcome.value = null
-    const capability = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities.referrers
-    const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability })
+    const capabilities = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities
+    const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany })
     toastUnexpected(deps, r)
     deleteReport.value = r.ok ? (r.result ?? null) : null
     deleteOpen.value = true

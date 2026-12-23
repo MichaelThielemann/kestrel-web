@@ -1,7 +1,7 @@
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { imageSizes } from '#kestrel/image-sizes'
 import { blockDefinitions, imageSizeLabels } from '#kestrel/blocks'
-import type { MediaItem, MediaRect, ReferenceTo } from '#kestrel-admin/types/api'
+import type { MediaItem, MediaRect, ReferrersAnswer } from '#kestrel-admin/types/api'
 import { setMediaFraming } from '#kestrel-admin/actions/media'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { focusMiss, type FocusMiss } from '../utils/crop-advice'
@@ -46,7 +46,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     usage.value = null
     if (!deps.capabilities.has('mediaReferrers')) return
     try {
-      const refs = await deps.api<ReferenceTo[]>(deps.capabilities.route('mediaReferrers', { id }))
+      const refs = (await deps.api<ReferrersAnswer>(deps.capabilities.route('mediaReferrers', { id }))).referrers
       if (item.value?.id === id) usage.value = uniqueReferrers(refs)
     } catch {
       usage.value = null

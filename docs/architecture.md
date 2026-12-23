@@ -1836,7 +1836,7 @@ listed name is never registered.
 | `api.request` | `steps/api.ts` | One arbitrary request, with `onSuccess` and an optional `onError`; without `onError` the `ApiError` propagates. |
 | `api.each` | `steps/api.ts` | One request per id, sequentially, with policy `'continue'` or `'stop'`, a per-item error hook and one report at the end. |
 | `media.each:files` / `media.each:folders` | `actions/media.ts` | The `api.each` factory under batch-specific names, so `deleteItems`'s file batch and its later folder batch log as distinct steps. |
-| `references.precheck` | `steps/api.ts` | One `GET /admin/references/to/{target}/{id}` per id, to warn before a delete. |
+| `references.precheck` | `steps/api.ts` | `GET /admin/references/to/{target}?ids=` in blocks of 200 ids (one `.../{id}` per id without that route): the referrers and the `refusals` of each id, to say before a delete what cannot go. |
 | `media.precheck` | `actions/mediaPrecheck.ts` | The files below the folders being removed, then their referrers and those of the files, 200 ids per `mediaReferrersMany` request (one request per id without it); keeps the referrers per file and whether the lookup finished. |
 | `media.trash` / `media.restore` / `media.purge` / `media.emptyTrash` | `actions/mediaTrash.ts` | One request per block of at most 200 ids (one per folder for `media.trash`); collects `ids`, `skipped` and `renamed` from the answers and every id of a failed block, stops between blocks once the input's `signal` aborts and reports each block to `onProgress`. |
 | `form.reset` | `steps/form.ts` | Seeds `ctx.result` and clears form, field and row errors. |

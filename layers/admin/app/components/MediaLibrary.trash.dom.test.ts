@@ -231,7 +231,7 @@ describe('MediaLibrary with the trash', () => {
   it('warns before trashing a file a page uses, names the page, and trashes only after the confirmation', async () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ f1: [{ type: 'pages', field: 'hero', id: 'p1' }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
     serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')])
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -405,7 +405,7 @@ describe('MediaLibrary with the trash', () => {
   it('moves focus to the undo and announces the outcome once a run in the open dialog ends with something to report', async () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ f1: [{ type: 'pages', field: 'hero', id: 'p1' }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
     serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')])
     failFolderTrash('drafts')
     const wrapper = await mountLibrary()

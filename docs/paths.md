@@ -99,8 +99,8 @@ What the preset composes for a mounted collection `blog`:
   `POST /api/admin/blog/path-preview`;
 - with `delivery`: `publishBlog`, `unpublishBlog`, `blogPublishStatus`, `publishAllBlog`
   (`POST /api/admin/publish-all/blog`, which the admin's "Re-render all" runs next to the pages'), and an `llms.txt` heading named
-  after the collection; with `references`: `blogReferrers` and `blogReferrersMany`, and the reference and
-  link index on its writes.
+  after the collection; with `references`: `blogReferrers` and `blogReferrersMany`, which also answer what `deleteBlog` would refuse over (links, child
+  pages, a mounted collection), and the reference and link index on its writes.
 
 `resolvePage` answers a path that belongs to a mounted collection with `{ route: { type: "blog" } }`, and the
 public layer fetches the document from `GET /api/routes/blog/<path>`. The document renders with the page

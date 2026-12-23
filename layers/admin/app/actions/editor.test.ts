@@ -637,12 +637,12 @@ describe('leaveEditor', () => {
 
 describe('previewDeleteRecord', () => {
   it('checks the references of every id', async () => {
-    const { deps, calls } = fakeDeps([[{ type: 'pages', field: 'body', id: 'x' }]])
+    const { deps, calls } = fakeDeps([{ referrers: [{ type: 'pages', fields: ['body'], id: 'x' }], refusals: [{ reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }] }])
 
     const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
     expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/references/to/pages/p1' }, body: undefined, query: undefined }])
-    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, referencedCount: 1 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: ['p1'] } })
   })
 
   it('skips the lookup when the collection has no referrers route', async () => {
@@ -659,16 +659,16 @@ describe('previewDeleteRecord', () => {
 
     const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
-    expect(result).toMatchObject({ ok: true, result: { checked: false, references: [], referencedCount: 0 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, blocked: [], broken: [], unknown: [] } })
   })
 
   it('keeps what it already read when a lookup fails otherwise', async () => {
-    const { deps, calls } = fakeDeps([[{ type: 'pages', field: 'body', id: 'x' }], apiError(500, 'boom')])
+    const { deps, calls } = fakeDeps([{ referrers: [{ type: 'pages', fields: ['body'], id: 'x' }], refusals: [{ reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }] }, apiError(500, 'boom')])
 
     const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['a', 'b', 'c'], capability: pagesReferrers })
 
     expect(calls).toHaveLength(2)
-    expect(result).toMatchObject({ ok: true, result: { checked: false, count: 3, referencedCount: 1 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, count: 3, blocked: ['a'] } })
   })
 })
 
@@ -741,13 +741,13 @@ describe('deleteRecord', () => {
   })
 
   it('hands a refusal that names the referring records to the refused view, without an error text or a toast', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'pages/p1 is referenced by pages/p2 (body)', { referrers: [{ type: 'pages', id: 'p2', field: 'body' }] })])
+    const { deps, toast } = fakeDeps([apiError(409, 'pages/p1 is referenced by pages/p2 (body)', { referrers: [{ type: 'pages', id: 'p2', fields: ['body'] }] })])
     const { input, navigate } = deleteInput(deps, ['p1'])
     const onReferenced = vi.fn()
 
     await runAction(deleteRecord, { ...input, onReferenced })
 
-    expect(onReferenced).toHaveBeenCalledWith('p1', [{ type: 'pages', id: 'p2', field: 'body' }])
+    expect(onReferenced).toHaveBeenCalledWith('p1', [{ type: 'pages', id: 'p2', fields: ['body'] }])
     expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })

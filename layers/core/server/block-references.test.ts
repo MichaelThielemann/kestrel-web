@@ -95,7 +95,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
     await serve(kestrel);
     legacyFile = await upload("legacy.pdf");
     legacyPage = await page("legacy", [{ type: "gallery", props: { images: [legacyFile] } }]);
-    expect(objectField((await call("GET", `/admin/references/to/media?ids=${legacyFile}`)).json, legacyFile)).toEqual([]);
+    expect(objectField(objectField((await call("GET", `/admin/references/to/media?ids=${legacyFile}`)).json, "referrers"), legacyFile)).toEqual([]);
     await stop();
 
     writeFileSync(schemaFile, marked);
@@ -127,7 +127,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
     expect(objectField(refused.json, "error")).toBe(`media/${file} is referenced by pages/${id} (body)`);
 
     const preview = await call("GET", `/admin/references/to/media?ids=${file}`);
-    expect(objectField(preview.json, file)).toEqual([{ type: "pages", field: "body", id, via: "body", locales: ["de"] }]);
+    expect(objectField(objectField(preview.json, "referrers"), file)).toEqual([{ type: "pages", fields: ["body"], id, via: "body", locales: ["de"] }]);
   });
 
   it("refuses for a multiple media field, a repeater and a block nested in a slot", async () => {

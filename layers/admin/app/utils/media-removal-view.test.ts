@@ -9,7 +9,7 @@ const t: Translate = (key, params = {}) => {
   return Object.entries(params).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), template)
 }
 
-const page = (id: string) => ({ type: 'pages', id, field: 'hero' })
+const page = (id: string) => ({ type: 'pages', id, fields: ['hero'] })
 const entry = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ id, name: `${id}.jpg`, path: `/media/${id}.jpg`, contentType: 'image/jpeg', refs })
 
 function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> = {}): RemovalDialogState {
@@ -34,7 +34,7 @@ describe('removalView before a final delete', () => {
   })
 
   it('offers to delete the unused files of a mixed selection and lists the used ones first', () => {
-    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1'), { ...page('p1'), field: 'body' }]), entry('c')]))
+    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1'), { ...page('p1'), fields: ['body'] }]), entry('c')]))
 
     expect(view.blocked).toBe(false)
     expect(view.confirmLabel).toBe('Delete 2 unused files')

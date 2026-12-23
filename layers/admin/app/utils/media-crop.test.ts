@@ -231,9 +231,9 @@ describe('sameFraming', () => {
 describe('uniqueReferrers', () => {
   it('counts each referring record once, whatever field refers', () => {
     expect(uniqueReferrers([
-      { type: 'pages', id: 'p1', field: 'hero' },
-      { type: 'pages', id: 'p1', field: 'body' },
-      { type: 'posts', id: 'p1', field: 'cover' },
+      { type: 'pages', id: 'p1', fields: ['hero'] },
+      { type: 'pages', id: 'p1', fields: ['body'] },
+      { type: 'posts', id: 'p1', fields: ['cover'] },
     ])).toBe(2)
   })
 })

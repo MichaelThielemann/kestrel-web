@@ -1,6 +1,7 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import { SETTINGS_PIPELINES, type PresetContext } from "../base";
+import { isRoutedCollection } from "../capabilities";
 import { collectionNames, DEFAULT_COLLECTIONS, hasLocalizedField, isGenericCollection } from "../collections";
 import type { CollectionModel } from "../collections";
 import { ATOMIC_END } from "../compose";
@@ -41,6 +42,38 @@ function collectionReferences(collections: Record<string, CollectionModel>): { p
 
 export const PAGE_REFERENCE_PIPELINES = { referrers: "pageReferrers", referrersMany: "pageReferrersMany" } as const;
 
+const MEDIA_REFERENCE_PIPELINES = { referrers: "mediaReferrers", referrersMany: "mediaReferrersMany" } as const;
+
+/**
+ * The preset's referrer pipelines with the delete each one speaks for: the pipeline of the collection's
+ * `DELETE /<collection>/:id` trigger as `?deletedBy=`, and after it `site.refusals` for a routed collection.
+ * A collection without such a trigger keeps its steps, so its answer carries no `refusals`; an overridden
+ * referrer pipeline is left as written.
+ */
+export function withDeleteRefusals(
+  pipelines: Record<string, PresetEntry[]>,
+  triggers: readonly TriggerConfig[],
+  collections: Record<string, CollectionModel>,
+  overridden: ReadonlySet<string>,
+): Record<string, PresetEntry[]> {
+  const result = { ...pipelines };
+  const targets: [string, boolean][] = [["media", false]];
+  for (const [name, model] of Object.entries(collections)) {
+    if (model.kind === "multi" && (name === "pages" || isGenericCollection(name))) targets.push([name, isRoutedCollection(name, model)]);
+  }
+  for (const [target, routed] of targets) {
+    const deletedBy = triggers.find((trigger) => "http" in trigger && trigger.http === `DELETE /${target}/:id`)?.pipeline;
+    if (deletedBy === undefined) continue;
+    const names = target === "pages" ? PAGE_REFERENCE_PIPELINES : target === "media" ? MEDIA_REFERENCE_PIPELINES : routedPipelineNames(target);
+    for (const [name, step] of [[names.referrers, `references.referrers:${target}`], [names.referrersMany, `references.referrersMany:${target}`]] as const) {
+      const entries = result[name];
+      if (entries === undefined || overridden.has(name)) continue;
+      result[name] = entries.flatMap((entry) => (entry === step ? [`${step}?deletedBy=${deletedBy}`, ...(routed ? [`site.refusals:${target}?deletedBy=${deletedBy}`] : [])] : [entry]));
+    }
+  }
+  return result;
+}
+
 export default function references(context: PresetContext): FeatureModule {
   const translationPatches: FeatureModule["patches"] = context.pagesTranslatable
     ? [{ pipeline: "deletePageTranslation", steps: ["references.index:pages"], at: "before", anchor: ATOMIC_END }]
@@ -54,8 +87,8 @@ export default function references(context: PresetContext): FeatureModule {
       brokenReferences: ["authn.requireUser", "authz.require:pages.manage", "references.report"],
       [PAGE_REFERENCE_PIPELINES.referrers]: ["authn.requireUser", "authz.require:pages.manage", "references.referrers:pages"],
       [PAGE_REFERENCE_PIPELINES.referrersMany]: ["authn.requireUser", "authz.require:pages.manage", "references.referrersMany:pages"],
-      mediaReferrers: ["authn.requireUser", "authz.require:pages.manage", "references.referrers:media"],
-      mediaReferrersMany: ["authn.requireUser", "authz.require:pages.manage", "references.referrersMany:media"],
+      [MEDIA_REFERENCE_PIPELINES.referrers]: ["authn.requireUser", "authz.require:pages.manage", "references.referrers:media"],
+      [MEDIA_REFERENCE_PIPELINES.referrersMany]: ["authn.requireUser", "authz.require:pages.manage", "references.referrersMany:media"],
       rebuildReferences: ["authn.requireUser", "authz.require:pages.manage", "references.rebuild"],
       scanReferences: ["references.scan"],
     },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { ReferenceTo } from '#kestrel-admin/types/api'
+import type { ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { countMessage, uniquePages } from '../utils/media-removal'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -18,9 +18,9 @@ const failed = ref(false)
 let request = 0
 
 async function lookUp(id: string): Promise<ReferenceTo[]> {
-  if (single.value) return await api<ReferenceTo[]>(capabilities.route('mediaReferrers', { id }))
-  const found = await api<Record<string, ReferenceTo[] | undefined>>(capabilities.route('mediaReferrersMany'), { query: { ids: id } })
-  return found[id] ?? []
+  if (single.value) return (await api<ReferrersAnswer>(capabilities.route('mediaReferrers', { id }))).referrers
+  const found = await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: id } })
+  return found.referrers[id] ?? []
 }
 
 async function load(id: string): Promise<void> {

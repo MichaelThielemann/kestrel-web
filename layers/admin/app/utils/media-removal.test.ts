@@ -164,7 +164,7 @@ describe('reportProblems', () => {
 
 describe('reportProblems', () => {
   it('names a file kept because pages use it, with its pages when they are known', () => {
-    const refs = [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p1', field: 'body' }]
+    const refs = [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }]
 
     const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced' }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, 'lead', (id) => (id === 'a' ? refs : []))
 
@@ -179,39 +179,39 @@ describe('reportProblems', () => {
 describe('uniquePages', () => {
   it('names each page once however many fields use the file', () => {
     expect(uniquePages([
-      { type: 'pages', id: 'p1', field: 'hero' },
-      { type: 'pages', id: 'p1', field: 'body' },
-      { type: 'pages', id: 'p2', field: 'hero' },
-    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'hero' }])
+      { type: 'pages', id: 'p1', fields: ['hero'] },
+      { type: 'pages', id: 'p1', fields: ['body'] },
+      { type: 'pages', id: 'p2', fields: ['hero'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p2', fields: ['hero'] }])
   })
 
   it('joins the locales of every entry of a page, sorted and once each', () => {
     expect(uniquePages([
-      { type: 'pages', id: 'p1', field: 'hero', locales: ['fr'] },
-      { type: 'pages', id: 'p2', field: 'hero', locales: ['en'] },
-      { type: 'pages', id: 'p1', field: 'body', locales: ['de', 'fr'] },
-    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: ['de', 'fr'] }, { type: 'pages', id: 'p2', field: 'hero', locales: ['en'] }])
+      { type: 'pages', id: 'p1', fields: ['hero'], locales: ['fr'] },
+      { type: 'pages', id: 'p2', fields: ['hero'], locales: ['en'] },
+      { type: 'pages', id: 'p1', fields: ['body'], locales: ['de', 'fr'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', fields: ['hero'], locales: ['de', 'fr'] }, { type: 'pages', id: 'p2', fields: ['hero'], locales: ['en'] }])
   })
 
   it('empties the locales of a page when one of its entries holds the use in every locale', () => {
     expect(uniquePages([
-      { type: 'pages', id: 'p1', field: 'hero', locales: ['de'] },
-      { type: 'pages', id: 'p1', field: 'cover', locales: [] },
-      { type: 'pages', id: 'p1', field: 'body', locales: ['en'] },
-    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: [] }])
+      { type: 'pages', id: 'p1', fields: ['hero'], locales: ['de'] },
+      { type: 'pages', id: 'p1', fields: ['cover'], locales: [] },
+      { type: 'pages', id: 'p1', fields: ['body'], locales: ['en'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', fields: ['hero'], locales: [] }])
   })
 
   it('keeps the locales of the one entry that has them when another comes from a kestrel without locales', () => {
     expect(uniquePages([
-      { type: 'pages', id: 'p1', field: 'hero' },
-      { type: 'pages', id: 'p1', field: 'body', locales: ['de'] },
-    ])).toEqual([{ type: 'pages', id: 'p1', field: 'hero', locales: ['de'] }])
+      { type: 'pages', id: 'p1', fields: ['hero'] },
+      { type: 'pages', id: 'p1', fields: ['body'], locales: ['de'] },
+    ])).toEqual([{ type: 'pages', id: 'p1', fields: ['hero'], locales: ['de'] }])
   })
 })
 
 describe('splitByUse', () => {
   it('separates the files pages use from the ones that can go', () => {
-    const refs = new Map([['b', [{ type: 'pages', id: 'p1', field: 'hero' }]]])
+    const refs = new Map([['b', [{ type: 'pages', id: 'p1', fields: ['hero'] }]]])
 
     const split = splitByUse([{ id: 'a' }, { id: 'b' }, { id: 'c' }], (id) => refs.get(id) ?? [])
 
@@ -230,7 +230,7 @@ describe('deleteProblems', () => {
 
   it('reports a refusal because pages use the file as skipped with those pages, without status or error id', () => {
     const result: DeleteItemsResult = {
-      files: each([{ id: 'f1', ok: false, code: 'CONFLICT', status: 409, message: 'media/f1 is referenced by pages/p1 (hero), pages/p1 (body), pages/p2 (hero)', details: { referrers: [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p1', field: 'body' }, { type: 'pages', id: 'p2', field: 'hero' }] }, requestId: 'req-1', reached: true }]),
+      files: each([{ id: 'f1', ok: false, code: 'CONFLICT', status: 409, message: 'media/f1 is referenced by pages/p1 (hero), pages/p1 (body), pages/p2 (hero)', details: { referrers: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }, { type: 'pages', id: 'p2', fields: ['hero'] }] }, requestId: 'req-1', reached: true }]),
       folders: none,
     }
 
@@ -239,7 +239,7 @@ describe('deleteProblems', () => {
     expect(problems.failures).toEqual([])
     expect(problems.skipped).toEqual([{
       id: 'f1', name: 'f1.png', reason: 'media.trash.reason.referenced',
-      refs: [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p2', field: 'hero' }],
+      refs: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p2', fields: ['hero'] }],
     }])
   })
 

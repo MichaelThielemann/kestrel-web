@@ -67,8 +67,8 @@ describe('useReferrerLabels', () => {
   it('falls back to the collection name without logging when the caller has no readAny capability', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(false)] }
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
-    await vi.waitFor(() => expect(api.labelOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('Pages'))
+    const { api } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p1' }])
+    await vi.waitFor(() => expect(api.labelOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('Pages'))
     expect(errorSpy).not.toHaveBeenCalled()
   })
 
@@ -76,27 +76,27 @@ describe('useReferrerLabels', () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     apiHandler.fn = () => Promise.reject(new Error('network down'))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
+    const { api } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p1' }])
     await vi.waitFor(() => expect(errorSpy).toHaveBeenCalled())
-    expect(api.labelOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('Pages')
+    expect(api.labelOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('Pages')
     expect(errorSpy.mock.calls[0]?.[1]).toBeInstanceOf(Error)
   })
 
   it('shows the record title once the lookup succeeds', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     apiHandler.fn = () => Promise.resolve({ title: 'About us' })
-    const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
-    await vi.waitFor(() => expect(api.labelOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('About us'))
+    const { api } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p1' }])
+    await vi.waitFor(() => expect(api.labelOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('About us'))
   })
 
   it('names a loaded record as collection and title, or collection and untitled', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     apiHandler.fn = () => Promise.resolve({ title: 'About us' })
-    const { api } = await mountProbe([{ type: 'pages', field: 'body', id: 'p1' }])
-    await vi.waitFor(() => expect(api.displayOf({ type: 'pages', field: 'body', id: 'p1' })).toBe('Pages · About us'))
+    const { api } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p1' }])
+    await vi.waitFor(() => expect(api.displayOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('Pages · About us'))
 
     apiHandler.fn = () => Promise.resolve({ title: '' })
-    const { api: other } = await mountProbe([{ type: 'pages', field: 'body', id: 'p2' }])
-    await vi.waitFor(() => expect(other.displayOf({ type: 'pages', field: 'body', id: 'p2' })).toBe('Pages · Untitled'))
+    const { api: other } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p2' }])
+    await vi.waitFor(() => expect(other.displayOf({ type: 'pages', fields: ['body'], id: 'p2' })).toBe('Pages · Untitled'))
   })
 })

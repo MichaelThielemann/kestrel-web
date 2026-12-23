@@ -26,7 +26,7 @@ import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGen
 import type { CollectionModel, CollectionPipelineName } from "./collections";
 import ratelimit from "./features/ratelimit";
 import sanitizeSvg from "./features/sanitizeSvg";
-import references from "./features/references";
+import references, { withDeleteRefusals } from "./features/references";
 import links from "./features/links";
 import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE } from "./features/delivery";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
@@ -1337,6 +1337,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const excludeSet = new Set<string>(validExcludes);
   pipelines = Object.fromEntries(Object.entries(pipelines).filter(([name]) => !excludeSet.has(name)));
   triggers = triggers.filter((trigger) => !excludeSet.has(trigger.pipeline));
+  if (enabledFeatures.has("references")) pipelines = withDeleteRefusals(pipelines, triggers, collections, overrideNames);
   if (enabledFeatures.has("transfer")) pipelines = withSettingsExport(pipelines);
 
   for (const { key, pipeline } of uncheckedFieldSchemas(options.modules, collections, options.collectionsUi, composedPipelines, pipelines)) {

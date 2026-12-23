@@ -43,13 +43,15 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
-      "references.referrers:blog"
+      "references.referrers:blog?deletedBy=deleteBlog",
+      "site.refusals:blog?deletedBy=deleteBlog"
     ],
     "blogReferrersMany": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
-      "references.referrersMany:blog"
+      "references.referrersMany:blog?deletedBy=deleteBlog",
+      "site.refusals:blog?deletedBy=deleteBlog"
     ],
     "blogRevision": [
       "authn.requireUser",
@@ -637,13 +639,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "references.referrers:media"
+      "references.referrers:media?deletedBy=deleteMedia"
     ],
     "mediaReferrersMany": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "references.referrersMany:media"
+      "references.referrersMany:media?deletedBy=deleteMedia"
     ],
     "pageDependents": [
       "delivery.markDependents:pages"
@@ -658,13 +660,15 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "references.referrers:pages"
+      "references.referrers:pages?deletedBy=deletePage",
+      "site.refusals:pages?deletedBy=deletePage"
     ],
     "pageReferrersMany": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "references.referrersMany:pages"
+      "references.referrersMany:pages?deletedBy=deletePage",
+      "site.refusals:pages?deletedBy=deletePage"
     ],
     "pageRevision": [
       "authn.requireUser",

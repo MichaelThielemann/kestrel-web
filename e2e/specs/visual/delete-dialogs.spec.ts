@@ -68,7 +68,7 @@ async function fixedRequestIds(page: Page): Promise<void> {
 const referrersLookup = "**/api/admin/references/to/media?*";
 
 async function checkPassed(page: Page): Promise<void> {
-  await page.route(referrersLookup, (route) => route.fulfill({ json: {} }));
+  await page.route(referrersLookup, (route) => route.fulfill({ json: { referrers: {} } }));
 }
 
 async function confirm(dialog: Locator): Promise<void> {
@@ -234,9 +234,10 @@ for (const setup of SETUPS) {
     test.use({ storageState: ADMIN_STATE, colorScheme: setup.scheme, viewport: { width: setup.width, height: setup.height } });
 
     async function referrers(page: Page, seed: Seed): Promise<void> {
-      const refs = [seed.home, seed.about, seed.team, seed.news, seed.draft].map((id) => ({ type: "pages", id, field: "body" }));
-      refs.push({ type: "blog", id: seed.post, field: "body" });
-      await page.route(`**/api/admin/references/to/pages/${seed.projects}`, (route) => route.fulfill({ json: refs }));
+      const refs = [seed.home, seed.about, seed.team, seed.news, seed.draft].map((id) => ({ type: "pages", id, fields: ["body"] }));
+      refs.push({ type: "blog", id: seed.post, fields: ["body"] });
+      const refusals = refs.map((ref) => ({ reason: "reference", step: "references.guard:pages", type: ref.type, id: ref.id }));
+      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: { [seed.projects]: refs }, refusals: { [seed.projects]: refusals } } }));
     }
 
     test("records that other records refer to", async ({ page, seed }) => {
@@ -249,16 +250,16 @@ for (const setup of SETUPS) {
         await page.getByRole("button", { name: "Projekte löschen" }).click();
       }
       const dialog = page.getByRole("dialog");
-      await expect(dialog.locator(".collection-delete__warn a").first()).toBeVisible();
+      await expect(dialog.locator(".delete-reasons a").first()).toBeVisible();
       await expect(dialog.locator(".ui-reference-list__label", { hasText: /^(pages|blog)\// })).toHaveCount(0);
       await expect(dialog).toHaveScreenshot(`collection-references-${setup.name}.png`);
     });
 
     test("a refusal after the check", async ({ page, seed }) => {
       const refuse = (id: string, referrers: string[]) => page.route(`**/api/pages/${id}`, (route) => (route.request().method() === "DELETE"
-        ? route.fulfill({ status: 409, json: { error: "pages is referenced", code: "CONFLICT", retryable: false, details: { referrers: referrers.map((ref) => ({ type: "pages", id: ref, field: "body" })) } } })
+        ? route.fulfill({ status: 409, json: { error: "pages is referenced", code: "CONFLICT", retryable: false, details: { referrers: referrers.map((ref) => ({ type: "pages", id: ref, fields: ["body"] })) } } })
         : route.fallback()));
-      for (const id of [seed.projects, seed.news]) await page.route(`**/api/admin/references/to/pages/${id}`, (route) => route.fulfill({ json: [] }));
+      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: {} } }));
       await refuse(seed.projects, [seed.home, seed.news, seed.about, seed.team]);
       await refuse(seed.news, [seed.home]);
       await page.goto("/admin/pages");

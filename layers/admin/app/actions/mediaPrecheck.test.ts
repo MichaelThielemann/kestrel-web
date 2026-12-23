@@ -12,7 +12,7 @@ const apiError = (status: number, code: string) => Object.assign(new Error(code)
   status, name: 'ApiError', data: { error: code, code, retryable: false },
 })
 
-const hero = { type: 'pages', field: 'hero', id: 'p1' }
+const hero = { type: 'pages', fields: ['hero'], id: 'p1' }
 
 async function precheck(responses: unknown[], input: Partial<Omit<PreviewMediaDeleteInput, 'deps'>>) {
   const { deps, calls } = fakeDeps(responses)
@@ -37,7 +37,7 @@ describe('previewDeleteItems', () => {
 
   it('asks for the referrers of 200 ids per request and keeps them per file', async () => {
     const fileIds = Array.from({ length: 201 }, (_, i) => `f${i}`)
-    const { report, calls } = await precheck([{ f3: [hero], f4: [] }, {}], { fileIds, many: MANY })
+    const { report, calls } = await precheck([{ referrers: { f3: [hero], f4: [] } }, { referrers: {} }], { fileIds, many: MANY })
     expect(calls.map((c) => c.route.path)).toEqual(['/admin/references/to/media', '/admin/references/to/media'])
     expect(calls[1]?.query).toEqual({ ids: 'f200' })
     expect([...report.references]).toEqual([['f3', [hero]]])
@@ -47,7 +47,7 @@ describe('previewDeleteItems', () => {
 
   it('includes every file below a folder, page by page', async () => {
     const below = Array.from({ length: 100 }, (_, i) => ({ id: `d${i}` }))
-    const { report, calls } = await precheck([{ items: below, total: 101 }, { items: [{ id: 'd100' }], total: 101 }, {}], { folderPaths: ['docs'], many: MANY })
+    const { report, calls } = await precheck([{ items: below, total: 101 }, { items: [{ id: 'd100' }], total: 101 }, { referrers: {} }], { folderPaths: ['docs'], many: MANY })
     expect(calls[0]?.query).toEqual({ folder: 'docs', recursive: true, limit: 100, offset: 0 })
     expect(calls[1]?.query).toMatchObject({ offset: 100 })
     expect(report.folderFiles).toHaveLength(101)
@@ -55,7 +55,7 @@ describe('previewDeleteItems', () => {
   })
 
   it('falls back to one request per id without the bulk route', async () => {
-    const { report, calls } = await precheck([[], [hero]], { fileIds: ['a', 'b'], one: ONE })
+    const { report, calls } = await precheck([{ referrers: [] }, { referrers: [hero] }], { fileIds: ['a', 'b'], one: ONE })
     expect(calls.map((c) => c.route.path)).toEqual(['/admin/references/to/media/a', '/admin/references/to/media/b'])
     expect([...report.references]).toEqual([['b', [hero]]])
   })
@@ -77,7 +77,7 @@ describe('previewDeleteItems', () => {
   })
 
   it('reports no failure when the lookup finished or did not need a request', async () => {
-    const finished = await precheck([{}], { fileIds: ['a'], many: MANY })
+    const finished = await precheck([{ referrers: {} }], { fileIds: ['a'], many: MANY })
     expect(finished.report.failure).toBeNull()
 
     const closed = await precheck([], { fileIds: ['a'] })

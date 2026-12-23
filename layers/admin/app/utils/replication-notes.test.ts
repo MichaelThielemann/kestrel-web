@@ -19,6 +19,10 @@ describe('replication notes', () => {
     const tones = Object.fromEntries(codes.map((code) => [code, replicationNoteView(code, '').tone]))
     expect(tones).toEqual({
       'restore-prepared': 'warning',
+      'restore-rejected': 'warning',
+      'wal-lost': 'error',
+      'earlier-loss': 'warning',
+      'files-check-failed': 'warning',
       'empty-start': 'warning',
       'sync-behind': 'warning',
       'other-writer': 'warning',

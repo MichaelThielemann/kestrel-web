@@ -1437,7 +1437,7 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => [{ type: 'pages', field: 'body', id: 'p1', via: 'body' }] }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => ({ referrers: [{ type: 'pages', fields: ['body'], id: 'p1', via: 'body' }] }) }))
     unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'DELETE', handler: () => { deleteCalls++; return {} } }))
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })

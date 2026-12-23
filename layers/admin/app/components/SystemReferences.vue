@@ -69,20 +69,20 @@ async function rebuildLinks() {
 
 const { collections } = useCollections()
 
-const records = computed(() => [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, field: '' })))
+const records = computed(() => [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, fields: [] })))
 const { displayOf, docOf } = useReferrerLabels(records)
 const { blocks } = useBlocks()
 const blocksByName = computed(() => Object.fromEntries(blocks.value.map((block) => [block.name, block])))
 const collectionOf = (type: string) => collections.value.find((c) => c.name === type)
 
 function fromLink(type: string, id: string, locale: string | null) {
-  return referrerHref({ type, id, field: '' }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
+  return referrerHref({ type, id, fields: [] }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
 }
 
 function fieldText(r: { fromType: string, fromId: string, field: string }): string {
   return fieldPathLabel(r.field, {
     fields: collectionOf(r.fromType)?.fields,
-    doc: docOf({ type: r.fromType, id: r.fromId, field: '' }),
+    doc: docOf({ type: r.fromType, id: r.fromId, fields: [] }),
     blocks: blocksByName.value,
     lang: lang.value,
     t,
@@ -90,7 +90,7 @@ function fieldText(r: { fromType: string, fromId: string, field: string }): stri
   })
 }
 
-const recordText = (type: string, id: string): string => displayOf({ type, id, field: '' })
+const recordText = (type: string, id: string): string => displayOf({ type, id, fields: [] })
 
 function targetText(target: string, id: string): string {
   const collection = collectionLabel(collectionOf(target), target, lang.value)

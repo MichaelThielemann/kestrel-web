@@ -265,10 +265,34 @@ export type CollectionTrashItem = Omit<ResponseOf<'listPagesTrash', 200>['items'
 
 export interface ReferenceTo {
   type: string
-  field: string
+  /** Every field of the document that holds the reference. */
+  fields: string[]
   id: string
   /** The content locales under which the document holds the reference, sorted; empty when a field that is not localized holds it, so it holds in every locale. An older kestrel leaves it out. */
   locales?: string[]
+}
+
+/** One thing that keeps the server from deleting an entry. `reason` is open: `reference`, `child`, `mount`, or one of another step. */
+export interface DeleteRefusal {
+  reason: string
+  step: string
+  type: string
+  /** Absent for a mount. */
+  id?: string
+  /** The mounted collection, for a mount. */
+  collection?: string
+}
+
+/** The answer of a referrers route. `refusals` is absent when the route does not speak for a delete: unknown, not allowed. */
+export interface ReferrersAnswer {
+  referrers: ReferenceTo[]
+  refusals?: DeleteRefusal[]
+}
+
+/** The answer of a referrers route for several ids, both keyed by id. */
+export interface ReferrersManyAnswer {
+  referrers: Record<string, ReferenceTo[] | undefined>
+  refusals?: Record<string, DeleteRefusal[] | undefined>
 }
 
 export type BrokenReference = ResponseOf<'brokenReferences', 200>[number]

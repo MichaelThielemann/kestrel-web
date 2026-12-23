@@ -8,7 +8,7 @@ const pageFields: Record<string, SerializedField> = {
 }
 
 describe('referrer labels', () => {
-  const ref = { type: 'pages', id: 'p1', field: 'body' }
+  const ref = { type: 'pages', id: 'p1', fields: ['body'] }
 
   const names = { single: false, label: 'Page', untitled: 'Untitled' }
 
@@ -19,16 +19,16 @@ describe('referrer labels', () => {
   it('names the collection for a record that is not loaded and says untitled for one without a title, never its id', () => {
     expect(referrerLabel(ref, null, pageFields, names)).toBe('Page')
     expect(referrerLabel(ref, { title: '' }, pageFields, names)).toBe('Untitled')
-    expect(referrerLabel({ type: 'news', id: 'n1', field: 'body' }, { title: 'x' }, undefined, names)).toBe('Untitled')
+    expect(referrerLabel({ type: 'news', id: 'n1', fields: ['body'] }, { title: 'x' }, undefined, names)).toBe('Untitled')
   })
 
   it('names only the collection for a single document', () => {
-    expect(referrerLabel({ type: 'settings', id: 'singleton', field: '' }, { title: 'x' }, pageFields, { single: true, label: 'Settings', untitled: 'Untitled' })).toBe('Settings')
+    expect(referrerLabel({ type: 'settings', id: 'singleton', fields: [] }, { title: 'x' }, pageFields, { single: true, label: 'Settings', untitled: 'Untitled' })).toBe('Settings')
   })
 
   it('links a single document to its collection page and any other record to its own', () => {
     const collections = [{ name: 'settings', mode: 'single' as const }, { name: 'pages', mode: 'multi' as const }]
-    expect(referrerHref({ type: 'settings', id: 'singleton', field: '' }, collections)).toBe('/admin/settings')
+    expect(referrerHref({ type: 'settings', id: 'singleton', fields: [] }, collections)).toBe('/admin/settings')
     expect(referrerHref(ref, collections, '?locale=de')).toBe('/admin/pages/p1?locale=de')
   })
 
@@ -39,7 +39,7 @@ describe('referrer labels', () => {
   })
 
   it('links to the record of its own collection', () => {
-    expect(referrerPath({ type: 'news', id: 'n1', field: 'body' })).toBe('/admin/news/n1')
+    expect(referrerPath({ type: 'news', id: 'n1', fields: ['body'] })).toBe('/admin/news/n1')
     expect(referrerKey(ref)).toBe('pages/p1')
   })
 
@@ -79,15 +79,15 @@ describe('referrer labels', () => {
 
 describe('isMountReferrer', () => {
   it('is true for the mounts of the settings and for nothing else', () => {
-    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'mounts' })).toBe(true)
-    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'mounts.blog' })).toBe(true)
-    expect(isMountReferrer({ type: 'settings', id: 'singleton', field: 'navigation' })).toBe(false)
-    expect(isMountReferrer({ type: 'pages', id: 'p1', field: 'mounts' })).toBe(false)
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', fields: ['mounts'] })).toBe(true)
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', fields: ['mounts.blog'] })).toBe(true)
+    expect(isMountReferrer({ type: 'settings', id: 'singleton', fields: ['navigation'] })).toBe(false)
+    expect(isMountReferrer({ type: 'pages', id: 'p1', fields: ['mounts'] })).toBe(false)
   })
 })
 
 describe('referrerLocale', () => {
-  const ref = { type: 'pages', id: 'p1', field: 'body', locales: ['de', 'fr'] }
+  const ref = { type: 'pages', id: 'p1', fields: ['body'], locales: ['de', 'fr'] }
   const configured = ['en', 'de', 'fr']
 
   it('opens the current content locale when the referrer uses the target there', () => {
@@ -107,14 +107,14 @@ describe('referrerLocale', () => {
 
   it('opens no particular locale for a use in every locale or from a kestrel without locales', () => {
     expect(referrerLocale({ ...ref, locales: [] }, 'de', configured)).toBeUndefined()
-    expect(referrerLocale({ type: 'pages', id: 'p1', field: 'body' }, 'de', configured)).toBeUndefined()
+    expect(referrerLocale({ type: 'pages', id: 'p1', fields: ['body'] }, 'de', configured)).toBeUndefined()
   })
 })
 
 describe('referrerLocalesLabel', () => {
   it('writes the locales in capitals, and nothing when there are none', () => {
-    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body', locales: ['de', 'en'] })).toBe('DE, EN')
-    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body', locales: [] })).toBe('')
-    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', field: 'body' })).toBe('')
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', fields: ['body'], locales: ['de', 'en'] })).toBe('DE, EN')
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', fields: ['body'], locales: [] })).toBe('')
+    expect(referrerLocalesLabel({ type: 'pages', id: 'p1', fields: ['body'] })).toBe('')
   })
 })

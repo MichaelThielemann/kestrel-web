@@ -103,6 +103,7 @@ const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionEx
   collection, id, navigate, bypassGuard,
   listPath: () => listPath.value,
   referrers: () => def.value?.capabilities.referrers,
+  referrersMany: () => def.value?.capabilities.referrersMany,
   editor: () => editorRef.value,
   recordName: () => recordName.value,
   locale: () => currentLocale.value,

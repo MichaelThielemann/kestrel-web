@@ -278,12 +278,12 @@ describe('bulkSetStatus while the server cannot be reached', () => {
 
 describe('previewBulkDelete', () => {
   it('checks the references of every id', async () => {
-    const { deps, calls } = fakeDeps([[{ type: 'pages', field: 'body', id: 'x' }]])
+    const { deps, calls } = fakeDeps([{ referrers: [{ type: 'pages', fields: ['body'], id: 'x' }], refusals: [{ reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }] }])
 
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
     expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/references/to/pages/p1' }, body: undefined, query: undefined }])
-    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, referencedCount: 1 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: ['p1'] } })
   })
 
   it('fails on an empty selection before any request', async () => {
@@ -300,7 +300,7 @@ describe('previewBulkDelete', () => {
 
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
-    expect(result).toMatchObject({ ok: true, result: { checked: false, references: [], referencedCount: 0 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, blocked: [], broken: [], unknown: [] } })
   })
 
   it('skips the reference check for a collection without a referrers route', async () => {
@@ -309,7 +309,7 @@ describe('previewBulkDelete', () => {
     const result = await runAction(previewBulkDelete, { deps, collection: 'news', ids: ['p1'], capability: undefined })
 
     expect(calls).toEqual([])
-    expect(result).toMatchObject({ ok: true, result: { checked: false, referencedCount: 0 } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, blocked: [] } })
   })
 })
 
@@ -363,7 +363,7 @@ describe('bulkDelete', () => {
   })
 
   it('fails and skips the refresh when the only id is referenced', async () => {
-    const { deps, toast } = fakeDeps([apiError(409, 'pages/x is referenced by pages/y (body)', { referrers: [{ type: 'pages', id: 'y', field: 'body' }] })])
+    const { deps, toast } = fakeDeps([apiError(409, 'pages/x is referenced by pages/y (body)', { referrers: [{ type: 'pages', id: 'y', fields: ['body'] }] })])
     const ops = fakeOps()
     const refresh = vi.fn()
 
@@ -372,7 +372,7 @@ describe('bulkDelete', () => {
     const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh, onConflict })
 
     expect(result).toEqual({ ok: false, error: 'pages/x is referenced by pages/y (body)' })
-    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'y', field: 'body' }])
+    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'y', fields: ['body'] }])
     expect(toast.error).not.toHaveBeenCalled()
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'error.referenced_one:{"n":1}'), 409), 'warning')
     expect(toast.success).not.toHaveBeenCalled()
@@ -381,25 +381,25 @@ describe('bulkDelete', () => {
 
   it('prefers details.referrers over the message when the CONFLICT body carries them', async () => {
     const { deps } = fakeDeps([apiError(409, 'pages/x is still referenced', {
-      referrers: [{ type: 'pages', id: 'z', field: 'body' }],
+      referrers: [{ type: 'pages', id: 'z', fields: ['body'] }],
     })])
     const ops = fakeOps()
     const onConflict = vi.fn()
 
     await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh: vi.fn(), onConflict })
 
-    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'z', field: 'body' }])
+    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'z', fields: ['body'] }])
   })
 
   it('reports the referrers of every refused record by its id', async () => {
-    const { deps } = fakeDeps([apiError(409, 'pages/x is referenced by pages/a (body)', { referrers: [{ type: 'pages', id: 'a', field: 'body' }] }), apiError(409, 'pages/y is referenced by pages/b (body)', { referrers: [{ type: 'pages', id: 'b', field: 'body' }] })])
+    const { deps } = fakeDeps([apiError(409, 'pages/x is referenced by pages/a (body)', { referrers: [{ type: 'pages', id: 'a', fields: ['body'] }] }), apiError(409, 'pages/y is referenced by pages/b (body)', { referrers: [{ type: 'pages', id: 'b', fields: ['body'] }] })])
     const onConflict = vi.fn()
 
     await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x', 'y'], confirmed: true, ops: fakeOps(), refresh: vi.fn(), onConflict })
 
     expect(onConflict.mock.calls).toEqual([
-      ['x', [{ type: 'pages', id: 'a', field: 'body' }]],
-      ['y', [{ type: 'pages', id: 'b', field: 'body' }]],
+      ['x', [{ type: 'pages', id: 'a', fields: ['body'] }]],
+      ['y', [{ type: 'pages', id: 'b', fields: ['body'] }]],
     ])
   })
 
@@ -427,7 +427,7 @@ describe('bulkDelete of entries that refer to each other', () => {
       const id = route.path.split('/').pop() ?? ''
       if (broken.includes(id)) throw apiError(500, 'broken')
       const left = (referrers[id] ?? []).filter((from) => !gone.includes(from))
-      if (left.length > 0) throw apiError(409, 'referenced', { referrers: left.map((from) => ({ type: 'pages', id: from, field: 'parent' })) })
+      if (left.length > 0) throw apiError(409, 'referenced', { referrers: left.map((from) => ({ type: 'pages', id: from, fields: ['parent'] })) })
       gone.push(id)
       return null
     }
@@ -465,7 +465,7 @@ describe('bulkDelete of entries that refer to each other', () => {
 describe('bulkDelete in the order the delete preview gives', () => {
   it('sends one request for each of many nested entries', async () => {
     const ids = Array.from({ length: 32 }, (_, i) => `p${i}`)
-    const references = new Map(ids.slice(0, -1).map((id, i) => [id, [{ type: 'pages', id: `p${i + 1}`, field: 'parent' }]]))
+    const references = new Map(ids.slice(0, -1).map((id, i) => [id, [{ type: 'pages', id: `p${i + 1}`, fields: ['parent'] }]]))
     const { order } = buildDeleteReport(ids, references, true, 'pages')
     const { deps, calls } = fakeDeps([])
 

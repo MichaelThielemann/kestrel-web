@@ -342,7 +342,7 @@ describe('MediaCropEditor', () => {
 
   it('says how many records use the image', async () => {
     api.answer = (call) => Promise.resolve(call.method === 'GET'
-      ? [{ type: 'pages', id: 'p1', field: 'hero' }, { type: 'pages', id: 'p1', field: 'body' }, { type: 'pages', id: 'p2', field: 'hero' }]
+      ? { referrers: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }, { type: 'pages', id: 'p2', fields: ['hero'] }] }
       : photo())
     const wrapper = await mountEditor(photo())
 

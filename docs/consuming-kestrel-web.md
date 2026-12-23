@@ -637,6 +637,30 @@ for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-de
 `envStorageMigrations()` from `#kestrel/config`, and for `KESTREL_DATABASE_FILE`, which the literal `file`
 above ignores.
 
+**What a delete would refuse.** The referrer routes answer `{ referrers, refusals? }`, with `referrers` keyed by id
+for `?ids=`, and each referrer carries `fields`, every field that holds the reference. `refusals` lists what the
+delete would refuse over: `{ reason, step, type, id?, collection? }`, with `reason` `reference`, `child` or `mount`,
+or one that a step of another module adds. The preset wires each referrer pipeline to the pipeline of
+`DELETE /<collection>/:id` (`?deletedBy=`), and adds `site.refusals:<collection>` for `pages` and mounted
+collections. Without that route the answer has no `refusals`, which means unknown, not allowed. A referrer pipeline
+you override stays as written, so its answer has no `refusals` unless it names the delete itself:
+
+```ts
+overrides: {
+  pageReferrersMany: [
+    "authn.requireUser",
+    "authz.require:pages.manage",
+    "references.referrersMany:pages?deletedBy=deletePage",
+    "site.refusals:pages?deletedBy=deletePage",
+  ],
+},
+```
+
+An override of `deletePage` that drops `references.guard` or `site.indexPath` changes the answer with it, since the
+modules read the delete pipeline. A guard step of your own is not predicted; the delete still refuses with 409. The
+admin's delete dialog decides from `refusals` alone: it disables nothing without them, and it warns of broken links
+for a collection whose delete runs no guard.
+
 `brokenReferences` and `brokenLinks` stay behind `pages.manage`, and the preset gives `references-default` and
 `links-default` `reportVerb: "manage"`: a row of a collection shows only to a caller whose role grants
 `<collection>.manage`, so a role with `pages.*` alone does not see the rows of `blog`. The referrers pipelines are not

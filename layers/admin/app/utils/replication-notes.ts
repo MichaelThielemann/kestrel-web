@@ -15,6 +15,10 @@ export interface ReplicationNoteView {
 /** The tone of every note code kestrel reports; the type makes the list follow the codes of the API. */
 export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code'], ReplicationNoteTone>> = {
   'restore-prepared': 'warning',
+  'restore-rejected': 'warning',
+  'wal-lost': 'error',
+  'earlier-loss': 'warning',
+  'files-check-failed': 'warning',
   'empty-start': 'warning',
   'sync-behind': 'warning',
   'other-writer': 'warning',

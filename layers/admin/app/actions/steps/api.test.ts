@@ -170,7 +170,7 @@ describe('references.precheck', () => {
   }
 
   it('encodes the id in the lookup path', async () => {
-    const { deps, calls } = fakeDeps([[]])
+    const { deps, calls } = fakeDeps([{ referrers: [] }])
 
     await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a b/c'] })
 
@@ -178,7 +178,7 @@ describe('references.precheck', () => {
   })
 
   it('skips a failed lookup and keeps going', async () => {
-    const { deps, calls } = fakeDeps([apiError(500, 'boom'), [{ type: 'pages', field: 'body', id: 'p' }], []])
+    const { deps, calls } = fakeDeps([apiError(500, 'boom'), { referrers: [{ type: 'pages', fields: ['body'], id: 'p' }] }, { referrers: [] }])
 
     const result = await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
@@ -191,7 +191,7 @@ describe('references.precheck', () => {
   })
 
   it('stops at a failed lookup and keeps the partial map', async () => {
-    const { deps, calls } = fakeDeps([[], apiError(500, 'boom'), []])
+    const { deps, calls } = fakeDeps([{ referrers: [] }, apiError(500, 'boom'), { referrers: [] }])
 
     const result = await runAction(precheckAction('stop', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
@@ -203,7 +203,7 @@ describe('references.precheck', () => {
   })
 
   it('discards everything on a 403', async () => {
-    const { deps, calls } = fakeDeps([[], apiError(403, 'forbidden'), []])
+    const { deps, calls } = fakeDeps([{ referrers: [] }, apiError(403, 'forbidden'), { referrers: [] }])
 
     const result = await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
@@ -215,7 +215,7 @@ describe('references.precheck', () => {
   })
 
   it('stops and marks the report when the session expired', async () => {
-    const { deps, calls } = fakeDeps([[], apiError(401, 'not authenticated'), []])
+    const { deps, calls } = fakeDeps([{ referrers: [] }, apiError(401, 'not authenticated'), { referrers: [] }])
 
     const result = await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
@@ -232,5 +232,35 @@ describe('references.precheck', () => {
 
     expect(calls).toEqual([])
     expect(result).toMatchObject({ ok: true, result: { checked: false, verifiable: false } })
+  })
+
+  const many: Capability = { method: 'GET', path: '/admin/references/to/pages' }
+
+  function blockAction() {
+    return defineAction<WithDeps & { ids: string[] }, PrecheckReport>({
+      name: 'precheck',
+      steps: [referencesPrecheck<WithDeps & { ids: string[] }, PrecheckReport>('references.precheck', {
+        capability: () => mediaReferrers,
+        many: () => many,
+        ids: (ctx) => ctx.input.ids,
+        onError: 'stop',
+        onDone: (ctx, report) => { ctx.result = report },
+      })],
+    })
+  }
+
+  it('asks in blocks of 200 ids and keeps the refusals the answer gives', async () => {
+    const ids = Array.from({ length: 201 }, (_, i) => `p${i}`)
+    const refusal = { reason: 'child', step: 'site.indexPath:pages', type: 'pages', id: 'c' }
+    const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { p1: [refusal] } }, { referrers: {} }])
+
+    const result = await runAction(blockAction(), { deps, ids })
+    if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
+
+    expect(calls.map((call) => String(Reflect.get(call.query ?? {}, 'ids')).split(',').length)).toEqual([200, 1])
+    expect(result.result.refusals.get('p1')).toEqual([refusal])
+    expect(result.result.refusals.get('p0')).toEqual([])
+    expect(result.result.refusals.has('p200')).toBe(false)
+    expect(result.result.byId.size).toBe(201)
   })
 })

@@ -1,4 +1,4 @@
-import type { ListPage, MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorText } from '../utils/api-failure'
@@ -51,7 +51,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], re
   const { deps, many, one } = input
   if (many) {
     for (const block of inBlocks(ids)) {
-      const found = await deps.api<Record<string, ReferenceTo[]>>(routeFrom(many), { query: { ids: block.join(',') } })
+      const found = (await deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: block.join(',') } })).referrers
       for (const id of block) {
         const refs = found[id]
         if (refs?.length) references.set(id, refs)
@@ -61,7 +61,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], re
   }
   if (!one) throw new Error('no referrers route')
   for (const id of ids) {
-    const refs = await deps.api<ReferenceTo[]>(routeFrom(one, { id }))
+    const refs = (await deps.api<ReferrersAnswer>(routeFrom(one, { id }))).referrers
     if (refs.length) references.set(id, refs)
   }
 }

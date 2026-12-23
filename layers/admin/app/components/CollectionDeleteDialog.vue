@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
-import { isMountReferrer } from '../utils/referrer-label'
+import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
@@ -35,11 +35,10 @@ const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'up
 const { t } = useT()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
-const REF_PREVIEW = 5
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
-const allReferenced = computed(() => !!props.report && props.report.count > 0 && props.report.referencedCount === props.report.count && (props.report.checked || mountedCount.value > 0))
-const blocked = computed(() => allReferenced.value && !canDeleteTranslationOnly.value)
+const blockedCount = computed(() => props.report?.blocked.length ?? 0)
+const blocked = computed(() => blockedCount.value > 0 && blockedCount.value === props.report?.count && !canDeleteTranslationOnly.value)
 const closeOnly = computed(() => refused.value || declined.value || blocked.value)
 const title = computed(() => {
   if (blocked.value && !refused.value && !declined.value) return t('list.deleteBlockedTitle')
@@ -48,24 +47,8 @@ const title = computed(() => {
   return props.outcome && props.outcome.done > 0 ? t(trash.value ? 'list.trashSomeTitle' : 'list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
 })
 
-const mountRefs = computed(() => (props.report?.references ?? []).filter(isMountReferrer))
-const plainRefs = computed(() => (props.report?.references ?? []).filter((r) => !isMountReferrer(r)))
-const mountedCount = computed(() => props.report?.mountedCount ?? 0)
-const plainCount = computed(() => props.report?.plainCount ?? 0)
-const plainWarn = computed(() => {
-  const count = props.report?.count ?? 0
-  if (canDeleteTranslationOnly.value) return t('list.deleteAllBlocked')
-  if (count === 1) return t('list.deleteBlockedOne')
-  if (plainCount.value === count) return t('list.deleteBlockedAll', { n: count })
-  return plainCount.value === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: plainCount.value })
-})
-const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountReferrer)).length)
+const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountOnlyReferrer)).length)
 const someMountRefusal = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
-const mountedWarn = computed(() => {
-  if (canDeleteTranslationOnly.value) return t('list.deleteAllMountedWarn')
-  if (mountedCount.value === 1) return props.report?.count === 1 ? t('list.deleteMountedWarn') : t('list.deleteMountedWarnOne')
-  return t('list.deleteMountedWarnPlural', { n: mountedCount.value })
-})
 const refusedText = computed(() => {
   const n = props.conflicts?.length ?? 0
   if (mountOnlyRefusals.value === n) return n === 1 ? t('list.deleteRefusedMounted') : t('list.deleteRefusedMountedPlural', { n })
@@ -75,7 +58,7 @@ const refusedText = computed(() => {
 
 const summary = computed(() => {
   const count = props.report?.count ?? 0
-  const rest = count - (props.report?.referencedCount ?? 0)
+  const rest = count - blockedCount.value
   if (count > 1 && props.report?.verifiable && !props.report.checked) {
     const most = rest || count
     if (trash.value) return t(most === 1 ? 'list.trashSummaryUpToOne' : 'list.trashSummaryUpTo', { n: most })
@@ -96,7 +79,7 @@ const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? ''
 const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others] : []))
 const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.toUpperCase()).join(', '))
 
-const allBlocked = computed(() => (props.report?.referencedCount ?? 0) > 0)
+const allBlocked = computed(() => blockedCount.value > 0)
 const unverifiedKey = computed(() => {
   if (canDeleteTranslationOnly.value) return 'list.deleteRefsUnverifiedAll'
   return props.report?.count === 1 ? 'list.deleteRefsUnverified' : 'list.deleteRefsUnverifiedPlural'
@@ -144,16 +127,7 @@ onUnmounted(() => {
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelUiAlert v-if="report && report.referencedCount > 0" variant="warning" class="collection-delete__warn">
-        <template v-if="plainCount > 0">
-          <p>{{ plainWarn }}</p>
-          <KestrelReferrerList class="collection-delete__refs" :refs="plainRefs" :limit="REF_PREVIEW" :label="t('media.remove.usedOn')" />
-        </template>
-        <template v-if="mountedCount > 0">
-          <p :class="{ 'collection-delete__refs': plainCount > 0 }">{{ mountedWarn }}</p>
-          <KestrelReferrerList :refs="mountRefs" />
-        </template>
-      </KestrelUiAlert>
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
@@ -214,8 +188,5 @@ onUnmounted(() => {
 
 .collection-delete__warn {
   p { margin: 0; }
-  p + p { margin-block-start: var(--k-space-6); }
-  .collection-delete__refs { margin-block: var(--k-space-6) var(--k-space-4); }
-  p + .ui-reference-list { margin-block-start: var(--k-space-6); }
 }
 </style>

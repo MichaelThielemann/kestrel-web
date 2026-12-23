@@ -11,6 +11,7 @@ export interface PreviewDeleteInput extends WithDeps {
   collection: string
   ids: readonly string[]
   capability: Capability | undefined
+  many?: Capability | undefined
 }
 
 export function previewDeleteAction(name: string): ActionDefinition<PreviewDeleteInput, BatchDeleteReport> {
@@ -20,10 +21,11 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
       guardSelection<PreviewDeleteInput, BatchDeleteReport>((ctx) => ctx.input.ids),
       referencesPrecheck<PreviewDeleteInput, BatchDeleteReport>('references.precheck', {
         capability: (ctx) => ctx.input.capability,
+        many: (ctx) => ctx.input.many,
         ids: (ctx) => ctx.input.ids,
         onError: 'stop',
         onDone: (ctx, report) => {
-          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable)
+          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals)
           ctx.result = report.sessionExpired === true ? { ...built, sessionExpired: true } : built
         },
       }),

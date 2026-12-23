@@ -32,7 +32,7 @@ function media(id: string, filename: string): MediaItem {
   }
 }
 
-const page = (id: string, field = 'hero'): ReferenceTo => ({ type: 'pages', id, field })
+const page = (id: string, field = 'hero'): ReferenceTo => ({ type: 'pages', id, fields: [field] })
 const text = (key: keyof typeof en, n: number) => en[key].replace('{n}', String(n))
 
 const unregisterAll: (() => void)[] = []
@@ -67,7 +67,7 @@ beforeEach(async () => {
       const ids = String(getQuery(event).ids ?? '').split(',').filter(Boolean)
       lookups.push(ids)
       if (lookupFails) throw createError({ statusCode: 500 })
-      return Object.fromEntries(ids.filter((id) => referrers[id]).map((id) => [id, referrers[id]]))
+      return { referrers: Object.fromEntries(ids.filter((id) => referrers[id]).map((id) => [id, referrers[id]])) }
     },
   }))
   await useSchema().load()
@@ -161,7 +161,7 @@ describe('MediaLibrary use of each file', () => {
     files = [media('f1', 'file.jpg')]
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => { release = resolve })
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return {} } }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return { referrers: {} } } }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage-pending"]').exists()).toBe(true))
     await vi.waitFor(() => expect(wrapper.get('[data-test="media-count"]').text()).toBe('1 file at the top level · 1 in total'))
@@ -246,7 +246,7 @@ describe('MediaViewer use section', () => {
   it('lists the pages that use the file, with links into the editor', async () => {
     files = [media('f1', 'used.jpg')]
     referrers = { f1: [page('p1'), page('p2')] }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => { singleLookups.push('f1'); return referrers.f1 } }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => { singleLookups.push('f1'); return { referrers: referrers.f1 } } }))
     unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'GET', handler: () => files[0] }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -265,7 +265,7 @@ describe('MediaViewer use section', () => {
 
   it('says a file is not used when no page refers to it', async () => {
     files = [media('f2', 'free.jpg')]
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f2', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f2', { method: 'GET', handler: () => ({ referrers: [] }) }))
     unregisterAll.push(registerEndpoint('/api/media/f2', { method: 'GET', handler: () => files[0] }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -278,7 +278,7 @@ describe('MediaViewer use section', () => {
   it('warns when the use of a file could not be read and reads it again on request', async () => {
     files = [media('f3', 'any.jpg')]
     let fail = true
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f3', { method: 'GET', handler: () => { if (fail) throw createError({ statusCode: 500 }); return [page('p1')] } }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f3', { method: 'GET', handler: () => { if (fail) throw createError({ statusCode: 500 }); return { referrers: [page('p1')] } } }))
     unregisterAll.push(registerEndpoint('/api/media/f3', { method: 'GET', handler: () => files[0] }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))

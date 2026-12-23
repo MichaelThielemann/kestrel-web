@@ -14,6 +14,7 @@ export interface RecordDeleteInput {
   id: string
   listPath: () => string
   referrers: () => Capability | undefined
+  referrersMany?: () => Capability | undefined
   editor: () => EditorExpose | null
   recordName: () => string
   locale: () => string
@@ -44,7 +45,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
     deleteError.value = null
     deleteConflicts.value = []
     deleteSessionExpired.value = false
-    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers() })
+    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.() })
     toastUnexpected(deps, r)
     deleteReport.value = r.ok ? (r.result ?? null) : null
     deleteOpen.value = true

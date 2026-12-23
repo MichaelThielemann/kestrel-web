@@ -39,7 +39,7 @@ test("deleting a page a collection is mounted under previews the settings as ref
     const dialog = page.getByRole("dialog", { name: "Löschen nicht möglich" });
     await expect(dialog.getByRole("link", { name: /Einstellungen · Eingebundene Sammlungen/ })).toBeVisible();
     await expectReadable(dialog, target);
-    await expect(dialog.getByText("deshalb wird das Löschen abgelehnt")).toBeVisible();
+    await expect(dialog.getByText("Unter dieser Seite eingebunden: Blog")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Löschen", exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Schließen" }).last()).toBeVisible();
     expect((await adminApi.raw("GET", `/admin/pages/${target}?locale=de`)).status).toBe(200);

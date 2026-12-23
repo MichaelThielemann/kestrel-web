@@ -115,7 +115,7 @@ describe("a hand-written module list with the references feature", () => {
     const id = await page("harbour", [{ type: "hero", props: { image: file, heading: "Harbour" } }]);
 
     const preview = await call("GET", `/admin/references/to/media?ids=${file}`);
-    expect(objectField(preview.json, file)).toEqual([{ type: "pages", field: "body", id, via: "body", locales: ["de"] }]);
+    expect(objectField(objectField(preview.json, "referrers"), file)).toEqual([{ type: "pages", fields: ["body"], id, via: "body", locales: ["de"] }]);
 
     const refused = await call("DELETE", `/media/${file}`);
     expect(refused.status).toBe(409);

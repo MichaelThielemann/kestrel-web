@@ -292,9 +292,9 @@ describe('apiErrorText', () => {
   })
 
   it('counts the records that refer to the target of a 409 instead of quoting their ids', () => {
-    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p2', field: 'seo' }] } }, 'lead'))
+    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', fields: ['body'] }, { type: 'pages', id: 'p2', fields: ['seo'] }] } }, 'lead'))
       .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced_one', { n: 1 }) }))
-    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', field: 'body' }, { type: 'pages', id: 'p3', field: 'body' }] } }, 'lead'))
+    expect(answeredMessage(t, { status: 409, message: 'x', reached: true, details: { referrers: [{ type: 'pages', id: 'p2', fields: ['body'] }, { type: 'pages', id: 'p3', fields: ['body'] }] } }, 'lead'))
       .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced_other', { n: 2 }) }))
   })
 

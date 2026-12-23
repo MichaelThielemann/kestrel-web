@@ -32,9 +32,19 @@ export function referrerLabel(
   return title || collection.untitled
 }
 
-/** Whether a reference is the mount of a collection under a page, kept in the settings. */
+/** Whether a field of the settings holds the mount of a collection. */
+export function isMountField(field: string): boolean {
+  return field === MOUNTS_FIELD || field.startsWith(`${MOUNTS_FIELD}.`)
+}
+
+/** Whether a reference includes the mount of a collection under a page, kept in the settings. */
 export function isMountReferrer(ref: ReferenceTo): boolean {
-  return ref.type === 'settings' && (ref.field === MOUNTS_FIELD || ref.field.startsWith(`${MOUNTS_FIELD}.`))
+  return ref.type === 'settings' && ref.fields.some(isMountField)
+}
+
+/** Whether a reference is nothing but the mount of a collection. */
+export function isMountOnlyReferrer(ref: ReferenceTo): boolean {
+  return ref.type === 'settings' && ref.fields.length > 0 && ref.fields.every(isMountField)
 }
 
 export function referrerPath(ref: ReferenceTo): string {

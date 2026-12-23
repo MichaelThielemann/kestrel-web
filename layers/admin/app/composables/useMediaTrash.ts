@@ -1,5 +1,5 @@
 import { computed, onMounted, ref } from 'vue'
-import type { MediaTrashItem, MediaTrashPage, ReferenceTo } from '#kestrel-admin/types/api'
+import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../utils/in-blocks'
@@ -59,7 +59,7 @@ export async function referencedIds(api: ApiClient, capabilities: CapabilityReso
   if (!ids.length || !capabilities.has('mediaReferrersMany')) return used
   try {
     for (const block of inBlocks(ids)) {
-      const found = await api<Record<string, ReferenceTo[]>>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })
+      const found = (await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })).referrers
       for (const id of block) if (found[id]?.length) used.add(id)
     }
   } catch {

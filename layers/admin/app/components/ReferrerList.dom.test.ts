@@ -40,9 +40,9 @@ describe('ReferrerList', () => {
     const wrapper = await mountSuspended(ReferrerList, {
       props: {
         refs: [
-          { type: 'news', field: 'body', id: 'n1' },
-          { type: 'settings', field: 'home', id: 'singleton' },
-          { type: 'legacy', field: 'body', id: 'x1' },
+          { type: 'news', fields: ['body'], id: 'n1' },
+          { type: 'settings', fields: ['home'], id: 'singleton' },
+          { type: 'legacy', fields: ['body'], id: 'x1' },
         ],
       },
     })
@@ -55,12 +55,12 @@ describe('ReferrerList', () => {
   describe('locales', () => {
     const localized: AdminSchema = { ...schema, locales: { all: ['en', 'de', 'fr'], primary: 'en', prefixPrimary: false } }
     const refs = [
-      { type: 'news', field: 'body', id: 'n1', locales: ['de'] },
-      { type: 'news', field: 'teaser', id: 'n1', locales: ['en'] },
-      { type: 'news', field: 'body', id: 'n2', locales: ['de', 'fr'] },
-      { type: 'news', field: 'cover', id: 'n3', locales: [] },
-      { type: 'settings', field: 'home', id: 'singleton', locales: ['fr'] },
-      { type: 'news', field: 'body', id: 'n4', locales: ['it'] },
+      { type: 'news', fields: ['body'], id: 'n1', locales: ['de'] },
+      { type: 'news', fields: ['teaser'], id: 'n1', locales: ['en'] },
+      { type: 'news', fields: ['body'], id: 'n2', locales: ['de', 'fr'] },
+      { type: 'news', fields: ['cover'], id: 'n3', locales: [] },
+      { type: 'settings', fields: ['home'], id: 'singleton', locales: ['fr'] },
+      { type: 'news', fields: ['body'], id: 'n4', locales: ['it'] },
     ]
 
     async function chips(route?: string) {

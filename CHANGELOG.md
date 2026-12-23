@@ -4,6 +4,10 @@
 
 ### Breaking
 
+- The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
+  generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
+  referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
+  client of these routes reads `referrers` and `fields`. Upgrade rule: none, by hand.
 - With the `delivery` feature, `definePreset()` refuses a hand-written `delivery-static` type
   (`preset/delivery-live-differs`) or `site-default` route (`preset/route-live-state-differs`) of a collection without a
   workflow definition that takes another state as live than `collectionsUi` declares. A route without `liveWhen` counts
@@ -520,6 +524,8 @@
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again
   and keeps the error id apart, with a copy button.
+- The replication card of the admin words the notes `wal-lost`, `earlier-loss`, `files-check-failed` and
+  `restore-rejected` of `kestrel-replication-sqlite`; `wal-lost` shows as an error.
 - `presetModuleConfig()` takes `redirectedFiles` (`"keep"` by default, `"remove"`): what static delivery does with the
   files of an address a redirect rule covers.
 - With `redirects` and `delivery`, the pipeline `requeueRedirectCoverage` re-renders the pages a change of the
@@ -2152,6 +2158,11 @@
   as on an upload tile and in the upload panel.
 - A role that may only read sees JSON values as focusable, copyable read-only text instead of a disabled box; links offer to open their target and show link text and anchor; a single file and every file of a list can be focused and are named after their field, a list also showing size and dimensions; a date and time is one value instead of parts to step through, and no calendar or time-list button is shown. A read-only text field whose value does not fit ends it with an ellipsis and offers the whole value on hover and focus. The parts of a date field are named in the language of the admin. A required time zone that is missing shows as empty without asking to choose one, and a number is written as it is entered. `docs/field-types.md` shows how a field type of your own uses `useViewOnly()`.
 - A build of an app that extends the layer no longer warns `[unimport] failed to resolve …#kestrel-core…, skip scanning`; the generated types and auto-imports are unchanged.
+- The admin's delete dialog decides from what the server says it would refuse, instead of blocking every referenced
+  entry: a collection whose delete runs no guard keeps its delete button and warns of the links that will break, a
+  page with child pages or a mounted collection is told why it cannot be deleted before anything is sent, also when the
+  navigation links the mount page, and a batch is ordered by what each entry waits for. The dialog names the pages by
+  title. It asks for up to 200 entries in one request.
 - Deleting many nested entries sends the deletes in the order the reference check gives instead of trying until they go through; an incomplete check promises no number; refusing to delete one translation because entries are published below it is worded as a warning instead of showing the server text; rich text titles show as words in the slug hints.
 - A dialog that shrank after one of its buttons was pressed centres again once the button is released, and resizing the window during a press no longer moves the button away.
 - A title field written as rich text is read as words in the list, the tree, the search, the trash and wherever a record is named, and stays the record's title.

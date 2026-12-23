@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import type { MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
+import type { MediaItem, ReferenceTo, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { inBlocks } from '../utils/in-blocks'
 import type { LibraryItem } from '../utils/library'
 import { uniquePages } from '../utils/media-removal'
@@ -48,7 +48,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
     const found = new Map<string, ReferenceTo[]>()
     try {
       for (const block of inBlocks(ids)) {
-        const answer = await api<Record<string, ReferenceTo[] | undefined>>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })
+        const answer = (await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })).referrers
         for (const id of block) found.set(id, uniquePages(answer[id] ?? []))
       }
     } catch {
