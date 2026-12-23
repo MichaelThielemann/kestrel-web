@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, toNodeListener } from "h3";
@@ -126,6 +127,16 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     return Array.isArray(rows) ? rows.find((row) => objectField(row, "locale") === "de") : undefined;
   }
 
+  function openPageJobs(): number {
+    if (!queued) return 0;
+    const db = new DatabaseSync(join(appRoot, "kestrel.db"), { readOnly: true });
+    try {
+      return Number(objectField(db.prepare("SELECT count(*) AS open FROM events_queue WHERE state IN ('pending', 'running') AND pipeline NOT IN ('refreshIndexes', 'refreshLlms')").get(), "open"));
+    } finally {
+      db.close();
+    }
+  }
+
   const inState = (id: string, state: string) => until(async () => objectField(await delivery(id), "state") === state, `${id} in state ${state}`);
   const failedPages = async () => objectField(await call("GET", "/admin/publish-status/pages"), "failed");
 
@@ -163,7 +174,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     const never = await publish("neu");
     await inState(kept, "error");
     await inState(never, "error");
-    await until(async () => (await failedPages()) === 2, "both pages without attempts left");
+    await until(async () => (await failedPages()) === 2 && openPageJobs() === 0, "both pages without attempts left and no page job queued");
     expect(exported("alt")).toContain("first");
     await stop();
 
