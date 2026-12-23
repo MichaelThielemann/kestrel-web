@@ -17,6 +17,7 @@ const labelled = computed(() => (props.limit === undefined ? pages.value : pages
 const { collections } = useCollections()
 const { displayOf, docOf } = useReferrerLabels(labelled)
 const { t, lang } = useT()
+const blocksByName = Object.fromEntries(blockDefinitions.map((block) => [block.name, block]))
 const fieldsByKey = computed(() => {
   const found = new Map<string, Set<string>>()
   for (const ref of props.refs.filter((r) => r.type === 'settings')) found.set(referrerKey(ref), new Set([...(found.get(referrerKey(ref)) ?? []), ...ref.fields]))
@@ -24,7 +25,7 @@ const fieldsByKey = computed(() => {
 })
 function fieldName(r: ReferenceTo, field: string): string {
   if (isMountField(field)) return t('field.mounts.label')
-  return fieldPathLabel(field, { fields: collections.value.find((c) => c.name === r.type)?.fields, doc: docOf(r), blocks: blockDefinitions, lang: lang.value, t, fallback: t('refs.fieldContent') })
+  return fieldPathLabel(field, { fields: collections.value.find((c) => c.name === r.type)?.fields, doc: docOf(r), blocks: blocksByName, lang: lang.value, t, fallback: t('refs.fieldContent') })
 }
 function nameOf(r: ReferenceTo): string {
   const names = [...new Set([...(fieldsByKey.value.get(referrerKey(r)) ?? [])].map((field) => fieldName(r, field)))].sort((a, b) => a.localeCompare(b))
