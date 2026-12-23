@@ -1771,6 +1771,8 @@
   `iconOnly`.
 - The media trash sits flush like the other trash views, the table view of the media library has no padding around it,
   and the open folder list of the path bar has the strong border.
+- The table of a media trash with many files scrolls inside itself, so the way back, the actions, the column head and
+  the pager stay in view. An empty media trash has no action bar.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a

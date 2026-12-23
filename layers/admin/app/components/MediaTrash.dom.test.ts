@@ -221,6 +221,7 @@ describe('MediaTrash', () => {
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.empty']))
+    expect(wrapper.find('.media-trash__bar').exists()).toBe(false)
     expect(posted).toEqual([{ path: '/media/trash/empty', body: {} }])
   })
 
