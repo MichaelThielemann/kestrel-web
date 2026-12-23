@@ -1744,7 +1744,8 @@
   `ui-tabs__text`).
 - The admin rail can be resized from 176 to 320 px with a handle at its right edge: drag it, or focus it and use the
   arrow keys (16 px steps), Home and End; a double click goes back to the standard width. The width is remembered in the
-  cookie `kestrel-rail-width`. A collapsed rail and a phone have no handle. New admin string `a11y.railResize`.
+  cookie `kestrel-rail-width`. A collapsed rail and a phone have no handle. The search entry's key stands at the right edge. New admin string
+  `a11y.railResize`.
 - In the admin rail the icon of the active entry takes the text colour, and the line above the lower entries stops
   6 px short of both edges.
 - The notification bell in the admin header is 30 by 30 px, its unread count lies over its corner instead of widening

@@ -63,6 +63,10 @@ const { keys, shortcut } = useSearchKey()
     .rail__label {
       flex-shrink: 0;
     }
+
+    .admin-search-trigger__keys {
+      flex-grow: 0;
+    }
   }
 }
 </style>
