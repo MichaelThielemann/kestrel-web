@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 import { unflatten } from "devalue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Api } from "../../e2e/support/api";
 
 const ENABLED = process.env.KESTREL_STATIC_E2E === "1";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -89,34 +90,6 @@ async function freePort(from: number): Promise<number> {
   throw new Error(`no free port from ${from}`);
 }
 
-class Api {
-  token: string | null = null;
-  constructor(readonly base: string) {}
-
-  async call(method: string, path: string, body?: unknown, form?: FormData): Promise<Json> {
-    const headers: Record<string, string> = {};
-    if (this.token !== null) headers.authorization = `Bearer ${this.token}`;
-    if (body !== undefined) headers["content-type"] = "application/json";
-    const response = await fetch(`${this.base}/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)) });
-    const text = await response.text();
-    if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}: ${text.slice(0, 300)}`);
-    return text === "" ? {} : record(JSON.parse(text), `${method} ${path}`);
-  }
-
-  async login(username: string, password: string): Promise<this> {
-    const session = await this.call("POST", "/login", { username, password });
-    this.token = String(session.token);
-    return this;
-  }
-
-  upload(filename: string, bytes: Buffer, folder?: string): Promise<Json> {
-    const form = new FormData();
-    form.append("file", new Blob([new Uint8Array(bytes)], { type: "image/png" }), filename);
-    if (folder !== undefined) form.append("folder", folder);
-    return this.call("POST", "/media", undefined, form);
-  }
-}
-
 async function waitForVariants(api: Api, id: string): Promise<void> {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const item = await api.call("GET", `/media/${id}`);
@@ -168,7 +141,7 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   await waitForVariants(api, String(archive.id));
 
   const create = (body: Json) => api.call("POST", "/pages", body);
-  const translate = (id: unknown, body: Json) => api.call("PATCH", `/pages/${String(id)}`, body);
+  const translate = (id: unknown, body: Json) => api.write("PATCH", `/pages/${String(id)}`, body);
 
   const home = await create({ locale: "de", slug: "home", title: "Startseite", status: "published", body: [prose("h1", "<p>Willkommen</p>")] });
   await translate(home.id, { locale: "en", slug: "home", title: "Home", status: "published", body: [prose("h1", "<p>Welcome</p>")] });
@@ -182,9 +155,9 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   await translate(press.id, { locale: "en", slug: "press", title: "Press", status: "published", seo: {}, body: [prose("r1", "<p>Press kit</p>")] });
 
   const navigation = [internal("Start", home.id), internal("Über uns", about.id), internal("Kontakt", contact.id), { label: "Fehlt", link: { type: "external", url: "/fehlt" } }];
-  await api.call("PUT", "/settings", { locale: "de", title: "Kestrel Beispiel", mounts: {}, navigation });
-  await api.call("PUT", "/settings", { locale: "en", title: "Kestrel Example", mounts: {}, navigation: [internal("Home", home.id), internal("About us", about.id), internal("Press", press.id)] });
-  await api.call("PUT", "/redirects", { rules: [{ from: "/alt", to: "/ueber-uns", status: "301" }] });
+  await api.write("PUT", "/settings", { locale: "de", title: "Kestrel Beispiel", mounts: {}, navigation });
+  await api.write("PUT", "/settings", { locale: "en", title: "Kestrel Example", mounts: {}, navigation: [internal("Home", home.id), internal("About us", about.id), internal("Press", press.id)] });
+  await api.write("PUT", "/redirects", { rules: [{ from: "/alt", to: "/ueber-uns", status: "301" }] });
 
   await api.call("POST", "/users", { username: "sentinel-user", password: "sentinel-passphrase", roles: ["admin"] });
   const publisher = await new Api(base).login("sentinel-user", "sentinel-passphrase");
@@ -313,6 +286,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
           NITRO_PORT: String(port),
           NITRO_HOST: "127.0.0.1",
           KESTREL_DATA_DIR: join(workDir, "data"),
+          KESTREL_MIGRATIONS: "apply",
           KESTREL_PLAYGROUND_EVENTS_QUEUE: mode === "queue" ? "1" : "0",
         }),
       });
@@ -428,7 +402,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
     it("re-renders every published page after a settings change, without any page being saved", async () => {
       if (seeded === null) throw new Error("expected the seed to have run");
       const before = new Map(PUBLISHED_PATHS.map((path) => [path, mtime(page(path))]));
-      await admin().call("PUT", "/settings", { locale: "de", title: "Kestrel Beispiel Zwei", mounts: {}, navigation: seeded.navigation });
+      await admin().write("PUT", "/settings", { locale: "de", title: "Kestrel Beispiel Zwei", mounts: {}, navigation: seeded.navigation });
       await until("the settings re-render", () => PUBLISHED_PATHS.every((path) => mtime(page(path)) !== before.get(path)));
       await settled(admin(), mode);
       for (const path of PUBLISHED_PATHS) {
@@ -447,7 +421,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
 
     it("re-renders the pages that link to a page whose path changed, and removes the old path", async () => {
       if (seeded === null) throw new Error("expected the seed to have run");
-      await admin().call("PATCH", `/pages/${seeded.contact}`, { locale: "de", slug: "kontakt-neu" });
+      await admin().write("PATCH", `/pages/${seeded.contact}`, { locale: "de", slug: "kontakt-neu" });
       await until("the link re-render", () => existsSync(page("/kontakt-neu")) && readFileSync(page("/"), "utf8").includes('href="/kontakt-neu"'));
       await settled(admin(), mode);
       expect(existsSync(page("/kontakt"))).toBe(false);
@@ -456,6 +430,30 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(html, path).toContain('href="/kontakt-neu"');
         expect(html, path).not.toContain('href="/kontakt"');
       }
+    }, 180_000);
+
+    it("writes the file of a page when it is published, follows a change and removes the file when it is withdrawn", async () => {
+      const file = page("/aktuelles");
+      const text = () => (existsSync(file) ? readFileSync(file, "utf8") : "");
+      const created = await admin().call("POST", "/pages", { locale: "de", slug: "aktuelles", title: "Aktuelles", status: "draft", body: [prose("n1", "<p>Erste Fassung</p>")] });
+      const save = (body: Json) => admin().write("PATCH", `/pages/${String(created.id)}`, { locale: "de", ...body });
+      await settled(admin(), mode);
+      expect(existsSync(file)).toBe(false);
+
+      await save({ status: "published" });
+      await until("the export of the published page", () => text().includes("Erste Fassung"));
+      await settled(admin(), mode);
+      expect(htmlAttribute(text(), "data-kestrel-delivery")).toBe("static");
+
+      await save({ body: [prose("n1", "<p>Zweite Fassung</p>")] });
+      await until("the export of the changed page", () => text().includes("Zweite Fassung"));
+      await settled(admin(), mode);
+      expect(text()).not.toContain("Erste Fassung");
+
+      await save({ status: "draft" });
+      await until("the removal of the withdrawn page", () => !existsSync(file));
+      await settled(admin(), mode);
+      expect(existsSync(file)).toBe(false);
     }, 180_000);
   });
 });
