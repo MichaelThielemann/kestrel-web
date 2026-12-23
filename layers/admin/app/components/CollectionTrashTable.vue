@@ -39,7 +39,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 </script>
 
 <template>
-  <KestrelUiTable class="collection-trash-table">
+  <KestrelUiTable class="collection-trash-table" folds="md">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox standalone :model-value="allSelected" :indeterminate="headerIndeterminate" :aria-label="t('media.selection.selectAllPage')"
@@ -77,7 +77,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
           <template v-else>—</template>
         </td>
         <td class="collection-trash-table__col-wide">
-          {{ deletedOn(item) }}
+          <span class="collection-trash-table__date">{{ deletedOn(item) }}</span>
           <span v-if="recordsActor" class="collection-trash-table__by">{{ t('trash.deletedBy', { name: deletedBy(item) }) }}</span>
         </td>
         <td class="collection-trash-table__col-wide">
@@ -105,6 +105,9 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
   hyphens: auto;
   overflow-wrap: break-word;
 }
+.collection-trash-table__date {
+  white-space: nowrap;
+}
 .collection-trash-table__by {
   display: block;
   color: var(--k-text-secondary);
@@ -125,7 +128,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
 }
-@media (max-width: 40rem) {
+@media (max-width: 48rem) {
   .collection-trash-table__col-wide { display: none; }
   .collection-trash-table__line { display: flex; margin-block-start: var(--k-space-4); }
 }

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { onMounted, onUpdated, ref } from 'vue'
 
-const props = withDefaults(defineProps<{ sticky?: boolean; plain?: boolean; stack?: boolean }>(), { sticky: true, plain: false, stack: false })
+const props = withDefaults(defineProps<{
+  sticky?: boolean
+  plain?: boolean
+  stack?: boolean
+  folds?: 'sm' | 'md'
+}>(), { sticky: true, plain: false, stack: false, folds: undefined })
 
 const table = ref<HTMLTableElement | null>(null)
 
@@ -27,7 +32,7 @@ onUpdated(labelCells)
 </script>
 
 <template>
-  <table ref="table" class="ui-table" :class="{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack }">
+  <table ref="table" class="ui-table" :class="[{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack }, folds && `ui-table--folds-${folds}`]">
     <thead><tr><slot name="head" /></tr></thead>
     <tbody><slot name="body" /></tbody>
   </table>
@@ -36,6 +41,20 @@ onUpdated(labelCells)
 <style lang="scss">
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
+
+@mixin first-line {
+  tbody tr > :is(th, td) {
+    vertical-align: top;
+  }
+
+  tbody td.ui-table__col--select {
+    padding-block-start: var(--k-space-2);
+  }
+
+  tbody td.ui-table__col--actions {
+    padding-block-start: var(--k-line);
+  }
+}
 
 #{$root} :where(.ui-table:not(.ui-table--plain) tbody tr) {
   background: var(--k-bg-surface);
@@ -60,7 +79,7 @@ onUpdated(labelCells)
       text-align: start;
       padding: var(--k-space-4) var(--k-space-10);
       border-bottom: var(--k-line) solid var(--k-border);
-      vertical-align: top;
+      vertical-align: middle;
     }
 
     thead th {
@@ -130,12 +149,16 @@ onUpdated(labelCells)
       z-index: 1;
       width: 1%;
       white-space: nowrap;
-      vertical-align: middle;
       background: inherit;
     }
     &__col--select {
       left: 0;
       width: var(--ui-table-select-w);
+
+      > .ui-checkbox-target {
+        display: grid;
+        width: fit-content;
+      }
     }
     &__col--actions {
       left: var(--ui-table-select-w);
@@ -157,7 +180,17 @@ onUpdated(labelCells)
     }
   }
 
+  @media (max-width: 48rem) {
+    .ui-table--folds-md {
+      @include first-line;
+    }
+  }
+
   @media (max-width: 40rem) {
+    .ui-table--folds-sm {
+      @include first-line;
+    }
+
     .ui-table--stack {
       display: block;
       border: 0;

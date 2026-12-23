@@ -81,9 +81,13 @@ function onCopy(): void {
 #{$root} {
   .insights-value {
     display: inline-flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--k-space-4);
     max-width: 100%;
+
+    &:has([aria-expanded='true']) {
+      align-items: flex-start;
+    }
 
     &--redacted,
     &--none {

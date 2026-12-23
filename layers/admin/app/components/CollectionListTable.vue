@@ -104,7 +104,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 </script>
 
 <template>
-  <KestrelUiTable class="list-table">
+  <KestrelUiTable class="list-table" folds="md">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox

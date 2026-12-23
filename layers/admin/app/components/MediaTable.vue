@@ -80,7 +80,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 </script>
 
 <template>
-  <KestrelUiTable class="media-table">
+  <KestrelUiTable class="media-table" folds="sm">
     <template #head>
       <th v-if="checkboxes" class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox standalone :model-value="!!allSelected" :indeterminate="!!someSelected" :aria-label="t('media.selection.selectAllPage')"
@@ -186,6 +186,7 @@ td .media-table__usage-line { display: none; }
 .media-table__col-usage :deep(.media-usage-mark) { line-height: var(--k-leading-md); }
 .media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__processing { margin-inline-start: var(--k-space-6); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+td > .media-table__up { display: flex; }
 @media (max-width: 40rem) {
   .media-table__col-folder,
   .media-table__col-type,

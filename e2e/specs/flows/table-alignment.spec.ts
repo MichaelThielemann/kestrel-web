@@ -1,0 +1,88 @@
+import type { Page } from "@playwright/test";
+import { idOf } from "../../support/api.ts";
+import { ADMIN_STATE } from "../../support/env.ts";
+import { expect, test } from "../../support/fixtures.ts";
+import { gradientPng } from "../../support/png.ts";
+
+test.use({ storageState: ADMIN_STATE });
+
+const views = [
+  { name: "list", url: "/admin/blog?locale=de", table: ".list-table" },
+  { name: "trash", url: "/admin/pages?trash=1&locale=de", table: ".collection-trash-table" },
+  { name: "media", url: "/admin/media", table: ".media-table" },
+  { name: "users", url: "/admin/system?tab=users", table: ".users__table" },
+];
+
+async function offCentre(page: Page, table: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const WIDGET = "input, button, a.ui-button, svg, img, .ui-badge";
+    const shown = (rect: DOMRect) => rect.width > 2 && rect.height > 2;
+    function parts(node: Node, rects: DOMRect[]): DOMRect[] {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if ((node.textContent ?? "").trim() === "") return rects;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...Array.from(range.getClientRects()).filter(shown));
+        return rects;
+      }
+      if (!(node instanceof Element) || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !shown(node.getBoundingClientRect())) return rects;
+      if (node.matches(WIDGET)) rects.push(node.getBoundingClientRect());
+      else node.childNodes.forEach((child) => parts(child, rects));
+      return rects;
+    }
+
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>(`${selector} tr, ${selector} table tr`)).slice(0, 4);
+    if (rows.length < 2) return [`no rows in ${selector}`];
+    return rows.flatMap((row, index) => {
+      if (getComputedStyle(row).display !== "table-row") return [];
+      const box = row.getBoundingClientRect();
+      const first = row.cells[0];
+      const border = first ? Number.parseFloat(getComputedStyle(first).borderBottomWidth) : 0;
+      const cells = Array.from(row.cells).flatMap((cell, column) => {
+        if (!cell.checkVisibility()) return [];
+        const rects = Array.from(cell.childNodes).reduce<DOMRect[]>((all, child) => parts(child, all), []);
+        const first = rects[0];
+        if (!first) return [];
+        const top = getComputedStyle(cell).verticalAlign === "top";
+        const centre = top ? first.top + first.height / 2 : (Math.min(...rects.map((r) => r.top)) + Math.max(...rects.map((r) => r.bottom))) / 2;
+        return [{ column, top, centre, text: cell.textContent?.trim().slice(0, 20) ?? "" }];
+      });
+      const firstLine = cells.find((cell) => cell.top && cell.text !== "")?.centre;
+      return cells.flatMap((cell) => {
+        const off = Math.round((cell.centre - (cell.top ? firstLine ?? cell.centre : box.top + (box.height - border) / 2)) * 100) / 100;
+        return Math.abs(off) > 0.75 ? [`row ${index} cell ${cell.column} "${cell.text}" ${off}`] : [];
+      });
+    });
+  }, table);
+}
+
+test("the cells of a table row share one middle line, and folded rows keep their controls on the first line", async ({ page, adminApi }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem("kestrel-media-view", "table"));
+  const posts: string[] = [];
+  const trashed: string[] = [];
+  try {
+    for (let n = 1; n <= 3; n++) {
+      posts.push(idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: `mitte-${n}`, title: `Mitte ${n}`, status: "draft", body: [] })));
+      const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `mitte-weg-${n}`, title: `Weg ${n}`, status: "draft", body: [] }));
+      await adminApi.call("DELETE", `/pages/${id}`);
+      trashed.push(id);
+    }
+    idOf(await adminApi.upload("mitte.png", gradientPng(60, 40, [10, 120, 200], [200, 10, 90])));
+
+    const found: string[] = [];
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const view of views) {
+        await page.goto(view.url);
+        await expect(page.locator(`${view.table} tbody tr`).first(), `${view.name} at ${width}`).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        found.push(...(await offCentre(page, view.table)).map((line) => `${view.name} ${width}: ${line}`));
+      }
+    }
+    expect(found).toEqual([]);
+  } finally {
+    for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
+    await adminApi.raw("POST", "/pages/trash/purge", { ids: trashed });
+  }
+});

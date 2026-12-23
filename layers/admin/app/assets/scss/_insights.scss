@@ -63,7 +63,7 @@
   border-radius: var(--k-radius-sm);
 }
 
-#{$root} .insights-table td {
+#{$root} .insights-table tr:has(.insights-value [aria-expanded='true']) > td {
   vertical-align: top;
 }
 

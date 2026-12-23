@@ -1601,6 +1601,9 @@
   `KestrelUiBulkBar` carries its own position, spacing and shadow, takes `count` and a list of `actions` (secondary and
   danger buttons), and words the count and the clear button itself; `label` and `clearLabel` still override the words. A
   view must not style it.
+- `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
+  below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
+  media table do.
 - The trash table scrolls sideways like the other tables, folds below 48rem like the collection list, and keeps the
   deletion date on one line.
 - System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size
