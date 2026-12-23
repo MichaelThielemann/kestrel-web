@@ -8,16 +8,24 @@ export default defineNuxtPlugin({
     const router = useRouter()
     let previousPath = router.currentRoute.value.path
 
-    nuxtApp.hook('page:finish', () => {
+    let abandoned: Promise<void> | undefined
+
+    nuxtApp.hook('app:error', () => {
+      abandoned = nuxtApp['~transitionPromise']
+    })
+
+    const move = (): void => {
       const { path, hash } = router.currentRoute.value
+      if (!isAdminPath(path, '/') && !document.getElementById(hash.slice(1))) focusMain()
+    }
+
+    nuxtApp.hook('page:finish', () => {
+      const { path } = router.currentRoute.value
       const changed = path !== previousPath
       previousPath = path
-      if (!changed || isAdminPath(path, '/')) return
-      const move = (): void => {
-        if (!document.getElementById(hash.slice(1))) focusMain()
-      }
+      if (!changed) return
       const transition = nuxtApp['~transitionPromise']
-      if (transition) void transition.then(move)
+      if (transition && transition !== abandoned) void transition.then(move)
       else move()
     })
   },

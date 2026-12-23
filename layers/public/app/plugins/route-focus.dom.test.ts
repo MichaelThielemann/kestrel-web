@@ -3,12 +3,14 @@ import routeFocus from './route-focus.client'
 
 describe('the route focus plugin', () => {
   let finish: () => void = () => undefined
+  let fail: () => void = () => undefined
   let main: HTMLElement
 
   async function install(): Promise<void> {
     const nuxtApp = useNuxtApp()
     vi.spyOn(nuxtApp, 'hook').mockImplementation((name, callback) => {
       if (name === 'page:finish') finish = () => void callback(undefined)
+      if (name === 'app:error') fail = () => void callback(undefined)
       return () => undefined
     })
     await nuxtApp.runWithContext(() => routeFocus(nuxtApp))
@@ -96,6 +98,31 @@ describe('the route focus plugin', () => {
       end()
       await Promise.resolve()
     }
+
+    it('does not wait for a transition that an error cut short', async () => {
+      await install()
+      await navigate('/en/about')
+      fail()
+      await navigate('/en/press')
+      expect(document.activeElement).toBe(main)
+    })
+
+    it('goes by the route that is current once the transition ends', async () => {
+      main.append(heading)
+      await install()
+      await navigate('/en/about#team')
+      Object.assign(useRouter().currentRoute, { value: useRouter().resolve('/en/press') })
+      await finishTransition()
+      expect(document.activeElement).toBe(main)
+    })
+
+    it('leaves an admin path alone that became current during the transition', async () => {
+      await install()
+      await navigate('/en/about')
+      Object.assign(useRouter().currentRoute, { value: useRouter().resolve('/admin/pages') })
+      await finishTransition()
+      expect(document.activeElement).not.toBe(main)
+    })
 
     it('leaves the focus to an anchor that only the new page has', async () => {
       await install()

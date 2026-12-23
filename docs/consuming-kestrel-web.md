@@ -3008,7 +3008,7 @@ decides once the transition has ended.
 
 Scrolling is the router's. Where its `scrollBehavior` answers a navigation to another path with `{ el: to.hash }` and
 no element of the page has that id, the layer starts at the top instead; every other answer, a saved position of going
-back included, stays as it is, and so does a `scrollBehavior` of your own. This holds with
+back included, stays as it is. This holds with
 `kestrelRouteFocus: false` too. The error page focuses its own `main` when it replaces a page after a client-side navigation.
 
 A project with its own `app/app.vue` replaces the layer's and needs `<NuxtRouteAnnouncer />` in it, outside
