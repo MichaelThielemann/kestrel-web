@@ -78,6 +78,7 @@ describe('MediaLibrary with nothing in it', () => {
 
     await type(en['mediaToolbar.filterVideos'])?.trigger('click')
     await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeEmpty.video']))
+    expect(wrapper.get('.media-library__empty').classes()).toContain('ui-empty')
 
     await wrapper.get('input[type="search"]').setValue('nothing')
     await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeSearchEmpty.video']))

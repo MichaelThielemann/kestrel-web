@@ -20,23 +20,9 @@ const message = computed(() => {
 </script>
 
 <template>
-  <div class="media-library__empty">
-    <p>{{ message }}</p>
-    <KestrelUiButton v-if="resettable" size="sm" variant="secondary" icon="x" data-test="media-filter-reset" @click="emit('reset')">{{ t('media.filterReset') }}</KestrelUiButton>
-  </div>
+  <KestrelUiEmptyState class="media-library__empty" :title="message">
+    <template v-if="resettable" #action>
+      <KestrelUiButton size="sm" variant="secondary" icon="x" data-test="media-filter-reset" @click="emit('reset')">{{ t('media.filterReset') }}</KestrelUiButton>
+    </template>
+  </KestrelUiEmptyState>
 </template>
-
-<style lang="scss" scoped>
-.media-library__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--k-space-8);
-  padding: calc(var(--k-space-16) * 2) 0;
-  color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-  text-align: center;
-}
-p { margin: 0; }
-</style>
