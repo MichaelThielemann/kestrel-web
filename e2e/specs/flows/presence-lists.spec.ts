@@ -47,6 +47,14 @@ async function hold(): Promise<void> {
   await grace.call("POST", "/settings/presence");
 }
 
+async function release(): Promise<void> {
+  for (const person of people) {
+    for (const id of [pageIds[1], pageIds[2]]) await person.call("DELETE", `/pages/${id ?? ""}/presence`);
+    await person.call("DELETE", `/blog/${newsIds[1] ?? ""}/presence`);
+  }
+  for (const person of people.slice(0, 2)) await person.call("DELETE", "/settings/presence");
+}
+
 async function signIn(page: Page): Promise<void> {
   await page.goto("/admin");
   await page.getByRole("textbox", { name: "Benutzername" }).fill(ADMIN.username);
@@ -93,10 +101,18 @@ for (const view of [{ theme: "light", width: 1440 }, { theme: "dark", width: 144
     const suffix = `${view.theme}-${String(view.width)}`;
 
     test("marks the tree, the list and the overview without moving anything", async ({ page }) => {
+      await release();
       await signIn(page);
+      await expect(page.locator(".presence-mark").first()).toBeAttached();
+      await shot(page, `overview-${suffix}-nobody`);
+      await page.goto("/admin/blog");
+      await expect(page.locator(".presence-mark").first()).toBeAttached();
+      await expect(page.locator(".presence-mark button")).toHaveCount(0);
+      await shot(page, `list-${suffix}-nobody`);
       await page.goto("/admin/pages");
       await expect(page.locator("main tbody tr").first()).toBeVisible();
       await expect(page.locator(".presence-mark").first()).toBeAttached();
+      await expect(page.locator(".presence-mark button")).toHaveCount(0);
       await shot(page, `tree-${suffix}-nobody`);
       const before = await rowBoxes(page);
       await hold();
@@ -127,11 +143,17 @@ for (const view of [{ theme: "light", width: 1440 }, { theme: "dark", width: 144
       await expect(page.getByRole("tooltip")).toBeVisible();
       await shot(page, `overview-${suffix}-focus`);
       expect(await tooltipOutside(page)).toBe(0);
+
+      await page.goto("/admin/system?tab=settings");
+      await expect(page.getByText("Anzeige in Listen und Übersicht, wer gerade bearbeitet: ein")).toBeVisible();
+      await expect(page.locator(".system__loading")).toHaveCount(0);
+      await expect(page.locator("#system-panel-settings input").first()).toBeVisible();
+      await shot(page, `system-${suffix}-on`);
     });
   });
 }
 
-test("the list view of pages marks its rows, and the System page says the option is on", async ({ page }) => {
+test("the list view of pages marks its rows", async ({ page }) => {
   await signIn(page);
   await hold();
   await page.goto("/admin/pages");
@@ -141,9 +163,6 @@ test("the list view of pages marks its rows, and the System page says the option
   await expect(page.locator("main tbody tr")).toHaveCount(1);
   await expect(page.getByRole("button", { name: THREE })).toBeAttached();
   await shot(page, "list-pages-light-1440-names");
-  await page.goto("/admin/system?tab=settings");
-  await expect(page.getByText("Anzeige in Listen und Übersicht, wer gerade bearbeitet: ein")).toBeVisible();
-  await shot(page, "system-light-1440-on");
 });
 
 test("a list left open keeps asking in the background and the session still ends after the idle limit", async ({ page, context }) => {
