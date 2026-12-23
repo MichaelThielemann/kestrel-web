@@ -1595,6 +1595,8 @@
   `redirects-auto__title` and `redirects-auto__desc` are gone).
 - A selected row of a collection list and of the trash has a tint and a 4px accent bar (SCSS mixin `selected-row`, class
   `is-selected` on the row), and forced colours keep the bar. An empty trash has no action bar.
+- The accent bar of a selected row is a straight stripe over its full height: the mixin `selected-mark` squares the two
+  left corners.
 - System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size
   name shows in full on hover and focus.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
