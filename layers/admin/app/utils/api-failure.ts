@@ -4,7 +4,7 @@ import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { compactText, plainText, type DisplayText, type FailureParts, type TechnicalPart } from './display-text'
-import { reasonText } from './reason-text'
+import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
 import { blockText } from './workflow-transitions'
 
@@ -88,16 +88,13 @@ export interface FailureTextOptions {
   idApart?: boolean
 }
 
-/** `details.reason` of a refusal the admin raises itself for an account that may manage the system. */
-export const SYSTEM_MANAGER = 'system-manager'
-
 const FIX_KEYS: Readonly<Record<string, CatalogKey>> = {
   SIGNED_OUT: 'account.write.signedOutFix',
   ACCOUNT_UNCHECKED: 'account.write.uncheckedFix',
 }
 
 function fixKey(trace: FailureTrace): CatalogKey | undefined {
-  if (trace.code === 'ACCOUNT_REFUSED') return trace.details?.reason === SYSTEM_MANAGER ? 'account.write.refusedFix' : 'account.write.refusedFixAsk'
+  if (trace.code === 'ACCOUNT_REFUSED') return seesServerDetail() ? 'account.write.refusedFix' : 'account.write.refusedFixAsk'
   return trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
 }
 
