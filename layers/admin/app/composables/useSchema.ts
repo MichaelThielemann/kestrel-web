@@ -96,6 +96,7 @@ export function useSchema() {
   const { t } = useT()
 
   function clear(): void {
+    holdSystemManager(false)
     state.value = { schema: null, error: null, generation: state.value.generation + 1 }
   }
 
