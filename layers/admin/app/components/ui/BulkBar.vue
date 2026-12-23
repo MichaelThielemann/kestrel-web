@@ -102,7 +102,7 @@ onUnmounted(() => {
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key)" :touch="cut.has(action.key)">
+        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key)">
           <KestrelUiButton
             type="button"
             size="sm"

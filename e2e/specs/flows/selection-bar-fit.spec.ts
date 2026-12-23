@@ -1,66 +1,17 @@
 import type { Page, Route } from "@playwright/test";
-import { idOf, isRecord, type Api } from "../../support/api.ts";
+import { isRecord } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { BAR, LIST, patchSchema, resize, reviewSteps, TRASH, tick, withRows } from "../../support/selection.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
-const BAR = ".ui-bulkbar";
 const MORE = "Mehr Aktionen";
-const LIST = { url: "/admin/blog?locale=de", rows: ".list-table tbody tr" };
-const TRASH = { url: "/admin/pages?trash=1&locale=de", rows: ".collection-trash-table tbody tr" };
 const WALK = Array.from({ length: 281 }, (_, index) => 1440 - index * 4);
-
-async function patchSchema(page: Page, change: (collection: Record<string, unknown>) => void): Promise<void> {
-  await page.route("**/api/admin/schema", async (route) => {
-    const response = await route.fetch();
-    const schema: unknown = await response.json();
-    if (isRecord(schema) && Array.isArray(schema.collections)) for (const entry of schema.collections) if (isRecord(entry)) change(entry);
-    await route.fulfill({ response, json: schema });
-  });
-}
-
-const reviewSteps = (collection: Record<string, unknown>) => {
-  if (collection.name !== "blog") return;
-  collection.transitions = [["submit", "review"], ["approve", "published"], ["reject", "draft"], ["unpublish", "draft"]].map(([name, to]) => ({ name, from: ["draft"], to, comment: "none", run: { method: "POST", path: `/admin/blog/:id/transitions/${name}` } }));
-};
 
 const purgeOnly = (collection: Record<string, unknown>) => {
   if (collection.name === "pages" && isRecord(collection.capabilities)) delete collection.capabilities.restoreFromTrash;
 };
-
-let batch = 0;
-
-async function withRows(api: Api, run: () => Promise<void>): Promise<void> {
-  batch += 1;
-  const slug = `${Date.now().toString(36)}-${batch}`;
-  const posts: string[] = [];
-  const pages: string[] = [];
-  try {
-    for (const n of [1, 2, 3]) {
-      posts.push(idOf(await api.call("POST", "/blog", { locale: "de", slug: `leiste-${slug}-${n}`, title: `Leiste ${n}`, status: "draft", body: [] })));
-      const id = idOf(await api.call("POST", "/pages", { locale: "de", slug: `leiste-weg-${slug}-${n}`, title: `Weg ${slug}-${n}`, status: "draft", body: [] }));
-      pages.push(id);
-      await api.call("DELETE", `/pages/${id}`);
-    }
-    await run();
-  } finally {
-    for (const id of posts) await api.raw("DELETE", `/blog/${id}`);
-    if (pages.length) await api.call("POST", "/admin/pages/trash/purge", { ids: pages });
-  }
-}
-
-async function tick(page: Page, view: { url: string; rows: string }, width = 1440): Promise<void> {
-  await page.setViewportSize({ width, height: 800 });
-  await page.goto(view.url);
-  await page.locator(view.rows).first().getByRole("checkbox").check();
-  await expect(page.locator(BAR)).toBeVisible();
-}
-
-async function resize(page: Page, width: number): Promise<void> {
-  await page.setViewportSize({ width, height: 800 });
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-}
 
 function geometry(page: Page): Promise<string[]> {
   return page.locator(BAR).evaluate((bar) => {
@@ -187,20 +138,22 @@ test("a cut label is shown in a tooltip on focus, and the first button keeps a f
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
-  test("a tap on a cut label that opens a dialog leaves no tooltip over it", async ({ page, adminApi }) => {
-    await withRows(adminApi, async () => {
-      await patchSchema(page, reviewSteps);
-      await tick(page, LIST, 330);
-      const label = page.locator(`${BAR} .ui-button--danger .ui-button__label`);
-      await label.evaluate((node) => { node.textContent = "Endgültig und unwiderruflich löschen"; });
-      await resize(page, 320);
-      expect(await cut(page)).toContain("Endgültig und unwiderruflich löschen");
-      await page.locator(`${BAR} .ui-button--danger`).tap();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
-      await expect(page.getByRole("tooltip")).toHaveCount(0);
+  for (const [name, button] of [["first", ".ui-bulkbar__first"], ["destructive", ".ui-button--danger"]] as const) {
+    test(`a tap on the cut ${name} label that opens a dialog leaves no tooltip over it`, async ({ page, adminApi }) => {
+      await withRows(adminApi, async () => {
+        await patchSchema(page, reviewSteps);
+        await tick(page, LIST, 330);
+        if (name === "destructive") await page.locator(`${BAR} ${button} .ui-button__label`).evaluate((node) => { node.textContent = "Endgültig und unwiderruflich löschen"; });
+        await resize(page, 320);
+        const label = await page.locator(`${BAR} ${button} .ui-button__label`).textContent();
+        expect(await cut(page)).toContain(label?.trim());
+        await page.locator(`${BAR} ${button}`).tap();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
+      });
     });
-  });
+  }
 });
 
 test("a running action leaves the width of the bar and its labels alone", async ({ page, adminApi }) => {
@@ -221,27 +174,3 @@ test("a running action leaves the width of the bar and its labels alone", async 
     }
   });
 });
-
-for (const [name, view, confirm] of [["list", LIST, "Löschen"], ["trash", TRASH, "Endgültig löschen"]] as const) {
-  test(`after clearing and after deleting, the ${name} puts focus on a row`, async ({ page, adminApi }) => {
-    await withRows(adminApi, async () => {
-      await page.setViewportSize({ width: 1440, height: 800 });
-      await page.goto(view.url);
-      const boxes = page.locator(view.rows).getByRole("checkbox");
-      await boxes.nth(1).check();
-      await boxes.nth(0).check();
-      await page.locator(`${BAR} .ui-bulkbar__clear`).click();
-      await expect(page.locator(BAR)).toBeHidden();
-      await expect(boxes.nth(0)).toBeFocused();
-
-      await boxes.nth(0).check();
-      await boxes.nth(1).check();
-      await page.keyboard.press("Tab");
-      const [gone, after] = [await boxes.nth(1).getAttribute("aria-label"), await boxes.nth(2).getAttribute("aria-label")];
-      await page.locator(BAR).getByRole("button", { name: confirm }).click();
-      await page.getByRole("dialog").getByRole("button", { name: /löschen$/i }).click();
-      await expect(page.getByRole("checkbox", { name: gone ?? "", exact: true })).toHaveCount(0);
-      await expect(page.getByRole("checkbox", { name: after ?? "", exact: true })).toBeFocused();
-    });
-  });
-}
