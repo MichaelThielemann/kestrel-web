@@ -4,6 +4,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtState } from '#imports'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { en } from '#kestrel-admin/i18n/en'
 import type { InboxMessage } from '../utils/inbox'
 import AdminBell from './AdminBell.vue'
 
@@ -285,6 +286,19 @@ describe('the bell', () => {
     await flushPromises()
     expect(navigated).toEqual(['/admin/system?tab=transfer'])
     expect(wrapper.find('.admin-bell__count').exists()).toBe(false)
+  })
+
+  it('shows a message as read as soon as the server answered its Mark as read', async () => {
+    backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    rows()[0]?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    ;[...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => entry.textContent?.trim() === en['inbox.markRead'])?.click()
+    await flushPromises()
+
+    expect(rows().map((row) => row.getAttribute('data-unread'))).toEqual([null, 'true'])
+    expect(wrapper.get('.admin-bell__count').text()).toBe('1')
   })
 
   it('marks every message read with the action in the header', async () => {

@@ -325,6 +325,64 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
+  describe('after an action', () => {
+    const acting: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, registerImageSizes: { method: 'POST', path: '/admin/images/sizes' }, syncImages: { method: 'POST', path: '/admin/images/sync' }, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+
+    async function mountActing() {
+      const reads = { foreground: 0, acted: false }
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => acting }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
+          return reads.acted ? { ...status, failed: { variants: 0, recent: [] } } : { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
+        },
+      }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/retry-failed', { method: 'POST', handler: () => { reads.acted = true; return { variants: 28, media: 1 } } }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/sizes', { method: 'POST', handler: () => ({}) }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/sync', { method: 'POST', handler: () => { reads.acted = true; return runningJob } }))
+      unregisterAll.push(registerEndpoint('/api/admin/images/prune', { method: 'POST', handler: () => { reads.acted = true; return {} } }))
+      await useSchema().load()
+      const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
+      const click = async (label: string) => wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+      return { wrapper, reads, click }
+    }
+
+    it('reads the status again at once after retrying the failed variants', async () => {
+      const { wrapper, reads, click } = await mountActing()
+      await click(en['images.retryFailed'])
+      await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+      const confirm = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].at(-1)
+      confirm?.click()
+
+      await vi.waitFor(() => expect(reads.foreground).toBe(2), { timeout: 2000 })
+      await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['images.pillFailed'].replace('{n}', '28')))
+      wrapper.unmount()
+    })
+
+    it('reads the status again at once after removing the orphaned sizes', async () => {
+      const { wrapper, reads, click } = await mountActing()
+      await click(en['images.pruneOrphans'])
+      await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+      const before = reads.foreground
+      const confirm = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].at(-1)
+      confirm?.click()
+
+      await vi.waitFor(() => expect(reads.foreground).toBe(before + 1), { timeout: 2000 })
+      await vi.waitFor(() => expect(wrapper.text()).not.toContain('banner-old'))
+      wrapper.unmount()
+    })
+
+    it('reads the status again at once after a sync', async () => {
+      const { wrapper, reads, click } = await mountActing()
+      await click(en['images.sync'])
+
+      await vi.waitFor(() => expect(reads.foreground).toBe(2), { timeout: 2000 })
+      await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['images.pillFailed'].replace('{n}', '28')))
+      wrapper.unmount()
+    })
+  })
+
   describe('pills and busy states', () => {
     const full: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, registerImageSizes: { method: 'POST', path: '/admin/images/sizes' }, syncImages: { method: 'POST', path: '/admin/images/sync' }, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
 

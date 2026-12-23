@@ -179,6 +179,28 @@ describe('SystemTransfer confirm', () => {
   })
 })
 
+describe('SystemTransfer after the confirmation', () => {
+  it('shows the running import the server answers with, without another read', async () => {
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => (reads++ === 0 ? job({}) : new Promise<never>(() => {})) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [item(1, {})], total: 1 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', { method: 'POST', handler: () => job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 2, total: 5 }, progress: { total: 10, settled: 4 } }) }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+
+    const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.checked.import']))
+    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
+    const start = () => [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === en['transfer.confirm.start'])
+    await vi.waitFor(() => expect(start()).toBeDefined())
+    start()?.click()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('step 2 of 5'), { timeout: 2000 })
+    wrapper.unmount()
+  })
+})
+
 describe('SystemTransfer overwrite and stop', () => {
   const replace: NonNullable<TransferReportItem['overwrite']> = { action: 'replace', reason: null, requires: [] }
   const counts = (neither: number, includeBroken: number) => ({ neither, includeBroken, removeHiddenBlocks: neither, both: includeBroken })

@@ -203,6 +203,47 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  async function mountRetrying() {
+    const reads = { foreground: 0, retried: false }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', {
+      method: 'GET',
+      handler: (event) => {
+        if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
+        return status
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: reads.retried ? [] : dead }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/retry', { method: 'POST', handler: () => { reads.retried = true; return { retried: 1, skipped: 0 } } }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead/evt-1/retry', { method: 'POST', handler: () => { reads.retried = true; return { retried: 1 } } }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+    return { wrapper, reads }
+  }
+
+  it('reads the queue again at once after retrying one event', async () => {
+    const { wrapper, reads } = await mountRetrying()
+    const before = reads.foreground
+    await wrapper.get('tbody button').trigger('click')
+
+    await vi.waitFor(() => expect(reads.foreground).toBeGreaterThan(before), { timeout: 2000 })
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain('user.deleted'))
+    wrapper.unmount()
+  })
+
+  it('reads the queue again at once after retrying every dead event', async () => {
+    const { wrapper, reads } = await mountRetrying()
+    const before = reads.foreground
+    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].at(-1)
+    confirm?.click()
+
+    await vi.waitFor(() => expect(reads.foreground).toBeGreaterThan(before), { timeout: 2000 })
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain('user.deleted'))
+    wrapper.unmount()
+  })
+
   it('names the event in the notice a refused retry leaves and clears it when the view is refreshed', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
