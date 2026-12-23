@@ -1,9 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 const ENABLED = process.env.KESTREL_CREATE_E2E === "1";
 const PORT = Number(process.env.KESTREL_CREATE_E2E_PORT ?? 3018);
@@ -102,7 +102,7 @@ afterAll(() => {
 
 describe.skipIf(!ENABLED)("a scaffolded project", () => {
   it("installs, checks, builds, boots and lets the chosen admin publish a page into the export", async () => {
-    workspace = mkdtempSync(join(tmpdir(), "kestrel-create-"));
+    workspace = tempDir("kestrel-create-");
     const project = join(workspace, "my-site");
     const tarballs = join(workspace, "tarballs");
     mkdirSync(tarballs);

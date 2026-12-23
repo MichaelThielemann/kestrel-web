@@ -1,8 +1,7 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -14,6 +13,7 @@ import { ok } from "@michaelthielemann/kestrel/result";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { kestrelHandlers } from "./utils/kestrel-handlers";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const OWN_USE = "./modules/greet/module.ts";
 
@@ -35,7 +35,7 @@ let appRoot: string;
 let close: (() => Promise<void>) | undefined;
 
 beforeAll(() => {
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-own-module-"));
+  appRoot = tempDir("kestrel-web-own-module-");
   process.env.KESTREL_APP_ROOT = appRoot;
   process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
 });

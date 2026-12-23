@@ -1,12 +1,12 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, Server } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { consoleLogger, defineConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const consumer = vi.hoisted(() => {
   const state: { config: unknown; pipelines: unknown[]; modules: Record<string, unknown>; stops: MockInstance[]; mediaPathFailure: string | undefined; stopFailure: Error | undefined; deliveryFailure: string | undefined; contentTypes: Record<string, unknown>; schemas: Record<string, unknown>; teardowns: (() => Promise<unknown>)[] } = {
@@ -90,7 +90,7 @@ afterEach(async () => {
 });
 
 function tempAppRoot(): string {
-  const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-failed-boot-"));
+  const appRoot = tempDir("kestrel-web-failed-boot-");
   cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
   return appRoot;
 }

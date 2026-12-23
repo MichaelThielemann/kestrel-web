@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { blankPng, gradientPng } from "../../../e2e/support/png";
 import { bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 function objectOf(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null) throw new Error(`expected an object, got ${String(value)}`);
@@ -16,7 +16,7 @@ describe("replacing a media file", () => {
   let preset: BootedPreset | undefined;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-media-replace-"));
+    appRoot = tempDir("kestrel-web-media-replace-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

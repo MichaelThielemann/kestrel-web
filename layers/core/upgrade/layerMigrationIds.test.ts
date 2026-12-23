@@ -1,14 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { layerMigrationIdsOf, withLayerMigrationIds } from "./layerMigrationIds";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PLAYGROUND = resolve(import.meta.dirname, "../../../playground");
 const roots: string[] = [];
 
 function project(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-layer-migrations-"));
+  const root = tempDir("kestrel-layer-migrations-");
   roots.push(root);
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true });

@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyBlockLock, blockLockState } from "./lock-apply";
 import { BLOCK_LOCK_FILE, BLOCK_LOCK_RELEASE_VARIABLE, blockLockOf, renderBlockLock } from "./lock";
 import type { SerializedBlock } from "../../app/types/kestrel";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const hero: SerializedBlock = { name: "hero", fields: { title: { type: "text", required: true, unique: false } } };
 const teaser: SerializedBlock = { name: "teaser", fields: { text: { type: "richtext", required: false, unique: false } } };
@@ -13,7 +13,7 @@ let root: string;
 let lines: string[];
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "kestrel-block-lock-"));
+  root = tempDir("kestrel-block-lock-");
   lines = [];
 });
 

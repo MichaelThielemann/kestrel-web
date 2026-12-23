@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -10,6 +9,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const RESTORE_PATH = "/admin/pages/{id}/revisions/{revisionId}/restore";
 
@@ -32,7 +32,7 @@ describe("the restore response keeps `restore` in both delivery modes", () => {
   let appRoot: string;
 
   beforeAll(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-openapi-restore-"));
+    appRoot = tempDir("kestrel-web-openapi-restore-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

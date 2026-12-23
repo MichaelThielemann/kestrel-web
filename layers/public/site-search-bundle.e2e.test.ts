@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 const ENABLED = process.env.KESTREL_BUNDLE_E2E === "1";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -37,7 +38,7 @@ describe.skipIf(!ENABLED)("the site search library in a build", () => {
   let withoutSearch = "";
 
   beforeAll(() => {
-    withoutSearch = mkdtempSync(join(REPO_ROOT, "playground-without-search-"));
+    withoutSearch = tempDir("playground-without-search-", REPO_ROOT);
     cpSync(PLAYGROUND, withoutSearch, { recursive: true, filter: (source) => !SKIPPED.has(basename(source)) && !SEARCHING.has(basename(source)) });
     build(withoutSearch);
     build(PLAYGROUND);

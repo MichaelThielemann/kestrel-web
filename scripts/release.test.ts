@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "release.mjs");
 
@@ -42,7 +42,7 @@ function writePackage(dir: string, manifest: Record<string, unknown>, source: st
 }
 
 beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), "kestrel-web-release-root-"));
+  root = tempDir("kestrel-web-release-root-");
   out = join(root, "artifacts");
   published.clear();
   distTags.clear();
@@ -123,7 +123,7 @@ describe("release plan", () => {
 
   it("leaves out an unchanged create-kestrel whose version is already on the registry", async () => {
     await plan();
-    const kept = join(mkdtempSync(join(tmpdir(), "kestrel-web-release-registry-")), "create-kestrel-5.1.0.tgz");
+    const kept = join(tempDir("kestrel-web-release-registry-"), "create-kestrel-5.1.0.tgz");
     copyFileSync(join(out, "create-kestrel-5.1.0.tgz"), kept);
     published.set("create-kestrel/5.1.0", { integrity: "sha512-registry", file: kept });
     rmSync(out, { recursive: true, force: true });
@@ -136,7 +136,7 @@ describe("release plan", () => {
 
   it("refuses a create-kestrel whose version is on the registry with other content", async () => {
     await plan();
-    const kept = join(mkdtempSync(join(tmpdir(), "kestrel-web-release-registry-")), "create-kestrel-5.1.0.tgz");
+    const kept = join(tempDir("kestrel-web-release-registry-"), "create-kestrel-5.1.0.tgz");
     copyFileSync(join(out, "create-kestrel-5.1.0.tgz"), kept);
     published.set("create-kestrel/5.1.0", { integrity: "sha512-registry", file: kept });
     writeFileSync(join(root, "packages", "create-kestrel", "index.js"), "export default 4;\n");

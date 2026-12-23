@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boot, defineConfig } from "@michaelthielemann/kestrel";
@@ -8,6 +7,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
 
@@ -21,7 +21,7 @@ describe("createUser and updateUser reject an unknown role name before writing a
   let appRoot: string;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-role-validation-"));
+    appRoot = tempDir("kestrel-web-role-validation-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

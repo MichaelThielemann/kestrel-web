@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp, toNodeListener } from "h3";
@@ -13,6 +12,7 @@ import { definePreset, presetSchemas, referenceAccept, referenceSchemas } from "
 import type { PresetOptions } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const REFERENCES = "@michaelthielemann/kestrel-references-default";
 
@@ -62,7 +62,7 @@ describe("a hand-written module list with the references feature", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-hand-written-references-"));
+    appRoot = tempDir("kestrel-web-hand-written-references-");
     const schemaFile = join(appRoot, "pages.body.json");
     writeFileSync(schemaFile, JSON.stringify(blockSchema(blocks)));
     process.env.KESTREL_APP_ROOT = appRoot;

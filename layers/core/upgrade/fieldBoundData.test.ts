@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
@@ -7,6 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { fieldBoundFindings } from "./fieldBoundData";
 import { mediaTypeFindings } from "./mediaTypeData";
 import { docsAnchor } from "./ruleHelpers";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -59,7 +59,7 @@ const collectionsUi = {
 };
 
 function project(): string {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-field-bounds-"));
+  const root = tempDir("kestrel-field-bounds-");
   dirs.push(root);
   for (const [file, content] of Object.entries({ "app/blocks/Gallery.vue": GALLERY })) {
     mkdirSync(dirname(join(root, file)), { recursive: true });

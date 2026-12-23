@@ -1,9 +1,10 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanupAllFixtures, materializeFixture } from "./materialize";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // A subdirectory of the repository root, not the system tmpdir: the child script imports "jiti", which
@@ -41,7 +42,7 @@ describe("materializeFixture cleanup", () => {
   });
 
   it("removes its directory when the process is killed by a signal, not just on a normal hook", async () => {
-    const scriptDir = mkdtempSync(join(REPO_ROOT, ".kestrel-web-upgrade-signal-test-"));
+    const scriptDir = tempDir(".kestrel-web-upgrade-signal-test-", REPO_ROOT);
     try {
       const script = join(scriptDir, "child.mjs");
       const materializePath = join(HERE, "materialize.ts");

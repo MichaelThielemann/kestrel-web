@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import { blockSchema } from "../block-schema";
 import fieldTypes from "../../../playground/shared/field-types";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import { versioned } from "./__fixtures__/versioned";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -122,7 +123,7 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
   const reasons = (refusals: Refusal[]): string[] => refusals.map((refusal) => refusal.reason).sort();
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-refusals-"));
+    appRoot = tempDir("kestrel-web-refusals-");
     const schemaFile = join(appRoot, "pages.body.json");
     writeFileSync(schemaFile, JSON.stringify(blockSchema(blocks)));
     process.env.KESTREL_APP_ROOT = appRoot;

@@ -1,6 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, effectiveModuleConfig, type Kestrel } from "@michaelthielemann/kestrel";
@@ -9,6 +7,7 @@ import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
 import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import { presetModules } from "#kestrel/modules";
 import { layerBootInput } from "./utils/boot-input";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const RATELIMIT = "@michaelthielemann/kestrel-ratelimit-memory";
 
@@ -18,7 +17,7 @@ describe("a ratelimit-memory entry written by hand with only the login bucket", 
   let buckets: unknown;
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-ratelimit-"));
+    appRoot = tempDir("kestrel-web-ratelimit-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: config, preset } = await import("../../../playground/kestrel.config");

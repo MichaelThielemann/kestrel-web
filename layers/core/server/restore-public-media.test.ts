@@ -1,6 +1,5 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { existsSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
@@ -10,6 +9,7 @@ import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { gradientPng } from "../../../e2e/support/png";
 import { checkDeliveryBuild } from "./utils/build-check";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -20,7 +20,7 @@ let running: Kestrel | undefined;
 
 beforeEach(() => {
   process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-restore-media-"));
+  appRoot = tempDir("kestrel-web-restore-media-");
 });
 
 afterEach(async () => {

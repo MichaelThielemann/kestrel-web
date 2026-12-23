@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -26,6 +25,7 @@ import { inlineTypesFor } from "./utils/inline-types";
 import { bootWithAdminBootstrapCheck } from "./utils/admin-bootstrap";
 import { withFieldGrantHint } from "./utils/field-grant-hint";
 import { layerBootInput } from "./utils/boot-input";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface CollectedLog {
   level: "info" | "warn" | "error";
@@ -78,7 +78,7 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
-  const root = mkdtempSync(join(tmpdir(), prefix));
+  const root = tempDir(prefix);
   try {
     const modules = presetModuleConfig({
       dataDir: root,
@@ -126,7 +126,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-"));
+      appRoot = tempDir("kestrel-web-boot-");
       process.env.KESTREL_APP_ROOT = appRoot;
       process.env.NUXT_PUBLIC_SITE_URL = "https://example.org";
       process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
@@ -195,7 +195,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-queue-"));
+      appRoot = tempDir("kestrel-web-boot-queue-");
       process.env.KESTREL_APP_ROOT = appRoot;
       process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     });
@@ -289,7 +289,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-idle-queue-"));
+      appRoot = tempDir("kestrel-web-boot-idle-queue-");
       process.env.KESTREL_APP_ROOT = appRoot;
     });
 
@@ -331,7 +331,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-scaffold-default-"));
+      appRoot = tempDir("kestrel-web-boot-scaffold-default-");
       process.env.KESTREL_APP_ROOT = appRoot;
       process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     });
@@ -404,7 +404,7 @@ describe("boot", () => {
       const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
       const { default: fieldTypes } = await import("../../../playground/shared/field-types");
       const features = asFeatures(DEFAULT_FEATURES);
-      const loginRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-login-limit-"));
+      const loginRoot = tempDir("kestrel-web-boot-login-limit-");
 
       try {
         const modules = presetModuleConfig({
@@ -506,7 +506,7 @@ describe("boot", () => {
       const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
       const { default: fieldTypes } = await import("../../../playground/shared/field-types");
       const features = asFeatures(DEFAULT_FEATURES);
-      const negativeRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-no-anonymous-media-"));
+      const negativeRoot = tempDir("kestrel-web-boot-no-anonymous-media-");
 
       try {
         const modules = presetModuleConfig({
@@ -537,7 +537,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-acquire-timeout-"));
+      appRoot = tempDir("kestrel-web-boot-acquire-timeout-");
       process.env.KESTREL_APP_ROOT = appRoot;
     });
 
@@ -586,7 +586,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-atomic-"));
+      appRoot = tempDir("kestrel-web-boot-atomic-");
       process.env.KESTREL_APP_ROOT = appRoot;
       process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     });
@@ -724,7 +724,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-field-grants-"));
+      appRoot = tempDir("kestrel-web-boot-field-grants-");
       process.env.KESTREL_APP_ROOT = appRoot;
       process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     });
@@ -948,7 +948,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-patches-"));
+      appRoot = tempDir("kestrel-web-boot-patches-");
       process.env.KESTREL_APP_ROOT = appRoot;
     });
 
@@ -999,7 +999,7 @@ describe("boot", () => {
     let appRoot: string;
 
     beforeAll(() => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-boot-config-origin-"));
+      appRoot = tempDir("kestrel-web-boot-config-origin-");
       process.env.KESTREL_APP_ROOT = appRoot;
     });
 

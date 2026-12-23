@@ -1,9 +1,9 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const fixtureDir = fileURLToPath(new URL("../layers/admin/app/actions/__fixtures__/errors", import.meta.url));
@@ -15,7 +15,7 @@ function runCheck(target?: string): { status: number | null; stderr: string } {
 }
 
 describe("generate-error-fixtures.ts --check", { timeout: 60_000 }, () => {
-  const workDir = mkdtempSync(join(tmpdir(), "kestrel-generate-error-fixtures-"));
+  const workDir = tempDir("kestrel-generate-error-fixtures-");
 
   afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });

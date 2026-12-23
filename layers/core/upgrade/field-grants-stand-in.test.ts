@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, effectiveModuleConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -8,6 +7,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "../pipelines/index";
 import type { Feature, PresetPipelineChanges, Preset } from "../pipelines/index";
 import { captured, definePreset as standInDefinePreset } from "./pipelinesCapture";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const types = {
   settings: { kind: "single", fields: { title: { type: "text" } } },
@@ -22,7 +22,7 @@ const PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b
 let appRoot = "";
 
 beforeAll(() => {
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-stand-in-"));
+  appRoot = tempDir("kestrel-web-stand-in-");
   process.env.KESTREL_APP_ROOT = appRoot;
   process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
 });

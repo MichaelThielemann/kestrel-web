@@ -1,13 +1,13 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packageInstalled } from "./installed";
 import { renderOptionalModules } from "./index";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 describe("packageInstalled", () => {
   it("finds a package in node_modules of the start directory or any ancestor", () => {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-optional-"));
+    const root = tempDir("kestrel-optional-");
     mkdirSync(join(root, "node_modules", "@scope", "pkg"), { recursive: true });
     writeFileSync(join(root, "node_modules", "@scope", "pkg", "package.json"), "{}");
     const nested = join(root, "apps", "site");

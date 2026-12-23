@@ -1,6 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { boot, effectiveModuleConfig, type Kestrel } from "@michaelthielemann/kestrel";
@@ -9,6 +7,7 @@ import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
 import replicationSqlite from "@michaelthielemann/kestrel-replication-sqlite";
 import { presetModules } from "#kestrel/modules";
 import { layerBootInput } from "./utils/boot-input";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const RATELIMIT = "@michaelthielemann/kestrel-ratelimit-memory";
 const PASSWORD = "change-me";
@@ -59,7 +58,7 @@ describe("known devices with the preset's rate limits", () => {
   let kestrel: Kestrel | undefined;
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-known-devices-"));
+    appRoot = tempDir("kestrel-web-known-devices-");
     kestrel = (await bootPlayground(appRoot, (entry) => entry)).kestrel;
   });
 
@@ -89,7 +88,7 @@ describe("known devices with a ratelimit-memory entry written by hand", () => {
   let config: unknown;
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-known-devices-written-"));
+    appRoot = tempDir("kestrel-web-known-devices-written-");
     const written = { buckets: { login: { limit: 5, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, key: "username", counts: "failures" } } };
     ({ kestrel, config } = await bootPlayground(appRoot, () => ({ use: RATELIMIT, config: written })));
   });

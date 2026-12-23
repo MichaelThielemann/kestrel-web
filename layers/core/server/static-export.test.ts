@@ -1,8 +1,7 @@
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { createReadStream, existsSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -12,6 +11,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { gradientPng } from "../../../e2e/support/png";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -68,7 +68,7 @@ function serveStatic(root: string): Promise<string> {
 describe("static export: a media file's public copy serves from plain disk, no backend", () => {
   it("has an upload's original copy under site/ when the upload answers and every variant's once placed, and a plain file server serves them after kestrel has stopped", async () => {
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-static-export-"));
+    appRoot = tempDir("kestrel-web-static-export-");
     const blobsRoot = resolve(appRoot, "blobs");
     const siteRoot = resolve(blobsRoot, "site");
 
@@ -131,7 +131,7 @@ describe("static export: a media file's public copy serves from plain disk, no b
 
   it("keeps a re-cut variant's file at its path and serves it under the versioned URL the item lists", async () => {
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-static-export-"));
+    appRoot = tempDir("kestrel-web-static-export-");
     const blobsRoot = resolve(appRoot, "blobs");
     const siteRoot = resolve(blobsRoot, "site");
 

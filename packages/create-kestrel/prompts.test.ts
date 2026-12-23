@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveOptions } from "./src/args.mjs";
 import { DEFAULT_FEATURES } from "./src/features.mjs";
 import { PromptError, collectAnswers } from "./src/prompts.mjs";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 interface Script {
   answers: string[];
@@ -130,7 +130,7 @@ describe("collectAnswers", () => {
   });
 
   it("asks again for a project directory that is not empty and takes an occupied one with --force", async () => {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-create-prompts-"));
+    const root = tempDir("kestrel-create-prompts-");
     try {
       const occupied = join(root, "occupied");
       mkdirSync(occupied);

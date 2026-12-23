@@ -1,7 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -14,6 +13,7 @@ import type { Feature } from "#kestrel/pipelines";
 import { kestrelHandlers, type KestrelHandlers } from "./utils/kestrel-handlers";
 import fieldTypes from "../../../playground/shared/field-types";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -49,7 +49,7 @@ async function serve(handler: EventHandler): Promise<string> {
 }
 
 async function bootSite(features: Feature[]): Promise<{ kestrel: Kestrel; blobs: string }> {
-  const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-index-files-"));
+  const appRoot = tempDir("kestrel-web-index-files-");
   roots.push(appRoot);
   const blobs = resolve(appRoot, "blobs");
   const modules = presetModuleConfig({

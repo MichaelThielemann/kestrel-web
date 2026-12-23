@@ -1,5 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Kestrel } from "@michaelthielemann/kestrel";
@@ -11,6 +10,7 @@ import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { blockSchema } from "../../block-schema";
 import { warnAboutStoredBodies } from "./stored-bodies";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const dirs: string[] = [];
 const closers: (() => void)[] = [];
@@ -28,7 +28,7 @@ const types = {
 };
 
 async function seeded(rows: Record<string, Array<Record<string, unknown>>>): Promise<Persistence> {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-stored-bodies-"));
+  const root = tempDir("kestrel-stored-bodies-");
   dirs.push(root);
   const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
   closers.push(() => db.close());

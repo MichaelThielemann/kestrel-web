@@ -1,11 +1,11 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { PLUGIN_API_VERSION } from "@michaelthielemann/kestrel-upgrade/hosts";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const execFileAsync = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -63,9 +63,9 @@ describe("jiti's transpile cache", () => {
   });
 
   it("leaves nothing in the temp directory when the kestrel CLI loads the layer's plugin and reads a project's model", async () => {
-    const temp = mkdtempSync(join(tmpdir(), "kestrel-web-jiti-temp-"));
+    const temp = tempDir("kestrel-web-jiti-temp-");
     dirs.push(temp);
-    const project = mkdtempSync(join(tmpdir(), "kestrel-web-jiti-project-"));
+    const project = tempDir("kestrel-web-jiti-project-");
     dirs.push(project);
     mkdirSync(join(project, "shared"), { recursive: true });
     writeFileSync(join(project, "shared", "model.ts"), 'export const contentModel: { types: Record<string, unknown> } = { types: {} };\n');

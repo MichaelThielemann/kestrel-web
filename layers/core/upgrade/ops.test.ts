@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpsFacts } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -11,6 +10,7 @@ import { contentModel, features } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { layerOpsFacts } from "./ops";
 import { createLayerPlugin } from "./plugin";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const ROOT = "/srv/example-site";
 const PROCESS_SECRETS: Record<string, string> = {
@@ -95,7 +95,7 @@ describe("the layer's operations facts", () => {
 const projects: string[] = [];
 
 function project(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-ops-project-"));
+  const root = tempDir("kestrel-ops-project-");
   projects.push(root);
   for (const [file, source] of Object.entries(files)) {
     mkdirSync(resolve(root, file, ".."), { recursive: true });

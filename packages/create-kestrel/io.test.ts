@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough, Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { InputEndedError, createIo } from "./src/io.mjs";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 function terminal() {
   const input = Object.assign(new PassThrough(), { isTTY: true });
@@ -82,7 +82,7 @@ describe("createIo when the input ends", () => {
 
 describe("create-kestrel without a usable stdin", () => {
   it("ends with exit code 1 and a message instead of an unsettled await", () => {
-    const parent = mkdtempSync(join(tmpdir(), "kestrel-create-"));
+    const parent = tempDir("kestrel-create-");
     try {
       const result = spawnSync(process.execPath, [join(import.meta.dirname, "index.mjs"), join(parent, "site")], {
         input: "",

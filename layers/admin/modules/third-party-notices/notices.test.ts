@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { extractNotice, NOTICES_FILE, writeNotices } from "./notices";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const ICONS = fileURLToPath(new URL("../../app/utils/icons.ts", import.meta.url));
 const FONT_LICENSE = fileURLToPath(new URL("../../app/assets/fonts/OFL.txt", import.meta.url));
@@ -22,8 +22,8 @@ describe("extractNotice", () => {
 describe("writeNotices", () => {
   let dir: string;
 
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "kestrel-notices-"));
+  beforeEach(() => {
+    dir = tempDir("kestrel-notices-");
   });
 
   afterEach(async () => {

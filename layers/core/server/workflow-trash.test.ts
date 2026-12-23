@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -14,6 +13,7 @@ import type { CollectionModel, Feature } from "#kestrel/pipelines";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { ADMIN_PASSWORD_HASH } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const rendererStub: ModuleDefinition = {
   ...rendererNuxt,
@@ -101,7 +101,7 @@ describe("restoring from the trash with the workflow feature", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-workflow-trash-"));
+    appRoot = tempDir("kestrel-web-workflow-trash-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const modules = presetModuleConfig({

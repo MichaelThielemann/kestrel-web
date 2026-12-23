@@ -1,13 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { orphanedEntryWarning } from "./orphans";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "kestrel-web-entries-"));
+  root = tempDir("kestrel-web-entries-");
 });
 
 afterEach(() => {

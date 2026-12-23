@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
@@ -9,6 +8,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
 import { layerBootInput } from "./utils/boot-input";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const quiet = { step: () => {}, info: () => {}, warn: () => {}, error: () => {} };
 
@@ -20,7 +20,7 @@ async function withPlayground(features: Feature[], work: (kestrel: Kestrel) => P
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
-  const root = mkdtempSync(join(tmpdir(), "kestrel-web-working-copy-"));
+  const root = tempDir("kestrel-web-working-copy-");
   process.env.KESTREL_APP_ROOT = root;
   process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   try {

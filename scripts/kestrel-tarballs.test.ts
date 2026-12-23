@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { packedKestrelPackages, addMissingTarballDependencies, pointWorkspaceAtTarballs } from "./kestrel-tarballs.mjs";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 interface Manifest {
   dependencies?: Record<string, string>;
@@ -17,7 +17,7 @@ const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "kestrel-tarball
 let work: string;
 
 function pack(directory: string, fileName: string, manifest: Record<string, unknown>) {
-  const staging = mkdtempSync(join(work, "staging-"));
+  const staging = tempDir("staging-", work);
   mkdirSync(join(staging, "package"));
   writeFileSync(join(staging, "package", "package.json"), JSON.stringify(manifest));
   execFileSync("tar", ["-czf", join(directory, fileName), "-C", staging, "package"]);
@@ -30,7 +30,7 @@ function readManifest(path: string): Manifest {
 }
 
 beforeEach(() => {
-  work = mkdtempSync(join(tmpdir(), "kestrel-tarballs-"));
+  work = tempDir("kestrel-tarballs-");
 });
 
 afterEach(() => {

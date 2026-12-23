@@ -15,6 +15,7 @@ const playgroundDir = fileURLToPath(new URL("./playground", import.meta.url));
 
 const DOM_TEST_PATTERN = "**/*.dom.test.ts";
 const TIMEOUTS = { testTimeout: 30_000, hookTimeout: 30_000, expect: { poll: { timeout: 20_000 } } };
+const removeTempDirs = fileURLToPath(new URL("./test-setup/remove-temp-dirs.ts", import.meta.url));
 const waitForSetup = fileURLToPath(new URL("./test-setup/wait-for.ts", import.meta.url));
 
 export default defineConfig({
@@ -34,7 +35,7 @@ export default defineConfig({
         test: {
           ...TIMEOUTS,
           name: "admin",
-          setupFiles: [waitForSetup],
+          setupFiles: [removeTempDirs, waitForSetup],
           css: { include: [/_tokens\.scss/] },
           include: ["layers/admin/**/*.test.ts"],
           exclude: [...defaultExclude, DOM_TEST_PATTERN],
@@ -57,7 +58,7 @@ export default defineConfig({
         test: {
           ...TIMEOUTS,
           name: "rest",
-          setupFiles: [waitForSetup],
+          setupFiles: [removeTempDirs, waitForSetup],
           include: ["layers/**/*.test.ts", "packages/**/*.test.ts", "scripts/**/*.test.ts"],
           exclude: [...defaultExclude, "layers/admin/**", DOM_TEST_PATTERN],
           environment: "node",
@@ -72,7 +73,7 @@ export default defineConfig({
           environment: "nuxt",
           environmentOptions: { nuxt: { rootDir: playgroundDir, domEnvironment: "jsdom" } },
           execArgv: ["--no-experimental-webstorage"],
-          setupFiles: [waitForSetup, fileURLToPath(new URL("./test-setup/match-media.ts", import.meta.url)), fileURLToPath(new URL("./test-setup/resize-observer.ts", import.meta.url))],
+          setupFiles: [removeTempDirs, waitForSetup, fileURLToPath(new URL("./test-setup/match-media.ts", import.meta.url)), fileURLToPath(new URL("./test-setup/resize-observer.ts", import.meta.url))],
         },
       }),
     ],

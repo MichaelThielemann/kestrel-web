@@ -1,10 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 describe("critical user and restore actions ask for the password again after a while", () => {
   let appRoot: string;
@@ -12,7 +11,7 @@ describe("critical user and restore actions ask for the password again after a w
   let preset: BootedPreset | undefined;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-recent-auth-"));
+    appRoot = tempDir("kestrel-web-recent-auth-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     offset = 0;

@@ -1,15 +1,15 @@
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { definePipeline, definePreset, featureOrder, lanesFor, presetSchemas } from "./index";
 import type { CollectionModel, Feature, PresetStep } from "./index";
 import { presetModuleConfig } from "./config";
 import { checkPreset, reservedCollectionNames } from "./checkPreset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const baseModules = [
   { use: "@michaelthielemann/kestrel-authn-multi" },
@@ -921,14 +921,14 @@ describe("presetSchemas", () => {
     });
 
     it("uses the layer default when the consumer has no schemas/settings.navigation.json", () => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-preset-"));
+      appRoot = tempDir("kestrel-preset-");
       vi.stubEnv("KESTREL_APP_ROOT", appRoot);
       const schemas = presetSchemas({ features: [] });
       expect(schemas["settings.navigation"]).toMatch(/layers[/\\]core[/\\]schemas[/\\]settings\.navigation\.json$/);
     });
 
     it("uses the consumer file when schemas/settings.navigation.json exists", () => {
-      appRoot = mkdtempSync(join(tmpdir(), "kestrel-preset-"));
+      appRoot = tempDir("kestrel-preset-");
       mkdirSync(join(appRoot, "schemas"), { recursive: true });
       const consumerPath = join(appRoot, "schemas", "settings.navigation.json");
       writeFileSync(consumerPath, "{}");

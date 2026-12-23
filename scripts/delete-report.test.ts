@@ -1,5 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -13,6 +12,7 @@ import type { DeleteRefusal, ReferenceTo } from "../layers/core/app/types/api";
 import fieldTypes from "../playground/shared/field-types";
 import { contentModel, contentTypes } from "../playground/shared/model";
 import { buildDeleteReport } from "../layers/admin/app/utils/collection-ops";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -54,7 +54,7 @@ describe.each(variants)("a batch built from the server's own referrer answer, $n
   const assign = (blog: string | null) => saved("PUT", "/settings", { locale: "de", title: "Site", navigation: [], mounts: { blog } });
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-batch-"));
+    appRoot = tempDir("kestrel-web-batch-");
     const schemaFile = join(appRoot, "pages.body.json");
     writeFileSync(schemaFile, JSON.stringify(blockSchema(blocks)));
     process.env.KESTREL_APP_ROOT = appRoot;

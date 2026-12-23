@@ -1,7 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, createEvent, createRouter, eventHandler, toNodeListener } from "h3";
@@ -9,6 +8,7 @@ import { clientIpResolver, type ClientAddress, type Kestrel, type Route } from "
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import { answeredWithoutClientHeader, clientIpOptions, guardAccess, parseAllowlist, probeBody, type AccessRules, type ClientAddressPolicy } from "./utils/ip-allowlist";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const ROUTES: Route[] = [
   { method: "GET", segments: ["users"], pipeline: "listUsers" },
@@ -86,7 +86,7 @@ async function listenTcp(access: Access): Promise<Target> {
 }
 
 async function listenUnix(access: Access): Promise<Target> {
-  socketDir = mkdtempSync(join(tmpdir(), "kestrel-web-access-"));
+  socketDir = tempDir("kestrel-web-access-");
   const socketPath = join(socketDir, "nitro.sock");
   server = nitroLikeApp(rules(access), access.echoProbe === true);
   const open = server;

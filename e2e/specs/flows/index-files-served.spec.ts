@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PUBLIC_DIR, REPO_ROOT, SITE_DIR } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const EXPORT_DEADLINE_MS = 30_000;
 const BOOT_DEADLINE_MS = 60_000;
@@ -80,7 +80,7 @@ test.describe("a server started on an empty data directory without a site URL", 
 
   test("answers 404 for the sitemap it has not written, and the files it wrote from its own blob store", async () => {
     test.setTimeout(BOOT_DEADLINE_MS + EXPORT_DEADLINE_MS);
-    workDir = mkdtempSync(join(tmpdir(), "kestrel-e2e-unwritten-"));
+    workDir = tempDir("kestrel-e2e-unwritten-");
     const dataDir = join(workDir, "data");
     mkdirSync(dataDir, { recursive: true });
     const port = await freePort();

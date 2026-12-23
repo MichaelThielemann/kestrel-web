@@ -1,8 +1,7 @@
 import { versioned } from "./__fixtures__/versioned";
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, toNodeListener } from "h3";
@@ -14,6 +13,7 @@ import type { CollectionModel } from "#kestrel/pipelines";
 import fieldTypes from "../../../playground/shared/field-types";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import { ADMIN_PASSWORD_HASH } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const workflow = { field: "state", live: "live", draft: "entwurf" };
 
@@ -42,7 +42,7 @@ describe("a workflow on a field not named status, over HTTP", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-renamed-workflow-"));
+    appRoot = tempDir("kestrel-web-renamed-workflow-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const news: CollectionModel = { kind: "multi", fields: { title: { type: "text" }, state: { type: "enum", options: ["entwurf", "live"] } } };

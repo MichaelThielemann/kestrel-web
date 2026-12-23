@@ -1,10 +1,10 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockConditionsRule } from "./blockConditionsRule";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const FIXTURE = fileURLToPath(new URL("./__fixtures__/block-conditions", import.meta.url));
 const VALID = fileURLToPath(new URL("./__fixtures__/block-conditions-valid", import.meta.url));
@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 function contextOf(fixture: string): SourceRuleContext {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-web-block-conditions-"));
+  const root = tempDir("kestrel-web-block-conditions-");
   created.push(root);
   cpSync(fixture, root, { recursive: true });
   return {

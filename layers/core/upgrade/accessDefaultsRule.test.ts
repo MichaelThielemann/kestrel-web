@@ -1,10 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Finding, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { accessDefaultsRule } from "./accessDefaultsRule";
 import { layerRules } from "./rules";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const created: string[] = [];
 
@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function projectWith(nuxtConfig: string | undefined): SourceRuleContext {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-web-access-defaults-"));
+  const root = tempDir("kestrel-web-access-defaults-");
   created.push(root);
   if (nuxtConfig !== undefined) writeFileSync(join(root, "nuxt.config.ts"), nuxtConfig);
   return {

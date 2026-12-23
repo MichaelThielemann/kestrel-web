@@ -1,7 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineEventHandler, toNodeListener } from "h3";
@@ -13,6 +12,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { KestrelHandlers } from "../utils/kestrel-handlers";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const consumer = vi.hoisted(() => {
   const state: { logger: unknown; config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; migrationFiles: string[] } = { logger: undefined, config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, migrationFiles: [] };
@@ -70,7 +70,7 @@ function recordOf(value: unknown): Record<string, unknown> {
 }
 
 function tempAppRoot(): string {
-  const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-nitro-plugin-"));
+  const appRoot = tempDir("kestrel-web-nitro-plugin-");
   cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
   return appRoot;
 }

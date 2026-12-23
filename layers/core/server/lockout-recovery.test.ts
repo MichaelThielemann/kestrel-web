@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +21,7 @@ import { definePreset } from "../pipelines";
 import collectionsUi from "../../../playground/shared/collections-ui";
 import { contentModel, contentTypes, features } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const GUIDE = readFileSync(new URL("../../../docs/deployment.md", import.meta.url), "utf8");
 const OLD_PASSWORD = "the owner's long password";
@@ -35,7 +35,7 @@ const ACCOUNT_EVENTS = ["user.passwordSet", "user.secondFactorReset"];
 let directory = "";
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), "kestrel-web-recovery-"));
+  directory = tempDir("kestrel-web-recovery-");
   vi.stubEnv("KESTREL_RECOVERY_USERNAME", undefined);
   vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", undefined);
 });

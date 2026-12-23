@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
@@ -7,6 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { blockBodyFindings } from "./blockBodyData";
 import { blockBodyColumns } from "./blockBodies";
 import { docsAnchor } from "./ruleHelpers";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -53,7 +53,7 @@ const model = {
 };
 
 function project(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-block-body-"));
+  const root = tempDir("kestrel-block-body-");
   dirs.push(root);
   for (const [file, content] of Object.entries({ "app/blocks/Hero.vue": HERO, "app/blocks/Teaser.vue": TEASER, "shared/field-types.ts": FIELD_TYPES, ...files })) {
     mkdirSync(dirname(join(root, file)), { recursive: true });

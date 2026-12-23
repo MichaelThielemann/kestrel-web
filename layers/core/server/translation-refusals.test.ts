@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -12,6 +12,7 @@ import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import { versioned } from "./__fixtures__/versioned";
 import { ADMIN_PASSWORD_HASH } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface Refusal { reason: string; type: string; locale: string; id?: string; count?: number; ids?: string[] }
 interface Answer { translation?: { locale: string; refusals: Refusal[] } }
@@ -77,7 +78,7 @@ describe.each(variants)("what the referrer answer says about removing one transl
   const reasons = (refusals: Refusal[]): string[] => refusals.map((refusal) => refusal.reason).sort();
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-translation-refusals-"));
+    appRoot = tempDir("kestrel-web-translation-refusals-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const types: Record<string, CollectionModel> = {

@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { isBinaryResult } from "@michaelthielemann/kestrel";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface Job {
   id: string;
@@ -34,7 +33,7 @@ describe("the transfer feature", () => {
   let preset: BootedPreset | undefined;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-transfer-"));
+    appRoot = tempDir("kestrel-web-transfer-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

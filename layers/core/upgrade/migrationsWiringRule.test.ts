@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { migrationsWiringRule } from "./migrationsWiringRule";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const MIGRATIONS = "@michaelthielemann/kestrel-migrations-default";
 const created: string[] = [];
@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 function contextFor(options: { files: Record<string, string>; modules: { use: string; config?: unknown }[] }): RuleContext {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-web-migrations-wiring-"));
+  const root = tempDir("kestrel-web-migrations-wiring-");
   created.push(root);
   for (const [rel, content] of Object.entries(options.files)) {
     mkdirSync(join(root, rel, ".."), { recursive: true });

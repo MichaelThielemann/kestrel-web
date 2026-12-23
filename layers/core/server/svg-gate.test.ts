@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -8,6 +7,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type ModuleEntry, type PresetMediaPolicy } from "#kestrel/pipelines";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -16,7 +16,7 @@ const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
 let appRoot: string;
 
 beforeAll(() => {
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-svg-gate-"));
+  appRoot = tempDir("kestrel-web-svg-gate-");
   process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
 });
 
@@ -49,7 +49,7 @@ function presetRefuses(media: PresetMediaPolicy): boolean {
 }
 
 async function kestrelRefuses(media: Required<Pick<PresetMediaPolicy, "allowedTypes" | "deniedTypes">>, index: number): Promise<boolean> {
-  const dataDir = mkdtempSync(join(appRoot, `case-${index}-`));
+  const dataDir = tempDir(`case-${index}-`, appRoot);
   const modules = deliveryModules(dataDir, { allowedTypes: ["application/pdf"] }).map((entry) => {
     if (entry.use !== MEDIA_MODULE) return entry;
     return { ...entry, config: { allowedTypes: media.allowedTypes, deniedTypes: media.deniedTypes } };

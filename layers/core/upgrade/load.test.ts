@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkBlockLock, loadDataModel } from "./load";
 import { BLOCK_LOCK_FILE, blockLockOf, renderBlockLock } from "../modules/blocks/lock";
 import type { SerializedBlock } from "../app/types/kestrel";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "__fixtures__");
 
@@ -20,7 +20,7 @@ describe("loadDataModel", () => {
   });
 
   it("gives each field the type content-default stores it as, and none to a field of a type it does not know", async () => {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-data-model-"));
+    const root = tempDir("kestrel-data-model-");
     try {
       mkdirSync(join(root, "shared"));
       const types = { events: { kind: "multi", fields: { starts: { type: "date" }, seats: { type: "number" }, open: { type: "boolean" }, notes: { type: "richtext", localized: true }, odd: { type: "colour" } } } };
@@ -63,7 +63,7 @@ describe("checkBlockLock", () => {
   const block = (title: string): string => `<script setup lang="ts">\ndefineProps({ ${title}: textField({}) })\ndefineBlock({ label: "${title}" })\n</script>\n<template><section /></template>\n`;
 
   function project(nuxtConfig: string, lockedWith: SerializedBlock[], files: Record<string, string> = {}): string {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-block-lock-check-"));
+    const root = tempDir("kestrel-block-lock-check-");
     mkdirSync(join(root, "app", "blocks"), { recursive: true });
     mkdirSync(join(root, "schemas"));
     writeFileSync(join(root, "nuxt.config.ts"), nuxtConfig);
@@ -124,7 +124,7 @@ describe("checkBlockLock", () => {
   });
 
   it("checks nothing for a project without a lock file", async () => {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-block-lock-none-"));
+    const root = tempDir("kestrel-block-lock-none-");
     try {
       const issues: { file: string; message: string }[] = [];
       expect(await checkBlockLock(root, {}, issues)).toEqual({ errors: [], warnings: [] });

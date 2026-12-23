@@ -1,12 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const consumer = vi.hoisted(() => {
   const state: { config: unknown; pipelines: unknown[]; modules: Record<string, unknown> } = { config: undefined, pipelines: [], modules: {} };
@@ -37,7 +37,7 @@ afterEach(async () => {
 
 describe("the kestrel Nitro plugin with static delivery", () => {
   it("marks every published page for a re-render once after start when the build changed, and keys the build by the site URL the pages are rendered with", async () => {
-    const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-nitro-build-"));
+    const appRoot = tempDir("kestrel-web-nitro-build-");
     cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
     process.env.KESTREL_BLOCK_SCHEMA = resolve(appRoot, "pages.body.json");
     cleanups.push(() => { delete process.env.KESTREL_BLOCK_SCHEMA; });

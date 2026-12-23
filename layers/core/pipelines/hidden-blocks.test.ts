@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPreset, definePreset, hiddenBlockFields } from "./index";
 import { hiddenBlockVerdicts } from "./hidden-blocks";
 import type { CollectionModel, PresetOptions } from "./index";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const pages: CollectionModel = { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
 const blog: CollectionModel = { kind: "multi", mount: true, fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
@@ -32,7 +32,7 @@ const collectionsUi = { home: { editor: "blocks" as const }, footer: { editor: "
 let appRoot: string;
 
 beforeEach(() => {
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-hidden-blocks-"));
+  appRoot = tempDir("kestrel-hidden-blocks-");
   vi.stubEnv("KESTREL_APP_ROOT", appRoot);
 });
 

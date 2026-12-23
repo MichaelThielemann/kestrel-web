@@ -1,11 +1,10 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { base32Decode, totp } from "@michaelthielemann/kestrel-mfa-totp/impl";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const KEY = "5a".repeat(32);
 const ROLES = { roles: { admin: ["*"], editor: ["pages.*", "blog.*", "media.*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] };
@@ -18,7 +17,7 @@ describe("the mfa feature asks for a second factor at sign-in", () => {
   let preset: BootedPreset | undefined;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-second-factor-"));
+    appRoot = tempDir("kestrel-web-second-factor-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

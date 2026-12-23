@@ -1,12 +1,12 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { Server } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const consumer = vi.hoisted(() => {
   const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; collectionsUi: unknown } = { config: undefined, pipelines: [], modules: [], collectionsUi: {} };
@@ -42,7 +42,7 @@ describe("the kestrel Nitro plugin's status-filter check", () => {
     const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     cleanups.push(() => exitSpy.mockRestore());
 
-    const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-status-filter-order-"));
+    const appRoot = tempDir("kestrel-web-status-filter-order-");
     cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
     const collections = {
       settings: { kind: "single" as const, fields: { title: { type: "text" } } },

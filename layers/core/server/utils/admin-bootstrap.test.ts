@@ -1,6 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { boot, defineConfig, type Kestrel } from "@michaelthielemann/kestrel";
@@ -13,6 +11,7 @@ import { contentTypes, features } from "../../../../playground/shared/model";
 import collectionsUi from "../../../../playground/shared/collections-ui";
 import fieldTypes from "../../../../playground/shared/field-types";
 import { adminBootstrapProblem, assertAdminBootstrapRoutes, bootWithAdminBootstrapCheck } from "./admin-bootstrap";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const booted = vi.hoisted(() => ({ stops: [] as { mock: { calls: unknown[][] } }[] }));
 
@@ -69,7 +68,7 @@ describe("assertAdminBootstrapRoutes against a real boot", () => {
   let kestrel: Kestrel;
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-admin-bootstrap-"));
+    appRoot = tempDir("kestrel-web-admin-bootstrap-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../../pipelines/__fixtures__/pages.body.json", import.meta.url));
 
@@ -105,7 +104,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
   let appRoot: string;
 
   beforeAll(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-admin-bootstrap-combined-"));
+    appRoot = tempDir("kestrel-web-admin-bootstrap-combined-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

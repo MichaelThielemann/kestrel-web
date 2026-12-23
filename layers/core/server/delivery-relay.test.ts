@@ -1,6 +1,5 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { existsSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { boot, defineConfig, isOk, type ModuleDefinition } from "@michaelthielemann/kestrel";
@@ -15,6 +14,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
 import { readinessFromHealth } from "./utils/readiness";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface RelayPipelineReport {
   event: string;
@@ -63,7 +63,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
   let appRoot: string;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-delivery-relay-"));
+    appRoot = tempDir("kestrel-web-delivery-relay-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });
@@ -313,7 +313,7 @@ describe("a delete is not served after the response, with a working relay", () =
   let appRoot: string;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-delivery-relay-delete-"));
+    appRoot = tempDir("kestrel-web-delivery-relay-delete-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });
@@ -401,7 +401,7 @@ describe("publishInLane answers a save before the page is rendered", () => {
   let appRoot: string;
 
   beforeEach(() => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-delivery-relay-lane-"));
+    appRoot = tempDir("kestrel-web-delivery-relay-lane-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
   });

@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -10,6 +9,7 @@ import { expectedVersions, serialize } from "../../scripts/create-kestrel-versio
 import { ALL_FEATURES, DEFAULT_FEATURES, normalizeFeatures } from "./src/features.mjs";
 import { renderTemplate } from "./src/render.mjs";
 import { occupiedProblem, occupants, projectFiles, readVersions, targetName, writeProject } from "./src/scaffold.mjs";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 const PACKAGE_ROOT = fileURLToPath(new URL(".", import.meta.url));
 const TEMPLATE_DIR = fileURLToPath(new URL("./template", import.meta.url));
@@ -493,7 +493,7 @@ describe("occupants", () => {
   });
 
   function temporaryDirectory() {
-    const root = mkdtempSync(join(tmpdir(), "kestrel-create-unit-"));
+    const root = tempDir("kestrel-create-unit-");
     roots.push(root);
     return root;
   }

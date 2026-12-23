@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -9,6 +8,7 @@ import ratelimit from "@michaelthielemann/kestrel-ratelimit-memory";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { withLayerBuckets } from "../pipelines/ratelimit-buckets";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -35,7 +35,7 @@ const layerBuckets = {
 };
 
 async function bootWith(buckets: Record<string, unknown>) {
-  appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-own-bucket-"));
+  appRoot = tempDir("kestrel-web-own-bucket-");
   const modules = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },

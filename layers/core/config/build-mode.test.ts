@@ -1,8 +1,8 @@
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createJiti } from "jiti";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 type ConfigModule = typeof import("./index");
 
@@ -17,7 +17,7 @@ function asServerBundle(source: string): string {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "kestrel-config-build-"));
+  dir = tempDir("kestrel-config-build-");
   writeFileSync(join(dir, "index.ts"), asServerBundle(readFileSync(join(SOURCE_DIR, "index.ts"), "utf8")));
   copyFileSync(join(SOURCE_DIR, "development.ts"), join(dir, "development.ts"));
   const jiti = createJiti(import.meta.url, { moduleCache: false, fsCache: false });

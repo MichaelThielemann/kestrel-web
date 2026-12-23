@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { versioned } from "./__fixtures__/versioned";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,6 +10,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra });
 
@@ -80,7 +80,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-block-references-"));
+    appRoot = tempDir("kestrel-web-block-references-");
     const schemaFile = join(appRoot, "pages.body.json");
     const marked = JSON.stringify(blockSchema(blocks));
     writeFileSync(schemaFile, marked.replaceAll(/,"x-kestrel-ref":"[a-z]+"/g, ""));

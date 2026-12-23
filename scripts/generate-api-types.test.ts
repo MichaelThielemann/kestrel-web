@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const generatedPath = fileURLToPath(new URL("../layers/core/app/types/openapi.generated.ts", import.meta.url));
@@ -15,7 +15,7 @@ function runCheck(target?: string): { status: number | null; stderr: string } {
 }
 
 describe("generate-api-types.ts --check", { timeout: 60_000 }, () => {
-  const workDir = mkdtempSync(join(tmpdir(), "kestrel-generate-api-types-"));
+  const workDir = tempDir("kestrel-generate-api-types-");
 
   afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });

@@ -1,5 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,6 +6,7 @@ import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { PLUGIN_API } from "../../../scripts/kestrel-engine-range.mjs";
 import { createLayerPlugin } from "./plugin";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), "__fixtures__", "site-3.0");
 const dirs: string[] = [];
@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("the layer's upgrade plugin", () => {
   it("reports stored link targets outside the allowed schemes and the body that breaks the block schema from the data command's hook", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
+    const dir = tempDir("kestrel-layer-plugin-");
     dirs.push(dir);
     const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
     try {
@@ -35,7 +35,7 @@ describe("the layer's upgrade plugin", () => {
   });
 
   it("keeps the link-target findings in the run when the body check cannot run, and reports that it did not", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "kestrel-layer-plugin-"));
+    const dir = tempDir("kestrel-layer-plugin-");
     dirs.push(dir);
     const project = join(dir, "project");
     cpSync(FIXTURE, project, { recursive: true });

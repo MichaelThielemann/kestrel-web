@@ -1,7 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -9,6 +8,7 @@ import { unflatten } from "devalue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { renderFailureOf } from "@michaelthielemann/kestrel-renderer-nuxt/static-marker";
 import { Api } from "../../e2e/support/api";
+import { tempDir } from "../../test-setup/temp-dir.ts";
 
 const ENABLED = process.env.KESTREL_STATIC_E2E === "1";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -277,7 +277,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
     let seeded: Seeded | null = null;
 
     beforeAll(async () => {
-      workDir = mkdtempSync(join(tmpdir(), `kestrel-static-export-${mode}-`));
+      workDir = tempDir(`kestrel-static-export-${mode}-`);
       const port = await freePort(Number(process.env.KESTREL_STATIC_E2E_PORT ?? 3010));
       base = `http://127.0.0.1:${port}`;
       const log = openSync(join(workDir, "server.log"), "w");

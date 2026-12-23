@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { statusFilterFailureRule } from "./statusFilterFailureRule";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const created: string[] = [];
 
@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 function projectWith(files: Record<string, string>): SourceRuleContext {
-  const root = mkdtempSync(join(tmpdir(), "kestrel-web-status-filter-failure-"));
+  const root = tempDir("kestrel-web-status-filter-failure-");
   created.push(root);
   for (const [rel, content] of Object.entries(files)) {
     const full = join(root, rel);

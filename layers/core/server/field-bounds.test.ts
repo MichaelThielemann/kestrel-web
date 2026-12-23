@@ -1,6 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, toNodeListener } from "h3";
@@ -12,6 +11,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -144,7 +144,7 @@ describe("the preset serves the bounds and media types the fields declare to the
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-field-bounds-"));
+    appRoot = tempDir("kestrel-web-field-bounds-");
     running = await startRunning(appRoot, true);
   }, 60_000);
 
@@ -239,7 +239,7 @@ describe("content stored above a bound stays readable, and a write is refused on
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-field-bounds-stored-"));
+    appRoot = tempDir("kestrel-web-field-bounds-stored-");
     const open = await startRunning(appRoot, false);
     const created = await callOn(open, "POST", "/pages", { locale: "de", slug: "stored", title: "A long stored title", status: "published", body: overGallery(3), tags: [{}, {}, {}] });
     expect(created.status, JSON.stringify(created.json)).toBe(200);

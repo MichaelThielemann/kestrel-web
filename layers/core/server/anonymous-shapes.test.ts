@@ -1,6 +1,5 @@
 import { versioned } from "./__fixtures__/versioned";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -12,6 +11,7 @@ import { anonymousPipelines, type Config } from "@michaelthielemann/kestrel-auth
 import insights from "@michaelthielemann/kestrel-insights";
 import { generateOpenApi } from "@michaelthielemann/kestrel-openapi";
 import { presetModules } from "#kestrel/modules";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-editor", "SENTINEL-ALIAS-PAGE", "SENTINEL-ALIAS-POST"];
 const CORE_FILE_HEADERS = new Set([
@@ -250,7 +250,7 @@ describe("the playground preset: what a caller without a session receives", () =
   let seeded: Seeded;
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-anonymous-"));
+    appRoot = tempDir("kestrel-web-anonymous-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");

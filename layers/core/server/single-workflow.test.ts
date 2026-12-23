@@ -1,8 +1,7 @@
 import { versioned } from "./__fixtures__/versioned";
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, toNodeListener } from "h3";
@@ -13,6 +12,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { CollectionModel } from "#kestrel/pipelines";
 import fieldTypes from "../../../playground/shared/field-types";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -35,7 +35,7 @@ describe("a single collection with a publish workflow, over HTTP", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-single-workflow-"));
+    appRoot = tempDir("kestrel-web-single-workflow-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const notice: CollectionModel = { kind: "single", fields: { title: { type: "text" }, message: { type: "text" }, status: { type: "enum", options: ["draft", "finished", "published"] } } };

@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isBinaryResult } from "@michaelthielemann/kestrel";
@@ -8,6 +7,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const text: SerializedField = { type: "text", required: true, unique: false };
 const before: SerializedBlock = { name: "news", fields: { heading: text } };
@@ -62,7 +62,7 @@ describe("a page stored before its block got required props with a default", () 
   let exported = Buffer.alloc(0);
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-block-defaults-"));
+    appRoot = tempDir("kestrel-web-block-defaults-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = join(appRoot, "pages.body.json");
     await start(before);

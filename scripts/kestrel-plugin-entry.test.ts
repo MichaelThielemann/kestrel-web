@@ -1,12 +1,12 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { isUpgradePlugin, loadHostPlugins, PLUGIN_API_MIN, PLUGIN_API_VERSION, scanHosts } from "@michaelthielemann/kestrel-upgrade/hosts";
 import { expectedKestrelField, kestrelFieldProblem, PLUGIN_API } from "./kestrel-engine-range.mjs";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const execFileAsync = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 function consumerProject(): string {
-  const dir = mkdtempSync(join(tmpdir(), "kestrel-web-plugin-entry-"));
+  const dir = tempDir("kestrel-web-plugin-entry-");
   dirs.push(dir);
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "example-site", private: true, dependencies: { "@michaelthielemann/kestrel-web": "*" } }));
   mkdirSync(join(dir, "node_modules", "@michaelthielemann"), { recursive: true });

@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { linkDataFindings } from "./linkData";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -21,7 +21,7 @@ const model = {
 };
 
 async function seeded(rows: { pages?: Array<Record<string, unknown>>; settings?: Array<Record<string, unknown>> }) {
-  const dir = mkdtempSync(join(tmpdir(), "kestrel-link-data-"));
+  const dir = tempDir("kestrel-link-data-");
   dirs.push(dir);
   const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
   await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", body__de: "json", body__en: "json" });
@@ -57,7 +57,7 @@ describe("stored link values the link target rule refuses", () => {
   });
 
   it("reads the column of a region locale such as de-CH", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "kestrel-link-data-"));
+    const dir = tempDir("kestrel-link-data-");
     dirs.push(dir);
     const db = createPersistenceSqlite({ file: join(dir, "kestrel.db") }, { logger: silentLogger });
     await db.ensureCollection("pages", { body__de_CH: "json" });

@@ -1,12 +1,12 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { boot, defineConfig, KestrelBootError } from "@michaelthielemann/kestrel";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { fieldGrantHint, withFieldGrantHint } from "./field-grant-hint";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const types = {
   settings: { kind: "single", fields: { title: { type: "text" } } },
@@ -14,7 +14,7 @@ const types = {
   news: { kind: "multi", fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } },
 } as const;
 
-const appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-grant-hint-"));
+const appRoot = tempDir("kestrel-web-grant-hint-");
 afterAll(() => rmSync(appRoot, { recursive: true, force: true }));
 afterEach(() => {
   vi.unstubAllEnvs();

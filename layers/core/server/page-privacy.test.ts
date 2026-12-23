@@ -1,8 +1,6 @@
 import { versioned } from "./__fixtures__/versioned";
-import { mkdtempSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, defineEventHandler, toNodeListener, use } from "h3";
@@ -10,6 +8,7 @@ import { boot, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const ALIAS_DE = "Startseiten-Teaser";
 const ALIAS_EN = "Homepage teaser";
@@ -48,7 +47,7 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-page-privacy-"));
+    appRoot = tempDir("kestrel-web-page-privacy-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");

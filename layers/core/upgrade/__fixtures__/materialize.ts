@@ -1,7 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const ROOT_NODE_MODULES = join(REPO_ROOT, "node_modules");
@@ -55,7 +55,7 @@ export function materializeFixture(name: string): string {
 /** Like `materializeFixture()`, for a project whose files `fill` writes into the fresh directory. */
 export function materializeProject(prefix: string, fill: (dir: string) => void): string {
   installSignalHandler();
-  const dir = mkdtempSync(join(tmpdir(), `${prefix}-`));
+  const dir = tempDir(`${prefix}-`);
   active.add(dir);
   fill(dir);
 

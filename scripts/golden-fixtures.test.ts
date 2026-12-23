@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { goldenCases } from "../layers/core/pipelines/__fixtures__/golden-cases";
+import { tempDir } from "../test-setup/temp-dir.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const fixtureDir = fileURLToPath(new URL("../layers/core/pipelines/__fixtures__", import.meta.url));
@@ -15,7 +15,7 @@ function run(args: string[]): { status: number | null; stderr: string } {
 }
 
 describe("golden-fixtures.ts", { timeout: 60_000 }, () => {
-  const workDir = mkdtempSync(join(tmpdir(), "kestrel-golden-fixtures-"));
+  const workDir = tempDir("kestrel-golden-fixtures-");
 
   afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });

@@ -1,12 +1,11 @@
 import { versioned } from "./__fixtures__/versioned";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 describe("the playground's settings.mounts across locales", () => {
   let appRoot = "";
@@ -23,7 +22,7 @@ describe("the playground's settings.mounts across locales", () => {
   }
 
   beforeAll(async () => {
-    appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-mounts-"));
+    appRoot = tempDir("kestrel-web-mounts-");
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
