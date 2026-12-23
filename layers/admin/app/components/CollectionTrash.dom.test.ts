@@ -405,5 +405,6 @@ describe('CollectionTrash', () => {
     const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['trash.empty']))
+    expect(wrapper.find('.collection-trash__bar').exists()).toBe(false)
   })
 })

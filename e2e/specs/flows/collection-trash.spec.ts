@@ -78,3 +78,28 @@ test("restoring a page whose address is taken again names the reason, keeps the 
     if (second !== "") await adminApi.raw("DELETE", `/pages/${second}`);
   }
 });
+
+test("a trash with more entries than fit keeps the way back, the actions, the column head and the pager in view", async ({ page, adminApi }) => {
+  const ids: string[] = [];
+  try {
+    for (let n = 1; n <= 30; n += 1) {
+      const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `papierkorb-viele-${n}`, title: `Eintrag ${n}`, status: "draft", body }));
+      ids.push(id);
+      expect((await adminApi.raw("DELETE", `/pages/${id}`)).status).toBeLessThan(300);
+    }
+
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await openTrash(page);
+      const last = page.getByRole("checkbox", { name: /^Eintrag \d+ auswählen$/ }).last();
+      await last.check();
+      await expect(last).toBeInViewport();
+      await expect(page.getByRole("heading", { name: "Papierkorb" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Wiederherstellen", exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("checkbox", { name: "Alle auf dieser Seite auswählen" })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".list__pager")).toBeInViewport({ ratio: 1 });
+    }
+  } finally {
+    if (ids.length > 0) await adminApi.call("POST", "/admin/pages/trash/purge", { ids });
+  }
+});
