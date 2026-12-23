@@ -558,6 +558,17 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         await settled(admin(), mode);
       }, 180_000);
 
+      it("keeps the error messages of failed blocks out of the HTML an editable page and the preview are served with", async () => {
+        for (const path of ["/faulty-editable", "/_preview/new?embed=1"]) {
+          const response = await fetch(`${base}${path}`);
+          expect(response.status).toBe(200);
+          const shown = await response.text();
+          expect(shown).not.toMatch(/fault (?:setup|prefetch|async setup)/);
+          expect(shown).not.toContain("Cannot read properties");
+        }
+        expect((await fetch(`${base}/faulty-editable`)).headers.get("x-kestrel-render-problems")).toBe("5");
+      });
+
       it("publishes a page whose block handles its own failed request", async () => {
         const id = await create("fault-handled", [faulty("f", "handled")]);
         await until("the export", () => html("/fault-handled").includes("BLOCK-handled"));

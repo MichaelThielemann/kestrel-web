@@ -42,13 +42,20 @@ describe('BlockRenderer', () => {
     expect(marker(wrapper, 'plain').text()).toBe('Hello')
     const error = marker(wrapper, 'boom').element.querySelector('.block-marker__error')
     expect(error?.getAttribute('role')).toBe('alert')
-    expect(error?.textContent).toBe('This block could not be shown: props.items is undefined')
+    expect(error?.querySelector('span')?.textContent).toBe('This block could not be shown:')
     expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown')?.textContent).toBe('Unknown block type: banner')
   })
 
-  it('names the failed block by its label in a preview that knows the labels', async () => {
-    const mark = ref({ label: 'This block could not be shown:', names: { lang: 'de', byType: { boom: 'Preisliste' } } })
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+  it('names the failed block and the cause in a preview that knows the labels', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const causes = { block: { text: 'Error in the block.' }, source: { text: 'Data source not reachable.' } }
+    const mark = ref({ label: 'This block could not be shown:', causes, names: { lang: 'de', byType: { boom: 'Preisliste' } } })
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes, unknownLabel: () => 'Unknown block type.' }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+    expect([...marker(wrapper, 'boom').element.querySelectorAll('.block-marker__error > span')].map((part) => part.textContent)).toEqual(['This block could not be shown:', 'Error in the block.'])
+    expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown strong')?.textContent).toBe('Banner')
+    expect(error).toHaveBeenCalledWith('kestrel: block "boom" (position 2) failed to render:', expect.objectContaining({ message: 'props.items is undefined' }))
+    error.mockRestore()
 
     const name = marker(wrapper, 'boom').element.querySelector('.block-marker__error strong')
     expect(name?.textContent).toBe('Preisliste')

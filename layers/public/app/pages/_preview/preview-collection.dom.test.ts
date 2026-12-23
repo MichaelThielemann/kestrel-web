@@ -94,7 +94,7 @@ describe('the preview of a mounted collection\'s document', () => {
       props: { document: { type: Object, required: true } },
       setup: (props) => () => h(BlockRenderer, { nodes: Reflect.get(props.document, 'body') }),
     })
-    const error = 'Block could not be rendered: props.items is undefined'
+    const cause = 'Block could not be rendered: Error in the block.'
 
     async function errorsAt(route: string, extra: Record<string, unknown> = {}): Promise<string[]> {
       const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [{ id: 'a', type: 'boom', props: {} }], seo: null, layout: null }
@@ -110,8 +110,8 @@ describe('the preview of a mounted collection\'s document', () => {
       ['the preview tab', '/_preview/b1', {}],
       ['a stored version', '/_preview/b1?embed=1', { readOnly: true }],
       ['the view of a mounted collection', '/_preview/b1', { collection: 'blog' }],
-    ])('is marked with its error in %s', async (_name, route, extra) => {
-      expect(await errorsAt(route, extra)).toEqual([error])
+    ])('is marked with its cause and without the message in %s', async (_name, route, extra) => {
+      expect(await errorsAt(route, extra)).toEqual([cause])
     })
   })
 

@@ -4,6 +4,7 @@ import BlockRenderer from './BlockRenderer.vue'
 import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
 import type { BlockNode } from '#kestrel-core/app/types/api'
+import { BLOCK_ERROR_MARK, markedBlockName } from '../utils/block-error-mark'
 import { blockMarkerAttrs } from '../utils/block-marker'
 import { blockPosition, reportUnknownBlocks } from '../utils/render-problems'
 
@@ -28,6 +29,8 @@ const shown = computed(() => (props.editable ? props.nodes : withoutHiddenBlocks
 
 if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComponents, useRoute().path, props.within)
 
+const previewNames = inject(BLOCK_ERROR_MARK, null)
+const namesOf = computed(() => previewNames?.value.names)
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
@@ -114,7 +117,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
         </template>
       </component>
     </BlockBoundary>
-    <p v-else-if="unknownLabel" class="block-marker__unknown" :lang="unknownLang">{{ unknownLabel(node.type) }}</p>
+    <p v-else-if="unknownLabel" class="block-marker__unknown"><strong v-if="namesOf" :lang="namesOf.lang">{{ markedBlockName(namesOf, node.type) }}</strong><span :lang="unknownLang">{{ unknownLabel(node.type) }}</span></p>
   </div>
 </template>
 
@@ -247,6 +250,10 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     line-height: 1.5;
     color: var(--color-text-muted);
     background: var(--color-surface-2);
+
+    strong {
+      display: block;
+    }
   }
 }
 </style>

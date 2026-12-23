@@ -1426,9 +1426,12 @@
   second argument for it, `onProblem`. A target of your own whose function takes only the path keeps working: its
   whole pages are exported as before, and a page with a part left out is refused with the number of parts instead of
   the block names.
-- The editor's preview names a block that fails to render by its label, shows the notice on `--color-surface` and in
-  a size that does not shrink with the preview's scale, and says when the layout fails instead of staying blank
-  (`previewLayoutError` and `previewLayoutFix` in `shared/site-i18n.ts`).
+- The editor's preview names a block that fails to render by its label and gives the cause: an error in the block, a
+  data source that is not reachable (`previewBlockCause` and `previewBlockSource` in `shared/site-i18n.ts`) or an
+  unknown block type. The error message stands there only in development; a production build writes it to the
+  browser's console. The notice is shown on `--color-surface` and in a size that does not shrink with the preview's
+  scale. A layout that fails is reported instead of leaving the preview blank (`previewLayoutError` and
+  `previewLayoutFix`).
 - `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset whose
   response and body have not arrived within that many milliseconds ends the render with `TRANSIENT`, like a fetch
   that does not respond at all. The server render itself goes on. Without it the renderer waits as before. Set it at or just above

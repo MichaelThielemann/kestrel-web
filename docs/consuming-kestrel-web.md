@@ -2805,8 +2805,9 @@ A block that throws while rendering, and a stored node whose type has no file in
 was renamed, moved into a subfolder or deleted), are left out of a page that is rendered on request; the rest of the page renders and
 the response stays `200`. A block that throws is left out whole, also when the error comes from its template, from
 `onServerPrefetch`, from an async component or from a component inside it; a block in a slot takes only itself out,
-not the block around it. Every preview shows the error or "unknown block type" in the block's place; a
-visitor sees nothing there. The browser tries a block the server left out once more after the page has loaded, so a
+not the block around it. Every preview names the block and the cause in its place: an error in the
+block, a data source that is not reachable or an unknown block type. The error message stands there only in
+development; a production build writes it to the browser's console. A visitor sees nothing there. The browser tries a block the server left out once more after the page has loaded, so a
 block that failed only on the server appears then. On the server render each such block writes one error line to the
 server log with the block type, its place and the page path, and the page carries the response header
 `x-kestrel-render-problems` with the number of parts of the page left out, and nothing else about them. The page data
@@ -3115,7 +3116,9 @@ export default defineSiteI18n({
 
 The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbidden`, `unavailable`, `error`, `home`,
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
-`previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewLayoutError` and
+`previewUnknownBlock` (`{type}` stands for the block type), `previewBlockError` (in front of the cause),
+`previewBlockCause` and `previewBlockSource` (the causes: an error in the block, a data source that is not reachable),
+`previewLayoutError` and
 `previewLayoutFix` (shown in place of a preview whose layout fails), `previewHiddenBlock` (the label of a
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
 note of the preview tab about the hidden blocks it leaves out; the second for exactly one), `previewMissingImage` (the

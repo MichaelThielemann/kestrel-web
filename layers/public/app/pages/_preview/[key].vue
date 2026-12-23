@@ -41,7 +41,13 @@ const layoutLocale = usePreviewSiteLocale()
 watchEffect(() => {
   layoutLocale.value = previewLocale.value
 })
-provide(BLOCK_ERROR_MARK, computed(() => ({ label: texts.text('previewBlockError'), lang: texts.lang('previewBlockError'), names: snapshot.value?.blockNames })))
+const causeText = (textKey: 'previewBlockCause' | 'previewBlockSource') => ({ text: texts.text(textKey), lang: texts.lang(textKey) })
+provide(BLOCK_ERROR_MARK, computed(() => ({
+  label: texts.text('previewBlockError'),
+  lang: texts.lang('previewBlockError'),
+  causes: { block: causeText('previewBlockCause'), source: causeText('previewBlockSource') },
+  names: snapshot.value?.blockNames,
+})))
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
