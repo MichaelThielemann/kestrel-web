@@ -19,7 +19,7 @@ async function labelsOf(fields: Record<string, Partial<SerializedField>>): Promi
 
 describe('the field names of the version history', () => {
   it('name the block aliases in the language of the admin, unless the site names them', async () => {
-    expect(await labelsOf({ title: { type: 'text', label: 'Title' }, slug: { type: 'slug' }, blockAliases: { type: 'json' } })).toEqual({ title: 'Title', blockAliases: en['revisions.blockAliases'] })
+    expect(await labelsOf({ title: { type: 'text', label: 'Title' }, slug: { type: 'slug' }, blockAliases: { type: 'json' } })).toEqual({ title: 'Title', slug: 'Slug', blockAliases: en['blocks.aliasesLabel'] })
     expect(await labelsOf({ blockAliases: { type: 'json', label: 'Editor names' } })).toEqual({ blockAliases: 'Editor names' })
   })
 })

@@ -32,6 +32,14 @@ describe('diffRevision', () => {
     expect(diff.equal).toBe(true)
   })
 
+  it('tells a field one side does not have from a changed one', () => {
+    const later = diffRevision({ title: 'T' }, { title: 'T', status: 'draft' }, KEYS, 'body')
+    expect(later).toMatchObject({ fields: [], notInVersion: ['status'], notInCurrent: [], equal: true })
+    const earlier = diffRevision({ title: 'T', status: 'draft' }, { title: 'T' }, KEYS, 'body')
+    expect(earlier).toMatchObject({ fields: [], notInVersion: [], notInCurrent: ['status'], equal: true })
+    expect(diffRevision({ title: 'T', status: null }, { title: 'T', status: 'draft' }, KEYS, 'body')).toMatchObject({ fields: ['status'], notInVersion: [] })
+  })
+
   it('ignores key order inside an object field', () => {
     const diff = diffRevision({ title: { a: 1, b: 2 } }, { title: { b: 2, a: 1 } }, ['title'], 'body')
     expect(diff.fields).toEqual([])

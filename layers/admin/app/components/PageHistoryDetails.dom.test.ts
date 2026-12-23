@@ -135,6 +135,24 @@ describe('PageHistoryDetails', () => {
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
     })
 
+    it('names a field one side does not have apart from the changed ones', async () => {
+      const mount = async (snapshot: Record<string, unknown>, values: Record<string, unknown>, against: 'editor' | 'version' = 'editor') => {
+        const wrapper = await mountSuspended(PageHistoryDetails, {
+          props: { ...baseProps, canRestore: false, against, detail: boundaryCast<RevisionDetail>({ ...summary, snapshot }, 'json'), fieldLabels: { title: 'Title', accent: 'Accent' }, values, fieldKeys: ['title', 'accent'], blocksField: '' },
+        })
+        onTestFinished(() => wrapper.unmount())
+        return wrapper.text()
+      }
+      const later = await mount({ title: 'Old' }, { title: 'Old', accent: '#2266cc' })
+      expect(later).toContain('Not in this version: Accent')
+      expect(later).toContain(en['revisions.diffEqual'])
+      const both = await mount({ title: 'Old' }, { title: 'New', accent: '#2266cc' })
+      expect(both).toContain('Changed fields: Title')
+      expect(both).not.toContain('Title, Accent')
+      expect(await mount({ title: 'Old', accent: '#2266cc' }, { title: 'Old' }, 'version')).toContain('Not in the other version: Accent')
+      expect(await mount({ title: 'Old' }, { title: 'New', accent: null })).not.toContain('Accent')
+    })
+
     describe('of the block aliases', () => {
       const body = [hero('a', 'A'), hero('b', 'B')]
       async function mountAliases(before: unknown, after: unknown) {
@@ -155,11 +173,12 @@ describe('PageHistoryDetails', () => {
       })
 
       it('names each block with its old and its new alias', async () => {
-        const wrapper = await mountAliases({ en: { a: 'Intro', b: 'Team' }, de: { x: 'Start' } }, { en: { a: 'Opening' }, de: { x: 'Anfang' } })
+        const wrapper = await mountAliases({ en: { a: 'Intro', b: 'Team' }, de: { b: 'Gruppe', x: 'Start' } }, { en: { a: 'Opening' }, de: { b: 'Team', x: 'Anfang' } })
         expect(wrapper.text()).toContain('Changed fields: Block aliases')
         expect(wrapper.findAll('.history-details__blocks li').map((li) => li.text())).toEqual([
           'Hero 1: alias "Intro" → "Opening"',
           'Hero 2: alias "Team" → (empty)',
+          'Hero 2 in DE: alias "Gruppe" → "Team"',
           'Block in DE: alias "Start" → "Anfang"',
         ])
       })

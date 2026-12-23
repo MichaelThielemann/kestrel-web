@@ -155,7 +155,7 @@ const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : 
 export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline, locale?: string): RestoreConsequence[] {
   if (snapshot === null) return []
   const { savedValues, fieldKeys, workflow } = baseline
-  const comparable = fieldKeys.includes('slug') ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.homeSlug) } : snapshot
+  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.homeSlug) } : snapshot
   const diff = diffRevision(comparable, savedValues, fieldKeys, baseline.blocksField, undefined, baseline.emptyValues, locale)
   const changed = new Set(diff.fields)
   if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale)) changed.delete(BLOCK_ALIASES_FIELD)

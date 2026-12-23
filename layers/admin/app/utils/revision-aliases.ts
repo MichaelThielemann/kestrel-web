@@ -7,8 +7,9 @@ export interface AliasChange {
   before: string
   after: string
   /**
-   * The type of the block and its 1-based place in the depth-first order of the later version. `null` for a block of
-   * another language than the compared one, whose blocks neither version holds, and for blocks that cannot be told apart.
+   * The type of the block and its 1-based place in the depth-first order of the later version, or of the earlier one for
+   * a block of another language only that one holds. `null` for an id of another language that neither version holds, and
+   * for blocks that cannot be told apart.
    */
   block: { type: string, position: number } | null
 }
@@ -33,6 +34,7 @@ export function diffBlockAliases(before: unknown, after: unknown, compared: { lo
   if (before === undefined || after === undefined) return []
   const earlier = flattenBlockTree(compared.blocksBefore)
   const later = flattenBlockTree(compared.blocksAfter)
+  const places = new Map([...(earlier ?? []).entries(), ...(later ?? []).entries()].map(([index, block]) => [block.id, { type: block.type, position: index + 1 }]))
   const locales = [...new Set([before, after].flatMap((maps) => (isRecord(maps) ? Object.keys(maps) : [])))]
     .sort((a, b) => Number(b === compared.locale) - Number(a === compared.locale) || a.localeCompare(b))
 
@@ -45,6 +47,6 @@ export function diffBlockAliases(before: unknown, after: unknown, compared: { lo
       const types = new Map(earlier.map((block) => [block.id, block.type]))
       return later.flatMap((block, index) => (types.get(block.id) === block.type ? change(block.id, { type: block.type, position: index + 1 }) : []))
     }
-    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((id) => change(id, null))
+    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((id) => change(id, locale === compared.locale ? null : places.get(id) ?? null))
   })
 }

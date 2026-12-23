@@ -1,7 +1,10 @@
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
+import { flattenBlockTree } from './block-flatten'
+import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { conflictValueText } from './conflict-values'
 import { withPropDefaults } from './edit-form'
+import { fieldLabel } from './field-label'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 
@@ -12,6 +15,9 @@ export interface ReadableContext {
   fields: Record<string, SerializedField>
   blocksField: string
   blocks: readonly SerializedBlock[]
+  /** The blocks the form holds and their language, to name the blocks that have an alias. */
+  blockTree?: unknown
+  locale?: string
   /** What the person calls the record or file behind an id, where the page knows it. */
   titleOf: (id: string) => string | undefined
   /** Whether the site has a search of its own, which the noindex control then names too. */
@@ -47,7 +53,7 @@ function named(label: string, text: string): string {
 }
 
 function labelOf(context: ReadableContext, name: string, field: SerializedField | undefined): string {
-  return resolveLocalized(field?.label, context.lang) ?? humanizeFieldName(name)
+  return fieldLabel(context.t, context.lang, name, field)
 }
 
 function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
@@ -98,11 +104,24 @@ function seoText(context: ReadableContext, value: Record<string, unknown>): stri
     .join('\n')
 }
 
+function blockLabel(context: ReadableContext, type: string): string {
+  return resolveLocalized(context.blocks.find((block) => block.name === type)?.label, context.lang) ?? humanizeFieldName(type)
+}
+
+function aliasesText(context: ReadableContext, value: unknown): string {
+  const map = isRecord(value) && context.locale !== undefined ? value[context.locale] : undefined
+  if (!isRecord(map)) return ''
+  return (flattenBlockTree(context.blockTree) ?? []).flatMap((block, index) => {
+    const alias = map[block.id]
+    return typeof alias === 'string' && alias !== '' ? [named(context.t('revisions.diffBlockName', { block: blockLabel(context, block.type), position: index + 1 }), alias)] : []
+  }).join('\n')
+}
+
 function blocksText(context: ReadableContext, value: unknown): string {
   if (!Array.isArray(value)) return ''
   return value.filter(isRecord).map((node) => {
     const definition = context.blocks.find((block) => block.name === node.type)
-    const name = resolveLocalized(definition?.label, context.lang) ?? humanizeFieldName(String(node.type))
+    const name = blockLabel(context, String(node.type))
     const fields = definition?.fields ?? {}
     const lines = entries(context, withPropDefaults(isRecord(node.props) ? node.props : {}, fields), fields)
     for (const nested of Object.values(isRecord(node.slots) ? node.slots : {})) {
@@ -119,6 +138,10 @@ export function readableValues(values: Record<string, unknown>, context: Readabl
     if (name === context.blocksField) return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
     const field = context.fields[name]
     if (name === 'seo' && isRecord(value) && Object.keys(subFields(field)).length === 0) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
+    if (context.blocksField && name === BLOCK_ALIASES_FIELD) {
+      const aliases = aliasesText(context, value)
+      return aliases === '' ? named(labelOf(context, name, field), context.t('editor.conflictValueEmpty')) : `${labelOf(context, name, field)}:\n${indented(aliases)}`
+    }
     const text = value === null || value === undefined || value === '' ? context.t('editor.conflictValueEmpty') : valueText(context, field, value)
     return named(labelOf(context, name, field), text)
   }).join('\n\n')

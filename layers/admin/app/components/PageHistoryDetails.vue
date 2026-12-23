@@ -49,7 +49,7 @@ watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?
 
 const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
 
-const { diff, changedFields, blockEntries, aliasEntries } = useRevisionComparison({
+const { diff, changedFields, absentFields, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.detail?.snapshot ?? null,
   values: () => props.values,
   emptyValues: () => props.emptyValues,
@@ -136,6 +136,9 @@ useUnsavedInput(() => labelDirty.value)
               {{ t('revisions.diffBlockType', { type: change.type, before: change.before, after: change.after }) }}
             </li>
           </ul>
+        </template>
+        <template v-if="diff && !loading && !compareLoading && !compareError">
+          <p v-for="line in absentFields" :key="line" class="history-details__muted">{{ line }}</p>
         </template>
         <div class="history-details__buttons">
           <KestrelUiButton variant="secondary" size="sm" icon="columns" :disabled="busyCompare || !!compareError || !diff || diff.equal" @click="emit('showDiff')">{{ t('revisions.showDifferences') }}</KestrelUiButton>

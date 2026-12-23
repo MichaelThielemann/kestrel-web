@@ -192,6 +192,11 @@ describe('restoreConsequences', () => {
     expect(restoreConsequences(version({ slug: 'home' }), baseline({ savedValues: home })).some((entry) => entry.kind === 'address')).toBe(false)
   })
 
+  it('names no field and no address that the version does not have, because a restore keeps their values', () => {
+    const { layout: _layout, slug: _slug, parent: _parent, ...older } = version({})
+    expect(restoreConsequences(older, baseline())).toEqual([status('republish')])
+  })
+
   it('reads null in the version and an empty value in the saved record as the same', () => {
     expect(restoreConsequences(version({ shareImage: null, parent: null }), baseline())).toEqual([status('republish')])
   })

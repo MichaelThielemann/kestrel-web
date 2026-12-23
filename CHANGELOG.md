@@ -2524,7 +2524,11 @@
   no longer replaces a field the version does not have.
 - Admin: the version history lists the block aliases only when an alias changed, and names each block with its old and its
   new alias. It listed "Block Aliases" also when one of the versions had stored an empty list, and showed "Changed
-  content" for both. The field has a name in the admin language now, unless the site gives it one with `fieldLabels`.
+  content" for both. A block of another language is named with its language, where the version holds a block with that
+  id. The field has a name in the admin language now, unless the site gives it one with `fieldLabels`; the text of unsaved
+  changes uses the same name and lists the aliases by block instead of by id.
+- Admin: the version history names the fields a version does not have in a line of their own, "Not in this version". It
+  listed them as changed, although a restore or loading the version leaves them as they are.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

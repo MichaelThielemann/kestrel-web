@@ -15,6 +15,7 @@ import { compactText, technicalOf, type DisplayText } from '../utils/display-tex
 import { resolveLocalized } from '../utils/localized'
 import { failureDisplay } from '../utils/api-failure'
 import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { fieldLabel } from '../utils/field-label'
 import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
@@ -328,6 +329,8 @@ export function useEditForm(opts: UseEditFormOptions) {
       fields: fields.value,
       blocksField: blocksField.value,
       blocks: useBlocks().blocks.value,
+      blockTree: values[blocksField.value],
+      locale: locale.value,
       searched: schemaStore.schema.value?.search === true,
       titleOf: await knownTitles(changed, fields.value, capabilities.has('listMedia') ? (ids) => lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value) : undefined),
     }),
@@ -600,7 +603,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function refusedFields(): string[] {
     const keys = Object.keys(errors).filter((key) => errors[key])
     if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
-    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : resolveLocalized(fields.value[key]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(key)))
+    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key])))
   }
 
   function takeRefusal(): DisplayText {

@@ -1,8 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
 import type { EditorExpose } from '../utils/editor-expose'
-import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { fieldLabel } from '../utils/field-label'
 import { useActionDeps } from './useActionDeps'
 import { useT } from './useT'
 
@@ -16,10 +15,7 @@ export function useRecordHistory(opts: { collection: string, id: string, def: Co
   const canRestore = computed(() => capabilities.hasVerb(opts.collection, 'restoreRevision'))
   const fieldLabels = computed(() =>
     Object.fromEntries(
-      Object.entries(opts.def.value?.fields ?? {}).flatMap(([name, field]) => {
-        const label = resolveLocalized(field.label, lang.value) ?? (name === BLOCK_ALIASES_FIELD ? t('revisions.blockAliases') : undefined)
-        return label === undefined ? [] : [[name, label]]
-      }),
+      Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [name, fieldLabel(t, lang.value, name, field)]),
     ),
   )
   async function onRestored() {

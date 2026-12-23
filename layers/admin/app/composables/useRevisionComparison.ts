@@ -71,7 +71,7 @@ export interface BlockEntry {
 /** One block whose alias differs, as the details pane and the differences dialog show it. */
 export interface AliasEntry {
   key: string
-  /** The name of the block, or the language it belongs to where the version does not hold it. */
+  /** The name of the block, with its language where that is another one, or the language alone where the version does not hold the block. */
   block: string
   /** The line for the details pane. */
   text: string
@@ -92,6 +92,11 @@ export function useRevisionComparison(source: ComparisonSource) {
   })
 
   const changedFields = computed(() => fieldNames(diff.value?.fields, source.fieldLabels()))
+
+  const absentFields = computed(() => {
+    const line = (key: string, names: string[] | undefined) => (names?.length ? [t(key, { fields: fieldNames(names, source.fieldLabels()).join(', ') })] : [])
+    return [...line('revisions.fieldsNotInVersion', diff.value?.notInVersion), ...line('revisions.fieldsNotInOther', diff.value?.notInCurrent)]
+  })
 
   const fieldChanges = computed(() => (diff.value?.fields ?? []).map((name) => ({
     name,
@@ -128,9 +133,10 @@ export function useRevisionComparison(source: ComparisonSource) {
   }))
 
   const aliasEntries = computed<AliasEntry[]>(() => (diff.value?.aliases ?? []).map((change) => {
+    const language = change.locale.toUpperCase()
     const block = change.block === null
-      ? t('revisions.diffBlockInLocale', { locale: change.locale.toUpperCase() })
-      : t('revisions.diffBlockName', { block: resolveLocalized(blockDefinitionByType.value[change.block.type]?.label, lang.value) ?? humanizeFieldName(change.block.type), position: change.block.position })
+      ? t('revisions.diffBlockInLocale', { locale: language })
+      : t(change.locale === source.locale() ? 'revisions.diffBlockName' : 'revisions.diffBlockNameInLocale', { locale: language, block: resolveLocalized(blockDefinitionByType.value[change.block.type]?.label, lang.value) ?? humanizeFieldName(change.block.type), position: change.block.position })
     const quoted = (alias: string): string => (alias === '' ? t('editor.conflictValueEmpty') : t('blocks.aliasQuote', { alias }))
     return {
       key: `${change.locale}:${change.id}`,
@@ -140,5 +146,5 @@ export function useRevisionComparison(source: ComparisonSource) {
     }
   }))
 
-  return { diff, changedFields, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
+  return { diff, changedFields, absentFields, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
 }

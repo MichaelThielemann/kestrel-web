@@ -20,6 +20,10 @@ export interface RevisionDiff {
   fields: string[]
   /** The blocks whose alias differs; `fields` names the field of the aliases when there is one. */
   aliases: AliasChange[]
+  /** The fields with a value in `current` that the version does not have; a restore or a load leaves them as they are. */
+  notInVersion: string[]
+  /** The fields with a value in the version that `current` does not have. */
+  notInCurrent: string[]
   blocks: BlockChange[]
   blocksBefore: number
   blocksAfter: number
@@ -62,6 +66,8 @@ export function diffRevision(
     ? diffBlockAliases(snapshot?.[BLOCK_ALIASES_FIELD], current[BLOCK_ALIASES_FIELD], { locale, blocksBefore: snapshot?.[blocksField], blocksAfter: current[blocksField] })
     : []
   const fields: string[] = []
+  const notInVersion: string[] = []
+  const notInCurrent: string[] = []
   for (const key of fieldKeys) {
     if (key === blocksField) continue
     if (blocksField && key === BLOCK_ALIASES_FIELD) {
@@ -71,6 +77,14 @@ export function diffRevision(
     const before = snapshot?.[key]
     const after = current[key]
     if (isEmptyValue(before) && isEmptyValue(after)) continue
+    if (snapshot && before === undefined) {
+      notInVersion.push(key)
+      continue
+    }
+    if (after === undefined) {
+      notInCurrent.push(key)
+      continue
+    }
     if (isEmptyValue(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key])) continue
     if (stable(before) !== stable(after)) fields.push(key)
   }
@@ -90,6 +104,8 @@ export function diffRevision(
   return {
     fields,
     aliases,
+    notInVersion,
+    notInCurrent,
     blocks,
     blocksBefore: before.total,
     blocksAfter: after.total,

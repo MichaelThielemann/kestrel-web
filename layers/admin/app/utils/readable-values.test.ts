@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { en } from '../i18n/en'
+import { translate } from '../i18n/translate'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { readableValues, type ReadableContext } from './readable-values'
 
@@ -51,6 +53,17 @@ describe('readableValues', () => {
     const notice: SerializedBlock = { name: 'notice', label: 'Hinweis', fields: { dated: field('boolean', { label: 'Datum', default: true }), heading: field('text', { label: 'Titel', default: 'Neues' }) } }
     expect(readableValues({ content: [{ id: 'b1', type: 'notice', props: { heading: null } }] }, { ...context, blocks: [notice] }))
       .toBe('editor.conflictBlocks:\n  Hinweis\n    Datum: field.boolean.yes')
+  })
+
+  it('names the aliases of the blocks as the version history does, by block instead of by id', () => {
+    const t: ReadableContext['t'] = (key, params) => translate(en, en, key, params)
+    const tree = [{ id: 'b1', type: 'hero', slots: { default: [{ id: 'b2', type: 'hero' }] } }, { id: 'b3', type: 'hero' }]
+    const inEnglish = { ...context, t, lang: 'en', locale: 'de', fields: { blockAliases: field('json') }, blockTree: tree }
+    expect(readableValues({ blockAliases: { de: { b3: 'Team', b1: 'Intro', b2: '' }, en: { x9: 'Lead' } } }, inEnglish))
+      .toBe('Block aliases:\n  Kopfbereich 1: Intro\n  Kopfbereich 3: Team')
+    expect(readableValues({ blockAliases: { de: {} } }, inEnglish)).toBe('Block aliases: (empty)')
+    expect(readableValues({ blockAliases: { de: { b1: 'Intro' } } }, { ...inEnglish, fields: { blockAliases: field('json', { label: 'Editor names' }) } }))
+      .toBe('Editor names:\n  Kopfbereich 1: Intro')
   })
 
   it('names the parts of the search settings', () => {

@@ -2210,9 +2210,11 @@ version's tree for a removed block); the entries are sorted by that position. A 
 repeated `id` has no list and shows the "block content changed" line alone. The block aliases are compared per block
 (`diffBlockAliases` in `utils/revision-aliases.ts`): the details pane and the differences dialog name each block with its
 old and its new alias, no alias counts as equal however it is stored (`null`, `{}`, an empty map), and an alias that came or
-went with its block is no change of its own. The aliases of the other languages follow with the language in place of the
-block, because a restore writes them too; only they make the confirmation name the field among those of every
-language. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
+went with its block is no change of its own. The aliases of the other languages follow, because a restore writes them too:
+with the block and its language where one of the two trees holds the id, with the language alone where none does. Only they
+make the confirmation name the field among those of every language. The admin's own word for the field stands in
+`fieldLabel()` (`utils/field-label.ts`). A field one side does not have at all (`notInVersion`, `notInCurrent`) is no
+change: the details pane names it in a line of its own, and a restore keeps its value. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
 selection and the detail fetch.
 
