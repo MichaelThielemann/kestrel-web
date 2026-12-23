@@ -3,7 +3,7 @@ import { countRevisionBlocks, diffRevision } from './revision-diff'
 
 const FIELDS_BY_TYPE = { teaser: { title: {}, image: {} }, text: { body: {} } }
 
-function bodyDiff(before: unknown[], after: unknown[], fieldsByType?: Record<string, Record<string, unknown>>) {
+function bodyDiff(before: unknown[], after: unknown[], fieldsByType?: Record<string, Record<string, { default?: unknown }>>) {
   return diffRevision({ body: before }, { body: after }, KEYS, 'body', fieldsByType)
 }
 
@@ -274,5 +274,36 @@ describe('diffRevision hidden blocks', () => {
   it('names a block that changed and was hidden with both kinds', () => {
     const diff = bodyDiff([text('A')], [{ id: 'A', type: 'text', props: { body: 'new' }, hidden: true }])
     expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 1, kinds: ['changed', 'hidden'], props: ['body'] }])
+  })
+})
+
+describe('diffRevision and the default of a block prop', () => {
+  const FIELDS = { notice: { heading: { default: 'News' }, note: {} }, section: {} }
+  const notice = (props: Record<string, unknown>) => ({ id: 'a', type: 'notice', props })
+  const section = (child: unknown) => ({ id: 'box', type: 'section', slots: { items: [child] } })
+
+  it('names a prop that was emptied while the version does not store it', () => {
+    const diff = bodyDiff([notice({ note: 'x' })], [notice({ note: 'x', heading: '' })], FIELDS)
+    expect(diff.equal).toBe(false)
+    expect(diff.blockList).toEqual([{ id: 'a', type: 'notice', position: 1, kinds: ['changed'], props: ['heading'] }])
+  })
+
+  it('names it on a block in a slot', () => {
+    const diff = bodyDiff([section(notice({ heading: null }))], [section(notice({}))], FIELDS)
+    expect(diff.blockList).toEqual([{ id: 'a', type: 'notice', position: 2, kinds: ['changed'], props: ['heading'] }])
+  })
+
+  it('names a prop one version stores and the other does not, even when the stored value is the default of today', () => {
+    const diff = bodyDiff([notice({})], [notice({ heading: 'News' })], FIELDS)
+    expect(diff.blockList).toEqual([{ id: 'a', type: 'notice', position: 1, kinds: ['changed'], props: ['heading'] }])
+  })
+
+  it('is equal when neither version stores the prop or both store it empty', () => {
+    expect(bodyDiff([notice({ note: 'x' })], [notice({ note: 'x' })], FIELDS).equal).toBe(true)
+    expect(bodyDiff([notice({ heading: '' })], [notice({ heading: null })], FIELDS).equal).toBe(true)
+  })
+
+  it('is equal when a prop without a default is empty in one version and not stored in the other', () => {
+    expect(bodyDiff([notice({ note: '' })], [notice({})], FIELDS).equal).toBe(true)
   })
 })

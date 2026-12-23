@@ -13,6 +13,7 @@ import type { DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
+import type { BlockFieldsByType } from '../utils/revision-normalize'
 
 function rowLabelOf(field: SerializedField | undefined, rows: unknown, index: number): string {
   const row: unknown = Array.isArray(rows) ? rows[index] : undefined
@@ -35,6 +36,7 @@ export interface UseEditFormActionsOptions {
   values: Record<string, unknown>
   saving: Ref<boolean>
   blocksField: ComputedRef<string>
+  blockFields: () => BlockFieldsByType
   fields: Ref<Record<string, SerializedField>>
   formError: Ref<DisplayText>
   formErrorTone: Ref<'error' | 'warning'>
@@ -82,7 +84,7 @@ export interface UseEditFormActionsOptions {
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
-    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
+    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
     validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
@@ -187,6 +189,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         values: snapshotValues(values),
         stored: stored.values,
         blocksField: blocksField.value,
+        blockFields: blockFields(),
         locale: locale.value,
         ...(statusField.value ? { status: { field: statusField.value, publishing: options?.publishing === true } } : {}),
       }),

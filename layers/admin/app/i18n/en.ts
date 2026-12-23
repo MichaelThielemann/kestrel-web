@@ -856,6 +856,7 @@ export const en = {
   'revisions.diffFormattingOnly': 'Only the formatting changed.',
   'revisions.diffBefore': 'Before',
   'revisions.diffAfter': 'After',
+  'revisions.valueNotStored': '(not stored)',
   'revisions.diffRowAdded': 'Item {n} added',
   'revisions.diffRowRemoved': 'Item {n} removed',
   'revisions.diffRowChanged': 'Item {n} changed',

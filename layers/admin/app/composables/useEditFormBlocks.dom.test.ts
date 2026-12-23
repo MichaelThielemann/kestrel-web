@@ -192,6 +192,23 @@ describe('the dirty state of the blocks editor form across undo, redo and save',
     expect(form.dirty.value).toBe(true)
   })
 
+  it('is dirty when a prop that is not stored is emptied, and undo and redo keep the two states apart', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
+    const patches = recordPatches('plainPages', () => storedPage())
+    const { form, tree } = await mountBlocksForm('plainPages')
+
+    tree.setProp('b1', 'accent', null)
+    expect(form.dirty.value).toBe(true)
+    form.undo()
+    expect(form.values.body).toEqual([{ id: 'b1', type: 'hero', props: { heading: 'Willkommen' } }])
+    expect(form.dirty.value).toBe(false)
+    form.redo()
+    expect(form.values.body).toEqual([{ id: 'b1', type: 'hero', props: { heading: 'Willkommen', accent: null } }])
+
+    expect((await form.submit()).ok).toBe(true)
+    expect(patches.map((body) => body.body)).toEqual([[{ id: 'b1', type: 'hero', props: { heading: 'Willkommen', accent: null } }]])
+  })
+
   it('is clean after undoing edits of two fields back to the stored state, and dirty while one is left', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
     const { form, tree } = await mountBlocksForm('plainPages')
@@ -279,6 +296,31 @@ describe('the blocks editor form after a save conflict', () => {
     expect(result.ok).toBe(true)
     expect(form.conflict.value).toBeNull()
     expect(backend.current().body).toEqual([hero('b1', 'Eins von hier'), hero('b2', 'Zwei von dort')])
+  })
+
+  it('saves a prop emptied here together with the block changed there, though the prop has a default and was not stored', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins'), hero('b2', 'Zwei')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([hero('b1', 'Eins'), hero('b2', 'Zwei von dort')])
+
+    tree.setProp('b1', 'accent', null)
+    expect((await form.submit()).ok).toBe(true)
+
+    expect(form.conflict.value).toBeNull()
+    expect(backend.current().body).toEqual([{ id: 'b1', type: 'hero', props: { heading: 'Eins', accent: null } }, hero('b2', 'Zwei von dort')])
+  })
+
+  it('asks when a prop emptied here got a value there', async () => {
+    const backend = server(storedPage({ body: [hero('b1', 'Eins')] }))
+    const { form, tree } = await mountBlocksForm('plainPages')
+    backend.store([{ id: 'b1', type: 'hero', props: { heading: 'Eins', accent: '#aa0000' } }])
+
+    tree.setProp('b1', 'accent', null)
+    expect((await form.submit()).ok).toBe(false)
+
+    const open = form.conflict.value
+    if (open?.kind !== 'overlap' || !open.blockChoices) throw new Error('expected a block choice')
+    expect(open.blockChoices.conflicts.map((entry) => [entry.id, entry.props])).toEqual([['b1', ['accent']]])
   })
 
   it('marks the blocks kept against a deletion after the save, until the next save', async () => {

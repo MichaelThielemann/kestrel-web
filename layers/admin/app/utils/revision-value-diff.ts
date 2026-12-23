@@ -2,7 +2,7 @@ import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { flattenBlockTree } from './block-flatten'
 import { isEmptyValue } from './kestrel/empty-value'
-import { dropEmpty, stable } from './revision-normalize'
+import { dropEmpty, hasDefault, stable } from './revision-normalize'
 import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
 
 export interface WordsDiff {
@@ -16,6 +16,8 @@ export interface WholeValueDiff {
   kind: 'value'
   before: unknown
   after: unknown
+  /** The side that does not store the value although its field has a default; what the site showed then is not known. */
+  notStored?: 'before' | 'after'
 }
 
 export interface RowsDiff {
@@ -130,9 +132,15 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
   return { kind: 'value', before, after }
 }
 
+function diffProp(field: SerializedField | undefined, before: unknown, after: unknown): ValueDiff | null {
+  if (!hasDefault(field) || (before === undefined) === (after === undefined)) return diffValue(field, before, after)
+  return { kind: 'value', before, after, notStored: before === undefined ? 'before' : 'after' }
+}
+
 /**
- * The props that differ in the blocks present in both trees with the same id and type, by block id. Returns
- * nothing for a tree whose blocks cannot be told apart (a missing or repeated id).
+ * The props that differ in the blocks present in both trees with the same id and type, by block id. A prop with a
+ * default that only one side stores is a `notStored` difference: the default may have been another one when the version
+ * was stored. Returns nothing for a tree whose blocks cannot be told apart (a missing or repeated id).
  */
 export function blockPropDiffs(
   before: readonly BlockNode[],
@@ -151,7 +159,7 @@ export function blockPropDiffs(
     const props = fields ?? Object.fromEntries([...new Set([...Object.keys(match.props), ...Object.keys(block.props)])].map((name) => [name, undefined]))
     const changes: FieldChange[] = []
     for (const name of Object.keys(props)) {
-      const diff = diffValue(props[name], match.props[name], block.props[name])
+      const diff = diffProp(props[name], match.props[name], block.props[name])
       if (diff) changes.push({ name, diff })
     }
     if (changes.length) result[block.id] = changes

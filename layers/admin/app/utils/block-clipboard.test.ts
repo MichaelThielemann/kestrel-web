@@ -168,3 +168,14 @@ describe('hidden blocks on the clipboard', () => {
     expect(blocks.map((row) => 'hidden' in row)).toEqual([false, false, false])
   })
 })
+
+describe('a prop with a default on the clipboard', () => {
+  it('pastes an emptied prop empty and leaves one that is not stored absent, nested ones included', () => {
+    const withDefault: Record<string, SerializedBlock> = {
+      hero: { name: 'hero', slots: ['default'], fields: { heading: { ...textField, default: 'News' }, cta: { ...textField, default: 'More' } } },
+    }
+    const copied: BlockRow[] = [{ id: 'a', type: 'hero', props: { heading: '' }, slots: { default: [{ id: 'b', type: 'hero', props: { cta: null } }] } }]
+    const { blocks } = normalizeClipboardBlocks(parseClipboardPayload(serializeClipboardPayload(copied)) ?? [], withDefault, genId())
+    expect(blocks).toEqual([{ id: 'id-1', type: 'hero', props: { heading: '' }, slots: { default: [{ id: 'id-2', type: 'hero', props: { cta: null } }] } }])
+  })
+})

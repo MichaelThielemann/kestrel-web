@@ -224,6 +224,11 @@ describe('duplicateById', () => {
     expect(aliasMapOf(tree)).toEqual({ p: 'Intro Teaser', c: 'Child' })
   })
 
+  it('copies emptied props as they are stored and adds none that are not, on the children too', () => {
+    const { tree } = duplicateById([{ id: 'p', type: 'container', props: { heading: '' }, slots: { items: [{ id: 'c', type: 'hero', props: { accent: null } }] } }], 'p', ids())
+    expect(tree[1]).toEqual({ id: 'new-1', type: 'container', props: { heading: '' }, slots: { items: [{ id: 'new-2', type: 'hero', props: { accent: null } }] } })
+  })
+
   it('reports nothing for a block without aliases', () => {
     const { droppedAliases } = duplicateById([block('a')], 'a', ids())
     expect(droppedAliases).toEqual([])

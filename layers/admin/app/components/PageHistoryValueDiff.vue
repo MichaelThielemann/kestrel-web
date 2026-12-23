@@ -29,9 +29,9 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
 
     <KestrelUiFactList v-else-if="diff.kind === 'value'" labels="secondary">
       <dt>{{ t('revisions.diffBefore') }}</dt>
-      <dd>{{ conflictValueText(t, lang, field, diff.before) }}</dd>
+      <dd>{{ diff.notStored === 'before' ? t('revisions.valueNotStored') : conflictValueText(t, lang, field, diff.before) }}</dd>
       <dt>{{ t('revisions.diffAfter') }}</dt>
-      <dd>{{ conflictValueText(t, lang, field, diff.after) }}</dd>
+      <dd>{{ diff.notStored === 'after' ? t('revisions.valueNotStored') : conflictValueText(t, lang, field, diff.after) }}</dd>
     </KestrelUiFactList>
 
     <template v-else>

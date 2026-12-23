@@ -1,5 +1,5 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
-import { asBlocks, dropEmpty, stable } from './revision-normalize'
+import { asBlocks, stable } from './revision-normalize'
 
 /** One block of a tree with the place it sits in: its parent block and the parent's slot, or the top level. */
 export interface FlatBlock {
@@ -47,9 +47,9 @@ export function flattenBlockTree(blocks: unknown): FlatBlock[] | null {
   return valid ? flat : null
 }
 
-/** The names of the props whose values differ between two versions of a block, empty values counting as absent. */
+/** The names of the props whose values differ between two versions of a block, both given as `comparableProps`. */
 export function changedBlockProps(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((key) => stable(dropEmpty({ value: before[key] })) !== stable(dropEmpty({ value: after[key] })))
+    .filter((key) => stable(before[key]) !== stable(after[key]))
     .sort()
 }

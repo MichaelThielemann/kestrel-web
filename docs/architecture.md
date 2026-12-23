@@ -1969,10 +1969,12 @@ too; that is why the editor never stops at the `409` alone:
    reads "Older version" (`behind` on the editor) instead of "Saved" until the form holds the stored version.
 4. When the blocks or their aliases were changed on both sides, `mergeBlockTrees` (`utils/block-merge.ts`)
    merges them by block id. A block counts as changed when its type, props, hidden state or alias in the
-   edited language differ from the baseline; the blocks in its slots are blocks of their own. A block changed
-   on one side takes that side's version; one changed on both sides is listed in the dialog with a choice of
-   the whole block. A block deleted on one side and changed or moved into another container on the other
-   stays, and so does any container it sits in; the dialog marks each such block, saves on "Apply and save"
+   edited language differ from the baseline; the blocks in its slots are blocks of their own. An empty prop
+   counts as not stored, unless its field has a `default`: the default applies only while the prop is not
+   stored, so emptying the prop is a change (`comparableProps`). A block changed on one side takes that
+   side's version; one changed on both sides is listed in the dialog with a choice of the whole block, unless
+   both versions show the same. A block deleted on one side and changed or moved into another container on the
+   other stays, and so does any container it sits in; the dialog marks each such block, saves on "Apply and save"
    without a further choice, and after the save the block tree marks them, and the inspector of a selected one
    says why, until the next save. The dialog names a block like the block tree, with its place among its
    siblings and, inside a slot, its parent block and slot. The order
@@ -2195,8 +2197,9 @@ top-level fields (order-independent, treating `null`/`undefined`/`""`/`[]` as th
 block count per type and the block tree. Both block trees go through `normalizeBlocks`
 (`utils/revision-normalize.ts`): props the block definition does not know are removed with
 `pruneBlockProps`, as on save, and empty values drop out at every depth, so a block with `props: { title: "" }`
-equals one without props. Any difference between the normalized trees (props, order, structure) sets
-`blockContentChanged` and keeps `equal` false. When every block carries a unique `id`,
+equals one without props. An empty prop whose field has a `default` stays as `null`, because the block renders with
+the default only while the prop is not stored (`comparableProps`). Any difference between the normalized trees (props, order,
+structure) sets `blockContentChanged` and keeps `equal` false. When every block carries a unique `id`,
 `utils/revision-block-diff.ts` also lists the blocks by id across the whole tree: `added` and `removed` (the
 id exists in one tree only, or has another type), `moved` (another parent block or slot, or outside the longest
 run of blocks that kept their order inside one container, so inserting or removing a block moves none of its
@@ -2214,7 +2217,9 @@ longest-common-subsequence over word and whitespace tokens with a size cap that 
 added run), a `repeater` row by row (rows are aligned by their normalized known fields, rows between two equal rows
 are paired in order as changed, the rest is added or removed) with the same comparison recursively for every field
 of a row, everything else as a before/after pair. A repeater without sub-fields is compared as a whole value, and
-block props are compared against the block's definition (a type without a definition is compared prop by prop).
+block props are compared against the block's definition (a type without a definition is compared prop by prop). A prop
+with a default that only one version stores is a before/after pair with `notStored` on the other side, which reads
+"(not stored)": the default of today says nothing about the one the site had when the version was stored.
 `composables/useRevisionComparison.ts` turns a snapshot and a second set of values (the editor's, or a second
 snapshot) into the changed fields and block entries; `usePageHistory` keeps `compareId`/`compareDetail` for the
 second version, read through the same `readRevision` endpoint. The details pane offers the target in a select

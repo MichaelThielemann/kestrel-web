@@ -4,6 +4,7 @@ import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { withLocaleAliasMap, type LocaleAliasMaps } from './block-tree'
 import { valuesEqual } from './edit-form'
 import { mergeBlockTrees, type BlockMergePlan, type MergedBlocks } from './block-merge'
+import type { BlockFieldsByType } from './revision-normalize'
 
 /** A record as stored at the moment it was read again: the answer itself, its values normalized like the form's, and its `updatedAt`. */
 export interface StoredRecord {
@@ -53,6 +54,7 @@ export interface RebaseInput {
   /** The values stored now, normalized like `baseline`. */
   stored: Record<string, unknown>
   blocksField: string
+  blockFields: BlockFieldsByType
   locale: string
   /**
    * The workflow status field, and whether the write publishes. The status gets a choice of its own when it changed
@@ -85,9 +87,9 @@ export function mergedBlockValues(merged: MergedBlocks, input: { fieldKeys: read
 }
 
 function planBlocks(input: RebaseInput): BlockMergePlan {
-  const { baseline, values, stored, blocksField, locale } = input
+  const { baseline, values, stored, blocksField, blockFields, locale } = input
   const version = (source: Record<string, unknown>) => ({ blocks: source[blocksField], aliases: aliasMaps(source[BLOCK_ALIASES_FIELD])?.[locale] })
-  return mergeBlockTrees(version(baseline), version(values), version(stored))
+  return mergeBlockTrees(version(baseline), version(values), version(stored), blockFields)
 }
 
 /**

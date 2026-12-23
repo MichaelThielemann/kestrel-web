@@ -2509,6 +2509,11 @@
   content API can get a block without a required prop: the default is not in the answer.
 - Admin: the block structure, the conflict dialog, the source text beside a translation and the text of unsaved changes
   show the default of a block field that is not stored; the conflict dialog called it empty.
+- Admin: a block field with a `default` that was emptied on purpose stays empty when a save is merged with a change stored
+  meanwhile. The merge took "empty" and "not stored" for the same, so the default came back unnoticed when the field
+  was not stored before; now it is a change like any other, and the conflict dialog asks when both sides changed the
+  block. The version history tells the two apart as well: it lists the emptied field and writes "(not stored)" where a
+  version does not store it, because the default may have been another one then.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

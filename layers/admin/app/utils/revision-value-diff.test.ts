@@ -147,4 +147,20 @@ describe('blockPropDiffs', () => {
   it('returns nothing when a block has no id', () => {
     expect(blockPropDiffs([{ id: '', type: 'text', props: { heading: 'a' } }], [{ id: '', type: 'text', props: { heading: 'b' } }], definitions)).toEqual({})
   })
+
+  it('marks the side that does not store a prop with a default, and never names the default itself', () => {
+    const withDefaults = { notice: { heading: { ...text, default: 'News' }, dated: { ...field('boolean'), default: true } } }
+    const child = (props: Record<string, unknown>) => [block('s', 'text', {}, { default: [block('n', 'notice', props)] })]
+    expect(blockPropDiffs(child({}), child({ heading: '', dated: null }), withDefaults)).toEqual({
+      n: [
+        { name: 'heading', diff: { kind: 'value', before: undefined, after: '', notStored: 'before' } },
+        { name: 'dated', diff: { kind: 'value', before: undefined, after: null, notStored: 'before' } },
+      ],
+    })
+    expect(blockPropDiffs(child({ heading: 'News' }), child({}), withDefaults)).toEqual({
+      n: [{ name: 'heading', diff: { kind: 'value', before: 'News', after: undefined, notStored: 'after' } }],
+    })
+    expect(blockPropDiffs(child({ heading: 'News' }), child({ heading: '' }), withDefaults).n?.[0]?.diff).toMatchObject({ kind: 'words' })
+    expect(blockPropDiffs(child({}), child({}), withDefaults)).toEqual({})
+  })
 })

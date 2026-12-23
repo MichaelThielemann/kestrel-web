@@ -312,3 +312,68 @@ describe('mergeBlockTrees', () => {
     expect(plan.conflicts.map((entry) => [entry.id, entry.type, entry.storedType, entry.typeDiffers, entry.props])).toEqual([['a', 'quote', 'callout', true, []]])
   })
 })
+
+describe('mergeBlockTrees and the default of a prop', () => {
+  const FIELDS = { notice: { heading: { default: 'News' }, dated: { default: true }, period: { default: { from: '2030-01-01', to: '2030-01-02' } }, tags: { default: [] }, note: {} }, section: {} }
+  const notice = (id: string, props: Record<string, unknown>): BlockNode => ({ id, type: 'notice', props })
+  const section = (children: BlockNode[]): BlockNode => ({ id: 'box', type: 'section', slots: { items: children } })
+  const merge = (base: BlockNode[], mine: BlockNode[], stored: BlockNode[]) => mergeBlockTrees({ blocks: base }, { blocks: mine }, { blocks: stored }, FIELDS)
+  const OTHER = notice('b', { note: 'x' })
+  const OTHER_CHANGED = notice('b', { note: 'theirs' })
+
+  it.each([
+    ['a text', { heading: '' }],
+    ['a value taken out', { heading: null }],
+    ['a switch', { dated: null }],
+    ['both ends of a date range', { period: { from: null, to: null } }],
+  ])('keeps the emptied value of a prop that was not stored: %s', (_, emptied) => {
+    const base = notice('a', { note: 'x' })
+    const mine = notice('a', { note: 'x', ...emptied })
+    expect(merged(merge([base, OTHER], [mine, OTHER], [base, OTHER_CHANGED]))).toEqual([mine, OTHER_CHANGED])
+    expect(merged(merge([base, OTHER], [base, OTHER_CHANGED], [mine, OTHER]))).toEqual([mine, OTHER_CHANGED])
+  })
+
+  it('keeps the emptied value of a block in a slot', () => {
+    const base = notice('a', { note: 'x' })
+    const mine = notice('a', { note: 'x', heading: '' })
+    expect(merged(merge([section([base]), OTHER], [section([mine]), OTHER], [section([base]), OTHER_CHANGED]))).toEqual([section([mine]), OTHER_CHANGED])
+  })
+
+  it('keeps a stored value that was removed, so the default applies again', () => {
+    const base = notice('a', { heading: '', note: 'x' })
+    const mine = notice('a', { note: 'x' })
+    expect(merged(merge([base, OTHER], [mine, OTHER], [base, OTHER_CHANGED]))).toEqual([mine, OTHER_CHANGED])
+  })
+
+  it('asks when one side emptied the prop and the other gave it a value, in a slot too', () => {
+    const base = notice('a', { note: 'x' })
+    const mine = notice('a', { note: 'x', heading: '' })
+    const stored = notice('a', { note: 'x', heading: 'Changed' })
+    expect(choose(merge([base], [mine], [stored])).conflicts.map((entry) => [entry.id, entry.props])).toEqual([['a', ['heading']]])
+    expect(choose(merge([section([base])], [section([mine])], [section([stored])])).conflicts.map((entry) => [entry.id, entry.props])).toEqual([['a', ['heading']]])
+  })
+
+  it('names the emptied prop beside the one the other side changed in the same block', () => {
+    const plan = choose(merge([notice('a', { note: 'x' })], [notice('a', { note: 'x', heading: null })], [notice('a', { note: 'theirs' })]))
+    expect(plan.conflicts.map((entry) => entry.props)).toEqual([['heading', 'note']])
+    expect(plan.resolve(new Set(['a'])).blocks).toEqual([notice('a', { note: 'x', heading: null })])
+  })
+
+  it('does not ask when both sides emptied the prop or both show its default', () => {
+    const base = notice('a', { heading: 'Old' })
+    expect(merged(merge([base], [notice('a', { heading: '' })], [notice('a', { heading: null })]))).toEqual([notice('a', { heading: '' })])
+    expect(merged(merge([base], [notice('a', { heading: 'News' })], [notice('a', {})]))).toEqual([notice('a', { heading: 'News' })])
+  })
+
+  it('keeps a block whose only edit emptied a prop when the other side deleted it', () => {
+    const plan = choose(merge([notice('a', { note: 'x' }), OTHER], [notice('a', { note: 'x', heading: '' }), OTHER], [OTHER]))
+    expect(plan.kept.map((entry) => [entry.id, entry.editedBy, entry.reason])).toEqual([['a', 'mine', 'edited']])
+  })
+
+  it('counts an empty prop as not stored when it has no default or an empty one', () => {
+    const base = notice('a', { note: 'x' })
+    const mine = notice('a', { note: 'x', tags: null, extra: '' })
+    expect(merged(merge([base, OTHER], [mine, OTHER], [base, OTHER_CHANGED]))).toEqual([base, OTHER_CHANGED])
+    expect(merged(merge([notice('a', {})], [notice('a', { note: '' })], [notice('a', { heading: 'Theirs' })]))).toEqual([notice('a', { heading: 'Theirs' })])
+  })
+})

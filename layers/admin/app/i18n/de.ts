@@ -858,6 +858,7 @@ export const de: Record<CatalogKey, string> = {
   'revisions.diffFormattingOnly': 'Nur die Formatierung hat sich geändert.',
   'revisions.diffBefore': 'Vorher',
   'revisions.diffAfter': 'Nachher',
+  'revisions.valueNotStored': '(nicht gespeichert)',
   'revisions.diffRowAdded': 'Eintrag {n} hinzugefügt',
   'revisions.diffRowRemoved': 'Eintrag {n} entfernt',
   'revisions.diffRowChanged': 'Eintrag {n} geändert',

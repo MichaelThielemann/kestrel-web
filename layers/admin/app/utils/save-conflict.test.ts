@@ -5,7 +5,7 @@ const FIELDS = ['title', 'teaser', 'status', 'body', 'blockAliases']
 
 function input(over: Partial<RebaseInput>): RebaseInput {
   const baseline = { title: 'Old', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
-  return { fieldKeys: FIELDS, baseline, values: { ...baseline }, stored: { ...baseline }, blocksField: 'body', locale: 'de', ...over }
+  return { fieldKeys: FIELDS, baseline, values: { ...baseline }, stored: { ...baseline }, blocksField: 'body', blockFields: {}, locale: 'de', ...over }
 }
 
 describe('planRebase', () => {
@@ -231,5 +231,25 @@ describe('withExpectedUpdatedAt', () => {
     expect(withExpectedUpdatedAt(undefined, 0)).toEqual({ expectedUpdatedAt: 0 })
     expect(withExpectedUpdatedAt({ locale: 'de' }, null)).toEqual({ locale: 'de' })
     expect(withExpectedUpdatedAt(undefined, null)).toBeUndefined()
+  })
+})
+
+describe('planRebase and the default of a block prop', () => {
+  const blockFields = { notice: { heading: { default: 'News' }, note: {} } }
+  const notice = (id: string, props: Record<string, unknown>) => ({ id, type: 'notice', props })
+  const withBody = (body: unknown[]) => ({ title: 'Old', teaser: 'Short', status: 'draft', body, blockAliases: {} })
+  const base = [notice('a', { note: 'x' }), notice('b', { note: 'x' })]
+  const mine = [notice('a', { note: 'x', heading: '' }), notice('b', { note: 'x' })]
+
+  it('keeps the emptied prop when the other side changed another block', () => {
+    const stored = [notice('a', { note: 'x' }), notice('b', { note: 'theirs' })]
+    expect(planRebase(input({ baseline: withBody(base), values: withBody(mine), stored: withBody(stored), blockFields })))
+      .toMatchObject({ kind: 'merge', keep: { body: [notice('a', { note: 'x', heading: '' }), notice('b', { note: 'theirs' })] } })
+  })
+
+  it('asks when the other side changed the same prop', () => {
+    const stored = [notice('a', { note: 'x', heading: 'Theirs' }), notice('b', { note: 'x' })]
+    expect(planRebase(input({ baseline: withBody(base), values: withBody(mine), stored: withBody(stored), blockFields })))
+      .toMatchObject({ kind: 'overlap', blocks: false, blockChoices: { conflicts: [{ id: 'a', props: ['heading'] }] } })
   })
 })

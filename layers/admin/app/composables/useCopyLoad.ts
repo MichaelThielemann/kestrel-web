@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
+import type { BlockFieldsByType } from '../utils/revision-normalize'
 import { mergedBlockValues, ownVersionOver, planCopyMerge, sameFieldValue, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { overlayCopy, type WorkingCopyView } from '../utils/working-copy'
 
@@ -8,6 +9,7 @@ export interface UseCopyLoadOptions {
   fieldKeys: () => string[]
   statusField: ComputedRef<string>
   blocksField: ComputedRef<string>
+  blockFields: () => BlockFieldsByType
   values: Record<string, unknown>
   formValuesOf: (source: Record<string, unknown> | null) => Record<string, unknown>
   dirty: () => boolean
@@ -77,6 +79,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
         values: mine,
         stored: page.values,
         blocksField: opts.blocksField.value,
+        blockFields: opts.blockFields(),
         locale: opts.locale.value,
       })
       if (plan.kind === 'merge') put(page, plan.keep, copy)

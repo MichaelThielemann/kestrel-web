@@ -104,6 +104,17 @@ describe('PageHistoryCompare', () => {
     expect(wrapper.text()).not.toContain(en['revisions.compareBlockRemoved'])
   })
 
+  it('tells a block field the version does not store from an emptied one, without naming the default of today', async () => {
+    const hero = (props: Record<string, unknown>) => ({ body: [{ id: 'a', type: 'hero', props: { heading: 'Welcome', ...props } }] })
+    const wrapper = await mountSuspended(PageHistoryCompare, {
+      props: { ...baseProps, fieldKeys: ['body'], fieldLabels: { body: 'Body' }, blocksField: 'body', snapshot: hero({}), values: hero({ accent: null }) },
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.text()).toContain('Accent colour')
+    expect(wrapper.findAll('dd').map((node) => node.text())).toEqual([en['revisions.valueNotStored'], en['editor.conflictValueEmpty']])
+    expect(wrapper.text()).not.toContain('#2266cc')
+  })
+
   it('says so when both versions are equal', async () => {
     const wrapper = await show({ title: 'Same' }, { title: 'Same' })
     expect(wrapper.text()).toContain(en['revisions.differencesNone'])

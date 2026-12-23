@@ -1,5 +1,6 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
-import { dropEmpty, stable } from './revision-normalize'
+import { withPropDefaults } from './edit-form'
+import { comparableProps, dropEmpty, stable, type BlockFieldsByType } from './revision-normalize'
 import { blockContainerKey, changedBlockProps, flattenBlockTree, ROOT_CONTAINER } from './block-flatten'
 
 /** Which version of a block a merge takes: the one stored meanwhile or the form's own. */
@@ -36,7 +37,7 @@ export interface BlockConflictEntry extends BlockPlace {
   typeDiffers: boolean
   stored: BlockNode
   mine: BlockNode
-  /** The props whose values differ between the two versions. */
+  /** The props whose values differ between the two versions, a prop that is not stored counting with its default. */
   props: string[]
   hiddenDiffers: boolean
   aliasDiffers: boolean
@@ -94,17 +95,26 @@ interface Tree {
   slotsOf: Map<string, Set<string>>
 }
 
-function contentOf(node: BlockNode, alias: string | undefined): string {
-  return stable(dropEmpty({ type: node.type, props: node.props ?? {}, hidden: node.hidden === true, alias }))
+function contentOf(node: BlockNode, alias: string | undefined, fields: BlockFieldsByType): string {
+  return stable([dropEmpty({ type: node.type, hidden: node.hidden === true, alias }), comparableProps(node.props ?? {}, fields[node.type])])
 }
 
-function treeOf(value: unknown, aliases: AliasMap | undefined): Tree | null {
+function shownProps(node: BlockNode, fields: BlockFieldsByType): Record<string, unknown> {
+  return comparableProps(withPropDefaults(node.props ?? {}, fields[node.type] ?? {}), fields[node.type])
+}
+
+function showsSame(a: Flat, b: Flat, fields: BlockFieldsByType): boolean {
+  const shown = (flat: Flat): string => contentOf({ ...flat.node, props: shownProps(flat.node, fields) }, flat.alias, fields)
+  return shown(a) === shown(b)
+}
+
+function treeOf(value: unknown, aliases: AliasMap | undefined, fields: BlockFieldsByType): Tree | null {
   const flat = flattenBlockTree(value)
   if (!flat) return null
   const tree: Tree = { byId: new Map(), order: [], lists: new Map(), slotsOf: new Map() }
   for (const block of flat) {
     const alias = aliases?.[block.id]
-    tree.byId.set(block.id, { node: block.node, parent: block.parent, slot: block.slot, container: block.container, content: contentOf(block.node, alias), alias })
+    tree.byId.set(block.id, { node: block.node, parent: block.parent, slot: block.slot, container: block.container, content: contentOf(block.node, alias, fields), alias })
     tree.order.push(block.id)
     tree.lists.set(block.container, [...(tree.lists.get(block.container) ?? []), block.id])
     tree.slotsOf.set(block.id, new Set(Object.keys(block.node.slots ?? {})))
@@ -131,11 +141,13 @@ type Decision = { side: BlockSide } | { side: 'choose' }
  * Merges the block trees of a record changed on two sides since `base`, block by block. A block changed on one side
  * takes that side's version; a block changed on both sides needs a choice; a block deleted on one side and edited on
  * the other stays. Blocks of a slot are blocks of their own: choosing a version of a block never touches its children.
+ * `fields` holds the defaults of the props: emptying a prop that has one is a change even while the prop is not stored.
+ * Two versions that show the same need no choice, although one stores the default and the other does not store the prop.
  */
-export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: BlockVersion): BlockMergePlan {
-  const b = treeOf(base.blocks, base.aliases)
-  const m = treeOf(mine.blocks, mine.aliases)
-  const s = treeOf(stored.blocks, stored.aliases)
+export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: BlockVersion, fields: BlockFieldsByType = {}): BlockMergePlan {
+  const b = treeOf(base.blocks, base.aliases, fields)
+  const m = treeOf(mine.blocks, mine.aliases, fields)
+  const s = treeOf(stored.blocks, stored.aliases, fields)
   if (!b || !m || !s) return { kind: 'unmergeable' }
 
   const decisions = new Map<string, Decision>()
@@ -152,7 +164,7 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       decisions.set(id, { side: inM ? 'mine' : 'stored' })
     } else if (inM && inS) {
       if (inM.content === inB.content) decisions.set(id, { side: 'stored' })
-      else if (inS.content === inB.content || inS.content === inM.content) decisions.set(id, { side: 'mine' })
+      else if (inS.content === inB.content || showsSame(inS, inM, fields)) decisions.set(id, { side: 'mine' })
       else decisions.set(id, { side: 'choose' })
     } else if (inM && (inM.content !== inB.content || inM.container !== inB.container)) {
       decisions.set(id, { side: 'mine' })
@@ -256,7 +268,7 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
       ...placeOf(id),
       stored: storedFlat.node,
       mine: mineFlat.node,
-      props: changedBlockProps(storedFlat.node.props ?? {}, mineFlat.node.props ?? {}),
+      props: changedBlockProps(shownProps(storedFlat.node, fields), shownProps(mineFlat.node, fields)),
       hiddenDiffers: (storedFlat.node.hidden === true) !== (mineFlat.node.hidden === true),
       aliasDiffers: storedFlat.alias !== mineFlat.alias,
       ...(storedFlat.alias === undefined ? {} : { storedAlias: storedFlat.alias }),

@@ -9,6 +9,7 @@ import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
+import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
 import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
@@ -83,6 +84,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const saving = ref(false)
 
   const blocksField = computed(() => (blocksEnabled.value ? BLOCKS_FIELD : ''))
+  const blockFields = (): BlockFieldsByType => Object.fromEntries(useBlocks().blocks.value.map((def) => [def.name, def.fields]))
   const slugKeys = computed(() => Object.keys(fields.value).filter((k) => fields.value[k]?.type === 'slug'))
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
@@ -161,7 +163,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const copyLoad = useCopyLoad({
-    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, values, formValuesOf,
+    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, values, formValuesOf,
     dirty: () => dirty.value,
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
@@ -302,8 +304,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     const keys = writeKeys(dirty, fields.value, missingTranslation.value)
     const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, homeSlugOf(schema.value))
     if (blocksField.value && keys.includes(blocksField.value)) {
-      const fieldsByType = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d.fields]))
-      body[blocksField.value] = pruneBlockProps(values[blocksField.value], fieldsByType)
+      body[blocksField.value] = pruneBlockProps(values[blocksField.value], blockFields())
     }
     return body
   }
@@ -367,6 +368,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     values,
     saving,
     blocksField,
+    blockFields,
     fields,
     formError,
     formErrorTone,
@@ -433,6 +435,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       values: snapshotValues(values),
       stored: record.values,
       blocksField: blocksField.value,
+      blockFields: blockFields(),
       locale: locale.value,
     })
   }
@@ -526,6 +529,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       values: snapshotValues(values),
       stored: page.values,
       blocksField: blocksField.value,
+      blockFields: blockFields(),
       locale: locale.value,
     })
     workingCopy.startRebase(copy)
