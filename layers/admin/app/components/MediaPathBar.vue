@@ -89,9 +89,7 @@ function onFocusOut(event: FocusEvent) {
         <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :class="{ 'media-pathbar__seg--short': collapsed }" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')"><span class="ui-button__hideable media-pathbar__root-label">{{ t('media.topLevel') }}</span></KestrelUiButton>
         <template v-if="middle.length">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
-          <KestrelUiActionMenu :items="middle" :label="t('mediaPath.middleAriaLabel')" trigger-class="ui-button--icon ui-button--icon-sm" @select="(path: string) => emit('navigate', path)">
-            <KestrelUiIcon name="more-horizontal" :size="16" />
-          </KestrelUiActionMenu>
+          <KestrelUiActionMenu :items="middle" :label="t('mediaPath.middleAriaLabel')" @select="(path: string) => emit('navigate', path)" />
         </template>
         <template v-for="seg in shown" :key="seg.path">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />

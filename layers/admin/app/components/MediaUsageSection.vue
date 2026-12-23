@@ -56,7 +56,7 @@ const heading = computed(() => {
     <KestrelUiAlert v-if="failed" variant="warning" data-test="media-usage-section-failed">
       <span class="media-usage__failed">{{ t('media.usage.failed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></span>
     </KestrelUiAlert>
-    <p v-else-if="!refs" class="media-usage__note" role="status">{{ t('media.usage.loading') }}</p>
+    <KestrelUiLoadingText v-else-if="!refs">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
     <KestrelReferrerList v-else-if="refs.length" :refs="refs" variant="rows" />
   </section>
 </template>
@@ -77,12 +77,6 @@ const heading = computed(() => {
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
   font-weight: var(--k-weight-semibold);
-  color: var(--k-text-secondary);
-}
-.media-usage__note {
-  margin: 0;
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
   color: var(--k-text-secondary);
 }
 </style>

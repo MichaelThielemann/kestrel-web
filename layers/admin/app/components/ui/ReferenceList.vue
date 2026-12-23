@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import UiRowList from './RowList.vue'
 
 export interface ReferenceListItem {
   key: string
@@ -30,7 +31,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 </script>
 
 <template>
-  <ul class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" role="list">
+  <component :is="variant === 'rows' ? UiRowList : 'ul'" class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" role="list">
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
@@ -46,7 +47,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
         <template #content>{{ rest.map((item) => (item.detail ? `${item.label} (${item.detail})` : item.label)).join(', ') }}</template>
       </KestrelUiTooltip>
     </li>
-  </ul>
+  </component>
 </template>
 
 <style lang="scss">
@@ -146,7 +147,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   .ui-reference-list--rows {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--k-space-2);
+    gap: 0;
 
     .ui-reference-list__chip {
       display: flex;

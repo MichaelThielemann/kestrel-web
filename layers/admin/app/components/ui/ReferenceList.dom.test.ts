@@ -14,6 +14,7 @@ describe('KestrelUiReferenceList', () => {
     const wrapper = await mountSuspended(ReferenceList, { props: { items } })
 
     expect(wrapper.get('ul').attributes('role')).toBe('list')
+    expect(wrapper.get('ul').classes()).not.toContain('ui-row-list')
     const links = wrapper.findAll('a.ui-reference-list__chip')
     expect(links.map((a) => a.text())).toEqual(['Startseite', 'Test', 'Kontakt'])
     expect(links.map((a) => a.attributes('href'))).toEqual(['/admin/pages/p1', '/admin/pages/p2', '/admin/pages/p3'])
@@ -24,6 +25,7 @@ describe('KestrelUiReferenceList', () => {
     const wrapper = await mountSuspended(ReferenceList, { props: { items, variant: 'rows' } })
 
     expect(wrapper.get('ul').classes()).toContain('ui-reference-list--rows')
+    expect(wrapper.get('ul').classes()).toContain('ui-row-list')
     const link = wrapper.get('a.ui-reference-list__chip')
     expect(link.text()).toBe('Startseite')
     expect(link.findAll('[data-icon]').map((icon) => icon.attributes('data-icon'))).toEqual(['chevron-right'])

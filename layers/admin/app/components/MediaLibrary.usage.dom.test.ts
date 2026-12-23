@@ -281,6 +281,24 @@ describe('MediaViewer use section', () => {
     expect(singleLookups).toEqual(['f1'])
   })
 
+  it('shows the loading text of the kit while the pages that use a file are read', async () => {
+    files = [media('f1', 'used.jpg')]
+    let release: (value: unknown) => void = () => {}
+    const held = new Promise((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => held }))
+    unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'GET', handler: () => files[0] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await wrapper.get('[data-test="file-f1"]').trigger('dblclick')
+    await vi.waitFor(() => {
+      const loading = document.body.querySelector('[data-test="media-usage-section"] .ui-loading-text')
+      expect(loading?.getAttribute('role')).toBe('status')
+      expect(loading?.textContent?.trim()).toBe(en['media.usage.loading'])
+    })
+    release({ referrers: [] })
+  })
+
   it('says a file is not used when no page refers to it', async () => {
     files = [media('f2', 'free.jpg')]
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f2', { method: 'GET', handler: () => ({ referrers: [] }) }))

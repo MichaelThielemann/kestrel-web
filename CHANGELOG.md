@@ -1794,8 +1794,8 @@
 - The sort order of the media library stays in the toolbar beside the filter menu, as an icon button that names the
   chosen order where the toolbar is phone-wide, and the menu clears the filters with "Clear all filters".
   `ui/ActionMenu.vue` takes a `tooltip`; the icon `arrow-up-down` is new.
-- The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
-  `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
+- The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows
+  with a line between them. `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.

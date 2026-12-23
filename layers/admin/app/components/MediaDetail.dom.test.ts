@@ -43,3 +43,13 @@ describe('MediaDetail text origin mark', () => {
     old.unmount()
   })
 })
+
+describe('MediaDetail facts', () => {
+  it('draws the facts of the file with the fact list of the kit, values at the end', async () => {
+    const wrapper = await mountDetail(file())
+    const list = wrapper.get('dl.ui-fact-list')
+    expect(list.attributes('data-values')).toBe('end')
+    expect(list.findAll('dt').map((term) => term.text())).toEqual([en['media.colType'], en['media.colSize'], en['media.colDimensions'], en['media.colUploaded']])
+    wrapper.unmount()
+  })
+})

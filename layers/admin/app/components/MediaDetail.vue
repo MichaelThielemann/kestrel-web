@@ -65,12 +65,12 @@ function submit() {
       <div class="media-detail__preview">
         <KestrelMediaThumb :path="file.path" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
       </div>
-      <dl class="media-detail__facts">
+      <KestrelUiFactList class="media-detail__facts" values="end">
         <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
         <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
         <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensionsLabel(file) }}</dd></div>
         <div><dt>{{ t('media.colUploaded') }}</dt><dd>{{ uploaded }}</dd></div>
-      </dl>
+      </KestrelUiFactList>
       <form class="media-detail__form" novalidate @submit.prevent="submit">
         <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
           <template #default="f">
@@ -129,10 +129,6 @@ function submit() {
 
   :deep(img) { width: 100%; height: 100%; object-fit: contain; }
 }
-.media-detail__facts { display: flex; flex-direction: column; gap: var(--k-space-4); margin: 0; }
-.media-detail__facts > div { display: flex; justify-content: space-between; gap: var(--k-space-12); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
-.media-detail__facts dt { flex: 0 0 auto; color: var(--k-text-muted); }
-.media-detail__facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--k-weight-medium); }
 .media-detail__form { display: flex; flex-direction: column; gap: var(--k-space-8); }
 .media-detail__save { display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
 </style>
