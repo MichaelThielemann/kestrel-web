@@ -116,8 +116,20 @@ describe('transfer replacements', () => {
 
 describe('isExpectedRefusal', () => {
   it('tells a refusal the editor can act on from a failure of the server', () => {
-    for (const reason of ['archive', 'format', 'checksum', 'limit', 'duplicate-id', 'expired', 'forbidden']) expect(isExpectedRefusal({ reason })).toBe(true)
-    for (const reason of ['read', 'something-new']) expect(isExpectedRefusal({ reason })).toBe(false)
+    for (const reason of ['archive', 'format', 'checksum', 'limit', 'duplicate-id', 'forbidden']) expect(isExpectedRefusal({ reason })).toBe(true)
+    for (const reason of ['read', 'expired', 'something-new']) expect(isExpectedRefusal({ reason })).toBe(false)
+  })
+})
+
+describe('a transfer stopped by time or by a limit', () => {
+  it('speaks of the export where one ran out of time, and of no upload', () => {
+    expect(transferRefusalText({ reason: 'expired' }, t, (area) => area, 'export')).toMatch(/export/i)
+    expect(transferRefusalText({ reason: 'expired' }, t, (area) => area, 'export')).not.toMatch(/upload/i)
+    expect(transferRefusalText({ reason: 'expired' }, t, (area) => area, 'import')).toBe(en['transfer.refused.other'])
+  })
+
+  it('does not claim that a limit is about the size of the file alone', () => {
+    expect(transferRefusalText({ reason: 'limit' }, t, (area) => area, 'export')).toMatch(/or too much is already running/)
   })
 })
 

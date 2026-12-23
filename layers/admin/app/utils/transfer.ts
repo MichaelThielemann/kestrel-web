@@ -119,12 +119,12 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   return t(unknown)
 }
 
-const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'expired', 'forbidden', 'unauthenticated'])
+const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated'])
 
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
 
-const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read'])
+const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired'])
 
 /** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text; a reason only an export gives reads as unknown on an import. */
 export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): string {
