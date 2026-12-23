@@ -9,9 +9,9 @@ import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
 
-const rights = vi.hoisted(() => ({ all: false }))
+const rights = vi.hoisted(() => ({ all: false, without: '' }))
 
-vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all, hasVerb: () => rights.all }) }))
+vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all, hasVerb: (_collection: string, verb: string) => rights.all && verb !== rights.without }) }))
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -442,6 +442,14 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       onTestFinished(() => { rights.all = false })
       const wrapper = await opened(failed, record)
       expect(labels()).toContain(en['editorStatus.rerender'])
+      wrapper.unmount()
+    })
+
+    it.each(['publishStatus', 'rerender'])('does not offer it without the right to %s, since the outcome would stay unknown or the render refused', async (verb) => {
+      Object.assign(rights, { all: true, without: verb })
+      onTestFinished(() => { Object.assign(rights, { all: false, without: '' }) })
+      const wrapper = await opened(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), { collection: 'pages', recordId: 'p1' })
+      expect([...document.body.querySelectorAll('button')].map((node) => node.textContent?.trim())).not.toContain(en['editorStatus.rerender'])
       wrapper.unmount()
     })
 

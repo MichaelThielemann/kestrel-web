@@ -11,7 +11,7 @@ export function useRenderRights(record: () => { collection?: string, id?: string
     const { collection, id, step } = record()
     return {
       publishAll: capabilities.has('publishAllPages'),
-      retry: collection !== undefined && id !== undefined && id !== 'new' && capabilities.hasVerb(collection, 'rerender'),
+      retry: collection !== undefined && id !== undefined && id !== 'new' && capabilities.hasVerb(collection, 'rerender') && capabilities.hasVerb(collection, 'publishStatus'),
       log: capabilities.has('eventsDeliveryStatus'),
       step,
     }

@@ -104,7 +104,7 @@ export function allRestoredPublishTriggers(collections: Record<string, Collectio
 }
 
 function rerenderSteps(collection: string): PresetEntry<PresetStep>[] {
-  return ["authn.requireUser", `authz.require:${collection}.write`, `content.get:${collection}`, `delivery.publish:${collection}`, REQUEST_INDEXES_STEP];
+  return ["authn.requireUser", `authz.require:${collection}.write`, `content.get:${collection}`, `delivery.publish:${collection}`, REQUEST_INDEXES_STEP, `delivery.readStatus:${collection}`];
 }
 
 function mountedDelivery(collections: Record<string, CollectionModel>): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {

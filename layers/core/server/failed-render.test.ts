@@ -194,7 +194,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     await until(async () => (await failedPages()) === 2 && Date.now() - askedAt > 1000, "both pages without attempts left");
 
     target = working("repaired");
-    await call("POST", `/admin/rerender/pages/${asked}`);
+    expect(await call("POST", `/admin/rerender/pages/${asked}`)).toEqual(await call("GET", `/admin/publish-status/pages/${asked}`));
     expect(objectField(await delivery(asked), "state")).toBe("live");
     expect(exported("neu")).toContain("repaired");
     expect(objectField(await delivery(other), "state")).toBe("error");

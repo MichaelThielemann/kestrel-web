@@ -975,7 +975,8 @@
       "authz.require:blog.write",
       "content.get:blog",
       "delivery.publish:blog",
-      "delivery.requestIndexes"
+      "delivery.requestIndexes",
+      "delivery.readStatus:blog"
     ],
     "rerenderPage": [
       "authn.requireUser",
@@ -983,7 +984,8 @@
       "authz.require:pages.write",
       "content.get:pages",
       "delivery.publish:pages",
-      "delivery.requestIndexes"
+      "delivery.requestIndexes",
+      "delivery.readStatus:pages"
     ],
     "resetSecondFactor": [
       "authn.requireUser",

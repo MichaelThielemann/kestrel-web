@@ -135,6 +135,7 @@ describe('what the editor says about a page its render left parts out of', () =>
   it('reads the last failed attempt rather than the delivery before it', () => {
     const entry = { error: renderProblemsReason('/a', [threw('c', '2', 'columns')]), staleError: renderProblemsReason('/a', [threw('b', '1')]), stale: true, staleFailed: true }
     expect(renderFailureView(t, entry, optionsOf({}), nameOf)?.rows.map((row) => row.id)).toEqual(['b'])
+    expect(renderFailureView(t, { ...entry, staleError: 'delivery/static: could not read the document' }, optionsOf({}), nameOf)).toBeUndefined()
   })
 
   it('has nothing to say about any other failure', () => {

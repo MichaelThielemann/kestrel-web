@@ -244,7 +244,7 @@ describe("dependents: rendering the marked pages outside the request", () => {
 
   it("renders one page again behind pages.write, and answers a page that does not exist before it renders", () => {
     const preset = compose(["delivery"]);
-    expect(stepsOf(preset, "rerenderPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "content.get:pages", "delivery.publish:pages", "delivery.requestIndexes"]);
+    expect(stepsOf(preset, "rerenderPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "content.get:pages", "delivery.publish:pages", "delivery.requestIndexes", "delivery.readStatus:pages"]);
     expect(preset.triggers).toContainEqual({ http: "POST /admin/rerender/pages/:id", pipeline: "rerenderPage" });
   });
 

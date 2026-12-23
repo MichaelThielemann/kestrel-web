@@ -1531,7 +1531,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → One blog document → Render and store published locales of a blog (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → One blog document → Render and store published locales of a blog (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here → Publish status per locale of a blog */
         post: operations["rerenderBlog"];
         delete?: never;
         options?: never;
@@ -1548,7 +1548,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → One pages document → Render and store published locales of a pages (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → One pages document → Render and store published locales of a pages (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here → Publish status per locale of a pages */
         post: operations["rerenderPage"];
         delete?: never;
         options?: never;
@@ -13381,60 +13381,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        _delivery: {
-                            dependencies: number | null;
-                            docId: string;
-                            error?: string | null;
-                            locale: string;
-                            path?: string | null;
-                            publishedAt?: number | null;
-                            sourceUpdatedAt: number | null;
-                            stale: boolean;
-                            staleError: string | null;
-                            staleFailed: boolean;
-                            staleSince: number | null;
-                            /** @enum {string} */
-                            state: "live" | "error" | "draft" | "withheld";
-                            type: string;
-                            updatedAt: number;
-                            withheld: {
-                                filesKept: boolean;
-                                /** @enum {string} */
-                                reason: "redirected";
-                                target: string;
-                            } | {
-                                filesKept: boolean;
-                                /** @enum {string} */
-                                reason: "gone";
-                            } | null;
-                        }[];
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
+                        dependencies: number | null;
+                        docId: string;
+                        error?: string | null;
+                        locale: string;
+                        path?: string | null;
+                        publishedAt?: number | null;
+                        sourceUpdatedAt: number | null;
+                        stale: boolean;
+                        staleError: string | null;
+                        staleFailed: boolean;
+                        staleSince: number | null;
+                        /** @enum {string} */
+                        state: "live" | "error" | "draft" | "withheld";
+                        type: string;
                         updatedAt: number;
-                        zone?: string | null;
-                    };
+                        withheld: {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "redirected";
+                            target: string;
+                        } | {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "gone";
+                        } | null;
+                    }[];
                 };
             };
-            /** @description no document id in the result or the event payload */
+            /** @description missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13518,58 +13493,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        _delivery: {
-                            dependencies: number | null;
-                            docId: string;
-                            error?: string | null;
-                            locale: string;
-                            path?: string | null;
-                            publishedAt?: number | null;
-                            sourceUpdatedAt: number | null;
-                            stale: boolean;
-                            staleError: string | null;
-                            staleFailed: boolean;
-                            staleSince: number | null;
-                            /** @enum {string} */
-                            state: "live" | "error" | "draft" | "withheld";
-                            type: string;
-                            updatedAt: number;
-                            withheld: {
-                                filesKept: boolean;
-                                /** @enum {string} */
-                                reason: "redirected";
-                                target: string;
-                            } | {
-                                filesKept: boolean;
-                                /** @enum {string} */
-                                reason: "gone";
-                            } | null;
-                        }[];
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
+                        dependencies: number | null;
+                        docId: string;
+                        error?: string | null;
+                        locale: string;
+                        path?: string | null;
+                        publishedAt?: number | null;
+                        sourceUpdatedAt: number | null;
+                        stale: boolean;
+                        staleError: string | null;
+                        staleFailed: boolean;
+                        staleSince: number | null;
+                        /** @enum {string} */
+                        state: "live" | "error" | "draft" | "withheld";
+                        type: string;
                         updatedAt: number;
-                    };
+                        withheld: {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "redirected";
+                            target: string;
+                        } | {
+                            filesKept: boolean;
+                            /** @enum {string} */
+                            reason: "gone";
+                        } | null;
+                    }[];
                 };
             };
-            /** @description no document id in the result or the event payload */
+            /** @description missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
