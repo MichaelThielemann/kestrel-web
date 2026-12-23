@@ -431,7 +431,9 @@ describe('Repeater rows duplicated and then undone', () => {
     const wrapper = await mount(rowsOf('One', 'Two'))
     await wrapper.findAll('.ui-repeater__duplicate')[1]!.trigger('click')
     await nextTick()
-    ;(toggles(wrapper)[2]!.element as HTMLElement).focus()
+    const copy = toggles(wrapper)[2]!.element
+    if (copy instanceof HTMLElement) copy.focus()
+    expect(document.activeElement).toBe(copy)
     await wrapper.setProps({ modelValue: rowsOf('One', 'Two') })
     await nextTick()
     expect(document.activeElement).toBe(toggles(wrapper)[1]!.element)
