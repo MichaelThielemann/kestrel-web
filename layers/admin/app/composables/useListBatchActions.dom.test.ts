@@ -6,7 +6,7 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
 import { useListBatchActions } from './useListBatchActions'
 
-const { current } = vi.hoisted(() => ({ current: { deps: null as unknown } }))
+const { current } = vi.hoisted((): { current: { deps: unknown } } => ({ current: { deps: null } }))
 mockNuxtImport('useActionDeps', () => () => current.deps)
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => boundaryCast<AdminSchema>({
