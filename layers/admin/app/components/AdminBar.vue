@@ -141,6 +141,7 @@ onUnmounted(stopFit)
         <slot />
       </div>
       <div class="admin-bar__tools">
+        <span class="admin-bar__divider" aria-hidden="true" />
         <KestrelAdminSearchTrigger v-if="isPhone" />
         <KestrelAdminBell />
         <KestrelAdminAccount />
@@ -216,6 +217,18 @@ onUnmounted(stopFit)
       gap: var(--k-space-8);
     }
 
+    .admin-bell {
+      margin-block: calc(-1 * var(--k-space-2));
+    }
+
+    &__divider {
+      flex: none;
+      width: var(--k-line);
+      height: var(--k-space-20);
+      margin-inline: var(--k-space-4);
+      background: var(--k-border);
+    }
+
     &__actions {
       display: flex;
       flex-wrap: wrap;
@@ -238,10 +251,11 @@ onUnmounted(stopFit)
 
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
-      --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px);
+      --admin-bar-divider: calc(var(--k-line) + 2 * var(--k-space-4) + var(--k-space-8));
+      --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--admin-bar-divider) + 28px);
 
       &:has(.admin-bell) {
-        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + 28px + var(--k-h-control-sm) + var(--k-space-8));
+        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--admin-bar-divider) + 28px + var(--k-h-control) + var(--k-space-8));
       }
       display: grid;
       grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
@@ -252,7 +266,7 @@ onUnmounted(stopFit)
       padding-block: 0;
 
       &:not(:has(.admin-bar__actions)) {
-        --admin-bar-reserve: calc(28px + var(--k-h-control-sm) + var(--k-space-8));
+        --admin-bar-reserve: calc(var(--admin-bar-divider) + 28px + var(--k-h-control) + var(--k-space-8));
       }
 
       .admin-bar__head {
@@ -331,6 +345,35 @@ onUnmounted(stopFit)
     }
   }
 
+  .admin-bar:has(.record-actions) {
+    .admin-bell {
+      margin-inline: calc(-1 * var(--k-space-6));
+    }
+
+    .admin-bar__divider {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .admin-bar:has(.record-actions) {
+      .admin-bar__tools {
+        position: relative;
+      }
+
+      .admin-bell {
+        margin-inline: calc(-1 * var(--k-space-2));
+      }
+
+      .admin-bar__divider {
+        display: block;
+        position: absolute;
+        inset-inline-start: calc(-1 * var(--k-space-4));
+        margin: 0;
+      }
+    }
+  }
+
   .admin-bar__reserve {
     position: absolute;
     inset-block-start: 0;
@@ -357,6 +400,10 @@ onUnmounted(stopFit)
       display: contents;
     }
 
+    .admin-bar__divider {
+      display: none;
+    }
+
     .admin-bar__actions {
       margin-inline-start: auto;
     }
@@ -370,14 +417,7 @@ onUnmounted(stopFit)
     .admin-bar:has(.admin-bell) {
       .admin-bar__head,
       .admin-bar__actions:not(:has(.record-actions)) {
-        padding-inline-end: calc(var(--k-h-control-sm) + var(--k-space-4));
-      }
-
-      &:has(.admin-bell__count) {
-        .admin-bar__head,
-        .admin-bar__actions:not(:has(.record-actions)) {
-          padding-inline-end: calc(var(--k-h-control-sm) + var(--k-space-4) + var(--k-space-24) + var(--k-space-4));
-        }
+        padding-inline-end: calc(var(--k-h-control) + var(--k-space-8));
       }
     }
 

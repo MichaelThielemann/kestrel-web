@@ -107,6 +107,14 @@ describe('the bell', () => {
     expect(calls).toEqual([])
   })
 
+  it('gives the bell the full control size', async () => {
+    const wrapper = await mountBell()
+
+    const classes = wrapper.get('[data-test="inbox-bell"]').classes()
+    expect(classes).toContain('ui-button--icon')
+    expect(classes).toContain('ui-button--icon-md')
+  })
+
   it('shows the bell without a count while nothing is unread, and reads the count as a background request', async () => {
     const wrapper = await mountBell()
     const bell = wrapper.get('[data-test="inbox-bell"]')

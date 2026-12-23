@@ -50,7 +50,7 @@ function cancelRemoveAll(value: boolean): void {
   <template v-if="available">
     <KestrelUiPopover :open="open" align="end" :label="t('inbox.title')" @update:open="onOpen">
       <template #trigger>
-        <KestrelUiButton ref="trigger" variant="icon" size="sm" class="admin-bell" :aria-label="label" data-test="inbox-bell">
+        <KestrelUiButton ref="trigger" variant="icon" size="md" class="admin-bell" :aria-label="label" data-test="inbox-bell">
           <KestrelUiIcon name="bell" :size="18" />
           <KestrelUiBadge v-if="inbox.unread.value > 0" variant="counter" tone="accent" class="admin-bell__count" aria-hidden="true">{{ badgeCount(inbox.unread.value) }}</KestrelUiBadge>
         </KestrelUiButton>
@@ -87,16 +87,16 @@ function cancelRemoveAll(value: boolean): void {
 
 #{$root} {
   .admin-bell {
-    margin-inline: calc(-1 * var(--k-space-4));
+    position: relative;
 
     &__count {
-      flex: none;
-      position: relative;
-      inset-block-start: calc(-1 * var(--k-space-4));
-      margin-inline-start: var(--k-space-2);
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 50%;
       min-block-size: var(--k-space-16);
       min-inline-size: var(--k-space-16);
       line-height: 1;
+      box-shadow: 0 0 0 2px var(--k-bg-surface);
       pointer-events: none;
     }
   }

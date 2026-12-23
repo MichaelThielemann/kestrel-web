@@ -43,6 +43,15 @@ describe('KestrelAdminBar', () => {
     wrapper.unmount()
   })
 
+  it('sets the tools off from the actions with a divider that screen readers skip', async () => {
+    const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
+
+    const first = wrapper.get('.admin-bar__tools').element.firstElementChild
+    expect(first?.classList.contains('admin-bar__divider')).toBe(true)
+    expect(first?.getAttribute('aria-hidden')).toBe('true')
+    wrapper.unmount()
+  })
+
   it('takes an own heading through the title slot', async () => {
     const wrapper = await mountSuspended(AdminBar, { slots: { title: () => 'System' } })
 
