@@ -31,9 +31,10 @@ const src = computed(() => (current.value ? cropSource(current.value) : null) ??
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
 const waiting = computed(() => saving.value || busy.value || rendering.active.value)
+const afterSave = (text: string) => `${t('mediaCrop.savedShort')} ${text}`
 const progress = computed(() => {
   if (!waiting.value) return ''
-  return saving.value || busy.value ? t('mediaCrop.saving') : rendering.text.value
+  return saving.value || busy.value ? t('mediaCrop.saving') : afterSave(rendering.text.value)
 })
 const phase = computed<'saving' | 'generating' | null>(() => {
   if (saving.value || busy.value) return 'saving'
@@ -52,7 +53,7 @@ function onRendered(outcome: CropRenderingOutcome): void {
   const canManage = canRetryVariants(capabilities)
   if (outcome === 'ready') toast.success(t('mediaCrop.rendered'))
   else if (outcome === 'failed') toast.warning(t(canManage ? 'mediaCrop.renderFailed' : 'mediaCrop.renderFailedAsk'))
-  else toast.warning(t(canManage ? 'mediaCrop.renderStalled' : 'mediaCrop.renderStalledAsk'))
+  else toast.warning(t(canManage ? 'mediaCrop.renderStalled' : 'mediaCrop.renderStalledAsk'), 0)
   if (props.open) emit('update:open', false)
 }
 
@@ -69,7 +70,7 @@ watch(() => props.open, (isOpen) => {
 }, { immediate: true })
 
 const stopPhase = watch(phase, (next) => {
-  if (next) status.value = t(next === 'saving' ? 'mediaCrop.saving' : 'mediaCrop.generating')
+  if (next) status.value = next === 'saving' ? t('mediaCrop.saving') : afterSave(t('mediaCrop.generating'))
 })
 onUnmounted(stopPhase)
 

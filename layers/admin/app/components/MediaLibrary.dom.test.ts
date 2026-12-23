@@ -989,6 +989,53 @@ describe('MediaLibrary pick-mode availability polling', () => {
   })
 })
 
+describe('MediaLibrary with images still being rendered', () => {
+  const unregisterAll: (() => void)[] = []
+
+  beforeEach(() => {
+    useSchema().clear()
+    schema.features = ['images']
+  })
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schema.features = []
+    clearNuxtData()
+  })
+
+  async function library(count: number) {
+    const items = Array.from({ length: count }, (_, i) => ({ ...pickItem(`p${i}`, `p${i}.jpg`, '', true), variantCounts: { done: 7, pending: 6, error: 0, failed: 0 } }))
+    const polled: string[][] = []
+    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: (event) => {
+        const ids = getQuery(event).ids
+        if (typeof ids !== 'string') return { items, total: items.length }
+        polled.push(ids.split(','))
+        return { items: items.filter((item) => ids.split(',').includes(item.id)), total: items.length }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
+    const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    return { wrapper, polled }
+  }
+
+  it('shows the progress on the tile after a load of the list', async () => {
+    const { wrapper } = await library(1)
+    await vi.waitFor(() => expect(wrapper.get('[data-test="file-p0"]').text()).toContain('7/13'))
+  })
+
+  it('asks for all of them in one request, at most 200 ids', async () => {
+    const { polled } = await library(250)
+    await vi.waitFor(() => expect(polled.length).toBeGreaterThan(0))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(polled).toHaveLength(1)
+    expect(polled[0]).toHaveLength(200)
+  })
+})
+
 function pickItem(id: string, filename: string, folder: string, available: boolean): MediaItem {
   return {
     id, filename, folder, contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available,

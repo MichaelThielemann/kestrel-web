@@ -132,7 +132,7 @@ describe('MediaCropEditor while variants render', () => {
     await saveFocus()
     await vi.waitFor(() => expect(rendering()).toBe(en['mediaCrop.saving']))
     answer(photo(counts(1, 2), FOCUS))
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
     wrapper.unmount()
   })
 
@@ -157,7 +157,7 @@ describe('MediaCropEditor while variants render', () => {
 
     await saveFocus()
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toEqual([[saved]]))
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
     expect(wrapper.emitted('update:open')).toBeUndefined()
     expect(button(en['common.close'])).toBeDefined()
     expect(button(en['common.save'])?.getAttribute('aria-busy')).toBe('true')
@@ -176,7 +176,7 @@ describe('MediaCropEditor while variants render', () => {
     const confirmed = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     await saveFocus()
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (0 of 2)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (0 of 2)'))
     button(en['common.close'])?.click()
 
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
@@ -205,7 +205,7 @@ describe('MediaCropEditor while variants render', () => {
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
     await saveFocus()
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
     expect(toasts()).toEqual([])
 
     listed = counts(3, 0)
@@ -282,13 +282,20 @@ describe('MediaCropEditor while variants render', () => {
     wrapper.unmount()
   })
 
+  it('keeps the notice of a slow rendering until it is dismissed, as nothing else says it', async () => {
+    const wrapper = await stallRendering()
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+    expect(toasts()).toEqual([['warning', en['mediaCrop.renderStalledAsk']]])
+    wrapper.unmount()
+  }, 20_000)
+
   it('confirms the save in a toast when it is closed while variants render, and when there is nothing to follow', async () => {
     const saved = photo(counts(0, 2), FOCUS)
     api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
     const wrapper = await mountEditor(photo(counts(2, 0)))
 
     await saveFocus()
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (0 of 2)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (0 of 2)'))
     expect(toasts()).toEqual([])
     button(en['common.close'])?.click()
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
@@ -318,12 +325,12 @@ describe('MediaCropEditor while variants render', () => {
     await saveFocus()
     await vi.waitFor(() => expect(liveStatus()).toBe(en['mediaCrop.saving']))
     answer(saved)
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
-    expect(liveStatus()).toBe(en['mediaCrop.generating'])
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
+    expect(liveStatus()).toBe(`Crop saved. ${en['mediaCrop.generating']}`)
 
     listed = counts(2, 1)
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (2 of 3)'), { timeout: 4000 })
-    expect(liveStatus()).toBe(en['mediaCrop.generating'])
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (2 of 3)'), { timeout: 4000 })
+    expect(liveStatus()).toBe(`Crop saved. ${en['mediaCrop.generating']}`)
     expect(liveStatus()).not.toMatch(/\d/)
     wrapper.unmount()
   })
@@ -361,7 +368,7 @@ describe('MediaCropEditor while variants render', () => {
     expect(puts()).toBe(1)
 
     answer(saved)
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
     button(en['common.save'])?.click()
     await nextTick()
     expect(puts()).toBe(1)
@@ -429,7 +436,7 @@ describe('MediaCropEditor while variants render', () => {
     await nextTick()
     button(en['common.save'])?.focus()
     button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
 
     expect(document.activeElement).toBe(button(en['common.save']))
     expect(document.activeElement).not.toBe(document.body)
@@ -447,7 +454,7 @@ describe('MediaCropEditor while variants render', () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     expect(document.activeElement).toBe(document.body)
     button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(rendering()).toBe('Generating variants (1 of 3)'))
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (1 of 3)'))
 
     expect(document.activeElement).not.toBe(document.body)
     expect(q('.media-crop')?.contains(document.activeElement)).toBe(true)

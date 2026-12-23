@@ -1504,6 +1504,7 @@ export const en = {
   'mediaCrop.renderFailedAsk': "Crop saved, but some variants couldn't be generated. An administrator can retry them.",
   'mediaCrop.renderStalled': 'Crop saved. Generating the variants is taking longer than expected. Check the status under System → Images.',
   'mediaCrop.renderStalledAsk': 'Crop saved. Generating the variants is taking longer than expected. An administrator can check the status.',
+  'mediaCrop.savedShort': 'Crop saved.',
   'mediaCrop.saved': 'Crop saved. Changed variants are rendered again.',
   'mediaCrop.saveFailed': "Couldn't save the crop.",
   'mediaCrop.discardConfirm': 'Discard the unsaved crop changes?',

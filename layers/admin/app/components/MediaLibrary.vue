@@ -55,7 +55,7 @@ const { busy: opsBusy, error: opError, errorTone: opErrorTone, port: opsPort } =
 const mediaLibraryRef = ref<HTMLElement | null>(null)
 const itemsRef = ref<HTMLElement | null>(null)
 const listedIds = computed<ReadonlySet<string>>(() => new Set(files.value.map((f) => f.id)))
-const mediaUploads = useMediaLibraryUploads({ folder, view, listedIds, fetchLibrary: lib.fetchLibrary, t, root: mediaLibraryRef })
+const mediaUploads = useMediaLibraryUploads({ folder, view, files, listedIds, fetchLibrary: lib.fetchLibrary, t, root: mediaLibraryRef })
 const { gridTileUploads, onDismissUpload: dismissUpload, previewFor, variantResults, stalledIds, limitError, track } = mediaUploads
 
 const mode = !props.pick ? 'library' : props.multiple ? 'pick-multi' : 'pick-single'

@@ -1,4 +1,5 @@
-import { computed, nextTick, type Ref } from 'vue'
+import { computed, nextTick, watch, type Ref } from 'vue'
+import type { MediaItem } from '#kestrel-admin/types/api'
 import type { Translate } from '#kestrel-admin/actions/types'
 import { useLiveAnnouncer } from './useLiveAnnouncer'
 import { useMediaUpload, type UploadItem } from './useMediaUpload'
@@ -9,7 +10,9 @@ import { variantAnnouncement, type VariantResult } from '../utils/variant-announ
 
 export interface UseMediaLibraryUploadsOptions {
   folder: Ref<string>
-  /** Ids of the files the library lists right now. */
+  /** The files the library lists right now; those still being rendered are followed. */
+  files: Ref<readonly MediaItem[]>
+  /** Ids of those files. */
   listedIds: Ref<ReadonlySet<string>>
   view: Ref<'grid' | 'table'>
   fetchLibrary: () => Promise<void>
@@ -19,9 +22,12 @@ export interface UseMediaLibraryUploadsOptions {
 }
 
 export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
-  const { folder, view, listedIds, fetchLibrary, t, root } = options
+  const { folder, view, files, listedIds, fetchLibrary, t, root } = options
   const preview = useUploadPreview()
   const variantWatch = useVariantWatch()
+  watch(files, (list) => {
+    for (const file of list) if ((file.variantCounts?.pending ?? 0) > 0) variantWatch.track(file.id)
+  }, { immediate: true })
   const { message: announcement, announce } = useLiveAnnouncer<VariantResult>((results) => variantAnnouncement(results, t))
 
   function onReady(item: UploadItem) {

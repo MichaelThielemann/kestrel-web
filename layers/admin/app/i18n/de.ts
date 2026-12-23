@@ -1506,6 +1506,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.renderFailedAsk': 'Ausschnitt gespeichert, aber einige Varianten konnten nicht erzeugt werden. Ein Administrator kann sie erneut versuchen.',
   'mediaCrop.renderStalled': 'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Stand unter System → Bilder prüfen.',
   'mediaCrop.renderStalledAsk': 'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Ein Administrator kann den Stand prüfen.',
+  'mediaCrop.savedShort': 'Ausschnitt gespeichert.',
   'mediaCrop.saved': 'Ausschnitt gespeichert. Geänderte Varianten werden neu berechnet.',
   'mediaCrop.saveFailed': 'Der Ausschnitt konnte nicht gespeichert werden.',
   'mediaCrop.discardConfirm': 'Ungespeicherte Änderungen am Ausschnitt verwerfen?',
