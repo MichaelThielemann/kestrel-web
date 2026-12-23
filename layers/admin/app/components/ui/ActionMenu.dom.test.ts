@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
 import ActionMenu from './ActionMenu.vue'
 import type { MenuItem } from './Menu.vue'
 import PortalHost from './PortalHost.vue'
@@ -167,5 +168,28 @@ describe('ActionMenu without a trigger of the caller', () => {
     expect(button.attributes('aria-busy')).toBe('true')
     expect(menu.find('.ui-spinner').exists()).toBe(true)
     expect(menu.find('.ui-icon').exists()).toBe(false)
+  })
+})
+
+describe('ActionMenu while busy', () => {
+  it.each(['Enter', ' ', 'ArrowDown'])('does not open on %j, and opens on it again once it is idle', async (key) => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, { props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', busy: true }, attachTo: document.body })
+    onTestFinished(() => menu.unmount())
+    const press = () => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      menu.get('button').element.dispatchEvent(event)
+      return event
+    }
+
+    expect(press().defaultPrevented).toBe(true)
+    await nextTick()
+    expect(document.querySelector('.ui-menu')).toBeNull()
+    expect(menu.get('button').attributes('aria-expanded')).toBe('false')
+
+    await menu.setProps({ busy: false })
+    press()
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
   })
 })

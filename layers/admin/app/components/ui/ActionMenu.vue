@@ -35,6 +35,14 @@ defineExpose({ isOpen: () => open.value, close: () => { open.value = false } })
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
 
+const OPENING_KEYS = ['Enter', ' ', 'ArrowDown']
+
+function blockOpeningWhileBusy(event: KeyboardEvent) {
+  if (!props.busy || !OPENING_KEYS.includes(event.key)) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+
 function choose(event: Event, value: string) {
   if (props.selection === 'multiple') event.preventDefault()
   emit('select', value)
@@ -48,7 +56,7 @@ function choose(event: Event, value: string) {
         <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
           <slot />
         </button>
-        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
+        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" @keydown.capture="blockOpeningWhileBusy">
           <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
         </UiButton>
       </slot>
