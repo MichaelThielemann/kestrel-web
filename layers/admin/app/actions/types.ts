@@ -89,6 +89,8 @@ export interface EditFormPort {
   /** What the row at `index` of the repeater `field` says, to name it in a message; `''` when it says nothing. */
   rowLabel?: (field: string, index: number) => string
   fieldKeys: () => string[]
+  /** The label of a field in the admin's language, to name it in a message. */
+  fieldLabel?: (name: string) => string
   /** The locale being edited and the locales of the content, to tell a schema problem of this locale from one of another. */
   locales?: () => { locale: string, locales: readonly string[] }
   dirtyKeys: () => string[]

@@ -1,6 +1,7 @@
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, withDetail } from '../utils/api-failure'
+import { withFix } from '../utils/display-text'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
@@ -113,11 +114,13 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         const conflict = err.code === 'CONFLICT'
         let refused: boolean
         let message: string
+        let fix: string | undefined
         if (conflict && typeof err.details?.bytes === 'number') {
           refused = true
           message = t('revisions.skippedCannotRestore')
         } else {
           const paths = localizedPathProblems(deps, err.details)
+          fix = paths.fix
           const wording: ProblemWording = {
             message: (text) => humanizeSchemaMessage(t, deps.lang?.(), text),
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
@@ -135,7 +138,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
         }
         ctx.input.ops.setRefused(refused, refused && !conflict)
-        ctx.input.ops.setError?.(refused ? message : failureDisplay(t, message, err))
+        ctx.input.ops.setError?.(refused ? withFix(message, fix) : failureDisplay(t, message, err))
         ctx.fail(message)
       },
     }),

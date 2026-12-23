@@ -1,5 +1,5 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
-import { failedBlockName, renderFailureView, type RenderFailureView } from './render-failure'
+import { failedBlockName, renderFailureView, repairStep, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -26,6 +26,10 @@ export interface DeliveryNote {
 export interface DeliveryReader {
   manages: boolean
   canOpen: (type: string) => boolean
+  /** May change an entry of the type. */
+  canWrite: (type: string) => boolean
+  /** Changes a live entry of the type through a working copy, which is published apart from saving. */
+  savesCopy: (type: string) => boolean
   typeLabel: (type: string) => string
   /** May render an entry of the type again. */
   canRender?: (type: string) => boolean
@@ -34,7 +38,7 @@ export interface DeliveryReader {
 function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReader): RenderFailureView | undefined {
   if (output.what !== 'render') return undefined
   const entry = { error: output.error, staleError: null, stale: true, staleFailed: output.attemptsLeft === 0 }
-  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: reader.canOpen(output.type) ? 'save' as const : 'none' as const }
+  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: repairStep({ canWrite: reader.canWrite(output.type), savesCopy: reader.savesCopy(output.type), copy: undefined }) }
   return renderFailureView(t, entry, options, failedBlockName(t, '', [], {}))
 }
 
@@ -53,7 +57,9 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
     ...(failure
       ? { failure }
-      : { cause: t(reader.manages ? 'reason.seeServerMessage' : 'reason.details.editor'), ...(reader.manages && outputs[0] ? { server: outputs[0].error } : {}) }),
+      : reader.manages
+        ? { cause: t('reason.seeServerMessage'), ...(outputs[0] ? { server: outputs[0].error } : {}) }
+        : { cause: t('reason.unknownCause'), fix: t('reason.details.editor') }),
     rows: outputs.map((output): WithheldRow => {
       const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
       if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')
@@ -61,6 +67,13 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     }),
     more: 0,
   }))
+}
+
+/** Whether the notes built from `listed` and the count of unlisted failures already say every page `status` counts as failed. */
+export function failuresSaidByNotes(status: StaleStatus, listed: readonly FailedOutput[]): boolean {
+  const renders = listed.filter((output) => output.what === 'render').length
+  const hidden = Math.max(0, status.failures.total - status.failures.withoutType - listed.length)
+  return renders > 0 && renders + hidden >= status.failed
 }
 
 /**
@@ -71,21 +84,21 @@ export function deliveryNotes(t: Translate, status: StaleStatus | null, listed: 
   if (!status) return []
   const notes = failureGroups(t, listed, reader)
   const hidden = status.failures.total - status.failures.withoutType - listed.length
-  const pointer = reader.manages ? undefined : t('reason.details.editor')
-  if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), ...(pointer === undefined ? {} : { cause: pointer }), rows: [], more: 0 })
+  const referral = reader.manages ? {} : { fix: t('reason.details.editor') }
+  if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), ...referral, rows: [], more: 0 })
   if (status.failures.withoutType > 0) {
     notes.push({
       key: 'withoutType',
       tone: 'failed',
       text: counted(t, 'delivery.withoutType', status.failures.withoutType),
-      ...(reader.manages ? { cause: t('delivery.withoutTypeLog'), fix: t('delivery.withoutTypeFix') } : { cause: t('reason.details.editor') }),
+      ...(reader.manages ? { cause: t('delivery.withoutTypeLog'), fix: t('delivery.withoutTypeFix') } : referral),
       rows: [],
       more: 0,
     })
   }
   const orphans = status.orphans?.count ?? 0
   if (orphans > 0) {
-    notes.push({ key: 'orphans', tone: 'info', text: counted(t, 'delivery.orphans', orphans), cause: reader.manages ? t('delivery.orphansLog') : t('reason.details.editor'), rows: [], more: 0 })
+    notes.push({ key: 'orphans', tone: 'info', text: counted(t, 'delivery.orphans', orphans), ...(reader.manages ? { cause: t('delivery.orphansLog') } : referral), rows: [], more: 0 })
   }
   return notes
 }

@@ -33,8 +33,8 @@ const { t } = useT()
             <td class="insights-num">{{ f.status }}</td>
             <td class="insights-nowrap">{{ f.code ?? '—' }}</td>
             <td><span v-if="f.step" class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></span><template v-else>—</template></td>
-            <td class="insights-failures__message"><KestrelFailureCell :failure="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
-            <td><span class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></span></td>
+            <td class="insights-failures__message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
+            <td class="insights-failures__run"><span class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></span></td>
           </tr>
         </template>
       </KestrelUiTable>
@@ -48,6 +48,10 @@ const { t } = useT()
 #{$root} {
   .insights-failures__kind {
     color: var(--k-text-secondary);
+  }
+
+  .insights-failures__run {
+    min-width: 9rem;
   }
 
   .insights-failures__message {

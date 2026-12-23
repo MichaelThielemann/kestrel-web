@@ -63,10 +63,7 @@ function fixOf(t: Translate, keys: ServerReasonKeys, reason: string, step: strin
 export function readerFailure(t: Translate, server: string | null, reason: string | null | undefined, step = ''): WordedFailure {
   if (manages) return wordedFailure(t, server, reason, step)
   const worded = reason ? reasonText(t, { step, details: { reason } }) : null
-  const pointer = t('reason.details.editor')
-  const cause = worded === null ? pointer : worded.message.endsWith(pointer) ? worded.message : `${worded.message} ${pointer}`
-  const fix = worded?.fix === t('reason.askAdministrator') ? undefined : worded?.fix
-  return { cause, ...(fix === undefined ? {} : { fix }), server: null }
+  return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor'), server: null }
 }
 
 /**
@@ -82,12 +79,10 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   const area = areaOf(reason, step)
   if (area === null) return null
   const keys = serverReasonKeys(area, reason)
-  const pointer = () => t(manages ? 'reason.details.admin' : 'reason.details.editor')
-  if (keys.cause === 'reason.unrecognised') {
-    return { message: `${manages ? causeOf(t, keys, details) : t('reason.unknownCause')} ${pointer()}` }
-  }
+  const referred = (message: string): ReasonText => (manages ? { message: `${message} ${t('reason.details.admin')}` } : { message, fix: t('reason.details.editor') })
+  if (keys.cause === 'reason.unrecognised') return referred(manages ? causeOf(t, keys, details) : t('reason.unknownCause'))
   const message = causeOf(t, keys, details)
-  if (reason === 'unknown' || reason === 'storage-unknown') return { message: `${message} ${pointer()}` }
+  if (reason === 'unknown' || reason === 'storage-unknown') return referred(message)
   const fix = fixOf(t, keys, reason, step)
   return fix === undefined ? { message } : { message, fix }
 }

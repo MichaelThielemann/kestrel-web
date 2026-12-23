@@ -133,7 +133,7 @@ describe('SystemImagesFailures', () => {
       const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label'))
       expect(labels).toHaveLength(2)
       expect(new Set(labels).size).toBe(2)
-      expect(labels.every((label) => label?.startsWith(en['replication.noteDetails'] ?? ''))).toBe(true)
+      expect(labels.map((label) => label?.split(':')[0]).toSorted()).toEqual([en['reason.serverMessage'], en['replication.noteDetails']].toSorted())
     })
 
     it('keeps an opened disclosure open when a poll delivers the same rows again or one more', async () => {

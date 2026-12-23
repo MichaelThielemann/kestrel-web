@@ -215,8 +215,8 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           </KestrelUiAlert>
           <KestrelUiAlert v-if="job && (job.state === 'running' || job.state === 'error')" :variant="job.state === 'error' ? 'error' : 'info'">
             <template v-if="job.state === 'error'">
-              {{ t('images.jobFailed') }} <KestrelInlineCodeText :text="jobFailure?.message ?? t('images.jobFailedHint')" />
-              <KestrelUiFixLine v-if="jobFailure?.fix" :fix="jobFailure.fix" />
+              {{ t('images.jobFailed') }}
+              <KestrelUiFailureLines :cause="jobFailure?.message ?? t('images.jobFailedHint')" :fix="jobFailure?.fix" />
             </template>
             <template v-else>{{ t('images.jobRunning', { done: job.done, total: job.total, failed: job.failed }) }} ({{ relative(job.startedAt) }})</template>
           </KestrelUiAlert>

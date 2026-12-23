@@ -568,7 +568,9 @@
   administrator.
 - System → Delivery, System → Events and the recorded failures in the insights show the English text of the server
   folded under "Server message", below a cause in the admin language or, where the server names no known reason,
-  below a sentence that points to that text.
+  below a sentence that says so. A referral to an administrator stands on the "Fix" line. A refused cascade, a stopped
+  export and a save that would empty a required field of a live entry, which reads as a warning naming the fields, say
+  what to do on that line too.
 - System → Delivery lists failed and withheld outputs by cause, says how many failures the lists leave out, and names
   failures of content types the model no longer knows and addresses with files no page owns. Every content type has a
   `<type>TypeStatus` route (`pageTypeStatus` for pages), `GET /admin/delivery-status/<type>`, for whoever manages it.

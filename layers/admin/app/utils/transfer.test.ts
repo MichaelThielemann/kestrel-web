@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText } from './transfer'
+import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, exportRefusalFix } from './transfer'
 import type { TransferReportItem } from '../types/api'
 
 const t = (key: string, params?: Record<string, unknown>) => translate(en, en, key, params)
@@ -137,5 +137,16 @@ describe('transferRefusalText on an import', () => {
   it('reads a reason only an export gives as unknown instead of speaking of an export', () => {
     expect(transferRefusalText({ reason: 'read' }, t, (area) => area, 'import')).toBe(en['transfer.refused.other'])
     expect(transferRefusalText({ reason: 'checksum' }, t, (area) => area, 'import')).toBe(en['transfer.refused.checksum'])
+  })
+})
+
+describe('exportRefusalFix', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params?.area ? `${key}:${String(params.area)}` : key)
+  const area = (name: string) => `[${name}]`
+
+  it('says what to do about a forbidden and an expired export and nothing about the others', () => {
+    expect(exportRefusalFix({ reason: 'forbidden' }, t, area)).toBe('transfer.refused.forbidden.fix')
+    expect(exportRefusalFix({ reason: 'expired' }, t, area)).toBe('transfer.refused.expired.fix')
+    expect(exportRefusalFix({ reason: 'read' }, t, area)).toBeUndefined()
   })
 })

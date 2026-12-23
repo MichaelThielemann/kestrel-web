@@ -43,6 +43,7 @@ const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? [])
   name: problem.name,
   message: problem.text,
   lines: problem.lines,
+  ...(problem.fix === undefined ? {} : { fix: problem.fix }),
   tone: 'warning',
   status: { text: problem.partial ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: 'triangle-alert', tone: 'warning' },
   ...(problem.holder === undefined ? {} : { holder: problem.holder }),

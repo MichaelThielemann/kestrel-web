@@ -14,8 +14,7 @@ const emit = defineEmits<{ jump: [id: string] }>()
         <div class="render-failure__text">
           <KestrelUiButton v-if="row.id" variant="bare" class="render-failure__jump" @click="emit('jump', row.id)">{{ row.name }}</KestrelUiButton>
           <strong v-else-if="row.name" class="render-failure__name">{{ row.name }}</strong>
-          <span class="render-failure__cause">{{ row.cause }}</span>
-          <KestrelUiFixLine v-if="row.fix" :fix="row.fix" />
+          <KestrelUiFailureLines :cause="row.cause" :fix="row.fix" />
         </div>
       </li>
     </KestrelUiRowList>
@@ -34,8 +33,6 @@ const emit = defineEmits<{ jump: [id: string] }>()
     display: flex;
     flex-direction: column;
     gap: var(--k-space-8);
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
 
     &__list {
       max-block-size: min(21.5rem, 45vh);
@@ -97,10 +94,6 @@ const emit = defineEmits<{ jump: [id: string] }>()
 
     &__more {
       font-weight: var(--k-weight-medium);
-    }
-
-    &__cause {
-      color: var(--k-danger-text);
     }
   }
 }

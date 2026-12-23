@@ -16,9 +16,8 @@ const { t } = useT()
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
-#{$root} {
-  .server-message__text {
-    overflow-wrap: anywhere;
-  }
+#{$root} .server-message .server-message__text {
+  hyphens: manual;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -25,9 +25,7 @@ const { t } = useT()
       <KestrelUiIcon :name="tone === 'failed' ? 'triangle-alert' : 'info'" :size="16" />
       <div class="delivery-note__text">
         <p>{{ text }} <slot /></p>
-        <p v-if="cause" class="delivery-note__cause"><KestrelInlineCodeText :text="cause" /></p>
-        <KestrelUiFixLine v-if="fix" :fix="fix" />
-        <KestrelServerMessage v-if="server" :text="server" />
+        <KestrelUiFailureLines v-if="cause || fix || server" :cause="cause" :fix="fix" :server="server" />
         <RenderFailureList v-if="failure" :failure="failure" />
       </div>
     </div>
@@ -86,7 +84,6 @@ const { t } = useT()
       overflow-wrap: anywhere;
     }
 
-    &__cause,
     &__aside {
       color: var(--k-text-secondary);
     }

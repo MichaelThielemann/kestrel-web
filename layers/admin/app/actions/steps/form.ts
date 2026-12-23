@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
-import { joinTexts, plainText, withMessage } from '../../utils/display-text'
+import { joinTexts, plainText, withFix, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -272,6 +272,36 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
   })
 }
 
+interface IncompleteDetails { gaps?: { locale?: string, paths: string[] }[], total?: number }
+
+function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails): void {
+  const { gaps = [], total = 0 } = boundaryCast<IncompleteDetails>(details, 'json')
+  const current = form.locales?.().locale
+  const blocksField = form.blocksField()
+  const blockErrors: BlockErrors = new Map()
+  const names: string[] = []
+  for (const { locale, paths } of gaps) {
+    const here = locale === undefined || current === undefined || locale === current
+    for (const pointer of paths) {
+      const [field = ''] = pointer.split('/').filter(Boolean)
+      if (!form.fieldKeys().includes(field)) continue
+      const label = form.fieldLabel?.(field) ?? field
+      const name = here ? label : `${label} (${locale.toUpperCase()})`
+      if (!names.includes(name)) names.push(name)
+      if (!here) continue
+      const block = field === blocksField ? blockErrorFromPointer(t, lang, form.blocks(), { pointer, message: t('validation.required') }) : null
+      if (block) blockErrors.set(block.blockId, [...(blockErrors.get(block.blockId) ?? []), { field: block.field, message: block.message, path: block.path }])
+      else form.setFieldError(field, t('validation.required'))
+    }
+  }
+  if (blockErrors.size) form.setBlockErrors(blockErrors)
+  const unlisted = total - gaps.reduce((sum, gap) => sum + gap.paths.length, 0)
+  const listed = names.join(', ')
+  const fields = unlisted > 0 ? t('editor.incompleteMore', { fields: listed, n: unlisted }) : listed
+  const message = names.length ? t('editor.incomplete', { fields }) : t('reason.content.incomplete')
+  form.setFormError({ message, fix: t('reason.content.incomplete.fix') }, 'warning')
+}
+
 export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.mapErrors', (ctx) => {
     const { deps, form } = ctx.input
@@ -280,7 +310,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (!failure) return
     const { code, retryable, details } = failure
     const { t } = deps
-    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(failureDisplay(t, text, failure, { save: true, idApart: true }), tone)
+    let fix: string | undefined
+    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: true, idApart: true }), fix), tone)
     const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
 
     if (code === 'UNAUTHENTICATED') return
@@ -292,8 +323,14 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       return
     }
 
+    if (code === 'VALIDATION' && details?.reason === 'incomplete') {
+      mapIncomplete(t, deps.lang?.(), form, details)
+      return
+    }
+
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)
+      fix = problems.fix
       const shown = problems.text || answered('editor.saveFailed')
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, failure)) return
@@ -339,6 +376,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
 
     if (code === 'CONFLICT') {
       const problems = localizedPathProblems(deps, details)
+      fix = problems.fix
       mapFieldDetails(t, deps.lang?.(), form, problems.details)
       setFormError(problems.text || answered('editor.saveConflict'), problems.text ? 'warning' : undefined)
       return

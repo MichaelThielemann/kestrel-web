@@ -30,6 +30,10 @@ export const compactText = (parts: FailureParts): DisplayText => (parts.technica
 export const withMessage = (text: DisplayText, change: (message: string) => string): DisplayText =>
   typeof text === 'string' ? change(text) : { ...text, message: change(text.message) }
 
+/** `text` with `fix` as what to do about it; unchanged without one. */
+export const withFix = (text: DisplayText, fix: string | undefined): DisplayText =>
+  fix === undefined ? text : compactText({ message: messageOf(text), technical: technicalOf(text), fix })
+
 /** Several texts as one: their sentences in order, followed by all their technical segments. */
 export function joinTexts(texts: readonly DisplayText[]): DisplayText {
   const technical: TechnicalPart[] = []

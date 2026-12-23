@@ -1,5 +1,5 @@
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { seesServerDetail, wordedFailure } from './reason-text'
+import { readerFailure } from './reason-text'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -51,9 +51,8 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
 }
 
 function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause: string, fix?: string } {
-  const { server, ...worded } = wordedFailure(t, outcome.error, outcome.reason, 'delivery.export')
-  const named = worded.cause !== t('reason.seeServerMessage')
-  return { ...worded, error: named && !seesServerDetail() ? null : server }
+  const { server, ...worded } = readerFailure(t, outcome.error, outcome.reason, 'delivery.export')
+  return { ...worded, error: server }
 }
 
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {

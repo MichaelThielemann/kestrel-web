@@ -3,6 +3,8 @@ import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document } from '#kestrel-admin/types/api'
 import { rowTitle } from '../utils/row-title'
+import { resolveLocalized } from '../utils/localized'
+import { humanizeFieldName } from '../utils/humanize'
 import { blocksOf, snapshotValues, toSubmitResult, type SubmitResult } from '../utils/edit-form'
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
@@ -120,6 +122,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       blocksField: () => blocksField.value,
       rowLabel: (name, index) => rowLabelOf(fields.value[name], values[name], index),
       fieldKeys,
+      fieldLabel: (name) => resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
       locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
       dirtyKeys: () => dirtyKeys(),
       bodyFor,

@@ -1350,6 +1350,7 @@ Kit inventory:
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
 - `Disclosure.vue` — a native `details` with a chevron before the `summary` slot; `label` names the summary for
   assistive technology where its text repeats. The content sits in a box, or without one with `plain`.
+- `FailureLines.vue` — one failure in three parts: the cause in the text colour, the fix as a "Fix" line (`FixLine.vue`) and, folded, the English message of the server. The font size is the one of its container.
 - `FactList.vue` — a `dl` of labels and values in two columns; each pair is a `div` with `dt` and `dd`.
   `values="end"` aligns the values to the end, `labels="secondary"` gives the labels the stronger text colour a
   tinted surface needs.

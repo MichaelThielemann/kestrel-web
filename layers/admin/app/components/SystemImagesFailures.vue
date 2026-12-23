@@ -34,7 +34,7 @@ const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.c
               <td>
                 <NuxtLink v-if="names.get(f.mediaId)" class="images-failures__media" :to="{ path: '/admin/media', query: { file: f.mediaId } }"><KestrelUiBreakableText :text="names.get(f.mediaId) ?? ''" /></NuxtLink>
                 <span v-else-if="stateOf(f.mediaId) === 'pending'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
-                <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
+                <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" kind="details" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
               </td>
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>

@@ -144,7 +144,7 @@ describe('what the editor says about a page its render left parts out of', () =>
     const failure = view(Array.from({ length: 12 }, () => threw('b', '1')))
     expect(failure?.rows).toHaveLength(10)
     expect(failure?.rows.every((row) => row.fix === undefined)).toBe(true)
-    expect(failure).toMatchObject({ more: '2 more parts of the page could not be rendered.', where: 'The causes are in the server log.', fix: FIX.blockRender })
+    expect(failure).toMatchObject({ more: 'More parts of the page could not be rendered.', where: 'The causes are in the server log.', fix: FIX.blockRender })
   })
 
   it('reads the last failed attempt rather than the delivery before it', () => {

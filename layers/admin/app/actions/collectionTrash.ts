@@ -38,6 +38,8 @@ export interface TrashRestoreOutcome {
   holder?: { id: string, name: string }
   /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
   lines: string[]
+  /** What to do about a refused entry, where the answer's reason says so. */
+  fix?: string
   /** The message of the answer for a refusal this module has no wording for. */
   message?: string
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
@@ -87,7 +89,7 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>, parent: string | null): { lines: string[], worded: boolean } {
+function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>, parent: string | null): { lines: string[], worded: boolean, fix?: string } {
   const labels = [...new Set((details?.refs ?? []).map((ref) => resolveLocalized(fields[ref.field]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(ref.field)))]
   const problems = localizedPathProblems(deps, details, { parent })
   const names = Object.fromEntries(Object.entries(fields).flatMap(([key, field]) => {
@@ -96,21 +98,21 @@ function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['
   }))
   const worded = problems.texts.length > 0
   const lines = [...problems.texts, ...restoreProblems(details === undefined ? undefined : { ...details, refs: [], fields: worded ? problems.rest : details.fields }, names), ...labels]
-  return { lines, worded }
+  return { lines, worded, ...(problems.fix === undefined ? {} : { fix: problems.fix }) }
 }
 
-function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
+function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string, fix?: string } {
   const err = toApiError(e)
-  const { lines, worded } = problemLines(deps, err.details, fields, parent)
+  const { lines, worded, fix } = problemLines(deps, err.details, fields, parent)
   const message = worded ? deps.t('trash.refusal.other') : apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
-  if (err.status === 404) return { refusal: 'gone', lines, message }
-  if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
+  if (err.status === 404) return { refusal: 'gone', lines, message, ...(fix === undefined ? {} : { fix }) }
+  if (isStaleConflict(err)) return { refusal: 'stale', lines, message, ...(fix === undefined ? {} : { fix }) }
   const reason = err.details?.reason
   if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'unique' || reason === 'exists' || reason === 'confirm')) {
-    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), lines, message }
+    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), lines, message, ...(fix === undefined ? {} : { fix }) }
   }
-  if ((err.details?.refs?.length ?? 0) > 0) return { refusal: 'references', lines, message }
-  return { refusal: 'other', lines, message }
+  if ((err.details?.refs?.length ?? 0) > 0) return { refusal: 'references', lines, message, ...(fix === undefined ? {} : { fix }) }
+  return { refusal: 'other', lines, message, ...(fix === undefined ? {} : { fix }) }
 }
 
 async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, confirmed: boolean): Promise<Document> {
@@ -157,9 +159,9 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { refusal, path, holderId, lines, message } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e))
+    const { refusal, path, holderId, lines, message, fix } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e))
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
-    return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
+    return { ...outcome, refusal, lines, message, ...(fix === undefined ? {} : { fix }), ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
   const state = workflow === undefined ? undefined : back[workflow.field]

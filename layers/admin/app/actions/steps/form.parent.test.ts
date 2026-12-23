@@ -1,3 +1,4 @@
+import { boundaryCast } from '#kestrel/cast'
 import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it, vi } from 'vitest'
 import type { ActionContext } from '#kestrel-core/app/utils/actions'
@@ -12,7 +13,7 @@ import type { DisplayText } from '../../utils/display-text'
 type Input = WithDeps & { form: EditFormPort }
 
 function run(failure: SaveFailure) {
-  const state: { formError: DisplayText, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined> } = { formError: '', fieldErrors: {}, reasons: {} }
+  const state: { formError: DisplayText, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined>, tone?: string } = { formError: '', fieldErrors: {}, reasons: {} }
   const form: EditFormPort = {
     collection: 'pages',
     id: 'p1',
@@ -35,7 +36,7 @@ function run(failure: SaveFailure) {
     setFieldError: (name, message, reason) => { state.fieldErrors[name] = message; state.reasons[name] = reason },
     setRowErrors: () => {},
     setBlockErrors: () => {},
-    setFormError: (message) => { state.formError = message },
+    setFormError: (message, tone) => { state.formError = message; state.tone = tone },
     setSessionExpired: () => {},
     sessionExpired: () => false,
     setSaving: () => {},
@@ -107,5 +108,17 @@ describe('formMapErrors on a refused save that blames the parent field', () => {
   it('reads no reason of a field other than the slug and the parent', () => {
     const state = run(answer([{ field: 'title', message: 'is too long', reason: 'parentMissing' }]))
     expect(state.fieldErrors).toEqual({ title: 'is too long' })
+  })
+})
+
+describe('formMapErrors on a save that would empty a required field of a live entry', () => {
+  const refused = boundaryCast<SaveFailure>({ status: 400, code: 'VALIDATION', retryable: false, message: 'content/default: pages/p1 cannot stand live', details: { reason: 'incomplete', gaps: [{ paths: ['/title'], total: 1 }], total: 1 } }, 'json')
+
+  it('reads as an expected refusal that names the field and keeps the fix apart', () => {
+    const state = run(refused)
+
+    expect(state.tone).toBe('warning')
+    expect(state.formError).toEqual({ message: 'editor.incomplete:{"fields":"title"}', fix: 'reason.content.incomplete.fix' })
+    expect(state.fieldErrors).toEqual({ title: 'validation.required' })
   })
 })

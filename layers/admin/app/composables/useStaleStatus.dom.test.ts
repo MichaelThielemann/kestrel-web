@@ -1,9 +1,10 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, watch } from 'vue'
 import type { AdminSchema, StaleStatus } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { useStaleStatus } from './useStaleStatus'
+import { holdSystemManager } from '../utils/reason-text'
 
 const { schema, apiCalls, backgroundFlags, apiHandler } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -59,7 +60,10 @@ function setHidden(hidden: boolean): void {
 }
 
 describe('useStaleStatus', () => {
+  beforeEach(() => holdSystemManager(true))
+
   afterEach(() => {
+    holdSystemManager(false)
     apiCalls.splice(0)
     backgroundFlags.splice(0)
     schema.capabilities = { pagesStaleStatus: { method: 'GET', path: '/admin/publish-status/pages' } }

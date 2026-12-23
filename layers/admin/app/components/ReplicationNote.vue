@@ -4,11 +4,13 @@ import type { ReplicationNoteBody } from '../utils/replication-note-body'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ note: string; summaryId?: string; summary?: string; label?: string; body?: ReplicationNoteBody; compact?: boolean; fix?: string }>()
+const props = withDefaults(defineProps<{ note: string; summaryId?: string; summary?: string; label?: string; body?: ReplicationNoteBody; compact?: boolean; fix?: string; kind?: 'message' | 'details' }>(), { summaryId: undefined, summary: undefined, label: undefined, body: undefined, fix: undefined, kind: 'message' })
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
 const plain = (text: string) => codeSegments(text).map((run) => run.text).join('')
+const heading = computed(() => t(props.kind === 'details' ? 'replication.noteDetails' : 'reason.serverMessage'))
+const copyLabel = computed(() => t(props.kind === 'details' ? 'replication.detailsCopy' : 'replication.noteCopy'))
 </script>
 
 <template>
@@ -18,13 +20,13 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
       <p :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
       <KestrelUiFixLine v-if="fix" :fix="fix" />
     </template>
-    <KestrelUiDisclosure v-if="!(compact && body?.brief)" :label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined" plain>
-      <template #summary>{{ t('replication.noteDetails') }}</template>
+    <KestrelUiDisclosure v-if="!(compact && body?.brief)" :label="label ? `${heading}: ${plain(label)}` : undefined" plain>
+      <template #summary>{{ heading }}</template>
       <div class="replication-note__raw">
         <KestrelUiCode plain class="replication-note__text">{{ note }}</KestrelUiCode>
         <KestrelUiTooltip>
-          <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="t('replication.noteCopy')" @click="copy(note)" />
-          <template #content>{{ t('replication.noteCopy') }}</template>
+          <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="copyLabel" @click="copy(note)" />
+          <template #content>{{ copyLabel }}</template>
         </KestrelUiTooltip>
       </div>
     </KestrelUiDisclosure>

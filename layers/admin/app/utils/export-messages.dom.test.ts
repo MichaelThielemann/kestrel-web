@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { exportAnnouncement, exportLines, exportStatusPill, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine } from './export-messages'
+import { holdSystemManager } from './reason-text'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
@@ -16,6 +17,9 @@ const noLlmsFull = { ...all, llmsFull: false }
 function exports(over: Partial<StaleStatus['exports']> = {}): StaleStatus['exports'] {
   return { indexes: null, llmsFull: null, search: null, data: null, ...over }
 }
+
+beforeEach(() => holdSystemManager(true))
+afterEach(() => holdSystemManager(false))
 
 describe('exportLines', () => {
   it('leaves llms-full.txt out while llms.full is off, whatever its last recorded outcome says', () => {
@@ -210,6 +214,7 @@ describe('an export that failed for a reason of the storage', () => {
   const failed = exports({ indexes: { at: 5, entries: 0, error: 'blobstore/s3: put "k" failed', reason: 'storage-full', skipped: false } })
 
   it('says the cause in words and keeps the text of the server from who may not manage the system', () => {
+    holdSystemManager(false)
     const [line] = exportLines(tFor(en), failed, format, all)
 
     expect(line).toMatchObject({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], error: null })
@@ -217,5 +222,20 @@ describe('an export that failed for a reason of the storage', () => {
   it('reads the known cause out, not the text of the server', () => {
     expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).toContain(en['reason.storage.storage-full'])
     expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).not.toContain('blobstore/s3')
+  })
+})
+
+describe('a failed export without a known reason', () => {
+  const failed = exports({ indexes: { at: 9, entries: 0, error: 'blobstore unavailable', skipped: false } })
+
+  it('keeps the text of the server from who may not manage the system', () => {
+    holdSystemManager(false)
+    const [line] = exportLines(tFor(en), failed, format, all)
+    expect(line).toMatchObject({ cause: en['reason.unknownCause'], fix: en['reason.details.editor'], error: null })
+  })
+
+  it('folds it under a cause that claims nothing for who may', () => {
+    const [line] = exportLines(tFor(en), failed, format, all)
+    expect(line).toMatchObject({ cause: 'The server names no known reason. The server log has the details.', error: 'blobstore unavailable' })
   })
 })

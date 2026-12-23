@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { StaleStatus } from '#kestrel-admin/types/api'
-import { deliveryNotes, type FailedOutput } from './delivery-failures'
+import { deliveryNotes, failuresSaidByNotes, type FailedOutput } from './delivery-failures'
 
 const t = (key: string, params?: Record<string, unknown>) => `${key}${params ? JSON.stringify(params) : ''}`
 const status = (failures: { total: number, withoutType: number }, orphans = 0) => boundaryCast<StaleStatus>({ failures: { retrying: 0, ...failures }, orphans: orphans > 0 ? { at: 1, count: orphans } : null }, 'json')
 const output = (docId: string, error: string, what: 'render' | 'removal' = 'removal', attemptsLeft = 1): FailedOutput => ({ type: 'pages', docId, locale: '', path: `/${docId}`, what, error, since: 1, attemptsLeft })
-const reader = (manages: boolean) => ({ manages, canOpen: () => true, typeLabel: (type: string) => type })
+const reader = (manages: boolean) => ({ manages, canOpen: () => true, canWrite: () => true, savesCopy: () => false, typeLabel: (type: string) => type })
 
 describe('deliveryNotes', () => {
   it('groups the failed outputs by what failed and why, each with its pages', () => {
@@ -25,8 +25,8 @@ describe('deliveryNotes', () => {
   it('keeps the server text from who may not manage the system', () => {
     const [note] = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', 'access denied')], reader(false))
 
-    expect(note?.cause).toBe('reason.details.editor')
-    expect(note?.server).toBeUndefined()
+    expect(note).toMatchObject({ cause: 'reason.unknownCause', fix: 'reason.details.editor' })
+    expect(note).not.toHaveProperty('server')
   })
 
   it('counts what no list shows, the types the model lost and the files without a page', () => {
@@ -38,6 +38,44 @@ describe('deliveryNotes', () => {
       ['withoutType', 'delivery.withoutType{"n":2}', 'delivery.withoutTypeFix'],
       ['orphans', 'delivery.orphans{"n":3}', undefined],
     ])
+  })
+
+  it('gives who may not manage the system the referral as the fix of every note', () => {
+    const notes = deliveryNotes(t, status({ total: 15, withoutType: 2 }, 3), [output('a', 'x')], reader(false))
+
+    expect(notes.slice(1).map((note) => [note.key, note.cause, note.fix])).toEqual([
+      ['hidden', undefined, 'reason.details.editor'],
+      ['withoutType', undefined, 'reason.details.editor'],
+      ['orphans', undefined, 'reason.details.editor'],
+    ])
+  })
+
+  it.each([
+    [true, false, 'editorStatus.failure.step.save'],
+    [true, true, 'editorStatus.failure.step.publishCopy'],
+  ])('names the step that puts a repair online by what the account may do (write %s, working copy %s)', (write, copy, step) => {
+    const reason = '/a: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
+
+    const notes = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', reason, 'render', 0)], { ...reader(true), canWrite: () => write, savesCopy: () => copy, canRender: () => true })
+
+    expect(notes[0]?.failure?.fix).toBe(`editorStatus.failure.fixBlockError{"step":"${step}"}`)
+  })
+
+  it('names no step to somebody who may not change the page', () => {
+    const reason = '/a: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
+
+    const notes = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', reason, 'render', 0)], { ...reader(true), canWrite: () => false })
+
+    expect(notes[0]?.failure?.fix).toBe('editorStatus.delivery.askAdmin')
+  })
+
+  it('says whether the notes cover every page counted as failed', () => {
+    const rendered = [output('a', 'x', 'render'), output('b', 'y', 'render')]
+    const counted = (failed: number) => ({ ...status({ total: 2, withoutType: 0 }), failed })
+
+    expect(failuresSaidByNotes(counted(2), rendered)).toBe(true)
+    expect(failuresSaidByNotes(counted(3), rendered)).toBe(false)
+    expect(failuresSaidByNotes(counted(1), [output('a', 'x')])).toBe(false)
   })
 
   it('words a render that left parts out as the editor does, one note for pages with the same parts, without the text of the server', () => {

@@ -3,7 +3,8 @@ import { apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
-import { isTransferRunning, transferRefusalText } from '../utils/transfer'
+import { compactText } from '../utils/display-text'
+import { exportRefusalFix, isTransferRunning, transferRefusalText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
 
 /** What an export takes: the collections, whether media and users go along, the locales (all when empty) and whether hidden blocks are left out. */
@@ -83,7 +84,10 @@ export function useTransferExport(areaOf: (area: string) => string) {
 
   function fail(e: unknown, lead: string) {
     const reason = apiErrorDetails(e)?.reason
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf, 'export') : apiErrorDisplay(t, e, lead)
+    if (typeof reason === 'string' && reason !== 'phase') {
+      const fix = exportRefusalFix({ reason }, t, areaOf)
+      error.value = compactText({ message: transferRefusalText({ reason }, t, areaOf, 'export'), ...(fix === undefined ? {} : { fix }) })
+    } else error.value = apiErrorDisplay(t, e, lead)
   }
 
   async function start(choice: ExportChoice) {

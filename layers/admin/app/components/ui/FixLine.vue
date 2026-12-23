@@ -8,7 +8,7 @@ const { t } = useT()
 
 <template>
   <component :is="as" class="fix-line">
-    <span>{{ t('fix.label') }}:</span>{{ ' ' }}<KestrelInlineCodeText :text="fix" />
+    <span class="fix-line__label">{{ t('fix.label') }}:</span>{{ ' ' }}<KestrelInlineCodeText :text="fix" />
   </component>
 </template>
 
@@ -20,5 +20,9 @@ const { t } = useT()
   margin: 0;
   color: var(--k-text-secondary);
   font-weight: var(--k-weight-regular);
+}
+
+#{$root} .fix-line__label {
+  font-weight: var(--k-weight-medium);
 }
 </style>

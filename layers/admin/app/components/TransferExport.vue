@@ -6,7 +6,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferExport, type ExportChoice } from '#kestrel-admin/composables/useTransferExport'
-import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferRefusalText } from '#kestrel-admin/utils/transfer'
+import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferRefusalText, exportRefusalFix } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
 const { formatSize, formatDateMinute } = useAdminFormat()
@@ -33,7 +33,7 @@ const percent = computed(() => (job.value?.phase === 'packing' || progress.value
 const refused = computed(() => { const failure = job.value?.failure; return failure !== null && failure !== undefined && isExpectedRefusal(failure) })
 const refusal = computed(() => {
   const failed = job.value
-  return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'export'), failed.id, t) : null
+  return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'export'), failed.id, t, exportRefusalFix(failed.failure, t, areaOf)) : null
 })
 
 function choice(omit: boolean): ExportChoice {

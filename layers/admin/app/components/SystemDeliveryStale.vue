@@ -5,7 +5,7 @@ import type { BusyPort } from '#kestrel-admin/actions/types'
 import { languageName, staleLines, staleProgressText, staleStatusPill, undeliveredLines } from '../utils/stale-messages'
 import { exportFormat } from '../utils/export-messages'
 import { withheldGroups } from '../utils/withheld-messages'
-import { deliveryNotes } from '../utils/delivery-failures'
+import { deliveryNotes, failuresSaidByNotes } from '../utils/delivery-failures'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -25,15 +25,18 @@ const canRetry = computed(() => deps.capabilities.has('retryStalePages'))
 const canReadRules = computed(() => deps.capabilities.hasVerb('redirects', 'get'))
 
 const progressText = computed(() => (progress.value ? staleProgressText(t, progress.value) : ''))
-const lines = computed(() => (status.value ? staleLines(t, status.value) : []))
+const saidByNotes = computed(() => status.value !== null && failuresSaidByNotes(status.value, failedOutputs.value))
+const lines = computed(() => (status.value ? staleLines(t, status.value).filter((line) => !(saidByNotes.value && line.tone === 'failed')) : []))
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
 const canOpen = (type: string): boolean => deps.capabilities.hasVerb(type, 'readAny')
+const canWrite = (type: string): boolean => deps.capabilities.hasVerb(type, 'update')
+const savesCopy = (type: string): boolean => deps.capabilities.hasVerb(type, 'saveWorkingCopy')
 const canRender = (type: string): boolean => deps.capabilities.hasVerb(type, 'rerender') && deps.capabilities.hasVerb(type, 'publishStatus')
 const typeLabel = (type: string): string => collectionTypeLabel(collections.value.find((entry) => entry.name === type), type, lang.value)
 const withheld = computed(() => withheldGroups(t, status.value, withheldOutputs.value, canOpen))
-const notes = computed(() => deliveryNotes(t, status.value, failedOutputs.value, { manages: deps.capabilities.has('eventsDeliveryStatus'), canOpen, typeLabel, canRender }))
+const notes = computed(() => deliveryNotes(t, status.value, failedOutputs.value, { manages: deps.capabilities.has('eventsDeliveryStatus'), canOpen, canWrite, savesCopy, typeLabel, canRender }))
 
 const undelivered = computed(() => undeliveredLines(t, status.value, {
   type: typeLabel,
@@ -73,7 +76,7 @@ async function onRetry() {
       <div class="delivery-stale">
         <p v-if="loadError" class="delivery-stale__line" data-tone="failed" role="alert">
           <KestrelUiIcon name="triangle-alert" :size="16" />
-          <span>{{ loadError }}</span>
+          <KestrelUiMessageLines :text="loadError" />
         </p>
         <template v-for="line in lines" :key="line.tone">
           <p class="delivery-stale__line" :data-tone="line.tone">
@@ -88,6 +91,9 @@ async function onRetry() {
         <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       </div>
       <KestrelDeliveryNote v-for="note in notes" :key="note.key" :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :server="note.server" :failure="note.failure" :rows="note.rows" :more="note.more" />
+      <div v-if="saidByNotes && canRetry" class="delivery-stale__actions">
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
+      </div>
       <KestrelDeliveryNote v-for="group in withheld" :key="group.reason" tone="info" :text="group.text" :rows="group.rows" :more="group.more">
         <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects">{{ t('redirects.note.open') }}</NuxtLink>
       </KestrelDeliveryNote>

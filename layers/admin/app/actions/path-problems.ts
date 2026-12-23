@@ -3,6 +3,7 @@ import type { ActionDeps } from './types'
 import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
 import { isParentCode, isTreeReason, parentReasonText, treeReasonText, type UneditableRecord } from '../utils/path-reasons'
 import { humanizeFieldName } from '../utils/humanize'
+import { seesServerDetail } from '../utils/reason-text'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -13,6 +14,8 @@ export interface PathProblems {
   texts: string[]
   /** The field messages that are not path problems. */
   rest: ApiFieldError[]
+  /** What to do about them, apart from their sentences; only a refused cascade has one. */
+  fix?: string
 }
 
 function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
@@ -72,7 +75,9 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   }
   if (texts.length === 0) return { details, text: '', texts, rest }
   const readable = (conflict: ApiPathConflict) => deps.capabilities.hasVerb(conflict.type, 'readAny')
+  const cascade = (details.fields ?? []).some((field) => field.reason === 'cascadeTooLarge')
   return {
+    ...(cascade ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') } : {}),
     details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },
     text: [...new Set(fields.map((field) => field.message))].join('; '),
     texts,

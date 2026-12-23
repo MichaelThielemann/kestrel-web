@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { apiErrorDisplay } from './api-failure'
-import { holdSystemManager, reasonText } from './reason-text'
+import { holdSystemManager, readerFailure, reasonText } from './reason-text'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { plainText } from './display-text'
 
@@ -32,12 +32,17 @@ describe('reasonText', () => {
 
   it('shows the name of an unknown reason to an administrator only', () => {
     const source = { step: 'content.update', details: { reason: 'sideways' } }
-    expect(reasonText(t, source)?.message).toBe(`${en['reason.unknownCause']} ${en['reason.details.editor']}`)
+    expect(reasonText(t, source)).toEqual({ message: en['reason.unknownCause'], fix: en['reason.details.editor'] })
 
     holdSystemManager(true)
 
     expect(reasonText(t, source)?.message).toContain('“sideways”')
     expect(reasonText(t, source)?.message).toContain(en['reason.details.admin'])
+  })
+
+  it('puts the referral of a reader into the fix, never into the cause', () => {
+    expect(readerFailure(t, 'boom', 'storage-full', 'media.put')).toEqual({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], server: null })
+    expect(readerFailure(t, 'boom', null)).toEqual({ cause: en['reason.unknownCause'], fix: en['reason.details.editor'], server: null })
   })
 
   it('leaves a failure alone that names no reason of a module', () => {

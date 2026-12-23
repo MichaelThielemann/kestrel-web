@@ -1,5 +1,5 @@
 import type { Translate } from '../actions/types'
-import type { DisplayText } from './display-text'
+import { compactText, type DisplayText } from './display-text'
 import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { humanizeFieldName } from './humanize'
@@ -77,8 +77,9 @@ export function replacesUnder(item: TransferReportItem, options: OverwriteOption
 }
 
 /** What a failed job shows: the refusal alone when the editor can act on it, else with the job id as the error id a support report names. */
-export function transferFailureDisplay(refusal: TransferRefusal, text: string, jobId: string, t: Translate): DisplayText {
-  return isExpectedRefusal(refusal) ? text : { message: text, technical: [{ text: t('error.idSegment', { id: jobId }), errorId: jobId }] }
+export function transferFailureDisplay(refusal: TransferRefusal, text: string, jobId: string, t: Translate, fix?: string): DisplayText {
+  const technical = isExpectedRefusal(refusal) ? [] : [{ text: t('error.idSegment', { id: jobId }), errorId: jobId }]
+  return compactText({ message: text, technical, ...(fix === undefined ? {} : { fix }) })
 }
 
 /** The file's counts per area in the shape of a summary, for the table of a staged file. */
@@ -132,6 +133,14 @@ export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'm
   const known = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired']
   const reason = known.includes(refusal.reason) && !(kind === 'import' && EXPORT_ONLY_REFUSALS.has(refusal.reason)) ? refusal.reason : 'other'
   return t(area === '' ? `transfer.refused.${reason}` : `transfer.refused.${reason}.area`, { area })
+}
+
+/** What to do about a stopped export, where its reason says so. */
+export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string): string | undefined {
+  if (refusal.reason === 'expired') return t('transfer.refused.expired.fix')
+  if (refusal.reason !== 'forbidden') return undefined
+  const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
+  return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
 }
 
 /** The bytes of a file in parts of at most `size` bytes. */

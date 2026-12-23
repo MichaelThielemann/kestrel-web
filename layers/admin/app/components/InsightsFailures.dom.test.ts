@@ -63,8 +63,8 @@ describe('InsightsFailures', () => {
 
     const cells = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[6]!)
     expect(cells[0]!.text()).toContain(en['reason.storage.storage-full'])
-    expect(cells[0]!.text()).toContain(en['reason.details.editor'])
-    expect(cells[1]!.text()).toBe(en['reason.details.editor'])
+    expect(cells[0]!.text()).toContain(en['reason.askAdministrator'])
+    expect(cells[1]!.text()).toBe(`${en['reason.unknownCause']}${en['fix.label']}: ${en['reason.details.editor']}`)
     expect(wrapper.text()).not.toContain('secret text')
     expect(wrapper.find('details').exists()).toBe(false)
     holdSystemManager(true)

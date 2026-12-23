@@ -1,3 +1,4 @@
+import { setResponseStatus } from 'h3'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
@@ -89,10 +90,33 @@ describe('SystemDeliveryStale', () => {
 
     const wrapper = await mountWith(staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } }))
 
-    const note = await vi.waitFor(() => wrapper.get('.delivery-note'))
+    const note = await vi.waitFor(() => wrapper.get('.delivery-note:has(details)'))
     expect(note.text()).toContain(en['reason.seeServerMessage'])
     expect(note.get('details summary').text()).toBe(en['reason.serverMessage'])
     expect(note.get('details code').text()).toBe('storage is full')
+    wrapper.unmount()
+  })
+
+  it('says the failed pages once, in the notes, with the retry below them', async () => {
+    listedFailures = [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'storage is full', since: 1, attemptsLeft: 0 }]
+
+    const wrapper = await mountWith(staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } }))
+
+    const note = await vi.waitFor(() => wrapper.get('.delivery-note:has(li)'))
+    expect(wrapper.find('.delivery-stale__line[data-tone="failed"]').exists()).toBe(false)
+    const actions = wrapper.get('.delivery-stale__actions').element
+    expect(note.element.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it('shows a failed status load as cause and fix line', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: (event) => { setResponseStatus(event, 503); return { error: 'the disk is full', code: 'TRANSIENT', step: 'content.list', details: { reason: 'storage-full' } } } }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemDeliveryStale, { attachTo: document.body })
+
+    await vi.waitFor(() => expect(wrapper.get('.delivery-stale__line[data-tone="failed"] .fix-line').text()).toContain(en['reason.storage.storage-full.adminFix']))
     wrapper.unmount()
   })
 
@@ -197,7 +221,7 @@ describe('SystemDeliveryStale', () => {
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const row = `sitemap.xml, robots.txt, and llms.txt: ${text('delivery.indexExportFailed', { at: time })} EACCES: sitemap.xml`
     await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(`${en['delivery.upToDate']} ${row}`))
-    expect(wrapper.get('.delivery-exports__error code').text()).toBe('EACCES: sitemap.xml')
+    expect(wrapper.get('.delivery-exports__failure .server-message code').text()).toBe('EACCES: sitemap.xml')
     wrapper.unmount()
   })
 
@@ -265,11 +289,11 @@ describe('SystemDeliveryStale', () => {
     const [failed, skipped] = wrapper.findAll('.delivery-exports__row')
     expect(failed?.attributes('data-tone')).toBe('failed')
     expect(failed?.get('.delivery-exports__text').text()).toBe(text('delivery.indexExportFailed', { at: time }))
-    expect(failed?.findAll('.delivery-exports__hint, .delivery-exports__error').map((part) => part.classes().at(-1))).toEqual(['delivery-exports__error', 'delivery-exports__hint'])
-    expect(failed?.get('.delivery-exports__error code').text()).toBe('blobstore unavailable')
+    expect(failed?.findAll('.delivery-exports__hint, .delivery-exports__failure').map((part) => part.classes().at(-1))).toEqual(['delivery-exports__failure', 'delivery-exports__hint'])
+    expect(failed?.get('.delivery-exports__failure .server-message code').text()).toBe('blobstore unavailable')
     expect(skipped?.attributes('data-tone')).toBe('skipped')
     expect(skipped?.get('.delivery-exports__text').text()).toBe(text('delivery.exportSkippedOne', { at: time, file: 'llms-full.txt' }))
-    expect(skipped?.find('.delivery-exports__error').exists()).toBe(false)
+    expect(skipped?.find('.delivery-exports__failure').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -426,7 +450,7 @@ describe('SystemDeliveryStale', () => {
   it('lets a long address wrap after each slash, in path and target', async () => {
     schema.collections = [pageEditing]
     const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a/b/c', 'https://elsewhere.example/x', true)]) }))
-    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(1))
+    await vi.waitFor(() => expect(groups(wrapper).filter((group) => group.find('li').exists())).toHaveLength(1))
     const item = groups(wrapper)[0]!.get('li')
     expect(item.html().match(/<wbr>/g)).toHaveLength(5)
     expect(item.get('a').element.innerHTML.replace(/<!--.*?-->/g, '')).toBe('/a/<wbr>b/<wbr>c')
@@ -436,7 +460,7 @@ describe('SystemDeliveryStale', () => {
   it('links each path to its entry and the redirected group to the redirect rules', async () => {
     schema.collections = [redirectRules, pageEditing]
     const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
-    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
+    await vi.waitFor(() => expect(groups(wrapper).filter((group) => group.find('li').exists())).toHaveLength(2))
     expect(groups(wrapper)[0]!.get('li a').attributes('href')).toBe('/admin/pages//a?locale=en')
     expect(groups(wrapper)[1]!.get('li a').attributes('href')).toBe('/admin/pages//old?locale=en')
     const rules = groups(wrapper)[0]!.get('p a')
@@ -448,7 +472,7 @@ describe('SystemDeliveryStale', () => {
 
   it('shows the path without a link to someone who may not open the entry', async () => {
     const wrapper = await mountWith(staleStatus({ withheld: withheld([redirectedRow('/a', '/x', true), goneRow('/old')]) }))
-    await vi.waitFor(() => expect(groups(wrapper)).toHaveLength(2))
+    await vi.waitFor(() => expect(groups(wrapper).filter((group) => group.find('li').exists())).toHaveLength(2))
     for (const group of groups(wrapper)) expect(group.find('li a').exists()).toBe(false)
     expect(groups(wrapper)[0]!.get('li').text()).toContain('/a')
     expect(groups(wrapper)[1]!.get('li').text()).toBe('/old')

@@ -206,7 +206,7 @@ async function retryOne(event: DeadEvent) {
                 <td class="events__mono">{{ event.pipeline || '—' }}</td>
                 <td class="events__mono">{{ event.runId || '—' }}</td>
                 <td>{{ event.attempts }}</td>
-                <td class="events__error"><KestrelFailureCell :failure="deadFailure(t, event)" /></td>
+                <td class="events__error"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">

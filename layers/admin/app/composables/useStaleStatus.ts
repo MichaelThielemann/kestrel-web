@@ -3,7 +3,8 @@ import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { staleAnnouncement } from '../utils/stale-messages'
 import { exportAnnouncement, exportFormat, exportsRecordedSince, type IndexFiles } from '../utils/export-messages'
 import { INDEX_EXPORT_DELAYS } from '#kestrel-core/pipelines/index-delays'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -39,7 +40,7 @@ export function useStaleStatus() {
   const { schema } = useSchema()
 
   const status = ref<StaleStatus | null>(null)
-  const loadError = ref<string | null>(null)
+  const loadError = ref<DisplayText | null>(null)
   const types = ref<TypeStatus[]>([])
   const announcement = ref('')
   const total = ref(0)
@@ -98,7 +99,7 @@ export function useStaleStatus() {
       const listed = await listTypes(next)
       if (!disposed) types.value = listed
     } catch (e) {
-      if (!disposed) loadError.value = apiErrorText(t, e, t('delivery.staleLoadError'))
+      if (!disposed) loadError.value = apiErrorDisplay(t, e, t('delivery.staleLoadError'))
     }
   }
 

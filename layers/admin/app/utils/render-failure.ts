@@ -164,7 +164,7 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
   const shared = otherFixes.length === 0
   return {
     rows: shared ? parts.map(({ fix: _fix, ...row }) => row) : parts,
-    ...(failure.others === 0 ? {} : { more: countedText(t, `editorStatus.failure.${parts.length > 0 ? 'more' : 'parts'}`, failure.others) }),
+    ...(failure.others === 0 ? {} : { more: parts.length > 0 ? t('editorStatus.failure.more') : countedText(t, 'editorStatus.failure.parts', failure.others) }),
     ...(where === undefined ? {} : { where }),
     ...(shared && fix !== undefined ? { fix } : {}),
   }

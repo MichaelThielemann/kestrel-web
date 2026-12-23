@@ -24,8 +24,8 @@ describe('staleCountText', () => {
       de: ['1 Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.', '2 Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.'],
     },
     failed: {
-      en: ['1 page could not be re-rendered.', '2 pages could not be re-rendered.'],
-      de: ['1 Seite konnte nicht neu gerendert werden.', '2 Seiten konnten nicht neu gerendert werden.'],
+      en: ['1 page could not be rendered.', '2 pages could not be rendered.'],
+      de: ['1 Seite konnte nicht gerendert werden.', '2 Seiten konnten nicht gerendert werden.'],
     },
     unknown: {
       en: [
@@ -46,8 +46,8 @@ describe('staleCountText', () => {
       de: ['1 Seite erneut eingereiht.', '2 Seiten erneut eingereiht.'],
     },
     dashboardFailed: {
-      en: ['1 page could not be re-rendered — review', '2 pages could not be re-rendered — review'],
-      de: ['1 Seite konnte nicht neu gerendert werden — prüfen', '2 Seiten konnten nicht neu gerendert werden — prüfen'],
+      en: ['1 page could not be rendered — review', '2 pages could not be rendered — review'],
+      de: ['1 Seite konnte nicht gerendert werden — prüfen', '2 Seiten konnten nicht gerendert werden — prüfen'],
     },
   }
 
