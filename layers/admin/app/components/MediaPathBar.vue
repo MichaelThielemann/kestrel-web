@@ -23,6 +23,10 @@ const segments = computed(() => {
   return out
 })
 
+const collapsed = computed(() => segments.value.length > 2)
+const middle = computed(() => (collapsed.value ? segments.value.slice(0, -1).map((s) => ({ label: s.label, value: s.path })) : []))
+const shown = computed(() => (collapsed.value ? segments.value.slice(-1) : segments.value))
+
 const suggestions = computed(() => {
   if (!editing.value) return []
   const { parent, fragment } = splitPathInput(draft.value)
@@ -83,9 +87,15 @@ function onFocusOut(event: FocusEvent) {
     <template v-if="!editing">
       <nav class="media-pathbar__segments" :aria-label="t('mediaPath.navAriaLabel')">
         <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')">{{ t('media.topLevel') }}</KestrelUiButton>
-        <template v-for="(seg, i) in segments" :key="seg.path">
+        <template v-if="middle.length">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
-          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="i === segments.length - 1 ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>
+          <KestrelUiActionMenu :items="middle" :label="t('mediaPath.middleAriaLabel')" trigger-class="ui-button--icon ui-button--icon-sm" @select="(path: string) => emit('navigate', path)">
+            <KestrelUiIcon name="more-horizontal" :size="16" />
+          </KestrelUiActionMenu>
+        </template>
+        <template v-for="seg in shown" :key="seg.path">
+          <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
+          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="seg.path === folder ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>
         </template>
       </nav>
       <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />

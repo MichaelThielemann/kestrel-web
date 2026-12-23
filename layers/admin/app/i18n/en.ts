@@ -1388,6 +1388,7 @@ export const en = {
   'mediaToolbar.sortSmallest': 'Smallest first',
 
   'mediaPath.navAriaLabel': 'Path',
+  'mediaPath.middleAriaLabel': 'Parent folders',
   'mediaPath.editAriaLabel': 'Edit path',
   'mediaPath.inputAriaLabel': 'Enter path',
   'mediaPath.noMatch': 'No folder found',

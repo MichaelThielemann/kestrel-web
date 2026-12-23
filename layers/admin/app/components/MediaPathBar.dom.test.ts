@@ -310,3 +310,30 @@ describe('MediaPathBar combobox', () => {
     wrapper.unmount()
   })
 })
+
+describe('MediaPathBar in a deep folder', () => {
+  beforeEach(() => { document.body.innerHTML = '' })
+
+  it('keeps the top level and the current folder and puts the levels between into a menu', async () => {
+    const wrapper = await mountSuspended(MediaPathBar, { props: { folder: 'a/b/c/d', folders: [] }, attachTo: document.body })
+    const names = () => wrapper.findAll('.media-pathbar__seg').map((seg) => seg.text())
+    expect(names()).toEqual([en['media.topLevel'], 'd'])
+
+    const more = wrapper.get(`[aria-label="${en['mediaPath.middleAriaLabel']}"]`)
+    await more.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.body.querySelectorAll('[role="menuitem"]')).toHaveLength(3))
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['a', 'b', 'c'])
+
+    items[1]?.click()
+    await vi.waitFor(() => expect(wrapper.emitted('navigate')).toEqual([['a/b']]))
+    wrapper.unmount()
+  })
+
+  it('shows every level of a path two folders deep', async () => {
+    const wrapper = await mountSuspended(MediaPathBar, { props: { folder: 'a/b', folders: [] } })
+    expect(wrapper.findAll('.media-pathbar__seg').map((seg) => seg.text())).toEqual([en['media.topLevel'], 'a', 'b'])
+    expect(wrapper.find(`[aria-label="${en['mediaPath.middleAriaLabel']}"]`).exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -1390,6 +1390,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaToolbar.sortSmallest': 'Kleinste zuerst',
 
   'mediaPath.navAriaLabel': 'Pfad',
+  'mediaPath.middleAriaLabel': 'Übergeordnete Ordner',
   'mediaPath.editAriaLabel': 'Pfad bearbeiten',
   'mediaPath.inputAriaLabel': 'Pfad eingeben',
   'mediaPath.noMatch': 'Kein Ordner gefunden',
