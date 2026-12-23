@@ -160,6 +160,10 @@ layer's server answers before the collection's (`GET /ready` and `GET /limits`),
 }
 ```
 
+A block that stores no value for a prop renders with the `default`, and `BlockFields.vue` shows it at the field
+(`withPropDefaults()` in `utils/edit-form.ts`) and decides by it which fields a `condition` shows; it is stored once an
+editor changes the field. A stored `null` stays empty in both. In a row of a repeater the default fills only a new row.
+
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
 becomes `options: { maxLength: 80 }`. `hint` is a localized help text

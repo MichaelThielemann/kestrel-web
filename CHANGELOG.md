@@ -2295,6 +2295,10 @@
 
 ### Fixed
 
+- Admin: a block field that has a `default` and nothing stored shows the default, as the site does, instead of nothing. This
+  also decides which fields a `condition` shows, and a reader without write access sees the default too. Opening the block
+  stores nothing. A field the server refuses because nothing is stored shows as empty, so the value can be chosen.
+- Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload
   dialogs they opened behind, where nothing could be clicked and a key press could act on the hidden dialog; the idle

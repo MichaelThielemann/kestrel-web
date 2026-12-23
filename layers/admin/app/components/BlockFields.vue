@@ -4,7 +4,7 @@ import { computed, nextTick, provide, readonly, ref, useId } from 'vue'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
-import { blockRowErrors } from '../utils/edit-form'
+import { blockRowErrors, cloneDefault, withPropDefaults } from '../utils/edit-form'
 import { blockImageSizesKey } from '../utils/media-crop'
 import type { FieldSource } from '../utils/field-source'
 import { fieldScopeKey } from '../utils/editor-form-context'
@@ -61,11 +61,12 @@ const showVisibility = computed(() => (props.hideable || props.block.hidden === 
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
-const blockValues = computed(() => readonly(props.block.props))
+const blockValues = computed(() => readonly(withPropDefaults(props.block.props, subFields.value, fieldErrors.value)))
 const fieldSource = computed<FieldSource | undefined>(() => {
   const source = props.source
   if (!source) return undefined
-  return { locale: source.locale, values: source.props, copy: (name) => emit('update', name, structuredClone(source.props[name])) }
+  const values = withPropDefaults(source.props, subFields.value)
+  return { locale: source.locale, values, copy: (name) => emit('update', name, cloneDefault(values[name])) }
 })
 provide(fieldScopeKey, blockScopeKey(props.block.id))
 provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))

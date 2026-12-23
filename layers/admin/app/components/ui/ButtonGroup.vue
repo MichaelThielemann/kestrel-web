@@ -18,7 +18,7 @@ const props = withDefaults(
 const model = defineModel<string | string[] | null>()
 
 const current = computed(() =>
-  props.multiple ? (Array.isArray(model.value) ? model.value : []) : (model.value ?? undefined),
+  props.multiple ? (Array.isArray(model.value) ? model.value : []) : (model.value ?? null),
 )
 
 function chosen(value: string): boolean {
