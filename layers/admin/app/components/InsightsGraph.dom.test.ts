@@ -89,6 +89,19 @@ describe('InsightsGraph', () => {
     wrapper.unmount()
   })
 
+  it('draws the line of each family of connections on its switch, with no legend under the graph', async () => {
+    const wrapper = await mountGraph()
+    const group = wrapper.get(`[aria-label="${en['insights.graph.show.label']}"]`)
+
+    expect(group.classes()).toContain('ui-btngroup')
+    expect(group.classes()).not.toContain('ui-btngroup--pills')
+    const lines = group.findAll('.ui-btngroup__item').map((item) => item.get('svg.insights-graph-toolbar__line'))
+    expect(lines.map((line) => line.attributes('data-kind'))).toEqual(['contracts', 'events', 'pipelines', 'triggers'])
+    expect(lines.every((line) => line.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(wrapper.find('.insights-graph__legend').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('searches the modules by name, counts the hits and lists only them', async () => {
     const wrapper = await mountGraph()
     const input = wrapper.get('.insights-graph-toolbar input')

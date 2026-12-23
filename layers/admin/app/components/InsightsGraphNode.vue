@@ -47,12 +47,12 @@ const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph
   .insights-graph-node {
     display: flex;
     align-items: center;
-    gap: var(--k-space-4);
+    gap: var(--k-space-8);
     inline-size: 100%;
     block-size: 100%;
-    padding: 0 var(--k-space-8);
+    padding: 0 var(--k-space-10);
     border: var(--k-line) solid var(--k-border-strong);
-    border-radius: var(--k-radius-md);
+    border-radius: var(--k-radius-lg);
     background: var(--k-bg-surface);
     color: var(--k-text);
     box-sizing: border-box;
@@ -69,6 +69,7 @@ const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph
       border-color: var(--k-accent);
       box-shadow: inset 0 0 0 var(--k-line) var(--k-accent);
       background: var(--k-accent-tint);
+      color: var(--k-accent);
     }
 
     &--dim {
@@ -84,9 +85,13 @@ const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph
       overflow-wrap: anywhere;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);
+    }
+
+    &--selected .insights-graph-node__name {
+      font-weight: var(--k-weight-semibold);
     }
 
     &--trigger .insights-graph-node__name {

@@ -14,7 +14,7 @@ const MARKER_COLOR = {
   'contract-optional': 'var(--k-border-strong)',
   'pipeline': 'var(--k-accent)',
   'trigger': 'var(--k-warning-icon)',
-  'event': 'var(--k-info)',
+  'event': 'var(--k-link-visited)',
 } as const
 
 const { zoomIn, zoomOut, setCenter, setViewport, getSelectedNodes, viewport } = useVueFlow()
@@ -160,7 +160,7 @@ defineExpose({ fitView: showAll, zoomIn: () => zoomIn(), zoomOut: () => zoomOut(
       &:focus-visible {
         outline: var(--k-focus-width) solid var(--k-focus-ring);
         outline-offset: var(--k-focus-offset);
-        border-radius: var(--k-radius-md);
+        border-radius: var(--k-radius-lg);
       }
     }
 
@@ -194,6 +194,7 @@ defineExpose({ fitView: showAll, zoomIn: () => zoomIn(), zoomOut: () => zoomOut(
     .insights-graph-edge--pipeline .vue-flow__edge-path {
       stroke: var(--k-accent);
       stroke-width: 2;
+      stroke-dasharray: 4 2 2 2;
     }
 
     .insights-graph-edge--trigger .vue-flow__edge-path {
@@ -202,11 +203,12 @@ defineExpose({ fitView: showAll, zoomIn: () => zoomIn(), zoomOut: () => zoomOut(
     }
 
     .insights-graph-edge--event .vue-flow__edge-path {
-      stroke: var(--k-info);
+      stroke: var(--k-link-visited);
+      stroke-width: 2;
       stroke-dasharray: 6 4;
     }
 
-    .insights-graph-edge--active .vue-flow__edge-path {
+    .insights-graph-edge--active:not(.insights-graph-edge--contract-optional) .vue-flow__edge-path {
       stroke-width: 2.25;
     }
 

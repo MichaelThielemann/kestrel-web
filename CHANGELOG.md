@@ -1726,6 +1726,12 @@
 - In the page editor the "SEO & GEO" heading stands at the start of its section in semibold, and the noindex checkbox sits
   on the first line of its text.
 - The dashboard no longer prints a sentence beside its title. The admin string `dash.lede` is gone.
+- The Insights graph switches its families of connections in one segmented control (`ui-btngroup` without
+  `ui-btngroup--pills`) that shows the line of each family (`insights-graph-toolbar__line`, with `data-kind`). The
+  legend under the graph is gone, with its classes `insights-graph__legend*` and the admin strings
+  `insights.graph.legend`, `legendContract`, `legendOptional`, `legendEvent`, `legendPipeline` and `legendTrigger`.
+  Event connections are drawn in the visited link colour, pipeline connections dash-dot, the nodes have larger names,
+  and the details panel is 288 px wide.
 - The admin rail can be resized from 176 to 320 px with a handle at its right edge: drag it, or focus it and use the
   arrow keys (16 px steps), Home and End; a double click goes back to the standard width. The width is remembered in the
   cookie `kestrel-rail-width`. A collapsed rail and a phone have no handle. New admin string `a11y.railResize`.

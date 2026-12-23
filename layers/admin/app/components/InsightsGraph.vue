@@ -81,14 +81,6 @@ const textAlternative = computed(() =>
   })),
 )
 
-const LEGEND = [
-  { kind: 'contract', key: 'insights.graph.legendContract' },
-  { kind: 'optional', key: 'insights.graph.legendOptional' },
-  { kind: 'event', key: 'insights.graph.legendEvent' },
-  { kind: 'pipeline', key: 'insights.graph.legendPipeline' },
-  { kind: 'trigger', key: 'insights.graph.legendTrigger' },
-] as const
-
 const listShown = computed(() => view.value === 'list')
 </script>
 
@@ -130,9 +122,6 @@ const listShown = computed(() => view.value === 'list')
             </template>
           </ClientOnly>
         </div>
-        <ul class="insights-graph__legend" :aria-label="t('insights.graph.legend')">
-          <li v-for="item in LEGEND" :key="item.kind" class="insights-graph__legend-item"><span class="insights-graph__legend-line" :class="`insights-graph__legend-line--${item.kind}`" />{{ t(item.key) }}</li>
-        </ul>
       </div>
       <KestrelInsightsGraphPanel :manifest="manifest" :node="selectedNode" :edges="graph.edges" :label="nodeLabel" @select="selectAndShow" />
     </div>
@@ -201,53 +190,6 @@ $bp-phone: 640px;
     &__unavailable {
       padding: var(--k-space-10);
       color: var(--k-text-secondary);
-    }
-
-    &__legend {
-      display: flex;
-      flex: none;
-      flex-wrap: wrap;
-      gap: var(--k-space-2) var(--k-space-8);
-      margin: 0;
-      padding: var(--k-space-4) var(--k-space-8);
-      border-block-start: var(--k-line) solid var(--k-border);
-      background: var(--k-bg-surface);
-      list-style: none;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      color: var(--k-text-secondary);
-    }
-
-    &__legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-4);
-    }
-
-    &__legend-line {
-      display: inline-block;
-      width: 1.5rem;
-      height: 0;
-      border-top: 2px solid var(--k-border-strong);
-
-      &--optional {
-        border-top-style: dashed;
-      }
-
-      &--event {
-        border-top-color: var(--k-info);
-        border-top-style: dashed;
-      }
-
-      &--pipeline {
-        border-top-color: var(--k-accent);
-        border-top-width: 3px;
-      }
-
-      &--trigger {
-        border-top-color: var(--k-warning-icon);
-        border-top-style: dotted;
-      }
     }
 
     &__alt {

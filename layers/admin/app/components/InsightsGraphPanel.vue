@@ -128,7 +128,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     flex: none;
     flex-direction: column;
     gap: var(--k-space-8);
-    inline-size: 20rem;
+    inline-size: 18rem;
     max-inline-size: 100%;
     overflow-y: auto;
     padding: var(--k-space-10);

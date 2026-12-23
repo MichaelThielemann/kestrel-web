@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { ALL_CONNECTIONS, type GraphConnection } from '#kestrel-admin/utils/insights-connections'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -13,6 +14,7 @@ const view = defineModel<'graph' | 'list'>('view', { required: true })
 const { t } = useT()
 
 const connectionOptions = computed(() => ALL_CONNECTIONS.map((value) => ({ value, label: t(`insights.graph.show.${value}`) })))
+const LINE_DASHES: Record<GraphConnection, string | undefined> = { contracts: undefined, events: '5 3', pipelines: '4 2 2 2', triggers: '2 3' }
 const viewOptions = computed(() => [
   { value: 'graph', label: t('insights.graph.viewGraph'), icon: 'graph' as const },
   { value: 'list', label: t('insights.graph.viewList'), icon: 'list' as const },
@@ -39,7 +41,14 @@ function setView(value: unknown) {
       <KestrelUiTextInput v-model="search" type="search" icon="search" slim :placeholder="t('insights.graph.searchPlaceholder')" :aria-label="t('insights.graph.searchLabel')" @keydown.enter.prevent="emit('submit')" />
       <p class="insights-graph-toolbar__found" role="status">{{ found }}</p>
     </div>
-    <KestrelUiButtonGroup multiple :model-value="connections" :options="connectionOptions" :aria-label="t('insights.graph.show.label')" @update:model-value="setConnections" />
+    <ToggleGroupRoot type="multiple" class="ui-btngroup" :model-value="connections" :aria-label="t('insights.graph.show.label')" @update:model-value="setConnections">
+      <ToggleGroupItem v-for="o in connectionOptions" :key="o.value" :value="o.value" class="ui-btngroup__item">
+        <svg class="insights-graph-toolbar__line" :data-kind="o.value" width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
+          <path d="M1 4H23" :stroke-dasharray="LINE_DASHES[o.value]" />
+        </svg>
+        {{ o.label }}
+      </ToggleGroupItem>
+    </ToggleGroupRoot>
     <KestrelUiFieldHelp :name="t('insights.tabs.graph')">{{ t('insights.graph.help') }}</KestrelUiFieldHelp>
     <span class="insights-graph-toolbar__spacer" />
     <KestrelUiButtonGroup v-if="!listOnly" :model-value="view" :options="viewOptions" :aria-label="t('insights.graph.view')" @update:model-value="setView" />
@@ -83,6 +92,25 @@ function setView(value: unknown) {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       white-space: nowrap;
+    }
+
+    &__line {
+      flex: none;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+
+      &[data-kind='events'] {
+        stroke: var(--k-link-visited);
+      }
+
+      &[data-kind='pipelines'] {
+        stroke: var(--k-accent);
+      }
+
+      &[data-kind='triggers'] {
+        stroke: var(--k-warning-icon);
+      }
     }
 
     &__spacer {
