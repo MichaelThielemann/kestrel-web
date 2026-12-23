@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deadReasonText } from './dead-reason'
+import { deadFailure, deadReasonText } from './dead-reason'
 
 const t = (key: string) => `t:${key}`
 
@@ -11,5 +11,20 @@ describe('deadReasonText', () => {
 
   it('keeps the recorded error of a failed row', () => {
     expect(deadReasonText(t, { reason: 'failed', error: 'status 500' })).toBe('status 500')
+  })
+})
+
+describe('deadFailure', () => {
+  const t = (key: string) => key
+
+  it('words the reason of a failed delivery beside the recorded error', () => {
+    const shown = deadFailure(t, { reason: 'failed', error: 'put failed', failure: { runId: 'r1', reason: 'storage-full' } })
+
+    expect(shown).toMatchObject({ cause: 'reason.storage.storage-full', error: 'put failed' })
+  })
+
+  it('leaves a row without a worded reason as its text', () => {
+    expect(deadFailure(t, { reason: 'failed', error: 'status 500' })).toEqual({ error: 'status 500' })
+    expect(deadFailure(t, { reason: 'crashed', error: 'x', failure: { runId: 'r1', reason: 'storage-full' } })).toEqual({ error: 'events.reasonCrashed' })
   })
 })

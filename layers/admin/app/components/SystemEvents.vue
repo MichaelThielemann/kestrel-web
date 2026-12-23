@@ -9,7 +9,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '../utils/validation-text'
-import { deadReasonText } from '../utils/dead-reason'
+import { deadFailure } from '../utils/dead-reason'
 import { humanizeRelativeTime } from '../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -206,7 +206,7 @@ async function retryOne(event: DeadEvent) {
                 <td class="events__mono">{{ event.pipeline || '—' }}</td>
                 <td class="events__mono">{{ event.runId || '—' }}</td>
                 <td>{{ event.attempts }}</td>
-                <td class="events__error">{{ deadReasonText(t, event) }}</td>
+                <td class="events__error"><KestrelFailureCell :failure="deadFailure(t, event)" /></td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">

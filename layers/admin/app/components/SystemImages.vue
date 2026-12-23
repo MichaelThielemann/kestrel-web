@@ -9,6 +9,7 @@ import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
+import { reasonText } from '#kestrel-admin/utils/reason-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -166,6 +167,7 @@ const orphanedNames = computed(() => new Set(status.value?.orphaned.sizes ?? [])
 const orphanCount = computed(() => status.value?.orphaned.sizes.length ?? 0)
 
 const job = computed<ImagesJob | null>(() => status.value?.job ?? null)
+const jobFailure = computed(() => reasonText(t, { step: 'images.job', details: { reason: job.value?.reason ?? undefined } }))
 const notes = computed(() => missingSizes.value.length > 0 || conflictingSizes.value.length > 0 || job.value?.state === 'running' || job.value?.state === 'error' || canPrune.value || orphanCount.value > 0)
 
 const pendingVariants = computed(() => (status.value?.sizes ?? []).reduce((sum, row) => sum + row.variants.pending, 0))
@@ -212,7 +214,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             {{ t(`images.registryConflict_${pluralRule(lang, conflictingSizes.length)}`, { count: conflictingSizes.length }) }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}
           </KestrelUiAlert>
           <KestrelUiAlert v-if="job && (job.state === 'running' || job.state === 'error')" :variant="job.state === 'error' ? 'error' : 'info'">
-            <template v-if="job.state === 'error'">{{ t('images.jobFailed') }} {{ t('images.jobFailedHint') }}</template>
+            <template v-if="job.state === 'error'">
+              {{ t('images.jobFailed') }} <KestrelInlineCodeText :text="jobFailure?.message ?? t('images.jobFailedHint')" />
+              <KestrelUiFixLine v-if="jobFailure?.fix" :fix="jobFailure.fix" />
+            </template>
             <template v-else>{{ t('images.jobRunning', { done: job.done, total: job.total, failed: job.failed }) }} ({{ relative(job.startedAt) }})</template>
           </KestrelUiAlert>
           <p v-if="canPrune" class="images__desc">{{ t('images.pruneEffect') }}</p>

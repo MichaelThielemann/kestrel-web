@@ -42,4 +42,12 @@ describe('InsightsFailures', () => {
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.get('.ui-empty').text()).toContain(en['insights.noFailures'])
   })
+
+  it('words the reason of a failure above the text of the server', async () => {
+    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] } })
+
+    const cell = wrapper.findAll('tbody tr td')[6]!
+    expect(cell.text()).toContain(en['reason.storage.storage-full'])
+    expect(cell.text()).toContain('put failed')
+  })
 })

@@ -418,5 +418,12 @@ describe('SystemImages retry of failed variants', () => {
       expect(wrapper.get('.ui-panel__head .ui-badge').attributes('data-variant')).toBe('danger')
       wrapper.unmount()
     })
+
+    it('says why a job stopped where the server names a reason of the storage', async () => {
+      const wrapper = await mountStatus({ ...status, job: { ...runningJob, state: 'error', error: 'put failed', reason: 'storage-full' } })
+      expect(wrapper.text()).toContain(en['reason.storage.storage-full'])
+      expect(wrapper.text()).not.toContain(en['images.jobFailedHint'])
+      wrapper.unmount()
+    })
   })
 })

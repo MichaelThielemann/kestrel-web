@@ -25,6 +25,16 @@ export function holdSystemManager(value: boolean): void {
   if (import.meta.client) manages = value
 }
 
+/** A failure the server records with its text and, where it names one, the reason: the admin's wording of that reason beside the text. */
+export interface WordedFailure { error: string | null, cause?: string, fix?: string }
+
+/** `error` with the cause and fix of `reason`; the text of the server alone without a worded reason. */
+export function wordedFailure(t: Translate, error: string | null, reason: string | null | undefined, step = ''): WordedFailure {
+  const worded = reason ? reasonText(t, { step, details: { reason } }) : null
+  if (worded === null) return { error }
+  return { error, cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }) }
+}
+
 /** Whether the account of the page reads the text the server gives a failure, which may name settings and keys. */
 export const seesServerDetail = (): boolean => manages
 

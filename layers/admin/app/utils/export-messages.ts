@@ -1,5 +1,5 @@
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { reasonText, seesServerDetail } from './reason-text'
+import { seesServerDetail, wordedFailure, type WordedFailure } from './reason-text'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -50,10 +50,9 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
     : t('delivery.exportSkippedMany', { at, files: format.list(kept) })
 }
 
-function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause?: string, fix?: string } {
-  const worded = outcome.reason === undefined ? null : reasonText(t, { step: 'delivery.export', details: { reason: outcome.reason } })
-  if (worded === null) return { error: outcome.error }
-  return { error: seesServerDetail() ? outcome.error : null, cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }) }
+function failureOf(t: Translate, outcome: ExportOutcome): WordedFailure {
+  const worded = wordedFailure(t, outcome.error, outcome.reason, 'delivery.export')
+  return worded.cause === undefined || seesServerDetail() ? worded : { ...worded, error: null }
 }
 
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
