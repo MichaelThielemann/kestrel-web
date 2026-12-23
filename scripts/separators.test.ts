@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const ADMIN = fileURLToPath(new URL("../layers/admin/app", import.meta.url));
-const ROW_INSERT_LINE = join("components", "field", "Repeater.vue");
+const ROW_INSERT_LINE = join("components", "ui", "InsertDivider.vue");
 
 const ATTRIBUTES = `(?:"[^"]*"|'[^']*'|[^<>"'])*?`;
 const NAMED = new RegExp(`<(span|div|hr|li|i)\\b${ATTRIBUTES}\\bclass="[^"]*(?:__sep|__separator|__divider)\\b[^"]*"${ATTRIBUTES}(?:/>|>\\s*</\\1>)|<hr\\b`);

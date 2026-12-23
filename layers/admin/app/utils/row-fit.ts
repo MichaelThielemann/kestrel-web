@@ -25,7 +25,7 @@ export function overflows(natural: number, available: number): boolean {
 }
 
 /**
- * Measures a rich text toolbar row: the ids of its strip items that no longer fit beside the block-type select
+ * Measures a rich text toolbar row: the ids of its strip items that no longer fit beside what stands before the strip
  * and, when `reserveTrailing` is set, one more button at the row's end, and whether the select's shown label is cut off.
  */
 export function measureToolbarRow(row: HTMLElement, strip: HTMLElement, blockBox: HTMLElement | null, reserveTrailing: boolean): { hidden: string[], blockCut: boolean } {
@@ -33,7 +33,13 @@ export function measureToolbarRow(row: HTMLElement, strip: HTMLElement, blockBox
   const gap = Number.parseFloat(style.columnGap) || 0
   const unit = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--k-h-control-sm')) || 26
   const reserved = reserveTrailing ? unit + gap : 0
-  const room = Math.max(0, row.clientWidth - (blockBox?.offsetWidth ?? 0) - (blockBox ? gap : 0) - reserved)
+  let leading = 0
+  for (let el = strip.previousElementSibling; el instanceof HTMLElement; el = el.previousElementSibling) {
+    if (el.offsetWidth === 0) continue
+    const { marginLeft, marginRight } = getComputedStyle(el)
+    leading += el.offsetWidth + (Number.parseFloat(marginLeft) || 0) + (Number.parseFloat(marginRight) || 0) + gap
+  }
+  const room = Math.max(0, row.clientWidth - leading - reserved)
   const rtl = style.direction === 'rtl'
   const origin = strip.getBoundingClientRect()
   const boxes = Array.from(strip.querySelectorAll<HTMLElement>('[data-item]'), (item) => {

@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/vue-3'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import UiSelect from './Select.vue'
+import UiSeparator from './Separator.vue'
 import UiTooltip from './Tooltip.vue'
 import UiTextInput from './TextInput.vue'
 import LinkInternalPicker from '../field/LinkInternalPicker.vue'
@@ -164,6 +165,7 @@ function onMenuClosed(event: Event) {
       </span>
       <template #content>{{ blockLabel }}</template>
       </UiTooltip>
+      <UiSeparator v-if="BLOCK_OPTIONS.length > 1" size="sm" />
 
       <div ref="strip" class="ui-rt-toolbar__strip">
         <UiButton
@@ -262,7 +264,8 @@ function onMenuClosed(event: Event) {
       display: flex;
       flex: 1 1 100%;
       align-items: center;
-      gap: var(--k-space-2);
+      --ui-bar-gap: var(--k-space-2);
+      gap: var(--ui-bar-gap);
       min-inline-size: 0;
     }
 
@@ -274,18 +277,7 @@ function onMenuClosed(event: Event) {
       position: relative;
       display: block;
       flex: 0 0 auto;
-      inline-size: calc(var(--k-space-24) * 3 + var(--k-space-20));
-      padding-inline-end: var(--k-space-4);
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset-block-start: var(--k-space-4);
-        inset-inline-end: 0;
-        inline-size: var(--k-line);
-        block-size: calc(var(--k-space-16) + var(--k-space-2));
-        background: var(--k-border);
-      }
+      inline-size: calc(var(--k-space-24) * 3 + var(--k-space-16));
 
       .ui-select__field {
         min-block-size: var(--k-h-control-sm);
