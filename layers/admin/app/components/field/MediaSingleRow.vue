@@ -101,7 +101,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
   :deep(svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
 }
 .field-media-row__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.field-media__filename { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-semibold); color: var(--k-text); }
+.field-media-row__text :deep(.field-media__filename) { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-semibold); color: var(--k-text); }
 .field-media-row__meta { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
 .field-media__trashed { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-warning-text); }
 .field-media-row__actions { display: flex; flex: none; align-items: center; gap: var(--k-space-2); }

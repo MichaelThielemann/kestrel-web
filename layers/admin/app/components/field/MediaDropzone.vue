@@ -67,9 +67,9 @@ function onDrop(event: DragEvent) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--k-space-6);
+  gap: var(--k-space-8);
   align-self: stretch;
-  padding: var(--k-space-12) var(--k-space-10);
+  padding: calc(var(--k-space-12) + var(--k-space-2)) var(--k-space-10);
   border: 2px dashed var(--k-border-strong);
   border-radius: var(--k-radius-md);
   background: var(--k-bg-surface);
