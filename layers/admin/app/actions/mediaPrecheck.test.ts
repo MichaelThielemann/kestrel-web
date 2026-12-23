@@ -45,6 +45,18 @@ describe('previewDeleteItems', () => {
     expect(needsWarning(report)).toBe(true)
   })
 
+  it('keeps the files whose delete the server says it refuses, and no other', async () => {
+    const refusal = { reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }
+    const { report } = await precheck([{ referrers: { a: [hero], b: [hero], c: [] }, refusals: { a: [refusal], b: [], c: [] } }], { fileIds: ['a', 'b', 'c'], many: MANY })
+    expect([...report.references.keys()]).toEqual(['a', 'b'])
+    expect([...report.refused]).toEqual(['a'])
+  })
+
+  it('keeps no file where the answer does not say', async () => {
+    const { report } = await precheck([{ referrers: { a: [hero] } }], { fileIds: ['a'], many: MANY })
+    expect([...report.refused]).toEqual([])
+  })
+
   it('includes every file below a folder, page by page', async () => {
     const below = Array.from({ length: 100 }, (_, i) => ({ id: `d${i}` }))
     const { report, calls } = await precheck([{ items: below, total: 101 }, { items: [{ id: 'd100' }], total: 101 }, { referrers: {} }], { folderPaths: ['docs'], many: MANY })

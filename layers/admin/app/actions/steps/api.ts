@@ -171,7 +171,8 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
         const answer = await ctx.input.deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: ids.join(',') } })
         for (const id of ids) {
           byId.set(id, answer.referrers[id] ?? [])
-          if (answer.refusals !== undefined) refusals.set(id, answer.refusals[id] ?? [])
+          const refused = answer.refusals?.[id]
+          if (refused !== undefined) refusals.set(id, refused)
         }
         return
       }

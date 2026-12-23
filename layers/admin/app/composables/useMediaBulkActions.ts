@@ -8,7 +8,7 @@ import { trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
 import { folderIsEmpty } from '../utils/library'
-import { copyFailedMessages, countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByUse, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
+import { copyFailedMessages, countMessage, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByRefusal, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
@@ -60,6 +60,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
 
   const nameOf = (id: string) => entries.find((e) => e.id === id)?.name ?? opts.files.value.find((f) => f.id === id)?.filename ?? id
   const refsOf = (id: string) => entries.find((e) => e.id === id)?.refs ?? []
+  const isRefused = (id: string) => entries.find((e) => e.id === id)?.refused === true
   const foldersOf = (listedFolders: boolean): RemovalFolder[] => folderPathsOf(targets).map((path) => {
     const inside = below.filter((f) => isBelow(f, [path]))
     return { path, files: listedFolders ? inside.length : null, refs: uniquePages(inside.flatMap((f) => refsOf(f.id))) }
@@ -72,13 +73,14 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const tracked = hasFeature('references') || caps?.mediaReferrersMany !== undefined || caps?.mediaReferrers !== undefined
     const r = await runAction(previewDeleteItems, { deps, fileIds: fileIdsOf(targets), folderPaths: folderPathsOf(targets), many: caps?.mediaReferrersMany, one: caps?.mediaReferrers, tracked, listFolders })
     toastUnexpected(deps, r)
-    return r.ok && r.result ? r.result : { references: new Map(), folderFiles: [], checked: false, tracked, failure: null }
+    return r.ok && r.result ? r.result : { references: new Map(), refused: new Set(), folderFiles: [], checked: false, tracked, failure: null }
   }
 
   function withReferences(report: DeletePrecheck): RemovalEntry[] {
     const seen = new Set(listed.map((f) => f.id))
     below = report.folderFiles.filter((f) => !seen.has(f.id))
-    return [...listed.map((f) => entryOf(f, report.references.get(f.id) ?? [])), ...below.map((f) => ({ ...entryOf(f, report.references.get(f.id) ?? []), inFolder: true }))]
+    const used = (f: MediaItem): RemovalEntry => ({ ...entryOf(f, report.references.get(f.id) ?? []), ...(report.refused.has(f.id) ? { refused: true } : {}) })
+    return [...listed.map(used), ...below.map((f) => ({ ...used(f), inFolder: true }))]
   }
 
   async function askRemove(items: OpItem[], origin: 'menu' | 'viewer' = 'menu') {
@@ -99,7 +101,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
       entries = withReferences(report)
       if (state.value?.mode === 'delete') {
         const folderRows = foldersOf(true)
-        state.value = { ...state.value, entries, folderRows, deletable: splitByUse(listed, refsOf).unused.length, deletableFolders: folderRows.filter((f) => !f.refs.length).length, unverified: needsWarning(report) && !report.checked, checkFailure: report.failure }
+        state.value = { ...state.value, entries, folderRows, deletable: splitByRefusal(listed, isRefused).free.length, deletableFolders: folderRows.filter((f) => !f.refs.length).length, unverified: needsWarning(report) && !report.checked, checkFailure: report.failure }
       }
       return
     }
@@ -157,7 +159,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   async function deleteForGood(recursive: boolean) {
     const deps = opts.deps()
     const reported: { result?: DeleteItemsResult } = {}
-    const { unused, inUse } = splitByUse(listed, refsOf)
+    const { free: unused, refused: inUse } = splitByRefusal(listed, isRefused)
     const folderRows = state.value?.folderRows ?? []
     const usedFolders = folderRows.filter((f) => f.refs.length)
     const folderPaths = folderPathsOf(targets).filter((path) => !usedFolders.some((f) => f.path === path))

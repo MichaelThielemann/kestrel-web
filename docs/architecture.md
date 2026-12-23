@@ -1146,9 +1146,11 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     its row offers to copy the id; a reference check that failed says so in the dialog's warning with its
     id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
     `ProgressRow` with thumbnail, one-line name and "Used on" chips of the pages that use it, used files
-    first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). When every selected
-    file is in use, "Delete" is disabled and a notice says so; with only some in use, the button names the
-    unused files and only those are sent, while the site's own refusal after a passed check (a `409`
+    first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). Which files can go
+    follows the `refusals` of the referrers answer. When the server would refuse every selected file, "Delete"
+    is disabled and a notice says so; when it would refuse only some, the button names the others and only
+    those are sent. A file in use that it would not refuse is sent, and a notice says it will be missing on
+    those pages, while the site's own refusal after a passed check (a `409`
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
     A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
     stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item

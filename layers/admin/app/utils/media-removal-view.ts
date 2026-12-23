@@ -104,6 +104,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   if (blocked) alerts.push({ variant: 'warning', text: state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems') })
   else if (partlyUsed) alerts.push({ variant: 'warning', text: someInUse(t, state.folders === 0 ? 'media.remove.someInUse' : 'media.remove.someInUseItems', items - deletable, items) })
+  if (state.mode === 'delete' && state.deletable !== null && state.entries.some((e) => !e.inFolder && e.refs.length && !e.refused)) alerts.push({ variant: 'warning', text: t('media.remove.usedBreaks') })
   if (state.unverified) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
   return alerts
 }

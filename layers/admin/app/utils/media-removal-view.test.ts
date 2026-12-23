@@ -10,7 +10,7 @@ const t: Translate = (key, params = {}) => {
 }
 
 const page = (id: string) => ({ type: 'pages', id, fields: ['hero'] })
-const entry = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ id, name: `${id}.jpg`, path: `/media/${id}.jpg`, contentType: 'image/jpeg', refs })
+const entry = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ id, name: `${id}.jpg`, path: `/media/${id}.jpg`, contentType: 'image/jpeg', refs, ...(refs.length ? { refused: true } : {}) })
 
 function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> = {}): RemovalDialogState {
   const deletable = entries.filter((e) => !e.refs.length).length
@@ -18,6 +18,13 @@ function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> 
 }
 
 describe('removalView before a final delete', () => {
+  it('offers to delete a file in use that the server would not refuse, and says what breaks', () => {
+    const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1 }))
+
+    expect(view.blocked).toBe(false)
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.usedBreaks'] }])
+  })
+
   it('blocks the delete and says so when every selected file is in use', () => {
     const view = removalView(t, deleteState([entry('a', [page('p1')]), entry('b', [page('p2')]), entry('c', [page('p1')])]))
 

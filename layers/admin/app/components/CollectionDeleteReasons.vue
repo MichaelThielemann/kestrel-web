@@ -2,9 +2,10 @@
 import { computed } from 'vue'
 import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
-import type { BatchDeleteReport } from '../utils/collection-ops'
+import type { BatchDeleteReport, BlockedEntry } from '../utils/collection-ops'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ report: BatchDeleteReport; collection?: string; translationOnly?: boolean }>()
@@ -21,29 +22,31 @@ const lead = computed(() => {
   return blocked.value === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: blocked.value })
 })
 
-const entries = (ids: readonly string[]): ReferenceTo[] => {
+const records = computed((): ReferenceTo[] => {
   const type = props.collection
-  return type === undefined ? [] : ids.map((id) => ({ type, id, fields: [] }))
-}
-const staying = computed(() => (props.report.count > 1 && blocked.value < props.report.count ? entries(props.report.blocked) : []))
-
-const mounted = computed(() => [...new Set(props.report.reasons.mounts.map((m) => m.collection))]
-  .map((name) => collectionTypeLabel(collections.value.find((c) => c.name === name), name, lang.value))
-  .join(', '))
-const mountRefs = computed((): ReferenceTo[] => [
-  ...(props.report.count > 1 ? entries([...new Set(props.report.reasons.mounts.map((m) => m.id))]) : []),
-  ...[...new Set(props.report.reasons.mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] })),
-])
-
-const sections = computed(() => {
-  const { links, children, mounts, other, others } = props.report.reasons
-  return [
-    ...(links.length ? [{ key: 'link', text: t('list.deleteReasonLink'), refs: links }] : []),
-    ...(children.length ? [{ key: 'child', text: t('list.deleteReasonChild'), refs: children }] : []),
-    ...(mounts.length ? [{ key: 'mount', text: t(props.report.count > 1 ? 'list.deleteReasonMountPages' : 'list.deleteReasonMount', { names: mounted.value }), refs: mountRefs.value }] : []),
-    ...(other ? [{ key: 'other', text: t('list.deleteReasonOther'), refs: others }] : []),
-  ]
+  return type === undefined || props.report.count === 1 ? [] : props.report.blocked.map((entry) => ({ type, id: entry.id, fields: [] }))
 })
+const { labelOf } = useReferrerLabels(records)
+
+function sectionsOf(entry: BlockedEntry) {
+  const names = [...new Set(entry.mounts.map((m) => m.collection))]
+    .map((name) => collectionTypeLabel(collections.value.find((c) => c.name === name), name, lang.value))
+    .join(', ')
+  const settings = [...new Set(entry.mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] }))
+  return [
+    ...(entry.mounts.length ? [{ key: 'mount', text: t('list.deleteReasonMount', { names }), refs: settings }] : []),
+    ...(entry.links.length ? [{ key: 'link', text: t('list.deleteReasonLink'), refs: entry.links }] : []),
+    ...(entry.children.length ? [{ key: 'child', text: t('list.deleteReasonChild'), refs: entry.children }] : []),
+    ...(entry.other ? [{ key: 'other', text: t('list.deleteReasonOther'), refs: entry.others }] : []),
+  ]
+}
+
+const entries = computed(() => props.report.blocked.map((entry, i) => ({
+  id: entry.id,
+  title: records.value[i] ? labelOf(records.value[i]) : '',
+  sections: sectionsOf(entry),
+})))
+const rows = computed(() => records.value.length > 0)
 
 const warnings = computed(() => [
   ...(props.report.broken.length ? [{ key: 'broken', text: t('list.deleteBrokenLinks'), refs: props.report.broken }] : []),
@@ -53,16 +56,28 @@ const warnings = computed(() => [
 
 <template>
   <KestrelUiAlert v-if="blocked || warnings.length" variant="warning" class="delete-reasons">
-    <template v-if="blocked">
-      <p>{{ lead }}</p>
-      <div v-if="staying.length" class="delete-reasons__section" data-reason="staying">
-        <p>{{ t('list.deleteStaying') }}</p>
-        <KestrelReferrerList :refs="staying" :limit="PREVIEW" />
+    <p v-if="blocked">{{ lead }}</p>
+    <template v-if="!rows">
+      <div v-for="section in entries[0]?.sections ?? []" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
+        <p>{{ section.text }}</p>
+        <KestrelReferrerList v-if="section.refs.length" :refs="section.refs" :limit="PREVIEW" />
       </div>
     </template>
-    <div v-for="section in [...(blocked ? sections : []), ...warnings]" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
+    <ul v-else class="delete-reasons__entries" role="list">
+      <li v-for="entry in entries" :key="entry.id" class="delete-reasons__entry">
+        <KestrelUiProgressRow :title="entry.title" tone="warning" :status="{ text: t('list.deleteStays'), icon: 'info', tone: 'warning' }">
+          <template #details>
+            <div v-for="section in entry.sections" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
+              <p>{{ section.text }}</p>
+              <KestrelReferrerList v-if="section.refs.length" :refs="section.refs" :limit="PREVIEW" />
+            </div>
+          </template>
+        </KestrelUiProgressRow>
+      </li>
+    </ul>
+    <div v-for="section in warnings" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
       <p>{{ section.text }}</p>
-      <KestrelReferrerList v-if="section.refs.length" :refs="section.refs" :limit="PREVIEW" />
+      <KestrelReferrerList :refs="section.refs" :limit="PREVIEW" />
     </div>
   </KestrelUiAlert>
 </template>
@@ -72,12 +87,18 @@ const warnings = computed(() => [
   p { margin: 0; }
 }
 
+.delete-reasons__entries {
+  margin: var(--k-space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delete-reasons__entry + .delete-reasons__entry { border-top: 1px solid var(--k-border); }
+
 .delete-reasons__section {
   display: flex;
   flex-direction: column;
   gap: var(--k-space-6);
   margin-block-start: var(--k-space-8);
 }
-
-.delete-reasons__section:first-child { margin-block-start: 0; }
 </style>

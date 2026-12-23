@@ -52,6 +52,15 @@ describe('ReferrerList', () => {
     wrapper.unmount()
   })
 
+  it('names the settings by every field that holds the reference, the mount and the navigation alike', async () => {
+    const withNavigation: AdminSchema = { ...schema, collections: [{ ...collection('settings', 'single'), fields: { navigation: { type: 'json', required: false, unique: false, label: 'Navigation' } } }] }
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withNavigation })
+    await useSchema().load()
+    const wrapper = await mountSuspended(ReferrerList, { props: { refs: [{ type: 'settings', fields: ['mounts.blog', 'navigation'], id: 'singleton' }] } })
+    expect(wrapper.text()).toContain(`${en['field.mounts.label']}, Navigation`)
+    wrapper.unmount()
+  })
+
   describe('locales', () => {
     const localized: AdminSchema = { ...schema, locales: { all: ['en', 'de', 'fr'], primary: 'en', prefixPrimary: false } }
     const refs = [

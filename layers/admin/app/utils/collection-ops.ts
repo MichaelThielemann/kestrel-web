@@ -2,13 +2,14 @@ import type { DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import { PARENT_FIELD } from '../composables/usePathPreview'
 import { isMountField } from './referrer-label'
 
-/** What keeps the blocked entries of a delete from going, gathered over all of them. */
-export interface DeleteReasons {
+/** An entry the server's answer says it would refuse to delete, with what keeps it. */
+export interface BlockedEntry {
+  id: string
   /** The documents whose links refuse the delete. */
   links: ReferenceTo[]
   children: ReferenceTo[]
-  /** Which entry has which collection mounted under it. */
-  mounts: { id: string; collection: string; type: string }[]
+  /** The collections mounted under the entry, and the single type that stores each assignment. */
+  mounts: { collection: string; type: string }[]
   /** Something refuses for a reason this admin does not know. */
   other: boolean
   others: ReferenceTo[]
@@ -16,13 +17,13 @@ export interface DeleteReasons {
 
 export interface BatchDeleteReport {
   count: number
-  /** The ids the server's answer says it would refuse to delete. */
-  blocked: string[]
-  reasons: DeleteReasons
+  blocked: BlockedEntry[]
   /** The documents that would lose their target: they link to an entry whose delete is not refused. */
   broken: ReferenceTo[]
   /** The documents linking to an entry whose answer does not say whether the delete is refused. */
   unknown: ReferenceTo[]
+  /** Some id has no refusal answer, so how many can go is not known. */
+  undecided: boolean
   checked: boolean
   verifiable: boolean
   /** The ids in the order to delete them: every record after the selected ones it waits for, and those that stay last. */
@@ -62,8 +63,7 @@ export function buildDeleteReport(
     for (const id of ids) if (!going.has(id) && freed(id)) going.add(id)
   }
 
-  const reasons: DeleteReasons = { links: [], children: [], mounts: [], other: false, others: [] }
-  const blocked = ids.filter((id) => !going.has(id) && refusalsById.has(id))
+  const blocked: BlockedEntry[] = []
   const broken: ReferenceTo[] = []
   const unknown: ReferenceTo[] = []
   for (const id of ids) {
@@ -83,21 +83,23 @@ export function buildDeleteReport(
       broken.push(...linkable.filter((r) => !goesFirst(r.type, r.id)))
       continue
     }
+    const entry: BlockedEntry = { id, links: [], children: [], mounts: [], other: false, others: [] }
     for (const r of refusals) {
       if (satisfiable(r) && goesFirst(r.type, r.id)) continue
       const named = r.id === undefined ? [] : [{ type: r.type, id: r.id, fields: [] }]
-      if (r.reason === 'mount') reasons.mounts.push({ id, collection: r.collection ?? '', type: r.type })
-      else if (r.reason === 'child') reasons.children.push(...named)
+      if (r.reason === 'mount') entry.mounts.push({ collection: r.collection ?? '', type: r.type })
+      else if (r.reason === 'child') entry.children.push(...named)
       else if (r.reason === 'reference') {
         const rows = linkable.filter((row) => row.type === r.type && row.id === r.id)
         const listed = referrers.some((row) => row.type === r.type && row.id === r.id)
-        reasons.links.push(...(rows.length || listed ? rows : named))
+        entry.links.push(...(rows.length || listed ? rows : named))
       }
       if (!KNOWN_REASONS.has(r.reason)) {
-        reasons.other = true
-        reasons.others.push(...named)
+        entry.other = true
+        entry.others.push(...named)
       }
     }
+    blocked.push(entry)
   }
-  return { count: ids.length, blocked, reasons, broken, unknown, checked, verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
+  return { count: ids.length, blocked, broken, unknown, undecided: ids.some((id) => !refusalsById.has(id)), checked, verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
 }

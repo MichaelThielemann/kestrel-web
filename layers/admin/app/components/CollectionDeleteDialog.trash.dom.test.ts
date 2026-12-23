@@ -23,7 +23,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-const report = (over: Partial<BatchDeleteReport> = {}): BatchDeleteReport => ({ count: 1, blocked: [], reasons: { links: [], children: [], mounts: [], other: false, others: [] }, broken: [], unknown: [], checked: true, verifiable: true, order: [], ...over })
+const report = (over: Partial<BatchDeleteReport> = {}): BatchDeleteReport => ({ count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: true, verifiable: true, order: [], ...over })
 
 async function open(collection: string, over: Partial<BatchDeleteReport> = {}) {
   const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, collection, name: 'Kontakt', report: report(over) }, attachTo: document.body })
@@ -49,7 +49,7 @@ describe('CollectionDeleteDialog with a trash', () => {
     expect(dialog?.textContent).not.toContain(en['list.trashSummary'])
   })
   it('counts only the entries that move when others refer to the rest', async () => {
-    const dialog = await open('pages', { count: 3, blocked: ['a'] })
+    const dialog = await open('pages', { count: 3, blocked: [{ id: 'a', links: [], children: [], mounts: [], other: false, others: [] }] })
     expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
   })
 })

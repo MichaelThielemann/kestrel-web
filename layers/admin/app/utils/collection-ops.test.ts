@@ -12,49 +12,53 @@ function report(ids: string[], referrers: Record<string, ReferenceTo[]>, refusal
 }
 
 describe('buildDeleteReport with refusals', () => {
+  const none = { links: [], children: [], mounts: [], other: false, others: [] }
+  const ids = (built: ReturnType<typeof report>) => built.blocked.map((entry) => entry.id)
+
   it('blocks an entry that a page links, naming the page', () => {
     const built = report(['a'], { a: [ref('b')] }, { a: [link('b')] })
-    expect(built.blocked).toEqual(['a'])
-    expect(built.reasons.links).toEqual([ref('b')])
+    expect(built.blocked).toEqual([{ ...none, id: 'a', links: [ref('b')] }])
     expect(built.broken).toEqual([])
     expect(built.unknown).toEqual([])
   })
 
   it('blocks an entry with a child page, also without any referrer', () => {
     const built = report(['a'], { a: [] }, { a: [child('b')] })
-    expect(built.blocked).toEqual(['a'])
-    expect(built.reasons.children).toEqual([ref('b', [])])
+    expect(built.blocked).toEqual([{ ...none, id: 'a', children: [ref('b', [])] }])
+  })
+
+  it('keeps the reasons of each blocked entry apart', () => {
+    const built = report(['a', 'b'], { a: [ref('x')], b: [] }, { a: [link('x')], b: [child('c')] })
+    expect(built.blocked).toEqual([{ ...none, id: 'a', links: [ref('x')] }, { ...none, id: 'b', children: [ref('c', [])] }])
   })
 
   it('names a child page once, as a child, unless it also links the page', () => {
     const only = report(['a'], { a: [ref('b', ['parent'])] }, { a: [link('b'), child('b')] })
-    expect(only.reasons.links).toEqual([])
-    expect(only.reasons.children).toEqual([ref('b', [])])
+    expect(only.blocked[0]?.links).toEqual([])
+    expect(only.blocked[0]?.children).toEqual([ref('b', [])])
     const both = report(['a'], { a: [ref('b', ['body', 'parent'])] }, { a: [link('b'), child('b')] })
-    expect(both.reasons.links).toEqual([ref('b', ['body'])])
+    expect(both.blocked[0]?.links).toEqual([ref('b', ['body'])])
   })
 
   it('blocks a mounted page and does not count the mount settings as a link', () => {
     const settings = ref('s', ['mounts.blog'], 'settings')
     const built = report(['a'], { a: [settings] }, { a: [link('s', 'settings'), mount] })
-    expect(built.blocked).toEqual(['a'])
-    expect(built.reasons.mounts).toEqual([{ id: 'a', collection: 'blog', type: 'settings' }])
-    expect(built.reasons.links).toEqual([])
+    expect(built.blocked).toEqual([{ ...none, id: 'a', mounts: [{ collection: 'blog', type: 'settings' }] }])
   })
 
   it('keeps the navigation link of a mounted page beside its mount', () => {
     const settings = ref('s', ['mounts.blog', 'navigation'], 'settings')
     const built = report(['a'], { a: [settings] }, { a: [link('s', 'settings'), mount] })
-    expect(built.reasons.links).toEqual([ref('s', ['navigation'], 'settings')])
-    expect(built.reasons.mounts).toHaveLength(1)
+    expect(built.blocked[0]?.links).toEqual([ref('s', ['navigation'], 'settings')])
+    expect(built.blocked[0]?.mounts).toHaveLength(1)
   })
 
   it('does not count a mount settings row as a broken link while the guard is off', () => {
     const settings = ref('s', ['mounts.blog'], 'settings')
     const built = report(['a'], { a: [settings] }, { a: [mount] })
-    expect(built.reasons.links).toEqual([])
+    expect(built.blocked[0]?.links).toEqual([])
     expect(built.broken).toEqual([])
-    expect(built.blocked).toEqual(['a'])
+    expect(ids(built)).toEqual(['a'])
   })
 
   it('lets a collection without a guard go and lists the links that will break', () => {
@@ -65,6 +69,7 @@ describe('buildDeleteReport with refusals', () => {
 
   it('takes an absent refusal answer as unknown: nothing is blocked and the referrers are listed', () => {
     const built = report(['a'], { a: [ref('b')] })
+    expect(built.undecided).toBe(true)
     expect(built.blocked).toEqual([])
     expect(built.unknown).toEqual([ref('b')])
     expect(built.broken).toEqual([])
@@ -73,9 +78,8 @@ describe('buildDeleteReport with refusals', () => {
   it('blocks over a reason it does not know, even when the entry it names is selected', () => {
     const own: DeleteRefusal = { reason: 'locked', step: 'x.lock', type: 'pages', id: 'b' }
     const built = report(['a', 'b'], {}, { a: [own], b: [] })
-    expect(built.blocked).toEqual(['a'])
-    expect(built.reasons.other).toBe(true)
-    expect(built.reasons.others).toEqual([ref('b', [])])
+    expect(ids(built)).toEqual(['a'])
+    expect(built.blocked[0]).toMatchObject({ other: true, others: [ref('b', [])] })
     expect(built.order).toEqual(['b', 'a'])
   })
 
@@ -87,20 +91,24 @@ describe('buildDeleteReport with refusals', () => {
 
   it('keeps a parent whose selected child stays, and names the child', () => {
     const built = report(['parent', 'child', 'free'], { child: [ref('outside')] }, { parent: [child('child')], child: [link('outside')], free: [] })
-    expect(built.blocked).toEqual(['parent', 'child'])
-    expect(built.reasons.children).toEqual([ref('child', [])])
-    expect(built.reasons.links).toEqual([ref('outside')])
+    expect(built.blocked).toEqual([{ ...none, id: 'parent', children: [ref('child', [])] }, { ...none, id: 'child', links: [ref('outside')] }])
     expect(built.order).toEqual(['free', 'parent', 'child'])
   })
 
   it('keeps every entry of a cycle of links', () => {
     const built = report(['a', 'b'], { a: [ref('b')], b: [ref('a')] }, { a: [link('b')], b: [link('a')] })
-    expect(built.blocked).toEqual(['a', 'b'])
+    expect(ids(built)).toEqual(['a', 'b'])
   })
 
   it('does not let a selected entry of another collection with the same id free an entry', () => {
     const built = report(['a', 'b'], { a: [ref('b', ['body'], 'blog')] }, { a: [link('b', 'blog')], b: [] })
-    expect(built.blocked).toEqual(['a'])
+    expect(ids(built)).toEqual(['a'])
+  })
+
+  it('says that an entry without a refusal answer is undecided, with or without referrers', () => {
+    expect(report(['a'], {}).undecided).toBe(true)
+    expect(report(['a', 'b'], {}, { a: [] }).undecided).toBe(true)
+    expect(report(['a', 'b'], {}, { a: [], b: [] }).undecided).toBe(false)
   })
 
   it('orders by the referrers while the refusals are unknown', () => {

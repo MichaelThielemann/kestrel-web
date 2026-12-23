@@ -5,14 +5,16 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
-const noReasons = { links: [], children: [], mounts: [], other: false, others: [] }
+type Entry = BatchDeleteReport['blocked'][number]
+
+const entry = (id: string, reasons: Partial<Entry> = {}): Entry => ({ id, links: [], children: [], mounts: [], other: false, others: [], ...reasons })
 
 function reportOf(overrides: Partial<BatchDeleteReport>): BatchDeleteReport {
-  return { count: 1, blocked: [], reasons: noReasons, broken: [], unknown: [], checked: true, verifiable: true, order: [], ...overrides }
+  return { count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: true, verifiable: true, order: [], ...overrides }
 }
 
-const linked = (refs: BatchDeleteReport['reasons']['links']) => ({ ...noReasons, links: refs })
-const mounted = (...ids: string[]) => ({ ...noReasons, mounts: ids.map((id) => ({ id, collection: 'blog', type: 'settings' })) })
+const linked = (id: string, ...links: Entry['links']) => entry(id, { links })
+const mounted = (id: string) => entry(id, { mounts: [{ collection: 'blog', type: 'settings' }] })
 const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 
 describe('CollectionDeleteDialog', () => {
@@ -70,12 +72,12 @@ describe('CollectionDeleteDialog', () => {
 
   it('refuses up front when every entry is referenced, with the referrers under one heading and only a close button', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, name: 'Kontakt', report: reportOf({ blocked: ['a'], reasons: linked([link('p1')]) }) },
+      props: { open: true, name: 'Kontakt', report: reportOf({ blocked: [linked('a', link('p1'))] }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
-    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
     expect(text).toContain(en['list.deleteBlockedOne'])
     expect(text).toContain(en['list.deleteReasonLink'])
     expect(text).not.toContain(en['list.deleteSummaryIrreversible'])
@@ -238,7 +240,7 @@ describe('CollectionDeleteDialog', () => {
 
   it('titles the dialog as blocked and offers only the close button when a mount blocks the page', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ blocked: ['a'], reasons: mounted('a') }) },
+      props: { open: true, report: reportOf({ blocked: [mounted('a')] }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -251,9 +253,9 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('says how many of a batch it deletes when others refer to the rest', async () => {
-    const reasons = linked([link('p1')])
+    const blocked = [linked('a', link('p1'))]
     const some = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 3, blocked: ['a'], reasons }) },
+      props: { open: true, report: reportOf({ count: 3, blocked }) },
       attachTo: document.body,
     })
     onTestFinished(() => some.unmount())
@@ -262,7 +264,7 @@ describe('CollectionDeleteDialog', () => {
     some.unmount()
 
     const one = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, blocked: ['a'], reasons }) },
+      props: { open: true, report: reportOf({ count: 2, blocked }) },
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
@@ -283,39 +285,77 @@ describe('CollectionDeleteDialog', () => {
 
   it('names how many pages of a batch a mount blocks', async () => {
     const one = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: ['a'], reasons: mounted('a') }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: [mounted('a')] }) },
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
     expect(document.body.textContent).toContain(en['list.deleteReferrersWarnOne'])
-    expect(document.body.textContent).toContain(en['list.deleteReasonMountPages'].replace('{names}', 'Blog'))
+    expect(document.body.textContent).toContain(en['list.deleteReasonMount'].replace('{names}', 'Blog'))
     expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
     one.unmount()
 
     const many = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: ['a', 'b'], reasons: mounted('a', 'b') }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked: [mounted('a'), mounted('b')] }) },
       attachTo: document.body,
     })
     onTestFinished(() => many.unmount())
     expect(document.body.textContent).toContain(en['list.deleteBlockedAll'].replace('{n}', '2'))
+    expect(document.body.querySelectorAll('.delete-reasons__entry')).toHaveLength(2)
+  })
+
+  it('gives each blocked entry its own row with its own reasons, also when none can go', async () => {
+    const blocked = [linked('a', link('p1')), entry('b', { children: [link('c1')] })]
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const rows = [...document.body.querySelectorAll('.delete-reasons__entry')]
+    expect(rows.map((row) => [...row.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason')))).toEqual([['link'], ['child']])
+    expect(rows.map((row) => row.querySelector('.delete-reasons__section a')?.getAttribute('href'))).toEqual(['/admin/pages/p1', '/admin/pages/c1'])
   })
 
   it('keeps the delete button and names every reason when only some pages are blocked', async () => {
-    const reasons = { ...mounted('a'), links: [link('p1')], children: [link('c1')] }
+    const blocked = [mounted('a'), entry('b', { links: [link('p1')], children: [link('c1')] })]
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ count: 3, blocked: ['a', 'b'], reasons }) },
+      props: { open: true, collection: 'pages', report: reportOf({ count: 3, blocked }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
-    expect(sections).toEqual(['staying', 'link', 'child', 'mount'])
+    expect(sections).toEqual(['mount', 'link', 'child'])
     expect(document.body.textContent).toContain(en['list.deleteReferrersWarn'].replace('{n}', '2'))
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
   })
 
+  it('names the blocked entry in the title, as it does a deletable one', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, name: 'Kontakt', report: reportOf({ blocked: [linked('a', link('p1'))] }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
+  })
+
+  it('does not say that deleting the only translation removes a blocked entry', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', report: reportOf({ blocked: [linked('a', link('p1'))] }), translation: { locale: 'en', others: [], defaultLocale: 'en' } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).not.toContain(en['list.deleteLastTranslationNote'])
+  })
+
+  it.each([[1, 'list.deleteSummary', 'list.deleteUndecided'], [3, 'list.deleteSummaryUpTo', 'list.deleteUndecidedPlural']] as const)('promises no number and says it is undecided without a refusal answer for %i', async (count, summary, caution) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count, undecided: true }) }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).toContain(en[summary].replace('{n}', String(count)))
+    expect(document.body.textContent).toContain(en[caution])
+  })
+
   it('words a reason it does not know generically and blocks', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ blocked: ['a'], reasons: { ...noReasons, other: true } }) },
+      props: { open: true, report: reportOf({ blocked: [entry('a', { other: true })] }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -396,7 +436,7 @@ describe('CollectionDeleteDialog', () => {
 
   it.each([undefined, true])('limits a refusal to deleting all languages and disables that, keeping the translation delete (workflow: %s)', async (workflow) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', workflow, report: reportOf({ blocked: ['a'], reasons: linked([link('p1')]) }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      props: { open: true, collection: 'pages', workflow, report: reportOf({ blocked: [linked('a', link('p1'))] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -410,7 +450,7 @@ describe('CollectionDeleteDialog', () => {
 
   it('limits the unchecked and the mounted warning to deleting all languages', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ checked: false, blocked: ['a'], reasons: mounted('a') }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      props: { open: true, collection: 'pages', report: reportOf({ checked: false, blocked: [mounted('a')] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -435,7 +475,7 @@ describe('CollectionDeleteDialog', () => {
     several.unmount()
 
     const rest = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 2, checked: false, blocked: ['a'], reasons: linked([link('n', 'news')]) }) },
+      props: { open: true, report: reportOf({ count: 2, checked: false, blocked: [linked('a', link('n', 'news'))] }) },
       attachTo: document.body,
     })
     onTestFinished(() => rest.unmount())

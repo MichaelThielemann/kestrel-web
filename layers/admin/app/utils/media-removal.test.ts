@@ -6,7 +6,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { plainText } from './display-text'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
-import { copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByUse, trashOutcome, uniquePages } from './media-removal'
+import { copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -209,14 +209,12 @@ describe('uniquePages', () => {
   })
 })
 
-describe('splitByUse', () => {
-  it('separates the files pages use from the ones that can go', () => {
-    const refs = new Map([['b', [{ type: 'pages', id: 'p1', fields: ['hero'] }]]])
+describe('splitByRefusal', () => {
+  it('separates the files the server would refuse to delete from the ones that can go', () => {
+    const split = splitByRefusal([{ id: 'a' }, { id: 'b' }, { id: 'c' }], (id) => id === 'b')
 
-    const split = splitByUse([{ id: 'a' }, { id: 'b' }, { id: 'c' }], (id) => refs.get(id) ?? [])
-
-    expect(split.unused).toEqual([{ id: 'a' }, { id: 'c' }])
-    expect(split.inUse).toEqual([{ id: 'b' }])
+    expect(split.free).toEqual([{ id: 'a' }, { id: 'c' }])
+    expect(split.refused).toEqual([{ id: 'b' }])
   })
 })
 

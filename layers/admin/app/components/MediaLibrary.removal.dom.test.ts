@@ -118,6 +118,8 @@ function serveFolderTrash(path: string, answer: () => Answer) {
   }))
 }
 
+const guarded = (referrers: Record<string, unknown[]>) => ({ referrers, refusals: Object.fromEntries(Object.keys(referrers).map((id) => [id, [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }]])) })
+
 function refused(event: H3Event, id: string, page: string) {
   setResponseStatus(event, 409)
   return { error: `media/${id} is referenced`, code: 'CONFLICT', retryable: false, details: { referrers: [{ type: 'pages', id: page, fields: ['hero'] }] } }
@@ -455,7 +457,7 @@ describe('MediaLibrary final delete without the trash', () => {
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
       method: 'GET',
-      handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }], f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }, { type: 'pages', fields: ['body'], id: 'p2' }] } }),
+      handler: () => guarded({ f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }], f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }, { type: 'pages', fields: ['body'], id: 'p2' }] }),
     }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -476,7 +478,7 @@ describe('MediaLibrary final delete without the trash', () => {
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')]
     schema.features = ['references']
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => guarded({ f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }) }))
     for (const id of ['f1', 'f2', 'f3']) serveDelete(id)
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))

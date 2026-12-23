@@ -13,8 +13,8 @@ import { mediaFailureReason } from './media-failure-reason'
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
 export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 
-/** One file the removal dialog lists; `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
-export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; inFolder?: boolean }
+/** One file the removal dialog lists; `refused` marks one whose final delete the server says it would refuse, `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
+export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; refused?: boolean; inFolder?: boolean }
 
 /** A folder the removal dialog lists: how many files it holds (null while not looked up) and the pages that use any of them. */
 export interface RemovalFolder { path: string; files: number | null; refs: ReferenceTo[] }
@@ -84,12 +84,12 @@ function mergeLocales(a: readonly string[] | undefined, b: readonly string[] | u
   return [...new Set([...a, ...b])].sort()
 }
 
-/** Splits files into those no page uses and those some page does. */
-export function splitByUse<T extends { id: string }>(files: readonly T[], refsOf: (id: string) => readonly ReferenceTo[]): { unused: T[]; inUse: T[] } {
-  const unused: T[] = []
-  const inUse: T[] = []
-  for (const file of files) (refsOf(file.id).length ? inUse : unused).push(file)
-  return { unused, inUse }
+/** Splits files into those the server would delete and those it says it would refuse. */
+export function splitByRefusal<T extends { id: string }>(files: readonly T[], isRefused: (id: string) => boolean): { free: T[]; refused: T[] } {
+  const free: T[] = []
+  const refused: T[] = []
+  for (const file of files) (isRefused(file.id) ? refused : free).push(file)
+  return { free, refused }
 }
 
 const NOT_FOUND = 'not_found'

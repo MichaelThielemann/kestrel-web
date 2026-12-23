@@ -642,7 +642,7 @@ describe('previewDeleteRecord', () => {
     const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
     expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/references/to/pages/p1' }, body: undefined, query: undefined }])
-    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: ['p1'] } })
+    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: [{ id: 'p1' }] } })
   })
 
   it('skips the lookup when the collection has no referrers route', async () => {
@@ -668,7 +668,7 @@ describe('previewDeleteRecord', () => {
     const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['a', 'b', 'c'], capability: pagesReferrers })
 
     expect(calls).toHaveLength(2)
-    expect(result).toMatchObject({ ok: true, result: { checked: false, count: 3, blocked: ['a'] } })
+    expect(result).toMatchObject({ ok: true, result: { checked: false, count: 3, blocked: [{ id: 'a' }] } })
   })
 })
 

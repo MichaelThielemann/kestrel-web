@@ -259,7 +259,7 @@ describe('references.precheck', () => {
 
     expect(calls.map((call) => String(Reflect.get(call.query ?? {}, 'ids')).split(',').length)).toEqual([200, 1])
     expect(result.result.refusals.get('p1')).toEqual([refusal])
-    expect(result.result.refusals.get('p0')).toEqual([])
+    expect(result.result.refusals.has('p0')).toBe(false)
     expect(result.result.refusals.has('p200')).toBe(false)
     expect(result.result.byId.size).toBe(201)
   })

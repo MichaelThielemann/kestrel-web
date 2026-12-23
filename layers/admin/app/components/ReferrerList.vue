@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { blockDefinitions } from '#kestrel/blocks'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { uniquePages } from '../utils/media-removal'
-import { isMountReferrer, referrerHref, referrerKey, referrerLocale, referrerLocalesLabel } from '../utils/referrer-label'
+import { fieldPathLabel, isMountField, referrerHref, referrerKey, referrerLocale, referrerLocalesLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
@@ -14,10 +15,21 @@ const props = defineProps<{ refs: ReferenceTo[]; limit?: number; label?: string 
 const pages = computed(() => uniquePages(props.refs).sort((a, b) => referrerKey(a).localeCompare(referrerKey(b))))
 const labelled = computed(() => (props.limit === undefined ? pages.value : pages.value.slice(0, LABELLED)))
 const { collections } = useCollections()
-const { displayOf } = useReferrerLabels(labelled)
-const { t } = useT()
-const mounted = computed(() => new Set(props.refs.filter(isMountReferrer).map(referrerKey)))
-const nameOf = (r: ReferenceTo) => (mounted.value.has(referrerKey(r)) ? `${displayOf(r)} · ${t('field.mounts.label')}` : displayOf(r))
+const { displayOf, docOf } = useReferrerLabels(labelled)
+const { t, lang } = useT()
+const fieldsByKey = computed(() => {
+  const found = new Map<string, Set<string>>()
+  for (const ref of props.refs.filter((r) => r.type === 'settings')) found.set(referrerKey(ref), new Set([...(found.get(referrerKey(ref)) ?? []), ...ref.fields]))
+  return found
+})
+function fieldName(r: ReferenceTo, field: string): string {
+  if (isMountField(field)) return t('field.mounts.label')
+  return fieldPathLabel(field, { fields: collections.value.find((c) => c.name === r.type)?.fields, doc: docOf(r), blocks: blockDefinitions, lang: lang.value, t, fallback: t('refs.fieldContent') })
+}
+function nameOf(r: ReferenceTo): string {
+  const names = [...new Set([...(fieldsByKey.value.get(referrerKey(r)) ?? [])].map((field) => fieldName(r, field)))].sort((a, b) => a.localeCompare(b))
+  return names.length ? `${displayOf(r)} · ${names.join(', ')}` : displayOf(r)
+}
 const route = useRoute()
 const { primary, locales: contentLocales } = useContentLocales()
 const currentLocale = computed(() => (typeof route.query.locale === 'string' && route.query.locale !== '' ? route.query.locale : primary.value))

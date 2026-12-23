@@ -1,4 +1,4 @@
-import type { ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { DeleteRefusal, ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorText } from '../utils/api-failure'
@@ -26,6 +26,8 @@ export interface PreviewMediaDeleteInput extends WithDeps {
 export interface DeletePrecheck {
   /** Referrers per file id, only for ids that have at least one. */
   references: Map<string, ReferenceTo[]>
+  /** The file ids the server says it would refuse to delete; an id its answer leaves open is not among them. */
+  refused: Set<string>
   /** The files below the folders being removed. */
   folderFiles: MediaItem[]
   /** Every file was looked up. */
@@ -47,38 +49,40 @@ async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> 
   }
 }
 
-async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], references: Map<string, ReferenceTo[]>): Promise<void> {
+async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused }: DeletePrecheck): Promise<void> {
+  const keep = (id: string, refs: ReferenceTo[] | undefined, refusals: DeleteRefusal[] | undefined) => {
+    if (refs?.length) references.set(id, refs)
+    if (refusals?.length) refused.add(id)
+  }
   const { deps, many, one } = input
   if (many) {
     for (const block of inBlocks(ids)) {
-      const found = (await deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: block.join(',') } })).referrers
-      for (const id of block) {
-        const refs = found[id]
-        if (refs?.length) references.set(id, refs)
-      }
+      const answer = await deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: block.join(',') } })
+      for (const id of block) keep(id, answer.referrers[id], answer.refusals?.[id])
     }
     return
   }
   if (!one) throw new Error('no referrers route')
   for (const id of ids) {
-    const refs = (await deps.api<ReferrersAnswer>(routeFrom(one, { id }))).referrers
-    if (refs.length) references.set(id, refs)
+    const answer = await deps.api<ReferrersAnswer>(routeFrom(one, { id }))
+    keep(id, answer.referrers, answer.refusals)
   }
 }
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), folderFiles: [], checked: false, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), refused: new Set(), folderFiles: [], checked: false, tracked, failure: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
   try {
     for (const path of ctx.input.folderPaths ?? []) report.folderFiles.push(...await filesBelow(deps, path))
     if (!tracked || (!ctx.input.many && !ctx.input.one)) return
-    await lookup(ctx.input, [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])], report.references)
+    await lookup(ctx.input, [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])], report)
     report.checked = true
   } catch (e) {
     report.failure = apiErrorText(deps.t, e, deps.t('media.remove.unverified'))
     report.references.clear()
+    report.refused.clear()
   }
 })
 

@@ -268,6 +268,7 @@ async function toList() {
       :error="deleteError"
       :error-tone="deleteErrorTone"
       :collection="collection"
+      :name="hasRecordTitle ? recordName : undefined"
       :conflicts="deleteConflicts"
       :translation="translationScope"
       :can-delete-all="canDeleteWhole"

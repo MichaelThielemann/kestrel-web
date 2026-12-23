@@ -41,7 +41,7 @@ const blockedCount = computed(() => props.report?.blocked.length ?? 0)
 const blocked = computed(() => blockedCount.value > 0 && blockedCount.value === props.report?.count && !canDeleteTranslationOnly.value)
 const closeOnly = computed(() => refused.value || declined.value || blocked.value)
 const title = computed(() => {
-  if (blocked.value && !refused.value && !declined.value) return t('list.deleteBlockedTitle')
+  if (blocked.value && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t(trash.value ? 'list.trashSomeTitle' : 'list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
@@ -56,10 +56,11 @@ const refusedText = computed(() => {
   return someMountRefusal.value ? `${generic} ${t('list.deleteRefusedMountedSome')}` : generic
 })
 
+const uncertain = computed(() => props.report !== null && props.report.verifiable && (!props.report.checked || props.report.undecided))
 const summary = computed(() => {
   const count = props.report?.count ?? 0
   const rest = count - blockedCount.value
-  if (count > 1 && props.report?.verifiable && !props.report.checked) {
+  if (count > 1 && uncertain.value) {
     const most = rest || count
     if (trash.value) return t(most === 1 ? 'list.trashSummaryUpToOne' : 'list.trashSummaryUpTo', { n: most })
     return t(most === 1 ? 'list.deleteSummaryUpToOne' : 'list.deleteSummaryUpTo', { n: most })
@@ -83,6 +84,14 @@ const allBlocked = computed(() => blockedCount.value > 0)
 const unverifiedKey = computed(() => {
   if (canDeleteTranslationOnly.value) return 'list.deleteRefsUnverifiedAll'
   return props.report?.count === 1 ? 'list.deleteRefsUnverified' : 'list.deleteRefsUnverifiedPlural'
+})
+
+const caution = computed(() => {
+  const report = props.report
+  if (!report?.verifiable) return null
+  if (!report.checked) return t(unverifiedKey.value)
+  if (!report.undecided || report.unknown.length > 0) return null
+  return t(report.count === 1 ? 'list.deleteUndecided' : 'list.deleteUndecidedPlural')
 })
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
@@ -122,7 +131,7 @@ onUnmounted(() => {
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
         <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-        <KestrelUiAlert v-else variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="!blocked" variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
@@ -142,8 +151,8 @@ onUnmounted(() => {
 
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
       <template v-else>
-        <KestrelUiAlert v-if="report && report.verifiable && report.checked === false" variant="warning" class="collection-delete__caution">
-          {{ t(unverifiedKey) }}
+        <KestrelUiAlert v-if="caution" variant="warning" class="collection-delete__caution">
+          {{ caution }}
         </KestrelUiAlert>
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       </template>

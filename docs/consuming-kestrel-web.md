@@ -658,8 +658,9 @@ overrides: {
 
 An override of `deletePage` that drops `references.guard` or `site.indexPath` changes the answer with it, since the
 modules read the delete pipeline. A guard step of your own is not predicted; the delete still refuses with 409. The
-admin's delete dialog decides from `refusals` alone: it disables nothing without them, and it warns of broken links
-for a collection whose delete runs no guard.
+admin's delete dialog decides from `refusals` alone, for entries and for files of the media library: it disables
+nothing without them, and it warns of broken links for a delete that runs no guard. A media folder is kept while a
+page uses a file in it, since `deleteMediaFolder` runs a guard of its own.
 
 `brokenReferences` and `brokenLinks` stay behind `pages.manage`, and the preset gives `references-default` and
 `links-default` `reportVerb: "manage"`: a row of a collection shows only to a caller whose role grants

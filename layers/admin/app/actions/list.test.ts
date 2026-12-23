@@ -283,7 +283,7 @@ describe('previewBulkDelete', () => {
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers })
 
     expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/references/to/pages/p1' }, body: undefined, query: undefined }])
-    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: ['p1'] } })
+    expect(result).toMatchObject({ ok: true, result: { checked: true, count: 1, blocked: [{ id: 'p1' }] } })
   })
 
   it('fails on an empty selection before any request', async () => {

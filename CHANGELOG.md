@@ -7,7 +7,10 @@
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
-  client of these routes reads `referrers` and `fields`. Upgrade rule: none, by hand.
+  client of these routes reads `referrers` and `fields`, and a step of your own that reads the referrer step's
+  `ctx.result` as the list or the map by id reads `ctx.result.referrers`. An override of a referrer pipeline stays as
+  written: without `?deletedBy=` on its referrer step, and `site.refusals` after it for `pages` and mounted
+  collections, its answer carries no `refusals` and the delete dialog no longer blocks. Upgrade rule: none, by hand.
 - With the `delivery` feature, `definePreset()` refuses a hand-written `delivery-static` type
   (`preset/delivery-live-differs`) or `site-default` route (`preset/route-live-state-differs`) of a collection without a
   workflow definition that takes another state as live than `collectionsUi` declares. A route without `liveWhen` counts
@@ -1492,12 +1495,11 @@
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
-- The delete dialog of a collection refuses up front when every chosen entry is still referenced by other entries,
-  because `references.guard` refuses that delete anyway: it names the referrers under "Used in" and offers only Close.
-  When only some entries are referenced, it says how many are left out. Admin strings `list.deleteBlockedTitle`,
-  `list.deleteBlockedOne` and `list.deleteBlockedAll` are new, `list.deleteReferrersWarn` and
-  `list.deleteReferrersWarnOne` say that the referenced entries are left out, `refs.referencedBy_one` and
-  `refs.referencedBy_other` are gone.
+- The delete dialog of a collection refuses up front when the server says it would refuse every chosen entry, and
+  offers only Close. When only some entries are refused, it sends the delete for the others and leaves those. Admin
+  strings `list.deleteBlockedTitle`, `list.deleteBlockedOne` and `list.deleteBlockedAll` are new,
+  `list.deleteReferrersWarn` and `list.deleteReferrersWarnOne` say that the refused entries stay,
+  `refs.referencedBy_one` and `refs.referencedBy_other` are gone.
 - The restore dialog and the editor word a path conflict from the structured values of the answer (`details.conflicts`
   and the `reason` of a field error, on any field), never from the backend's message text; the title of the holder shows
   only to a caller who may read its collection.
@@ -2161,8 +2163,9 @@
 - The admin's delete dialog decides from what the server says it would refuse, instead of blocking every referenced
   entry: a collection whose delete runs no guard keeps its delete button and warns of the links that will break, a
   page with child pages or a mounted collection is told why it cannot be deleted before anything is sent, also when the
-  navigation links the mount page, and a batch is ordered by what each entry waits for. The dialog names the pages by
-  title. It asks for up to 200 entries in one request.
+  navigation links the mount page, and each blocked entry of a selection is listed with its own reasons. A selection is
+  deleted without the blocked entries, in the order of what each entry waits for. Files of the media library follow the
+  same answer. The dialog names the pages by title and asks for up to 200 entries in one request.
 - Deleting many nested entries sends the deletes in the order the reference check gives instead of trying until they go through; an incomplete check promises no number; refusing to delete one translation because entries are published below it is worded as a warning instead of showing the server text; rich text titles show as words in the slug hints.
 - A dialog that shrank after one of its buttons was pressed centres again once the button is released, and resizing the window during a press no longer moves the button away.
 - A title field written as rich text is read as words in the list, the tree, the search, the trash and wherever a record is named, and stays the record's title.

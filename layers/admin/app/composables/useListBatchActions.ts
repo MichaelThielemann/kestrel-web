@@ -77,8 +77,10 @@ export function useListBatchActions(
 
   async function confirmDelete() {
     deleteConflicts.value = []
+    const report = deleteReport.value
+    const staying = new Set(report?.blocked.map((entry) => entry.id))
     const r = await runAction(bulkDelete, {
-      deps, collection: collection.value, ids: deleteReport.value?.order ?? deleteIds.value, confirmed: true, names, ops, refresh: refetch,
+      deps, collection: collection.value, ids: report?.order.filter((id) => !staying.has(id)) ?? deleteIds.value, confirmed: true, names, ops, refresh: refetch,
       onConflict: (id, refs) => { deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
     })
     toastUnexpected(deps, r)
