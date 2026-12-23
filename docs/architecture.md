@@ -1359,11 +1359,10 @@ Kit inventory:
   the button, `insert` is the event. An open divider looks the same everywhere: 8 px free above and below the
   24 px button, a 1 px line through its middle. `reveal` is `always` or `hover`; left out, the input device decides.
   In `hover` mode the divider is a 4 px gap that takes no click; it opens when the pointer rests on it, or over the
-  edge of a row beside it if that row stays where it is, or when the button takes the keyboard focus. A field has at
-  most one open gap and keeps it while the pointer is anywhere in it, so no row moves under the pointer: bind the
-  `handlers` of `useInsertZone()` to the field's element (without them each divider is a field of its own). `idle`
-  keeps the gap without a button (a full list), `still` keeps it closed under a passing pointer (while an entry is
-  dragged).
+  edge of a row beside it if that row stays where it is, or when the button takes the keyboard focus. At most one gap
+  is open, and `useInsertZone` keeps it open while the pointer is anywhere in the scroll area around it (a dialog, menu
+  or tooltip lying over the area counts as part of it), so no row below moves under the pointer. `idle` keeps the gap
+  without a button (a full list), `still` keeps it closed under a passing pointer (while an entry is dragged).
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
 - `LoadingText.vue` — the spinner beside the text of the default slot, as a status region.

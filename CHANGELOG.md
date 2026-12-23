@@ -1658,8 +1658,8 @@
   `.ui-repeater__body` behind `.ui-repeater__toggle`.
 - The line with the button that inserts a row is one component, `KestrelUiInsertDivider`, and looks the same with a
   mouse and on touch: 8px free above and below the button. With a mouse it opens when the pointer rests on the gap or
-  the button gets the keyboard focus, one gap at a time, and stays open while the pointer is in the field, so no row
-  moves under the pointer; a closed gap takes no click. On touch it is always open. `.ui-repeater__insert` and
+  the button gets the keyboard focus, one gap at a time, and stays open while the pointer is in the area that scrolls
+  around it, so no row moves under the pointer; a closed gap takes no click. On touch it is always open. `.ui-repeater__insert` and
   `__insert-zone` are gone.
 - The actions of a repeater row are visible at all times, at 26 px, not only on hover or focus.
 - A chosen file in a media field shows its name in semibold, and the empty drop zone has more room around its content.
@@ -2374,8 +2374,17 @@
   (repeater rows, chips of a multiple choice, the block inspector); a repeater announces "Row {n} is the last"
   (`field.repeater.first_row`, `field.repeater.last_row`). After a removal the focus goes to the header of the next
   entry, or the one before it, or the add button.
-- A value that changes while an entry of a sortable list is lifted or dragged, as by undo, ends the move. Dropping it
-  moved another entry, and an entry the change had brought back stayed hidden until the drop.
+- A value that changes while an entry of a sortable list or a block in the structure is lifted or dragged, as by undo,
+  ends the move. Dropping it moved another entry, and an entry the change had brought back stayed hidden until the
+  drop.
+- Adding, inserting, duplicating, moving, deleting and restoring a repeater row are each an undo step of their own.
+  Done right after typing, the action and the typed text were one step: undoing a duplicate also removed the text, and
+  redo after a delete did not bring it back.
+- Ctrl+Z (Cmd+Z) in a text field that has not been typed in undoes the last step of the record, so it takes back a row
+  just added or inserted. A field that has been typed in keeps its own undo.
+- Undo and redo keep the keyboard focus in the repeater: a moved row keeps it on the same control, and after a row
+  disappears it goes to the row in its place.
+- The conflict dialog shows an apostrophe stored as `&#39;` in rich text as an apostrophe.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls
