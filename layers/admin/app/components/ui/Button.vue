@@ -166,6 +166,10 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
       line-height: var(--k-leading-lg);
     }
 
+    > .ui-button__label:has(> .ui-button__hideable) {
+      display: contents;
+    }
+
     &:not(:has(.ui-button__label)) {
       padding-inline: 0;
       min-inline-size: var(--k-h-control);

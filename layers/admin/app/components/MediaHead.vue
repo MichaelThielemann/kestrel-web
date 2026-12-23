@@ -38,16 +38,16 @@ function actionsInOrder(primaryFirst: boolean) {
       <template v-for="action in actionsInOrder(primaryFirst)" :key="action">
         <template v-if="action === 'trash'">
           <KestrelUiButton v-if="trashCount != null && trashTo" variant="ghost" icon="trash" :to="trashTo" data-test="media-trash-entry">
-            <span class="media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
+            <span class="ui-button__hideable media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
           </KestrelUiButton>
         </template>
         <template v-else-if="action === 'folder'">
           <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" data-test="media-new-folder" @click="emit('new-folder')">
-            <span class="media-head__label">{{ t('mediaToolbar.newFolder') }}</span>
+            <span class="ui-button__hideable media-head__label">{{ t('mediaToolbar.newFolder') }}</span>
           </KestrelUiButton>
         </template>
         <KestrelUiButton v-else-if="canUpload" :variant="quiet ? 'secondary' : 'primary'" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
-          <span class="media-head__label">{{ t('mediaToolbar.upload') }}</span>
+          <span class="ui-button__hideable media-head__label">{{ t('mediaToolbar.upload') }}</span>
         </KestrelUiButton>
       </template>
     </template>

@@ -18,9 +18,9 @@ const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selectio
           <template #content><KestrelUiKbd>{{ t('media.selection.keySelectAll') }}</KestrelUiKbd></template>
         </KestrelUiTooltip>
       </template>
-      <KestrelUiButton v-if="canDetails" size="sm" variant="ghost" icon="info" data-test="media-selection-details" @click="emit('details')"><span class="media-selection-bar__label">{{ t('mediaDetail.open') }}</span></KestrelUiButton>
+      <KestrelUiButton v-if="canDetails" size="sm" variant="ghost" icon="info" data-test="media-selection-details" @click="emit('details')"><span class="ui-button__hideable media-selection-bar__label">{{ t('mediaDetail.open') }}</span></KestrelUiButton>
       <KestrelUiTooltip v-if="canDelete">
-        <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" aria-keyshortcuts="Delete Backspace" @click="emit('delete')"><span class="media-selection-bar__label">{{ trash ? t('media.selection.trash') : t('media.selection.delete') }}</span></KestrelUiButton>
+        <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" aria-keyshortcuts="Delete Backspace" @click="emit('delete')"><span class="ui-button__hideable media-selection-bar__label">{{ trash ? t('media.selection.trash') : t('media.selection.delete') }}</span></KestrelUiButton>
         <template #content><KestrelUiKbd>{{ t('media.selection.keyDelete') }}</KestrelUiKbd></template>
       </KestrelUiTooltip>
     </KestrelUiBulkBar>

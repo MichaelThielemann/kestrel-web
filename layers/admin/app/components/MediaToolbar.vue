@@ -180,9 +180,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
         <KestrelUiSeparator v-if="!hideActions && (canUpload || canCreateFolder)">
           <template v-if="canUpload">
             <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()"><span class="media-toolbar__action-label">{{ t('mediaToolbar.upload') }}</span></KestrelUiButton>
+            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()"><span class="ui-button__hideable media-toolbar__action-label">{{ t('mediaToolbar.upload') }}</span></KestrelUiButton>
           </template>
-          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')"><span class="media-toolbar__action-label">{{ t('mediaToolbar.newFolder') }}</span></KestrelUiButton>
+          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')"><span class="ui-button__hideable media-toolbar__action-label">{{ t('mediaToolbar.newFolder') }}</span></KestrelUiButton>
         </KestrelUiSeparator>
       </div>
     </div>

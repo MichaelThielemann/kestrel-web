@@ -1781,6 +1781,7 @@
   does not fit is cut off and shows in full on hover and focus.
 - The media path bar of a folder three or more levels deep shows the top level and the current folder, with the levels
   between in a menu (`mediaPath.middleAriaLabel` is new).
+- A button whose label is hidden at narrow widths keeps its icon centred: mark the label with `ui-button__hideable`.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
