@@ -1599,7 +1599,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Requires permission blog.manage → One blog document → Render and store published locales of a blog (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here → Publish status per locale of a blog */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Requires permission blog.manage → One blog document → Render and store published locales of a blog (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page → Publish status per locale of a blog */
         post: operations["rerenderBlog"];
         delete?: never;
         options?: never;
@@ -1616,7 +1616,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Requires permission pages.manage → One pages document → Render and store published locales of a pages (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here → Publish status per locale of a pages */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Requires permission pages.manage → One pages document → Render and store published locales of a pages (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page → Publish status per locale of a pages */
         post: operations["rerenderPage"];
         delete?: never;
         options?: never;
@@ -14656,7 +14656,7 @@ export interface operations {
                     }[];
                 };
             };
-            /** @description missing id */
+            /** @description unknown locale; no document id in the result or the event payload; missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14674,7 +14674,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; missing permission blog.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14685,6 +14685,15 @@ export interface operations {
             };
             /** @description not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14768,7 +14777,7 @@ export interface operations {
                     }[];
                 };
             };
-            /** @description missing id */
+            /** @description unknown locale; no document id in the result or the event payload; missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14786,7 +14795,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; missing permission pages.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14797,6 +14806,15 @@ export interface operations {
             };
             /** @description not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

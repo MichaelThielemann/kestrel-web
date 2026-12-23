@@ -3,13 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { InsightsRecentFailure } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsFailures from './InsightsFailures.vue'
+import { holdSystemManager } from '../utils/reason-text'
 
 const failures: InsightsRecentFailure[] = [
   { at: 1757603500000, runId: 'r-2', pipeline: 'login', trigger: { kind: 'http', name: 'POST /login' }, status: 401, ms: 41, code: 'UNAUTHENTICATED', step: 'authn.login', message: 'invalid credentials' },
   { at: 1757603300000, runId: 'r-1', pipeline: 'listPages', trigger: { kind: 'cron', name: '0 3 * * *' }, status: 429, ms: 1 },
 ]
-
-import { holdSystemManager } from '../utils/reason-text'
 
 beforeEach(() => holdSystemManager(true))
 
