@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
-import FixNote from './FixNote.vue'
 import RenderFailureList from './RenderFailureList.vue'
 import type { RenderFailureView } from '../utils/render-failure'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -18,7 +17,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
     <span v-if="note" class="editor-status-detail__note">{{ note }}</span>
     <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)" />
-    <FixNote v-if="fix" :text="fix" class="editor-status-detail__note" />
+    <KestrelUiFixLine v-if="fix" :fix="fix" class="editor-status-detail__note" />
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">

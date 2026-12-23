@@ -417,14 +417,14 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       const { text } = await popoverOf(entry(failed))
       expect(text).toContain('“Hero”')
       expect(text).toContain(en['editorStatus.failure.block'])
-      expect(text).toContain(`${en['common.fix']} ${en['editorStatus.failure.fixBlock']}`)
+      expect(text).toContain(`${en['fix.label']}: ${en['editorStatus.failure.fixBlock']}`)
       expect(text).not.toContain('props.items')
     })
 
     it('keeps what visitors see apart from the fix', async () => {
       const wrapper = await opened(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
-      const fix = document.body.querySelector('.fix-note')?.textContent ?? ''
-      expect(fix).toBe(`${en['common.fix']} ${en['editorStatus.delivery.askAdmin']}`)
+      const fix = document.body.querySelector('.fix-line')?.textContent ?? ''
+      expect(fix).toBe(`${en['fix.label']}: ${en['editorStatus.delivery.askAdmin']}`)
       expect(document.body.querySelector('.editor-status-detail')?.textContent).toContain(en['editorStatus.live.keepsPrevious'])
       expect(fix).not.toContain(en['editorStatus.live.keepsPrevious'])
       wrapper.unmount()
@@ -682,7 +682,7 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     ['gave up', entry({ stale: true, staleFailed: true })],
     ['failed', entry({ state: 'error', error: 'x' })],
   ])('keeps the next step in the open status after a render %s', async (_case, delivered) => {
-    expect((await open(delivered)).text).toContain(`${en['common.fix']} ${en['editorStatus.delivery.askAdmin']}`)
+    expect((await open(delivered)).text).toContain(`${en['fix.label']}: ${en['editorStatus.delivery.askAdmin']}`)
   })
 
   const workflow = { field: 'status', live: 'published', draft: 'draft' }

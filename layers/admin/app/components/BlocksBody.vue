@@ -6,7 +6,6 @@ import { blockDisplayName, blockTypeLabel, collectAliasedBlocks, errorBearingIds
 import { collectionLabel } from '../utils/referrer-label'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
 import type { FailureText } from '../utils/render-failure'
-import FixNote from './FixNote.vue'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
@@ -299,8 +298,8 @@ function onTreeKeydown(e: KeyboardEvent): void {
       >
         <template v-if="selectedKept || selectedFailure" #notice>
           <KestrelUiAlert v-if="selectedFailure" variant="error" live="off" class="editor3__kept">
-            {{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}
-            <FixNote v-if="selectedFailure.fix" :text="selectedFailure.fix" />
+            <p>{{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}</p>
+            <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
           </KestrelUiAlert>
           <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
         </template>

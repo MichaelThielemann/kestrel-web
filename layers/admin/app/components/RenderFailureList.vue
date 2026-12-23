@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import FixNote from './FixNote.vue'
 import { noticeIcon } from '../utils/notice-icon'
 import type { RenderFailureView } from '../utils/render-failure'
 
@@ -16,11 +15,11 @@ const emit = defineEmits<{ jump: [id: string] }>()
           <KestrelUiButton v-if="row.id" variant="bare" class="render-failure__jump" @click="emit('jump', row.id)">{{ row.name }}</KestrelUiButton>
           <strong v-else-if="row.name" class="render-failure__name">{{ row.name }}</strong>
           <span class="render-failure__cause">{{ row.cause }}</span>
-          <FixNote v-if="row.fix" :text="row.fix" />
+          <KestrelUiFixLine v-if="row.fix" :fix="row.fix" />
         </div>
       </li>
     </ul>
-    <FixNote v-if="failure.fix" :text="failure.fix" />
+    <KestrelUiFixLine v-if="failure.fix" :fix="failure.fix" />
   </div>
 </template>
 

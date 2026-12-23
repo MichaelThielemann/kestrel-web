@@ -29,7 +29,6 @@ export const de: Record<CatalogKey, string> = {
   'common.new': '{label} anlegen',
   'common.save': 'Speichern',
   'common.publish': 'Veröffentlichen',
-  'common.fix': 'Lösung',
   'common.cancel': 'Abbrechen',
   'common.moreActions': 'Mehr Aktionen',
   'tabs.more': 'Weitere Bereiche',

@@ -27,7 +27,6 @@ export const en = {
   'common.new': 'New {label}',
   'common.save': 'Save',
   'common.publish': 'Publish',
-  'common.fix': 'Fix',
   'common.cancel': 'Cancel',
   'common.moreActions': 'More actions',
   'tabs.more': 'Other sections',
