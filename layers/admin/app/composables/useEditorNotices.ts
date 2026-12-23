@@ -1,6 +1,7 @@
 import { nextTick, onUnmounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { revealInvalid } from '../utils/reveal'
 import type { LimitPlace } from './useEditFormValidation'
 
 export interface UseEditorNoticesOptions {
@@ -48,6 +49,8 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
   }
 
   async function focusFirstInvalid() {
+    await nextTick()
+    if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
       formEl.value?.querySelector<HTMLElement>('.editor__limits-places button')?.focus()

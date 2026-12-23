@@ -4,7 +4,15 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { reorder } from '../utils/reorder'
 import { useEchoGuard } from './useEchoGuard'
+import { reconcileKeys } from '../utils/repeater-keys'
 import { cloneDefault, emptyForField } from '../utils/edit-form'
+
+/** What a value from outside did to the rows; see `reconcileKeys` for `added` and `changed`. */
+export interface RowsReplaced {
+  wasEmpty: boolean
+  added: number[]
+  changed: number[]
+}
 
 export interface UseRepeater {
   rows: Ref<Record<string, unknown>[]>
@@ -15,6 +23,8 @@ export interface UseRepeater {
   setCell: (i: number, key: string, val: unknown) => void
   insertRow: (at: number) => void
   duplicateRow: (i: number) => void
+  /** Calls `listener` after a value from outside replaced the rows. */
+  onReplaced: (listener: (change: RowsReplaced) => void) => void
 }
 
 export function useRepeater(
@@ -22,6 +32,7 @@ export function useRepeater(
   subFields: Ref<Record<string, FieldDef>>,
 ): UseRepeater {
   let seq = 0
+  let replaced: ((change: RowsReplaced) => void) | undefined
 
   function cloneRows(v: unknown): Record<string, unknown>[] {
     if (!Array.isArray(v)) return []
@@ -36,8 +47,12 @@ export function useRepeater(
   }
 
   function reseed(v: Record<string, unknown>[] | null | undefined): void {
-    rows.value = cloneRows(v)
-    keys.value = rows.value.map(() => seq++)
+    const next = cloneRows(v)
+    const wasEmpty = rows.value.length === 0
+    const { keys: nextKeys, added, changed } = reconcileKeys(rows.value, keys.value, next, () => seq++)
+    rows.value = next
+    keys.value = nextKeys
+    replaced?.({ wasEmpty, added, changed })
   }
 
   useEchoGuard(model, () => rows.value, reseed, [])
@@ -98,5 +113,7 @@ export function useRepeater(
     emit()
   }
 
-  return { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow }
+  const onReplaced = (listener: (change: RowsReplaced) => void) => { replaced = listener }
+
+  return { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, onReplaced }
 }

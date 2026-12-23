@@ -38,6 +38,8 @@ export interface EditorFormContext {
   values: Record<string, unknown>
   /** Changes on every write to `values`; a cheap stand-in for a deep watch over them. */
   valuesRevision: Readonly<Ref<number>>
+  /** Counts the undo and redo steps taken. */
+  restores?: Readonly<Ref<number>>
   errors: Record<string, string>
   /** The server's code for a field error that carries one, by field key; absent for an error the admin worded itself. */
   errorReasons: Record<string, string>
@@ -91,6 +93,9 @@ export interface EditorFormContext {
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */
 export const fieldScopeKey = Symbol('kestrel.fieldScope') as InjectionKey<string>
+
+/** How a container around fields learns that one of them holds input the model cannot carry, or no longer does; `token` tells the fields apart. */
+export const heldRowKey = Symbol('kestrel.heldRow') as InjectionKey<(token: symbol, held: boolean) => void>
 
 export const editorFormContextKey = Symbol('kestrel.editorForm') as InjectionKey<EditorFormContext>
 

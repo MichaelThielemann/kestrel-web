@@ -127,7 +127,7 @@ provide(viewOnlyKey, computed(() => !canWrite.value))
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
-  renderable, undo: f.undo, redo: f.redo,
+  renderable, undo: f.undo, redo: f.redo, restores: f.restores,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid,

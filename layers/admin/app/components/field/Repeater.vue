@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, inject, provide, readonly, ref, nextTick } from 'vue'
-import UiIcon from '../ui/Icon.vue'
 import FieldLayout from './Layout.vue'
+import RepeaterInsert from './RepeaterInsert.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
 import { useRepeater } from '../../composables/useRepeater'
-import { fieldScopeKey } from '../../utils/editor-form-context'
+import { useRepeaterDrag } from '../../composables/useRepeaterDrag'
+import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
+import { useRowDisclosure } from '../../composables/useRowDisclosure'
+import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { rowTitle } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -29,7 +33,7 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
   return fieldIs(field, 'repeater') ? field.options.fieldLayout : undefined
 })
 const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
-const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow } = useRepeater(model, subFields)
+const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 
@@ -47,11 +51,19 @@ const scope = inject(fieldScopeKey, null) ?? props.fieldKey
 if (scope) provide(fieldScopeKey, scope)
 const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
 
-const rowsEl = ref<HTMLElement | null>(null)
+const { rowsEl, ...focus } = useRepeaterFocus()
 const addEl = ref<{ focus: () => void } | null>(null)
-const dragIndex = ref<number | null>(null)
-const overIndex = ref<number | null>(null)
 const liveMessage = ref('')
+
+const form = inject(editorFormContextKey, null)
+const disclosure = useRowDisclosure(keys, {
+  rowErrors: () => props.rowErrors,
+  restores: () => form?.restores?.value,
+  restored: (i) => void nextTick(() => focus.reveal(i)),
+})
+onReplaced(disclosure.replaced)
+const collapsible = computed(() => rows.value.length > 3)
+const titleOf = (row: Record<string, unknown>, i: number) => rowTitle(subFields.value, row) || t('field.repeater.item_label', { n: i + 1 })
 
 function say(msg: string) {
   liveMessage.value = msg === liveMessage.value ? `${msg}\u200B` : msg
@@ -63,51 +75,19 @@ function announce(to: number) {
   say(t('field.repeater.moved', { n: to + 1, total: rows.value.length }))
 }
 
-function onDragStart(i: number, event: DragEvent) {
-  if (props.disabled) return
-  dragIndex.value = i
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', String(i))
-  }
-}
-
-function onDragEnter(i: number) {
-  if (dragIndex.value !== null) overIndex.value = i
-}
-
-function onDragLeave(event: DragEvent) {
-  const related = event.relatedTarget instanceof Node ? event.relatedTarget : null
-  if (event.currentTarget instanceof Element && !event.currentTarget.contains(related)) {
-    overIndex.value = null
-  }
-}
-
-function onDrop(i: number) {
-  if (props.disabled || dragIndex.value === null) return
-  if (dragIndex.value !== i) {
-    move(dragIndex.value, i)
-    void nextTick(() => announce(i))
-  }
-  dragIndex.value = null
-  overIndex.value = null
-}
-
-function onDragEnd() {
-  dragIndex.value = null
-  overIndex.value = null
-}
+const drag = useRepeaterDrag({
+  disabled: () => props.disabled,
+  drop: (from, to) => {
+    move(from, to)
+    void nextTick(() => announce(to))
+  },
+})
 
 function moveRow(from: number, to: number) {
   move(from, to)
   void nextTick(() => {
     announce(to)
-    const row = rowsEl.value?.querySelectorAll<HTMLElement>(':scope > .ui-repeater__row-wrap > .ui-repeater__row')[to]
-    if (!row) return
-    const dir = to < from ? 'up' : 'down'
-    const btns = row.querySelectorAll<HTMLButtonElement>(':scope > .ui-repeater__actions > .ui-repeater__move')
-    const dirBtn = dir === 'up' ? btns[0] : btns[1]
-    ;(dirBtn && !dirBtn.disabled ? dirBtn : row.querySelector<HTMLButtonElement>(':scope > .ui-repeater__actions > .ui-repeater__remove'))?.focus()
+    focus.move(to, to < from ? 'up' : 'down')
   })
 }
 
@@ -115,34 +95,35 @@ function removeRowAt(i: number) {
   removeRow(i)
   say(t('field.repeater.removed', { n: i + 1, remaining: rows.value.length }))
   void nextTick(() => {
-    const idx = Math.min(i, rows.value.length - 1)
-    const row = idx >= 0
-      ? rowsEl.value?.querySelectorAll<HTMLElement>(':scope > .ui-repeater__row-wrap > .ui-repeater__row')[idx]
-      : undefined
-    const next = row?.querySelector<HTMLButtonElement>(':scope > .ui-repeater__actions > .ui-repeater__remove')
+    const next = rows.value.length > 0 ? focus.remove(Math.min(i, rows.value.length - 1)) : undefined
     if (next) next.focus()
     else addEl.value?.focus()
   })
+}
+
+function openNewRow(at: number) {
+  disclosure.show(keys.value[at]!)
+  void nextTick(() => focus.body(at))
+}
+
+function addNewRow() {
+  if (atLimit.value) return
+  addRow()
+  openNewRow(rows.value.length - 1)
 }
 
 function duplicateRowAt(i: number) {
   if (atLimit.value) return
   duplicateRow(i)
   say(t('field.repeater.duplicated', { n: i + 1 }))
-  void nextTick(() => {
-    const row = rowsEl.value?.querySelectorAll<HTMLElement>(':scope > .ui-repeater__row-wrap > .ui-repeater__row')[i + 1]
-    row?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex]:not([tabindex="-1"])')?.focus()
-  })
+  openNewRow(i + 1)
 }
 
 function insertRowAt(at: number) {
   if (atLimit.value) return
   insertRow(at)
   say(t('field.repeater.inserted', { n: at + 1 }))
-  void nextTick(() => {
-    const row = rowsEl.value?.querySelectorAll<HTMLElement>(':scope > .ui-repeater__row-wrap > .ui-repeater__row')[at]
-    row?.querySelector<HTMLElement>('input, button:not([disabled]), [tabindex]:not([tabindex="-1"])')?.focus()
-  })
+  openNewRow(at)
 }
 </script>
 
@@ -159,36 +140,36 @@ function insertRowAt(at: number) {
     :required="!!field.required"
   >
     <template #default="f">
-    <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="onDragLeave">
+    <div v-if="collapsible" class="ui-repeater__all">
+      <KestrelUiButton size="sm" variant="ghost" @click="disclosure.expandAll">{{ t('field.repeater.expand_all') }}</KestrelUiButton>
+      <KestrelUiButton size="sm" variant="ghost" @click="disclosure.collapseAll">{{ t('field.repeater.collapse_all') }}</KestrelUiButton>
+    </div>
+
+    <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="drag.leave">
       <template v-for="(row, i) in rows" :key="keys[i]">
-        <div v-if="!viewOnly" class="ui-repeater__insert-zone" :class="{ 'ui-repeater__insert-zone--idle': atLimit }">
-          <KestrelUiButton
-            v-if="!atLimit"
-            variant="icon"
-            class="ui-repeater__insert"
-            :aria-label="t('field.repeater.insert_label', { n: i + 1 })"
-            :disabled="disabled"
-            @click="insertRowAt(i)"
-          >
-            <UiIcon name="plus" :size="16" />
-          </KestrelUiButton>
-        </div>
+        <RepeaterInsert v-if="!viewOnly" :at="i + 1" :full="atLimit" :disabled="disabled" @insert="insertRowAt(i)" />
 
         <div
           class="ui-repeater__row-wrap"
-          :class="{ 'ui-repeater__row-wrap--over': overIndex === i && dragIndex !== i }"
-          @dragenter="onDragEnter(i)"
-          @dragover.prevent="onDragEnter(i)"
-          @drop.prevent="onDrop(i)"
-          @dragend="onDragEnd"
+          :class="{ 'ui-repeater__row-wrap--over': drag.overIndex.value === i && drag.dragIndex.value !== i }"
+          @dragenter="drag.enter(i)"
+          @dragover.prevent="drag.enter(i)"
+          @drop.prevent="drag.drop(i)"
+          @dragend="drag.end"
         >
           <RepeaterRow
             :index="i"
             :total="rows.length"
+            :heading="titleOf(row, i)"
+            :open="disclosure.isOpen(keys[i]!)"
+            :error="!!rowErrors?.[i]"
+            :note="!!scopeNotes[i]"
             :disabled="disabled"
             :duplicate-blocked="atLimit"
             :readonly="viewOnly"
-            @dragstart="onDragStart(i, $event)"
+            @toggle="disclosure.toggle(keys[i]!)"
+            @reveal="disclosure.show(keys[i]!)"
+            @dragstart="drag.start(i, $event)"
             @move="(dir) => moveRow(i, i + dir)"
             @duplicate="duplicateRowAt(i)"
             @remove="removeRowAt(i)"
@@ -214,18 +195,7 @@ function insertRowAt(at: number) {
         </div>
       </template>
 
-      <div v-if="!viewOnly" class="ui-repeater__insert-zone" :class="{ 'ui-repeater__insert-zone--idle': atLimit }">
-        <KestrelUiButton
-          v-if="!atLimit"
-          variant="icon"
-          class="ui-repeater__insert"
-          :aria-label="t('field.repeater.insert_label', { n: rows.length + 1 })"
-          :disabled="disabled"
-          @click="insertRowAt(rows.length)"
-        >
-          <UiIcon name="plus" :size="16" />
-        </KestrelUiButton>
-      </div>
+      <RepeaterInsert v-if="!viewOnly" :at="rows.length + 1" :full="atLimit" :disabled="disabled" @insert="insertRowAt(rows.length)" />
     </div>
 
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
@@ -241,7 +211,7 @@ function insertRowAt(at: number) {
       :aria-disabled="atLimit || undefined"
       :aria-invalid="limit.over ? undefined : f['aria-invalid']"
       :aria-describedby="f['aria-describedby']"
-      @click="addRow"
+      @click="addNewRow"
     >{{ t('field.repeater.add') }}</KestrelUiButton>
     <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
     </template>
@@ -265,7 +235,7 @@ function insertRowAt(at: number) {
     }
 
     &--readonly > .ui-repeater__rows {
-      gap: var(--k-space-24);
+      gap: var(--k-space-4);
     }
 
     &__rows {
@@ -273,72 +243,17 @@ function insertRowAt(at: number) {
       flex-direction: column;
     }
 
-    &__insert-zone {
-      position: relative;
+    &__all {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 1.5rem;
-
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        height: 1px;
-        background: var(--k-border);
-        opacity: 0;
-        transition: opacity 0.1s;
-      }
-
-      &:hover {
-        &::before { opacity: 1; }
-        .ui-repeater__insert { opacity: 1; }
-      }
-
-      &:focus-within {
-        &::before { opacity: 1; }
-        .ui-repeater__insert { opacity: 1; transition: none; }
-      }
-
-      &--idle::before { display: none; }
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--k-space-4);
     }
 
-    &__insert {
-      @include mixins.focus-ring;
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 1.75rem;
-      height: 1.75rem;
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-sm);
-      background: var(--k-bg-surface);
-      cursor: pointer;
-      color: var(--k-text-secondary);
-      opacity: 0;
-      transition: opacity 0.1s;
-
-      &:hover:not(:disabled) {
-        background: var(--k-bg-canvas);
-        color: var(--k-text);
-      }
-
-      &:disabled { cursor: default; }
-    }
-
-    @media (hover: none) {
-      &__insert-zone::before { opacity: 1; }
-      &__insert { opacity: 1; }
-    }
     &__fields {
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-6);
+      gap: var(--k-space-8);
       min-inline-size: 0;
     }
 
@@ -348,7 +263,7 @@ function insertRowAt(at: number) {
     }
 
     &__add {
-      align-self: flex-start;
+      align-self: stretch;
     }
 
     &[data-invalid='true'] > .ui-repeater__empty.ui-empty {
@@ -360,11 +275,6 @@ function insertRowAt(at: number) {
 
     &__live {
       @include mixins.sr-only;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      &__insert,
-      &__insert-zone::before { transition: none; }
     }
   }
 }

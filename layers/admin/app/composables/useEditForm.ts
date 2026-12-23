@@ -111,7 +111,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
   let edited: (depth: number) => void = () => {}
-  const { canUndo, canRedo, recordHistory, undo, redo, resetHistory, depth } = useEditFormHistory({
+  const { canUndo, canRedo, recordHistory, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
     values,
     versions,
     onRecord: (count) => edited(count),
@@ -835,6 +835,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     revealMoves,
     undo,
     redo,
+    restores,
     canUndo,
     canRedo,
   }

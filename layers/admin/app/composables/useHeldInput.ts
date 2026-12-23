@@ -1,5 +1,5 @@
 import { inject, onUnmounted } from 'vue'
-import { editorFormContextKey, fieldScopeKey } from '../utils/editor-form-context'
+import { editorFormContextKey, fieldScopeKey, heldRowKey } from '../utils/editor-form-context'
 
 /**
  * Lets a field report that its screen holds input the model cannot carry, so the form refuses to save until the
@@ -9,10 +9,12 @@ import { editorFormContextKey, fieldScopeKey } from '../utils/editor-form-contex
 export function useHeldInput(fieldKey: () => string | undefined, label: () => string, message?: () => string): (held: boolean) => void {
   const form = inject(editorFormContextKey, null)
   const scope = inject(fieldScopeKey, null)
+  const row = inject(heldRowKey, null)
   const token = Symbol('held-input')
   let reportedKey: string | null = null
 
   function report(held: boolean) {
+    row?.(token, held)
     if (!form) return
     const key = held ? (scope ?? fieldKey()) : reportedKey
     if (!key) return

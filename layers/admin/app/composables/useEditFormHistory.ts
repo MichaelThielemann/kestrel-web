@@ -1,4 +1,4 @@
-import { computed, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { historySize, readSnapshot, takeSnapshot } from '../utils/history-snapshot'
 import type { HistorySnapshot } from '../utils/history-snapshot'
 import type { ValueVersionsHandle } from './useValueVersions'
@@ -28,6 +28,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   const future = shallowRef<HistorySnapshot[]>([])
   const canUndo = computed(() => past.value.length > 0)
   const canRedo = computed(() => future.value.length > 0)
+  const restores = ref(0)
   let coalesceKey = ''
   let coalesceAt = 0
 
@@ -52,6 +53,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     for (const k of Object.keys(values)) if (!(k in fresh)) Reflect.deleteProperty(values, k)
     versions.restore(snap.versions)
     coalesceKey = ''
+    restores.value++
     onRestore()
   }
 
@@ -77,5 +79,5 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = ''
   }
 
-  return { depth: () => past.value.length, canUndo, canRedo, recordHistory, undo, redo, resetHistory }
+  return { depth: () => past.value.length, restores, canUndo, canRedo, recordHistory, undo, redo, resetHistory }
 }

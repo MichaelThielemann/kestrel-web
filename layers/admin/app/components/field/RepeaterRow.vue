@@ -1,17 +1,28 @@
 <script setup lang="ts">
+import { computed, inject, provide, reactive, useId } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiIcon from '../ui/Icon.vue'
+import RepeaterRowActions from './RepeaterRowActions.vue'
+import { heldRowKey } from '../../utils/editor-form-context'
+import { noticeIcon } from '../../utils/notice-icon'
+import { REVEAL_EVENT } from '../../utils/reveal'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{
+const props = defineProps<{
   index: number
   total: number
+  heading: string
+  open: boolean
+  error?: boolean
+  note?: boolean
   disabled?: boolean
   duplicateBlocked?: boolean
   readonly?: boolean
 }>()
 
 const emit = defineEmits<{
+  toggle: []
+  reveal: []
   dragstart: [event: DragEvent]
   move: [dir: -1 | 1]
   duplicate: []
@@ -19,62 +30,60 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const bodyId = useId()
+
+const outer = inject(heldRowKey, null)
+const held = reactive(new Set<symbol>())
+provide(heldRowKey, (token, holds) => {
+  if (holds) held.add(token)
+  else held.delete(token)
+  outer?.(token, holds)
+})
+const invalid = computed(() => props.error || held.size > 0)
 </script>
 
 <template>
-  <div class="ui-repeater__row" :class="{ 'ui-repeater__row--readonly': readonly }" role="group" :aria-label="t('field.repeater.item_label', { n: index + 1 })">
-    <div
-      v-if="!readonly"
-      class="ui-repeater__gutter"
-      :draggable="!disabled"
-      aria-hidden="true"
-      @dragstart="emit('dragstart', $event)"
-    >
-      <span class="ui-repeater__index">{{ index + 1 }}</span>
-      <UiIcon name="grip" :size="16" />
+  <div
+    class="ui-repeater__row"
+    :class="{ 'is-open': open, 'is-invalid': invalid && !open, 'ui-repeater__row--readonly': readonly }"
+    role="group"
+    :aria-label="t('field.repeater.item_label', { n: index + 1 })"
+    :data-row-invalid="invalid || undefined"
+    v-on="{ [REVEAL_EVENT]: () => emit('reveal') }"
+  >
+    <div class="ui-repeater__head">
+      <span
+        v-if="!readonly"
+        class="ui-repeater__gutter"
+        :draggable="!disabled"
+        aria-hidden="true"
+        @dragstart="emit('dragstart', $event)"
+      >
+        <UiIcon name="grip" :size="16" />
+      </span>
+      <UiButton variant="bare" class="ui-repeater__toggle" :aria-expanded="open" :aria-controls="bodyId" @click="emit('toggle')">
+        <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
+        <span class="ui-repeater__title">{{ heading }}</span>
+        <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
+          <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_error') }}</span>
+        </span>
+        <span v-else-if="note" class="ui-repeater__marker ui-repeater__marker--note">
+          <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_note') }}</span>
+        </span>
+      </UiButton>
+      <RepeaterRowActions
+        v-if="!readonly"
+        :index="index"
+        :total="total"
+        :disabled="disabled"
+        :duplicate-blocked="duplicateBlocked"
+        @move="(dir) => emit('move', dir)"
+        @duplicate="emit('duplicate')"
+        @remove="emit('remove')"
+      />
     </div>
-
-    <slot />
-
-    <div v-if="!readonly" class="ui-repeater__actions">
-      <UiButton
-        variant="icon"
-        class="ui-repeater__move"
-        :aria-label="t('field.repeater.move_up', { n: index + 1 })"
-        :disabled="disabled || index === 0"
-        @click="emit('move', -1)"
-      >
-        <UiIcon name="chevron-up" :size="16" />
-      </UiButton>
-      <UiButton
-        variant="icon"
-        class="ui-repeater__move"
-        :aria-label="t('field.repeater.move_down', { n: index + 1 })"
-        :disabled="disabled || index === total - 1"
-        @click="emit('move', 1)"
-      >
-        <UiIcon name="chevron-down" :size="16" />
-      </UiButton>
-      <UiButton
-        v-if="!duplicateBlocked"
-        variant="icon"
-        class="ui-repeater__duplicate"
-        :aria-label="t('field.repeater.duplicate_label', { n: index + 1 })"
-        :disabled="disabled"
-        @click="emit('duplicate')"
-      >
-        <UiIcon name="copy" :size="16" />
-      </UiButton>
-      <span v-else class="ui-repeater__duplicate-gap" aria-hidden="true" />
-      <UiButton
-        variant="icon"
-        class="ui-repeater__remove"
-        :aria-label="t('field.repeater.remove_label', { n: index + 1 })"
-        :disabled="disabled"
-        @click="emit('remove')"
-      >
-        <UiIcon name="trash" :size="16" />
-      </UiButton>
+    <div v-show="open" :id="bodyId" class="ui-repeater__body">
+      <slot />
     </div>
   </div>
 </template>
@@ -86,16 +95,13 @@ const { t } = useT()
 #{$root} {
   .ui-repeater {
     &__row {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: var(--k-space-6);
-      align-items: start;
-      padding: var(--k-space-8);
-      border: 1px solid var(--k-border);
+      min-inline-size: 0;
+      border: var(--k-line) solid var(--k-border);
       border-radius: var(--k-radius-md);
       background: var(--k-bg-surface);
 
-      &--readonly { grid-template-columns: minmax(0, 1fr); }
+      &.is-open { border-color: var(--k-border-strong); }
+      &.is-invalid { @include mixins.invalid-frame; }
     }
 
     &__row-wrap--over .ui-repeater__row {
@@ -103,82 +109,83 @@ const { t } = useT()
       outline-offset: calc(-1 * var(--k-line-strong));
     }
 
+    &__head {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--k-h-row-lg);
+      padding: var(--k-space-2) var(--k-space-2) var(--k-space-2) 0;
+    }
+
+    &__row--readonly > .ui-repeater__head {
+      padding-inline-start: var(--k-space-2);
+    }
+
     &__gutter {
       display: flex;
-      flex-direction: column;
+      flex: none;
       align-items: center;
-      gap: var(--k-space-4);
-      padding-top: var(--k-space-4);
+      justify-content: center;
+      inline-size: var(--k-h-control-sm);
+      block-size: var(--k-h-control-sm);
       cursor: grab;
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
       user-select: none;
 
       &:active { cursor: grabbing; }
     }
 
-    &__index {
-      font-size: var(--k-text-md);
-      line-height: 1;
-    }
-
-    &__actions {
+    &__toggle {
       display: flex;
-      flex-direction: column;
-      gap: var(--k-space-4);
-    }
-
-    &__move,
-    &__duplicate,
-    &__remove {
-      @include mixins.focus-ring;
-      display: flex;
+      flex: 1 1 auto;
       align-items: center;
-      justify-content: center;
-      width: var(--k-h-control-sm);
-      height: var(--k-h-control-sm);
-      padding: 0;
+      gap: var(--k-space-4);
+      min-inline-size: 0;
+      block-size: var(--k-h-row);
+      padding: 0 var(--k-space-4);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
+      color: var(--k-text);
+      font: inherit;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-medium);
+      text-align: start;
       cursor: pointer;
-      color: var(--k-text-secondary);
-      transition:
-        background-color var(--k-duration) var(--k-ease),
-        color var(--k-duration) var(--k-ease);
+
+      > .ui-icon { flex: none; }
 
       @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-bg-subtle);
-          color: var(--k-text);
-        }
-      }
-
-      &:disabled {
-        color: var(--k-disabled-text);
-        cursor: not-allowed;
+        background: var(--k-bg-subtle);
       }
     }
 
-    &__duplicate-gap {
-      width: var(--k-h-control-sm);
-      height: var(--k-h-control-sm);
+    &__row.is-open > .ui-repeater__head > .ui-repeater__toggle {
+      font-weight: var(--k-weight-semibold);
     }
 
-    &__remove {
-      color: var(--k-danger-text);
-
-      @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-danger-tint);
-          color: var(--k-danger-text);
-        }
-      }
+    &__title {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      &__move,
-      &__duplicate,
-      &__remove { transition: none; }
+    &__marker {
+      display: flex;
+      flex: none;
+
+      &--error { color: var(--k-danger-text); }
+      &--note { color: var(--k-warning-icon); }
+    }
+
+    &__marker-text {
+      @include mixins.sr-only;
+    }
+
+    &__body {
+      padding: var(--k-space-8);
+      border-block-start: var(--k-line) solid var(--k-border);
     }
   }
 }

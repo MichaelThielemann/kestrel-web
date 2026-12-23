@@ -34,6 +34,20 @@ describe('useEditFormHistory', () => {
     expect(restoredCount()).toBe(1)
   })
 
+  it('counts every undo and redo, and nothing else', () => {
+    const { values, history } = setup()
+    expect(history.restores.value).toBe(0)
+    history.recordHistory('title')
+    values.title = 'b'
+    expect(history.restores.value).toBe(0)
+
+    history.undo()
+    history.redo()
+    history.redo()
+
+    expect(history.restores.value).toBe(2)
+  })
+
   it('redo re-applies the change that was undone', () => {
     const { values, history } = setup()
     history.recordHistory('title')

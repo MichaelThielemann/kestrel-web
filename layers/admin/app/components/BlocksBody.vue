@@ -16,6 +16,7 @@ import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
 import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { revealInvalid } from '../utils/reveal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -197,6 +198,8 @@ ctx.registerRevealError(() => {
 })
 
 async function revealFieldError(id: string | null): Promise<void> {
+  await nextTick()
+  if (fieldsPane.value) revealInvalid(fieldsPane.value)
   await nextTick()
   afterToastsPainted(() => {
     const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
