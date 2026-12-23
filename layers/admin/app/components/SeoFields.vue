@@ -134,17 +134,22 @@ const descLen = computed(() => (props.value.description ?? '').length)
     gap: var(--k-space-10);
 
     &__section-label {
-      justify-content: flex-end;
+      justify-content: flex-start;
       padding-top: var(--k-space-6);
       border-top: 1px solid var(--k-border);
+      font-weight: var(--k-weight-semibold);
     }
 
     &__noindex {
       display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-6);
+      align-items: flex-start;
+      gap: var(--k-space-8);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
+
+      > .ui-checkbox {
+        margin-block-start: calc((var(--k-leading-md) - 18px) / 2);
+      }
     }
     &__noindex:is(label) {
       cursor: pointer;

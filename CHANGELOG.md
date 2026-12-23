@@ -1638,6 +1638,8 @@
   group starts a wrapped row, as in the toolbar of the media picker.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
+- In the page editor the "SEO & GEO" heading stands at the start of its section in semibold, and the noindex checkbox sits
+  on the first line of its text.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
