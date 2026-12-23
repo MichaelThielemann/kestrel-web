@@ -41,14 +41,14 @@ function expectMessage(messages: Linter.LintMessage[], ruleId: string, messageIn
   expect(found, `expected ${ruleId} with a message including "${messageIncludes}", got: ${JSON.stringify(messages.map((m) => ({ ruleId: m.ruleId, message: m.message })))}`).toBe(true);
 }
 
-describe("project-specific eslint rules have a violating fixture", { timeout: 20_000 }, () => {
+describe("project-specific eslint rules have a violating fixture", () => {
   beforeAll(async () => {
     const fullConfig = await loadConfig();
     const virtualConfig = fullConfig.filter((entry) => !entry.name?.startsWith("kestrel/type-aware"));
     virtualEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: virtualConfig });
     const fixtureConfig = fullConfig.filter((entry) => entry.name !== "kestrel/lint-fixtures-ignore");
     fixtureEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: fixtureConfig });
-  }, 20_000);
+  });
 
   it("kestrel/layer-boundaries: bans `as unknown as T`", async () => {
     const messages = await lintVirtual("const x = 1 as unknown as string;\n", "layers/admin/app/probe.ts");

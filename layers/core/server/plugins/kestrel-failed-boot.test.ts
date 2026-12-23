@@ -160,7 +160,7 @@ describe("the kestrel Nitro plugin after a check that fails behind boot()", () =
     expect(consumer.stops).toHaveLength(1);
     expect(consumer.stops[0]).toHaveBeenCalledTimes(1);
     expect(listen).not.toHaveBeenCalled();
-  }, 20000);
+  });
 
   it("rejects with the check's error and logs the failure when stop fails as well", async () => {
     silenceExit();
@@ -174,7 +174,7 @@ describe("the kestrel Nitro plugin after a check that fails behind boot()", () =
     expect(getKestrelState().error).toContain("media: the public path collides with a route");
     expect(consumer.stops[0]).toHaveBeenCalledTimes(1);
     expect(error.mock.calls.map((call) => JSON.stringify(call))).toEqual(expect.arrayContaining([expect.stringContaining("the teardown failed")]));
-  }, 20000);
+  });
 
   it("releases the port and the instance lock when a check fails after start()", async () => {
     silenceExit();
@@ -213,5 +213,5 @@ describe("the kestrel Nitro plugin after a check that fails behind boot()", () =
     await expect(getKestrel()).rejects.toThrow("delivery: the build check failed");
     await new Promise((done) => setTimeout(done, 300));
     expect(error.mock.calls.map((call) => String(call[0])).filter((line) => line.startsWith("blocks:"))).toEqual([]);
-  }, 20000);
+  });
 });

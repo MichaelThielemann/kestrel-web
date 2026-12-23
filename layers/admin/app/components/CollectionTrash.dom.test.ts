@@ -10,6 +10,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import CollectionTrash from './CollectionTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const verbs = {
   trash: { method: 'GET', path: '/admin/pages/trash' },
@@ -139,7 +140,9 @@ const dialogButton = (label: string) => Array.from(document.body.querySelectorAl
 
 describe('CollectionTrash', () => {
   it('lists each entry by its title with its languages and who deleted it', async () => {
+    const delays = spyOnTimer('setInterval')
     const wrapper = await mountTrash()
+    expect(delays()).toContain(60000)
     const first = wrapper.findAll('tbody tr')[0]
     expect(first?.text()).toContain('Home')
     expect(first?.text()).toContain('EN, DE')
@@ -156,9 +159,12 @@ describe('CollectionTrash', () => {
   it('restores an entry, then its translations with the updatedAt of the write before', async () => {
     const wrapper = await mountTrash()
     await select(wrapper, 'Home')
+    const delays = spyOnTimer('setTimeout', 'returnFocus')
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+    expect(delays()).toContain(0)
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(text('media.selection.selectItem', { name: 'About' })))
     expect(posted.map((p) => p.path)).toEqual(['/admin/pages/trash/e1/restore', '/admin/pages/trash/e1-de/restore-translation'])
     expect(posted[1]?.query).toEqual({ expectedUpdatedAt: '10' })
     expect(useToast().items.some((item) => item.message === en['trash.restored'])).toBe(true)

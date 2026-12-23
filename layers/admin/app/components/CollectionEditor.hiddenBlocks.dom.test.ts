@@ -197,7 +197,7 @@ describe('a hidden block where the collection cannot hide blocks', () => {
   it('pastes a hidden block as hidden, says it can be shown, and Show works on it', async () => {
     window.localStorage.setItem(CLIPBOARD_STORAGE_KEY, serializeClipboardPayload([{ id: 'x1', type: 'hero', props: { heading: 'Aktion' }, hidden: true }]))
     const toast = useToast()
-    const before = toast.items.length
+    const earlier = new Set(toast.items.map((item) => item.id))
     const { wrapper } = await mountSingle('fixedHome')
 
     ;(await openRowMenu(wrapper, 1)).find((item) => item.textContent === en['blocks.menuPaste'])!.click()
@@ -206,8 +206,9 @@ describe('a hidden block where the collection cannot hide blocks', () => {
     const pastedId = wrapper.findAll('.editor3__tree [data-block-id]')[1]!.attributes('data-block-id')
     expect(pastedId).not.toBe('x1')
     expect(wrapper.find(`[data-block-id="${pastedId}"] .block-tree__hidden-icon`).exists()).toBe(true)
-    await vi.waitFor(() => expect(toast.items.length).toBe(before + 1))
-    expect(toast.items.at(-1)).toMatchObject({ type: 'info', message: `${interpolate(en['blocks.pasted'], { n: 1 })}. ${en['blocks.hiddenPastedOff']}` })
+    await vi.waitFor(() => expect(toast.items.filter((item) => !earlier.has(item.id))).toMatchObject([
+      { type: 'info', message: `${interpolate(en['blocks.pasted'], { n: 1 })}. ${en['blocks.hiddenPastedOff']}` },
+    ]))
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())
 
     ;(await openRowMenu(wrapper, 2)).find((item) => item.textContent === en['blocks.menuShow'])!.click()

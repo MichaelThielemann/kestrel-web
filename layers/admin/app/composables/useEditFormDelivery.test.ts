@@ -127,6 +127,30 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(api).toHaveBeenCalledTimes(4)
   })
 
+  it('polls after 1, 2, 4, 8 and then every 15 seconds, gives up after two minutes and then asks once a minute', async () => {
+    const api = vi.fn().mockResolvedValue([entry()])
+    const form = useEditFormDelivery({ deps: deps({ api, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }), collection: 'pages', id: 'p1', locale: () => 'de' })
+    await form.loadDelivery()
+    api.mockClear()
+    form.trackDelivery(SAVED_AT, true)
+    let calls = 0
+    for (const pause of [1000, 2000, 4000, 8000, 15_000, 15_000]) {
+      await vi.advanceTimersByTimeAsync(pause - 1)
+      expect(api).toHaveBeenCalledTimes(calls)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(api).toHaveBeenCalledTimes(++calls)
+    }
+    await vi.advanceTimersByTimeAsync(74_999)
+    expect(form.deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(form.deliveryWait.value).toBe('overdue')
+    const before = api.mock.calls.length
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(api.mock.calls.length).toBe(before)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(api.mock.calls.length).toBe(before + 1)
+  })
+
   it('is not pending when the lane has already run by the time the status is loaded', async () => {
     const { deliveryWait } = await followed([entry({ publishedAt: 5, updatedAt: 5, sourceUpdatedAt: 5 })])
     expect(deliveryWait.value).toBeNull()

@@ -7,6 +7,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useIdleSession, useIdleSessionEnded } from './useIdleSession'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
 import { useUnsavedGuard } from './useUnsavedGuard'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const { schema, calls, answers, config } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -100,6 +101,7 @@ describe('useIdleSession', () => {
 
   it('reads the times on mount, checks them in the background two minutes before the limit, and then warns with a countdown', async () => {
     answering(times(900), times(120))
+    const delays = spyOnTimer('setInterval')
     const { wrapper, idle } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     expect(calls).toEqual([{ path: '/me/session', background: false }])
@@ -108,6 +110,7 @@ describe('useIdleSession', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     expect(calls[1]).toEqual({ path: '/me/session', background: true })
     expect(idle.state.value).toBe('warning')
+    expect(delays()).toContain(1000)
     expect(idle.noticeOpen.value).toBe(true)
     expect(idle.secondsLeft.value).toBe(120)
     await vi.advanceTimersByTimeAsync(30_000)

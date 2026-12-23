@@ -85,7 +85,7 @@ describe("assertAdminBootstrapRoutes against a real boot", () => {
     });
     kestrel = await boot({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines });
     await kestrel.start();
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel.stop();
@@ -133,7 +133,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
     ).rejects.toThrow(
       'admin: pipeline "login" must be reachable at "POST /login" (found: "POST /signin") – the admin calls it before it can read its capabilities',
     );
-  }, 20000);
+  });
 
   it("stops the booted instance before it rejects", async () => {
     const { default: config } = await import("../../../../playground/kestrel.config");
@@ -151,5 +151,5 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
     await expect(bootWithAdminBootstrapCheck(input)).rejects.toThrow(/must be reachable at "POST \/login"/);
     expect(booted.stops).toHaveLength(1);
     expect(booted.stops[0]?.mock.calls).toHaveLength(1);
-  }, 20000);
+  });
 });

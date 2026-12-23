@@ -61,7 +61,7 @@ describe("known devices with the preset's rate limits", () => {
   beforeAll(async () => {
     appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-known-devices-"));
     kestrel = (await bootPlayground(appRoot, (entry) => entry)).kestrel;
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel?.stop();
@@ -92,7 +92,7 @@ describe("known devices with a ratelimit-memory entry written by hand", () => {
     appRoot = mkdtempSync(join(tmpdir(), "kestrel-web-known-devices-written-"));
     const written = { buckets: { login: { limit: 5, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, key: "username", counts: "failures" } } };
     ({ kestrel, config } = await bootPlayground(appRoot, () => ({ use: RATELIMIT, config: written })));
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel?.stop();

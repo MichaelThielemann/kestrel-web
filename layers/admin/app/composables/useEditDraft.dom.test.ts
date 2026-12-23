@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
 import { draftKey, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { useEditDraft, type UseEditDraftOptions } from './useEditDraft'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 function memoryStore(initial: Record<string, DraftEntry> = {}) {
   const entries = new Map(Object.entries(initial))
@@ -56,13 +57,27 @@ describe('useEditDraft', () => {
     const { values, draft } = await mountDraft({ store })
     await draft.begin()
 
+    const delays = spyOnTimer('setTimeout')
     values.title = 'One'
     await vi.advanceTimersByTimeAsync(500)
     expect(entries.get(KEY)?.values.title).toBe('One')
+    expect(delays()).toContain(500)
 
     values.title = 'Two'
     await vi.advanceTimersByTimeAsync(500)
     expect(entries.get(KEY)).toMatchObject({ values: { title: 'Two' }, updatedAt: 100 })
+  })
+
+  it('writes 500 ms after a change when no delay is given', async () => {
+    const { store, entries } = memoryStore()
+    const { values, draft } = await mountDraft({ store, delayMs: undefined })
+    await draft.begin()
+
+    values.title = 'One'
+    await vi.advanceTimersByTimeAsync(499)
+    expect(entries.get(KEY)).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(entries.get(KEY)?.values.title).toBe('One')
   })
 
   it('writes the last input at once when the editor is left before the delay is over', async () => {

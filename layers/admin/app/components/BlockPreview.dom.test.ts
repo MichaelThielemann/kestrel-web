@@ -7,6 +7,7 @@ import type { BlockNode, MediaItem } from '#kestrel-admin/types/api'
 import { notifyMediaFramed } from '../composables/useMediaChanges'
 import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
 import BlockPreview from './BlockPreview.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const published = vi.hoisted(() => ({ snapshots: [] as unknown[] }))
 
@@ -67,13 +68,25 @@ describe('BlockPreview', () => {
   it('keeps updating the preview while typing goes on, and renders the last state when it stops', async () => {
     const { values } = await mountPreview()
 
+    const delays = spyOnTimer('setTimeout')
     await type(values, 'x'.repeat(30), 100)
+    expect(delays()).toContain(300)
     const during = published.snapshots.length
     expect(during).toBeGreaterThanOrEqual(2)
     expect(during).toBeLessThanOrEqual(3)
 
     vi.advanceTimersByTime(300)
     expect(titles().at(-1)).toBe(`Start${'x'.repeat(30)}`)
+  })
+
+  it('publishes a change 300 ms after it, not before', async () => {
+    const { values } = await mountPreview()
+
+    await type(values, 'a', 0)
+    vi.advanceTimersByTime(299)
+    expect(published.snapshots).toHaveLength(0)
+    vi.advanceTimersByTime(1)
+    expect(titles()).toEqual(['Starta'])
   })
 
   it('publishes a pending change when the preview closes, so nothing typed is lost', async () => {

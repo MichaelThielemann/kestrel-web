@@ -12,6 +12,7 @@ import MediaTrash from './MediaTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { notifyMediaStateRun } from '#kestrel-admin/composables/useMediaChanges'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const trashCapabilities: AdminSchema['capabilities'] = {
   listMediaFolders: { method: 'GET', path: '/media/folders' },
@@ -141,6 +142,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
+    const delays = spyOnTimer('setTimeout')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
@@ -148,6 +150,7 @@ describe('MediaLibrary with the trash', () => {
     expect(dialog()).toBeNull()
     const toast = useToast().items.find((item) => item.message === text('media.trash.movedPlural', { n: 2 }))
     expect(toast?.action?.label).toBe(en['media.trash.undo'])
+    expect(delays()).toContain(8000)
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 2 })))
 
     toast?.action?.run()
@@ -201,6 +204,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
+    const delays = spyOnTimer('setTimeout')
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
@@ -208,6 +212,7 @@ describe('MediaLibrary with the trash', () => {
     expect(moved?.action?.label).toBe(en['media.trash.undo'])
     const retry = useToast().items.find((item) => item.action?.label === en['media.trash.copyRetry'])
     expect(JSON.stringify(retry?.message)).toContain('a.jpg')
+    expect(delays().filter((delay) => delay === 8000)).toHaveLength(1)
 
     retry?.action?.run()
     await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash')).toHaveLength(2))

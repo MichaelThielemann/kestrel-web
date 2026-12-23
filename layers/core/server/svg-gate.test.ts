@@ -81,7 +81,7 @@ describe("the preset's SVG guard and kestrel's media-default boot gate", () => {
   cases.forEach((media, index) => {
     it(`agree on allowedTypes ${JSON.stringify(media.allowedTypes)} with deniedTypes ${JSON.stringify(media.deniedTypes)} without sanitizeSvg`, async () => {
       expect(presetRefuses(media)).toBe(await kestrelRefuses(media, index));
-    }, 15000);
+    });
   });
 
   it("refuse */* allowed and pass */* denied", async () => {

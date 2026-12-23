@@ -78,5 +78,5 @@ describe("the kestrel Nitro plugin's status-filter check of your own pipelines",
 
     await expect(getKestrel()).rejects.toThrow(/pipeline "latestNews" runs "content\.list:news" – the declared workflow needs "content\.list:news\?status=published"/);
     expect(listenSpy).not.toHaveBeenCalled();
-  }, 20000);
+  });
 });

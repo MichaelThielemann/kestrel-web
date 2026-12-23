@@ -176,7 +176,7 @@ describe('SystemDeliveryStale', () => {
     await buttonNamed(wrapper, en['delivery.publishAll']).trigger('click')
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const row = `sitemap.xml, robots.txt, and llms.txt: ${text('delivery.indexExportFailed', { at: time })} EACCES: sitemap.xml`
-    await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(`${en['delivery.upToDate']} ${row}`), { timeout: 5000 })
+    await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(`${en['delivery.upToDate']} ${row}`))
     expect(wrapper.get('.delivery-exports__error').text()).toBe('EACCES: sitemap.xml')
     wrapper.unmount()
   })

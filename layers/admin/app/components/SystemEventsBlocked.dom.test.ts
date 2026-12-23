@@ -7,6 +7,7 @@ import { useSchema } from '../composables/useSchema'
 import { useToast } from '../composables/useToast'
 import { messageOf } from '../utils/display-text'
 import SystemEvents from './SystemEvents.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const baseCapabilities: AdminSchema['capabilities'] = {
   eventsQueueStatus: { method: 'GET', path: '/admin/events/status' },
@@ -37,14 +38,15 @@ const label = (event: string) => en['events.abandonRunFor'].replace('{event}', e
 
 describe('SystemEvents, abandoning a blocked run', () => {
   const unregisterAll: (() => void)[] = []
-  const requests = { status: 0, abandon: [] as string[] }
+  const requests = { status: 0, foreground: 0, abandon: [] as string[] }
   const mounted: Array<{ unmount: () => void }> = []
 
   async function setup(abandon: boolean, answer: (event: { node: { res: { statusCode: number } } }, id: string) => unknown, status: () => EventsQueueStatus = () => blockedStatus) {
     requests.status = 0
+    requests.foreground = 0
     requests.abandon = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schemaWith(abandon) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => { requests.status += 1; return status() } }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => { requests.status += 1; if (event.node.req.headers['x-kestrel-background'] === undefined) requests.foreground += 1; return status() } }))
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: [] }) }))
     for (const id of ['row-1', 'row-2']) {
       unregisterAll.push(registerEndpoint(`/api/admin/events/${id}/abandon`, { method: 'POST', handler: (event) => { requests.abandon.push(id); return answer(event, id) } }))
@@ -116,20 +118,22 @@ describe('SystemEvents, abandoning a blocked run', () => {
     const wrapper = await setup(true, () => ({ abandoned: 1 }))
     await wrapper.get(`button[aria-label="${label('page.saved')}"]`).trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    const before = requests.status
+    const before = requests.foreground
     const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast).length
 
+    const delays = spyOnTimer('setTimeout')
     dialogButton(en['events.abandonRun']).click()
 
     await vi.waitFor(() => expect(requests.abandon).toEqual(['row-1']))
     await vi.waitFor(() => expect(dialog()).toBeNull())
     expect(useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast)).toHaveLength(toastsBefore + 1)
-    await vi.waitFor(() => expect(requests.status).toBeGreaterThan(before))
+    await vi.waitFor(() => expect(requests.foreground).toBeGreaterThan(before))
     const notes = wrapper.findAll('.events-blocked__note')
     expect(notes).toHaveLength(1)
     expect(notes[0]?.text()).toBe(en['events.abandonedNote'].replace('{list}', en['events.dead']))
     expect(wrapper.findAll('.events-blocked__actions button').map((button) => button.attributes('aria-label'))).toEqual([label('media.uploaded')])
     await vi.waitFor(() => expect(document.activeElement).toBe(notes[0]?.element))
+    expect(delays()).toContain(150)
   })
 
   it('shows a run that is no longer there as a warning with its own text, offers only to close, and reloads', async () => {
@@ -139,7 +143,7 @@ describe('SystemEvents, abandoning a blocked run', () => {
     })
     await wrapper.get(`button[aria-label="${label('page.saved')}"]`).trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    const before = requests.status
+    const before = requests.foreground
     const toastsBefore = useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast).length
 
     dialogButton(en['events.abandonRun']).click()
@@ -149,7 +153,7 @@ describe('SystemEvents, abandoning a blocked run', () => {
     expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['events.abandonGone'])
     expect(dialog()?.querySelectorAll('.ui-dialog__stack > p')).toHaveLength(0)
     expect([...document.querySelectorAll('.ui-dialog__footer button')].map((button) => button.textContent?.trim())).toEqual([en['common.close']])
-    await vi.waitFor(() => expect(requests.status).toBeGreaterThan(before))
+    await vi.waitFor(() => expect(requests.foreground).toBeGreaterThan(before))
     expect(wrapper.get('.events-blocked__note').text()).toBe(en['events.abandonGoneNote'])
     expect(useToast().items.filter((toast) => messageOf(toast.message) === abandonedToast)).toHaveLength(toastsBefore)
 

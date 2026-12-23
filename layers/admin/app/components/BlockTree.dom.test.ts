@@ -75,7 +75,8 @@ describe('BlockTree', () => {
     await wrapper.get('[data-block-id="c1"] .block-tree__row .block-tree__add-btn').trigger('click')
     await vi.waitFor(() => expect(document.body.querySelector('.block-picker-item__pick')).not.toBeNull())
     document.body.querySelector<HTMLButtonElement>('.block-picker-item__pick')?.click()
-    await vi.waitFor(() => expect(ctx.ops.add).toHaveBeenCalledWith('c1', 'items', expect.any(String)))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(ctx.ops.add).toHaveBeenCalledWith('c1', 'items', expect.any(String))
   })
 
   it('gives a block with several slots a group row for each, with the declared label and an add button', async () => {

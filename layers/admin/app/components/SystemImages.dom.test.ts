@@ -5,6 +5,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, ImagesStatus } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import SystemImages from './SystemImages.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -113,7 +114,9 @@ describe('SystemImages retry of failed variants', () => {
     }))
     await useSchema().load()
 
+    const delays = spyOnTimer('setInterval')
     const wrapper = await mountSuspended(SystemImages)
+    expect(delays()).toContain(3000)
     await vi.advanceTimersByTimeAsync(3000)
     await vi.waitFor(() => expect(marks).toHaveLength(2))
     expect(marks).toEqual([undefined, '1'])

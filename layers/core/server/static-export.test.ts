@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
@@ -15,10 +15,6 @@ import { gradientPng } from "../../../e2e/support/png";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
-
-async function waitFor(check: () => boolean, attempts = 20, delayMs = 250): Promise<void> {
-  for (let i = 0; i < attempts && !check(); i++) await new Promise((r) => setTimeout(r, delayMs));
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -115,18 +111,14 @@ describe("static export: a media file's public copy serves from plain disk, no b
       expect(existsSync(exportedFile(siteRoot, String(png.path)))).toBe(true);
       expect(existsSync(exportedFile(siteRoot, String(svg.path)))).toBe(true);
 
-      let variants: unknown[] = [];
-      for (let attempt = 0; attempt < 20 && variants.length === 0; attempt++) {
+      const variants = await vi.waitFor(async () => {
         const getPng = resultOf(await kestrel.run("getMedia", { trigger: { kind: "http", name: "GET /media/:id" }, params: { id: String(png.id) } }));
-        variants = Array.isArray(getPng.variants) ? getPng.variants : [];
-        if (variants.length === 0) await new Promise((r) => setTimeout(r, 250));
-      }
-      expect(variants.length).toBeGreaterThan(0);
+        const listed: unknown[] = Array.isArray(getPng.variants) ? getPng.variants : [];
+        expect(listed.length).toBeGreaterThan(0);
+        return listed;
+      }, { interval: 250 });
       const variantPaths = variants.map(pathOf);
-      await waitFor(() => variantPaths.every((p) => existsSync(exportedFile(siteRoot, p))));
-      for (const variantPath of variantPaths) {
-        expect(existsSync(exportedFile(siteRoot, variantPath))).toBe(true);
-      }
+      await vi.waitFor(() => expect(variantPaths.filter((p) => !existsSync(exportedFile(siteRoot, p)))).toEqual([]), { interval: 250 });
     } finally {
       await kestrel.stop();
       delete process.env.KESTREL_BLOCK_SCHEMA;
@@ -135,7 +127,7 @@ describe("static export: a media file's public copy serves from plain disk, no b
     const base = await serveStatic(siteRoot);
     expect((await fetch(`${base}${String(png.path)}`)).status).toBe(200);
     expect((await fetch(`${base}${String(svg.path)}`)).status).toBe(200);
-  }, 20000);
+  });
 
   it("keeps a re-cut variant's file at its path and serves it under the versioned URL the item lists", async () => {
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
@@ -172,13 +164,13 @@ describe("static export: a media file's public copy serves from plain disk, no b
       );
       const id = String(uploaded.id);
       const heroOf = (item: Record<string, unknown>): string => pathOf((Array.isArray(item.variants) ? item.variants : []).find((variant) => isRecord(variant) && variant.size === "hero"));
-      let item: Record<string, unknown> = {};
-      for (let attempt = 0; attempt < 40; attempt++) {
-        item = resultOf(await kestrel.run("getMedia", { trigger: { kind: "http", name: "GET /media/:id" }, headers, params: { id } }));
-        const counts = isRecord(item.variantCounts) ? item.variantCounts : {};
-        if (counts.pending === 0 && counts.done !== 0) break;
-        await new Promise((r) => setTimeout(r, 250));
-      }
+      const item = await vi.waitFor(async () => {
+        const answer = resultOf(await kestrel.run("getMedia", { trigger: { kind: "http", name: "GET /media/:id" }, headers, params: { id } }));
+        const counts = isRecord(answer.variantCounts) ? answer.variantCounts : {};
+        expect(counts.pending).toBe(0);
+        expect(counts.done).not.toBe(0);
+        return answer;
+      }, { interval: 250 });
       const firstPath = heroOf(item);
       expect(firstPath).not.toContain("?");
 

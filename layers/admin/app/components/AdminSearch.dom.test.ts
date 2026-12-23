@@ -7,6 +7,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { useAdminSearch } from '#kestrel-admin/composables/useAdminSearch'
 import { clearRecordLists } from '../utils/record-lists'
 import AdminSearch from './AdminSearch.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 function collection(name: string, plural: string, extra: Partial<AdminCollection> = {}): AdminCollection {
   return {
@@ -170,8 +171,10 @@ describe('the admin search', () => {
 
   it('finds documents grouped by collection and a media file by name, and jumps to the one picked', async () => {
     await open()
+    const delays = spyOnTimer('setTimeout')
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
+    expect(delays()).toContain(250)
     expect(groups()).toEqual(['Pages', 'Posts', 'Media'])
     expect(options()).toEqual(['Company outing Not published yet', 'Company archive no path', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png All media'])
     for (let step = 0; step < 3; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))

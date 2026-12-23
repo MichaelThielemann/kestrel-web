@@ -113,7 +113,7 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 15000);
+  });
 
   it("answers HEAD on the public file and on the API download with the headers of the GET and no body, and 404s an unknown file", async () => {
     const kestrel = await bootMediaKestrel();
@@ -150,7 +150,7 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 15000);
+  });
 
   it("writes one http line per request on the API and the public media handler, carrying the request id and the reason of a refusal", async () => {
     const kestrel = await bootMediaKestrel();
@@ -174,7 +174,7 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 15000);
+  });
 
   it("cuts the visitor address in the http lines of the public media and index file handlers and keeps it whole on the API", async () => {
     const kestrel = await bootMediaKestrel();
@@ -201,7 +201,7 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 15000);
+  });
 
   it("answers 503 with the boot status on every handler once boot has failed, and reports the error", async () => {
     const failures: unknown[] = [];
@@ -232,5 +232,5 @@ describe("the Nitro plugin's handlers (kestrelHandlers)", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 15000);
+  });
 });

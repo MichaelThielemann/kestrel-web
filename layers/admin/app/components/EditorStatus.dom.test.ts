@@ -5,6 +5,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
 import { WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const rights = vi.hoisted(() => ({ all: false }))
 
@@ -119,7 +120,9 @@ describe('EditorStatus save state', () => {
     afterEach(() => { vi.useRealTimers() })
 
     it('shows the check mark for a moment and then the muted time', async () => {
+      const delays = spyOnTimer('setInterval')
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true } })
+      expect(delays()).toContain(30000)
       await wrapper.setProps({ saving: false, dirty: false })
       expect(wrapper.find('.editor-status').attributes('data-state')).toBe('saved-now')
       expect(wrapper.find('.editor-status__word').text()).toBe(en['editorStatus.word.saved'])

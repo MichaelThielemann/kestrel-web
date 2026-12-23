@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
@@ -23,8 +24,20 @@ function schema(names: (keyof typeof routes)[]): AdminSchema {
 const running = (phase: string, kind = 'import') => ({ id: `job-${phase}`, kind, phase, createdAt: 1, mine: false })
 
 const unregisterAll: (() => void)[] = []
+const polls: number[] = []
+
+beforeEach(() => {
+  polls.length = 0
+  const real = globalThis.setTimeout
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(boundaryCast<typeof setTimeout>((handler: () => void, delay?: number) => {
+    if (delay !== 10_000) return real(handler, delay)
+    polls.push(delay)
+    return 0
+  }, 'host'))
+})
 
 afterEach(() => {
+  vi.restoreAllMocks()
   unregisterAll.splice(0).forEach((unregister) => unregister())
   useTransferTracker().track(null)
   useSchema().clear()
@@ -63,6 +76,7 @@ describe('TransferNotice', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.notice.checked']))
     expect(wrapper.text()).toContain(en['transfer.notice.packing'])
     expect(wrapper.text()).toContain('An import is waiting')
+    expect(polls).toEqual([10_000])
     wrapper.unmount()
   })
 
@@ -91,6 +105,19 @@ describe('TransferNotice', () => {
     listed.phase = 'importing'
     useTransferTracker().track('job-2')
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.notice.importing']))
+    wrapper.unmount()
+  })
+
+  it('asks again as soon as the page changes', async () => {
+    let asked = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => { asked++; return { items: [], total: 0 } } }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(TransferNotice)
+    await vi.waitFor(() => expect(asked).toBe(1))
+    await useRouter().push('/after-notice')
+    await vi.waitFor(() => expect(asked).toBe(2))
     wrapper.unmount()
   })
 })

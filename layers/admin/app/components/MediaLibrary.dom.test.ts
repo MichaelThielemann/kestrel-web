@@ -286,7 +286,7 @@ describe('MediaLibrary upload status', () => {
     await vi.waitFor(() => expect(wrapper.find('.media-variant-chip').exists()).toBe(true))
     expect(wrapper.get('.media-variant-chip').text()).toContain('2/5')
 
-    await vi.waitFor(() => expect(wrapper.find('.media-variant-chip').exists()).toBe(false), { timeout: 3000 })
+    await vi.waitFor(() => expect(wrapper.find('.media-variant-chip').exists()).toBe(false))
   })
 
   it('shows "Processing…" on the finished upload tile until the poll reports the file available, then the variants chip, while the listing has not taken the tile over', async () => {
@@ -333,10 +333,10 @@ describe('MediaLibrary upload status', () => {
     await vi.waitFor(() => expect(idsCalls).toBeGreaterThan(0))
     expect(wrapper.find('.media-upload-tile__processing').exists()).toBe(true)
 
-    await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__processing').exists()).toBe(false), { timeout: 8000 })
+    await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__processing').exists()).toBe(false))
     expect(idsCalls).toBeGreaterThan(2)
     expect(wrapper.get('.media-upload-tile .media-variant-chip').text()).toContain('1/3')
-  }, 12000)
+  })
 
   it('announces when variants finish generating, not just the initial chip', async () => {
     schema.features = ['images']
@@ -380,8 +380,8 @@ describe('MediaLibrary upload status', () => {
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Variants ready: photo.jpg'), { timeout: 8000 })
-  }, 10000)
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Variants ready: photo.jpg'))
+  })
 
   it('announces the variant result through the library once the finished panel is closed', async () => {
     schema.features = ['images']
@@ -423,8 +423,8 @@ describe('MediaLibrary upload status', () => {
     expect(wrapper.find('.media-upload-panel').exists()).toBe(false)
 
     const announced = () => wrapper.findAll('[role="status"], [aria-live]').filter((region) => region.text().includes('Variants ready: photo.jpg'))
-    await vi.waitFor(() => expect(announced()).toHaveLength(1), { timeout: 8000 })
-  }, 10000)
+    await vi.waitFor(() => expect(announced()).toHaveLength(1))
+  })
 
   it('shows the variant progress per file and keeps polling after Close until the grid tile shows the finished file', async () => {
     schema.features = ['images']
@@ -472,10 +472,10 @@ describe('MediaLibrary upload status', () => {
     expect(wrapper.find('.media-upload-panel').exists()).toBe(false)
     expect(wrapper.find('[data-test="file-f1"] .media-variant-chip').exists()).toBe(true)
 
-    await vi.waitFor(() => expect(idsCallsAfterClose).toBeGreaterThan(1), { timeout: 8000 })
-    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] .media-variant-chip').exists()).toBe(false), { timeout: 8000 })
+    await vi.waitFor(() => expect(idsCallsAfterClose).toBeGreaterThan(1))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] .media-variant-chip').exists()).toBe(false))
     expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true)
-  }, 15000)
+  })
 
   it('does not bring a finished upload back as a stuck processing tile after navigating to another folder', async () => {
     let uploaded = false
@@ -548,7 +548,7 @@ describe('MediaLibrary upload status', () => {
     await vi.waitFor(() => expect(uploadControl.state.deliver).not.toBeNull())
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'application/pdf' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(en['media.upload.done']), { timeout: 2000 })
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(en['media.upload.done']))
     expect(wrapper.findAll('[aria-live]').filter((region) => region.text().includes('photo.jpg'))).toHaveLength(0)
 
     const close = wrapper.get('.media-upload-panel').findAll('button').find((b) => b.text() === en['common.close'])
@@ -705,7 +705,7 @@ describe('MediaLibrary upload status', () => {
     expect(navigateCalls).toEqual([])
     expect(idsCalls).toBe(1)
     expect(wrapper.find('.media-upload-panel [aria-label="Retry second.pdf"]').exists()).toBe(true)
-  }, 10_000)
+  })
 
   it('keeps keyboard focus on the grid tile when its file is retried, then moves it to the listed file once the upload succeeds', async () => {
     let uploaded = false
@@ -963,9 +963,9 @@ describe('MediaLibrary pick-mode availability polling', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(wrapper.get('[data-test="file-f1"]').attributes('aria-disabled')).toBe('true')
 
-    await vi.waitFor(() => expect(idsCalls).toBeGreaterThan(0), { timeout: 3000 })
-    await vi.waitFor(() => expect(wrapper.get('[data-test="file-f1"]').attributes('aria-disabled')).toBeUndefined(), { timeout: 5000 })
-  }, 10000)
+    await vi.waitFor(() => expect(idsCalls).toBeGreaterThan(0))
+    await vi.waitFor(() => expect(wrapper.get('[data-test="file-f1"]').attributes('aria-disabled')).toBeUndefined())
+  })
 
   it('shows and announces that variants are being generated while no upload panel is open', async () => {
     schema.features = ['images']
@@ -1142,7 +1142,7 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     expect(idsQueries).toContain('f2')
     expect(wrapper.emitted('confirm')).toBeUndefined()
 
-    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeDefined(), { timeout: 3000 })
+    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeDefined())
     expect(wrapper.get('[data-test="file-f2"]').attributes('aria-disabled')).toBeUndefined()
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')
@@ -1152,7 +1152,7 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
 
     await useSelectedButton(wrapper).trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('confirm')).toEqual([[['f1']]]))
-  }, 10000)
+  })
 
   it('refuses a new pick from another folder, disables "Use selected" while it is unavailable, and clears the refusal and enables it again once it becomes available', async () => {
     schema.features = ['images']
@@ -1174,14 +1174,14 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     await useSelectedButton(wrapper).trigger('click')
     await vi.waitFor(() => expect(wrapper.get('.media-pick-bar [role="alert"]').text()).toContain('late.jpg'))
     expect(wrapper.emitted('confirm')).toBeUndefined()
-    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeDefined(), { timeout: 3000 })
+    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeDefined())
 
     f2Available = true
-    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeUndefined(), { timeout: 6000 })
+    await vi.waitFor(() => expect(useSelectedButton(wrapper).attributes('disabled')).toBeUndefined())
     expect(wrapper.find('.media-pick-bar [role="alert"]').exists()).toBe(false)
     await useSelectedButton(wrapper).trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('confirm')).toEqual([[['f1', 'f2']]]))
-  }, 12000)
+  })
 
   it('emits the selection as it stands when the check returns, checking a file picked while it ran', async () => {
     const f2 = pickItem('f2', 'first.jpg', '', true)
@@ -1625,7 +1625,7 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
     await vi.waitFor(() => expect(uploadControl.state.deliver).not.toBeNull())
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/webp' })
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Variants ready: photo.webp'), { timeout: 8000 })
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Variants ready: photo.webp'))
     const callsBeforeOpening = idsCalls
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -1633,9 +1633,9 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
     await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')).toBeTruthy())
 
     const cropButton = () => Array.from(document.body.querySelectorAll('.media-viewer button')).find((b) => b.textContent?.trim() === en['mediaCrop.open'])
-    await vi.waitFor(() => expect(cropButton()).toBeTruthy(), { timeout: 5000 })
+    await vi.waitFor(() => expect(cropButton()).toBeTruthy())
     expect(idsCalls).toBeGreaterThan(callsBeforeOpening)
-  }, 15000)
+  })
 })
 
 describe('MediaLibrary viewer without the images feature', () => {

@@ -115,6 +115,18 @@ describe('KestrelUiTimeInput list', () => {
     expect(document.body.querySelector('.ui-time__option')).toBeNull()
   })
 
+  it('scrolls the chosen time into the middle of the list one frame after opening', async () => {
+    const offset = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(500)
+    const wrapper = await mountTime('14:30')
+    await wrapper.get('.ui-time__toggle').trigger('click')
+    await flushPromises()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+
+    expect(document.body.querySelector('[role="listbox"]')?.scrollTop).toBe(500)
+    offset.mockRestore()
+    wrapper.unmount()
+  })
+
   it('does not open the list of a read-only field', async () => {
     const wrapper = await mountTime('14:30', { readonly: true })
     expect(wrapper.get('.ui-time__toggle').attributes('disabled')).toBeDefined()

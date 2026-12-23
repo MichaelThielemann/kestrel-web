@@ -153,7 +153,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("retrying the dead-lettered delivery does not re-run the revision or the reference index (the row is marked dead directly here; the attempts/backoff timing that gets a row there is the backend's own concern, not this pipeline's)", async () => {
     const { kestrel, token } = await bootWithFailingPublish(true);
@@ -204,7 +204,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("direct: the same forced failure answers 200 with _events.status \"error\", dead: true, nothing to retry", async () => {
     const { kestrel, token } = await bootWithFailingPublish(false);
@@ -221,7 +221,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("a dead-lettered event is counted and the instance stays ready", async () => {
     const { kestrel, token } = await bootWithFailingPublish(true);
@@ -248,7 +248,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("a failed inline delivery is counted and the instance stays ready", async () => {
     const { kestrel, token } = await bootWithFailingPublish(false);
@@ -266,7 +266,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("an anonymous request for the delivery status is refused", async () => {
     const { kestrel } = await bootWithFailingPublish(false);
@@ -276,7 +276,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("an editor request for the delivery status is refused", async () => {
     const { kestrel, token } = await bootWithFailingPublish(false);
@@ -306,7 +306,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 });
 
 describe("a delete is not served after the response, with a working relay", () => {
@@ -394,7 +394,7 @@ describe("a delete is not served after the response, with a working relay", () =
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 });
 
 describe("publishInLane answers a save before the page is rendered", () => {
@@ -501,7 +501,7 @@ describe("publishInLane answers a save before the page is rendered", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("removes the output before DELETE answers, and a page saved and deleted at once leaves no output behind", async () => {
     const { kestrel, create, states, remove, queueIdle } = await bootWithLane();
@@ -529,5 +529,5 @@ describe("publishInLane answers a save before the page is rendered", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 });

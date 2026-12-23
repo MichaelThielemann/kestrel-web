@@ -105,7 +105,7 @@ describe("a module and a pipeline of the project", () => {
     } finally {
       await kestrel.stop();
     }
-  }, 20000);
+  });
 
   it("is refused by presetModules() when kestrel.modules.ts does not pass it as extra", () => {
     const { config } = projectConfig();

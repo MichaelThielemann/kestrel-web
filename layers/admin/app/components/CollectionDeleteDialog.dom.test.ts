@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { de } from '#kestrel-admin/i18n/de'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
@@ -194,6 +194,26 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => signedIn.unmount())
     window.dispatchEvent(new Event('focus'))
     expect(signedIn.emitted('recheck')).toBeUndefined()
+  })
+
+  it('checks again on return once the short while is over, on focus and when the tab shows', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => { vi.useRealTimers() })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), sessionExpired: true },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    window.dispatchEvent(new Event('focus'))
+    await vi.advanceTimersByTimeAsync(4999)
+    window.dispatchEvent(new Event('focus'))
+    expect(wrapper.emitted('recheck')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+    window.dispatchEvent(new Event('focus'))
+    expect(wrapper.emitted('recheck')).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(5000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(wrapper.emitted('recheck')).toHaveLength(3)
   })
 
   it('shows the pages that use the records as link chips, with the rest counted, and no bare list', async () => {

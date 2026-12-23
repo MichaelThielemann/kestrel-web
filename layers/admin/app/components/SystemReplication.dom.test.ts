@@ -8,6 +8,7 @@ import { useSchema } from '../composables/useSchema'
 import type { VueWrapper } from '@vue/test-utils'
 import UiDatePicker from './ui/DatePicker.vue'
 import SystemReplication from './SystemReplication.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -342,6 +343,7 @@ describe('SystemReplication', () => {
     await enterTime(wrapper, '2026-09-19T09:00')
     await wrapper.find('.replication__restore').trigger('click')
     const confirm = await findDialogRestoreButton()
+    const delays = spyOnTimer('setTimeout', 'revealResult')
     confirm.click()
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--success').exists()).toBe(true))
 
@@ -352,6 +354,7 @@ describe('SystemReplication', () => {
     expect(success.findAll('code.replication-code').map((code) => code.text())).toEqual(['3', 'db.snap'])
     expect(success.get('code.replication-command').text()).toBe('kestrel restore --at 2026-09-19T09:00:00Z')
     await vi.waitFor(() => expect(document.activeElement).toBe(success.element))
+    expect(delays()).toContain(0)
     wrapper.unmount()
   })
 

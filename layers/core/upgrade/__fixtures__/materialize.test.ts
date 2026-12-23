@@ -75,5 +75,5 @@ describe("materializeFixture cleanup", () => {
     } finally {
       rmSync(scriptDir, { recursive: true, force: true });
     }
-  }, 20_000);
+  });
 });

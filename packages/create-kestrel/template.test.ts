@@ -589,7 +589,8 @@ describe("occupants", () => {
   it("stops before the first question when the target directory from the command line is occupied", () => {
     const root = temporaryDirectory();
     writeFileSync(join(root, "package.json"), "{}");
-    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root], { cwd: root, encoding: "utf8", input: "", timeout: 10_000 });
+    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root], { cwd: root, encoding: "utf8", input: "", timeout: 30_000 });
+    expect(run.signal).toBeNull();
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("is not empty (package.json)");
     expect(run.stdout).not.toContain("Package name");
@@ -598,7 +599,8 @@ describe("occupants", () => {
   it("asks its questions in an occupied directory with --force", () => {
     const root = temporaryDirectory();
     writeFileSync(join(root, "package.json"), "{}");
-    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root, "--force"], { cwd: root, encoding: "utf8", input: "", timeout: 10_000 });
+    const run = spawnSync(process.execPath, [join(PACKAGE_ROOT, "index.mjs"), root, "--force"], { cwd: root, encoding: "utf8", input: "", timeout: 30_000 });
+    expect(run.signal).toBeNull();
     expect(run.stdout).toContain("Package name");
     expect(run.stderr).not.toContain("is not empty");
   });

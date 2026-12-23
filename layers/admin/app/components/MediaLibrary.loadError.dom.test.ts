@@ -92,6 +92,7 @@ describe('MediaLibrary when loading fails', () => {
     const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-team"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['media.loading']))
     const tile = wrapper.get('[data-test="folder-team"]')
     const opener = tile.element.querySelector('button') ?? tile.element
     if (!(opener instanceof HTMLElement)) throw new Error('expected a focusable folder')

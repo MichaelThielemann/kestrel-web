@@ -247,7 +247,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 10000);
+    });
 
     it("keeps atomic-safe.ts's step set in sync with every module's atomicSafe declaration", async () => {
       const { contentModel, contentTypes, features } = await import("../../../playground/shared/model");
@@ -282,7 +282,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 10000);
+    });
   });
 
   describe("playground config with the eventsQueue feature and no event-triggering feature", () => {
@@ -324,7 +324,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 10000);
+    });
   });
 
   describe("the scaffold's default feature set", () => {
@@ -396,7 +396,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
 
     it("refuses the 21st sign-in request from one address within the window with 429", async () => {
       const { DEFAULT_FEATURES } = await import("../../../packages/create-kestrel/src/features.mjs");
@@ -438,7 +438,7 @@ describe("boot", () => {
       } finally {
         rmSync(loginRoot, { recursive: true, force: true });
       }
-    }, 15000);
+    });
 
     it("boots and starts a project scaffolded with --features delivery alone, which brings sanitizeSvg along", async () => {
       const { resolveOptions } = await import("../../../packages/create-kestrel/src/args.mjs");
@@ -448,7 +448,7 @@ describe("boot", () => {
       expect(features).toEqual(["sanitizeSvg", "delivery"]);
       const warnings = await bootPlaygroundModel(features, "kestrel-web-boot-delivery-only-");
       expect(warnings, `unexpected boot warnings: ${JSON.stringify(warnings)}`).toEqual([]);
-    }, 15000);
+    });
 
     it("boots delivery with replication, insights and migrations but without revisions, with a mounted collection, without a boot warning", async () => {
       const { contentTypes } = await import("../../../playground/shared/model");
@@ -456,13 +456,13 @@ describe("boot", () => {
       const features: Feature[] = ["references", "links", "delivery", "redirects", "replication", "ratelimit", "audit", "sanitizeSvg", "images", "insights", "migrations"];
       const warnings = await bootPlaygroundModel(features, "kestrel-web-boot-no-revisions-", { migrations: [], mode: "check" });
       expect(warnings, `unexpected boot warnings: ${JSON.stringify(warnings)}`).toEqual([]);
-    }, 15000);
+    });
 
     it("boots every feature without an authz/roles warning, its public writes and permissionless pipelines listed", async () => {
       const warnings = await bootPlaygroundModel([...featureOrder], "kestrel-web-boot-every-feature-", { migrations: [], mode: "check" });
       const authz = warnings.filter((warning) => typeof warning === "object" && warning !== null && "module" in warning && warning.module === "authz/roles");
       expect(authz, `authz/roles warnings: ${JSON.stringify(authz)}`).toEqual([]);
-    }, 15000);
+    });
 
     it("boots every feature with working copies on, without a warning, and mirrors keepLive into the import pipelines", async () => {
       const booted = await bootPlaygroundModelWith(
@@ -477,7 +477,7 @@ describe("boot", () => {
       expect(steps("applyPageWorkingCopy")).toContain("revisions.applyCopy:pages");
       expect(steps("updatePage")).toContain("revisions.keepLive:pages");
       expect(booted.pipelines.some((pipeline) => pipeline.steps.includes("revisions.keepLive:pages?origin=import"))).toBe(true);
-    }, 15000);
+    });
 
     it("keeps request-bound.ts's step list in sync with the steps of every module that read the request", async () => {
       const bound = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-request-bound-", { migrations: [], mode: "check" }, (kestrel) => Object.fromEntries(kestrel.describe().steps.flatMap((step) => {
@@ -485,7 +485,7 @@ describe("boot", () => {
         return read === undefined ? [] : [[step.name, read]];
       })));
       expect(Object.fromEntries(REQUEST_BOUND_STEPS)).toEqual(bound);
-    }, 15000);
+    });
 
     it("keeps compose.ts's and precondition.ts's content write patterns in step with the write steps content/default declares", async () => {
       const steps = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-content-writes-", { migrations: [], mode: "check" }, (kestrel) => kestrel.describe().steps.filter((step) => step.module === "content/default"));
@@ -498,7 +498,7 @@ describe("boot", () => {
       const reads = steps.filter((step) => step.description.effect !== "write").map((step) => step.name);
       expect(reads.filter((name) => CONTENT_WRITE_STEP.test(`${name}:docs`)), "a step that only reads must not match the write pattern").toEqual([]);
       expect(reads.filter((name) => GUARDED_WRITE.test(`content.${name}:docs`)), "a step that only reads must not match the precondition pattern").toEqual([]);
-    }, 15000);
+    });
 
     it("refuses to boot the default feature set with an empty anonymous role, naming the missing media.read permission", async () => {
       const { DEFAULT_FEATURES } = await import("../../../packages/create-kestrel/src/features.mjs");
@@ -530,7 +530,7 @@ describe("boot", () => {
       } finally {
         rmSync(negativeRoot, { recursive: true, force: true });
       }
-    }, 15000);
+    });
   });
 
   describe("persistence-sqlite's acquireTimeoutMs is derived from busyTimeoutMs", () => {
@@ -681,7 +681,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
   });
 
   describe("module setup order: a custom module that requires persistence while replication must run before it", () => {
@@ -761,13 +761,13 @@ describe("boot", () => {
       const boot = bootPlayground({ overrides: { getMedia: ["authn.identifyUser", "authz.require:media.read", "media.get", "images.attach"] } });
       await expect(boot).rejects.toThrow(KestrelBootError);
       await expect(boot).rejects.toThrow('pipeline "getMedia" answers anonymous callers but does not end with authz.fields:<resource>?shape=item');
-    }, 15000);
+    });
 
     it("refuses a grant naming a field no public read declares, naming the grant and the field", async () => {
       const boot = bootPlayground({ anonymousFields: { media: ["id", "path", "folderr"] } });
       await expect(boot).rejects.toThrow(KestrelBootError);
       await expect(boot).rejects.toThrow('anonymousFields.media names "folderr", which no pipeline ending with authz.fields:media declares');
-    }, 15000);
+    });
 
     it("boots a model without locales and without images whose collections anonymous callers read, and answers them only the granted fields", async () => {
       const types = {
@@ -806,7 +806,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
 
     it("stores the HTML of a richtext field other than body sanitized, in a multi and in a single collection", async () => {
       const types = {
@@ -844,7 +844,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
 
     describe("a resource whose every read is excluded or kept private", () => {
       const types = {
@@ -889,26 +889,26 @@ describe("boot", () => {
 
       it("boots with news reads overridden behind a session, while news.read is not anonymous", async () => {
         await expect(bootPlain(publicReads, { overrides: privateNews })).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("boots with the news reads excluded, whether or not news.read is anonymous", async () => {
         await expect(bootPlain(publicReads, { exclude: ["listNews", "readNews"] })).resolves.toBeUndefined();
         await expect(bootPlain([...publicReads, "news.read"], { exclude: ["listNews", "readNews"] })).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("boots with getRedirects excluded under the redirects feature, whether or not redirects.read is anonymous", async () => {
         await expect(bootPlain(publicReads, { exclude: ["getRedirects"] })).resolves.toBeUndefined();
         await expect(bootPlain([...publicReads, "redirects.read"], { exclude: ["getRedirects"] })).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("boots with every media file route excluded", async () => {
         await expect(bootPlain(publicReads, { exclude: ["downloadMedia", "serveMediaFile"] })).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("boots when the module list is cloned before definePreset runs", async () => {
         const changes: Changes = { exclude: ["listNews", "readNews"] };
         await expect(bootComposed(structuredClone(modulesFor([...publicReads, "news.read"], changes)), changes)).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("boots the real preset after a draft preset composed from the same module list, in either order", async () => {
         const modules = modulesFor([...publicReads, "news.read"], {});
@@ -916,24 +916,24 @@ describe("boot", () => {
         await expect(bootComposed(modules, {})).resolves.toBeUndefined();
         definePreset({ modules, features: asFeatures(["redirects"]), collections: types, exclude: ["listNews", "readNews"] });
         await expect(bootComposed(modules, {})).resolves.toBeUndefined();
-      }, 15000);
+      });
 
       it("refuses to boot when presetModuleConfig was not given the exclude definePreset was, naming the resource and the fix", async () => {
         const modules = modulesFor([...publicReads, "news.read"], {});
         const boot = bootComposed(modules, { exclude: ["listNews", "readNews"] });
         await expect(boot).rejects.toThrow('anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news');
         await expect(bootComposed(modules, { exclude: ["listNews", "readNews"] })).rejects.toThrow("pass the same exclude and overrides to presetModuleConfig({ pipelines }) and definePreset()");
-      }, 15000);
+      });
 
       it("still refuses a news read anonymous callers reach that an override leaves without the cut", async () => {
         const overrides = { listNews: ["authn.identifyUser", "authz.require:news.read", "content.list:news"] };
         await expect(bootPlain([...publicReads, "news.read"], { overrides })).rejects.toThrow('pipeline "listNews" answers anonymous callers but does not end with authz.fields:<resource>?shape=list');
-      }, 15000);
+      });
     });
 
     it("boots the playground with the grants the preset derives", async () => {
       await expect(bootPlayground({})).resolves.toBeUndefined();
-    }, 15000);
+    });
   });
 
   it("rejects boot with a KestrelBootError naming a mistyped step", async () => {
@@ -984,15 +984,15 @@ describe("boot", () => {
 
     it("refuses a validate.check: step for a key the validator has no schema for", async () => {
       await expect(bootPatched({ pipeline: "getUser", steps: ["validate.check:pages.unknown"], at: "end" }, true)).rejects.toThrow(/pages\.unknown/);
-    }, 15000);
+    });
 
     it("refuses a ratelimit.check: step for a bucket the rate limit module does not configure", async () => {
       await expect(bootPatched({ pipeline: "getUser", steps: ["ratelimit.check:newBucket"], at: "end" }, false)).rejects.toThrow(/newBucket/);
-    }, 15000);
+    });
 
     it("refuses a ratelimit.check: step for a new bucket in a layer project too", async () => {
       await expect(bootPatched({ pipeline: "getUser", steps: ["ratelimit.check:newBucket"], at: "end" }, true)).rejects.toThrow(/unknown bucket "newBucket"/);
-    }, 15000);
+    });
   });
 
   describe("config origin in the booted manifest", () => {
@@ -1040,7 +1040,7 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
 
     it("reports a value the consumer passed to a builder option as set", async () => {
       const types = {
@@ -1072,6 +1072,6 @@ describe("boot", () => {
       } finally {
         await kestrel.stop();
       }
-    }, 15000);
+    });
   });
 });

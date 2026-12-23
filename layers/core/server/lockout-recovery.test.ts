@@ -146,7 +146,7 @@ describe("emergency access from KESTREL_RECOVERY_USERNAME and KESTREL_RECOVERY_P
     await vi.waitFor(() => {
       expect(rows("audit_entries").map((entry) => [entry.event, entry.identityId])).toEqual(expect.arrayContaining([["user.passwordSet", "recovery"], ["user.secondFactorReset", "recovery"]]));
       expect(rows("inbox_messages").map((message) => message.type).sort()).toEqual(["account.passwordSet", "account.secondFactorReset"]);
-    }, { timeout: 10_000 });
+    });
     const renewed = await enroll(recovered.post, NEW_PASSWORD);
     await recovered.kestrel.stop();
 

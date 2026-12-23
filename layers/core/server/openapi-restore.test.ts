@@ -77,10 +77,10 @@ describe("the restore response keeps `restore` in both delivery modes", () => {
   it("direct: the 200 response schema has a restore property", async () => {
     const schema = await schemaFor(false);
     expect(schema.properties).toHaveProperty("restore");
-  }, 10000);
+  });
 
   it("queue: the 200 response schema still has a restore property", async () => {
     const schema = await schemaFor(true);
     expect(schema.properties).toHaveProperty("restore");
-  }, 10000);
+  });
 });

@@ -10,6 +10,7 @@ import { useTransferTracker } from '../composables/useTransferTracker'
 import type { TransferJob, TransferReportItem } from '../types/api'
 import SystemTransfer from './SystemTransfer.vue'
 import TransferImportConfirm from './TransferImportConfirm.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const routes = {
   startTransferExport: { method: 'POST', path: '/admin/transfer/exports' },
@@ -150,7 +151,8 @@ describe('SystemTransfer import outcomes', () => {
 describe('SystemTransfer confirm', () => {
   it('explains a start the server refused because the import moved on, without the server text', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({}) }))
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ createdAt: ++reads }) }))
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [item(1, {})], total: 1 }) }))
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', {
       method: 'POST',
@@ -172,6 +174,7 @@ describe('SystemTransfer confirm', () => {
     expect(document.body.querySelector('[role="dialog"]')?.textContent).not.toContain('job is not checked')
     expect(document.body.querySelector('[role="dialog"] .ui-alert--warning')).not.toBeNull()
     expect(start()).toBeUndefined()
+    await vi.waitFor(() => expect(useTransferTracker().job.value?.createdAt).toBe(2))
     wrapper.unmount()
   })
 })
@@ -215,7 +218,7 @@ describe('SystemTransfer overwrite and stop', () => {
     ]
     const wrapper = await checked(job({ summary: { 'content.pages': { changed: 3, conflict: 1 } }, overwrite: { total: counts(2, 3), areas: { 'content.pages': counts(2, 3) } } }), items)
     await choose(wrapper, 'overwrite')
-    expect(wrapper.text()).toContain('2 existing entries will be replaced.')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('2 existing entries will be replaced.'))
     await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
     const list = () => document.body.querySelector('.transfer-confirm__list')?.textContent ?? ''
     await vi.waitFor(() => expect(list()).toContain('Page 2 (EN)'))
@@ -253,8 +256,10 @@ describe('SystemTransfer running import', () => {
   }
 
   it('names the step of the waves the import planned and no counter while it completes links', async () => {
+    const delays = spyOnTimer('setTimeout')
     const importing = await running(job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 2, total: 5 }, progress: { total: 10, settled: 4 } }))
     await vi.waitFor(() => expect(importing.text()).toContain('step 2 of 5'))
+    expect(delays()).toContain(1500)
     importing.unmount()
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useTransferTracker().track(null)
@@ -385,12 +390,17 @@ describe('SystemTransfer offers what the server says', () => {
       },
     }))
     await useSchema().load()
+    const described = spyOnTimer('setTimeout')
     const wrapper = await mountSuspended(SystemTransfer)
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.omitHiddenBlocks']))
+    expect(described()).toContain(250)
     expect(asked.length).toBeGreaterThan(0)
     await wrapper.get('[role="switch"]').trigger('click')
+    const polled = spyOnTimer('setTimeout')
     await wrapper.findAll('button').find((button) => button.text() === en['transfer.export.start'])?.trigger('click')
-    await vi.waitFor(() => expect(started).toHaveLength(1))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.cancel']))
+    expect(polled()).toContain(1500)
+    expect(started).toHaveLength(1)
     expect(started[0]).toMatchObject({ omitHiddenBlocks: true })
     wrapper.unmount()
   })

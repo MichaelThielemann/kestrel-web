@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { KestrelBootError } from "@michaelthielemann/kestrel";
 import { BOOT_FAILED_MESSAGE, bootBanner, bootFailure, reportBootFailure, stopAfterFailedBoot } from "./boot-failure";
 
@@ -170,6 +170,20 @@ describe("stopAfterFailedBoot", () => {
     const error = vi.fn();
     await stopAfterFailedBoot({ stop: () => Promise.reject(new Error("the teardown failed")) }, { error });
     expect(error).toHaveBeenCalledWith(expect.any(String), { reason: "the teardown failed" });
+  });
+
+  it("gives a stop that hangs a deadline of two seconds and waits three", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => { vi.useRealTimers(); });
+    const stop = vi.fn((_options?: { timeoutMs?: number }) => new Promise<never>(() => undefined));
+    const error = vi.fn();
+    const stopped = stopAfterFailedBoot({ stop }, { error });
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(error).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await stopped;
+    expect(stop).toHaveBeenCalledWith({ timeoutMs: 2000 });
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it("logs and returns once the limit passes while stop is still running", async () => {

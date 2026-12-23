@@ -10,6 +10,7 @@ import { notifyMediaChanged } from '../composables/useMediaChanges'
 import MediaTrash from './MediaTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const capabilities: AdminSchema['capabilities'] = {
   listMediaTrash: { method: 'GET', path: '/media/trash' },
@@ -101,7 +102,9 @@ const dialogButton = (label: string) => Array.from(document.body.querySelectorAl
 
 describe('MediaTrash', () => {
   it('lists each item with its folder and when it is deleted for good', async () => {
+    const delays = spyOnTimer('setInterval')
     const wrapper = await mountTrash()
+    expect(delays()).toContain(60000)
     const first = wrapper.findAll('tbody tr')[0]
     expect(first?.text()).toContain('a.png')
     expect(first?.text()).toContain('docs')
@@ -211,10 +214,12 @@ describe('MediaTrash', () => {
     const wrapper = await mountTrash()
     const restoreA = button(wrapper, text('media.trash.restoreItem', { name: 'a.png' }))
     boundaryCast<HTMLElement>(restoreA?.element, 'dom').focus()
+    const delays = spyOnTimer('setTimeout', 'returnFocus')
     await restoreA?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
     await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(text('media.selection.selectItem', { name: 'b.png' })))
+    expect(delays()).toContain(0)
 
     const restoreB = button(wrapper, text('media.trash.restoreItem', { name: 'b.png' }))
     boundaryCast<HTMLElement>(restoreB?.element, 'dom').focus()

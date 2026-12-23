@@ -9,6 +9,7 @@ import { useSchema } from '../composables/useSchema'
 import { useToast } from '../composables/useToast'
 import { messageOf, technicalOf } from '../utils/display-text'
 import SystemEvents from './SystemEvents.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const broken = vi.hoisted(() => ({ on: false }))
 
@@ -271,7 +272,9 @@ describe('SystemEvents', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: (event) => { mark('dead', event.node.req.headers['x-kestrel-background']); return { items: dead } } }))
     await useSchema().load()
 
+    const delays = spyOnTimer('setInterval')
     const wrapper = await mountSuspended(SystemEvents)
+    expect(delays()).toContain(5000)
     await vi.advanceTimersByTimeAsync(5000)
     await vi.waitFor(() => expect(marks).toHaveLength(4))
     expect(marks.slice(0, 2).sort()).toEqual(['dead:-', 'status:-'])

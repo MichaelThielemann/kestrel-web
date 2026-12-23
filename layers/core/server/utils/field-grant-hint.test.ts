@@ -40,7 +40,7 @@ describe("fieldGrantHint against authz-roles", () => {
     );
     if (!(failure instanceof KestrelBootError)) throw new Error("expected the boot to fail with a boot error");
     expect(fieldGrantHint(failure.module, failure.reason)).toContain('"news": pass the same exclude and overrides');
-  }, 15000);
+  });
 });
 
 describe("withFieldGrantHint", () => {

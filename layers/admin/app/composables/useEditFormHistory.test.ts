@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useValueVersions } from './useValueVersions'
 import { boundaryCast } from '#kestrel/cast'
@@ -57,6 +57,22 @@ describe('useEditFormHistory', () => {
 
     expect(values.title).toBe('a')
     expect(history.canUndo.value).toBe(false)
+  })
+
+  it('starts a new history entry once 600 ms have passed since the last change to the field', () => {
+    vi.useFakeTimers()
+    onTestFinished(() => { vi.useRealTimers() })
+    const { values, history } = setup()
+    history.recordHistory('title')
+    values.title = 'b'
+    vi.advanceTimersByTime(601)
+    history.recordHistory('title')
+    values.title = 'c'
+
+    history.undo()
+
+    expect(values.title).toBe('b')
+    expect(history.canUndo.value).toBe(true)
   })
 
   it('a new edit after undo clears the redo stack', () => {

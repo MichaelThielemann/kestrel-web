@@ -54,7 +54,7 @@ describe("adminSchemaModel run to admin schema", () => {
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
     if (login.status !== 200) throw new Error(`admin login failed: ${JSON.stringify(login)}`);
     adminToken = tokenOf(login.result);
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel.stop();
@@ -234,7 +234,7 @@ describe("kestrel.describe() on a real boot with a customized trigger table", ()
     const editorLogin = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "boot-editor", password: "change-me-too" } });
     if (editorLogin.status !== 200) throw new Error(`editor login failed: ${JSON.stringify(editorLogin)}`);
     editorToken = tokenOf(editorLogin.result);
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel.stop();

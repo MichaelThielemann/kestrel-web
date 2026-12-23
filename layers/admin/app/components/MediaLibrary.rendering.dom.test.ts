@@ -108,15 +108,15 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     const wrapper = await library()
     const announced = countAnnouncements()
     await uploadPicture(wrapper)
-    await vi.waitFor(() => expect(panel(wrapper)).toContain('Done: 1 of 1'), { timeout: 4000 })
-    await vi.waitFor(() => expect(announced.times).toBe(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(panel(wrapper)).toContain('Done: 1 of 1'))
+    await vi.waitFor(() => expect(announced.times).toBe(1))
     await reload(wrapper)
     await reload(wrapper)
 
     expect(panel(wrapper)).toContain('Done: 1 of 1')
     expect(panel(wrapper)).not.toContain('Generating variants')
     expect(announced.times).toBe(1)
-  }, 10000)
+  })
 
   it('finishes the upload the list reports as rendered before the first poll answers', async () => {
     server.byId = () => never
@@ -124,11 +124,11 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     const announced = countAnnouncements()
     await uploadPicture(wrapper)
 
-    await vi.waitFor(() => expect(panel(wrapper)).toContain('Done: 1 of 1'), { timeout: 4000 })
-    await vi.waitFor(() => expect(announced.times).toBe(1), { timeout: 4000 })
+    await vi.waitFor(() => expect(panel(wrapper)).toContain('Done: 1 of 1'))
+    await vi.waitFor(() => expect(announced.times).toBe(1))
     await reload(wrapper)
     expect(announced.times).toBe(1)
-  }, 10000)
+  })
 
   it('does not bring back the refusal of a picked file that became ready', async () => {
     server.listed = [picture(0)]
@@ -142,11 +142,11 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     const refusal = en['media.pick.refused'].replace('{names}', 'photo.jpg')
     await vi.waitFor(() => expect(wrapper.text()).toContain(refusal))
     ready = true
-    await vi.waitFor(() => expect(wrapper.text()).not.toContain(refusal), { timeout: 4000 })
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(refusal))
     await reload(wrapper)
 
     expect(wrapper.text()).not.toContain(refusal)
-  }, 10000)
+  })
 
   it('ignores the answer of a poll that started before the list on screen arrived', async () => {
     server.listed = [picture(6)]
@@ -159,6 +159,6 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     await reload(wrapper)
     answer(picture(0))
 
-    await vi.waitFor(() => expect(wrapper.get('[data-test="file-f1"]').text()).toContain('7/13'), { timeout: 4000 })
-  }, 10000)
+    await vi.waitFor(() => expect(wrapper.get('[data-test="file-f1"]').text()).toContain('7/13'))
+  })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { revealAboveToasts } from './reveal-above-toasts'
+import { afterToastsPainted, revealAboveToasts } from './reveal-above-toasts'
 
 function rect(top: number, height: number, left = 0, width = 300): DOMRect {
   return { top, bottom: top + height, left, right: left + width, width, height, x: left, y: top, toJSON: () => ({}) }
@@ -90,5 +90,28 @@ describe('revealAboveToasts', () => {
     const second = revealAboveToasts(input)
     await Promise.all([first, second])
     expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780)
+  })
+
+  it('measures the field once its scroll has settled', async () => {
+    const { scroller, input } = setup(760, 780)
+    const field = input.closest<HTMLElement>('.ui-field')
+    let reads = 0
+    if (field) field.getBoundingClientRect = () => rect(reads < 5 ? 900 - 10 * reads++ : 760, 60)
+    scroller.scrollTop = 100
+    void revealAboveToasts(input)
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780), { timeout: 2000 })
+  })
+})
+
+describe('afterToastsPainted', () => {
+  it('runs after the second animation frame, not before', async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const run = vi.fn()
+    afterToastsPainted(run)
+    expect(run).not.toHaveBeenCalled()
+    await frame()
+    expect(run).not.toHaveBeenCalled()
+    await frame()
+    expect(run).toHaveBeenCalledTimes(1)
   })
 })

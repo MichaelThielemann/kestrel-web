@@ -33,7 +33,7 @@ describe("a ratelimit-memory entry written by hand with only the login bucket", 
     });
     kestrel = await boot({ ...input, modules });
     await kestrel.start();
-  }, 20000);
+  });
 
   afterAll(async () => {
     await kestrel?.stop();

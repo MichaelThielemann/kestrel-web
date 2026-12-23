@@ -78,5 +78,5 @@ describe("the kestrel Nitro plugin's fieldLayout check", () => {
 
     await expect(getKestrel()).rejects.toThrow(/"news" fieldLayout does not name "teaser"/);
     expect(listenSpy).not.toHaveBeenCalled();
-  }, 20000);
+  });
 });

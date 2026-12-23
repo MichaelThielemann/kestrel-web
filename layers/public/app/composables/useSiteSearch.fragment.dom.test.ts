@@ -52,7 +52,7 @@ describe('useSiteSearch with the term in the address fragment', () => {
     const { search } = await mount('/suche')
     const length = window.history.length
     search.query.value = 'Rest müll'
-    await vi.waitFor(() => expect(address()).toBe('/suche#suche=Rest%20m%C3%BCll'))
+    await vi.waitFor(() => expect(address()).toBe('/suche#suche=Rest%20m%C3%BCll'), { timeout: 2000 })
     expect(window.history.state).toMatchObject({ current: '/suche#suche=Rest%20m%C3%BCll' })
     search.clear()
     await vi.waitFor(() => expect(address()).toBe('/suche'))

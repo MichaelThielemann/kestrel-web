@@ -75,6 +75,7 @@ describe('usePresence', () => {
 
   it('stops touching and forgets the names five minutes after the last input or click, and touches at once on the next', async () => {
     vi.useFakeTimers()
+    expect(PRESENCE_IDLE_MS).toBe(5 * 60_000)
     const setup = harness()
     const { wrapper, state } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)

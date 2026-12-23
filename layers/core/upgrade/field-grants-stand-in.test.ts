@@ -70,13 +70,13 @@ describe("the upgrade tool's stand-in for definePreset() and a real boot agree",
     expect(standIn).toEqual(real);
     expect(await boots(modules, standIn)).toBeUndefined();
     expect(await boots(modules, real)).toBeUndefined();
-  }, 20000);
+  });
 
   it("on the same project when presetModuleConfig was not given the exclude: both refuse, naming news", async () => {
     const modules = modulesFor({});
     const standIn = standInDefinePreset({ modules, features, collections: types, exclude: ["listNews", "readNews"] });
     expect(await boots(modules, standIn)).toContain('anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news');
-  }, 20000);
+  });
 
   it("on a delivery project whose hand-written grants leave out the index files: both refuse, naming indexFile", async () => {
     const deliveryFeatures: readonly Feature[] = [...features, "delivery", "sanitizeSvg"];
@@ -88,5 +88,5 @@ describe("the upgrade tool's stand-in for definePreset() and a real boot agree",
     });
     const standIn = standInDefinePreset({ modules, features: deliveryFeatures, collections: types });
     expect(await boots(modules, standIn)).toContain('anonymousFields grants nothing for "indexFile"');
-  }, 20000);
+  });
 });

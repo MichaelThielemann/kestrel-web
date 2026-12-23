@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import { spyOnTimer } from '../../utils/__fixtures__/timers'
 import RelativeTime from './RelativeTime.vue'
 
 const FIVE_MINUTES_AGO = Date.now() - 5 * 60_000
@@ -46,7 +47,9 @@ describe('KestrelUiRelativeTime', () => {
     const time = wrapper.get('time')
 
     await time.trigger('pointerdown', { pointerType: 'touch' })
+    const delays = spyOnTimer('setTimeout')
     await time.trigger('click')
+    expect(delays()).toEqual([0])
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')).not.toBeNull())
 
     await time.trigger('pointerdown', { pointerType: 'touch' })

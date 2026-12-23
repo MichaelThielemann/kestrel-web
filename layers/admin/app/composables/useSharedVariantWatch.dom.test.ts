@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import type { AdminSchema, MediaItem, MediaVariantCounts } from '#kestrel-admin/types/api'
 import { useSharedVariantWatch } from './useSharedVariantWatch'
@@ -86,6 +86,34 @@ describe('useSharedVariantWatch', () => {
     await vi.advanceTimersByTimeAsync(60000)
     expect(apiCalls).toHaveLength(4)
     for (const { wrapper } of probes) wrapper.unmount()
+  })
+
+  it('asks every ten seconds once the backoff is used up', async () => {
+    vi.useFakeTimers()
+    const probe = await mountProbe()
+    probe.watcher.subscribe('img', { onReady: () => {} })
+    for (const pause of [0, 1000, 2000, 4000, 8000]) await vi.advanceTimersByTimeAsync(pause)
+    expect(apiCalls).toHaveLength(5)
+    await vi.advanceTimersByTimeAsync(9999)
+    expect(apiCalls).toHaveLength(5)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(apiCalls).toHaveLength(6)
+    probe.wrapper.unmount()
+  })
+
+  it('asks at once when a hidden tab shows again', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => { Reflect.deleteProperty(document, 'hidden') })
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    const probe = await mountProbe()
+    probe.watcher.subscribe('img', { onReady: () => {} })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(apiCalls).toHaveLength(0)
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiCalls).toHaveLength(1)
+    probe.wrapper.unmount()
   })
 
   it('keeps polling while any subscriber holds the image and stops with the last release', async () => {

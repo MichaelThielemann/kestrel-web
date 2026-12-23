@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, EventDeliveryStatus } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import SystemEventsInline from './SystemEventsInline.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const { schemaState } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = {
@@ -100,10 +101,29 @@ describe('SystemEventsInline', () => {
       },
     }))
 
+    const delays = spyOnTimer('setInterval')
     const wrapper = await mountSuspended(SystemEventsInline)
+    expect(delays()).toContain(5000)
     await vi.advanceTimersByTimeAsync(5000)
     await vi.waitFor(() => expect(marks).toHaveLength(2))
     expect(marks).toEqual([undefined, '1'])
+    wrapper.unmount()
+  })
+
+  it('loads again, as an ordinary request, on the refresh button', async () => {
+    let asked = 0
+    const status: EventDeliveryStatus = { dead: 0, scope: 'process', since: Date.now(), lastDeadAt: null }
+    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
+      method: 'GET',
+      handler: (event) => {
+        if (event.node.req.headers['x-kestrel-background'] === undefined) asked++
+        return status
+      },
+    }))
+
+    const wrapper = await mountSuspended(SystemEventsInline)
+    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await vi.waitFor(() => expect(asked).toBe(2))
     wrapper.unmount()
   })
 

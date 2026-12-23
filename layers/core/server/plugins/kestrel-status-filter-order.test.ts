@@ -77,5 +77,5 @@ describe("the kestrel Nitro plugin's status-filter check", () => {
 
     await expect(getKestrel()).rejects.toThrow(/status/);
     expect(listenSpy).not.toHaveBeenCalled();
-  }, 20000);
+  });
 });

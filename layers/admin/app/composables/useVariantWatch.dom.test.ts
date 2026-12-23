@@ -144,6 +144,21 @@ describe('useVariantWatch', () => {
     wrapper.unmount()
   })
 
+  it('asks every ten seconds once the backoff is used up', async () => {
+    vi.useFakeTimers()
+    let call = 0
+    apiHandler.fn = () => { call++; return Promise.resolve({ items: [mediaItem()], total: 1 }) }
+    const { wrapper, api } = await mountProbe()
+    api.track('f1')
+    for (const pause of [0, 1000, 2000, 4000, 8000]) await vi.advanceTimersByTimeAsync(pause)
+    expect(call).toBe(5)
+    await vi.advanceTimersByTimeAsync(9999)
+    expect(call).toBe(5)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(call).toBe(6)
+    wrapper.unmount()
+  })
+
   it('pauses while the document is hidden and resumes when visible', async () => {
     vi.useFakeTimers()
     let call = 0

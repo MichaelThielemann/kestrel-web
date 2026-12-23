@@ -7,6 +7,7 @@ import type { SerializedCollection, SerializedField } from '#kestrel-admin/types
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '../composables/useToast'
 import CollectionList from './CollectionList.vue'
+import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: false, label: 'Title' }
 
@@ -374,8 +375,10 @@ describe('CollectionList bulk bar', () => {
       const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
       expect(wrapper.find('.list__pager').exists()).toBe(true)
 
+      const delays = spyOnTimer('setTimeout')
       await wrapper.get('input[type="search"]').setValue('sommerfest')
       await vi.waitFor(() => expect(titles(wrapper).some((text) => text.includes('Sommerfest'))).toBe(true))
+      expect(delays()).toContain(250)
       await vi.waitFor(() => expect(wrapper.text()).toContain(en['list.searchResult_one'].replace('{total}', '1')))
       expect(titles(wrapper)).toHaveLength(1)
       expect(wrapper.find('.list__pager').exists()).toBe(false)

@@ -16,6 +16,16 @@ describe('toast store', () => {
     expect(toasts.items).toEqual([])
   })
 
+  it('takes a toast without a timeout away after four seconds', () => {
+    const toasts = createToastStore()
+    toasts.push('info', 'Copied')
+
+    vi.advanceTimersByTime(3999)
+    expect(toasts.items).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(toasts.items).toEqual([])
+  })
+
   it('pushes a warning toast through the shorthand and push', () => {
     const toasts = createToastStore()
     toasts.warning('Not allowed')

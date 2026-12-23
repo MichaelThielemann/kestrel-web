@@ -155,7 +155,7 @@ describe("the kestrel Nitro plugin", () => {
     const { getKestrel } = await startedPlugin(appRoot);
     await getKestrel();
     expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, warnings: [] });
-  }, 20000);
+  });
 
   it("starts no scheduler and no event consumer and warns when KESTREL_LOCAL_START is 1, and does not warn without it", async () => {
     const warn = vi.spyOn(consoleLogger, "warn");
@@ -194,7 +194,7 @@ describe("the kestrel Nitro plugin", () => {
     expect(apiItem.status).toBe(200);
     expect(await apiItem.json()).toMatchObject({ id, path });
     expect(messages(warn).filter((message) => STORED_BODIES.test(message))).toEqual([]);
-  }, 20000);
+  });
 
   it("warns after the start with the number of stored documents whose body does not match the bundled block schema", async () => {
     const appRoot = tempAppRoot();
@@ -213,7 +213,7 @@ describe("the kestrel Nitro plugin", () => {
     expect(getKestrelState().state).toBe("ready");
     await vi.waitFor(() => expect(messages(warn).filter((message) => STORED_BODIES.test(message))).toEqual([expect.stringContaining("blocks: 2 stored document(s)")]));
     expect(messages(error)).toEqual([]);
-  }, 20000);
+  });
 
   it("starts when the check of stored bodies fails, and logs the failure", async () => {
     const appRoot = tempAppRoot();
@@ -233,7 +233,7 @@ describe("the kestrel Nitro plugin", () => {
     await getKestrel();
     expect(getKestrelState().state).toBe("ready");
     await vi.waitFor(() => expect(messages(error)).toContain("blocks: the stored page bodies could not be checked against the schemas of this build"));
-  }, 20000);
+  });
 
   describe("the stop deadline at the close hook", () => {
     async function closedWith(env: string | undefined, options: { shutdownTimeoutMs?: number }): Promise<unknown> {
@@ -252,27 +252,27 @@ describe("the kestrel Nitro plugin", () => {
 
     it("gives stop half of NITRO_SHUTDOWN_TIMEOUT when the config sets no shutdownTimeoutMs", async () => {
       expect(await closedWith("4000", {})).toEqual({ timeoutMs: 2000 });
-    }, 20000);
+    });
 
     it("rounds the half down", async () => {
       expect(await closedWith("4001", {})).toEqual({ timeoutMs: 2000 });
-    }, 20000);
+    });
 
     it("gives stop half of the 30000 ms server default when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
       expect(await closedWith(undefined, {})).toEqual({ timeoutMs: 15000 });
-    }, 20000);
+    });
 
     it.each(["", "0", "-4000", "soon"])("gives stop half of the 30000 ms server default when NITRO_SHUTDOWN_TIMEOUT is %j", async (value) => {
       expect(await closedWith(value, {})).toEqual({ timeoutMs: 15000 });
-    }, 20000);
+    });
 
     it("keeps the shutdownTimeoutMs of the config when NITRO_SHUTDOWN_TIMEOUT is not set", async () => {
       expect(await closedWith(undefined, { shutdownTimeoutMs: 20000 })).toBeUndefined();
-    }, 20000);
+    });
 
     it("keeps the shutdownTimeoutMs of the config over NITRO_SHUTDOWN_TIMEOUT", async () => {
       expect(await closedWith("4000", { shutdownTimeoutMs: 20000 })).toBeUndefined();
-    }, 20000);
+    });
   });
 
   describe("the migrations wiring check at the start", () => {
@@ -288,7 +288,7 @@ describe("the kestrel Nitro plugin", () => {
       expect(getKestrelState().state).toBe("failed");
       expect(getKestrelState().error).toMatch(WIRING);
       expect(exit).toHaveBeenCalledWith(1);
-    }, 20000);
+    });
 
     it("is silent when the entry lists the migrations", async () => {
       consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
@@ -298,7 +298,7 @@ describe("the kestrel Nitro plugin", () => {
 
       await getKestrel();
       expect(messages(warn).filter((message) => WIRING.test(message))).toEqual([]);
-    }, 20000);
+    });
 
     it("is silent without a migrations module entry", async () => {
       consumer.migrationFiles = ["001-rename-hero.ts", "002-drop-teaser.ts"];
@@ -307,6 +307,6 @@ describe("the kestrel Nitro plugin", () => {
 
       await getKestrel();
       expect(messages(warn).filter((message) => WIRING.test(message))).toEqual([]);
-    }, 20000);
+    });
   });
 });

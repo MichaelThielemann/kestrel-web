@@ -68,7 +68,7 @@ describe('AccountSessionsDialog', () => {
     await vi.waitFor(() => expect(calls).toEqual(['end other']))
     await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
     expect(q('[data-test="sessions-empty"]')).not.toBeNull()
-    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'))
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'), { timeout: 2000 })
   })
 
   it('asks before ending all other sessions', async () => {

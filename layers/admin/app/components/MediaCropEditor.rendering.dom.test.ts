@@ -164,7 +164,7 @@ describe('MediaCropEditor while variants render', () => {
     expect(q('.ui-rect-select__surface')?.getAttribute('aria-disabled')).toBe('true')
 
     listed = counts(3, 0)
-    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     expect(api.calls.some((call) => call.path === '/media' && call.query !== undefined)).toBe(true)
     wrapper.unmount()
   })
@@ -209,7 +209,7 @@ describe('MediaCropEditor while variants render', () => {
     expect(toasts()).toEqual([])
 
     listed = counts(3, 0)
-    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     expect(toasts()).toEqual([['success', en['mediaCrop.rendered']]])
     wrapper.unmount()
   })
@@ -223,7 +223,7 @@ describe('MediaCropEditor while variants render', () => {
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
     await saveFocus()
-    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailedAsk']]])
     wrapper.unmount()
   })
@@ -236,7 +236,7 @@ describe('MediaCropEditor while variants render', () => {
     }
     const asker = await mountEditor(photo(counts(3, 0)))
     await saveFocus()
-    await vi.waitFor(() => expect(asker.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    await vi.waitFor(() => expect(asker.emitted('update:open')).toContainEqual([false]))
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailedAsk']]])
     asker.unmount()
 
@@ -245,7 +245,7 @@ describe('MediaCropEditor while variants render', () => {
     schema.capabilities.retryFailedImages = { method: 'POST', path: '/images/retry' }
     const retrier = await mountEditor(photo(counts(3, 0)))
     await saveFocus()
-    await vi.waitFor(() => expect(retrier.emitted('update:open')).toContainEqual([false]), { timeout: 4000 })
+    await vi.waitFor(() => expect(retrier.emitted('update:open')).toContainEqual([false]))
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailed']]])
     expect(en['mediaCrop.renderFailed']).toContain('System')
     retrier.unmount()
@@ -263,7 +263,7 @@ describe('MediaCropEditor while variants render', () => {
     await vi.waitFor(() => expect(api.calls.some((call) => call.path === '/media')).toBe(true))
     const now = Date.now()
     vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60 * 1000)
-    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]), { timeout: 6000 })
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     return wrapper
   }
 
@@ -287,7 +287,7 @@ describe('MediaCropEditor while variants render', () => {
     await new Promise((resolve) => setTimeout(resolve, 5000))
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderStalledAsk']]])
     wrapper.unmount()
-  }, 20_000)
+  })
 
   it('confirms the save in a toast when it is closed while variants render, and when there is nothing to follow', async () => {
     const saved = photo(counts(0, 2), FOCUS)
@@ -329,7 +329,7 @@ describe('MediaCropEditor while variants render', () => {
     expect(liveStatus()).toBe(`Crop saved. ${en['mediaCrop.generating']}`)
 
     listed = counts(2, 1)
-    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (2 of 3)'), { timeout: 4000 })
+    await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (2 of 3)'))
     expect(liveStatus()).toBe(`Crop saved. ${en['mediaCrop.generating']}`)
     expect(liveStatus()).not.toMatch(/\d/)
     wrapper.unmount()
@@ -422,7 +422,7 @@ describe('MediaCropEditor while variants render', () => {
     expect(toasts()).toEqual([])
 
     secondDone = true
-    await vi.waitFor(() => expect(wrapper.emitted('update:open')?.filter(([open]) => open === false)).toHaveLength(2), { timeout: 6000 })
+    await vi.waitFor(() => expect(wrapper.emitted('update:open')?.filter(([open]) => open === false)).toHaveLength(2))
     expect(toasts()).toEqual([['success', en['mediaCrop.rendered']]])
     wrapper.unmount()
   })

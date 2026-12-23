@@ -642,6 +642,25 @@ describe('KestrelUiCropFrame', () => {
       }
     })
 
+    it('lets a guide the wheel snapped to linger for 600 ms', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        const { wrapper } = await mountFrame(OFF_CENTRE)
+        sizedFrame(wrapper, 320, 180).dispatchEvent(wheel(-1, 160, 90))
+        await nextTick()
+        expect(guideLines(wrapper)).not.toEqual([])
+        vi.advanceTimersByTime(599)
+        await nextTick()
+        expect(guideLines(wrapper)).not.toEqual([])
+        vi.advanceTimersByTime(1)
+        await nextTick()
+        expect(guideLines(wrapper)).toEqual([])
+        wrapper.unmount()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('snaps the middle of the image to the middle of the frame within 8 screen pixels and highlights the guide while dragging', async () => {
       const { wrapper, emitted } = await mountFrame(OFF_CENTRE)
       const frame = sizedFrame(wrapper, 320, 180)
