@@ -1597,6 +1597,8 @@
   `is-selected` on the row), and forced colours keep the bar. An empty trash has no action bar.
 - System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size
   name shows in full on hover and focus.
+- On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
+  admin content uses the `sr-only` SCSS mixin only.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

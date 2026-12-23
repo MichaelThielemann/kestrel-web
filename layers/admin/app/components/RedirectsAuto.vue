@@ -63,6 +63,7 @@ onMounted(() => { void load() })
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -86,13 +87,7 @@ onMounted(() => { void load() })
       white-space: nowrap;
     }
     &__vh {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
+      @include mixins.sr-only;
     }
   }
 }

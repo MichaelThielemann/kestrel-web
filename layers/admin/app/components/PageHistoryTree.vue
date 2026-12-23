@@ -317,15 +317,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   color: var(--k-text);
 }
 .history-tree__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+  @include mixins.sr-only;
 }
 .history-tree__note {
   margin: var(--k-space-6) 0 0;

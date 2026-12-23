@@ -136,6 +136,7 @@ function onFocusOut(event: FocusEvent) {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
 .media-pathbar {
   display: flex;
   align-items: center;
@@ -209,13 +210,7 @@ function onFocusOut(event: FocusEvent) {
   }
 
   &__live {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    @include mixins.sr-only;
   }
 }
 </style>

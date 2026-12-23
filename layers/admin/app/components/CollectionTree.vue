@@ -264,13 +264,7 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
       outline-offset: calc(-1 * var(--k-focus-width));
     }
     &__vh {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
+      @include mixins.sr-only;
     }
     &__main {
       padding-inline-start: calc(var(--k-space-8) + var(--tree-depth, 0) * var(--k-space-16)) !important;
