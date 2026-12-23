@@ -1753,6 +1753,7 @@
   the other buttons of the design.
 - Between 641 and 768 px the page tree shows path and state under the title, as the list does, so no row action is cut
   off.
+- With reduced motion asked for, the record head no longer jumps between one and two rows at some window widths.
 - The admin rail can be resized from 176 to 320 px with a handle at its right edge: drag it, or focus it and use the
   arrow keys (16 px steps), Home and End; a click without dragging goes to the next of 208, 264, 320 and 176 px. The
   width is remembered in the cookie `kestrel-rail-width`, and a narrow window shows at most a third of itself without

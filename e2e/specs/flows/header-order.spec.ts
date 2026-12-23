@@ -92,3 +92,32 @@ test("a second person on a record stays clear of the header tools on a narrow ph
     }).toPass({ timeout: 5_000 });
   }
 });
+
+test("the record head settles at every width for a person who asked for less motion", async ({ page, adminApi }) => {
+  test.setTimeout(120_000);
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `ruhig-${Date.now()}`, title: "Ein sehr langer Seitentitel, der in der Kopfzeile des Editors keinen Platz mehr hat und gekürzt werden muss", status: "published", body: [] }));
+  await page.route(/\/publish-status\//, async (route) => {
+    const entries: unknown = await (await route.fetch()).json();
+    await route.fulfill({ json: Array.isArray(entries) ? entries.map((entry: object) => ({ ...entry, state: "live", stale: true, staleFailed: true })) : [] });
+  });
+  await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: ["Alexandra Beispiel"] } }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1380, height: 800 });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await expect(page.locator(".editor-status-live")).toHaveAccessibleName(/^Neu-Rendern fehlgeschlagen/, { timeout: 20_000 });
+  const unsettled: number[] = [];
+  for (let width = 1380; width <= 1520; width += 4) {
+    await page.setViewportSize({ width, height: 800 });
+    const shapes = await page.locator("main header.admin-bar").first().evaluate(async (bar) => {
+      await new Promise((done) => setTimeout(done, 150));
+      const seen = new Set<string>();
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise((done) => requestAnimationFrame(done));
+        seen.add(`${bar.getBoundingClientRect().height} ${bar.querySelector(".record-actions")?.getBoundingClientRect().width ?? 0}`);
+      }
+      return seen.size;
+    });
+    if (shapes > 1) unsettled.push(width);
+  }
+  expect(unsettled, "widths at which the head keeps changing").toEqual([]);
+});

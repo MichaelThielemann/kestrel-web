@@ -555,6 +555,13 @@ onUnmounted(stopFit)
     pointer-events: none;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .admin-bar,
+    .admin-bar :where(*) {
+      transition-property: none !important;
+    }
+  }
+
   @media (max-width: 40rem) {
     .admin-bar .admin-bar__divider {
       display: none;
