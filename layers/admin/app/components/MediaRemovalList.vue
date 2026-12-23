@@ -8,7 +8,7 @@ const USED_ON_LIMIT = 3
 </script>
 
 <template>
-  <ul class="media-removal-list" role="list">
+  <KestrelUiRowList class="media-removal-list">
     <li v-for="row in rows" :key="row.id" class="media-removal-list__row">
       <KestrelUiProgressRow truncate :title="row.name" :meta="row.meta" :message="row.message" :tone="row.tone" :status="row.status">
         <template #leading>
@@ -21,14 +21,5 @@ const USED_ON_LIMIT = 3
         <template v-if="row.requestId" #actions><KestrelErrorIdCopy :id="row.requestId" /></template>
       </KestrelUiProgressRow>
     </li>
-  </ul>
+  </KestrelUiRowList>
 </template>
-
-<style lang="scss" scoped>
-.media-removal-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.media-removal-list__row + .media-removal-list__row { border-top: 1px solid var(--k-border); }
-</style>

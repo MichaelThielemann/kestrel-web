@@ -62,7 +62,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
 </script>
 
 <template>
-  <ul class="transfer-entries">
+  <KestrelUiRowList class="transfer-entries">
     <li v-for="item in shown" :key="item.entry" class="transfer-entries__item">
       <span class="transfer-entries__head">
         <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
@@ -73,7 +73,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
     </li>
-  </ul>
+  </KestrelUiRowList>
   <p v-if="total > shown.length" class="transfer-entries__more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</p>
 </template>
 
@@ -84,9 +84,6 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
   .transfer-entries {
     display: flex;
     flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
 
@@ -95,10 +92,6 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       flex-direction: column;
       gap: var(--k-space-2);
       padding: var(--k-space-6) var(--k-space-8);
-
-      & + .transfer-entries__item {
-        border-block-start: var(--k-line) solid var(--k-border);
-      }
     }
 
     &__head {

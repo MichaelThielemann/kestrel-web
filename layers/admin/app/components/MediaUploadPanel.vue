@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, useTemplateRef } from 'vue'
+import { elementOf } from '../utils/element-of'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { UploadSummary } from '../utils/upload-queue'
@@ -30,7 +31,8 @@ const countText = computed(() => run.value.countText)
 
 const retryableFailed = computed(() => props.items.some((item) => item.status === 'failed' && props.canRetry(item)))
 const actions = ref<HTMLElement | null>(null)
-const list = ref<HTMLElement | null>(null)
+const listRows = useTemplateRef<{ $el: unknown }>('listRows')
+const list = computed(() => elementOf(listRows.value))
 
 function retryRow(id: string) {
   emit('retry', id)
@@ -90,11 +92,11 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
       <KestrelUiProgress class="media-upload-panel__overall" :value="run.bar.value" :label="t('media.upload.overall')" :value-text="countText" :tone="run.bar.tone" />
       <KestrelSessionExpiredNotice v-if="sessionExpired" class="media-upload-panel__alert" :text="t('media.upload.sessionExpiredHelp')" />
     </header>
-    <ul ref="list" class="media-upload-panel__list" tabindex="0" :aria-label="t('media.upload.panelLabel')">
+    <KestrelUiRowList ref="listRows" class="media-upload-panel__list" tabindex="0" :aria-label="t('media.upload.panelLabel')">
       <li v-for="item in items" :key="item.id" :data-upload-id="item.id" tabindex="-1">
         <KestrelMediaUploadRow :item="item" :preview="previewFor?.(item.id)" :retryable="canRetry(item)" :variants="phases.get(item.id)" @retry="retryRow" />
       </li>
-    </ul>
+    </KestrelUiRowList>
   </section>
 </template>
 
@@ -187,9 +189,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 }
 
 .media-upload-panel__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--k-space-10);
+  padding-inline: var(--k-space-10);
   max-height: min(16rem, 30vh);
   overflow-y: auto;
 
@@ -197,10 +197,6 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
 
   > li {
     @include mixins.focus-ring;
-  }
-
-  > li + li {
-    border-top: 1px solid var(--k-border);
   }
 }
 </style>

@@ -13,7 +13,7 @@ const USED_ON_LIMIT = 3
 </script>
 
 <template>
-  <ul class="collection-refused" role="list">
+  <KestrelUiRowList class="collection-refused">
     <li v-for="(conflict, i) in conflicts" :key="conflict.id" class="collection-refused__row">
       <KestrelUiProgressRow truncate :title="labelOf(records[i] ?? { type: collection, id: conflict.id, fields: [] })" tone="warning" :status="{ text: t('media.remove.inUseStatus'), icon: 'link', tone: 'warning' }">
         <template #details>
@@ -21,14 +21,5 @@ const USED_ON_LIMIT = 3
         </template>
       </KestrelUiProgressRow>
     </li>
-  </ul>
+  </KestrelUiRowList>
 </template>
-
-<style lang="scss" scoped>
-.collection-refused {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.collection-refused__row + .collection-refused__row { border-top: 1px solid var(--k-border); }
-</style>

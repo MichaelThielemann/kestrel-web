@@ -63,7 +63,7 @@ const warnings = computed(() => [
         <KestrelReferrerList v-if="section.refs.length" :refs="section.refs" :limit="PREVIEW" />
       </div>
     </template>
-    <ul v-else class="delete-reasons__entries" role="list">
+    <KestrelUiRowList v-else class="delete-reasons__entries">
       <li v-for="entry in entries" :key="entry.id" class="delete-reasons__entry">
         <KestrelUiProgressRow :title="entry.title" tone="warning">
           <template #details>
@@ -74,7 +74,7 @@ const warnings = computed(() => [
           </template>
         </KestrelUiProgressRow>
       </li>
-    </ul>
+    </KestrelUiRowList>
     <div v-for="(section, i) in warnings" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
       <p :role="!blocked && i === 0 ? 'alert' : undefined">{{ section.text }}</p>
       <KestrelReferrerList :refs="section.refs" :limit="PREVIEW" />
@@ -87,13 +87,7 @@ const warnings = computed(() => [
   p { margin: 0; }
 }
 
-.delete-reasons__entries {
-  margin: var(--k-space-8) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.delete-reasons__entry + .delete-reasons__entry { border-top: 1px solid var(--k-border); }
+.delete-reasons__entries { margin-block-start: var(--k-space-8); }
 
 .delete-reasons__entry :deep(.ui-progress-row__title) {
   font-weight: var(--k-weight-semibold);

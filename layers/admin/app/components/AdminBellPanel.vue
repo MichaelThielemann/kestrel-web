@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, useTemplateRef } from 'vue'
+import { elementOf } from '../utils/element-of'
 import type { InboxStatus } from '#kestrel-admin/composables/useInbox'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
@@ -19,7 +20,8 @@ const emit = defineEmits<{
 const { t } = useT()
 const hasItems = computed(() => props.items.length > 0)
 const listless = computed(() => props.status === 'error' && !hasItems.value)
-const list = ref<HTMLElement | null>(null)
+const rows = useTemplateRef<{ $el: unknown }>('rows')
+const list = computed(() => elementOf(rows.value))
 const more = ref(false)
 let observer: ResizeObserver | null = null
 
@@ -72,7 +74,7 @@ onUnmounted(stopItems)
       <span>{{ t('inbox.loading') }}</span>
     </p>
     <KestrelUiEmptyState v-else-if="!hasItems && status !== 'error'" icon="bell" :title="t('inbox.empty')" :description="t('inbox.emptyHint')" class="bell-panel__empty" />
-    <ul v-if="hasItems" ref="list" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')" @scroll.passive="measure">
+    <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')" @scroll.passive="measure">
       <KestrelAdminBellRow
         v-for="message in items"
         :key="message.id"
@@ -81,7 +83,7 @@ onUnmounted(stopItems)
         @mark-read="emit('markRead', message)"
         @remove="emit('remove', message)"
       />
-    </ul>
+    </KestrelUiRowList>
     <KestrelUiButton v-if="items.length < total" variant="ghost" size="sm" class="bell-panel__more" :loading="loadingMore" data-test="inbox-more" @click="emit('loadMore')">{{ t('inbox.loadMore') }}</KestrelUiButton>
   </div>
 </template>
@@ -139,12 +141,9 @@ onUnmounted(stopItems)
     &__list {
       display: flex;
       flex-direction: column;
-      margin: 0;
-      padding: 0;
       max-block-size: min(60vh, 28rem);
       overflow-y: auto;
       scroll-padding-block-end: var(--k-space-24);
-      list-style: none;
       border-block-start: 1px solid var(--k-border);
 
       &[data-more]::after {

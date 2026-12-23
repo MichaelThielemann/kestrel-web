@@ -117,7 +117,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
     </ul>
     <KestrelUiAlert v-if="error" :variant="tone ?? 'error'" class="media-upload__error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
-    <ul class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
+    <KestrelUiRowList class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
       <li v-for="(row, i) in rows" :key="i">
         <KestrelUiProgressRow
           :title="row.upload.file.name"
@@ -127,7 +127,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
           :status="row.tooLarge ? { text: t('media.upload.skipped'), icon: 'minus', tone: 'muted' } : undefined"
         />
       </li>
-    </ul>
+    </KestrelUiRowList>
     <KestrelUiField :label="t('mediaViewer.originLabel')" :hint="t('media.upload.originHint')">
       <template #default="f">
         <KestrelUiSelect v-model="originModel" :options="originOptions" v-bind="f" />
@@ -182,15 +182,9 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
 }
 
 .media-upload__list {
-  list-style: none;
-  margin: 0 0 var(--k-space-8);
-  padding: 0;
+  margin-block-end: var(--k-space-8);
   max-height: 14rem;
   overflow: auto;
-  border-block: 1px solid var(--k-border);
-
-  > li + li {
-    border-top: 1px solid var(--k-border);
-  }
+  border-block: var(--k-line) solid var(--k-border);
 }
 </style>

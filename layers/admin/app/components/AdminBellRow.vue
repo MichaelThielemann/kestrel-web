@@ -51,12 +51,7 @@ function choose(value: string): void {
     grid-template-columns: var(--k-space-8) minmax(0, 1fr) auto;
     align-items: start;
     gap: var(--k-space-8);
-    padding: var(--k-space-8) var(--k-space-4) var(--k-space-8) var(--k-space-2);
-    border-block-end: 1px solid var(--k-border);
-
-    &:last-child {
-      border-block-end: 0;
-    }
+    padding: var(--k-space-6) var(--k-space-4) var(--k-space-6) var(--k-space-2);
 
     &__dot {
       inline-size: var(--k-space-8);

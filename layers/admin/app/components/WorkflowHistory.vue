@@ -50,7 +50,7 @@ function byline(item: HistoryItem): string {
     </KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="history.items.value.length === 0 && !history.loading.value" icon="history" :title="t('workflow.historyEmpty')" :description="t('workflow.historyEmptyHint')" />
     <template v-if="history.items.value.length > 0">
-      <ol class="workflow-history__list" :aria-label="t('workflow.historyLabel')">
+      <KestrelUiRowList ordered class="workflow-history__list" :aria-label="t('workflow.historyLabel')">
         <li v-for="item in history.items.value" :key="item.id" class="workflow-history__item">
           <p class="workflow-history__step">
             <strong>{{ transitionLabel(collection, item.transition, t, lang) }}</strong>
@@ -59,7 +59,7 @@ function byline(item: HistoryItem): string {
           <p class="workflow-history__by">{{ byline(item) }}</p>
           <p v-if="item.comment" class="workflow-history__comment">{{ item.comment }}</p>
         </li>
-      </ol>
+      </KestrelUiRowList>
       <KestrelUiButton v-if="history.hasMore.value" type="button" variant="secondary" size="sm" :loading="history.loading.value" @click="history.loadMore">{{ t('workflow.historyMore') }}</KestrelUiButton>
     </template>
   </div>
@@ -87,13 +87,9 @@ function byline(item: HistoryItem): string {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .workflow-history__item {
-  padding-block: var(--k-space-8);
-  border-block-end: var(--k-line) solid var(--k-border);
+  padding-block: var(--k-space-6);
 }
 .workflow-history__step,
 .workflow-history__by,

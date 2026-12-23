@@ -13,6 +13,7 @@ const DIRECTIVE = 7
 
 const RAW_TAGS = new Set(['ul', 'ol', 'li', 'details', 'summary'])
 const LINK_TAGS = new Set(['a', 'nuxtlink', 'routerlink'])
+const LIST_TAGS = new Set(['ul', 'ol', 'kestreluirowlist'])
 
 interface Node {
   type: number
@@ -77,7 +78,7 @@ function walk(node: Node, found: Found[], inList = false, ancestors: string[] = 
   if ((RAW_TAGS.has(tag) || LINK_TAGS.has(tag)) && !itemOfList) {
     found.push({ tag: node.tag ?? '', line: node.loc.start.line, classes, ancestors })
   }
-  for (const child of node.children ?? []) walk(child, found, inList || tag === 'ul' || tag === 'ol', [...ancestors, ...classes])
+  for (const child of node.children ?? []) walk(child, found, inList || LIST_TAGS.has(tag), [...ancestors, ...classes])
 }
 
 function rawElements(source: string): Found[] {
@@ -179,6 +180,12 @@ describe('raw elements in admin components', () => {
     expect(unstyled('<template><ul class="other"><li>x</li></ul></template>', styles)).toHaveLength(1)
     expect(unstyled('<template><li>x</li></template>', styles)).toHaveLength(1)
     expect(unstyled('<template><details class="plain"><summary>x</summary></details></template>', styles).map((element) => element.tag)).toEqual(['summary'])
+  })
+
+  it('takes the items of the kit row list as list items', () => {
+    const styles = stylesOf('.plain { margin: 0 }')
+    expect(unstyled('<template><KestrelUiRowList><li>x</li></KestrelUiRowList></template>', styles)).toEqual([])
+    expect(unstyled('<template><KestrelUiRowList><ul><li>x</li></ul></KestrelUiRowList></template>', styles).map((element) => element.tag)).toEqual(['ul'])
   })
 
   it('does not take the rule of a sibling element for the style of this one', () => {
