@@ -425,6 +425,7 @@ calls them before it has read a schema at all.
 | `eventsQueue` | no | `{}` — the `events-queue` module config (`pollMs`, `batch`, `maxAttempts`, `backoffSeconds`, `lockTtlSeconds`, `retentionDays`, `relayMs`), used only with the `eventsQueue` feature, plus `publishInLane` (`false` by default; `true` answers a save before its page is rendered, see the deployment guide); `relayPipelines` and `lanes` are derived, and `maxAttempts`/`backoffSeconds` also set how often `delivery-static` retries a failed re-render |
 | `transfer` | no | `{ blockFields: hiddenBlockFields(…) }` of the declared collections — `{ blockFields? }`, used only with the `transfer` feature: per collection the `json` fields that hold a block tree, which an export or an import check started with `omitHiddenBlocks` strips of their hidden blocks |
 | `inbox` | no | `{ retentionDays: 30, maxPerUser: 100 }` — `{ retentionDays?, maxPerUser? }`, used only with the `inbox` feature: how many days a message is kept, read or not, and how many messages one account holds before its oldest is pushed out |
+| `presence` | no | — `{ inLists? }`, used only with the `presence` feature: `inLists: true` shows in the page list, the tree, collection lists and the overview who is editing an entry, to everyone who may write that collection, without them opening it. Off by default; `true` without the feature is refused — see "Who is editing, in lists (`presence.inLists`)" |
 | `workflow` | no | — `{ <collection>: "default" \| "review" \| definition \| false }`, used only with the `workflow` feature: the workflow of each collection, as a template of `workflow-default`, as a definition of your own, or `false` to leave the collection out. Every other multi collection with a status workflow (§3.5) gets `"default"`. The option without the feature throws |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. Recording deletions and changes is not a module setting: it is `definePreset({ audit: { recordChanges } })` (§4), and `presetModuleConfig()` refuses it, as it does `recordTransferFailures`. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
@@ -1443,7 +1444,7 @@ or a retry actually runs.
 | `workflow` | kestrel-workflow-default | State changes of a document as transitions with their own permissions, optional comment, schedule and history — see the section below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
 | `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
-| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record — see "Who else is editing (`presence`)" |
+| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/presence/<c>`, `<c>.write`) — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
 | `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
 
@@ -2043,6 +2044,23 @@ Nothing about it is stored or evaluated: the names live only in the memory of th
 line, an audit entry or a history, so no one can tell afterwards who had what open, when or for how long. Every
 process keeps its own list, so with several server processes behind a load balancer an editor sees only the people
 whose requests reached the same process.
+
+##### Who is editing, in lists (`presence.inLists`)
+Off by default. Pass `presence: { inLists: true }` to `presetModuleConfig()` (or `peek: true` in the config of
+`@michaelthielemann/kestrel-presence-memory` in a hand-written module list) to show a small mark on the rows the page
+list, the tree and collection lists show, and on the cards of single collections in the overview. The mark names who is
+editing that entry ("Being edited by Ada Lovelace"), in its tooltip, on keyboard focus and to screen readers. The
+System page says on its settings tab whether it is on.
+
+This shows more than the editor does: **whoever may write a collection sees who is editing its entries without opening
+them, and is not named to anyone for looking.** An account that may not write the collection gets no route and sees no
+mark, and no account ever sees itself. There is no list of people, no count, and no filter, sort or search by person or
+by being open. The names follow the same rules as in the editor: only people with the record open, a visible tab and
+input in the last five minutes, gone 90 seconds after their last sign of life.
+
+A view asks for the rows it shows, at most 50 at a time, every 30 seconds, and stops while its tab is hidden or there
+was no input for five minutes. The requests are background requests: a list left open does not keep the session alive.
+When a request fails, the marks go. Reading writes nothing: no log line, no event and no audit entry carries a name.
 
 #### Personal data
 

@@ -583,6 +583,7 @@
 - System → Delivery lists failed and withheld outputs by cause, says how many failures the lists leave out, and names
   failures of content types the model no longer knows and addresses with files no page owns. Every content type has a
   `<type>TypeStatus` route (`pageTypeStatus` for pages), `GET /admin/delivery-status/<type>`, for whoever manages it.
+- `presetModuleConfig({ presence: { inLists: true } })`, off by default: the page list, the tree, collection lists and the overview mark the entries someone is editing and name the person, for everyone who may write the collection, without opening them. The System page says whether it is on. See "Who is editing, in lists" in `docs/consuming-kestrel-web.md`.
 - The admin UI kit has `KestrelUiRowList`, `KestrelUiFactList`, `KestrelUiLoadingText`, `KestrelUiDisclosure`,
   `KestrelUiCode` and `KestrelUiStatusDot` for custom field components and admin pages, `KestrelUiBadge` has
   `variant="outline"`, and `KestrelUiActionMenu` draws its own button when it gets no content for one
