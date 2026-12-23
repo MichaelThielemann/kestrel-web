@@ -1815,6 +1815,9 @@
 - The media search is 170px wide on a desktop, and the filter button and the sort select are as high as it.
 - The media search field reads "Search files", and its accessible name is "Search files in all folders".
 - The number of set media filters sits on the corner of the filter button, so setting a filter moves nothing.
+- An upload refused for its type names the file ending (".exe files are not allowed") instead of the content type, and
+  says so when the content does not match the ending. `media.upload.endingRefused` and `media.upload.contentRefused` are
+  new, `media.uploadUnsupported` and `media.upload.unsupportedTile` are gone.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.

@@ -1768,7 +1768,8 @@ export const en = {
   'media.upload.tooLargeShort': 'Too large ({size}, limit {limit})',
   'media.upload.tooManyPixels': 'Too many pixels: the image is {width} × {height} pixels ({pixels} megapixels), at most {limit} megapixels are allowed. Please scale it down, for example to {edge} pixels on the longer side.',
   'media.upload.tooLargeTile': 'Too large ({size}, max. {limit})',
-  'media.upload.unsupportedTile': 'File type not allowed ({detail})',
+  'media.upload.endingRefused': '{ending} files are not allowed',
+  'media.upload.contentRefused': 'File content not allowed (does not match the ending {ending})',
   'media.upload.metadataFormat': '{type} images keep their metadata, such as the place the photo was taken, so they are not accepted. Convert the image to JPEG or PNG and upload that.',
   'media.upload.metadataDamaged': 'The image could not be read to its end, so its metadata cannot be removed and it was not stored. Save or export it again as JPEG, PNG, WebP or GIF and upload that.',
   'media.upload.metadataFormatTile': 'Convert to JPEG or PNG',
@@ -2332,7 +2333,6 @@ export const en = {
   'media.fileLookupError': 'The file could not be opened.',
   'media.limitLoadError': 'The upload limit could not be loaded.',
   'media.uploadTooLarge': 'File too large ({detail})',
-  'media.uploadUnsupported': 'File type not allowed ({detail})',
 
   'system.tabs.images': 'Images',
   'images.title': 'Image variants',

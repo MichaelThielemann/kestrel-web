@@ -191,8 +191,9 @@ describe('MediaLibrary upload status', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__failed').exists()).toBe(true))
     expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1\u00a0skipped')
-    expect(wrapper.get('.media-upload-panel').text()).toContain('File type not allowed (application/octet-stream)')
-    expect(wrapper.get('.media-upload-tile__failed').text()).toContain('File type not allowed (.exe)')
+    expect(wrapper.get('.media-upload-panel').text()).toContain('.exe files are not allowed')
+    expect(wrapper.get('.media-upload-panel').text()).not.toContain('application/octet-stream')
+    expect(wrapper.get('.media-upload-tile__failed').text()).toContain('.exe files are not allowed')
 
     const dismissButton = wrapper.get(`[aria-label="${en['media.upload.dismiss'].replace('{name}', 'bad.exe')}"]`)
     await dismissButton.trigger('click')

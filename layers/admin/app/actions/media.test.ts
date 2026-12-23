@@ -655,8 +655,8 @@ describe('upload', () => {
 
   const unreached = (cause: string, reference: string) =>
     `media.upload.unreached:${JSON.stringify({ cause, detail: `error.unreached:${JSON.stringify({ reference })}` })}`
-  function sizedItem(size: number, type = '') {
-    const file = new File(['x'], 'a.bin', { type })
+  function sizedItem(size: number, type = '', name = 'a.bin') {
+    const file = new File(['x'], name, { type })
     Object.defineProperty(file, 'size', { value: size })
     return uploadItem({ file })
   }
@@ -664,9 +664,9 @@ describe('upload', () => {
   it.each([
     ['names the size and the limit when kestrel refuses the file for its size', 413, 'media/default: file exceeds 5242880 bytes', sizedItem(6 * 1024 * 1024), 'media.upload.tooLargeShort:{"size":"6.0 MB","limit":"5.0 MB"}'],
     ['names only the size when the request body as a whole was refused', 413, 'body exceeds 6291456 bytes', sizedItem(7 * 1024 * 1024), 'media.uploadTooLarge:{"detail":"7.0 MB"}'],
-    ['names only the refused type, without the module or the server sentence', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1), 'media.uploadUnsupported:{"detail":"application/octet-stream"}'],
-    ['falls back to the type the browser reports', 415, 'type not allowed', sizedItem(1, 'image/tiff'), 'media.uploadUnsupported:{"detail":"image/tiff"}'],
-    ['says the type is not allowed when no type is known', 415, 'type not allowed', sizedItem(1), 'media.upload.unsupported'],
+    ['names the refused ending, without the type, the module or the server sentence', 415, 'media/default: type "application/x-msdownload" is not allowed', sizedItem(1, 'application/x-msdownload', 'Setup.EXE'), 'media.upload.endingRefused:{"ending":".exe"}'],
+    ['says the content is refused when it does not match the ending', 415, 'media/default: type "application/x-msdownload" (declared as "image/png") is not allowed', sizedItem(1, 'image/png', 'a.png'), 'media.upload.contentRefused:{"ending":".png"}'],
+    ['says only that the type is not allowed for a name without an ending', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1, '', 'readme'), 'media.upload.unsupported'],
     ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), 'media.upload.failedDetail:{"detail":"storage is read-only"}'],
   ])('%s', async (_title, status, message, item, expected) => {
     const { deps } = fakeDeps()
@@ -682,8 +682,8 @@ describe('upload', () => {
     ['asks to convert a format whose metadata cannot be removed', { reason: 'metadata-format', format: 'image/heic' }, 'photo.heic', 'media.upload.metadataFormat:{"type":"HEIC"}'],
     ['names a JPEG XL image by the format the bytes sniff as, not by its extension', { reason: 'metadata-format', format: 'image/jxl' }, 'a.jpg', 'media.upload.metadataFormat:{"type":"JPEG XL"}'],
     ['asks to save a damaged image again', { reason: 'metadata-unreadable' }, 'a.png', 'media.upload.metadataDamaged'],
-    ['falls back to the type when the refusal names no known format', { reason: 'metadata-format', format: 'image/unknown' }, 'a.png', 'media.uploadUnsupported:{"detail":"image/png"}'],
-    ['falls back to the type when the refusal carries no reason, whatever its sentence says', undefined, 'a.png', 'media.uploadUnsupported:{"detail":"image/png"}'],
+    ['falls back to the ending when the refusal names no known format', { reason: 'metadata-format', format: 'image/unknown' }, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
+    ['falls back to the ending when the refusal carries no reason, whatever its sentence says', undefined, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
   ])('%s', async (_title, details, name, expected) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(415, 'media/default: a.png is HEIC and its metadata cannot be removed', details)])
@@ -892,7 +892,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBeUndefined()
-    expect(item.message).toBe('media.upload.unsupported')
+    expect(item.message).toBe('media.upload.endingRefused:{"ending":".png"}')
   })
 
   it('gives the error id of an upload a proxy refused in front of the server as a segment of its own', async () => {

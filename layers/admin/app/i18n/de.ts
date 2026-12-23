@@ -1770,7 +1770,8 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.tooLargeShort': 'Zu groß ({size}, Limit {limit})',
   'media.upload.tooManyPixels': 'Zu viele Pixel: Das Bild hat {width} × {height} Pixel ({pixels} Megapixel), erlaubt sind höchstens {limit} Megapixel. Bitte verkleinern, etwa auf {edge} Pixel an der längeren Seite.',
   'media.upload.tooLargeTile': 'Zu groß ({size}, max. {limit})',
-  'media.upload.unsupportedTile': 'Dateityp nicht erlaubt ({detail})',
+  'media.upload.endingRefused': '{ending}-Dateien sind nicht erlaubt',
+  'media.upload.contentRefused': 'Dateiinhalt nicht erlaubt (passt nicht zur Endung {ending})',
   'media.upload.metadataFormat': '{type}-Bilder behalten ihre Metadaten, etwa den Aufnahmeort, und werden deshalb nicht angenommen. Wandeln Sie das Bild in JPEG oder PNG um und laden Sie dieses hoch.',
   'media.upload.metadataDamaged': 'Das Bild ließ sich nicht bis zum Ende lesen, seine Metadaten lassen sich also nicht entfernen, und es wurde nicht gespeichert. Speichern oder exportieren Sie es erneut als JPEG, PNG, WebP oder GIF und laden Sie dieses hoch.',
   'media.upload.metadataFormatTile': 'In JPEG oder PNG umwandeln',
@@ -2334,7 +2335,6 @@ export const de: Record<CatalogKey, string> = {
   'media.fileLookupError': 'Die Datei konnte nicht geöffnet werden.',
   'media.limitLoadError': 'Das Upload-Limit konnte nicht geladen werden.',
   'media.uploadTooLarge': 'Datei zu groß ({detail})',
-  'media.uploadUnsupported': 'Dateityp nicht erlaubt ({detail})',
 
   'system.tabs.images': 'Bilder',
   'images.title': 'Bildvarianten',

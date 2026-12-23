@@ -320,13 +320,15 @@ function unsupportedMessage(t: Translate, e: ApiError, file: File): string {
   const metadata = metadataRefusal(e)
   if (metadata?.kind === 'damaged') return t('media.upload.metadataDamaged')
   if (metadata) return t('media.upload.metadataFormat', { type: metadata.type })
-  const type = /\btype "([^"]+)"/.exec(e.message)?.[1] ?? file.type
-  return type ? t('media.uploadUnsupported', { detail: type }) : t('media.upload.unsupported')
+  return typeRefusalMessage(t, e, file)
 }
 
-function fileTypeLabel(file: File): string {
+function typeRefusalMessage(t: Translate, e: ApiError, file: File): string {
   const dot = file.name.lastIndexOf('.')
-  return dot > 0 && dot < file.name.length - 1 ? file.name.slice(dot).toLowerCase() : file.type
+  if (dot <= 0 || dot === file.name.length - 1) return t('media.upload.unsupported')
+  const ending = file.name.slice(dot).toLowerCase()
+  const content = /\btype "[^"]+" \(declared as "/.test(e.message)
+  return t(content ? 'media.upload.contentRefused' : 'media.upload.endingRefused', { ending })
 }
 
 function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: string): string | undefined {
@@ -340,8 +342,7 @@ function refusalShortMessage(t: Translate, e: ApiError, file: File, lang?: strin
     const metadata = metadataRefusal(e)
     if (metadata?.kind === 'damaged') return t('media.upload.metadataDamagedTile')
     if (metadata) return t('media.upload.metadataFormatTile')
-    const label = fileTypeLabel(file)
-    return label ? t('media.upload.unsupportedTile', { detail: label }) : t('media.upload.unsupported')
+    return typeRefusalMessage(t, e, file)
   }
   if (isNameTaken(e)) return t('media.upload.existsShort')
   return undefined
