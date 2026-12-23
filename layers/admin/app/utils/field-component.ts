@@ -23,6 +23,8 @@ export interface FieldComponentProps {
   /** The help text of the field, already resolved to the current language. */
   hint?: string
   error?: string | null
+  /** What the field still needs before the entry can go live, for a required field that is stored empty; shown as a warning, because a draft can be saved without it. */
+  gap?: string | null
   rowErrors?: RowErrorMap
   disabled?: boolean
   id?: string

@@ -30,7 +30,7 @@ const shownError = computed(() => (typedInvalid.value ? null : props.error))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :warning="gap" :required="required">
     <template #default="f">
       <UiTimeInput
         v-model="model"

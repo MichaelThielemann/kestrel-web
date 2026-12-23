@@ -59,7 +59,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="typeOptions.length > 1 && !viewOnly"

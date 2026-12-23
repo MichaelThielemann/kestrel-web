@@ -540,6 +540,15 @@
   are covered by `data/block-body`. A hand-written module list takes `presetSchemas()` with the same `collectionsUi`
   and `accept: referenceAccept({ collections, collectionsUi })`; the layer's own `isMediaTypePattern` is renamed
   `isFieldAcceptPattern`.
+- A field component of your own gets `null` in a collection field that is stored empty, also when its type declares
+  `empty` in `defineFieldTypes()`. Before, the form put the `empty` value in its place, so a component that reads a
+  property of the value (`model.value.x`) never met `null`; now it fails when such an entry opens. The way out is to
+  read it as empty (`model.value?.x`). `empty` still fills a new entry, a new translation and a new row of a repeater.
+  Upgrade rule: none, by hand.
+- A condition `is: false` on a boolean field of a collection no longer matches an entry in which that field is stored
+  empty. The form read empty as "No" before, unless the field had a `default`; a field shown by such a condition is now
+  hidden in these entries until "No" is chosen, and its stored value stays as it is. The way out for a field that is to
+  show in both cases is `op: { ne: true }`. Upgrade rule: none, by hand.
 
 ### Added
 
@@ -2517,11 +2526,15 @@
   that does store the field are shown in full beside it.
 - Admin: a field of an entry that was emptied stays empty when the entry is opened again. The form filled in the field's
   `default`, the first choice of a required choice, "No" or the `empty` value of the site's own field type, and the next
-  save of a single entry or of a working copy stored it. These now fill only a new entry, a new translation and a field
-  an older version does not have. The API answers `null` for a field that was added to the content type later as well, so
-  such a field opens empty in existing entries, as the site gets it; a required choice or yes/no field without a value
-  has to be filled in before the entry can be saved, like any other required field. A version loaded into the editor
-  no longer replaces a field the version does not have.
+  save of a single entry or of a working copy stored it. These now fill only a new entry and a new translation. The API
+  answers `null` for a field that was added to the content type later as well, so such a field opens empty in existing
+  entries, as the site gets it. A version loaded into the editor no longer replaces a field the version does not have.
+- Admin: a required field that is stored empty no longer keeps a draft or a working copy from being saved, as long as the
+  editor did not empty it now; after the save the field says "Required for publishing.". A save that publishes the entry
+  or changes a published one is refused as before and leads to the field, and so is applying a working copy, which went
+  through without a check when the form held no changes. A field component of your own gets the text as `gap`.
+- Admin: a refused "Publish" from the "More" menu, where it always is on a phone, leads to the field that needs a value.
+  The menu took the focus back to its button when it closed; it does so now only when the chosen action did not move it.
 - Admin: the version history lists the block aliases only when an alias changed, and names each block with its old and its
   new alias. It listed "Block Aliases" also when one of the versions had stored an empty list, and showed "Changed
   content" for both. A block of another language is named with its language, where the version holds a block with that

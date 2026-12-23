@@ -21,6 +21,7 @@ const props = defineProps<{
   fields: Record<string, FieldDef>
   values: Record<string, unknown>
   errors?: Record<string, string>
+  gaps?: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>
   locale: string
   disabled?: boolean
@@ -159,6 +160,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :locale="locale"
             :disabled="disabled || locked?.includes(fname)"
             :error="errors?.[fname] || null"
+            :gap="gaps?.[fname] ?? null"
             :row-errors="rowErrors?.[fname]"
             :model-value="values[fname]"
             :zone="zoneOf(fname)"
@@ -191,6 +193,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :locale="locale"
           :disabled="disabled || locked?.includes(fname)"
           :error="errors?.[fname] || null"
+          :gap="gaps?.[fname] ?? null"
           :row-errors="rowErrors?.[fname]"
           :model-value="values[fname]"
           :zone="zoneOf(fname)"

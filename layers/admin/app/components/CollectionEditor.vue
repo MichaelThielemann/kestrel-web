@@ -103,7 +103,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: fieldValues, errors: f.errors, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
+  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -175,7 +175,7 @@ defineExpose({
   canRecreate: f.canRecreate,
   formId: toRef(props, 'formId'),
   workingCopy: f.workingCopy,
-  applyWorkingCopy: f.applyWorkingCopy,
+  applyWorkingCopy,
   askDiscardWorkingCopy: f.askDiscardWorkingCopy,
   loadSnapshot: f.loadSnapshot,
   sync: f.sync,
@@ -200,38 +200,38 @@ const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 const { formEl, noticesEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
+async function settle(r: Awaited<ReturnType<typeof submit>>) {
+  if (r.ok) emit('saved', r.record)
+  else await focusFirstInvalid()
+}
+
 async function onSave(): Promise<boolean> {
   const held = f.heldSaves()
   if (held) await held
   if (!canSave.value || saving.value) return false
   const r = await submit()
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  await settle(r)
   return r.ok
 }
 
 async function setStatus(next: string) {
-  const r = await f.setStatus(next)
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  await settle(await f.setStatus(next))
+}
+
+async function applyWorkingCopy() {
+  if (!(await f.applyWorkingCopy())) await focusFirstInvalid()
 }
 
 async function onResolveConflict(mine: string[], mineBlocks: string[]) {
-  const r = await f.resolveOverlap(mine, mineBlocks)
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  await settle(await f.resolveOverlap(mine, mineBlocks))
 }
 
 async function onSaveMine() {
-  const r = await f.saveMine()
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  await settle(await f.saveMine())
 }
 
 async function onRecreate() {
-  const r = await f.recreate()
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  await settle(await f.recreate())
 }
 
 async function onCopyTranslation(source: string) {

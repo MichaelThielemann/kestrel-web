@@ -50,7 +50,7 @@ const single = computed<string | null>({
 
 <template>
   <div ref="root" class="field-datetime">
-    <UiField class="field-datetime__field" :id="id" :label="label" :hint="hint" :warning="notice" :error="shownError" :required="required">
+    <UiField class="field-datetime__field" :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required">
       <template #default="f">
         <UiDatePicker
           v-model="single"

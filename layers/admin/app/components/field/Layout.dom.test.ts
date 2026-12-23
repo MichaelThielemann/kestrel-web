@@ -1,7 +1,27 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { computed } from 'vue'
+import { boundaryCast } from '#kestrel/cast'
+import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import Layout from './Layout.vue'
+
+const { schema } = vi.hoisted(() => {
+  const schema: AdminSchema = {
+    locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' } },
+  }
+  return { schema }
+})
+
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const slug: FieldDef = { type: 'text', required: true, unique: false, label: 'Slug' }
 const choice = (options: Partial<{ multiple: boolean; display: 'select' | 'buttons' }> = {}): FieldDef => ({
@@ -50,5 +70,42 @@ describe('the source of a localized field', () => {
     const wrapper = await mountWith('Hello', {})
     expect(wrapper.find('.field-source__empty').exists()).toBe(true)
     expect(wrapper.find('.field-source button').exists()).toBe(false)
+  })
+})
+
+describe('a required field that may stay empty until the entry is published', () => {
+  const required = (type: string, rest: Record<string, unknown> = {}) => boundaryCast<FieldDef>({ type, required: true, unique: false, label: 'Subject', ...rest }, 'json')
+  const two = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+
+  it.each<[string, FieldDef, unknown]>([
+    ['text', required('text'), ''],
+    ['slug', required('slug'), ''],
+    ['number', required('number'), null],
+    ['boolean', required('boolean'), null],
+    ['json', required('json'), null],
+    ['choice', required('choice', { options: { choices: two } }), null],
+    ['choice as buttons', required('choice', { options: { choices: two, display: 'buttons' } }), null],
+    ['sorted choices', required('choice', { options: { choices: two, multiple: true, sortable: true } }), []],
+    ['relation', required('relation', { relation: { collection: 'pages' } }), null],
+    ['link', required('link'), null],
+    ['media', required('media'), null],
+    ['time', required('time'), null],
+    ['timeZone', required('timeZone'), null],
+    ['datetime', required('datetime'), null],
+    ['dateRange', required('dateRange'), { from: null, to: null }],
+    ['richtext', required('richtext'), null],
+    ['repeater', required('repeater', { options: { fields: {} } }), []],
+  ])('says so on a %s field, as a warning and not as an error', async (_name, field, value) => {
+    const props = { fields: { subject: field }, values: { subject: value }, gaps: { subject: 'Required for publishing.' }, locale: 'en' }
+    const wrapper = await mountSuspended(Layout, { props })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ui-field__warning, .ui-fieldset__warning').exists()).toBe(true))
+    const warning = wrapper.get('.ui-field__warning, .ui-fieldset__warning')
+    expect(warning.text()).toBe('Required for publishing.')
+    expect(wrapper.find('[aria-invalid="true"]').exists()).toBe(false)
+    expect(wrapper.findAll('[aria-describedby]').some((node) => node.attributes('aria-describedby')?.split(' ').includes(warning.attributes('id') ?? ''))).toBe(true)
+    await wrapper.setProps({ errors: { subject: 'This field is required.' } })
+    expect(wrapper.text()).toContain('This field is required.')
+    expect(wrapper.text()).not.toContain('Required for publishing.')
   })
 })

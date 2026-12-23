@@ -24,7 +24,7 @@ const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required" :counter="counter">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="c.required" :counter="counter">
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"

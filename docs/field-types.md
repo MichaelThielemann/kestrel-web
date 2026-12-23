@@ -169,6 +169,13 @@ in a language the entry was never stored in (`storedValues()` in `utils/stored-v
 stored `null` is empty: `''`, `[]`, a date range without ends, or `null` for a type that starts with a value (a required
 choice, a boolean, a type with `empty`), so a field component has to take `null`. The API answers `null` for a field that
 was added to the type after the entry was stored, too; such a field is empty in that entry, as the site gets it.
+A condition reads the same values: `is: false` does not match a boolean stored as `null`, `empty` does.
+
+A required field that is stored empty and that the editor left alone does not refuse the save of a draft or of a working
+copy; the save marks it as a gap. A save that makes the content live or leaves it live refuses it, as does applying a
+working copy, and so does every save of a single entry or of a collection without a workflow. A required field that was
+emptied in the form, a new entry and a new translation are refused in every state. The rule stands in
+`useEditFormValidation.ts` (`emptyFields()`, `openGaps()`); the fields inside blocks are checked on every save.
 
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
@@ -254,13 +261,17 @@ site as well, imports no component and keeps the admin out of the public bundle.
 | `registerFieldComponent(type, component)` | `utils/field-registry.ts` | maps a type name to a component |
 | `registerFieldEmpty(type, make)` | `utils/field-empty.ts` | the value a new, empty field of that type starts at, copied for every new field, so it must be a JSON value (a function throws, a class instance loses its prototype); `empty` in the declaration registers this for you |
 
-A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `hint?`, `error?`, `rowErrors?`,
-`disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `hint` is the already-resolved help text
+A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `locale`, `hint?`, `error?`, `gap?`,
+`rowErrors?`, `disabled?`, `id?`) plus a `v-model`. `name` is the already-resolved label; `hint` is the already-resolved help text
 of the field, which the component shows below the input and ties to it with `aria-describedby`; `fieldKey` is the
 field's key in the record, set by the renderer. A component of your own receives `hint` like `fieldKey`: it is
 passed whenever the field declares one, so show it and reference it from the input with `aria-describedby`. A component
 whose template has several root nodes does not inherit the passed `field-key` or `hint` attribute and Vue warns about it
 in development; declare the props or set `inheritAttrs: false`.
+
+`gap` says that a required field is stored empty and that the entry cannot go live without it. A draft or a working copy
+is saved all the same, so it is no `error`: pass it to `KestrelUiField` or `KestrelUiFieldset` as `warning`, which shows
+it only while there is no `error`.
 
 A field writes only by assigning a new value to its model, never into the object or array it received. The editor
 keeps the undo history and the unsaved state from these assignments, so it hands every field a read-only view of its
@@ -477,7 +488,7 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :error="error" :required="required">
+  <KestrelUiField :id="id" :label="name" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <span class="color-field">
         <span class="color-field__swatch" :style="{ background: swatch }" aria-hidden="true" />
@@ -494,7 +505,7 @@ contrast and cannot be focused or copied. In read mode make the control `readonl
 everything that changes the value (buttons, pickers, keyboard shortcuts). An empty read-only `KestrelUiTextInput` or
 `KestrelUiTextarea` shows "—" by itself.
 
-`KestrelUiField` owns the label, the required marker, the error line and the
+`KestrelUiField` owns the label, the required marker, the error or warning line and the
 `id`/`aria-describedby`/`aria-invalid` wiring, which it passes to its default slot; bind them onto the
 control with `v-bind="f"` rather than setting them yourself. A `hint` becomes the info button in the label row, and
 the `counter` prop (or slot) puts a figure such as "17 / 60" at the end of that row. The built-in field components

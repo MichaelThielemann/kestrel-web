@@ -24,7 +24,7 @@ const shown = computed(() => (stored.value === null ? (siteZone === null ? t('fi
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :warning="warning" :error="error" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :warning="warning ?? gap" :error="error" :required="required">
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <ZonePicker

@@ -196,7 +196,7 @@ function insertRowAt(at: number) {
     :label="name"
     :hint="hint"
     :error="error"
-    :warning="warning"
+    :warning="warning ?? gap"
     :counter="counter"
     :required="!!field.required"
   >

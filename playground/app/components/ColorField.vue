@@ -12,7 +12,7 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :error="error" :required="required">
+  <KestrelUiField :id="id" :label="name" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <span class="color-field">
         <span v-if="!viewOnly || model" class="color-field__swatch" :style="{ background: swatch }" aria-hidden="true" />

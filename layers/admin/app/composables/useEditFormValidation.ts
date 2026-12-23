@@ -33,6 +33,10 @@ export interface UseEditFormValidationOptions {
   lang?: () => string
   /** The keys of the fields the next write carries. */
   written: () => readonly string[]
+  /** Whether the field `name` is stored without a value and the form left it so; absent, every empty required field refuses the save. */
+  storedEmpty?: (name: string) => boolean
+  /** Whether the next save makes the content live or leaves it live; absent, every save counts as live. */
+  savesLive?: () => boolean
   /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
   mediaTypes?: (ids: string[]) => Promise<Record<string, string>>
 }
@@ -54,6 +58,7 @@ export interface LimitPlace {
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const { fields, values, blocksField, t, lang, written, mediaTypes } = opts
+  const savesLive = opts.savesLive ?? (() => true)
 
   const errors = reactive<Record<string, string>>({})
   const errorReasons = reactive<Record<string, string>>({})
@@ -83,6 +88,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
 
+  const EMPTY_KEYS: readonly string[] = ['validation.required', 'validation.selectAtLeastOne']
+
   const SERVER_BOUND_KEYS: readonly string[] = ['validation.maxLength', 'validation.max', 'validation.min']
 
   function problemText(field: SerializedField, value: unknown, carrier?: string): string {
@@ -92,24 +99,46 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return validationText(t, lang?.(), problem)
   }
 
+  function emptyFields(): string[] {
+    return Object.entries(fields.value)
+      .filter(([name, field]) => isFieldVisible(field, values) && EMPTY_KEYS.includes(validateField(asFieldDef(field), values[name])?.key ?? ''))
+      .map(([name]) => name)
+  }
+
+  function openGaps(): string[] {
+    return savesLive() ? [] : emptyFields().filter((name) => opts.storedEmpty?.(name) === true)
+  }
+
+  const gapsShown = ref(false)
+  const gaps = computed<Record<string, string>>(() =>
+    Object.fromEntries((gapsShown.value ? openGaps() : []).filter((name) => !errors[name]).map((name) => [name, t('validation.requiredLive')])))
+
   function validateOne(name: string) {
     const field = fields.value[name]
     if (!field) return
     Reflect.deleteProperty(errorReasons, name)
-    errors[name] = isFieldVisible(field, values) ? problemText(field, values[name]) : ''
+    errors[name] = isFieldVisible(field, values) && !openGaps().includes(name) ? problemText(field, values[name]) : ''
   }
 
   function validateAll(): boolean {
     let ok = true
+    const open = openGaps()
+    gapsShown.value = true
     for (const [name, field] of Object.entries(fields.value)) {
       Reflect.deleteProperty(errorReasons, name)
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const own = problemText(field, values[name], name)
+      const own = open.includes(name) ? '' : problemText(field, values[name], name)
       const held = holdsInvalidInput(name)
       errors[name] = own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
     }
     return ok
+  }
+
+  function refuseEmpty(): boolean {
+    const empty = emptyFields()
+    for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])
+    return empty.length === 0
   }
 
   function validateBlocksClientSide(): boolean {
@@ -212,5 +241,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

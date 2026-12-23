@@ -23,7 +23,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="required" :counter="counter">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter">
     <template #default="f">
       <UiRichtext
         v-model="model"

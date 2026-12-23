@@ -31,7 +31,7 @@ const shown = computed(() => (model.value == null ? '' : [new Intl.NumberFormat(
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :required="c.required" :counter="range">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="c.required" :counter="range">
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <UiNumberInput

@@ -34,6 +34,7 @@ const shownFields = computed(() => {
       :seo-fields="seoFields"
       :values="values"
       :errors="errors"
+      :gaps="gaps"
       :row-errors="rowErrors"
       :locale="locale"
       :seo="seo"

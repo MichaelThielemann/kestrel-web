@@ -5,8 +5,10 @@ import { computed, defineComponent, h, ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { registerFieldEmpty } from '../utils/field-empty'
+import { en } from '../i18n/en'
 import { restoreConsequences } from '../utils/revision-restore'
 import { useEditForm } from './useEditForm'
 import { useRestoreBaseline } from './useRestoreBaseline'
@@ -25,6 +27,8 @@ const { schema } = vi.hoisted(() => {
     accent: field('swatch'),
     note: field('text', { default: 'News' }),
     period: field('dateRange'),
+    abroad: field('boolean'),
+    reason: field('text', { condition: { field: 'abroad', is: false } }),
   }
   const collection = (name: string, over: Partial<AdminSchema['collections'][number]>): AdminSchema['collections'][number] => ({
     name,
@@ -66,6 +70,10 @@ const { schema } = vi.hoisted(() => {
           discardWorkingCopy: { method: 'DELETE', path: copyPath },
         },
       }),
+      collection('stages', {
+        fields: { ...fields, status: field('choice', { required: true, localized: true, options: choices('draft', 'published') }) },
+        workflow: { field: 'status', live: 'published', draft: 'draft' },
+      }),
       collection('hours', { mode: 'single', capabilities: { get: { method: 'GET', path: '/hours' }, set: { method: 'PUT', path: '/hours' } } }),
       collection('settings', {
         mode: 'single',
@@ -89,9 +97,9 @@ mockNuxtImport('useSchema', () => () => ({
 type Fields = Record<string, unknown>
 type Handler = Parameters<typeof registerEndpoint>[1]
 
-const EMPTIED = { due: null, tone: null, level: null, done: null, accent: null, note: null, period: null }
-const SHOWN_EMPTY = { due: null, tone: null, level: null, done: null, accent: null, note: '', period: { from: null, to: null } }
-const STARTED = { due: DUE, tone: 'calm', level: 'low', done: true, accent: '#2266cc', note: 'News', period: { from: null, to: null } }
+const EMPTIED = { due: null, tone: null, level: null, done: null, accent: null, note: null, period: null, abroad: null, reason: null }
+const SHOWN_EMPTY = { due: null, tone: null, level: null, done: null, accent: null, note: '', period: { from: null, to: null }, abroad: null, reason: '' }
+const STARTED = { due: DUE, tone: 'calm', level: 'low', done: true, accent: '#2266cc', note: 'News', period: { from: null, to: null }, abroad: false, reason: '' }
 
 const unregisterAll: (() => void)[] = []
 const serve = (path: string, handler: Handler) => { unregisterAll.push(registerEndpoint(path, handler)) }
@@ -205,6 +213,145 @@ describe('an entry whose fields are stored as null', () => {
   })
 })
 
+describe('a required field that is stored empty', () => {
+  const GAP = { level: en['validation.requiredLive'] }
+
+  function reviewed(over: Fields, stored: Fields | null = null) {
+    const sent: { path: string, body?: Fields }[] = []
+    let page = entry(over)
+    let copy = stored === null ? null : { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: stored, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
+    serve('/api/admin/reviewed/e1', { method: 'GET', handler: () => page })
+    serve('/api/admin/reviewed/e1/publish-status', { method: 'GET', handler: () => [] })
+    serve('/api/admin/reviewed/e1/working-copy', { method: 'GET', handler: () => copy })
+    serve('/api/admin/reviewed/e1/working-copy', {
+      method: 'PUT',
+      handler: async (event) => {
+        const { locale: _locale, ...body } = await readBody<Fields>(event)
+        sent.push({ path: 'copy', body })
+        copy = { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: { ...page, ...body }, updatedAt: 31, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
+        return copy
+      },
+    })
+    serve('/api/admin/reviewed/e1/working-copy/apply', { method: 'POST', handler: () => { sent.push({ path: 'apply' }); return page } })
+    serve('/api/reviewed/e1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const { locale: _locale, ...body } = await readBody<Fields>(event)
+        sent.push({ path: 'page', body })
+        page = { ...page, ...body, updatedAt: Number(page.updatedAt) + 1 }
+        return page
+      },
+    })
+    return sent
+  }
+
+  it('is marked by the save of a draft, which goes through without writing it', async () => {
+    const sent = reviewed({ status: 'draft' })
+    const form = await open('reviewed')
+    expect(form.gaps.value).toEqual({})
+    expect(form.dirty.value).toBe(false)
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent).toEqual([{ path: 'page', body: { title: 'Autumn fair' } }])
+    expect(form.gaps.value).toEqual(GAP)
+    expect(form.errors.level).toBeFalsy()
+    expect(form.formError.value).toBe('')
+    form.setField('level', 'low')
+    expect(form.gaps.value).toEqual({})
+  })
+
+  it('refuses the save that publishes the draft', async () => {
+    const sent = reviewed({ status: 'draft' })
+    const form = await open('reviewed')
+    expect((await form.setStatus('published')).ok).toBe(false)
+    expect(sent).toEqual([])
+    expect(form.errors.level).toBe(en['validation.required'])
+    expect(form.values.status).toBe('draft')
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(true)
+    expect(form.errors.level).toBeFalsy()
+    expect(form.gaps.value).toEqual(GAP)
+  })
+
+  it('refuses the save of a draft when the editor emptied it now', async () => {
+    const sent = reviewed({ status: 'draft', level: 'high' })
+    const form = await open('reviewed')
+    form.setField('level', null)
+    expect((await form.submit()).ok).toBe(false)
+    expect(sent).toEqual([])
+    expect(form.errors.level).toBe(en['validation.required'])
+    expect(form.gaps.value).toEqual({})
+  })
+
+  it('refuses a new entry and a new translation, drafts included', async () => {
+    const created = await open('stages', 'new')
+    created.setField('title', 'Fair')
+    created.setField('level', null)
+    expect((await created.submit()).ok).toBe(false)
+    expect(created.errors.level).toBe(en['validation.required'])
+    serve('/api/admin/stages/e1', { method: 'GET', handler: () => entry({ title: null, level: 'high', status: 'draft' }) })
+    const translated = await open('stages', 'e1', 'en')
+    translated.setField('note', 'Bring a coat')
+    expect((await translated.submit()).ok).toBe(false)
+    expect(translated.errors.title).toBe(en['validation.required'])
+  })
+
+  it('refuses a save that stays live, where the collection has no working copies', async () => {
+    const server = backend('/api/admin/stages/e1', { path: '/api/stages/e1', method: 'PATCH' }, entry({ status: 'published' }))
+    const form = await open('stages')
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(false)
+    expect(form.errors.level).toBe(en['validation.required'])
+    expect((await form.setStatus('draft')).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'de', title: 'Autumn fair', status: 'draft' }])
+    expect(form.gaps.value).toEqual(GAP)
+  })
+
+  it('refuses every save of an entry without a workflow, and of a single', async () => {
+    const plain = events(entry())
+    const form = await open('events')
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(false)
+    expect(plain.bodies).toEqual([])
+    expect(form.errors.level).toBe(en['validation.required'])
+    const server = backend('/api/hours', { path: '/api/hours', method: 'PUT' }, entry())
+    const single = await open('hours', 'hours')
+    single.setField('title', 'Winter hours')
+    expect((await single.submit()).ok).toBe(false)
+    expect(server.bodies).toEqual([])
+    expect(single.errors.level).toBe(en['validation.required'])
+  })
+
+  it('is marked by the save of a working copy, and refuses to take that copy live', async () => {
+    const sent = reviewed({ ...STARTED, status: 'published' }, { title: 'Fair', ...EMPTIED, status: 'published' })
+    const form = await open('reviewed')
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent).toMatchObject([{ path: 'copy', body: { title: 'Autumn fair', level: null } }])
+    expect(form.gaps.value).toEqual(GAP)
+    expect(await form.applyWorkingCopy()).toBe(false)
+    expect(sent).toHaveLength(1)
+    expect(form.errors.level).toBe(en['validation.required'])
+    expect(form.formError.value).toBe(en['workingCopy.applyIncomplete'])
+    form.setField('level', 'low')
+    expect(await form.applyWorkingCopy()).toBe(true)
+    expect(sent.map((entry) => entry.path)).toEqual(['copy', 'copy', 'apply'])
+  })
+})
+
+describe('a field shown while another one is off', () => {
+  it('is hidden while that one has no value', async () => {
+    const shown = async (abroad: boolean | null) => {
+      events(entry({ abroad, level: 'high' }))
+      const form = await open('events')
+      return isFieldVisible(form.fields.value.reason, form.values)
+    }
+    expect(await shown(false)).toBe(true)
+    expect(await shown(true)).toBe(false)
+    expect(await shown(null)).toBe(false)
+  })
+})
+
 describe('a single entry whose fields are stored as null', () => {
   const hours = () => backend('/api/hours', { path: '/api/hours', method: 'PUT' }, entry({ level: 'high' }))
 
@@ -275,7 +422,7 @@ describe('a version loaded into the form', () => {
     events(entry({ ...STARTED, tone: 'loud', note: 'Bring a coat' }))
     const form = await open('events')
     form.loadSnapshot({ title: 'Fair', due: null, done: null, level: 'high', period: null })
-    expect(form.values).toEqual({ title: 'Fair', due: null, done: null, level: 'high', period: { from: null, to: null }, tone: 'loud', accent: '#2266cc', note: 'Bring a coat' })
+    expect(form.values).toEqual({ title: 'Fair', due: null, done: null, level: 'high', period: { from: null, to: null }, tone: 'loud', accent: '#2266cc', note: 'Bring a coat', abroad: false, reason: '' })
   })
 })
 
@@ -286,7 +433,7 @@ describe('what restoring a version changes', () => {
   }
 
   it('names a field the version stores as null and the entry with the value of its default', () => {
-    expect(sharedFields({ title: 'Fair', ...STARTED }, { title: 'Fair', ...EMPTIED, level: 'low' })).toEqual(['due', 'done', 'accent', 'note'])
+    expect(sharedFields({ title: 'Fair', ...STARTED }, { title: 'Fair', ...EMPTIED, level: 'low' })).toEqual(['due', 'done', 'accent', 'note', 'abroad'])
   })
 
   it('names no field that is empty in both', () => {

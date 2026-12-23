@@ -90,13 +90,15 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
+    storedEmpty,
+    savesLive,
     mediaTypes: async (ids) => {
       if (!capabilities.has('listMedia')) return {}
       const items = await lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value)
@@ -222,6 +224,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     return fieldKeys().filter(changed)
   })
   const writtenKeys = computed(() => (mode.value === 'single' || id === 'new' ? fieldKeys() : dirtyKeys.value))
+
+  function savesLive(): boolean {
+    const current = workflow.value
+    return current === undefined || (!workingCopy.writesCopy(dirtyKeys.value) && values[current.field] === current.live)
+  }
+
+  function storedEmpty(name: string): boolean {
+    void versions.revision.value
+    if (mode.value === 'single' || !stored.value || gone.value) return false
+    return !(missingTranslation.value && fields.value[name]?.localized) && !changed(name)
+  }
 
   const statusField = computed(() => workflow.value?.field ?? '')
   const savedStatus = computed(() =>
@@ -654,6 +667,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     return changeStatus(next)
   }
 
+  async function applyWorkingCopy(): Promise<boolean> {
+    if (!refuseEmpty()) {
+      formErrorTone.value = 'error'
+      formError.value = deps.t('workingCopy.applyIncomplete')
+      revealError()
+      return false
+    }
+    await workingCopy.apply()
+    return true
+  }
+
   const copyEqual = computed(() => {
     const copy = workingCopy.copy.value
     if (copy === null || workingCopy.live.value) return false
@@ -780,6 +804,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     valuesRevision: versions.revision,
     errors,
     errorReasons,
+    gaps,
     blockErrors,
     rowErrors,
     following,
@@ -835,7 +860,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       return publishedElsewhere.value === null ? null : 'published' as const
     }),
     storedIsCopy: computed(() => publishedElsewhere.value !== null && workingCopy.holdsCopy(publishedElsewhere.value.row)),
-    applyWorkingCopy: workingCopy.apply,
+    applyWorkingCopy,
     discardWorkingCopy: workingCopy.discard,
     discardOpen: workingCopy.discardOpen,
     askDiscardWorkingCopy: workingCopy.askDiscard,

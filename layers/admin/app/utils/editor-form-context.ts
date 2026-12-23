@@ -25,6 +25,8 @@ export interface PageFieldsBindings {
   seoLocalized?: boolean
   values: Record<string, unknown>
   errors: Record<string, string>
+  /** The required fields that are stored empty and may stay so in a save that does not go live, by key, with the text that says so. */
+  gaps?: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>
   disabled?: boolean
 

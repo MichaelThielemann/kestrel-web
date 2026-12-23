@@ -82,6 +82,58 @@ describe('useEditFormValidation', () => {
     expect(validation.errors.title).toBe('')
   })
 
+  describe('a required field the next save may leave empty', () => {
+    const required = {
+      title: field('text', { required: true }),
+      tags: field('choice', { required: true, options: { multiple: true, choices: [{ label: 'A', value: 'a' }] } }),
+      note: field('text', { required: true, condition: { field: 'title', is: 'Fair' } }),
+    }
+    function open(defs: Record<string, SerializedField> = required) {
+      const live = ref(false)
+      const values = reactive<Record<string, unknown>>({ title: '', tags: [] })
+      const validation = useEditFormValidation({
+        fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [],
+        storedEmpty: (name) => name !== 'note', savesLive: () => live.value,
+      })
+      return { live, values, validation }
+    }
+
+    it('is a gap once a save was tried, and refuses nothing', () => {
+      const { values, validation } = open()
+      expect(validation.gaps.value).toEqual({})
+      expect(validation.validateAll()).toBe(true)
+      expect(validation.gaps.value).toEqual({ title: 'Required for publishing.', tags: 'Required for publishing.' })
+      expect(validation.errors).toEqual({ title: '', tags: '', note: '' })
+      values.tags = ['a']
+      validation.validateOne('title')
+      expect(validation.gaps.value).toEqual({ title: 'Required for publishing.' })
+      expect(validation.errors.title).toBe('')
+    })
+
+    it('is refused when the content goes live', () => {
+      const { live, validation } = open()
+      live.value = true
+      expect(validation.validateAll()).toBe(false)
+      expect(validation.errors).toMatchObject({ title: 'This field is required.', tags: 'Select at least one option.' })
+      expect(validation.gaps.value).toEqual({})
+      live.value = false
+      expect(validation.validateAll()).toBe(true)
+      expect(validation.refuseEmpty()).toBe(false)
+      expect(validation.errors).toMatchObject({ title: 'This field is required.', tags: 'Select at least one option.', note: '' })
+      expect(validation.gaps.value).toEqual({})
+    })
+
+    it('leaves every other problem a refusal', () => {
+      const { values, validation } = open()
+      values.title = 'Fair'
+      expect(validation.validateAll()).toBe(false)
+      expect(validation.errors.note).toBe('This field is required.')
+      const { validation: held } = open()
+      held.markInvalid('title', Symbol('title'), true)
+      expect(held.validateAll()).toBe(false)
+    })
+  })
+
   it('validateBlocksClientSide is a no-op when the collection has no blocks field', () => {
     const { validation } = setup()
 

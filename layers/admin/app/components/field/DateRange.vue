@@ -76,7 +76,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
 </script>
 
 <template>
-  <UiField :id="id" :label="label" :hint="hint" :warning="notice" :error="shownError" :required="required" :counter="duration ?? undefined">
+  <UiField :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required" :counter="duration ?? undefined">
     <template #default="f">
       <UiDateRangePicker
         v-model="text"

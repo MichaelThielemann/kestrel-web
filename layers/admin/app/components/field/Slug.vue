@@ -112,7 +112,7 @@ function onFocus(event: FocusEvent) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError">
+  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError" :warning="gap">
     <template #default="f">
       <div class="field-slug">
         <KestrelUiClipped class="field-slug__prefix" :text="prefix"><span dir="ltr">{{ prefix }}</span></KestrelUiClipped>

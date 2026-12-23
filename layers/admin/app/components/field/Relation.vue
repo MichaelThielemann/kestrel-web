@@ -64,7 +64,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
   <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
     <UiValueChips :labels="selectedLabels" />
   </UiFieldset>
-  <UiField v-else :id="id" :label="name" :hint="hint" :error="error" :required="required">
+  <UiField v-else :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"
