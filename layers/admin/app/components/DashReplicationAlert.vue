@@ -73,10 +73,14 @@ try {
 
     &__link {
       align-self: flex-start;
-      color: inherit;
+      color: var(--k-accent);
       font-weight: var(--k-weight-semibold);
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: var(--k-space-2);
+      }
     }
   }
 }

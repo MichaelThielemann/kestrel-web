@@ -1591,6 +1591,8 @@
   and the page search draw 16px icons, tabs in the header are medium weight without gaps, and empty states are smaller.
 - A selected history entry has a 4px accent bar on a rounded row (SCSS mixins `accent-slot` and `selected-accent`),
   side lines in comparisons are 1px, and italics and uppercase headings are gone.
+- The automatic redirects are a panel with its explanation behind the info button (`redirects-auto__head`,
+  `redirects-auto__title` and `redirects-auto__desc` are gone).
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

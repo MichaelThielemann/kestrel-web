@@ -33,9 +33,23 @@ describe('RedirectsAuto', () => {
 
     const wrapper = await mountSuspended(RedirectsAuto)
     await vi.waitFor(() => expect(wrapper.findAll('tbody td').length).toBeGreaterThan(0))
-    const reload = wrapper.get('.redirects-auto__head button')
+    const reload = wrapper.get('.ui-panel__aside button')
     expect(reload.text()).toBe(en['redirects.auto.reload'])
     expect(reload.get('.ui-button__icon').attributes('data-icon')).toBe('rotate-cw')
+    wrapper.unmount()
+  })
+
+  it('is a panel with its title in the head and the explanation behind the info button', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [moved] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(RedirectsAuto)
+    await vi.waitFor(() => expect(wrapper.findAll('tbody td').length).toBeGreaterThan(0))
+
+    expect(wrapper.get('.ui-panel__head h2').text()).toBe(en['redirects.auto.title'])
+    expect(wrapper.find('.ui-panel__head .ui-field-help').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain(en['redirects.auto.desc'])
     wrapper.unmount()
   })
 

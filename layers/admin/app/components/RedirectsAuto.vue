@@ -7,7 +7,6 @@ const { t } = useT()
 const deps = useActionDeps()
 const { items, loading, error, removing, load, remove } = useAutoRedirects(deps)
 const canRemove = computed(() => deps.capabilities.has('removeAutoRedirect'))
-const headingId = useId()
 const pending = ref<string | null>(null)
 
 async function confirmRemove() {
@@ -20,13 +19,12 @@ onMounted(() => { void load() })
 </script>
 
 <template>
-  <section class="redirects-auto" :aria-labelledby="headingId">
-    <div class="redirects-auto__head">
-      <h2 :id="headingId" class="redirects-auto__title">{{ t('redirects.auto.title') }}</h2>
+  <KestrelUiPanel class="redirects-auto" :title="t('redirects.auto.title')" flush>
+    <template #help>{{ t('redirects.auto.desc') }}</template>
+    <template #actions>
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
-    </div>
-    <p class="redirects-auto__desc">{{ t('redirects.auto.desc') }}</p>
-    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    </template>
+    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <p v-else-if="!loading && items.length === 0" class="redirects-auto__empty">{{ t('redirects.auto.empty') }}</p>
     <KestrelUiTableScroll v-else class="redirects-auto__scroll" :label="t('redirects.auto.title')">
       <KestrelUiTable :sticky="false">
@@ -61,30 +59,18 @@ onMounted(() => { void load() })
         <KestrelUiButton variant="danger-primary" @click="confirmRemove">{{ t('redirects.auto.removeConfirm') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
-  </section>
+  </KestrelUiPanel>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .redirects-auto {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-6);
-    margin-block-start: var(--k-space-24);
+    border-block-start: var(--k-line) solid var(--k-border);
 
-    &__head {
-      @include mixins.section-head;
-    }
-    &__title {
-      font-size: var(--k-text-lg);
-      line-height: var(--k-leading-lg);
-      font-weight: var(--k-weight-bold);
-    }
-    &__desc,
     &__empty {
+      padding: var(--k-space-8) var(--k-space-12);
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
