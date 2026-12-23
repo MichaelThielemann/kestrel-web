@@ -32,7 +32,7 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
   <p v-if="atMaxDepth && (hasProperties || items || alternatives)" class="insights-schema__truncated">{{ t('insights.schema.truncated') }}</p>
   <ul v-else class="insights-schema">
     <li v-for="(propSchema, name) in properties" :key="name" class="insights-schema__item">
-      <code class="insights-schema__name">{{ name }}</code>
+      <KestrelUiCode plain class="insights-schema__name">{{ name }}</KestrelUiCode>
       <span class="insights-schema__type">{{ typeLabel(propSchema) }}</span>
       <span v-if="requiredKeys.has(String(name))" class="insights-badge insights-badge--info">{{ t('insights.schemaRequired') }}</span>
       <p v-if="propSchema.description" class="insights-schema__desc"><KestrelInlineCodeText :text="String(propSchema.description)" /></p>

@@ -67,7 +67,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
             <td class="insights-config-table__module"><NuxtLink :to="moduleRoute(row.module)">{{ row.module }}</NuxtLink></td>
             <td class="insights-config-table__key">
               <div class="insights-config-table__key-line">
-                <code class="insights-config-table__path"><KestrelUiClipped :text="row.variable.path" /></code>
+                <KestrelUiCode plain class="insights-config-table__path"><KestrelUiClipped :text="row.variable.path" /></KestrelUiCode>
                 <span v-if="row.variable.required" class="insights-config-table__required">{{ t('insights.config.required') }}</span>
                 <span class="insights-config-table__type">{{ row.variable.type }}</span>
               </div>

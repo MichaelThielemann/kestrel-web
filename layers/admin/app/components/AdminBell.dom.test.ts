@@ -142,6 +142,7 @@ describe('the bell', () => {
     const wrapper = await mountBell()
     await openPanel(wrapper)
     expect(panel()?.textContent).toContain('Loading notifications')
+    expect(panel()?.querySelector('.ui-loading-text[role="status"]')).not.toBeNull()
     release()
     await flushPromises()
     expect(panel()?.textContent).toContain('No notifications')

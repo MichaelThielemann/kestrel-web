@@ -104,7 +104,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
               <template #body>
                 <tr v-for="s in stats.steps" :key="`${s.pipeline}:${s.step}`">
                   <td>{{ s.pipeline }}</td>
-                  <td><code>{{ s.step }}</code></td>
+                  <td><KestrelUiCode plain>{{ s.step }}</KestrelUiCode></td>
                   <td class="insights-num">{{ s.count }}</td>
                   <td class="insights-num">{{ s.failed }}</td>
                   <td class="insights-num">{{ s.errors }}</td>

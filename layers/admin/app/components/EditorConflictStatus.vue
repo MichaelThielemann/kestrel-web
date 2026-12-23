@@ -56,19 +56,19 @@ function choose(value: string | string[] | null | undefined): void {
 <template>
   <section class="conflict-status" :aria-labelledby="labelId">
     <p>{{ body }}</p>
-    <dl v-if="unseen.length" class="conflict-status__pairs conflict-status__unseen">
+    <KestrelUiFactList v-if="unseen.length" class="conflict-status__unseen" labels="secondary">
       <template v-for="row in unseen" :key="row.name">
         <dt>{{ row.label }}</dt>
         <dd>{{ row.value }}</dd>
       </template>
-    </dl>
+    </KestrelUiFactList>
     <p :id="labelId" class="conflict-status__label">{{ label }}</p>
-    <dl class="conflict-status__pairs">
+    <KestrelUiFactList labels="secondary">
       <dt>{{ t('editor.conflictStatusStored') }}</dt>
       <dd>{{ storedText }}<span class="conflict-status__effect">{{ effect(storedValue) }}</span></dd>
       <dt>{{ mineTerm }}</dt>
       <dd>{{ mineText }}<span class="conflict-status__effect">{{ effect(mineValue) }}</span></dd>
-    </dl>
+    </KestrelUiFactList>
     <KestrelUiButtonGroup
       :model-value="choice ?? null"
       :options="options"
@@ -90,20 +90,6 @@ function choose(value: string | string[] | null | undefined): void {
 }
 .conflict-status__label {
   font-weight: var(--k-weight-bold);
-}
-.conflict-status__pairs {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--k-space-4) var(--k-space-8);
-  margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-
-  dt { color: var(--k-text-secondary); }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
 }
 .conflict-status__unseen {
   padding: var(--k-space-6) var(--k-space-8);

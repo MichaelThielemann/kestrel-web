@@ -12,7 +12,7 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
 <template>
   <details class="insights-step">
     <summary class="insights-step__summary">
-      <code class="insights-step__name"><KestrelInsightsName :name="step.name" /></code>
+      <KestrelUiCode plain class="insights-step__name"><KestrelInsightsName :name="step.name" /></KestrelUiCode>
       <span v-if="step.factory" class="insights-badge insights-badge--info">{{ t('insights.factoryBadge') }}</span>
       <KestrelInlineCodeText class="insights-step__summary-text" :text="description.summary" />
     </summary>

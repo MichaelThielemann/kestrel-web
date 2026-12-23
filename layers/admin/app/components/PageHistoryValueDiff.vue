@@ -27,12 +27,12 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
       <p v-if="diff.formattingOnly" class="value-diff__note">{{ t('revisions.diffFormattingOnly') }}</p>
     </template>
 
-    <dl v-else-if="diff.kind === 'value'" class="value-diff__pair">
+    <KestrelUiFactList v-else-if="diff.kind === 'value'" labels="secondary">
       <dt>{{ t('revisions.diffBefore') }}</dt>
       <dd>{{ conflictValueText(t, lang, field, diff.before) }}</dd>
       <dt>{{ t('revisions.diffAfter') }}</dt>
       <dd>{{ conflictValueText(t, lang, field, diff.after) }}</dd>
-    </dl>
+    </KestrelUiFactList>
 
     <template v-else>
       <ol class="value-diff__rows">
@@ -64,17 +64,6 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
   color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
-}
-.value-diff__pair {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--k-space-2) var(--k-space-8);
-  margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-
-  dt { color: var(--k-text-secondary); }
-  dd { margin: 0; overflow-wrap: anywhere; }
 }
 .value-diff__rows,
 .value-diff__fields {

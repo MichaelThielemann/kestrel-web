@@ -159,7 +159,7 @@ function onOpen(open: boolean): void {
         <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">
             <p class="conflict__label">{{ row.label }}</p>
-            <dl class="conflict__values">
+            <KestrelUiFactList class="conflict__values" labels="secondary">
               <template v-if="!row.items.length">
                 <dt>{{ sides.stored }}</dt>
                 <dd>{{ row.stored }}</dd>
@@ -170,16 +170,16 @@ function onOpen(open: boolean): void {
                 <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
                 <dd>{{ row.difference }}</dd>
               </template>
-            </dl>
+            </KestrelUiFactList>
             <ul v-if="row.items.length" class="conflict__items" role="list">
               <li v-for="item in row.items" :key="item.label">
                 <p class="conflict__item-label">{{ item.label }}</p>
-                <dl class="conflict__values">
+                <KestrelUiFactList class="conflict__values" labels="secondary">
                   <dt>{{ sides.stored }}</dt>
                   <dd>{{ item.stored }}</dd>
                   <dt>{{ sides.mine }}</dt>
                   <dd>{{ item.mine }}</dd>
-                </dl>
+                </KestrelUiFactList>
               </li>
             </ul>
             <KestrelUiButtonGroup
@@ -333,19 +333,5 @@ function onOpen(open: boolean): void {
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
-}
-.conflict__values {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--k-space-4) var(--k-space-8);
-  margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-
-  dt { color: var(--k-text-secondary); }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
 }
 </style>

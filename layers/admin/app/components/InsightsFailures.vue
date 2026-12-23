@@ -31,9 +31,9 @@ const { t } = useT()
             <td><span class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</span></td>
             <td class="insights-num">{{ f.status }}</td>
             <td class="insights-nowrap">{{ f.code ?? '—' }}</td>
-            <td><span v-if="f.step" class="insights-chip"><code>{{ f.step }}</code></span><template v-else>—</template></td>
+            <td><span v-if="f.step" class="insights-chip"><KestrelUiCode plain>{{ f.step }}</KestrelUiCode></span><template v-else>—</template></td>
             <td class="insights-failures__message">{{ f.message ?? '—' }}</td>
-            <td><span class="insights-chip"><code>{{ f.runId }}</code></span></td>
+            <td><span class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></span></td>
           </tr>
         </template>
       </KestrelUiTable>

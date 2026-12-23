@@ -17,7 +17,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">
-        <code>{{ reference }}</code>
+        <KestrelUiCode plain>{{ reference }}</KestrelUiCode>
         <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="t('editorStatus.live.referenceCopy')" @click="copy(reference)" />
       </span>
     </div>

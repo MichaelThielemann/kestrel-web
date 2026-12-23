@@ -204,3 +204,54 @@ describe('raw elements in admin components', () => {
     expect(relative(APP, sources[0]?.file ?? '')).toMatch(/^components/)
   })
 })
+
+const KIT_TAGS: Record<string, string> = { code: 'KestrelUiCode', dl: 'KestrelUiFactList', details: 'KestrelUiDisclosure' }
+
+const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = [
+  { file: 'components/InsightsGraphPanel.vue', tag: 'dl', reason: 'contract lists in the narrow graph panel, spaced by the panel itself' },
+  { file: 'components/InsightsStepCard.vue', tag: 'details', reason: 'the whole step card folds, with a summary row of name, badge and text' },
+  { file: 'components/MediaDetail.vue', tag: 'dl', reason: 'file facts with labels and values at opposite edges, each pair on its own line' },
+]
+
+function elementsOfTheKit(source: string): { tag: string; line: number }[] {
+  const found: { tag: string; line: number }[] = []
+  const visit = (node: Node): void => {
+    if (node.type === ELEMENT && Object.hasOwn(KIT_TAGS, node.tag ?? '')) found.push({ tag: node.tag ?? '', line: node.loc.start.line })
+    for (const child of node.children ?? []) visit(child)
+  }
+  const ast = parse(source).descriptor.template?.ast
+  if (ast) visit(boundaryCast<Node>(ast, 'json'))
+  return found
+}
+
+describe('elements the kit has a primitive for', () => {
+  const outsideKit = sfcSources(['.']).filter((source) => !source.name.startsWith(`components${'/'}ui${'/'}`))
+
+  it('are written through the primitive everywhere in the admin outside the kit', () => {
+    const allowed = new Set(KIT_EXCEPTIONS.map((entry) => key(entry.file, entry.tag)))
+    const offenders = outsideKit.flatMap((source) =>
+      elementsOfTheKit(source.source)
+        .filter((element) => !allowed.has(key(source.name, element.tag)))
+        .map((element) => `${key(source.name, element.tag)} line ${element.line}: use ${KIT_TAGS[element.tag]}`),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps an exception only for an element that is still there, with its reason', () => {
+    for (const entry of KIT_EXCEPTIONS) {
+      expect(entry.reason.length, key(entry.file, entry.tag)).toBeGreaterThan(20)
+      const source = outsideKit.find((candidate) => candidate.name === entry.file)
+      expect(elementsOfTheKit(source?.source ?? '').map((element) => element.tag), key(entry.file, entry.tag)).toContain(entry.tag)
+    }
+  })
+
+  it('reports each of the three elements, however deep, and no primitive', () => {
+    const template = '<template><div><p><code>a</code></p><dl><dt>b</dt></dl><details><summary>c</summary></details><KestrelUiCode>d</KestrelUiCode></div></template>'
+    expect(elementsOfTheKit(template).map((element) => element.tag)).toEqual(['code', 'dl', 'details'])
+  })
+
+  it('scans the whole app', () => {
+    expect(outsideKit.length).toBeGreaterThan(100)
+    expect(outsideKit.some((source) => source.name === 'pages/admin/system.vue')).toBe(true)
+  })
+})

@@ -59,7 +59,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       <section class="insights-graph-panel__section">
         <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.sends') }}<span class="insights-graph-panel__count">{{ sends.length }}</span></h4>
         <ul v-if="sends.length" class="insights-graph-panel__events">
-          <li v-for="item in sends" :key="`${item.event}:${item.pipeline ?? ''}`"><code class="insights-graph-panel__chip">{{ item.event }}</code> <template v-if="item.pipeline">{{ t('insights.graph.panel.sentBy', { pipeline: item.pipeline }) }}</template></li>
+          <li v-for="item in sends" :key="`${item.event}:${item.pipeline ?? ''}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> <template v-if="item.pipeline">{{ t('insights.graph.panel.sentBy', { pipeline: item.pipeline }) }}</template></li>
         </ul>
         <p v-else class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</p>
       </section>
@@ -67,7 +67,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       <section class="insights-graph-panel__section">
         <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.receives') }}<span class="insights-graph-panel__count">{{ receives.length }}</span></h4>
         <ul v-if="receives.length" class="insights-graph-panel__events">
-          <li v-for="item in receives" :key="`${item.event}:${item.pipeline}`"><code class="insights-graph-panel__chip">{{ item.event }}</code> {{ t('insights.graph.panel.startsPipeline', { pipeline: item.pipeline }) }}</li>
+          <li v-for="item in receives" :key="`${item.event}:${item.pipeline}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> {{ t('insights.graph.panel.startsPipeline', { pipeline: item.pipeline }) }}</li>
         </ul>
         <p v-else class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</p>
       </section>

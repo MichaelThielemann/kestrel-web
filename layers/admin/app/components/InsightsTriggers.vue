@@ -19,7 +19,7 @@ const { t } = useT()
         <template #body>
           <tr v-for="tr in manifest.triggers.http" :key="`${tr.method}:${tr.path}`">
             <td><span class="insights-badge insights-badge--info">{{ tr.method }}</span></td>
-            <td class="insights-nowrap"><code>{{ tr.path }}</code></td>
+            <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.path }}</KestrelUiCode></td>
             <td>{{ tr.pipeline }}</td>
           </tr>
           <tr v-if="manifest.triggers.http.length === 0">
@@ -57,7 +57,7 @@ const { t } = useT()
         </template>
         <template #body>
           <tr v-for="tr in manifest.triggers.crons" :key="`${tr.expression}:${tr.pipeline}`">
-            <td class="insights-nowrap"><code>{{ tr.expression }}</code></td>
+            <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.expression }}</KestrelUiCode></td>
             <td>{{ tr.pipeline }}</td>
           </tr>
           <tr v-if="manifest.triggers.crons.length === 0">

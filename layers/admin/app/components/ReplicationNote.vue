@@ -21,7 +21,7 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
     <KestrelUiDisclosure v-if="!(compact && body?.brief)" :label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined" plain>
       <template #summary>{{ t('replication.noteDetails') }}</template>
       <div class="replication-note__raw">
-        <code class="replication-note__text">{{ note }}</code>
+        <KestrelUiCode plain class="replication-note__text">{{ note }}</KestrelUiCode>
         <KestrelUiTooltip>
           <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="t('replication.noteCopy')" @click="copy(note)" />
           <template #content>{{ t('replication.noteCopy') }}</template>

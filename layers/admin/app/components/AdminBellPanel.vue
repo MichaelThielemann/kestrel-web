@@ -69,10 +69,7 @@ onUnmounted(stopItems)
       <KestrelUiButton size="sm" data-test="inbox-retry" @click="emit('retry')">{{ t('common.retry') }}</KestrelUiButton>
     </KestrelUiAlert>
 
-    <p v-if="status === 'loading' && !hasItems" class="bell-panel__state" role="status">
-      <KestrelUiSpinner :size="16" />
-      <span>{{ t('inbox.loading') }}</span>
-    </p>
+    <KestrelUiLoadingText v-if="status === 'loading' && !hasItems" class="bell-panel__state">{{ t('inbox.loading') }}</KestrelUiLoadingText>
     <KestrelUiEmptyState v-else-if="!hasItems && status !== 'error'" icon="bell" :title="t('inbox.empty')" :description="t('inbox.emptyHint')" class="bell-panel__empty" />
     <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')" @scroll.passive="measure">
       <KestrelAdminBellRow
@@ -126,16 +123,9 @@ onUnmounted(stopItems)
     }
 
     &__state {
-      display: flex;
-      align-items: center;
       justify-content: center;
-      gap: var(--k-space-8);
-      margin: 0;
       min-block-size: 10rem;
       padding: var(--k-space-16) var(--k-space-8);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
     }
 
     &__list {

@@ -54,7 +54,7 @@ const wrapper = computed(() => (props.scroll
         </template>
         <template #body>
           <tr v-for="v in variables" :key="v.path">
-            <td class="insights-config__path"><code><KestrelInsightsName :name="v.path" /></code></td>
+            <td class="insights-config__path"><KestrelUiCode plain><KestrelInsightsName :name="v.path" /></KestrelUiCode></td>
             <td class="insights-config__nowrap">{{ v.type }}</td>
             <td class="insights-config__nowrap">{{ v.required ? t('insights.required') : t('insights.optional') }}</td>
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
