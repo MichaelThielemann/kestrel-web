@@ -1836,9 +1836,11 @@ only when the revision was pruned meanwhile does the dialog offer just the two s
 meantime, the dialog says that the copy is saved as the ordinary version and not published. The resolved result is saved into the copy with `saveCopy?rebaseOnto=<updatedAt of the page>`, which moves the
 base of the copy to that page state; the copy can then be applied. Where applying needs a second person, the editor
 disables the apply button up front for the person who saved into the copy, and for a person without the right to
-publish, with the reason beside it. A save that the backend refuses because the entry went live meanwhile keeps what was
-typed and switches the editor to saving into a copy. The save button and the path of a save follow the entry's status
-without a reload.
+publish, with the reason beside it. A save that the backend refuses because the entry went live meanwhile puts what was
+typed on top of the stored entry and switches the editor to saving into a copy; where both changed the same field or
+content block, the conflict dialog asks first. The save button and the path of a save follow the entry's status without
+a reload. While something waits to be redone, an entry published elsewhere is only announced, so that redo stays, and
+the path changes with that refused save.
 
 Taking an entry offline keeps its working copy. Unsaved input is saved into the copy first, then the status is written
 alone; when that save is refused, the dialog names the reason and offers to take the entry offline without the input.

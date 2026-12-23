@@ -456,6 +456,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       if (status !== undefined) heard.value = { status }
       return false
     }
+    if (canRedo.value) {
+      if (status !== undefined && record.row[current.field] !== current.live) heard.value = { status }
+      return false
+    }
     const plan = planAgainst(record, baseline.value)
     if (plan.kind === 'merge') {
       rebaseOnto(record, plan.keep)
@@ -494,9 +498,14 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function keepValuesOnLivePage(): Promise<void> {
     const page = await readPage()
     if (page === null) return
-    rebaseOnto(page, withoutStatus(snapshotValues(values)))
-    formErrorTone.value = 'warning'
-    formError.value = deps.t('workingCopy.liveRefused')
+    const plan = planAgainst(page, baseline.value)
+    if (plan.kind === 'merge') {
+      rebaseOnto(page, plan.keep)
+      formErrorTone.value = 'warning'
+      formError.value = deps.t('workingCopy.liveRefused')
+    } else {
+      conflict.value = { ...plan, kind: 'overlap', stored: page }
+    }
     void loadDelivery()
     workflowSync.value += 1
   }

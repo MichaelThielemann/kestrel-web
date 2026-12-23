@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import EditorConflictDialog from './EditorConflictDialog.vue'
 
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
@@ -14,6 +15,7 @@ const { schema } = vi.hoisted(() => {
     type: 'choice', required: false, unique: false, localized: true, label: 'Status',
     options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] },
   }
+  const teaserField: SerializedField = { type: 'text', required: false, unique: false, localized: true, label: 'Teaser' }
   const posts: AdminSchema['collections'][number] = {
     name: 'posts',
     mode: 'multi',
@@ -28,8 +30,8 @@ const { schema } = vi.hoisted(() => {
     editor: 'fields',
     nav: true,
     placement: 'rail',
-    fields: { title: titleField, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
+    fields: { title: titleField, teaser: teaserField, status: statusField },
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['teaser'], tracks: [1] }],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -142,12 +144,14 @@ async function open() {
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
-  const title = () => wrapper.get<HTMLInputElement>('[data-field-key="title"] input')
+  const field = (name: string) => wrapper.get<HTMLInputElement>(`[data-field-key="${name}"] input`)
   return {
     wrapper,
     editor,
-    type: (value: string) => title().setValue(value),
-    shown: () => title().element.value,
+    type: (value: string) => field('title').setValue(value),
+    shown: () => field('title').element.value,
+    typeTeaser: (value: string) => field('teaser').setValue(value),
+    teaser: () => field('teaser').element.value,
   }
 }
 
@@ -230,6 +234,101 @@ describe('CollectionEditor keeps the kind of saving in step with the entry', () 
 
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
     expect(shown()).toBe('Mine')
+    expect(server.writes).toEqual([])
+  })
+
+  async function refusedSave(editor: EditorExpose): Promise<void> {
+    expect(await editor.save()).toBe(false)
+    await vi.waitFor(() => expect(editor.writesWorkingCopy).toBe(true))
+  }
+
+  const published = (over: Partial<Document> = {}) => record({ teaser: 'Their teaser', updatedAt: 50, ...over })
+
+  it('takes another person\'s teaser into the working copy when a save finds the entry live', async () => {
+    const server = serve({ page: record({ status: 'draft', teaser: 'Old teaser' }) })
+    const { editor, type, shown, teaser } = await open()
+    await type('Mine')
+
+    server.page = published()
+    await refusedSave(editor)
+
+    expect(shown()).toBe('Mine')
+    expect(teaser()).toBe('Their teaser')
+    expect(await editor.save()).toBe(true)
+    expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'Their teaser' } }])
+  })
+
+  it('does so too when the notice was read and the input then redone', async () => {
+    const server = serve({ page: record({ status: 'draft', teaser: 'Old teaser' }) })
+    const { editor, type, shown, teaser } = await open()
+    await type('Mine')
+    editor.undo()
+
+    server.page = published()
+    await editor.checkFreshness()
+    expect(teaser()).toBe('Old teaser')
+    editor.redo()
+    await vi.waitFor(() => expect(shown()).toBe('Mine'))
+    await refusedSave(editor)
+
+    expect(teaser()).toBe('Their teaser')
+    expect(await editor.save()).toBe(true)
+    expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'Their teaser' } }])
+  })
+
+  it('asks when a save finds the entry live with the same field changed', async () => {
+    const server = serve({ page: record({ status: 'draft', teaser: 'Old teaser' }) })
+    const { wrapper, editor, type, shown } = await open()
+    await type('Mine')
+
+    server.page = published({ title: 'Theirs' })
+    expect(await editor.save()).toBe(false)
+
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+    expect(shown()).toBe('Mine')
+    expect(server.writes).toEqual([])
+    const dialog = boundaryCast<{ $emit: (event: 'resolve', mine: string[], mineBlocks: string[]) => void }>(wrapper.getComponent(EditorConflictDialog).vm, 'json')
+    dialog.$emit('resolve', ['title'], [])
+    await vi.waitFor(() => expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'Their teaser' } }]))
+  })
+
+  it('keeps a step to redo when another person publishes the entry', async () => {
+    const server = serve({ page: record({ status: 'draft', teaser: 'Old teaser' }) })
+    const { editor, type, typeTeaser, shown, teaser } = await open()
+    await type('Mine')
+    await typeTeaser('My teaser')
+    editor.undo()
+    await vi.waitFor(() => expect(teaser()).toBe('Old teaser'))
+
+    server.page = record({ teaser: 'Old teaser', updatedAt: 50 })
+    await editor.checkFreshness()
+
+    expect(editor.canRedo).toBe(true)
+    editor.redo()
+    await vi.waitFor(() => expect(teaser()).toBe('My teaser'))
+    expect(shown()).toBe('Mine')
+    await refusedSave(editor)
+    expect(await editor.save()).toBe(true)
+    expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'My teaser' } }])
+  })
+
+  it.each([['without', null], ['with', liveCopy('Copy title')]])('keeps a step to redo and asks before saving when another person takes the entry offline, %s a working copy', async (_, copy) => {
+    const server = serve({ page: record({ teaser: 'Old teaser' }), copy })
+    const { wrapper, editor, type, typeTeaser, teaser } = await open()
+    await type('Mine')
+    await typeTeaser('My teaser')
+    editor.undo()
+    await vi.waitFor(() => expect(teaser()).toBe('Old teaser'))
+
+    server.page = record({ teaser: 'Old teaser', status: 'draft', updatedAt: 50 })
+    await editor.checkFreshness()
+
+    expect(editor.canRedo).toBe(true)
+    expect(editor.writesWorkingCopy).toBe(false)
+    editor.redo()
+    await vi.waitFor(() => expect(teaser()).toBe('My teaser'))
+    expect(await editor.save()).toBe(false)
+    expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true)
     expect(server.writes).toEqual([])
   })
 
