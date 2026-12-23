@@ -145,6 +145,39 @@ onUnmounted(() => stop?.())
       color: inherit;
       font: inherit;
     }
+    select {
+      appearance: none;
+      padding-right: var(--space-8);
+      background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 0),
+        linear-gradient(-45deg, transparent 50%, currentColor 0);
+      background-position: right 1.0625rem center, right 0.75rem center;
+      background-size: 0.3125rem 0.3125rem;
+      background-repeat: no-repeat;
+
+      @media (forced-colors: active) {
+        appearance: auto;
+        padding-right: var(--space-3);
+        background-image: none;
+      }
+    }
+    input::-webkit-search-cancel-button {
+      appearance: none;
+      width: 1.5rem;
+      height: 1.5rem;
+      cursor: pointer;
+      background:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        color: FieldText;
+      }
+    }
+  }
+  &__count:empty {
+    position: absolute;
   }
   &__count,
   &__role {
