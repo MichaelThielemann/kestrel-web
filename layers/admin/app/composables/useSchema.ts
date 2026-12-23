@@ -34,24 +34,26 @@ async function fetchSchema(api: ApiClient): Promise<FetchResult> {
   }
 }
 
-const loadInFlight = new WeakMap<object, Promise<SchemaOutcome>>()
+interface InFlight { generation: number; answer: Promise<SchemaOutcome> }
+
+const loadInFlight = new WeakMap<object, InFlight>()
 
 export function loadSchemaInto(state: { value: SchemaState }, api: ApiClient, scope: object, t: Translate): Promise<SchemaOutcome> {
   if (state.value.schema) return Promise.resolve('ok')
-  const running = loadInFlight.get(scope)
-  if (running) return running
   const generation = state.value.generation
+  const running = loadInFlight.get(scope)
+  if (running?.generation === generation) return running.answer
   const load = fetchSchema(api).then((result) => {
     if (state.value.generation !== generation) return 'ok' as const
     const error = result.outcome === 'failed' ? apiErrorText(t, result.failure, t('bootFailure.schemaLoadError')) : null
     state.value = { schema: result.schema, error, generation, forbidden: result.outcome === 'forbidden' }
     return result.outcome
-  }).finally(() => { loadInFlight.delete(scope) })
-  loadInFlight.set(scope, load)
+  }).finally(() => { if (loadInFlight.get(scope)?.answer === load) loadInFlight.delete(scope) })
+  loadInFlight.set(scope, { generation, answer: load })
   return load
 }
 
-const refreshInFlight = new WeakMap<object, Promise<SchemaOutcome>>()
+const refreshInFlight = new WeakMap<object, InFlight>()
 const lastRefreshedAt = new WeakMap<object, number>()
 
 /**
@@ -61,21 +63,21 @@ const lastRefreshedAt = new WeakMap<object, number>()
  * stale schema rather than clearing it; only a real 401 clears (the session itself is gone).
  */
 export function refreshSchemaInto(state: { value: SchemaState }, api: ApiClient, scope: object): Promise<SchemaOutcome> {
+  const generation = state.value.generation
   const running = refreshInFlight.get(scope)
-  if (running) return running
+  if (running?.generation === generation) return running.answer
 
   const lastAt = lastRefreshedAt.get(scope) ?? 0
-  if (Date.now() - lastAt < MIN_REFRESH_INTERVAL_MS) return Promise.resolve('ok')
+  if (state.value.schema && Date.now() - lastAt < MIN_REFRESH_INTERVAL_MS) return Promise.resolve('ok')
 
-  const generation = state.value.generation
   const refresh = fetchSchema(api).then((result) => {
     lastRefreshedAt.set(scope, Date.now())
     if (state.value.generation !== generation) return 'ok' as const
     if (result.outcome === 'unauthenticated') state.value = { schema: null, error: null, generation }
     else if (result.outcome === 'ok') state.value = { schema: result.schema, error: null, generation }
     return result.outcome
-  }).finally(() => { refreshInFlight.delete(scope) })
-  refreshInFlight.set(scope, refresh)
+  }).finally(() => { if (refreshInFlight.get(scope)?.answer === refresh) refreshInFlight.delete(scope) })
+  refreshInFlight.set(scope, { generation, answer: refresh })
   return refresh
 }
 

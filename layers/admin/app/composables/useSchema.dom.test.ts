@@ -110,4 +110,25 @@ describe('schema clients', () => {
     expect(primary.value).toBe('de')
     expect(has('delivery')).toBe(true)
   })
+
+  it('does not hand a load of the account before to the next one', async () => {
+    const before = useSchema().load()
+    useSchema().clear()
+    const after = useSchema().load()
+
+    expect(await after).toBe('ok')
+    await before
+    expect(requests).toBe(2)
+    expect(useSchema().schema.value).toEqual(answer)
+  })
+
+  it('refreshes for the next account although a refresh of the one before is still running or just ran', async () => {
+    await useSchema().load()
+    const before = useSchema().refresh()
+    useSchema().clear()
+    const after = useSchema().refresh()
+    await Promise.all([before, after])
+
+    expect(useSchema().schema.value).toEqual(answer)
+  })
 })

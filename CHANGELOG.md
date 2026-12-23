@@ -2253,6 +2253,7 @@
   just before leaving the page is followed on return.
 - A late status of a cancelled export no longer replaces the export started after it.
 - The messages and the unread count of the previous account are cleared on sign-out and on a change of account.
+- A schema load or refresh started for the previous account no longer answers for the next one.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in
   the library.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
