@@ -9,6 +9,7 @@ const SERVER_URL = `http://127.0.0.1:${EXTRA_PORTS.recordHeader}`;
 const DIR = join(WORK_DIR, "record-header");
 const WIDTHS = [1100, 1200, 1280, 1366, 1400, 1440, 1520, 1680, 1920];
 const LONG = "Ein sehr langer Seitentitel, der in der Kopfzeile des Editors keinen Platz mehr hat und gekürzt werden muss";
+const RAIL_OPENS = 1280;
 const COLLEAGUES = ["Alexandra Beispiel", "Maximilian Muster"];
 const AUTHOR = { username: "kopf-autor", password: "kopf autor passphrase" };
 
@@ -483,3 +484,79 @@ test("centres the icon of every button that shows nothing else", async ({ page }
   }));
   expect(off).toEqual([]);
 });
+
+test("says after a save of a live entry that it is saved, once, and then only that it is not live", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, await create({ kind: "live", type: "blog", title: "Gerade gespeichert" }));
+  const status = page.locator(".record-actions .editor-status");
+  await page.locator(".record-actions .editor-status-sr").evaluate((region) => {
+    new MutationObserver(() => {
+      document.body.dataset.said = `${document.body.dataset.said ?? ""}${region.textContent ?? ""}\n`;
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Gerade gespeichert, neu");
+  await page.locator(".record-actions button[type=submit]").click();
+  await expect(status).toHaveAttribute("data-state", "saved-now");
+  await expect(status).toHaveAccessibleName(/^Gespeichert, nicht live — /);
+  await expect(status).toHaveAccessibleName(/^Änderungen nicht live — /, { timeout: 8_000 });
+  const said = (await page.evaluate(() => document.body.dataset.said ?? "")).split("\n").filter(Boolean);
+  expect(said.filter((text) => !/werden gespeichert|Ungespeichert|nicht gespeichert/i.test(text))).toEqual([expect.stringMatching(/^Als Arbeitskopie gespeichert/)]);
+});
+
+for (const locale of ["de-DE", "en-US"]) {
+  test.describe(`${locale}, folding`, () => {
+    test.use({ locale });
+
+    test("shows each header action in the bar or in the menu at every width, and keeps it in the bar once it is there", async ({ page }) => {
+      test.setTimeout(300_000);
+      await signIn(page, []);
+      const names = locale === "de-DE" ? { cancel: "Abbrechen", unpublish: "Zurückziehen" } : { cancel: "Cancel", unpublish: "Unpublish" };
+      for (const kind of ["published", "live"] as const) {
+        const path = await create({ kind, type: kind === "published" ? "pages" : "blog", title: LONG });
+        await page.setViewportSize({ width: 1920, height: 900 });
+        await open(page, path);
+        const all = (await settled(page)).actions.filter((action) => !["save", "status", "live", "more", "working-copy-apply"].includes(action));
+        const first = new Map<string, number>();
+        await page.setViewportSize({ width: 1100, height: 900 });
+        for (let width = 1100; width <= 1920; width += 20) {
+          await page.setViewportSize({ width, height: 900 });
+          if (width === RAIL_OPENS) first.clear();
+          const shown = (await settled(page)).actions;
+          const gone = all.filter((action) => !shown.includes(action));
+          for (const action of all) {
+            if (!shown.includes(action)) expect(first.get(action), `${kind}: ${action} left the bar again at ${width}`).toBeUndefined();
+            else if (!first.has(action)) first.set(action, width);
+          }
+          if (gone.length === 0) continue;
+          await page.locator(".record-actions__more").click();
+          const items = await page.getByRole("menuitem").allInnerTexts();
+          await page.keyboard.press("Escape");
+          for (const action of gone) expect(items.some((item) => item.includes(action)), `${kind}: ${action} at ${width} in ${items.join(", ")}`).toBe(true);
+        }
+        const found = `${kind}: ${JSON.stringify([...first])}`;
+        expect(first.get(names.unpublish), found).toBeLessThanOrEqual(1440);
+        expect(first.get(names.cancel), found).toBeLessThanOrEqual(1560);
+      }
+    });
+
+    test("moves no action when somebody else arrives on the page", async ({ page }) => {
+      test.setTimeout(180_000);
+      await signIn(page, []);
+      const path = await create({ kind: "live", type: "blog", title: LONG });
+      for (const width of [1100, 1280, 1440, 1560, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.unrouteAll({ behavior: "wait" });
+        await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: [] } }));
+        await open(page, path);
+        const alone = await positions(page);
+        await page.unrouteAll({ behavior: "wait" });
+        await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: COLLEAGUES } }));
+        await open(page, path);
+        await expect(page.locator(".record-actions .presence-status")).toBeVisible();
+        expect(await positions(page), String(width)).toEqual(alone);
+        await expect(page.locator(".record-actions .presence-slot")).toHaveCount(1);
+      }
+    });
+  });
+}

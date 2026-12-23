@@ -102,6 +102,20 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(item?.textContent).not.toContain(en['workingCopy.apply'])
   })
 
+  it('puts publishing first in the phone menu when it is possible to publish', async () => {
+    const wrapper = await mount({ savesCopy: true, showHistory: true, canDelete: true, copy: { ...idle, pending: true, canApply: true, canDiscard: true } }, true)
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    expect(document.querySelector('.ui-menu__item')?.textContent?.trim()).toBe(en['common.publish'])
+  })
+
+  it('leaves publishing in its place in the phone menu while it is not possible', async () => {
+    const wrapper = await mount({ savesCopy: true, showHistory: true, copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } }, true)
+    await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    expect(document.querySelector('.ui-menu__item')?.textContent?.trim()).toBe(en['revisions.open'])
+  })
+
   it('offers discarding in the menu of more actions, and asks the page to open its confirmation', async () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canDiscard: true } })
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })

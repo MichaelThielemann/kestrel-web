@@ -3279,6 +3279,7 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.applyName': 'Veröffentlichen: Arbeitskopie',
   'workingCopy.discard': 'Arbeitskopie verwerfen',
   'workingCopy.word.saved': 'Änderungen nicht live',
+  'workingCopy.word.savedNow': 'Gespeichert, nicht live',
   'workingCopy.detail.saved': 'Als Arbeitskopie gespeichert — live steht noch die zuletzt veröffentlichte Fassung.',
   'workingCopy.info.live': 'Live: Speichern ändert nur die Arbeitskopie, nicht die Website.',
   'workingCopy.info.copy': 'Sie bearbeiten die Arbeitskopie. Die Website zeigt weiter die veröffentlichte Fassung.',

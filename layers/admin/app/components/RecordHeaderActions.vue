@@ -67,7 +67,7 @@ const isPhone = useIsPhone()
 const narrow = useMediaQuery('(max-width: 1099px)')
 const wraps = useMediaQuery('(max-width: 999px)')
 const root = ref<HTMLElement | null>(null)
-const { level } = useHeaderFold(
+const { level, brief } = useHeaderFold(
   root,
   computed(() => (!isPhone.value && narrow.value ? 5 : 0)),
   computed(() => (isPhone.value || wraps.value ? 'wraps' : narrow.value ? 'own' : 'beside')),
@@ -184,27 +184,37 @@ const transitionItems = computed(() => [
   ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
 ])
 
-const overflowItems = computed<MenuItem[]>(() => [
-  ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
-  ...(props.canWrite
-    ? [
-        { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
-        { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
-      ]
-    : []),
-  ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
-  ...transitionItems.value,
-  ...(props.transitions === undefined && props.workflow && props.canPublish
-    ? [
-        props.published
-          ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }
-          : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
-      ]
-    : []),
-  ...((applies.value || awaitsCopy.value) ? [{ label: t('common.publish'), value: 'applyCopy', disabled: applyOff.value || props.copy?.applying === true, ...(applyBlock.value === undefined ? {} : { hint: applyBlock.value }) }] : []),
-  ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
-  ...copyItems.value,
-])
+const publishingValues = computed(() => new Set(['publish', 'applyCopy', ...(props.transitions ?? []).filter((view) => view.transition.to === props.workflow?.live).map((view) => `transition:${view.transition.name}`)]))
+
+function publishingFirst<T extends { value: string, disabled: boolean }>(items: T[]): T[] {
+  const first = items.find((item) => publishingValues.value.has(item.value) && !item.disabled)
+  return first === undefined ? items : [first, ...items.filter((item) => item !== first)]
+}
+
+const overflowItems = computed<MenuItem[]>(() => {
+  const items = [
+    ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
+    ...(props.canWrite
+      ? [
+          { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
+          { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
+        ]
+      : []),
+    ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
+    ...transitionItems.value,
+    ...(props.transitions === undefined && props.workflow && props.canPublish
+      ? [
+          props.published
+            ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }
+            : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
+        ]
+      : []),
+    ...((applies.value || awaitsCopy.value) ? [{ label: t('common.publish'), value: 'applyCopy', disabled: applyOff.value || props.copy?.applying === true, ...(applyBlock.value === undefined ? {} : { hint: applyBlock.value }) }] : []),
+    ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
+    ...copyItems.value,
+  ]
+  return publishingFirst(items)
+})
 
 const overflowHandlers: Record<string, () => void> = {
   history: () => emit('history'),
@@ -232,6 +242,7 @@ function onOverflowSelect(value: string) {
 <template>
   <div ref="root" class="record-actions">
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
+    <slot v-if="!wraps" name="status" />
     <span v-if="inRow(showHistory, folded.history)" v-show="!folded.history" class="record-actions__fold">
       <KestrelUiTooltip side="bottom">
         <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
@@ -272,6 +283,7 @@ function onOverflowSelect(value: string) {
       <KestrelEditorStatus
         steady
         compact
+        :brief="brief"
         :dirty="dirty"
         :behind="behind"
         :saving="saving && !stepping"
@@ -295,7 +307,7 @@ function onOverflowSelect(value: string) {
         :locale="locale"
         :public-url="publicUrl"
       />
-      <slot name="status" />
+      <slot v-if="wraps" name="status" />
     </div>
 
     <div class="record-actions__main">

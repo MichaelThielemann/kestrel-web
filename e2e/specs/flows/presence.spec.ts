@@ -7,7 +7,7 @@ import { headerAction } from "../../support/header.ts";
 test.use({ storageState: EDITOR_STATE });
 
 async function adminSession(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
-  const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1920, height: 900 } });
   csp.context(context);
   return context.newPage();
 }
@@ -35,7 +35,7 @@ test("an editor sees who else has the page open, until that person leaves the ed
     await expect(other.getByRole("tooltip")).toContainText("Wird gerade auch von editor bearbeitet");
     await expect(line).toHaveAccessibleDescription("");
     await line.blur();
-    const firstAction = other.locator(".record-actions button:visible").first();
+    const firstAction = other.locator(".record-actions button:visible:not(.presence-status)").first();
     const before = await firstAction.boundingBox();
     await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von editor bearbeitet" })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();

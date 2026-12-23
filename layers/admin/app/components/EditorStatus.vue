@@ -46,6 +46,8 @@ const props = defineProps<{
 
   compact?: boolean
 
+  brief?: boolean
+
   savedAt?: number | null
 
   workingCopy?: boolean
@@ -106,7 +108,7 @@ const storedAt = computed(() => {
 const phone = useIsPhone()
 const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
 const narrowHead = useMediaQuery('(max-width: 1099px)')
-const short = computed(() => props.compact && (phone.value || narrow.value))
+const short = computed(() => props.compact && (phone.value || narrow.value || props.brief))
 
 function savedWord(at: number | null, reference: number): string {
   if (at === null || short.value) return t('editorStatus.word.saved')
@@ -128,7 +130,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved')] : []),
+    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved'), t('workingCopy.word.savedNow')] : []),
     ...samples.map((age) => savedWord(at - age, at)),
     ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
@@ -149,7 +151,12 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
-  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
+  if (props.workingCopy) {
+    const detail = t('workingCopy.detail.saved')
+    return savedNow.value
+      ? { state: 'saved-now', tone: 'green', word: t('workingCopy.word.savedNow'), detail }
+      : { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail }
+  }
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value
   return { state: 'rest', tone: 'neutral', word: savedWord(at, now.value), detail, ...(short.value && at !== null ? { when: savedWhen(at, now.value) } : {}) }
@@ -472,6 +479,17 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
 
   @include mixins.hover {
     color: var(--k-text);
+  }
+
+  @media (max-width: 40rem) {
+    position: relative;
+    justify-content: center;
+    min-inline-size: var(--k-h-target-min);
+    min-block-size: var(--k-h-target-min);
+
+    span {
+      @include mixins.sr-only;
+    }
   }
 }
 </style>

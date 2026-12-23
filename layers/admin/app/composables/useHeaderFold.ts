@@ -30,10 +30,14 @@ function roomFor(bar: HTMLElement, room: FoldRoom): number {
 /**
  * The fold step of a record header: the lowest one from `floor` up at which the actions, at their natural width, fit
  * their `room`; `floor` itself where the row wraps. The bar carries `data-tight` from step 8 on, and focus on an
- * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger.
+ * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. The step is
+ * chosen with a `brief` status and the same place for the presence slot whoever is on the page, so neither the age of a
+ * save nor an arrival ever folds an action. `brief` stays set where the longer status does not fit; where the slot then
+ * does not fit with its names, `data-presence="compact"` on the bar holds it at the count, for which the title gives way.
  */
 export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>) {
   const level = ref(floor.value)
+  const brief = ref(false)
   let observer: ResizeObserver | null = null
   let running = false
   let again = false
@@ -76,11 +80,22 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     }
   }
 
+  async function setBrief(on: boolean): Promise<void> {
+    brief.value = on
+    await nextTick()
+  }
+
   async function measure(): Promise<void> {
     let step = floor.value
+    const bounded = room.value !== 'wraps'
+    brief.value = bounded
+    barOf()?.setAttribute('data-presence', room.value === 'own' ? 'own' : 'measure')
     await apply(step)
-    if (room.value === 'wraps') return
-    while (!fits() && step < FOLD_STEPS) await apply(++step)
+    while (bounded && !fits() && step < FOLD_STEPS) await apply(++step)
+    await setBrief(false)
+    if (bounded && !fits()) await setBrief(true)
+    barOf()?.removeAttribute('data-presence')
+    if (bounded && !fits()) barOf()?.setAttribute('data-presence', 'compact')
   }
 
   async function fit(): Promise<void> {
@@ -125,5 +140,5 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     observer = null
   })
 
-  return { level }
+  return { level, brief }
 }

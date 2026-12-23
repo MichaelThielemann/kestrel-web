@@ -113,7 +113,7 @@ describe('RecordHeaderActions', () => {
     await trigger.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)
-    expect(items).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['common.publish'], en['common.delete']])
+    expect(items).toEqual([en['common.publish'], en['revisions.open'], en['history.undo'], en['history.redo'], en['common.delete']])
   })
 
   it('puts the menu after cancel and save on a phone, ahead of the status', async () => {
@@ -248,7 +248,7 @@ describe('RecordHeaderActions', () => {
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item'))
-    expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.publish'], en['common.delete']])
+    expect(items.map((el) => el.textContent)).toEqual([en['common.publish'], en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.delete']])
     items.find((el) => el.textContent === en['editor.duplicate'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await vi.waitFor(() => expect(wrapper.emitted('duplicate')).toEqual([[]]))
   })

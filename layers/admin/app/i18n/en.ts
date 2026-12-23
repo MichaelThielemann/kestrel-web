@@ -3277,6 +3277,7 @@ export const en = {
   'workingCopy.applyName': 'Publish: working copy',
   'workingCopy.discard': 'Discard working copy',
   'workingCopy.word.saved': 'Changes not live',
+  'workingCopy.word.savedNow': 'Saved, not live',
   'workingCopy.detail.saved': 'Saved as a working copy — the live page still shows the last published version.',
   'workingCopy.info.live': 'Live: saving changes only the working copy, not the website.',
   'workingCopy.info.copy': 'You are editing the working copy. The website still shows the published version.',

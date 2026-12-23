@@ -1558,16 +1558,23 @@
 - The head of the record editor shows "Save" and "Publish" also for a live entry. The buttons are named "Save: to the
   working copy" and "Publish: working copy", their tooltips and the menu entry that discards the copy keep the full
   wording.
-- While a live entry has a working copy, the save status reads "Changes not live". In the phone menu, the entry that
-  publishes the copy reads "Publish". An i button beside the live status says what saving a live entry does and what the
-  copy is; the permanent notes about that above the editor are gone. The notes about changes of somebody else, four
-  eyes, a leftover copy and a loaded copy that is not saved stay.
+- While a live entry has a working copy, the save status reads "Changes not live", and for four seconds after a save
+  "Saved, not live" with a check mark. In the phone menu, the entry that publishes the copy reads "Publish". An i button
+  beside the live status says what saving a live entry does and what the copy is; the permanent notes about that above
+  the editor are gone. The notes about changes of somebody else, four eyes, a leftover copy and a loaded copy that is not
+  saved stay.
 - Admin texts, for a project that overrides them: `workingCopy.notice.live` and `workingCopy.notice.own` are gone;
   `workingCopy.info.live`, `workingCopy.info.copy`, `workingCopy.saveName` and `workingCopy.applyName` are new;
-  `workingCopy.word.saved` now reads "Changes not live".
+  `workingCopy.word.saved` now reads "Changes not live", and `workingCopy.word.savedNow` is new.
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.
+- On the page of a record, the line that names who else is editing stands before the header actions. It shows the names
+  where there is free room and their number otherwise. Without anybody else it keeps no room, so "Unpublish" and "Cancel"
+  stay in the header at narrower widths, and somebody arriving moves and folds no action. The age of the last save gives
+  way to the tooltip before an action folds.
+- In the phone menu of the record editor, "Publish" stands first while publishing is possible.
+- Below 40rem the "Open page" link beside the live status shows its icon only; its name stays for assistive technology.
 - The bar of a selected row is a straight stripe over the full height of the row, whose two left corners are square; the
   block tree, the folder tree and the version history keep it in forced colours. In the block tree the bar starts at the
   edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for

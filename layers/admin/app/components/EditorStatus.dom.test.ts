@@ -487,11 +487,11 @@ describe('a steady save status', () => {
     const ghosts = word.findAll('.editor-status__ghost')
     const ago = (time: string) => en['editorStatus.word.savedAgo'].replace('{time}', time)
     const texts = ghosts.map((ghost) => ghost.text())
-    expect(texts.slice(0, 8)).toEqual([
+    expect(texts.slice(0, 9)).toEqual([
       en['editorStatus.word.saving'], en['editorStatus.word.unsaved'], en['editorStatus.word.behind'], en['editorStatus.word.saved'],
-      en['workingCopy.word.saved'], ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
+      en['workingCopy.word.saved'], en['workingCopy.word.savedNow'], ago('59 min. ago'), ago('23 hr. ago'), ago('6 days ago'),
     ])
-    expect(texts).toHaveLength(8)
+    expect(texts).toHaveLength(9)
     expect(ghosts.every((ghost) => ghost.attributes('aria-hidden') === 'true')).toBe(true)
     expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['editorStatus.word.unsaved']} — ${en['editorStatus.detail.unsaved']}`)
     wrapper.unmount()
@@ -543,6 +543,25 @@ describe('EditorStatus with a working copy', () => {
     wrapper.unmount()
     return text
   }
+
+  it('says for a moment after a save that the changes are saved, and then only that they are not live', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, saving: true, workflow: live, status: 'published' } })
+    await wrapper.setProps({ saving: false, dirty: false, workingCopy: true })
+    expect(wrapper.get('.editor-status').attributes('data-state')).toBe('saved-now')
+    expect(wrapper.get('.editor-status').attributes('data-tone')).toBe('green')
+    expect(wrapper.get('.editor-status__word').text()).toBe(en['workingCopy.word.savedNow'])
+    expect(wrapper.find('.editor-status svg').exists()).toBe(true)
+    const announced = wrapper.get('.editor-status-sr').text()
+    expect(announced).toBe(en['workingCopy.detail.saved'])
+
+    await vi.advanceTimersByTimeAsync(4_500)
+    expect(wrapper.get('.editor-status').attributes('data-state')).toBe('rest')
+    expect(wrapper.get('.editor-status__word').text()).toBe(en['workingCopy.word.saved'])
+    expect(wrapper.get('.editor-status-sr').text()).toBe(announced)
+    wrapper.unmount()
+    vi.useRealTimers()
+  })
 
   it('says the saved changes are not live while the page shows the published version', async () => {
     expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.saved'])

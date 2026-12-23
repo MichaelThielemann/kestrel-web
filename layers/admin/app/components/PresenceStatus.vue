@@ -138,6 +138,44 @@ onUnmounted(() => {
     }
   }
 
+  .record-actions .presence-slot:empty {
+    display: none;
+  }
+
+  [data-presence='measure'] {
+    .record-actions .presence-slot {
+      display: none;
+    }
+
+    .record-title--fit .record-title__text {
+      min-width: calc(12ch + var(--k-space-10));
+    }
+  }
+
+  [data-presence='own'] .record-actions .presence-slot {
+    display: inline-flex;
+  }
+
+  [data-presence='own'],
+  [data-presence='compact'] {
+    .record-actions .presence-slot {
+      flex: none;
+      width: var(--k-h-target-min);
+      min-width: 0;
+    }
+
+    .record-actions .presence-status {
+      justify-content: center;
+      gap: var(--k-space-2);
+      width: 100%;
+      padding: 0;
+    }
+  }
+
+  [data-presence='compact'] .record-title--fit .record-title__text {
+    min-width: calc(12ch - var(--k-space-16) - var(--k-space-2));
+  }
+
   .presence-status {
     display: inline-flex;
     align-items: center;
