@@ -6,6 +6,7 @@ import { envFile, renderTemplate, templateValues } from "./render.mjs";
 
 const ENV_FILE = ".env";
 const OWNER_ONLY = 0o600;
+const FEATURE_FILES = { "app/blocks/Search.vue": "delivery" };
 
 export function readVersions(packageRoot) {
   const parsed = JSON.parse(readFileSync(join(packageRoot, "versions.json"), "utf8"));
@@ -36,6 +37,7 @@ export function projectFiles(answers, versions, templateDir) {
   const values = templateValues(answers, versions);
   const files = new Map();
   for (const entry of templateEntries(templateDir)) {
+    if (entry in FEATURE_FILES && !answers.features.includes(FEATURE_FILES[entry])) continue;
     files.set(targetName(entry), renderTemplate(readFileSync(join(templateDir, entry), "utf8"), values));
   }
   files.set(ENV_FILE, envFile(answers, hashPassword(answers.password), randomBytes(32).toString("hex"), randomBytes(32).toString("hex")));

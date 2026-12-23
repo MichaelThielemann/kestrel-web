@@ -1,4 +1,4 @@
-/** The texts of the public site's frame (skip link, labels, error page, preview notices) a project can override. */
+/** The texts of the public site's frame (skip link, labels, error page, preview notices, search) a project can override. */
 export const SITE_TEXT_KEYS = [
   "skipLink",
   "navigationLabel",
@@ -19,6 +19,16 @@ export const SITE_TEXT_KEYS = [
   "previewHiddenBlock",
   "previewHiddenBlocks",
   "previewHiddenBlocksOne",
+  "searchLabel",
+  "searchMore",
+  "searchLoading",
+  "searchEmpty",
+  "searchResults",
+  "searchResultsOne",
+  "searchError",
+  "searchRetry",
+  "searchUnavailable",
+  "searchNoScript",
 ] as const;
 
 export type SiteTextKey = (typeof SITE_TEXT_KEYS)[number];

@@ -102,6 +102,7 @@ describe("projectFiles", () => {
       "README.md",
       "app/blocks/Hero.vue",
       "app/blocks/Prose.vue",
+      "app/blocks/Search.vue",
       "kestrel.config.ts",
       "nuxt.config.ts",
       "package.json",
@@ -122,10 +123,21 @@ describe("projectFiles", () => {
     for (const [path, labels] of [
       ["app/blocks/Hero.vue", ["Heading", "Subheading", "Call to action"]],
       ["app/blocks/Prose.vue", ["Text"]],
+      ["app/blocks/Search.vue", ["Search"]],
     ] as const) {
       const block = text(map, path);
       for (const label of labels) expect(block).toMatch(new RegExp(`label: \\{ en: '${label}', de: '[^']+' \\}`));
     }
+  });
+
+  it("writes the search block only for a site with static delivery, which writes the file it searches", () => {
+    expect(files({ features: ["sanitizeSvg", "delivery"] }).has("app/blocks/Search.vue")).toBe(true);
+    expect(files({ features: ["sanitizeSvg", "links"] }).has("app/blocks/Search.vue")).toBe(false);
+  });
+
+  it("uses the same search block as the playground", () => {
+    const playground = readFileSync(new URL("../../playground/app/blocks/Search.vue", import.meta.url), "utf8");
+    expect(text(files({}), "app/blocks/Search.vue")).toBe(playground);
   });
 
   it("limits the starter Prose block to H2 to H4 and a narrow set of formats", () => {

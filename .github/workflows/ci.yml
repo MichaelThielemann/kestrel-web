@@ -58,6 +58,9 @@ jobs:
       - run: pnpm vitest run layers/admin/public-bundle.e2e.test.ts
         env:
           KESTREL_BUNDLE_E2E: "1"
+      - run: pnpm vitest run layers/public/site-search-bundle.e2e.test.ts
+        env:
+          KESTREL_BUNDLE_E2E: "1"
   e2e:
     runs-on: ubuntu-latest
     strategy:

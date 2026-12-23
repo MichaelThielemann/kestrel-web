@@ -56,7 +56,7 @@ An argument is visible to every user of the machine in the process list while th
 ## What it writes
 
 `package.json`, `nuxt.config.ts`, `kestrel.config.ts`, `shared/model.ts`,
-`shared/collections-ui.ts`, two example blocks under `app/blocks/`, `tsconfig.json`,
+`shared/collections-ui.ts`, two example blocks under `app/blocks/` (and with `delivery` a search block), `tsconfig.json`,
 `pnpm-workspace.yaml` (the `allowBuilds` list Nuxt needs, the supply-chain settings below and the `overrides` that resolve Nuxt's
 `glob` and `minimatch` to releases without known advisories, ignored by the other managers, and an
 `auditConfig` that ignores the single advisory GHSA-gcqx-w48m-w2h4 in `deepmerge`, which only Nuxt's build

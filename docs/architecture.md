@@ -3090,6 +3090,16 @@ description field's placeholder and in the SERP preview (`useSiteDescription(loc
 mount or locale change; the preview shows a note instead of the no-description text while the value is missing
 because of a failed request), so an empty field shows what will actually be delivered.
 
+## Site search
+
+`app/composables/useSiteSearch.ts` (`layers/public`) holds the loading and the state: one file per URL and tab, shared
+by its users, the request aborted when the last one unmounts. `app/utils/site-search.ts` is the pure part: parsing the
+file, normalisation, matching, ranking and the highlight segments. MiniSearch is imported with `import()` in the
+composable only, in the browser only, and `layers/public/nuxt.config.ts` turns prefetch and preload off for its
+chunk; `layers/public/site-search-bundle.e2e.test.ts` builds a site with and without a search and checks both.
+The layer renders no search interface: `playground/app/blocks/Search.vue` and the block of the `create-kestrel`
+template are the same file.
+
 ## Layouts
 `[...slug].vue` and `_preview/[key].vue` opt out of Nuxt's route-meta layout (`definePageMeta({ layout:
 false })`) and render `<NuxtLayout :name="resolvePageLayout(page.layout)" fallback="default">`

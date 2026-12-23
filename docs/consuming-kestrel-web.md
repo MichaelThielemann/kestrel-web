@@ -3032,7 +3032,10 @@ The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbid
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
 `previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewHiddenBlock` (the label of a
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
-note of the preview tab about the hidden blocks it leaves out; the second for exactly one); a key that does not exist is a
+note of the preview tab about the hidden blocks it leaves out; the second for exactly one), and those of the search
+block ("Site search", §8.5): `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty` (with `{query}`),
+`searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchError`, `searchRetry`,
+`searchUnavailable` and `searchNoScript`; a key that does not exist is a
 type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another
@@ -4089,8 +4092,8 @@ granted a write permission. On a static site, a form posts to a service built fo
 straight from the browser, or through a rule of the static host that forwards that one path to the service and not to
 the origin. The Node app stays editorial and stores no visitor data. A route of your own in `server/api/` runs on the
 origin and makes it a public write endpoint: visitors depend on it again, and it takes their data, so the warning above
-applies in full. A search can run at an external service that reads the exported pages or the index files of the export
-(§8, "Index files"); it needs no origin either.
+applies in full. For a search of the site's own pages, see "Site search"; a search can also run at an external service
+that reads the exported pages or the index files of the export (§8, "Index files"). Neither needs the origin.
 
 Which of the two to take depends on who may see the address of the service. A form that posts straight from the
 browser to the service needs nothing at the static host; the service's address is in the page. When the address
@@ -4120,6 +4123,60 @@ certificate, limit it at the host.
 
 A route of your own on the origin that writes is not reached from the static host while the `admin` list is set: the
 request counts as an admin access (see "Forwarding paths to the origin").
+
+### Site search
+
+`useSiteSearch()` searches the pages of a site in the visitor's browser. It reads one JSON file per language from the
+site itself, `/_search/<locale>.json` below `app.baseURL`, the file `kestrel-delivery-static` writes with its `search`
+option:
+
+```json
+{ "version": 1, "locale": "de", "entries": [{ "url": "/leistungen", "title": "…", "description": "…", "headings": ["…"], "text": "…" }] }
+```
+
+The preset does not yet configure that option or serve the file at the origin.
+
+The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
+matching library, MiniSearch, is loaded with it: a site that does not use the composable ships none of it. The only
+request is the one for the file, the same for every visitor; the term is not sent, stored, logged or written into the
+address. The static host should answer the file with `Cache-Control: no-cache`, so that a withdrawn page does not live
+on in caches. The strict `script-src 'self'` and `connect-src 'self'` are enough.
+
+```ts
+const { query, status, total, hits, showMore, warm, retry, clear } = useSiteSearch()
+```
+
+- `query` is shared by every user of the composable and survives a client-side navigation.
+- `status` is `idle` (no search, and always on the server), `loading`, `ready`, `unavailable` (no file, or one of
+  another version) or `error` (the file could not be fetched; `retry()` asks again).
+- `hits` holds `{ url, title, excerpt, score }`, best first, `limit` at a time; `showMore()` adds as many again and
+  `total` counts all of them. `title` and `excerpt` are lists of `{ text, match }`: render each `text` as text, with
+  `<mark>` around a match. Do not render them as HTML.
+
+| Option | Default | |
+|---|---|---|
+| `locale` | the page's | a string, ref or getter |
+| `limit` | 10 | hits per step |
+| `minLength` | 2 | characters before a query searches |
+| `debounceMs` | 150 | wait after the last change of the query |
+| `excerptLength` | 180 | characters |
+| `prefix` | `true` | a word matches as the start of a longer one |
+| `fuzzy` | 0.2 | share of a word's length that may be misspelt, from 4 characters; `false` turns it off |
+| `infix` | `true` | a word matches inside a longer one, from 4 characters |
+| `boost` | `{ title: 4, headings: 2, description: 1.5, text: 1 }` | field weights |
+| `normalize` | lower case, `ß` as `ss`, German umlauts written out, accents dropped | `(token, locale) => string`, replaces it |
+
+A page has to hold every word of the query, or any word when no page holds all. A page that holds the words as they are
+or as word starts ranks above one that holds them only inside a word or misspelt.
+
+Limits: there is no stemming; a long compound does not find its parts ("Baugenehmigung" does not find "Genehmigung
+für den Bau"); "mull" is not the start of "Müll", which is compared as "muell" in German; inside a word at most 50
+different words are looked up. A page set to `noindex` is not in the file, so it is not in the search either.
+
+**The search block.** `create-kestrel` writes `app/blocks/Search.vue` into a project with `delivery`: a labelled search
+field, the hits as a list of links, the number of hits announced to screen readers and a button for more. It is a
+file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
+site texts ("The site's own frame texts", §5).
 
 ### A rate limit of your own
 
