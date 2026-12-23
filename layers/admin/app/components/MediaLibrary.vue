@@ -160,6 +160,11 @@ function onBarClear() {
   selection.clearListed()
   void nextTick(() => { if (focusLost()) focusReturn.refocus() })
 }
+const barProps = computed(() => ({
+  label: selectionLabel(selection.count.value), pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value, busy: opsBusy.value,
+  canDelete: mediaCaps.canDeleteTargets(selection.selectedTargets()), trash: removal.trashing.value, canDetails: !detailWide.value && detail.selected.value !== null,
+  onDetails: () => { detailOpen.value = true }, onSelectAll: selection.selectAll, onClear: onBarClear, onKeydown: keyboard.onBarKeydown, onDelete: () => { void askRemove(selection.selectedTargets()) },
+}))
 
 const intake = useMediaIntake({
   deps, ops: opsPort, refresh: mediaRefresh, folder, error,
@@ -212,28 +217,25 @@ defineExpose({ clearSelection: selection.clearListed })
       :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" @navigate="lib.navigate" @new-folder="intake.openNewFolder"
     />
     <div class="media-library__main" :class="{ 'media-library__main--tree': lib.foldersAvailable.value }" @click.self="onBackgroundClick">
-    <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate">
-      <template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
-        <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
-      </template>
-    </KestrelMediaPathBar>
-    <div class="media-library__tools" :class="{ 'media-library__tools--stacked': mode === 'library' }">
+    <div class="media-library__tools">
       <KestrelMediaToolbar
         :class="{ 'media-library__covered': mode === 'library' && showBar }"
-        :view="view" :search="search" :disabled="!!error"
+        :split="mode !== 'library'" :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
         :loading="loading && !error" :result-count="loading || error || libraryEmpty ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :names-only="searchActive && searchListed && searchNamesOnly" :quiet-count="mediaUploads.active.value"
         :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
-      />
-      <KestrelMediaSelectionBar
-        v-if="showBar"
-        :label="selectionLabel(selection.count.value)" :page-count="selection.selectableCount.value" :all-selected="selection.allSelected.value"
-        :can-delete="mediaCaps.canDeleteTargets(selection.selectedTargets())" :trash="removal.trashing.value" :busy="opsBusy" :can-details="!detailWide && detail.selected.value !== null" @details="detailOpen = true"
-        @select-all="selection.selectAll" @clear="onBarClear" @delete="askRemove(selection.selectedTargets())" @keydown="keyboard.onBarKeydown"
-      />
+      >
+        <template #path>
+          <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
+            <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
+          </template></KestrelMediaPathBar>
+        </template>
+        <template v-if="mode !== 'library' && showBar" #selection><KestrelMediaSelectionBar v-bind="barProps" /></template>
+      </KestrelMediaToolbar>
+      <KestrelMediaSelectionBar v-if="mode === 'library' && showBar" v-bind="barProps" />
     </div>
     <KestrelUiLiveStatus :message="selectionStatus" />
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
@@ -245,7 +247,7 @@ defineExpose({ clearSelection: selection.clearListed })
       <span class="media-library__alert-row">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
-      <div ref="itemsRef" class="media-library__items" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
+      <div ref="itemsRef" class="media-library__items" @click.self="onBackgroundClick" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
         <KestrelUiAlert v-if="error" variant="error">
           <span class="media-library__alert-row"><KestrelUiMessageLines :text="error" /><KestrelUiButton v-if="lib.loadFailed.value" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></span>
         </KestrelUiAlert>
@@ -317,6 +319,7 @@ defineExpose({ clearSelection: selection.clearListed })
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  background: var(--k-bg-surface);
 }
 .media-library__body {
   display: flex;
@@ -326,41 +329,41 @@ defineExpose({ clearSelection: selection.clearListed })
 .media-library__main {
   display: flex;
   flex-direction: column;
-  gap: var(--k-space-10);
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  padding-block-end: var(--k-space-8);
 }
-.media-library__main { padding: var(--k-space-12); }
 .media-library__main > :not(.media-library__items) { flex: 0 0 auto; }
-@media (max-width: 40rem) {
-  .media-library__body { flex-direction: column; }
-  .media-library__body > :deep(.media-folders) { padding: var(--k-space-12) var(--k-space-12) 0; }
-  .media-library__main { padding-block-start: var(--k-space-8); }
-  .media-library__main--tree > :deep(.media-pathbar .media-pathbar__segments) { display: none; }
-}
-.media-library__tools { display: flex; flex-direction: column; gap: var(--k-space-10); }
-.media-library__tools--stacked {
-  position: relative;
+.media-library__main > :not(.media-library__tools, .media-library__items) { margin: var(--k-space-8) var(--k-space-8) 0; }
+.media-library__tools {
+  display: grid;
+  padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-8);
+  border-block-end: var(--k-line) solid var(--k-border);
 
-  > .media-selection-bar { position: absolute; inset: 0 0 auto; }
+  > * {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  > .media-selection-bar {
+    align-self: center;
+  }
 }
 .media-library__covered { visibility: hidden; }
 @media (max-width: 40rem) {
-  .media-library__tools--stacked {
-    > .media-selection-bar { position: static; }
-    > .media-library__covered { display: none; }
-  }
+  .media-library__body { flex-direction: column; }
+  .media-library__body > :deep(.media-folders) { padding: var(--k-space-8) var(--k-space-8) 0; }
+  .media-library__main--tree :deep(.media-pathbar__segments) { display: none; }
 }
 .media-library__items {
-  --media-library-pad: calc(var(--k-focus-width) + var(--k-space-4) + 2 * var(--k-line-strong));
+  --media-library-pad: var(--k-space-8);
   --ui-table-sticky-top: calc(-1 * var(--media-library-pad));
   flex: 1 1 auto;
   min-height: min(10rem, 25svh);
   overflow: auto;
   padding: var(--media-library-pad);
-  margin-inline: calc(-1 * var(--media-library-pad));
 }
 .media-library__dropzone {
   position: absolute;
@@ -389,8 +392,8 @@ defineExpose({ clearSelection: selection.clearListed })
   border-radius: var(--k-radius-md);
   box-shadow: var(--k-shadow-popover);
 }
-.media-library__follow-up { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
-.media-library__follow-up--empty { margin-block-start: calc(var(--k-space-10) * -1); }
+.media-library__follow-up { font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
+.media-library__main > .media-library__follow-up--empty { margin-block-start: 0; }
 .media-library__dismissible { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__empty--after { padding-block: var(--k-space-16); }

@@ -1086,11 +1086,11 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) takes the toolbar's place in the library while
     anything is selected: the count, "Select all n on this page", "Move to trash" ("Delete" without the
     trash) when the role may delete everything selected (not rendered otherwise) and "Clear selection". It
-    lies over the hidden toolbar's box, so the listing keeps its place when the first item is selected. In a multi-pick it sits below the toolbar, so
-    search and upload stay reachable, counts the listed picks as "selected here" (the footer counts all
-    picks), and "Clear selection" drops only the listed picks. "Use selected" stays in the footer. The
-    upload panel and the follow-up line are not part of the toolbar and stay where they are. A
-    `LiveStatus` that stays mounted announces the count and "Selection cleared".
+    lies over the hidden toolbar's box, so the listing keeps its place when the first item is selected. In a
+    multi-pick it takes the place of the path and the count only, so search, filters and upload stay reachable,
+    counts the listed picks as "selected here" (the footer counts all picks), and "Clear selection" drops only the
+    listed picks. "Use selected" stays in the footer. The upload panel and the follow-up line are not part of the
+    toolbar and stay where they are. A `LiveStatus` that stays mounted announces the count and "Selection cleared".
   - Keyboard (`useMediaKeyboard()`, one listener on the listing). The tiles or rows are one tab stop
     (roving `tabindex`); the arrow keys move it, Home and End to the ends. Up and down go to the tile in the
     same column of the next row, counting the cells of upload tiles, or to the nearest tile of that row when
@@ -1265,7 +1265,8 @@ Kit inventory:
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
 - `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen;
-  with `multiple` every chosen option carries the check.
+  with `multiple` every chosen option carries the check. `iconOnly` shows each option's icon alone, keeps the label
+  as its accessible name and shows it in a `Tooltip`.
 - `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may
   carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a

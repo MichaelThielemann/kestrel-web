@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ToggleGroupRoot, ToggleGroupItem } from 'reka-ui'
+import { Primitive, ToggleGroupRoot, ToggleGroupItem } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import UiTooltip from './Tooltip.vue'
 import type { IconName } from '../../utils/icons'
 import { boundaryCast } from '#kestrel/cast'
 
@@ -11,8 +12,9 @@ const props = withDefaults(
     multiple?: boolean
     disabled?: boolean
     checkmark?: boolean
+    iconOnly?: boolean
   }>(),
-  { multiple: false, disabled: false, checkmark: false },
+  { multiple: false, disabled: false, checkmark: false, iconOnly: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -37,21 +39,23 @@ function onUpdate(v: unknown) {
     :type="multiple ? 'multiple' : 'single'"
     :disabled="disabled"
     class="ui-btngroup"
-    :class="{ 'ui-btngroup--pills': multiple }"
+    :class="{ 'ui-btngroup--pills': multiple, 'ui-btngroup--icons': iconOnly }"
     @update:model-value="onUpdate"
   >
-    <ToggleGroupItem
-      v-for="o in options"
-      :key="o.value"
-      :value="o.value"
-      :disabled="disabled || o.disabled"
-      class="ui-btngroup__item"
-    >
-      <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="multiple ? 14 : 16" />
-      <UiIcon v-else-if="o.icon" :name="o.icon" :size="multiple ? 14 : 16" />
-      {{ o.label }}
-      <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
-    </ToggleGroupItem>
+    <component :is="iconOnly ? UiTooltip : Primitive" v-for="o in options" :key="o.value" v-bind="iconOnly ? {} : { asChild: true }">
+      <ToggleGroupItem
+        :value="o.value"
+        :disabled="disabled || o.disabled"
+        class="ui-btngroup__item"
+      >
+        <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="multiple ? 14 : 16" />
+        <UiIcon v-else-if="o.icon" :name="o.icon" :size="multiple ? 14 : 16" />
+        <span v-if="iconOnly" class="ui-btngroup__vh">{{ o.label }}</span>
+        {{ iconOnly ? '' : o.label }}
+        <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
+      </ToggleGroupItem>
+      <template v-if="iconOnly" #content>{{ o.label }}</template>
+    </component>
   </ToggleGroupRoot>
 </template>
 
@@ -113,6 +117,15 @@ function onUpdate(v: unknown) {
       &[data-disabled][aria-pressed='true'] {
         box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-disabled-text);
       }
+    }
+
+    &--icons .ui-btngroup__item {
+      min-inline-size: var(--k-h-row);
+      padding: 0 var(--k-space-6);
+    }
+
+    &__vh {
+      @include mixins.sr-only;
     }
 
     &__count {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
-import { parseMediaTypeFilter, type MediaTypeFilter } from '../utils/library'
-import { parseMediaUsageFilter, type MediaUsageFilter } from '../composables/useMediaUsage'
+import type { MediaTypeFilter } from '../utils/library'
+import type { MediaUsageFilter } from '../composables/useMediaUsage'
 import { useT } from '#kestrel-admin/composables/useT'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
@@ -29,6 +29,7 @@ const props = defineProps<{
   usageShown?: number
   usageListed?: number
   usageUnavailable?: boolean
+  split?: boolean
 }>()
 const emit = defineEmits<{
   'update:view': [View]
@@ -44,7 +45,7 @@ const { t } = useT()
 
 const VIEW_OPTIONS = computed<{ label: string; value: string; icon: IconName }[]>(() => [
   { label: t('mediaToolbar.viewGrid'), value: 'grid', icon: 'layout-grid' },
-  { label: t('mediaToolbar.viewTable'), value: 'table', icon: 'table' },
+  { label: t('mediaToolbar.viewTable'), value: 'table', icon: 'list' },
 ])
 
 const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]>(() => (
@@ -58,33 +59,42 @@ const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]
       ]
 ))
 
-const typeFilterModel = computed<string | string[] | null>({
-  get: () => props.typeFilter ?? 'all',
-  set: (v) => { if (typeof v === 'string') emit('update:typeFilter', parseMediaTypeFilter(v)) },
+const activeFilters = computed(() =>
+  (TYPE_FILTER_OPTIONS.value.length > 1 && (props.typeFilter ?? 'all') !== 'all' ? 1 : 0)
+  + (props.usageFilter != null && props.usageFilter !== 'all' ? 1 : 0))
+const hasFilters = computed(() => TYPE_FILTER_OPTIONS.value.length > 1 || props.usageFilter != null || !!props.sort)
+
+const root = ref<HTMLElement | null>(null)
+const folded = ref(false)
+let observer: ResizeObserver | null = null
+function measure() {
+  const width = root.value?.getBoundingClientRect().width
+  if (!width) return
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  folded.value = width < rem * (props.split ? 56 : 75)
+}
+onMounted(() => {
+  measure()
+  if (!root.value || typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(measure)
+  observer.observe(root.value)
+})
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
 })
 
-const SORT_OPTIONS = computed(() => [
-  { label: t('mediaToolbar.sortNewest'), value: '-createdAt' },
-  { label: t('mediaToolbar.sortOldest'), value: 'createdAt' },
-  { label: t('mediaToolbar.sortNameAsc'), value: 'filename' },
-  { label: t('mediaToolbar.sortNameDesc'), value: '-filename' },
-  { label: t('mediaToolbar.sortLargest'), value: '-size' },
-  { label: t('mediaToolbar.sortSmallest'), value: 'size' },
-])
-const sortModel = computed<string | null>({
-  get: () => props.sort ?? null,
-  set: (v) => { if (v) emit('update:sort', v) },
-})
-
-const USAGE_OPTIONS = computed(() => [
-  { label: t('media.usage.filterAll'), value: 'all' },
-  { label: t('media.usage.filterUsed'), value: 'used' },
-  { label: t('media.usage.filterUnused'), value: 'unused' },
-])
-const usageModel = computed<string | null>({
-  get: () => props.usageFilter ?? 'all',
-  set: (v) => emit('update:usageFilter', parseMediaUsageFilter(v)),
-})
+const filterProps = computed(() => ({
+  disabled: props.disabled,
+  typeOptions: TYPE_FILTER_OPTIONS.value,
+  typeFilter: props.typeFilter,
+  sort: props.sort,
+  usageFilter: props.usageFilter,
+  usageUnavailable: props.usageUnavailable,
+  'onUpdate:typeFilter': (value: MediaTypeFilter) => emit('update:typeFilter', value),
+  'onUpdate:sort': (value: string) => emit('update:sort', value),
+  'onUpdate:usageFilter': (value: MediaUsageFilter) => emit('update:usageFilter', value),
+}))
 
 const COUNT_KEYS = {
   one: { all: 'mediaToolbar.resultCount', search: 'mediaToolbar.resultCountSearch' },
@@ -118,11 +128,18 @@ const fileInput = ref<{ open: () => void } | null>(null)
 </script>
 
 <template>
-  <div class="media-toolbar">
+  <div ref="root" class="media-toolbar" :class="{ 'media-toolbar--split': split }">
     <div class="media-toolbar__row">
-      <div class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
-        <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="TYPE_FILTER_OPTIONS" :aria-label="t('mediaToolbar.filterAriaLabel')" />
+      <div class="media-toolbar__lead">
+        <div class="media-toolbar__context" :class="{ 'media-toolbar__context--covered': $slots.selection }" :inert="$slots.selection ? true : undefined">
+          <slot name="path" />
+          <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
+          <span v-if="namesOnly" class="media-toolbar__count" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
+        </div>
+        <slot name="selection" />
       </div>
+
+      <KestrelMediaFilterControls v-if="!folded && TYPE_FILTER_OPTIONS.length" :show="['type']" v-bind="filterProps" />
 
       <div class="media-toolbar__search">
         <KestrelUiTextInput
@@ -139,31 +156,35 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
       <div class="media-toolbar__actions">
         <div class="media-toolbar__views">
-          <span v-if="usageFilter != null" class="media-toolbar__usage">
-            <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
-          </span>
-          <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
-          <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
+          <KestrelMediaFilterControls v-if="!folded" :show="['usage', 'sort']" v-bind="filterProps" />
+          <KestrelUiPopover v-else-if="hasFilters" :label="t('list.filter')">
+            <template #trigger>
+              <KestrelUiButton size="sm" icon="filter" class="media-toolbar__filters" data-test="media-filters">
+                {{ t('list.filter') }}
+                <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent">{{ activeFilters }}</KestrelUiBadge>
+              </KestrelUiButton>
+            </template>
+            <KestrelMediaFilterControls :show="['type', 'usage', 'sort']" labelled v-bind="filterProps" />
+          </KestrelUiPopover>
+          <KestrelUiButtonGroup v-model="viewModel" icon-only :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
         </div>
         <KestrelUiSeparator v-if="!hideActions && (canUpload || canCreateFolder)">
           <template v-if="canUpload">
             <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
+            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()"><span class="media-toolbar__action-label">{{ t('mediaToolbar.upload') }}</span></KestrelUiButton>
           </template>
-          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
+          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')"><span class="media-toolbar__action-label">{{ t('mediaToolbar.newFolder') }}</span></KestrelUiButton>
         </KestrelUiSeparator>
       </div>
     </div>
-    <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
-    <span v-if="namesOnly" class="media-toolbar__count" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
   </div>
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-6);
+  min-inline-size: 0;
 
   &__row {
     display: flex;
@@ -171,32 +192,56 @@ const fileInput = ref<{ open: () => void } | null>(null)
     gap: var(--k-space-8);
     row-gap: var(--k-space-6);
     align-items: center;
+    min-block-size: var(--k-h-control);
   }
 
-  &__filter {
+  &__lead {
+    display: grid;
     flex: 0 1 auto;
     min-inline-size: 0;
-    max-inline-size: 100%;
+
+    > * {
+      grid-area: 1 / 1;
+      min-inline-size: 0;
+    }
+  }
+
+  &--split &__lead {
+    flex-basis: 100%;
+  }
+
+  &__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--k-space-8);
+
+    &--covered {
+      opacity: 0;
+    }
   }
 
   &__search {
-    flex: 1 1 10rem;
+    flex: 1 1 8rem;
     min-width: 8rem;
     max-width: 20rem;
+
+    :deep(.ui-input) {
+      min-block-size: var(--k-h-row);
+    }
   }
 
   &__count {
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    color: var(--k-text-secondary);
-    min-block-size: var(--k-leading-md);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+    color: var(--k-text-muted);
   }
 
   &__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    --ui-bar-gap: var(--k-space-6);
+    --ui-bar-gap: var(--k-space-8);
     gap: var(--ui-bar-gap);
     margin-inline-start: auto;
   }
@@ -209,16 +254,14 @@ const fileInput = ref<{ open: () => void } | null>(null)
     min-inline-size: 0;
   }
 
-  &__usage {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--k-space-6);
+  &__filters :deep(.ui-badge) {
+    margin-inline-start: var(--k-space-6);
   }
+}
 
-  &__usage :deep(.ui-select),
-  &__sort :deep(.ui-select) {
-    width: auto;
+@media (max-width: 40rem) {
+  .media-toolbar__action-label {
+    @include mixins.sr-only;
   }
 }
 </style>

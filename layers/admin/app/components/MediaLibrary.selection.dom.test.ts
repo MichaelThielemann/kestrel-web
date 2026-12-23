@@ -152,7 +152,7 @@ describe('MediaLibrary selection in the grid', () => {
     expect(status.text()).toBe(en['media.selection.count'])
     expect(wrapper.find('.media-library__follow-up[role="status"]').exists()).toBe(true)
     const tools = wrapper.get('.media-library__tools').element
-    expect(wrapper.find('.media-pathbar').element.nextElementSibling).toBe(tools)
+    expect(wrapper.get('.media-pathbar').element.closest('.media-toolbar')).toBe(wrapper.get('.media-toolbar').element)
     expect(wrapper.get('.media-selection-bar').element.parentElement).toBe(tools)
     expect(wrapper.get('.media-toolbar').element.parentElement).toBe(tools)
 
@@ -167,6 +167,22 @@ describe('MediaLibrary selection in the grid', () => {
     expect(bar(wrapper).exists()).toBe(false)
     expect(wrapper.get('.media-toolbar').classes()).not.toContain('media-library__covered')
     expect(status.text()).toBe(en['media.selection.cleared'])
+  })
+
+  it('gives the picker selection bar the place of the path and count and keeps search and view switch', async () => {
+    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } })
+    const wrapper = await mountLibrary({ pick: true, multiple: true })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
+
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+
+    const lead = wrapper.get('.media-toolbar__lead')
+    expect(lead.find('.media-selection-bar').exists()).toBe(true)
+    expect(lead.get('.media-toolbar__context').classes()).toContain('media-toolbar__context--covered')
+    expect(lead.get('.media-toolbar__context').attributes('inert')).toBeDefined()
+    expect(lead.get('.media-toolbar__context').find('.media-pathbar').exists()).toBe(true)
+    expect(wrapper.get('.media-toolbar').classes()).not.toContain('media-library__covered')
+    expect(wrapper.find('.media-toolbar__search').exists()).toBe(true)
   })
 
   it('toggles a folder on click while anything is selected instead of opening it', async () => {

@@ -142,7 +142,7 @@ function onFocusOut(event: FocusEvent) {
   align-items: center;
   gap: var(--k-space-6);
   position: relative;
-  min-block-size: calc(var(--k-text-md) * 1.5 + var(--k-space-4) * 2 + 2px);
+  min-block-size: var(--k-h-control);
 
   &__editor :deep(.ui-input) {
     line-height: 1.5;

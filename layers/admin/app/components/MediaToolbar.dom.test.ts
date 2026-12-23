@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import MediaToolbar from './MediaToolbar.vue'
@@ -47,7 +48,69 @@ describe('MediaToolbar filter row', () => {
     expect(order).toEqual(['media-toolbar__filter', 'media-toolbar__search', 'media-toolbar__sort', 'ui-btngroup'])
     expect(row.find('.media-toolbar__search').find('[data-icon="search"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-count"]').text()).toBe('3 files')
-    expect(row.find('[data-test="media-count"]').exists()).toBe(false)
+    expect(row.find('[data-test="media-count"]').exists()).toBe(true)
+  })
+
+  it('draws the view switch with icons only and keeps a name and a tooltip on each of its two buttons', async () => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    const items = wrapper.findAll('.media-toolbar__actions > .ui-btngroup .ui-btngroup__item')
+    expect(items.map((item) => item.get('.ui-btngroup__vh').text())).toEqual(['Grid', 'Table'])
+    expect(items.map((item) => item.attributes('aria-pressed'))).toEqual(['true', 'false'])
+    await items[1]?.trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Table'))
+  })
+})
+
+function narrowToolbar(width: number) {
+  const original = HTMLElement.prototype.getBoundingClientRect
+  HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+    return this.classList.contains('media-toolbar') ? new DOMRect(0, 0, width, 30) : original.call(this)
+  }
+  onTestFinished(() => { HTMLElement.prototype.getBoundingClientRect = original })
+}
+
+describe('MediaToolbar in a narrow column', () => {
+  const props = { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', usageFilter: 'all', typeFilter: 'all' } as const
+
+  it('folds type, usage and sort into one filter button and opens them from it', async () => {
+    narrowToolbar(736)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(wrapper.find('.media-toolbar__filter').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-sort"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-usage-filter"]').exists()).toBe(false)
+    const button = wrapper.get('[data-test="media-filters"]')
+    expect(button.text()).toBe('Filter')
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-sort"]')).not.toBeNull())
+    expect(document.body.querySelector('[data-test="media-usage-filter"]')).not.toBeNull()
+    expect(document.body.querySelector('.media-toolbar__filter')).not.toBeNull()
+  })
+
+  it('counts the type and usage filters that are set on the button, not the sort order', async () => {
+    narrowToolbar(736)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, typeFilter: 'image', usageFilter: 'unused', sort: 'size' } })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(wrapper.get('[data-test="media-filters"] .ui-badge').text()).toBe('2')
+    await wrapper.setProps({ usageFilter: 'all' })
+    expect(wrapper.get('[data-test="media-filters"] .ui-badge').text()).toBe('1')
+  })
+
+  it('keeps the filters in the row when the column is wide enough', async () => {
+    narrowToolbar(1300)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props } })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    expect(wrapper.find('[data-test="media-filters"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-sort"]').exists()).toBe(true)
   })
 })
 

@@ -1764,6 +1764,11 @@
 - The notification bell in the admin header is 30 by 30 px, its unread count overhangs its corner instead of widening
   the button. Where a page has buttons in its head, a `KestrelUiSeparator` (class `admin-bar__divider`, not on a phone)
   sets the header tools off.
+- The media library is a white surface with one toolbar row over the listing: path, count, search, filters and view
+  switch. Where the column is too narrow for them, type, usage and sorting sit in a "Filter" menu that counts the
+  active filters. The view switch shows icons only. In the multi-pick the selection bar takes the place of path and
+  count. `MediaFilterControls.vue` is new, the path bar sits inside `.media-toolbar`, and `ButtonGroup.vue` has a prop
+  `iconOnly`.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
