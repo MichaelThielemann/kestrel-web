@@ -4,6 +4,7 @@ import { focusLost } from './useMediaKeyboard'
 
 /** The `data-bulk-key` of the button that opens the overflow menu of a selection bar. */
 export const BULK_MORE = 'more'
+const CLEAR = ':clear'
 
 export interface BulkMenu {
   isOpen: () => boolean
@@ -14,7 +15,7 @@ interface Form { stacked: boolean; folded: number; bare?: boolean; snug?: boolea
 
 interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[]; order: string[] }
 
-/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one. */
+/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one that is not destructive, or to the clear button. */
 export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => readonly BulkAction[]) {
   const form = ref<Form>({ stacked: false, folded: 0 })
   const settled = ref(0)
@@ -32,7 +33,9 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   let redirect: string | null = null
   let ran: string | undefined
 
-  const nodeOf = (key: string | undefined) => Array.from(bar.value?.querySelectorAll<HTMLElement>('[data-bulk-key]') ?? []).find((node) => node.dataset.bulkKey === key)
+  const nodeOf = (key: string | undefined) => key === CLEAR
+    ? bar.value?.querySelector<HTMLElement>('.ui-bulkbar__clear') ?? undefined
+    : Array.from(bar.value?.querySelectorAll<HTMLElement>('[data-bulk-key]') ?? []).find((node) => node.dataset.bulkKey === key)
 
   function overflows(): boolean {
     const node = bar.value
@@ -52,10 +55,9 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   }
 
   function passFocusOn(from: Before, gone: string) {
-    const listed = new Set(actions().map((action) => action.key))
+    const harmless = new Set(actions().filter((action) => !action.danger).map((action) => action.key))
     const at = from.order.indexOf(gone)
-    const next = [...from.order.slice(at + 1), ...from.order.slice(0, at).reverse()].find((key) => listed.has(key))
-    if (next === undefined) return
+    const next = [...from.order.slice(at + 1), ...from.order.slice(0, at).reverse()].find((key) => harmless.has(key)) ?? CLEAR
     redirect = folded.value.has(next) ? BULK_MORE : next
     if (focusLost()) nodeOf(redirect)?.focus({ preventScroll: true })
   }

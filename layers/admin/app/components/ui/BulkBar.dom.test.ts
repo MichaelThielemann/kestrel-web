@@ -93,7 +93,24 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
-  it('passes focus on to the next action when the focused one is gone after running', async () => {
+  it('passes focus on to the next harmless action when the focused one is gone after running, past a destructive one', async () => {
+    const actions = [
+      { key: 'all', label: 'Select all', run: () => {} },
+      { key: 'delete', label: 'Delete', danger: true, run: () => {} },
+      { key: 'move', label: 'Move', run: () => {} },
+    ]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+    const [all] = wrapper.findAll('button')
+    all?.element.focus()
+    await all?.trigger('click')
+    await wrapper.setProps({ count: 3, actions: actions.slice(1) })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('[data-bulk-key="move"]').element)
+    wrapper.unmount()
+  })
+
+  it('passes focus on to the clear button, never to a destructive action', async () => {
     const actions = [
       { key: 'all', label: 'Select all', run: () => {} },
       { key: 'delete', label: 'Delete', danger: true, run: () => {} },
@@ -105,7 +122,29 @@ describe('BulkBar', () => {
     await wrapper.setProps({ count: 3, actions: [actions[1]!] })
     await flushPromises()
 
-    expect(document.activeElement).toBe(wrapper.get('[data-bulk-key="delete"]').element)
+    expect(document.activeElement).toBe(wrapper.get('.ui-bulkbar__clear').element)
+    wrapper.unmount()
+  })
+
+  it('takes a held Enter once: its repeats neither press a button nor reach it', async () => {
+    const reached: boolean[] = []
+    const actions = [
+      { key: 'restore', label: 'Restore', run: () => {} },
+      { key: 'purge', label: 'Delete for good', danger: true, run: () => {} },
+    ]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+
+    for (const button of wrapper.findAll('button')) {
+      button.element.addEventListener('keydown', (event) => reached.push(event.repeat))
+      const first = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      const repeated = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })
+      button.element.dispatchEvent(first)
+      button.element.dispatchEvent(repeated)
+
+      expect(first.defaultPrevented).toBe(false)
+      expect(repeated.defaultPrevented).toBe(true)
+    }
+    expect(reached).toEqual([false, false, false])
     wrapper.unmount()
   })
 

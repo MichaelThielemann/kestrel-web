@@ -33,6 +33,12 @@ function chooseFromMenu(key: string) {
 
 const shortened = (action: BulkAction) => (form.value.tight ? action.short : undefined)
 
+function dropRepeatedEnter(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || !event.repeat) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 function setMenu(instance: unknown) {
   menu.value = isBulkMenu(instance) ? instance : null
 }
@@ -96,6 +102,7 @@ onUnmounted(() => {
     :data-tight="form.tight || undefined"
     :data-squeeze="form.squeeze || undefined"
     data-toast-clear
+    @keydown.capture="dropRepeatedEnter"
   >
     <p class="ui-bulkbar__count">{{ text }}</p>
     <div class="ui-bulkbar__actions">
