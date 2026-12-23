@@ -84,7 +84,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
       model: contentModel,
       features,
       fieldTypes,
-      roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
+      roles: { roles: { admin: ["*"], writer: ["pages.read", "pages.write"], reader: ["pages.read", "pages.manage"], editor: ["pages.read", "pages.write", "pages.manage"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
       bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
       robots: { policy: "allow" },
       overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: queued ? "events" : "background", maxAttempts: 1 } } },
@@ -201,6 +201,23 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     expect(await failedPages()).toBe(1);
     await expect(call("POST", "/admin/rerender/pages/unknown")).rejects.toThrow("answered 404");
     expect(await call("GET", "/admin/publish-status/pages/unknown")).toEqual([]);
+  }, 60_000);
+
+  it("renders a page again only for a caller who may both write the page and read its publish status", async () => {
+    const asked = vi.fn(working("first"));
+    await start("one", asked);
+    const id = await publish("neu");
+    await until(() => exported("neu").includes("first"), "the first export");
+    const answers: [string, number][] = [];
+    for (const role of ["writer", "reader", "editor"]) {
+      await call("POST", "/users", { username: role, password: `${role}-passphrase`, roles: [role] });
+      const own = String(objectField(await call("POST", "/login", { username: role, password: `${role}-passphrase` }), "token"));
+      asked.mockClear();
+      const response = await fetch(`${base}/api/admin/rerender/pages/${id}`, { method: "POST", headers: { authorization: `Bearer ${own}` } });
+      answers.push([role, response.status]);
+      expect(asked.mock.calls.length > 0, role).toBe(response.ok);
+    }
+    expect(answers).toEqual([["writer", 403], ["reader", 403], ["editor", 200]]);
   }, 60_000);
 
   it("serves a render target that takes only the path: it exports whole pages and names the number of failures otherwise", async () => {
