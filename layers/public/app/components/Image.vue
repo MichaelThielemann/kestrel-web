@@ -97,7 +97,15 @@ function imgProps() {
 
 function placeholderProps() {
   const art = missingArtCss.value ? { 'data-kestrel-art': artKey } : {}
-  return mergeProps({ ...declaredBox(props.size) }, art, scopeAttrs, attrs)
+  const { width, height, ...rest } = attrs
+  return mergeProps({ ...askedBox(declaredBox(props.size), Number(width), Number(height)) }, art, scopeAttrs, rest)
+}
+
+function askedBox(declared: { width: number; height: number } | null, width: number, height: number): { width: number; height: number } | null {
+  if (width > 0 && height > 0) return { width, height }
+  if (declared && width > 0) return { width, height: (width * declared.height) / declared.width }
+  if (declared && height > 0) return { width: (height * declared.width) / declared.height, height }
+  return declared
 }
 </script>
 

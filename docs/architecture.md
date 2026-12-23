@@ -2623,6 +2623,13 @@ Without a list, or with an empty one, the template renders the single `<img>` th
   </template>
   ```
 
+**A deleted image.** `MISSING_IMAGE_PLACEHOLDER` (`utils/missing-image.ts`) is an inject key holding a ref. Where
+it is provided and true, `KestrelImage` renders `KestrelMissingImage` (`components/MissingImage.vue`) for a media id
+that resolves to nothing to show. Only the preview page provides it, for a snapshot with `readOnly` set (the preview
+of a stored version), so the published page, the static export and the editor's preview leave the image out. The
+placeholder takes the box of a `cover` size, per art direction entry through the same `aspect-ratio` rules as the
+image, or of a `width` and `height` the caller sets.
+
 ### Crop editor
 The crop editor (`MediaCropEditor.vue` on `useMediaCropEditor()`) is one view of three columns: a tile list, the
 stage of the chosen tile, and a side column with its fields. The tile list (`MediaCropTiles.vue`) is a

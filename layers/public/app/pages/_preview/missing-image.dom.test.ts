@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ref } from 'vue'
 import PreviewPage from './[key].vue'
 import SitePage from '../[...slug].vue'
@@ -47,6 +47,23 @@ describe('an image the media library no longer has', () => {
     })
     await vi.waitFor(() => expect(wrapper.find('.kestrel-missing-image').exists()).toBe(true))
     expect(wrapper.find('.kestrel-missing-image').attributes('style')).toContain('480 / 320')
+  })
+
+  it('keeps the ratio of the declared size when the caller sets a width as an attribute', async () => {
+    serve()
+    const warn = vi.spyOn(console, 'warn')
+    onTestFinished(() => warn.mockRestore())
+    const wrapper = await mountSuspended(Image, {
+      props: { media: 'gone', size: 'teaser' },
+      attrs: { width: '100' },
+      global: { provide: { [MISSING_IMAGE_PLACEHOLDER as symbol]: ref(true) } },
+    })
+    await vi.waitFor(() => expect(wrapper.find('.kestrel-missing-image').exists()).toBe(true))
+    const style = wrapper.find('.kestrel-missing-image').attributes('style') ?? ''
+    expect(style).toContain('--kestrel-missing-width: 100px')
+    expect(style).toContain('100 / 66.66')
+    expect(wrapper.find('.kestrel-missing-image').attributes('width')).toBeUndefined()
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Invalid prop')
   })
 
   it('takes the box of the art directed size its media query selects', async () => {
