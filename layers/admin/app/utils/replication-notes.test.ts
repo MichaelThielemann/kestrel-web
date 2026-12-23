@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { unusedReplicaNote } from '../../../../node_modules/@michaelthielemann/kestrel-replication-sqlite/dist/restoreFreshness.js'
+import { boundaryCast } from '#kestrel/cast'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView } from './replication-notes'
+import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView, type ReplicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
@@ -47,19 +49,46 @@ describe('replication notes', () => {
     })
   })
 
-  it('reads from when the data of an unused replica is out of the server text, and words it with that moment', () => {
-    const view = replicationNoteView('replica-unused', 'replication/sqlite: restored from the backup, which holds the data of 2026-03-04T05:06:07.000Z; kept at least until 2026-03-09T00:00:00.000Z')
-    expect(view.dataAt).toBe(Date.UTC(2026, 2, 4, 5, 6, 7))
-    expect(view.summaryKey).toBe('replication.notes.replica-unused.at')
-    for (const catalog of [en, de]) expect(new Map(Object.entries(catalog)).get(view.summaryKey)).toContain('{at}')
-    expect(replicationNoteSummary((key, params) => `${key} ${String(params?.at)}`, view, (ms) => new Date(ms).toISOString())).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z')
-  })
+  describe('an unused replica, read from the note kestrel builds', () => {
+    const generation = '20261223T104816Z-01a2a28419e4'
+    const now = Date.UTC(2026, 2, 5, 0, 0, 0)
+    const note = async (backedUpAt: string | null, list: () => Promise<unknown>) => {
+      const config = boundaryCast<Parameters<typeof unusedReplicaNote>[0]>({ file: '/srv/kestrel.db', prefix: 'database/', retentionSeconds: 172_800 }, 'host')
+      const text = await unusedReplicaNote(config, boundaryCast<Parameters<typeof unusedReplicaNote>[1]>({ list }, 'host'), backedUpAt, now)
+      return replicationNoteView('replica-unused', text ?? '')
+    }
+    const holding = () => Promise.resolve({ ok: true, value: [{ key: `database/gen/${generation}/snapshot.db` }] })
+    const unreachable = () => Promise.resolve({ ok: false, error: { message: 'connect ECONNREFUSED' } })
+    const words = (view: ReplicationNoteView) => replicationNoteSummary((key, params) => [key, ...Object.values(params ?? {})].join(' '), view, (ms) => new Date(ms).toISOString())
 
-  it('words an unused replica without a moment where the backup records none', () => {
-    const view = replicationNoteView('replica-unused', 'the backup holds the data of a time the store does not record; kept at least until 2026-03-09T00:00:00.000Z')
-    expect(view.dataAt).toBeUndefined()
-    expect(view.summaryKey).toBe('replication.notes.replica-unused')
-    expect(replicationNoteSummary((key, params) => `${key} ${String(params?.at)}`, view, String)).toBe('replication.notes.replica-unused undefined')
+    it('names the moment of the data, the generation and how long it is kept', async () => {
+      const view = await note('2026-03-04T05:06:07.000Z', holding)
+      expect(words(view)).toBe(`replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z replication.replicaUnused.generation ${generation} 2026-03-07T00:00:00.000Z`)
+    })
+
+    it('leaves out the moment where the backup records none', async () => {
+      const view = await note(null, holding)
+      expect(words(view)).toBe(`replication.notes.replica-unused replication.replicaUnused.generation ${generation} 2026-03-07T00:00:00.000Z`)
+    })
+
+    it('says that the replica could not be checked, without claiming what is missing', async () => {
+      const view = await note('2026-03-04T05:06:07.000Z', unreachable)
+      expect(words(view)).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z replication.replicaUnused.unchecked')
+    })
+
+    it('points to the technical details for a note it cannot read', () => {
+      expect(words(replicationNoteView('replica-unused', 'something else'))).toBe('replication.notes.replica-unused replication.replicaUnused.details')
+    })
+
+    it('has every text in both catalogs', () => {
+      for (const catalog of [en, de]) {
+        const texts = new Map(Object.entries(catalog))
+        expect(texts.get('replication.replicaUnused.generation')).toContain('kestrel restore --generation {generation}')
+        expect(texts.get('replication.replicaUnused.generation')).toContain('{until}')
+        expect(texts.has('replication.replicaUnused.unchecked') && texts.has('replication.replicaUnused.details')).toBe(true)
+        expect(texts.get('replication.notes.replica-unused.at')).toContain('{at}')
+      }
+    })
   })
 
   it.each([

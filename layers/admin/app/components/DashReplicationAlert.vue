@@ -3,7 +3,7 @@ import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
-import { replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
+import { replicationNoteGroups, replicationNoteLabel, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
 import { pluralRule } from '../utils/validation-text'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -13,6 +13,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 const { t, lang } = useT()
 const { formatDateTimeZone } = useAdminFormat()
 const summaryOf = (note: ReplicationNoteView) => replicationNoteSummary(t, note, formatDateTimeZone)
+const labelOf = (note: ReplicationNoteView) => replicationNoteLabel(t, note, formatDateTimeZone)
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
@@ -50,7 +51,7 @@ try {
         :note="n.text"
         :summary="summaryOf(n)"
         :summary-id="summaryId(i)"
-        :label="notes.length > 1 ? summaryOf(n) : undefined"
+        :label="notes.length > 1 ? labelOf(n) : undefined"
       />
     </div>
   </div>
