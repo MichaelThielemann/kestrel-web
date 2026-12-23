@@ -21,8 +21,9 @@ const props = withDefaults(defineProps<{
   busy?: boolean
   failures?: readonly PublishFailure[]
   done?: number
-  step?: { action: string, toLive: boolean, comment: 'none' | 'optional' | 'required', already: string }
-}>(), { busy: false, failures: () => [], done: 0, step: undefined })
+  step?: { action: string, toLive: boolean, comment: 'none' | 'optional' | 'required' }
+  notes?: readonly string[]
+}>(), { busy: false, failures: () => [], done: 0, step: undefined, notes: () => [] })
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
@@ -76,7 +77,9 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
     <div class="ui-dialog__stack">
       <p v-if="!failures.length && (step === undefined || step.toLive)">{{ t('list.publishIntro') }}</p>
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
-      <KestrelUiAlert v-if="step && step.already && !failures.length" variant="info">{{ step.already }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="notes.length && !failures.length" variant="info">
+        <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>
+      </KestrelUiAlert>
       <p v-if="entries.length === 0">{{ t('list.stepNone') }}</p>
       <div v-else>
         <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
@@ -120,6 +123,12 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
 </template>
 
 <style lang="scss" scoped>
+.collection-publish__note {
+  margin: 0;
+
+  & + & { margin-block-start: var(--k-space-4); }
+}
+
 .collection-publish__lead {
   margin: 0 0 var(--k-space-6);
   color: var(--k-text-secondary);

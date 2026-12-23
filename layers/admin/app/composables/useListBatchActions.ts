@@ -39,11 +39,25 @@ export function useListBatchActions(
   const def = computed(() => schema.value?.collections.find((c) => c.name === collection.value))
   const steps = computed(() => (def.value?.transitions === undefined ? undefined : bulkSteps(def.value, t, lang.value)))
   const step = ref<BulkStep | null>(null)
-  const stepAlready = ref(0)
-  const alreadyText = computed(() => {
-    const current = step.value
-    if (current === null || stepAlready.value === 0 || def.value === undefined) return ''
-    return t(`list.stepAlready_${pluralRule(lang.value, stepAlready.value)}`, { n: stepAlready.value, state: stateLabel(def.value, current.transition.to, t, lang.value) })
+  const kept = ref<readonly string[]>([])
+  const notes = computed(() => {
+    const collectionDef = def.value
+    const chosen = step.value
+    if (collectionDef === undefined || chosen === null) return []
+    const target = chosen.transition.to
+    const label = (state: string) => stateLabel(collectionDef, state, t, lang.value)
+    const from = chosen.transition.from
+      .map((state) => t('list.stateQuoted', { state: label(state) }))
+      .reduce((all, next) => (all === '' ? next : t('list.stateChoice', { first: all, next })), '')
+    const counts = new Map<string, number>()
+    for (const state of kept.value) counts.set(state, (counts.get(state) ?? 0) + 1)
+    return [...counts]
+      .sort(([a], [b]) => Number(b === target) - Number(a === target))
+      .map(([state, n]) => {
+        const params = { n, state: label(state) }
+        if (state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
+        return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
+      })
   })
 
   const busy = ref(false)
@@ -121,19 +135,21 @@ export function useListBatchActions(
   function askStep(ids: string[], name: string, locale?: string) {
     const chosen = steps.value?.find((candidate) => candidate.transition.name === name)
     if (chosen === undefined || !ids.length) return
+    const staying: string[] = []
     const changeable = ids.filter((id) => {
       const state = stateOf(id)
-      return state === undefined || chosen.transition.from.includes(state)
+      if (state === undefined || chosen.transition.from.includes(state)) return true
+      staying.push(state)
+      return false
     })
     step.value = chosen
-    stepAlready.value = ids.length - changeable.length
+    kept.value = staying
     openDialog(changeable, locale)
   }
 
   async function setStatus(ids: string[], live: boolean, locale?: string) {
     if (!workflow.value || !ids.length) return
     step.value = null
-    stepAlready.value = 0
     if (!live) {
       await runSetStatus(ids, false, locale, false)
       return
@@ -160,6 +176,6 @@ export function useListBatchActions(
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    steps, step, stepAlready, alreadyText, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+    steps, step, notes, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
   }
 }
