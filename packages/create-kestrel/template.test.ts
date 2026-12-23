@@ -146,6 +146,12 @@ describe("projectFiles", () => {
     expect(block).not.toContain("--site-fg");
   });
 
+  it("draws the search field's clear button without clipping it, which would leave only the strokes to click", () => {
+    const block = text(files({}), "app/blocks/Search.vue");
+    expect(block).toContain("input::-webkit-search-cancel-button");
+    expect(block).not.toContain("clip-path: polygon");
+  });
+
   it("limits the starter Prose block to H2 to H4 and a narrow set of formats", () => {
     const block = text(files({}), "app/blocks/Prose.vue");
     expect(block).toContain("headings: [2, 3, 4],");

@@ -98,7 +98,7 @@ describe('the search block', () => {
 
   it('says that not every word was found', async () => {
     const wrapper = await typed('Neubau Zeppelin')
-    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Nicht alle Wörter wurden gefunden.'))
+    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Keine Seite enthält alle Wörter.'))
   })
 
   it('shortens a very long query in its messages', async () => {
@@ -107,13 +107,33 @@ describe('the search block', () => {
     expect(count(wrapper).length).toBeLessThan(90)
   })
 
-  it('asks for more than one character or symbols', async () => {
-    const wrapper = await typed('a')
-    expect(count(wrapper)).toBe('Bitte mindestens zwei Buchstaben oder Ziffern eingeben.')
-    await wrapper.get('input').setValue('?!')
-    expect(count(wrapper)).toBe('Bitte mindestens zwei Buchstaben oder Ziffern eingeben.')
-    await wrapper.get('input').setValue('')
+  it('asks for more than one character only after a pause or on Enter', async () => {
+    const hint = 'Bitte mindestens zwei Buchstaben oder Ziffern eingeben.'
+    const wrapper = await typed('')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const input = wrapper.get('input')
+    await input.setValue('a')
+    await vi.advanceTimersByTimeAsync(400)
     expect(count(wrapper)).toBe('')
+    await vi.advanceTimersByTimeAsync(100)
+    expect([count(wrapper), message(wrapper)]).toEqual([hint, hint])
+    await input.setValue('?')
+    expect([count(wrapper), message(wrapper)]).toEqual(['', ''])
+    await wrapper.get('form').trigger('submit')
+    expect([count(wrapper), message(wrapper)]).toEqual([hint, hint])
+    await input.setValue('')
+    await vi.advanceTimersByTimeAsync(600)
+    expect([count(wrapper), message(wrapper)]).toEqual(['', ''])
+  })
+
+  it('shows no hint while the first letters of a search are typed', async () => {
+    const wrapper = await typed('')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await wrapper.get('input').setValue('N')
+    await vi.advanceTimersByTimeAsync(200)
+    await wrapper.get('input').setValue('Ne')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(count(wrapper)).not.toContain('Bitte')
   })
 
   it('searches at once on submit and leaves the field only on a touch device', async () => {

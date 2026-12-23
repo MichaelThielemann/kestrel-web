@@ -25,9 +25,12 @@ function shortened(term: string): string {
   return `${characters.slice(0, QUERY_SHOWN_CHARACTERS - 1).join('').trimEnd()}…`
 }
 
+const hinted = ref(false)
+let hintTimer: ReturnType<typeof setTimeout> | undefined
+
 const lines = computed<Line[]>(() => {
   const line = (key: Line['key']): Line => ({ key, text: fillSiteText(texts.text(key), { query: shortened(searched.value), count: String(total.value) }) })
-  if (tooShort.value) return [line('searchHint')]
+  if (tooShort.value) return hinted.value ? [line('searchHint')] : []
   if (status.value === 'loading') return [line('searchLoading')]
   if (status.value === 'unavailable') return [line('searchUnavailable')]
   if (status.value !== 'ready') return []
@@ -44,18 +47,26 @@ const sharedTitles = computed(() => {
 const announced = shallowRef<Line[]>([])
 let timer: ReturnType<typeof setTimeout> | undefined
 let stop: (() => void) | undefined
+let stopHint: (() => void) | undefined
 
 onMounted(() => {
   if (typedEarly) query.value = typedEarly
+  stopHint = watch(query, () => {
+    clearTimeout(hintTimer)
+    hinted.value = false
+    if (tooShort.value) hintTimer = setTimeout(() => { hinted.value = true }, ANNOUNCE_AFTER_MS)
+  }, { immediate: true })
   stop = watch(() => JSON.stringify([query.value, lines.value]), () => {
     clearTimeout(timer)
-    if (lines.value.length === 0) announced.value = []
+    if (lines.value.length === 0 || lines.value[0]?.key === 'searchHint') announced.value = lines.value
     else timer = setTimeout(() => { announced.value = lines.value }, ANNOUNCE_AFTER_MS)
   }, { immediate: true })
 })
 onUnmounted(() => {
   stop?.()
+  stopHint?.()
   clearTimeout(timer)
+  clearTimeout(hintTimer)
 })
 
 function typed(event: Event): void {
@@ -63,6 +74,10 @@ function typed(event: Event): void {
 }
 
 function searchNow(): void {
+  if (tooShort.value) {
+    clearTimeout(hintTimer)
+    hinted.value = true
+  }
   submit()
   if (window.matchMedia('(pointer: coarse)').matches) input.value?.blur()
 }
@@ -149,6 +164,17 @@ async function more(): Promise<void> {
       color: inherit;
       font: inherit;
     }
+    @media (forced-colors: none) {
+      input::-webkit-search-cancel-button {
+        appearance: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        cursor: pointer;
+        background:
+          linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
+          linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
+      }
+    }
   }
   &__count span {
     display: block;
@@ -201,6 +227,7 @@ async function more(): Promise<void> {
   }
   &__excerpt {
     max-width: 70ch;
+    hyphens: auto;
   }
   &__path,
   &__excerpt span {
