@@ -98,6 +98,13 @@ describe('replication notes', () => {
     for (const step of steps) expect(catalog['replication.notes.restore-applied']).toContain(step)
   })
 
+  it.each([['en', en, 'the one of the replication was applied', 'replaces everything written since'], ['de', de, 'angewendet wurde die der Replikation', 'ersetzt alles, was seit']])(
+    'tells in %s which restore was applied and what preparing the backup again costs',
+    (_lang, catalog, applied, cost) => {
+      for (const part of [applied, cost, '`backup.restore`', '`kestrel restore --backup <id>`']) expect(catalog['replication.notes.restore-superseded']).toContain(part)
+    },
+  )
+
   it('reads the lone note of an older kestrel with the generic summary', () => {
     expect(replicationNoteView(null, 'x').summaryKey).toBe('replication.noteAction')
   })
