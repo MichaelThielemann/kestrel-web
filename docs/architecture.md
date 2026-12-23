@@ -1868,7 +1868,7 @@ listed name is never registered.
 | `guard.unsaved` | `steps/guard.ts` | Asks `confirm(t(messageKey))` and fails when the user declines. |
 | `guard.bypass` | `steps/guard.ts` | Calls `bypassGuard()`, the page's own skip flag for the router guard. |
 | `guard.selection` | `steps/guard.ts` | Fails on an empty selection. |
-| `delete.offline` | `shared.ts` | Adds to the report what the delete takes off the public site. With a publishing step: reads each entry that can be deleted (`readAny`, the shown language first, unless the view already shows it as public). Without one, for a collection with `previewPath`: every entry with an address, read from `tree` where there is one. An entry that cannot be read is counted as unknown. |
+| `delete.offline` | `shared.ts` | Adds to the report what the delete takes off the public site. With a publishing step: reads each entry that can be deleted (`readAny`, every language with a state of its own, except the shown one where the view already shows it as public). Without one, for a collection with `previewPath`: every entry with an address, read from `tree` where there is one. An entry that cannot be read is counted as unknown. |
 | `guard.tab` | `steps/guard.ts` | Fails on an unknown tab id or the already-active tab. |
 | `guard.status` | `steps/guard.ts` | Fails while a save runs, without a status field, or when the record already has that status. |
 | `dialog.confirm` | `steps/guard.ts` | Fails when the dialog's already-collected answer is false. It does not open anything. |

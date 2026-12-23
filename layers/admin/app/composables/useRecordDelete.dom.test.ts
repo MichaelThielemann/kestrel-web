@@ -48,8 +48,8 @@ describe('useRecordDelete of an entry published in another language', () => {
     expect(form.deleteReport.value?.offline).toBe(1)
   })
 
-  it('does not read the language the editor already shows as published', async () => {
-    const { deps, calls } = fakeDeps([])
+  it('reads only the other language when the editor shows its own as published', async () => {
+    const { deps, calls } = fakeDeps([{ status: 'draft' }])
     current.deps = deps
     const editor = boundaryCast<EditorExpose>(JSON.parse(JSON.stringify({ savedStatus: 'published' })), 'json')
     const form = useRecordDelete({
@@ -59,7 +59,7 @@ describe('useRecordDelete of an entry published in another language', () => {
 
     await form.onDelete()
 
-    expect(calls).toEqual([])
+    expect(calls.map((call) => call.query)).toEqual([{ locale: 'en' }])
     expect(form.deleteReport.value).toMatchObject({ offline: 1, shownLive: true })
   })
 })

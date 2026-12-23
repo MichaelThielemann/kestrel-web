@@ -5,6 +5,10 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
+const site = vi.hoisted((): { locales: string[] } => ({ locales: [] }))
+
+vi.mock('#kestrel-admin/composables/useContentLocales', () => ({ useContentLocales: () => ({ locales: { value: site.locales }, primary: { value: '' }, prefixPrimary: { value: false } }) }))
+
 type Entry = BatchDeleteReport['blocked'][number]
 
 const entry = (id: string, reasons: Partial<Entry> = {}): Entry => ({ id, links: [], children: [], mounts: [], other: false, others: [], ...reasons })
@@ -28,7 +32,7 @@ describe('CollectionDeleteDialog', () => {
   const translation = { locale: 'de', others: ['en'], defaultLocale: 'de' }
 
   it('keeps the sentence to the delete of all languages without a publishing step too', async () => {
-    await render({ report: reportOf({ offline: 1, offlineElsewhere: ['en'], shownLive: false }), translation, canDeleteAll: true })
+    await render({ report: reportOf({ offline: 1, offlineLocales: ['en'], shownLive: false }), translation, canDeleteAll: true })
 
     const [only, all] = [...document.body.querySelectorAll('.collection-delete__choice')]
     expect(all?.textContent).toContain('(EN)')
@@ -36,10 +40,17 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('says of the translation button that the language goes offline when it is live', async () => {
-    await render({ report: reportOf({ offline: 1, offlineElsewhere: [], shownLive: true }), translation, canDeleteAll: true })
+    await render({ report: reportOf({ offline: 1, offlineLocales: [], shownLive: true }), translation, canDeleteAll: true })
 
     const [only] = [...document.body.querySelectorAll('.collection-delete__choice')]
     expect(only?.textContent).toContain(en['list.offlineTranslation'].replace('{locale}', 'DE'))
+  })
+
+  it('speaks of no other languages where the site has one only', async () => {
+    site.locales = ['de']
+    onTestFinished(() => { site.locales = [] })
+
+    expect(await render({ collection: 'pages', report: reportOf({}) })).toContain(en['list.trashSummaryOnly'])
   })
 
   it('speaks of the one entry without a number', async () => {

@@ -17,7 +17,7 @@ import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTransla
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import type { MenuItem } from './ui/Menu.vue'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; newLabel?: string }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; checkingId?: string; newLabel?: string }>()
 const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id: string] }>()
 
 const { t, lang } = useT()
@@ -38,6 +38,7 @@ const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(r
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
 const canCreate = computed(() => deps.capabilities.hasVerb(props.collection, 'create'))
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
+const working = (id: string) => props.duplicatingId === id || props.checkingId === id
 const isPhone = useIsPhone()
 
 function overflowItems(row: PageTreeRow): MenuItem[] {
@@ -223,16 +224,16 @@ defineExpose({
               v-if="isPhone && overflowItems(row).length > 0"
               :items="overflowItems(row)"
               :label="t('list.rowMore', { name: labelOf(row) })"
-              :disabled="busy"
-              :busy="duplicatingId === row.node.id"
+              :disabled="busy && checkingId !== row.node.id"
+              :busy="working(row.node.id)"
               :trigger-tabindex="row.node.id === activeId ? 0 : -1"
               trigger-class="ui-button--icon ui-button--icon-sm"
               @select="(value: string) => onOverflow(row, value)"
-            ><KestrelUiSpinner v-if="duplicatingId === row.node.id" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+            ><KestrelUiSpinner v-if="working(row.node.id)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="busy && checkingId !== row.node.id" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
             </template>
           </td>
         </tr>

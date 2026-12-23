@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery, readBody, setResponseStatus } from 'h3'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import type { SerializedCollection, SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -548,6 +548,39 @@ describe('CollectionList bulk bar', () => {
       expect(asked.filter((query) => query.limit === '100')).toHaveLength(0)
       wrapper.unmount()
     })
+  })
+})
+
+describe('CollectionList delete from a row', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, update: { method: 'PATCH', path: '/widgets/:id' } }
+  })
+
+  it('keeps focus on the pressed button, shown as busy, while the entry is read', async () => {
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => { answer = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/widgets', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [{ id: 'w1', title: 'One', status: 'draft', updatedAt: 1 }], total: 1 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: async () => { await held; return { id: 'w1', status: 'draft' } } }))
+    schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, readAny: { method: 'GET', path: '/admin/widgets/:id' }, delete: { method: 'DELETE', path: '/widgets/:id' } }
+    schema.collections[0]!.workflow = { field: 'status', live: 'published', draft: 'draft' }
+    onTestFinished(() => { delete schema.collections[0]!.workflow })
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: { ...widgetsCollection, workflow: { field: 'status', live: 'published', draft: 'draft' } } }, attachTo: document.body })
+    const name = `[aria-label="${en['list.rowDelete'].replace('{name}', 'One')}"]`
+    await vi.waitFor(() => expect(wrapper.find(name).exists()).toBe(true))
+    const button = wrapper.get<HTMLButtonElement>(name)
+
+    button.element.focus()
+    await button.trigger('click')
+
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(button.element)
+    answer()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).not.toBeNull())
+    wrapper.unmount()
   })
 })
 

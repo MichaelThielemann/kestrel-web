@@ -38,6 +38,18 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
+  it('keeps the button of the running action in reach of the keyboard', async () => {
+    const run = vi.fn()
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, busy: true, actions: [{ key: 'delete', label: 'Delete', loading: true, run }] } })
+
+    const button = wrapper.get('[data-bulk-key="delete"]')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-disabled')).toBe('true')
+    await button.trigger('click')
+    expect(run).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('words the count itself and draws each action as a secondary or danger button that runs it', async () => {
     const ran: string[] = []
     const actions = [

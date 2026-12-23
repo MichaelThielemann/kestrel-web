@@ -320,21 +320,36 @@ describe('previewBulkDelete and the entries that leave the public site', () => {
 describe('previewBulkDelete and the languages an entry is public in', () => {
   const live = { field: 'status', state: 'published', locales: ['de', 'en'] }
 
-  it('names the languages the list does not show', async () => {
-    const { deps } = fakeDeps([{ status: 'draft' }, { status: 'published' }])
+  const counted = async (responses: unknown[], extra: { ids?: string[], knownPublic?: (id: string) => boolean } = {}) => {
+    const { deps, calls } = fakeDeps(responses)
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: extra.ids ?? ['a'], capability: undefined, live, shown: 'de', knownPublic: extra.knownPublic })
+    return { result, asked: calls.map((call) => call.query) }
+  }
+  const state = (status: string) => ({ status })
 
-    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live, shown: 'de' })
+  it('names a language the list does not show', async () => {
+    const { result } = await counted([state('draft'), state('published')])
 
-    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineElsewhere: ['en'], shownLive: false } })
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineLocales: ['en'], shownLive: false } })
   })
 
-  it('reads nothing for an entry the list already shows as public', async () => {
-    const { deps, calls } = fakeDeps([])
+  it('names every language once one of them is not the shown one', async () => {
+    const { result } = await counted([state('published'), state('draft'), state('draft'), state('published')], { ids: ['neubau', 'sommerfest'] })
 
-    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live, shown: 'de', knownPublic: () => true })
+    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineLocales: ['de', 'en'] } })
+  })
 
-    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineElsewhere: [], shownLive: true } })
-    expect(calls).toEqual([])
+  it('names no language when all are public in the shown one alone', async () => {
+    const { result } = await counted([state('published'), state('draft')])
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineLocales: [], shownLive: true } })
+  })
+
+  it('reads only the other languages of an entry the list already shows as public', async () => {
+    const { result, asked } = await counted([state('published')], { knownPublic: () => true })
+
+    expect(asked).toEqual([{ locale: 'en' }])
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineLocales: ['de', 'en'], shownLive: true } })
   })
 
   it('counts every entry of a routed collection without a publishing step by the addresses the tree has', async () => {
@@ -343,7 +358,7 @@ describe('previewBulkDelete and the languages an entry is public in', () => {
 
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a', 'b', 'c'], capability: undefined, locales: ['de', 'en'], shown: 'de' })
 
-    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineElsewhere: ['en'] } })
+    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineLocales: ['de', 'en'] } })
   })
 
   it('counts every entry of a routed collection without a publishing step or a tree', async () => {
@@ -351,7 +366,7 @@ describe('previewBulkDelete and the languages an entry is public in', () => {
 
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a', 'b'], capability: undefined, locales: ['de', 'en'], shown: 'de' })
 
-    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineElsewhere: [] } })
+    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineLocales: [] } })
     expect(calls).toEqual([])
   })
 

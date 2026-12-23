@@ -325,6 +325,17 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('shows the row checked before a delete as busy without taking its button from the keyboard', async () => {
+    const wrapper = await mounted()
+    await wrapper.setProps({ busy: true, checkingId: 'contact' })
+    const running = wrapper.get('button[aria-label="Delete Kontakt"]')
+    expect(running.attributes('aria-busy')).toBe('true')
+    expect(running.attributes('aria-disabled')).toBe('true')
+    expect(running.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('button[aria-label="Delete Über uns"]').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('keeps a branch open for the session', async () => {
     const first = await mounted()
     await first.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })

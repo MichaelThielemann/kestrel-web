@@ -29,31 +29,34 @@ export interface PreviewDeleteInput extends WithDeps {
 
 const PARALLEL_READS = 6
 
-type Visibility = { here: true } | { here: false, elsewhere: readonly string[] } | 'unknown'
-
-const HIDDEN: Visibility = { here: false, elsewhere: [] }
+type Visibility = { here: boolean, locales: readonly string[] } | 'unknown' | null
 
 function publicIn(locales: readonly string[], shown: string | undefined): Visibility {
-  if (locales.length === 0) return HIDDEN
-  return shown === undefined || locales.includes(shown) ? { here: true } : { here: false, elsewhere: locales }
+  if (locales.length === 0) return null
+  return { here: shown === undefined || locales.includes(shown), locales }
 }
 
 async function readState(input: PreviewDeleteInput, live: LiveProbe, id: string): Promise<Visibility> {
-  if (input.knownPublic?.(id) === true) return { here: true }
   const { api, capabilities } = input.deps
-  const shownFirst = [...live.locales].sort((a, b) => Number(b === input.shown) - Number(a === input.shown))
+  const known = input.knownPublic?.(id) === true
   const found: string[] = []
-  for (const locale of shownFirst) {
-    try {
-      const entry = await api<Record<string, unknown>>(capabilities.verbRoute(input.collection, 'readAny', { id }), locale === undefined ? {} : { query: { locale } })
+  let here = false
+  for (const locale of live.locales) {
+    const shown = locale === undefined || input.shown === undefined || locale === input.shown
+    let entry: Record<string, unknown> | undefined
+    if (!(known && shown)) {
+      try {
+        entry = await api<Record<string, unknown>>(capabilities.verbRoute(input.collection, 'readAny', { id }), locale === undefined ? {} : { query: { locale } })
+      } catch {
+        return here || found.length > 0 || known ? { here: here || known, locales: found } : 'unknown'
+      }
       if (entry[live.field] !== live.state) continue
-      if (locale === undefined || input.shown === undefined || locale === input.shown) return { here: true }
-      found.push(locale)
-    } catch {
-      return found.length > 0 ? publicIn(found, input.shown) : 'unknown'
     }
+    here ||= shown
+    if (locale !== undefined) found.push(locale)
+    if (input.shown === undefined) break
   }
-  return publicIn(found, input.shown)
+  return here || found.length > 0 ? { here, locales: found } : null
 }
 
 async function inBatches<T>(ids: readonly string[], read: (id: string) => Promise<T>): Promise<T[]> {
@@ -65,7 +68,7 @@ async function inBatches<T>(ids: readonly string[], read: (id: string) => Promis
 async function routedVisibility(input: PreviewDeleteInput, ids: readonly string[]): Promise<Visibility[] | null> {
   const { api, capabilities } = input.deps
   if (!capabilities.hasVerb(input.collection, 'previewPath')) return null
-  if (!capabilities.hasVerb(input.collection, 'tree')) return ids.map(() => ({ here: true }))
+  if (!capabilities.hasVerb(input.collection, 'tree')) return ids.map(() => ({ here: true, locales: [] }))
   const nodes = await api<PageTreeNode[]>(capabilities.verbRoute(input.collection, 'tree')).catch(() => null)
   return ids.map((id) => {
     const node = nodes?.find((candidate) => candidate.id === id)
@@ -88,13 +91,15 @@ function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const found = await visibilities(ctx.input, ctx.input.ids.filter((id) => !staying.has(id)))
     if (found === null) return
-    const answered = found.filter((answer) => answer !== 'unknown')
+    const counted = found.filter((answer) => answer !== 'unknown' && answer !== null)
+    const locales = [...new Set(counted.flatMap((answer) => answer.locales))]
+    const order = ctx.input.live?.locales ?? ctx.input.locales ?? []
     ctx.result = {
       ...report,
-      offline: answered.filter((answer) => answer.here || answer.elsewhere.length > 0).length,
-      offlineElsewhere: [...new Set(answered.flatMap((answer) => (answer.here ? [] : answer.elsewhere)))],
-      shownLive: answered.some((answer) => answer.here),
-      unknownState: found.length - answered.length,
+      offline: counted.length,
+      offlineLocales: locales.some((locale) => locale !== ctx.input.shown) && ctx.input.shown !== undefined ? locales.sort((x, y) => order.indexOf(x) - order.indexOf(y)) : [],
+      shownLive: counted.some((answer) => answer.here),
+      unknownState: found.filter((answer) => answer === 'unknown').length,
     }
   })
 }

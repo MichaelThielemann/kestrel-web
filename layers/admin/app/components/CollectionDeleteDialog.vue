@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
@@ -36,6 +37,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
+const { locales: siteLocales } = useContentLocales()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
@@ -79,7 +81,7 @@ const summary = computed(() => {
     if (trash.value) return t(rest === 1 ? 'list.trashSummaryPartOne' : 'list.trashSummaryPart', values)
     return t(rest === 1 ? 'list.deleteSummaryPartOne' : 'list.deleteSummaryPart', values)
   }
-  if (trash.value && count === 1 && props.translation && props.translation.others.length === 0) return t('list.trashSummaryOnly')
+  if (trash.value && count === 1 && (props.translation?.others.length === 0 || siteLocales.value.length === 1)) return t('list.trashSummaryOnly')
   if (trash.value) return count === 1 ? t('list.trashSummary') : t('list.trashSummaryPlural', { n: count })
   if (count === 1) return props.name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')
   return t('list.deleteSummaryPlural', { n: count })
@@ -149,7 +151,7 @@ onUnmounted(() => {
         <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
-      <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineElsewhere" />
+      <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
 
@@ -162,7 +164,7 @@ onUnmounted(() => {
         <li v-if="canDeleteAll" class="collection-delete__choice">
           <KestrelUiButton variant="danger-ghost" :disabled="disabled || allBlocked" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
           <p v-if="workflow">{{ t('list.deleteWorkflowAll') }}</p>
-          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineElsewhere" />
+          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
         </li>
       </ul>
 

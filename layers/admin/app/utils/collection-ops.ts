@@ -36,8 +36,8 @@ export interface BatchDeleteReport {
   offline?: number
   /** How many of them could not be read, so that whether they are public is not known. */
   unknownState?: number
-  /** The languages in which entries are public that are not public in the shown one. */
-  offlineElsewhere?: string[]
+  /** Every language a counted entry is public in, empty when all are public in the shown one alone. */
+  offlineLocales?: string[]
   /** Whether an entry is public in the shown language. */
   shownLive?: boolean
 }

@@ -139,7 +139,7 @@ const publishEntries = computed(() => publishIds.value.map((id) => {
 }))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
-  deleteRows(ids)
+  deleteRow(ids)
 }
 
 const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
@@ -160,6 +160,7 @@ const srStatus = computed(() => {
 
 const root = ref<HTMLElement | null>(null)
 const asking = ref(false)
+const checkingId = ref<string>()
 const focus = useListFocusReturn({
   root,
   ids: () => (showTree.value ? treeRef.value?.rowIds() ?? [] : filteredRows.value.map((row) => String(row.id))),
@@ -169,6 +170,13 @@ const focus = useListFocusReturn({
   heading: () => root.value?.querySelector<HTMLElement>('.admin-bar__title') ?? null,
 })
 function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void askDelete(ids, props.locale).finally(() => { asking.value = false }) }
+function deleteRow(ids: string[]) {
+  if (opsBusy.value) return
+  checkingId.value = ids[0]
+  focus.acted(ids)
+  asking.value = true
+  void askDelete(ids, props.locale).finally(() => { asking.value = false; checkingId.value = undefined })
+}
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
 function stepRows(name: string) { focus.acted([...selected]); void askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
@@ -220,6 +228,7 @@ await fetchRows()
         :search="search"
         :can-duplicate="canDuplicate"
         :duplicating-id="duplicatingId"
+          :checking-id="checkingId"
         :new-label="newLabel"
         @delete="askTreeDelete"
         @duplicate="duplicate"
@@ -250,11 +259,12 @@ await fetchRows()
           :schedules="scheduleMarkers"
           :can-duplicate="canDuplicate"
           :duplicating-id="duplicatingId"
+          :checking-id="checkingId"
           :stale-ids="staleIds"
           @sort="setSort"
           @toggle-row="toggleRow"
           @toggle-all="toggleAll"
-          @delete="deleteRows"
+          @delete="deleteRow"
           @duplicate="duplicate"
         />
 
@@ -289,7 +299,7 @@ await fetchRows()
         :can-update="canBulkUpdate"
         :can-delete="canBulkDelete"
         :busy="opsBusy"
-        :checking="checking"
+        :checking="checking && checkingId === undefined"
         :steps="bulkSteps"
         @set-status="setRowsStatus"
         @step="stepRows"

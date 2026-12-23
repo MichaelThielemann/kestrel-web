@@ -1618,8 +1618,8 @@
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and
   withdrawing each open one dialog, whose button carries the number of entries it changes.
 - Deleting says what stops being publicly reachable: published entries of a collection with a workflow, every entry
-  with an address of a routed collection without one, and the languages concerned where the shown one is not. The admin
-  reads the entries for this and shows the delete as busy meanwhile. Where one translation can be deleted on its own,
+  with an address of a routed collection without one, and every language concerned unless that is the shown one alone. The
+  admin reads the entries for this; the pressed delete button shows it and keeps the focus meanwhile. Where one translation can be deleted on its own,
   the dialog says for it too when that language goes offline.
 - A navigation on the public site to another path with a hash that names no element of the page now starts at the top,
   where it kept the old scroll position, and moves the focus to `#site-main`, as one without a hash does. With

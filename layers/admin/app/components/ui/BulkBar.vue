@@ -110,7 +110,7 @@ onUnmounted(() => {
             :icon="action.icon"
             :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__danger': action.danger, 'ui-bulkbar__over': action.loading && (!action.icon || form.bare) }"
             :data-bulk-key="action.key"
-            :disabled="busy || action.disabled"
+            :disabled="(busy && !action.loading) || action.disabled"
             :loading="action.loading"
             :aria-keyshortcuts="action.shortcut?.keys"
             :data-test="action.test"

@@ -33,6 +33,7 @@ const props = defineProps<{
   schedules?: Record<string, { text: string, missed: boolean } | undefined>
   canDuplicate?: boolean
   duplicatingId?: string
+  checkingId?: string
   staleIds?: ReadonlySet<string>
 }>()
 const emit = defineEmits<{
@@ -47,6 +48,7 @@ const { t, lang } = useT()
 const capabilities = useCapabilities()
 const canEdit = computed(() => capabilities.hasVerb(props.collection, 'readAny'))
 const canDelete = computed(() => capabilities.hasVerb(props.collection, 'delete'))
+const working = (row: Record<string, unknown>) => props.duplicatingId === String(row.id) || props.checkingId === String(row.id)
 
 const isPhone = useIsPhone()
 
@@ -170,12 +172,12 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
-              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy" :busy="duplicatingId === String(row.id)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="duplicatingId === String(row.id)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="working(row)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
             </template>
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="busy && checkingId !== String(row.id)" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
             </template>
           </div>
         </td>
