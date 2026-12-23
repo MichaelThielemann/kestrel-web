@@ -25,7 +25,10 @@ const collapsible = computed(() => (props.moreItems?.length ?? 0) > 1)
 const collapsed = computed(() => fitting.value && tooWide.value && collapsible.value)
 const reserve = ref<HTMLElement | null>(null)
 const header = ref<HTMLElement | null>(null)
+const plain = ref<HTMLElement | null>(null)
+const wrapped = ref(false)
 let observer: ResizeObserver | null = null
+let changes: MutationObserver | null = null
 
 const MENU_MIN_PX = 40
 
@@ -48,6 +51,33 @@ function needsRows(actions: number): boolean {
   const gap = Number.parseFloat(style.columnGap) || 0
   const control = widthOf('.admin-bar__tools > :last-child')
   return overflows(title.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'), inner)
+}
+
+function naturalTitleWidth(): number {
+  const title = titleElement()
+  if (!title) return 0
+  title.style.whiteSpace = 'nowrap'
+  const width = title.scrollWidth
+  title.style.removeProperty('white-space')
+  return width
+}
+
+function needsSecondRow(): boolean {
+  const bar = header.value
+  const actions = bar?.querySelector<HTMLElement>('.admin-bar__actions')
+  if (!bar || !actions || actions.querySelector('.record-actions')) return false
+  if (fitting.value) return stacked.value
+  const style = getComputedStyle(bar)
+  const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const tools = bar.querySelector<HTMLElement>('.admin-bar__tools')
+  const inFlow = tools && getComputedStyle(tools).position !== 'absolute' ? gap + tools.offsetWidth : 0
+  actions.style.flex = 'none'
+  actions.style.width = 'max-content'
+  const width = actions.offsetWidth
+  actions.style.removeProperty('flex')
+  actions.style.removeProperty('width')
+  return width > 0 && overflows(naturalTitleWidth() + gap + width + inFlow, inner)
 }
 
 function measureTabsRoom() {
@@ -74,6 +104,7 @@ function measure() {
   if (reserved === null) header.value?.style.removeProperty('--admin-bar-primary')
   else header.value?.style.setProperty('--admin-bar-primary', `${reserved}px`)
   stacked.value = reserved !== null && needsRows(reserved)
+  wrapped.value = needsSecondRow()
   const box = room.value
   const second = secondary.value
   const first = primary.value
@@ -85,11 +116,24 @@ function measure() {
   tooWide.value = overflows(second.offsetWidth + gap + Math.max(first.offsetWidth, reserved ?? 0), box.clientWidth)
 }
 
-function observe() {
+function disconnect() {
   observer?.disconnect()
+  observer = null
+  changes?.disconnect()
+  changes = null
+}
+
+function observe() {
+  disconnect()
+  const actions = header.value?.querySelector<HTMLElement>('.admin-bar__actions') ?? null
+  if (actions) {
+    changes = new MutationObserver(measure)
+    changes.observe(actions, { childList: true, subtree: true, characterData: true })
+  }
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
-  for (const el of [header.value, titleElement(), room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
+  const tools = header.value?.querySelector<HTMLElement>('.admin-bar__tools') ?? null
+  for (const el of [header.value, titleElement(), actions, tools, room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
 }
 
 onMounted(() => {
@@ -97,12 +141,9 @@ onMounted(() => {
   observe()
 })
 
-onUnmounted(() => {
-  observer?.disconnect()
-  observer = null
-})
+onUnmounted(disconnect)
 
-const stopFit = watch([fitting, () => props.moreItems?.length, room, secondary, primary, reserve], async () => {
+const stopFit = watch([fitting, () => props.moreItems?.length, room, secondary, primary, reserve, plain], async () => {
   await nextTick()
   measure()
   observe()
@@ -111,7 +152,7 @@ onUnmounted(stopFit)
 </script>
 
 <template>
-  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" :data-stacked="stacked || undefined" ref="header">
+  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" :data-stacked="stacked || undefined" :data-wrapped="wrapped || undefined" ref="header">
     <div class="admin-bar__head">
       <slot name="title">
         <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
@@ -137,7 +178,7 @@ onUnmounted(stopFit)
           <slot />
         </div>
       </div>
-      <div v-else-if="$slots.default" class="admin-bar__actions">
+      <div v-else-if="$slots.default" ref="plain" class="admin-bar__actions">
         <slot />
       </div>
       <div class="admin-bar__tools">
@@ -152,6 +193,37 @@ onUnmounted(stopFit)
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
+
+@mixin one-row-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: center;
+
+  .admin-bar__end {
+    display: contents;
+  }
+
+  .admin-bar__head {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .admin-bar__actions {
+    grid-area: 1 / 2;
+  }
+
+  .admin-bar__tools {
+    grid-area: 1 / 3;
+    margin-block: calc(-1 * var(--k-space-2));
+  }
+}
+
+@mixin second-row {
+  grid-area: 2 / 1 / 3 / -1;
+  justify-content: flex-start;
+  min-width: 0;
+  margin-inline: 0;
+}
 
 #{$root} {
   .admin-bar {
@@ -344,27 +416,89 @@ onUnmounted(stopFit)
       .admin-bar__tabs {
         grid-area: 3 / 1 / 4 / 3;
       }
+
+      .admin-bar__actions--fit {
+        justify-content: flex-start;
+      }
     }
   }
 
-  .admin-bar:has(.record-actions) {
-    .admin-bell {
-      margin-inline: calc(-1 * var(--k-space-6));
+  .admin-bar:not(.admin-bar--tabbed):not(:has(.record-actions, .record-title--fit)) {
+    @include one-row-head;
+
+    &[data-wrapped] .admin-bar__actions {
+      @include second-row;
+    }
+  }
+
+  @media (min-width: 1000px) and (max-width: 1099px) {
+    .admin-bar.admin-bar:has(.record-actions, .record-title--fit) {
+      position: relative;
+      padding-inline-end: calc(var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) - 2 * var(--k-space-6) + var(--k-space-8));
+
+      .admin-bar__head {
+        flex-grow: 1;
+      }
+
+      .admin-bar__end,
+      .record-actions {
+        margin-inline-start: 0;
+      }
+
+      .admin-bar__tools {
+        position: absolute;
+        inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
+        inset-inline-end: var(--k-space-8);
+      }
+
+      .admin-bell {
+        margin-inline: calc(-1 * var(--k-space-6));
+      }
+
+      .admin-bar__divider {
+        display: none;
+      }
+    }
+  }
+
+  @media (max-width: 999px) {
+    .admin-bar.admin-bar:has(.record-actions, .record-title--fit) {
+      @include one-row-head;
+      align-content: start;
+
+      .admin-bar__actions {
+        @include second-row;
+      }
+
+      .admin-bar__actions > .record-actions {
+        margin-inline-start: 0;
+      }
+    }
+  }
+
+  .admin-bar[data-wrapped] {
+    .admin-bar__actions .ui-button--primary,
+    .admin-bar__actions :has(> .ui-button--primary) {
+      order: -1;
     }
 
-    .admin-bar__divider {
-      display: none;
+    .admin-bar__actions > .ui-button--ghost {
+      order: 1;
+    }
+
+    .admin-bar__primary {
+      order: -1;
     }
   }
 
   @media (min-width: 1100px) {
-    .admin-bar:has(.record-actions) {
+    .admin-bar:has(.record-actions, .record-title--fit) {
       .admin-bar__tools {
         position: relative;
       }
 
       .admin-bell {
-        margin-inline: calc(-1 * var(--k-space-2));
+        margin-inline: calc(-1 * var(--k-space-6));
       }
 
       .admin-bar__divider {
@@ -387,48 +521,60 @@ onUnmounted(stopFit)
   }
 
   @media (max-width: 40rem) {
-    .admin-bar {
-      --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
-      position: relative;
-      padding-inline-end: var(--admin-bar-tools);
-    }
-
-    .admin-bar__actions:has(.record-actions) {
-      flex: 1 0 100%;
-      margin-inline-end: calc(-1 * var(--admin-bar-tools));
-    }
-
-    .admin-bar__end {
-      display: contents;
-    }
-
     .admin-bar__divider {
       display: none;
     }
 
-    .admin-bar__actions {
-      margin-inline-start: auto;
+    .admin-bar.admin-bar:has(.record-actions, .record-title--fit) .admin-bar__actions {
+      margin-inline-end: calc(-1 * var(--k-space-8));
     }
 
-    .admin-bar__tools {
-      position: absolute;
-      inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
-      inset-inline-end: var(--k-space-8);
-    }
+    .admin-bar--tabbed {
+      --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
+      position: relative;
+      padding-inline-end: var(--admin-bar-tools);
 
-    .admin-bar:has(.admin-bell) {
-      .admin-bar__head,
-      .admin-bar__actions:not(:has(.record-actions)) {
-        padding-inline-end: calc(var(--k-h-control) + var(--k-space-8));
+      &:has(.admin-bell) {
+        --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) + var(--k-space-8));
       }
-    }
 
-    .admin-bar__tabs {
-      order: 3;
-      flex: 1 0 calc(100% + var(--admin-bar-tools));
-      max-width: calc(100% + var(--admin-bar-tools));
-      margin-block-start: 0;
-      margin-inline-end: calc(-1 * var(--admin-bar-tools));
+      .admin-bar__end {
+        display: contents;
+      }
+
+      .admin-bar__head {
+        flex-grow: 1;
+      }
+
+      .admin-bar__tools {
+        position: absolute;
+        inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
+        inset-inline-end: var(--k-space-8);
+      }
+
+      .admin-bar__end .admin-bar__actions {
+        flex: 0 0 auto;
+      }
+
+      .admin-bar__actions :has(> .ui-button--primary),
+      .admin-bar__primary {
+        order: -1;
+      }
+
+      &[data-wrapped] .admin-bar__end .admin-bar__actions {
+        flex: 1 0 calc(100% + var(--admin-bar-tools));
+        max-width: calc(100% + var(--admin-bar-tools));
+        justify-content: flex-start;
+        margin-inline: 0 calc(-1 * var(--admin-bar-tools));
+      }
+
+      .admin-bar__tabs {
+        order: 3;
+        flex: 1 0 calc(100% + var(--admin-bar-tools));
+        max-width: calc(100% + var(--admin-bar-tools));
+        margin-block-start: 0;
+        margin-inline-end: calc(-1 * var(--admin-bar-tools));
+      }
     }
   }
 }

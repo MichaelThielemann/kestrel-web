@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { h, nextTick } from 'vue'
 import AdminBar from './AdminBar.vue'
 
 describe('KestrelAdminBar', () => {
@@ -58,5 +59,42 @@ describe('KestrelAdminBar', () => {
     expect(wrapper.find('h1').exists()).toBe(false)
     expect(wrapper.get('.admin-bar__head').text()).toBe('System')
     wrapper.unmount()
+  })
+
+  it('marks a bar whose title, actions and tools do not fit one row, also after an action appears', async () => {
+    const offset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+    const client = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
+    Object.defineProperty(Element.prototype, 'clientWidth', {
+      configurable: true,
+      get(this: Element) { return this.classList.contains('admin-bar') ? 400 : 0 },
+    })
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.classList.contains('admin-bar__actions')) return this.querySelectorAll('button').length * 100
+        return this.classList.contains('admin-bar__tools') ? 100 : 0
+      },
+    })
+    try {
+      const wrapper = await mountSuspended(AdminBar, {
+        attachTo: document.body,
+        props: { title: 'Media' },
+        slots: { default: () => [h('button', 'One'), h('button', 'Two')] },
+      })
+      await nextTick()
+      const bar = wrapper.get('.admin-bar')
+      expect(bar.attributes('data-wrapped')).toBeUndefined()
+
+      wrapper.get('.admin-bar__actions').element.append(document.createElement('button'), document.createElement('button'))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await nextTick()
+
+      expect(bar.attributes('data-wrapped')).toBe('true')
+      wrapper.unmount()
+    } finally {
+      if (offset) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', offset)
+      if (client) Object.defineProperty(Element.prototype, 'clientWidth', client)
+      else Reflect.deleteProperty(Element.prototype, 'clientWidth')
+    }
   })
 })

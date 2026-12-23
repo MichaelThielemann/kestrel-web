@@ -1736,6 +1736,9 @@
   and a link that stands alone in a table cell is underlined only on hover and focus.
 - The count on System in the collapsed rail and on a phone sits above its icon inside the rail instead of being cut at
   the rail's edge, and reads `99+` above 99.
+- Page heads behave alike at every width: title, the page's buttons, then search, bell and account stay in the first
+  row. Buttons that do not fit move to a second row that starts under the title, primary button first; the header
+  carries `data-wrapped` there.
 - On a phone the header tabs use the full width of the bar. The selected tab is scrolled fully into view also after
   the row or a name changes its size, and a name wider than the row is cut with an ellipsis (names sit in
   `ui-tabs__text`).
