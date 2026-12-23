@@ -40,25 +40,6 @@ export function useListBatchActions(
   const steps = computed(() => (def.value?.transitions === undefined ? undefined : bulkSteps(def.value, t, lang.value)))
   const step = ref<BulkStep | null>(null)
   const kept = ref<readonly string[]>([])
-  const notes = computed(() => {
-    const collectionDef = def.value
-    const chosen = step.value
-    if (collectionDef === undefined || chosen === null) return []
-    const target = chosen.transition.to
-    const label = (state: string) => stateLabel(collectionDef, state, t, lang.value)
-    const from = chosen.transition.from
-      .map((state) => t('list.stateQuoted', { state: label(state) }))
-      .reduce((all, next) => (all === '' ? next : t('list.stateChoice', { first: all, next })), '')
-    const counts = new Map<string, number>()
-    for (const state of kept.value) counts.set(state, (counts.get(state) ?? 0) + 1)
-    return [...counts]
-      .sort(([a], [b]) => Number(b === target) - Number(a === target))
-      .map(([state, n]) => {
-        const params = { n, state: label(state) }
-        if (state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
-        return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
-      })
-  })
 
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
@@ -110,13 +91,41 @@ export function useListBatchActions(
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
 
-  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, confirmed: boolean, comment = ''): Promise<EachReport<unknown> | null> {
+  const publishLive = ref(true)
+
+  const offline = computed(() => {
+    const live = workflow.value?.live
+    if (step.value === null ? publishLive.value : step.value.offLive !== true) return 0
+    return publishIds.value.filter((id) => stateOf(id) === undefined || stateOf(id) === live).length
+  })
+
+  const notes = computed(() => {
+    const collectionDef = def.value
+    const current = workflow.value
+    const chosen = step.value
+    if (collectionDef === undefined || current === undefined) return []
+    const target = chosen?.transition.to ?? (publishLive.value ? current.live : current.draft)
+    const label = (state: string) => stateLabel(collectionDef, state, t, lang.value)
+    const from = (chosen?.transition.from ?? [])
+      .map((state) => t('list.stateQuoted', { state: label(state) }))
+      .reduce((all, next) => (all === '' ? next : t('list.stateChoice', { first: all, next })), '')
+    const counts = new Map<string, number>()
+    for (const state of kept.value) counts.set(state, (counts.get(state) ?? 0) + 1)
+    return [...counts]
+      .sort(([a], [b]) => Number(b === target) - Number(a === target))
+      .map(([state, n]) => {
+        const params = { n, state: label(state) }
+        if (chosen === null || state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
+        return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
+      })
+  })
+
+  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, inDialog: boolean, comment = ''): Promise<EachReport<unknown> | null> {
     const current = workflow.value
     if (!current) return null
     const chosen = step.value
-    const versionOf = chosen === null ? (live ? publishUpdatedAt : updatedAtOf) : publishUpdatedAt
     const r = await runAction(bulkSetStatus, {
-      deps, collection: collection.value, ids, workflow: current, live, confirmed, inline: chosen !== null || live, locale, names, updatedAtOf: versionOf, ...(open ? { open } : {}), ops, refresh: refetch,
+      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, ...(open ? { open } : {}), ops, refresh: refetch,
       ...(chosen === null ? {} : { transition: chosen.transition, action: chosen.label, comment }),
     })
     toastUnexpected(deps, r)
@@ -132,36 +141,48 @@ export function useListBatchActions(
     publishOpen.value = true
   }
 
-  function askStep(ids: string[], name: string, locale?: string) {
-    const chosen = steps.value?.find((candidate) => candidate.transition.name === name)
-    if (chosen === undefined || !ids.length) return
+  function sortOut(ids: string[], changes: (state: string) => boolean): string[] {
     const staying: string[] = []
     const changeable = ids.filter((id) => {
       const state = stateOf(id)
-      if (state === undefined || chosen.transition.from.includes(state)) return true
+      if (state === undefined || changes(state)) return true
       staying.push(state)
       return false
     })
-    step.value = chosen
     kept.value = staying
+    return changeable
+  }
+
+  async function askStep(ids: string[], name: string, locale?: string) {
+    const chosen = steps.value?.find((candidate) => candidate.transition.name === name)
+    if (chosen === undefined || !ids.length) return
+    const changeable = sortOut(ids, (state) => chosen.transition.from.includes(state))
+    step.value = chosen
+    publishLive.value = chosen.toLive
+    if (ids.length === 1 && changeable.length === 1 && chosen.transition.comment === 'none') {
+      await runSetStatus(changeable, chosen.toLive, locale, false)
+      return
+    }
     openDialog(changeable, locale)
   }
 
   async function setStatus(ids: string[], live: boolean, locale?: string) {
-    if (!workflow.value || !ids.length) return
+    const current = workflow.value
+    if (!current || !ids.length) return
     step.value = null
-    if (!live) {
-      await runSetStatus(ids, false, locale, false)
+    publishLive.value = live
+    if (ids.length === 1) {
+      await runSetStatus(ids, live, locale, false)
       return
     }
-    openDialog(ids, locale)
+    openDialog(sortOut(ids, (state) => state !== (live ? current.live : current.draft)), locale)
   }
 
   async function confirmPublish(comment = '') {
     const refused = publishFailures.value.filter((failure) => failure.refused)
     const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
     if (!ids.length) return
-    const report = await runSetStatus(ids, step.value?.toLive ?? true, publishLocale.value, true, comment)
+    const report = await runSetStatus(ids, publishLive.value, publishLocale.value, true, comment)
     if (report === null) return
     publishDone.value += report.succeeded
     const failed = report.results
@@ -176,6 +197,6 @@ export function useListBatchActions(
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    steps, step, notes, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+    steps, step, notes, offline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
   }
 }

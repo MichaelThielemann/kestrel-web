@@ -84,15 +84,49 @@ describe('useListBatchActions', () => {
     ['two other states', ['draft', 'archived', 'draft'], [['list.stepElsewhere_other', { n: 2, state: draft, action: approve, from: inReview }], ['list.stepElsewhere_one', { n: 1, state: 'archived', action: approve, from: inReview }]]],
   ] as const)('says why %s stay as they are, by their own state', async (_name, states, expected) => {
     const { actions, ids } = await listOf('news', Object.fromEntries(states.map((state, i) => [`n${i}`, state])))
-    actions.askStep(ids, 'approve')
+    await actions.askStep(ids, 'approve')
     expect(actions.notes.value).toEqual(expected.map(([key, params]) => filled(key, params)))
     expect(actions.publishIds.value).toEqual(ids.filter((_id, i) => states[i] === 'review'))
   })
 
   it('leaves an entry of unknown state to the server', async () => {
     const { actions, ids } = await listOf('news', { a: undefined, b: 'review' })
-    actions.askStep(ids, 'approve')
+    await actions.askStep(ids, 'approve')
     expect(actions.publishIds.value).toEqual(['a', 'b'])
     expect(actions.notes.value).toEqual([])
+  })
+
+  it.each([true, false])('asks before changing several entries (live: %s), counting only those that change', async (live) => {
+    const { actions, calls, ids } = await listOf('pages', { a: 'published', b: 'draft', c: 'published' })
+    await actions.setStatus(ids, live)
+    expect(calls).toEqual([])
+    expect(actions.publishOpen.value).toBe(true)
+    expect(actions.publishLive.value).toBe(live)
+    expect(actions.publishIds.value).toEqual(live ? ['b'] : ['a', 'c'])
+    expect(actions.offline.value).toBe(live ? 0 : 2)
+    expect(actions.notes.value).toEqual([filled(live ? 'list.stepAlready_other' : 'list.stepAlready_one', { n: live ? 2 : 1, state: live ? published : draft })])
+    await actions.confirmPublish()
+    expect(calls).toHaveLength(live ? 1 : 2)
+    expect(actions.publishOpen.value).toBe(false)
+  })
+
+  it.each([true, false])('changes a single entry without asking (live: %s)', async (live) => {
+    const { actions, calls, ids } = await listOf('pages', { a: live ? 'draft' : 'published' })
+    await actions.setStatus(ids, live)
+    expect(actions.publishOpen.value).toBe(false)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('runs a step without a comment on a single entry without asking', async () => {
+    const { actions, calls, ids } = await listOf('news', { a: 'published' })
+    await actions.askStep(ids, 'unpublish')
+    expect(actions.publishOpen.value).toBe(false)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('counts what a step takes offline', async () => {
+    const { actions, ids } = await listOf('news', { a: 'published', b: 'published', c: 'draft' })
+    await actions.askStep(ids, 'unpublish')
+    expect(actions.offline.value).toBe(2)
   })
 })

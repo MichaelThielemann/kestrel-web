@@ -35,6 +35,10 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     await select(page, ["Sammel Alpha", "Sammel Beta"]);
     const withdrawn = page.waitForResponse((response) => response.request().method() === "PATCH" && response.ok() && new URL(response.url()).pathname === `/api/pages/${ids[1]}`);
     await page.getByRole("button", { name: "Zurückziehen" }).click();
+    const takeBack = page.getByRole("dialog", { name: "2 Einträge zurückziehen?" });
+    await expect(takeBack.getByText("2 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
+    expect(await status("sammel-alpha")).toBe(200);
+    await takeBack.getByRole("button", { name: "Zurückziehen (2)" }).click();
     await withdrawn;
     await expect.poll(() => status("sammel-alpha")).toBe(404);
     await expect.poll(() => status("sammel-beta")).toBe(404);
@@ -48,7 +52,7 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     await expect(confirm.getByRole("link", { name: /Sammel Alpha/ })).toBeVisible();
     await expect(confirm.getByRole("link", { name: /Sammel Beta/ })).toBeVisible();
     expect(await status("sammel-alpha")).toBe(404);
-    await confirm.getByRole("button", { name: "Veröffentlichen" }).click();
+    await confirm.getByRole("button", { name: "Veröffentlichen (2)" }).click();
     await expect(confirm).toBeHidden();
     await expect.poll(() => status("sammel-alpha")).toBe(200);
     await expect.poll(() => status("sammel-beta")).toBe(200);

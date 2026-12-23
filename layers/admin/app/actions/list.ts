@@ -30,7 +30,7 @@ export interface BulkStatusInput extends WithDeps {
   action?: string
   /** The comment every entry's history records with the step. */
   comment?: string
-  /** Publishing runs only once the person confirmed it; taking entries back needs no confirmation. */
+  /** Publishing runs only once confirmed; whether taking entries back asks first is the caller's to decide. */
   confirmed: boolean
   locale?: string
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */

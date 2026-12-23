@@ -1,3 +1,4 @@
+import { idOf } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
 import { treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
@@ -12,15 +13,21 @@ test("the page list has no WCAG 2.2 AA violation", async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
-test("the confirmation before a bulk publish has no WCAG 2.2 AA violation", async ({ page }) => {
-  await page.goto("/admin/blog?locale=de");
-  await page.getByRole("checkbox", { name: "Hallo auswählen" }).check();
-  await page.getByRole("toolbar").getByRole("button", { name: "Veröffentlichen" }).click();
-  const dialog = page.getByRole("dialog", { name: "„Hallo“ veröffentlichen?" });
-  await expect(dialog.getByRole("link", { name: /Hallo/ })).toBeVisible();
-  expect(await violations(page)).toEqual([]);
-  await dialog.getByRole("button", { name: "Abbrechen" }).click();
-  await expect(dialog).toBeHidden();
+test("the confirmation before a bulk publish has no WCAG 2.2 AA violation", async ({ page, adminApi }) => {
+  const draft = idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: "entwurf", title: "Entwurf zwei", status: "draft" }));
+  try {
+    await page.goto("/admin/blog?locale=de");
+    await page.getByRole("checkbox", { name: "Hallo auswählen" }).check();
+    await page.getByRole("checkbox", { name: "Entwurf zwei auswählen" }).check();
+    await page.getByRole("toolbar").getByRole("button", { name: "Veröffentlichen" }).click();
+    const dialog = page.getByRole("dialog", { name: "„Entwurf zwei“ veröffentlichen?" });
+    await expect(dialog.getByRole("link", { name: /Entwurf zwei/ })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(dialog).toBeHidden();
+  } finally {
+    await adminApi.call("DELETE", `/blog/${draft}`);
+  }
 });
 
 test("the page editor has no WCAG 2.2 AA violation", async ({ page, seed }) => {

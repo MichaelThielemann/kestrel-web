@@ -129,7 +129,7 @@ function rowUpdatedAt(id: string): number | null {
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-  steps: bulkSteps, step: bulkStep, notes: bulkNotes, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+  steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState)
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
@@ -327,7 +327,9 @@ await fetchRows()
         :failures="publishFailures"
         :done="publishDone"
         :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, comment: bulkStep.transition.comment } : undefined"
+        :live="publishLive"
         :notes="bulkNotes"
+        :offline="bulkOffline"
         @update:open="publishOpen = $event"
         @confirm="confirmPublish"
       />

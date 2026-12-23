@@ -6,6 +6,7 @@ import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { noticeIcon } from '../utils/notice-icon'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 export interface PublishEntry {
   id: string
@@ -22,8 +23,10 @@ const props = withDefaults(defineProps<{
   failures?: readonly PublishFailure[]
   done?: number
   step?: { action: string, toLive: boolean, comment: 'none' | 'optional' | 'required' }
+  live?: boolean
   notes?: readonly string[]
-}>(), { busy: false, failures: () => [], done: 0, step: undefined, notes: () => [] })
+  offline?: number
+}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0 })
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
@@ -35,7 +38,7 @@ function confirm(): void {
   emit('confirm', comment.value.trim())
 }
 
-const { t } = useT()
+const { t, lang } = useT()
 const { formatDateTime } = useAdminFormat()
 
 const shown = computed(() => (props.failures.length ? props.entries.filter((entry) => props.failures.some((failure) => failure.id === entry.id)) : props.entries))
@@ -47,8 +50,18 @@ const title = computed(() => {
     if (shown.value.length === 0) return t('workflow.runTitle', { action: step.action })
     return shown.value.length === 1 && first.value ? t('list.stepTitleOne', { name: first.value.name, action: step.action }) : t('list.stepTitle', { n: shown.value.length, action: step.action })
   }
-  if (props.failures.length) return t('list.publishResultTitle', { n: props.failures.length, total: props.entries.length })
-  return shown.value.length === 1 && first.value ? t('list.publishTitle', { name: first.value.name }) : t('list.publishTitlePlural', { n: shown.value.length })
+  if (props.failures.length) return t(props.live ? 'list.publishResultTitle' : 'list.unpublishResultTitle', { n: props.failures.length, total: props.entries.length })
+  if (shown.value.length === 0) return t('workflow.runTitle', { action: action.value })
+  if (shown.value.length === 1 && first.value) return t(props.live ? 'list.publishTitle' : 'list.unpublishTitle', { name: first.value.name })
+  return t(props.live ? 'list.publishTitlePlural' : 'list.unpublishTitlePlural', { n: shown.value.length })
+})
+const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
+const goesLive = computed(() => props.step?.toLive ?? props.live)
+const confirmLabel = computed(() => (props.step !== undefined && shown.value.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: shown.value.length })))
+const failedSummary = computed(() => {
+  const params = { done: props.done, n: props.failures.length }
+  if (props.step !== undefined) return t('list.stepFailedSummary', params)
+  return t(props.live ? 'list.publishFailedSummary' : 'list.unpublishFailedSummary', params)
 })
 const items = computed(() => shown.value.map((entry) => ({
   key: entry.id,
@@ -75,13 +88,14 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
 <template>
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <div class="ui-dialog__stack">
-      <p v-if="!failures.length && (step === undefined || step.toLive)">{{ t('list.publishIntro') }}</p>
+      <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
+      <KestrelUiAlert v-if="!failures.length && offline > 0" variant="warning">{{ t(`list.offline_${pluralRule(lang, offline)}`, { n: offline }) }}</KestrelUiAlert>
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
       <KestrelUiAlert v-if="notes.length && !failures.length" variant="info">
         <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>
       </KestrelUiAlert>
-      <p v-if="entries.length === 0">{{ t('list.stepNone') }}</p>
-      <div v-else>
+      <p v-if="step && entries.length === 0">{{ t('list.stepNone') }}</p>
+      <div v-if="entries.length">
         <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
           <template v-if="failures.length">
@@ -112,12 +126,12 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
       <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
         <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
       </KestrelUiField>
-      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ step ? t('list.stepFailedSummary', { done, n: failures.length }) : t('list.publishFailedSummary', { done, n: failures.length }) }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ failedSummary }}</KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t(allRefused || entries.length === 0 ? 'common.close' : 'common.cancel') }}</KestrelUiButton>
       <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: retryRows.length }) }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="step ? undefined : 'upload'" :loading="busy" @click="confirm">{{ step ? step.action : t('list.bulkPublish') }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="step ? undefined : live ? 'upload' : 'undo'" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
