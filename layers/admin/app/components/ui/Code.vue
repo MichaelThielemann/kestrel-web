@@ -7,10 +7,12 @@ defineProps<{ plain?: boolean }>()
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/code';
 @use '../../assets/scss/scope' as *;
 
 #{$root-where} .ui-code {
   font-family: var(--k-font-mono);
+  min-inline-size: 0;
   overflow-wrap: break-word;
 
   &[data-plain] {
@@ -18,9 +20,7 @@ defineProps<{ plain?: boolean }>()
   }
 
   &:not([data-plain]) {
-    padding: 0 var(--k-space-2);
-    border-radius: var(--k-radius-sm);
-    background: color-mix(in srgb, currentColor 8%, transparent);
+    @include code.code-surface;
     color: var(--k-text);
   }
 }

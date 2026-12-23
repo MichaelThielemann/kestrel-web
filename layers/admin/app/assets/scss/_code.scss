@@ -1,0 +1,5 @@
+@mixin code-surface {
+  padding: 0 var(--k-space-2);
+  border-radius: var(--k-radius-sm);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

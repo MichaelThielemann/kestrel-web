@@ -161,6 +161,7 @@ watchEffect(() => {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/code';
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
@@ -267,9 +268,7 @@ watchEffect(() => {
         em, i { font-style: italic; }
         code {
           font-family: var(--k-font-mono);
-          background: var(--k-bg-canvas);
-          padding: 0 var(--k-space-4);
-          border-radius: var(--k-radius-sm);
+          @include code.code-surface;
         }
         pre code { background: none; padding: 0; }
         a { color: var(--k-accent); text-decoration: underline; }
