@@ -18,6 +18,7 @@ function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> 
 }
 
 describe('removalView before a final delete', () => {
+
   it('promises no refusal for used files while nothing is known of a delete guard, only that the delete is final', () => {
     const hint = removalView(t, deleteState([entry('a')], { checking: true, deletable: null })).hint
 
@@ -80,9 +81,10 @@ describe('removalView before a final delete', () => {
     expect(removalView(t, trash([entry('a'), entry('b')])).hint).toBe(en['media.remove.trashHintPlural'])
   })
 
-  it('keeps the rule hint when nothing is in use and drops it once the rows say it', () => {
+  it('says the delete is final also when some files are in use, and drops it once nothing can go', () => {
     expect(removalView(t, deleteState([entry('a')])).hint).toBe(en['media.deleteHint'])
-    expect(removalView(t, deleteState([entry('a'), entry('b', [page('p1')])])).hint).toBeNull()
+    expect(removalView(t, deleteState([entry('a'), entry('b', [page('p1')])])).hint).toBe('This cannot be undone.')
+    expect(removalView(t, deleteState([entry('b', [page('p1')])])).hint).toBeNull()
   })
 
   it('shows a handful of rows and counts the rest', () => {

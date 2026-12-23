@@ -128,7 +128,7 @@ export function removalView(t: Translate, state: RemovalDialogState): RemovalVie
   const rows = state.finished
     ? [...state.failures.map((p) => problemRow(t, state, p, true)), ...state.skipped.map((p) => problemRow(t, state, p, false))]
     : previewRows(t, state)
-  const showHint = !state.finished && !(state.mode === 'delete' && (state.entries.some((e) => e.refs.length) || state.folderRows.some((f) => f.refs.length)))
+  const showHint = !state.finished && !blocked
   return {
     title: blocked ? t('media.remove.title.blocked') : title(t, state),
     confirmLabel: confirmLabel(t, state, mixed),
