@@ -63,7 +63,7 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'wal-lost': { effect: true, fix: true },
   'earlier-loss': { effect: true, fix: true },
   'files-check-failed': { fix: true, cut: true },
-  'empty-start': { fix: true, cut: true },
+  'empty-start': { fix: true },
   'sync-behind': { effect: true },
   'other-writer': { fix: true },
   'database-size': {},
@@ -89,7 +89,7 @@ function unusedReplica(t: Translate, view: ReplicationNoteView, lead: string, fo
     ]
     body.untilRestart = t('replication.note.untilRestart')
     body.procedure = procedure(t, t('replication.replicaUnused.title'), [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.same0'), t('replication.replicaUnused.same1'), t('replication.replicaUnused.same2'), t('replication.replicaUnused.same3')) },
+      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.same0'), t('replication.replicaUnused.same1'), t('replication.note.restart'), t('replication.replicaUnused.same3'), t('replication.note.restart')) },
       { heading: t('replication.note.ephemeralDisk'), steps: [...steps(t('replication.replicaUnused.ephemeral0'), t('replication.replicaUnused.ephemeral1')), { text: t('replication.replicaUnused.ephemeral2'), command: `kestrel restore --generation ${held.generation}` }] },
     ])
   }
@@ -97,7 +97,7 @@ function unusedReplica(t: Translate, view: ReplicationNoteView, lead: string, fo
     body.more = [t('replication.replicaUnused.unchecked')]
     body.untilRestart = t('replication.note.untilRestart')
     body.procedure = procedure(t, t('replication.replicaUnused.checkTitle'), [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.check2'), t('replication.replicaUnused.checkRestore'), t('replication.replicaUnused.check3')) },
+      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.check2'), t('replication.replicaUnused.checkRestore'), t('replication.note.restart'), t('replication.replicaUnused.check3'), t('replication.note.restart')) },
       { heading: t('replication.note.ephemeralDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.ephemeral1'), t('replication.replicaUnused.checkEphemeral')) },
     ])
   }
@@ -116,7 +116,7 @@ function restoreApplied(t: Translate, view: ReplicationNoteView, lead: string): 
   body.consequences = [t('replication.restoreApplied.loses')]
   body.untilRestart = t('replication.note.untilRestart')
   body.procedure = procedure(t, t('replication.restoreApplied.title'), [
-    { steps: steps(t('replication.restoreApplied.step1'), t('replication.restoreApplied.step2'), t('replication.restoreApplied.step3', { path }), t('replication.restoreApplied.step4')) },
+    { steps: steps(t('replication.note.noteSteps'), t('replication.restoreApplied.step1'), t('replication.restoreApplied.step2'), t('replication.restoreApplied.step3', { path }), t('replication.restoreApplied.step4')) },
   ])
   return body
 }
@@ -128,7 +128,7 @@ function restoreSuperseded(t: Translate, lead: string): ReplicationNoteBody {
     consequences: [t('replication.restoreSuperseded.loses')],
     untilRestart: t('replication.note.untilRestart'),
     procedure: procedure(t, t('replication.restoreSuperseded.title'), [
-      { steps: steps(t('replication.restoreSuperseded.same1'), t('replication.restoreSuperseded.same2')) },
+      { steps: steps(t('replication.note.noteSteps'), t('replication.restoreSuperseded.same1'), t('replication.note.restart')) },
     ]),
   }
 }

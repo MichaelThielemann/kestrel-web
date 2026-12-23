@@ -217,7 +217,7 @@ describe('SystemReplication', () => {
     expect(guide.get('summary').text()).toBe(en['replication.note.guide'])
     expect(guide.get('h3').text()).toBe(en['replication.replicaUnused.title'])
     expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
-    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([4, 3])
+    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([5, 3])
     expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
     for (const key of ['replication.replicaUnused.loses', 'replication.note.untilRestart'] as const) {
       expect(alert.text()).toContain(en[key])

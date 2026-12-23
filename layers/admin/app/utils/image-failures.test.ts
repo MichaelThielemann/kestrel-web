@@ -56,6 +56,19 @@ describe('image failure messages', () => {
     expect(imageFailureParts(echo, 'render-crashed', true)).toEqual({ message: 'images.failure.render-crashed', fix: undefined })
   })
 
+  it('words for everybody else no log and no decoding, and gives an unknown cause a next step', () => {
+    for (const [catalog, log] of [[catalogs[0], 'server log'], [catalogs[1], 'Serverprotokoll']] as const) {
+      const t = (key: string) => catalog?.get(key) ?? key
+      for (const code of [...specific, 'unknown']) {
+        const { message, fix } = imageFailureParts(t, code, false)
+        expect(`${message} ${fix ?? ''}`).not.toContain(log)
+        expect(`${message} ${fix ?? ''}`).not.toMatch(/dekodieren|decode|kleinere Datei|smaller file/)
+      }
+      expect(imageFailureParts(t, 'unknown', false).fix).toBeDefined()
+      expect(imageFailureParts(t, 'unknown', true).fix).toBeUndefined()
+    }
+  })
+
   it('asks everybody else to tell an administrator where the file is not at fault', () => {
     expect(imageFailureParts(echo, 'storage-write-failed', false)).toEqual({ message: 'images.failure.storage-write-failed', fix: 'images.fixAsk' })
   })
@@ -82,8 +95,9 @@ describe('image failure messages', () => {
     expect([en['images.failureGeneric'], de['images.failureGeneric']]).toEqual(['Cause unknown.', 'Ursache unbekannt.'])
   })
 
-  it.each([true, false])('gives an unknown failure no ending (may change the system: %s)', (canFix) => {
-    expect(imageFailureParts(echo, 'unknown', canFix)).toEqual({ message: 'images.failureGeneric' })
+  it('gives an unknown failure an ending only for who cannot look into the system', () => {
+    expect(imageFailureParts(echo, 'unknown', true)).toEqual({ message: 'images.failureGeneric', fix: undefined })
+    expect(imageFailureParts(echo, 'unknown', false)).toEqual({ message: 'images.failureGeneric', fix: 'images.fixUpload' })
   })
 
   it.each([

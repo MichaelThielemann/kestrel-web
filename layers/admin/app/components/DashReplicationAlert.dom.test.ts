@@ -86,8 +86,8 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'].split('. ')[0] + '.', `${en['replication.notes.unknown']}${en['fix.label']}: ${en['replication.fix.support']}`])
-    expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['second'])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([`${en['replication.notes.empty-start']}${en['fix.label']}: ${en['replication.fix.empty-start']}`, `${en['replication.notes.unknown']}${en['fix.label']}: ${en['replication.fix.support']}`])
+    expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['first', 'second'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
     expect(wrapper.get('a').text()).toBe(en['replication.noteTitle_other'].replace('{n}', '2'))

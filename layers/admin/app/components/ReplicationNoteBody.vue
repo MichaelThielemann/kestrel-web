@@ -21,7 +21,7 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
     <template v-if="!compact">
       <p v-for="(consequence, n) in body.consequences" :key="n" class="replication-body__warning">{{ consequence }}</p>
     </template>
-    <KestrelFixLine v-if="fix" :fix="fix" />
+    <KestrelUiFixLine v-if="fix" :fix="fix" />
     <template v-if="!compact">
       <dl v-if="body.facts.length" class="replication-body__facts">
         <div v-for="fact in body.facts" :key="fact.label" class="replication-body__fact">

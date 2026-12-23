@@ -89,7 +89,7 @@ describe('SystemImagesFailures', () => {
       expect(rows[1]!.find('a').exists()).toBe(false)
       expect(rows[1]!.get('.images-failures__media').text()).toContain(en['field.media.notFound'])
       expect(rows[1]!.get('.images-failures__media details code').text()).toBe('med-2')
-      expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
+      expect(rows[1]!.get('.images-failures__error').text()).toBe(`${en['images.failureGeneric']}${en['fix.label']}: ${en['images.fixUpload']}`)
     })
 
     it('names each failure by its code and keeps the generic message for unknown, a missing and an unfamiliar code', async () => {
@@ -117,9 +117,9 @@ describe('SystemImagesFailures', () => {
         `${en['fix.label']}: ${en['images.fixEditor.render-timeout']}`,
         `${en['fix.label']}: ${en['images.fixEditor.undecodable']}`,
         `${en['fix.label']}: ${en['images.fixAsk']}`,
-        '',
-        '',
-        '',
+        `${en['fix.label']}: ${en['images.fixUpload']}`,
+        `${en['fix.label']}: ${en['images.fixUpload']}`,
+        `${en['fix.label']}: ${en['images.fixUpload']}`,
       ])
       expect(cells[1]!.get('details code').text()).toBe('Input image exceeds pixel limit')
       expect(cells[2]!.find('details').exists()).toBe(false)

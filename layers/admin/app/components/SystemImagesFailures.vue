@@ -40,9 +40,9 @@ const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.c
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
                 <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="partsOf(f).message" :fix="partsOf(f).fix" :label="t('images.colError')" />
-                <template v-else-if="imageFailureKeys(f.code).cause !== 'images.failureGeneric'">
+                <template v-else-if="partsOf(f).fix || imageFailureKeys(f.code).cause !== 'images.failureGeneric'">
                   <p><KestrelInlineCodeText :text="partsOf(f).message" /></p>
-                  <KestrelFixLine v-if="partsOf(f).fix" :fix="partsOf(f).fix ?? ''" />
+                  <KestrelUiFixLine v-if="partsOf(f).fix" :fix="partsOf(f).fix ?? ''" />
                 </template>
                 <template v-else>—</template>
               </td>

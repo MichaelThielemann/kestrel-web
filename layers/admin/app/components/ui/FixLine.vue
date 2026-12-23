@@ -13,7 +13,7 @@ const { t } = useT()
 </template>
 
 <style lang="scss">
-@use '../assets/scss/scope' as *;
+@use '../../assets/scss/scope' as *;
 
 #{$root} .fix-line {
   margin: 0;

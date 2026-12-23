@@ -30,8 +30,8 @@ const cause = computed(() => {
   const counted = failed.value?.recent.length ?? 0
   const partial = counted > 0 && counted < (failed.value?.variants ?? 0)
   const code = mostFrequent.value
-  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }) }
   const { message, fix } = imageFailureParts(t, code, capabilities.has('eventsDeliveryStatus'))
+  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }), fix }
   return { line: t(partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: message }), fix }
 })
 
@@ -53,9 +53,9 @@ if (capabilities.has('imagesStatus')) {
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-images__text">
       <NuxtLink to="/admin/system?tab=images" class="dash-images__link" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}</NuxtLink>
-      <div :id="causeId">
+      <div :id="causeId" class="dash-images__detail">
         <p class="dash-images__cause"><KestrelInlineCodeText :text="cause.line" /></p>
-        <KestrelFixLine v-if="cause.fix" :fix="cause.fix" />
+        <KestrelUiFixLine v-if="cause.fix" :fix="cause.fix" />
       </div>
     </div>
   </div>
@@ -79,6 +79,12 @@ if (capabilities.has('imagesStatus')) {
       font-weight: var(--k-weight-semibold);
       text-decoration: underline;
       text-underline-offset: 2px;
+    }
+
+    &__detail {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-6);
     }
 
     &__cause {
