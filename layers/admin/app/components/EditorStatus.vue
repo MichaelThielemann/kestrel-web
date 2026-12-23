@@ -447,7 +447,6 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     block-size: 0;
     padding-inline: var(--k-space-4);
     overflow: hidden;
-    visibility: hidden;
   }
   &__word {
     font-size: var(--k-text-sm);
