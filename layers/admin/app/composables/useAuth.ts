@@ -1,4 +1,6 @@
 import type { Ref } from 'vue'
+import { holdAccount, isLeavingForAccount, isOtherAccount, startAccountLeave } from '../utils/account-state'
+import { useAccountReset } from './useAccountReset'
 import { ADMIN_BOOTSTRAP_ROUTES, ADMIN_OPTIONAL_BOOTSTRAP_ROUTES } from '#kestrel-core/fixed-routes'
 import type { Identity, LoginResponse } from '#kestrel-admin/types/api'
 import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
@@ -8,9 +10,6 @@ import { apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
-import { clearInboxState } from './useInbox'
-import { clearInsightsState } from './useInsights'
-import { clearRecordLists } from '../utils/record-lists'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -30,13 +29,17 @@ export interface LogoutDeps {
 }
 
 export async function logoutAndReset(deps: LogoutDeps): Promise<void> {
+  let failure: { error: unknown } | null = null
   try {
     await deps.call()
   } catch (e) {
-    console.error('logout request failed', e)
-    toastFailure(deps, deps.t('toast.logoutFailed'), toApiError(e))
+    failure = { error: e }
   }
   deps.reset()
+  if (failure !== null) {
+    console.error('logout request failed', failure.error)
+    toastFailure(deps, deps.t('toast.logoutFailed'), toApiError(failure.error))
+  }
   await deps.navigate('/admin/login')
 }
 
@@ -65,19 +68,40 @@ export function useAuth() {
   const { t } = useT()
   const toast = useToast()
   const schema = useSchema()
+  const resetAccount = useAccountReset()
   const capabilities = useCapabilities()
 
   async function checkSession() {
-    const previousId = state.value.identity?.id
     try {
       const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
+      if (isLeavingForAccount()) return false
+      if (isOtherAccount(me.id)) {
+        await leaveForAccount()
+        return false
+      }
+      holdAccount(me.id)
       state.value = { identity: me, checked: true, error: null }
       signingOut.value = false
-      if (previousId !== undefined && previousId !== me.id) { schema.clear(); clearInsightsState(); clearInboxState(); clearRecordLists() }
     } catch (e) {
       state.value = sessionStateFor(e, t)
     }
     return state.value.identity !== null
+  }
+
+  async function leaveForAccount() {
+    const kept = startAccountLeave()
+    resetAccount()
+    await kept
+    reloadNuxtApp({ force: true })
+  }
+
+  async function leaveIfAccountChanged() {
+    try {
+      const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
+      if (isOtherAccount(me.id)) await leaveForAccount()
+    } catch {
+      return
+    }
   }
 
   async function ensureSession() {
@@ -86,11 +110,9 @@ export function useAuth() {
   }
 
   async function login(username: string, password: string, code?: string) {
-    schema.clear()
-    clearInsightsState()
-    clearInboxState()
-    clearRecordLists()
+    resetAccount()
     const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, { body: code === undefined ? { username, password } : { username, password, code } })
+    holdAccount(r.identity.id)
     state.value = { identity: r.identity, checked: true, error: null }
     signingOut.value = false
     return r
@@ -102,10 +124,7 @@ export function useAuth() {
 
   function reset() {
     state.value = { identity: null, checked: true, error: null }
-    schema.clear()
-    clearInsightsState()
-    clearInboxState()
-    clearRecordLists()
+    resetAccount()
   }
 
   async function logout() {
@@ -134,6 +153,7 @@ export function useAuth() {
     username: computed(() => state.value.identity?.claims.username ?? ''),
     error: computed(() => state.value.error),
     checkSession,
+    leaveIfAccountChanged,
     ensureSession,
     login,
     startSecondFactorSetup,

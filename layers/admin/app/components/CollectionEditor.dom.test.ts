@@ -100,6 +100,9 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => { schemaCalls.clear++ },
 }))
 
+const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
+mockNuxtImport('reloadNuxtApp', () => reload)
+
 const mountedEditors: { unmount: () => void }[] = []
 
 type EditorMountOptions = NonNullable<Parameters<typeof mountSuspended<typeof CollectionEditor>>[1]>
@@ -581,7 +584,7 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(writes).toEqual([{ locale: 'en', title: 'New title' }, { locale: 'en', title: 'New title' }])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
     expect(sessionToasts()).toHaveLength(0)
-    expect(me.requests).toBe(1)
+    expect(me.requests).toBe(2)
     expect(schemaCalls.clear).toBe(0)
     expect(useAuth().identity.value?.id).toBe('u1')
   })
@@ -596,27 +599,28 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(sessionToasts()).toHaveLength(0)
   })
 
-  it('takes over the account signed in from the other tab and loads its schema', async () => {
-    const { wrapper, me } = await signedInEditor({ id: 'u2', username: 'grace' })
+  it('writes nothing and loads the page again when the session has passed to another account since it expired', async () => {
+    reload.mockClear()
+    const { wrapper, writes } = await signedInEditor({ id: 'u2', username: 'grace' })
 
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(schemaCalls.load).toBe(1))
+    await until(() => expect(reload).toHaveBeenCalledOnce())
+    await flushPromises()
 
-    expect(me.requests).toBe(1)
-    expect(schemaCalls.clear).toBe(1)
-    expect(useAuth().identity.value?.id).toBe('u2')
+    expect(writes).toHaveLength(1)
+    expect(useAuth().identity.value?.id).not.toBe('u2')
   })
 
   it('leaves the session alone after a save that never met an expired session', async () => {
     const { wrapper, me } = await signedInEditor({ id: 'u1', username: 'ada' })
 
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(me.requests).toBe(1))
+    await until(() => expect(me.requests).toBe(2))
     await wrapper.get('input').setValue('Newer title')
     await wrapper.get('form').trigger('submit')
     await new Promise((resolve) => setTimeout(resolve, 50))
 
-    expect(me.requests).toBe(1)
+    expect(me.requests).toBe(2)
   })
 
   it('toasts only the expired session, not the sign-in notice, when no unsaved changes are registered and the editor was sent to the sign-in page', async () => {

@@ -10,6 +10,14 @@ export interface DeadLetterCountOptions {
   poll?: boolean
 }
 
+/** Forgets the count at once; an answer to a load started before is dropped. */
+export function clearDeadLetterCount(): void {
+  const latest = useState<number>('kestrel-admin-dead-letter-seq', () => 0)
+  const applied = useState<number>('kestrel-admin-dead-letter-applied', () => 0)
+  applied.value = ++latest.value
+  useState<number>('kestrel-admin-dead-letter-count', () => 0).value = 0
+}
+
 /**
  * The number of background events that gave up after their last attempt, for the admin rail. It is the `dead` count of
  * `GET /admin/events/delivery`, and only while the status is scoped to the persistent queue (`scope: "store"`): a count

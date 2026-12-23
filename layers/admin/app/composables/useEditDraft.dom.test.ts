@@ -1,7 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, reactive } from 'vue'
+import { defineComponent, h, nextTick, reactive } from 'vue'
 import { draftKey, type DraftEntry, type DraftStore } from '../utils/draft-store'
+import { startAccountLeave } from '../utils/account-state'
 import { useEditDraft, type UseEditDraftOptions } from './useEditDraft'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
 
@@ -49,6 +50,19 @@ async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftSto
 }
 
 describe('useEditDraft', () => {
+  it('keeps what was just typed before the page is left for another account', async () => {
+    const { store, entries } = memoryStore()
+    const { wrapper, values, draft } = await mountDraft({ store, delayMs: 60_000 })
+    await draft.begin()
+    values.title = 'Typed'
+    await nextTick()
+
+    await startAccountLeave()
+
+    expect(entries.get(KEY)?.values).toEqual({ title: 'Typed' })
+    wrapper.unmount()
+  })
+
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 

@@ -3,6 +3,7 @@
 import '#kestrel-admin/assets/scss/main.scss'
 import { EDITOR_RAIL_MIN_PX, RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import { adminFaviconHref } from '#kestrel-admin/utils/admin-favicon'
+import { useAccountEpoch } from '#kestrel-admin/composables/useAccountReset'
 import { useAdminBodyClass } from '#kestrel-admin/composables/useAdminBodyClass'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBootStatus } from '#kestrel-admin/composables/useBootStatus'
@@ -17,6 +18,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTheme } from '#kestrel-admin/composables/useTheme'
 
 useAdminBodyClass()
+const accountEpoch = useAccountEpoch()
 const { authenticated } = useAuth()
 const capabilities = useCapabilities()
 const { hasAccess: hasSystemAccess } = useSystemTabs()
@@ -112,7 +114,7 @@ useHead(() => ({
 
     <KestrelAdminProgress />
     <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><KestrelIdleSessionEnded v-if="authenticated" /><KestrelTransferNotice v-if="framed && (capabilities.has('readRunningTransferJobs') || capabilities.has('readRunningTransferExports'))" /><slot /></main>
-    <KestrelAdminSearch v-if="framed" />
+    <KestrelAdminSearch v-if="framed" :key="accountEpoch" />
     <KestrelUiToasts />
   </div>
 </template>

@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
 import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
 
@@ -78,7 +79,13 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   if (opts.valuesRevision) watch(opts.valuesRevision, schedule)
   else watch(values, schedule, { deep: true })
 
+  const stopKeeping = beforeAccountLeave(() => {
+    if (timer !== null) writeNow()
+    return queue
+  })
+
   onUnmounted(() => {
+    stopKeeping()
     if (started && offer.value === null && (timer !== null || opts.dirtyKeys().length > 0)) writeNow()
     if (timer !== null) clearTimeout(timer)
     timer = null

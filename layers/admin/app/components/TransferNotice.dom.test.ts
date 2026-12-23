@@ -5,6 +5,7 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import { TRANSFER_IMPORT_KEY, TRANSFER_PHASE_KEY, useTransferTracker } from '../composables/useTransferTracker'
+import { holdAccount } from '../utils/account-state'
 import TransferNotice from './TransferNotice.vue'
 
 const routes = {
@@ -45,8 +46,9 @@ afterEach(() => {
 
 describe('TransferNotice', () => {
   it('shows the own import from the phase this browser last saw before the server answers, then the jobs the server lists', async () => {
-    localStorage.setItem(TRANSFER_IMPORT_KEY, 'job-1')
-    localStorage.setItem(TRANSFER_PHASE_KEY, 'importing')
+    holdAccount('u1')
+    localStorage.setItem(`${TRANSFER_IMPORT_KEY}:u1`, 'job-1')
+    localStorage.setItem(`${TRANSFER_PHASE_KEY}:u1`, 'importing')
     const gate: { open: () => void } = { open: () => undefined }
     const answered = new Promise<void>((resolve) => { gate.open = resolve })
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))

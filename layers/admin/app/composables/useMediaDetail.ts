@@ -1,4 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { isLeavingForAccount } from '../utils/account-state'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { renameOrMove, setMediaMeta } from '#kestrel-admin/actions/media'
@@ -134,7 +135,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
   }
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
-    if (!dirty.value) return
+    if (!dirty.value || isLeavingForAccount()) return
     e.preventDefault()
     e.returnValue = ''
   }

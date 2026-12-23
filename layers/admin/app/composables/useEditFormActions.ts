@@ -62,6 +62,8 @@ export interface UseEditFormActionsOptions {
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
   onTranslationCopied: () => void
   recheckSession: () => Promise<void>
+  /** Loads the page again when another account has signed in since the session expired. */
+  confirmAccount: () => Promise<void>
   editorOpen: () => boolean
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
@@ -76,7 +78,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession, confirmAccount,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -218,6 +220,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   async function write(run: () => Promise<ActionResult<SaveOutcome>>): Promise<SubmitResult> {
     const afterExpiry = sessionExpired.value
     dismissFailureToasts()
+    if (afterExpiry) await confirmAccount()
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()

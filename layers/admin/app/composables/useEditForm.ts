@@ -1,4 +1,5 @@
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import { isLeavingForAccount } from '../utils/account-state'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
@@ -326,7 +327,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   async function recheckSession(): Promise<void> {
     await auth.checkSession()
-    await schemaStore.load()
+    if (!isLeavingForAccount()) await schemaStore.load()
   }
 
   const actions = useEditFormActions({
@@ -380,6 +381,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
+    confirmAccount: () => auth.leaveIfAccountChanged(),
     editorOpen,
     toasts: useToast(),
     locale,

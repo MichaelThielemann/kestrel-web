@@ -9,6 +9,7 @@ import { refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-e
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
+import { isLeavingForAccount } from '../utils/account-state'
 import { noteAdminWrite } from '../utils/record-lists'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -35,6 +36,7 @@ export function useAdminApi(): ApiClient {
   const unloading = $fetch.create(base)
   const reauth = useReauth()
   const once = async <T>(route: ApiRoute, { background, keepalive, ...options }: ApiRequestOptions): Promise<T> => {
+    if (route.method !== 'GET' && isLeavingForAccount()) return new Promise<T>(() => {})
     try {
       const send = keepalive === true ? unloading : client
       const answer = boundaryCast<T>(await send(route.path, {

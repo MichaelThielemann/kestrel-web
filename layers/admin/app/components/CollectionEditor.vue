@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isLeavingForAccount } from '../utils/account-state'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
@@ -224,7 +225,7 @@ async function onCopyTranslation(source: string) {
 }
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
-  if (dirty.value) {
+  if (dirty.value && !isLeavingForAccount()) {
     e.preventDefault()
     e.returnValue = ''
   }

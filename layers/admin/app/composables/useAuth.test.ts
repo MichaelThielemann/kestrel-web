@@ -57,6 +57,7 @@ describe('logoutAndReset', () => {
     expect(errorSpy).toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('toast.logoutFailed')
     expect(reset).toHaveBeenCalledOnce()
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(toast.error.mock.invocationCallOrder[0] ?? 0)
     expect(navigate).toHaveBeenCalledWith('/admin/login')
 
     errorSpy.mockRestore()

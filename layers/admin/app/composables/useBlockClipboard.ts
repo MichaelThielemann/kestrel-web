@@ -31,9 +31,43 @@ function readLocalStorage(): string | null {
   }
 }
 
+const DROPPED_KEY = `${CLIPBOARD_STORAGE_KEY}.dropped`
+
+function digest(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+  return `${String(text.length)}:${String(hash >>> 0)}`
+}
+
+/**
+ * Empties the stored block clipboard, for every tab of the browser. The system clipboard cannot be emptied without
+ * destroying what else it may hold, so the dropped content is remembered by its digest and no longer pasted from there.
+ */
+export function clearBlockClipboard(): void {
+  if (!import.meta.client) return
+  try {
+    const text = window.localStorage.getItem(CLIPBOARD_STORAGE_KEY)
+    if (text === null) return
+    window.localStorage.setItem(DROPPED_KEY, digest(text))
+    window.localStorage.removeItem(CLIPBOARD_STORAGE_KEY)
+  } catch {
+    return
+  }
+}
+
+function withoutDropped(text: string | null): string | null {
+  if (text === null || !import.meta.client) return text
+  try {
+    return window.localStorage.getItem(DROPPED_KEY) === digest(text) ? null : text
+  } catch {
+    return text
+  }
+}
+
 function writeLocalStorage(text: string): void {
   if (!import.meta.client) return
   try {
+    window.localStorage.removeItem(DROPPED_KEY)
     window.localStorage.setItem(CLIPBOARD_STORAGE_KEY, text)
   } catch {
     return
@@ -64,7 +98,7 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
   const clipboardCount = computed(() => (clipboardNodes.value ? countBlocks(clipboardNodes.value) : 0))
 
   async function refresh(): Promise<void> {
-    const systemText = await readSystemClipboard()
+    const systemText = withoutDropped(await readSystemClipboard())
     clipboardNodes.value = parseClipboardPayload(systemText) ?? parseClipboardPayload(readLocalStorage())
   }
 

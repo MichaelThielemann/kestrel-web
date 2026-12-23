@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isLeavingForAccount } from '../utils/account-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
@@ -57,7 +58,7 @@ const uploadPercent = computed(() => (file.value === null || file.value.size ===
 
 useUnsavedGuard(() => uploading.value, () => t('transfer.upload.leave'))
 function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (uploading.value) event.preventDefault()
+  if (uploading.value && !isLeavingForAccount()) event.preventDefault()
 }
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
