@@ -3,6 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ImagesStatus } from '#kestrel-admin/types/api'
+import { de } from '#kestrel-admin/i18n/de'
 import { en } from '#kestrel-admin/i18n/en'
 import DashImagesFailedAlert from './DashImagesFailedAlert.vue'
 
@@ -27,6 +28,11 @@ const status = (variants: number, recent: Failed[]): ImagesStatus => ({ sizes: [
 const plain = (text: string) => text.replaceAll('`', '')
 
 describe('DashImagesFailedAlert', () => {
+  it('names the variants in the words of the list it links to', () => {
+    expect(en['images.dashFailed_other']).toBe('{n} failed variants')
+    expect(de['images.dashFailed_other']).toBe('{n} fehlgeschlagene Varianten')
+  })
+
   const unregisterAll: (() => void)[] = []
 
   function answer(body: ImagesStatus, onRequest = () => {}) {
@@ -61,6 +67,20 @@ describe('DashImagesFailedAlert', () => {
     expect(wrapper.get('a').text()).toBe(en['images.dashFailed_one'])
     expect(wrapper.text()).toContain(en['images.fixEditor.render-over-memory'])
     expect(wrapper.text()).not.toContain('memoryLimitMb')
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['all of them among the newest', 2, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCause'].replace('{text}', `${en['images.failure.render-crashed']} ${en['images.fixAsk']}`)],
+    ['more failed than were sent', 30, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCauseRecent'].replace('{n}', '2').replace('{text}', `${en['images.failure.render-crashed']} ${en['images.fixAsk']}`)],
+    ['an unknown cause', 2, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknown']],
+    ['an unknown cause among more than were sent', 30, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknownRecent'].replace('{n}', '2')],
+  ])('says what the most frequent cause was counted over: %s', async (_name, variants, codes, sentence) => {
+    state.capabilities = IMAGES
+    answer(status(variants, codes.map((code, i) => failed(code, String(i)))))
+
+    const wrapper = await mountSuspended(DashImagesFailedAlert)
+    expect(wrapper.get('.dash-images__cause').text()).toBe(sentence())
     wrapper.unmount()
   })
 
