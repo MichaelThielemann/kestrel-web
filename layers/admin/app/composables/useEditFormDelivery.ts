@@ -19,16 +19,17 @@ export interface UseEditFormDeliveryOptions {
 const POLL_MS = [1000, 2000, 4000, 8000, 15_000] as const
 const GIVE_UP_AFTER_MS = 120_000
 const OVERDUE_POLL_MS = 60_000
+const SNAPSHOT_LIMIT_MS = 2000
 
 /** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
 export type DeliveryWait = 'pending' | 'overdue' | null
 
 type Verdict = 'rendered' | 'failed' | 'withdrawn' | null
 
-function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, before: number | null | undefined): Verdict {
+function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, before: PublishStatusEntry | null | undefined, withdrawing: boolean): Verdict {
   if (entry === null) return null
-  if (savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
-  if (before === undefined || entry.updatedAt === before) return null
+  if (!withdrawing && savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
+  if (before === undefined || entry.updatedAt === (before?.updatedAt ?? null)) return null
   if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
   return entry.state === 'draft' ? 'withdrawn' : null
 }
@@ -49,7 +50,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let announced: unknown = null
   let settledEarly = false
   let onVisible: (() => void) | null = null
-  let before: number | null | undefined
+  let before: PublishStatusEntry | null | undefined
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
@@ -71,8 +72,14 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     before = undefined
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const locale = opts.locale?.() ?? ''
-    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true }).catch(() => null)
-    if (answer !== null) before = entryIn(answer, locale)?.updatedAt ?? null
+    if (delivery.value !== null) before = entryIn(delivery.value, locale)
+    let limit: ReturnType<typeof setTimeout> | undefined
+    const answer = await Promise.race([
+      api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true }).catch(() => null),
+      new Promise<null>((resolve) => { limit = setTimeout(resolve, SNAPSHOT_LIMIT_MS, null) }),
+    ])
+    clearTimeout(limit)
+    if (answer !== null) before = entryIn(answer, locale)
   }
 
   function takeDownAnnouncement(): void {
@@ -98,12 +105,12 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
-  function trackDelivery(savedAt: number | null, queued: boolean): void {
+  function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false): void {
     stopFollowing()
-    if (!queued) return
+    if (!queued || (withdrawing && (!before || before.state === 'draft'))) return
     const locale = opts.locale?.() ?? ''
     const known = before
-    const current = verdictOf(entryIn(delivery.value, locale), savedAt, known)
+    const current = verdictOf(entryIn(delivery.value, locale), savedAt, known, withdrawing)
     if (current !== null) {
       settledEarly = true
       if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
@@ -129,7 +136,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       await fetchDelivery(true)
       if (mine !== follow) return
       const entry = entryIn(delivery.value, locale)
-      const verdict = verdictOf(entry, savedAt, known)
+      const verdict = verdictOf(entry, savedAt, known, withdrawing)
       if (verdict !== null) {
         const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
         stopFollowing()
@@ -141,6 +148,11 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
         return
       }
       if (Date.now() - startedAt >= giveUpAfterMs) {
+        if (known === undefined && entry !== null && (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))) {
+          stopFollowing()
+          if (entry.state !== 'draft') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+          return
+        }
         deliveryWait.value = 'overdue'
         takeDownAnnouncement()
         deps.toast.info(overdueText(deps.t), RETRY_TOAST_MS)

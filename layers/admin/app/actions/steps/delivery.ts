@@ -34,7 +34,7 @@ export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<
     const workflow = form.workflow()
     const state = workflow === undefined || outcome.record === null ? undefined : Reflect.get(outcome.record, workflow.field)
     const withdrawn = typeof state === 'string' && state !== workflow?.live
-    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, !withdrawn && own !== undefined && isQueuedDelivery(own))
+    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), withdrawn)
   })
 }
 

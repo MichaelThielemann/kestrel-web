@@ -249,6 +249,68 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  async function withdrawn(before: PublishStatusEntry | null, answers: PublishStatusEntry[]) {
+    const api = vi.fn().mockResolvedValueOnce(before === null ? [] : [before]).mockImplementation(() => Promise.resolve([answers.length > 1 ? answers.shift() : answers[0]]))
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 20_000 })
+    await form.snapshotDelivery()
+    await form.loadDelivery()
+    api.mockClear()
+    form.trackDelivery(SAVED_AT, true, true)
+    return { ...form, api, toast }
+  }
+
+  it('follows a withdrawal of a delivered language until its entry is a draft', async () => {
+    const { deliveryWait, deliveryEntry, toast } = await withdrawn(entry(), [entry(), entry({ updatedAt: 6, sourceUpdatedAt: 9 }), entry({ state: 'draft', updatedAt: 7, sourceUpdatedAt: null })])
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(deliveryWait.value).toBe('pending')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(deliveryWait.value).toBeNull()
+    expect(deliveryEntry()?.state).toBe('draft')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it.each([['was a draft already', entry({ state: 'draft' })], ['had no entry', null]])('follows nothing for a draft save of a language that %s', async (_case, before) => {
+    const { deliveryWait, api } = await withdrawn(before, [entry({ state: 'draft' })])
+    expect(deliveryWait.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('judges by the entry it had loaded when the status cannot be read before the save', async () => {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValueOnce(new Error('unreachable')).mockResolvedValue([entry({ state: 'error', updatedAt: 6 })])
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+    await form.loadDelivery()
+    await form.snapshotDelivery()
+    form.trackDelivery(SAVED_AT, true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(form.deliveryWait.value).toBeNull()
+    expect(toast.error).toHaveBeenCalledTimes(1)
+  })
+
+  it('says at the time limit what the entry says when nothing was known before the save', async () => {
+    const { deliveryWait, toast, api } = await followed(Array.from({ length: 40 }, () => entry({ state: 'error', updatedAt: 6 })), SAVED_AT, 60_000, new Error('unreachable'))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(deliveryWait.value).toBeNull()
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    const calls = api.mock.calls.length
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(api).toHaveBeenCalledTimes(calls)
+  })
+
+  it('gives a status read that does not answer two seconds, and holds no save back longer', async () => {
+    const api = vi.fn().mockImplementation(() => new Promise(() => {}))
+    const form = useEditFormDelivery({ deps: deps({ api }), collection: 'pages', id: 'p1', locale: () => 'de' })
+    let done = false
+    void form.snapshotDelivery().then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(1900)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(done).toBe(true)
+  })
+
   it('drops an answer that arrives after a newer request was made', async () => {
     const answers: Array<(value: unknown) => void> = []
     const api = vi.fn().mockImplementation(() => new Promise((resolve) => answers.push(resolve)))

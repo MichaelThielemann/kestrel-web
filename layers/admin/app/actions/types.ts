@@ -134,14 +134,15 @@ export interface EditFormPort {
   marksInput: () => boolean
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
-  /**
-   * Follows a delivery the queue still owes: while `queued`, the editor shows it as waiting and reloads the status
-   * until the entry of the locale being edited was written at or after `savedAt`, the `updatedAt` of the save; with
-   * `savedAt` `null` no entry counts as written after the save. `false` ends any earlier follow.
-   */
-  /** Reads the delivery status right before a save, so that the follow of the save knows what changed. */
+  /** Reads the edited locale's delivery status right before a save, so that the follow of the save knows what changed. */
   snapshotDelivery: () => Promise<void>
-  trackDelivery: (savedAt: number | null, queued: boolean) => void
+  /**
+   * Follows a delivery the queue owes: while `queued`, the editor shows it as waiting and reloads the status until
+   * the edited locale's entry shows a version at least as new as `savedAt`, the `updatedAt` of the save, or differs
+   * from the snapshot and is failed or draft. With `withdrawing`, only an entry that is not a draft in the snapshot
+   * is followed, until it is one. `queued: false` ends the follow.
+   */
+  trackDelivery: (savedAt: number | null, queued: boolean, withdrawing?: boolean) => void
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
   revealError: () => void

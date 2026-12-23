@@ -143,10 +143,10 @@ describe('deliveryRefresh', () => {
     return calls
   }
 
-  it('does not wait for a save that left the language unpublished', async () => {
+  it('says of a save that left the language unpublished that it withdraws', async () => {
     const { deps } = fakeDeps()
-    const calls: Array<[number | null, boolean]> = []
-    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued) => { calls.push([savedAt, queued]) } }
+    const calls: Array<[number | null, boolean, boolean | undefined]> = []
+    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing) => { calls.push([savedAt, queued, withdrawing]) } }
     const ctx: ActionContext<Input, SaveOutcome> = {
       input: { deps, form },
       result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('queued'), failure: null, failed: false },
@@ -156,7 +156,7 @@ describe('deliveryRefresh', () => {
 
     await deliveryRefresh<Input>().run(ctx)
 
-    expect(calls).toEqual([[42, false]])
+    expect(calls).toEqual([[42, true, true]])
   })
 
   it('follows the delivery from the updatedAt of the save', async () => {
