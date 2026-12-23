@@ -24,6 +24,20 @@ test("the bin names itself in a tooltip like the arrows", async ({ page }) => {
   await expect(page.locator(".ui-tooltip")).toContainText("löschen");
 });
 
+for (const width of [1440, 390, 320]) {
+  test(`at ${width} px the warning of a closed row has the full width of the row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await rules(page, ["", "/ziel-2"]);
+    const row = page.locator(".ui-repeater__row").first();
+    await row.locator(".ui-repeater__toggle").click();
+    const note = row.locator(".ui-repeater__marker--note");
+    await expect(note).toBeVisible();
+    const [rowBox, noteBox] = [(await row.boundingBox())!, (await note.boundingBox())!];
+    expect(noteBox.width).toBeGreaterThanOrEqual(rowBox.width - 20);
+    await expect(row.locator(".ui-repeater__toggle")).toHaveAccessibleDescription(/„Nach“/);
+  });
+}
+
 test("undoing a duplicate by keyboard goes back to the duplicated row", async ({ page }) => {
   await rules(page, ["/ziel-1", "/ziel-2"]);
   const second = page.locator(".ui-repeater__row").nth(1);

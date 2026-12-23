@@ -10,7 +10,7 @@ const props = defineProps<{
   index: number
   heading: string
   summary: string
-  note?: string
+  describedby?: string
   open: boolean
   controls: string
   invalid?: boolean
@@ -41,18 +41,13 @@ function measureCut() {
 
 <template>
   <UiTooltip side="bottom" :when="measureCut">
-    <UiButton variant="bare" class="ui-repeater__toggle" :class="{ 'ui-repeater__toggle--narrow': narrow }" :aria-expanded="open" :aria-controls="controls" @click="emit('toggle')">
+    <UiButton variant="bare" class="ui-repeater__toggle" :class="{ 'ui-repeater__toggle--narrow': narrow }" :aria-expanded="open" :aria-describedby="describedby" :aria-controls="controls" @click="emit('toggle')">
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
-      <span class="ui-repeater__words">
-        <span ref="lineEl" class="ui-repeater__line">
-          <span v-if="heading" class="ui-repeater__position">{{ position }}</span>
-          <span ref="titleEl" class="ui-repeater__title">{{ title }}</span>
-          {{ ' ' }}
-          <span v-if="summary" ref="summaryEl" class="ui-repeater__summary">{{ summary }}</span>
-        </span>
-        <span v-if="note && !invalid" class="ui-repeater__marker ui-repeater__marker--note">
-          <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__note">{{ note }}</span>
-        </span>
+      <span ref="lineEl" class="ui-repeater__line">
+        <span v-if="heading" class="ui-repeater__position">{{ position }}</span>
+        <span ref="titleEl" class="ui-repeater__title">{{ title }}</span>
+        {{ ' ' }}
+        <span v-if="summary" ref="summaryEl" class="ui-repeater__summary">{{ summary }}</span>
       </span>
       <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
         <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_error') }}</span>
@@ -96,15 +91,9 @@ function measureCut() {
       }
     }
 
-    &__words {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-inline-size: 0;
-    }
-
     &__line {
       display: flex;
+      flex: 1;
       min-inline-size: 0;
       white-space: nowrap;
     }
@@ -134,22 +123,6 @@ function measureCut() {
       flex: none;
 
       &--error { color: var(--k-danger-text); }
-    }
-
-    &__marker--note {
-      align-items: flex-start;
-      gap: var(--k-space-4);
-      color: var(--k-text-muted);
-      font-size: var(--k-text-sm);
-      font-weight: var(--k-weight-regular);
-      line-height: var(--k-leading-sm);
-
-      > .ui-icon { flex: none; color: var(--k-warning-icon); }
-    }
-
-    &__note {
-      overflow-wrap: anywhere;
-      white-space: normal;
     }
 
     &__position,

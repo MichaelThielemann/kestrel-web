@@ -1642,7 +1642,7 @@
   any, else a choice label, number, date or file name, else "Item n", followed by what the row says next. A list of more
   than three rows opens collapsed and offers "Expand all" and "Collapse all"; a row that is added, inserted or
   duplicated opens and takes the focus, a row with an error opens when a save is refused, and rows opened by hand stay
-  open while the record is edited. A closed row says what its warning says. The column with the row number is gone; the number stays in the row's name for screen readers and in "Item n". The header is the
+  open while the record is edited. A closed row says under its header, across the whole row, what its warning says. The column with the row number is gone; the number stays in the row's name for screen readers and in "Item n". The header is the
   sortable list's row (`KestrelUiSortRow`): a grip that drags and that Space lifts, arrows, duplicate and delete, whose
   buttons name themselves in a tooltip and undoing a
   duplicate puts the focus on the row it was made from; on a phone duplicate and delete sit in a "…" menu, and a dragged row shows a line where it will land. Deleting a row

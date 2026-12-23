@@ -225,13 +225,18 @@ describe('Repeater rows that collapse', () => {
     expect(open).toEqual(['Two', 'Three'])
   })
 
-  it('says in the header of a closed row what its note says, and leaves that to the field once open', async () => {
+  it('says under the header of a closed row what its note says, and leaves that to the field once open', async () => {
     const notes = ref({ items: { 1: { text: 'Matches a live page', field: 'label' } } })
     const wrapper = await mount(rowsOf(...FOUR), { provide: { [rowNotesKey as symbol]: notes } })
-    expect(toggles(wrapper)[1]!.get('.ui-repeater__note').text()).toBe('Matches a live page')
-    expect(toggles(wrapper)[0]!.find('.ui-repeater__note').exists()).toBe(false)
-    await toggles(wrapper)[1]!.trigger('click')
+    const rows = () => wrapper.findAll('.ui-repeater__row')
+    const note = rows()[1]!.get('.ui-repeater__note')
+    expect(note.text()).toBe('Matches a live page')
     expect(toggles(wrapper)[1]!.find('.ui-repeater__note').exists()).toBe(false)
+    expect(toggles(wrapper)[1]!.attributes('aria-describedby')).toBe(note.element.closest('p')!.id)
+    expect(rows()[0]!.find('.ui-repeater__note').exists()).toBe(false)
+    await toggles(wrapper)[1]!.trigger('click')
+    expect(rows()[1]!.find('.ui-repeater__marker--note').exists()).toBe(false)
+    expect(toggles(wrapper)[1]!.attributes('aria-describedby')).toBeUndefined()
   })
 
   it('offers the whole of a cut title in a tooltip when its header takes the focus', async () => {

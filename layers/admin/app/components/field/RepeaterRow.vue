@@ -2,9 +2,11 @@
 import { computed, inject, provide, reactive, useId } from 'vue'
 import RepeaterRowActions from './RepeaterRowActions.vue'
 import RepeaterRowToggle from './RepeaterRowToggle.vue'
+import UiIcon from '../ui/Icon.vue'
 import UiSortRow from '../ui/SortRow.vue'
 import { heldRowKey } from '../../utils/editor-form-context'
 import { REVEAL_EVENT } from '../../utils/reveal'
+import { noticeIcon } from '../../utils/notice-icon'
 import { rowPathKey } from '../../utils/row-memory'
 import type { RowPart } from '../../utils/row-title'
 import { useRowPartText } from '../../composables/useRowPartText'
@@ -50,6 +52,7 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const bodyId = useId()
+const noteId = useId()
 provide(rowPathKey, props.path)
 
 const heading = useRowPartText(() => props.lead, () => props.locale, () => props.fileNames)
@@ -67,6 +70,7 @@ provide(heldRowKey, (token, holds) => {
   outer?.(token, holds)
 })
 const invalid = computed(() => props.error || held.size > 0)
+const closedNote = computed(() => (props.open || invalid.value ? undefined : props.note))
 </script>
 
 <template>
@@ -105,7 +109,7 @@ const invalid = computed(() => props.error || held.size > 0)
         :index="index"
         :heading="heading"
         :summary="summaryText"
-        :note="open ? undefined : note"
+        :describedby="closedNote ? noteId : undefined"
         :open="open"
         :controls="bodyId"
         :invalid="invalid"
@@ -125,6 +129,9 @@ const invalid = computed(() => props.error || held.size > 0)
       />
     </template>
     <template #body>
+      <p v-if="closedNote" :id="noteId" class="ui-repeater__marker ui-repeater__marker--note">
+        <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__note">{{ closedNote }}</span>
+      </p>
       <div v-show="open" :id="bodyId" class="ui-repeater__body">
         <slot />
       </div>
@@ -149,6 +156,24 @@ const invalid = computed(() => props.error || held.size > 0)
 
     &__row.is-open > .ui-sort-row__head > .ui-repeater__toggle {
       font-weight: var(--k-weight-semibold);
+    }
+
+    &__marker--note {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--k-space-4);
+      margin: 0;
+      padding: 0 var(--k-space-8) var(--k-space-6);
+      color: var(--k-text-muted);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+
+      > .ui-icon { flex: none; color: var(--k-warning-icon); }
+    }
+
+    &__note {
+      min-inline-size: 0;
+      overflow-wrap: break-word;
     }
 
     &__body {
