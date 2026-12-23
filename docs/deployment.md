@@ -488,6 +488,9 @@ server {
 
 Points that matter:
 
+- **Request headers.** The proxy passes the admin's request headers `x-kestrel-account`, `x-kestrel-background` and
+  `x-request-id` to the server, as nginx does by default. One that forwards only a list of headers needs all three:
+  without `x-kestrel-account` the server no longer refuses a request from a page of another account.
 - **Response headers.** The admin layer sends `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`,
   `X-Content-Type-Options: nosniff` and a `Permissions-Policy` that turns off camera, microphone, geolocation,
   payment and USB on every route under `/admin`; the public site is left to you. The server also sends

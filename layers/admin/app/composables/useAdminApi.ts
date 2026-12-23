@@ -40,6 +40,8 @@ export function useAdminApi(): ApiClient {
   const reauth = useReauth()
   const once = async <T>(route: ApiRoute, { background, keepalive, quiet, ...options }: ApiRequestOptions): Promise<T> => {
     try {
+      const refused = background === true ? guard.held() : null
+      if (refused !== null) throw refused
       if (route.method !== 'GET') {
         const wait = guard.check(background === true || quiet === true)
         if (wait !== null) {
@@ -51,12 +53,16 @@ export function useAdminApi(): ApiClient {
         }
       }
       const send = keepalive === true ? unloading : client
-      const answer = boundaryCast<T>(await send(route.path, {
-        ...options,
-        method: route.method,
-        ...(keepalive === true ? { keepalive: true } : {}),
-        ...(background === true ? { headers: { [BACKGROUND_HEADER]: '1' } } : {}),
-      }), 'json')
+      const request = async (account: Record<string, string>): Promise<unknown> => {
+        const body: unknown = await send(route.path, {
+          ...options,
+          method: route.method,
+          ...(keepalive === true ? { keepalive: true } : {}),
+          headers: { ...account, ...(background === true ? { [BACKGROUND_HEADER]: '1' } : {}) },
+        })
+        return body
+      }
+      const answer = boundaryCast<T>(await guard.asHeldAccount(request, background === true || quiet === true), 'json')
       if (route.method !== 'GET' && background !== true) noteAdminWrite()
       return answer
     } catch (e) {

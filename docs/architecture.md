@@ -869,7 +869,14 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   leaves `IdleSessionEnded.vue` at the top of the main area, the same notice with its sign-in link, until a
   check finds a live session again. Timer-driven requests
   carry `x-kestrel-background` (`ApiRequestOptions.background`), which the backend does not count as
-  activity; it is a same-origin header, since the admin and its API share one origin. A confirmed leave of the editor
+  activity; it is a same-origin header, since the admin and its API share one origin. Every request of a signed-in page,
+  uploads, exports, the password change and sign-out included, names its account in `x-kestrel-account`, except the
+  admin's reads of `/me`. A backend that finds another account in the session answers 409 with `details.reason`
+  `otherAccount` without running the request or counting it as activity; the admin then reads `/me`, shows the
+  account dialog and no other message, and holds background requests back until the first account returns. Images,
+  the preview frame and links opened in a tab are loaded by the browser and carry no such header. After another tab
+  announced a different account, or after a 401, the admin also reads `/me` before it writes, which covers a
+  backend or an authn module without that refusal. A confirmed leave of the editor
   removes its dirty check from `hasUnsavedChanges()` right away, so a 401 on the next page redirects
   even while the old editor is still mounted. When the next save or status change goes through after that
   notice, the editor calls `useAuth().checkSession()` and then `useSchema().load()`: if the other tab

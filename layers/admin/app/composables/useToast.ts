@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import type { DisplayText } from '../utils/display-text'
+import { isSilent, type DisplayText } from '../utils/display-text'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -66,6 +66,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   function push(type: ToastType, message: DisplayText, options: number | ToastOptions = {}): number {
     const { timeout = defaultTimeout, action, onClose } = typeof options === 'number' ? { timeout: options } : options
     const id = ++seq
+    if (isSilent(message) && (type === 'error' || type === 'warning')) return id
     if (onClose) closing.set(id, onClose)
     items.push(action ? { id, type, message, action } : { id, type, message })
     if (timeout > 0) {

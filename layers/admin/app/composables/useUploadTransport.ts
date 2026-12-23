@@ -55,10 +55,11 @@ export function useUploadTransport(): UploadTransport {
   const guard = useAccountGuard()
   return function uploadRequest<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions = {}): Promise<T> {
     const wait = guard.check()
-    return wait === null ? send<T>(route, body, options) : wait.then(() => send<T>(route, body, options))
+    const run = () => guard.asHeldAccount((account) => send<T>(route, body, options, account))
+    return wait === null ? run() : wait.then(run)
   }
 
-  function send<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions): Promise<T> {
+  function send<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions, account: Record<string, string>): Promise<T> {
     const { onProgress, signal, timeoutMs } = options
     const requestId = newRequestId()
     return new Promise<T>((resolve, reject) => {
@@ -78,6 +79,7 @@ export function useUploadTransport(): UploadTransport {
       const url = apiUrl(route)
       xhr.open(route.method, url)
       xhr.setRequestHeader(REQUEST_ID_HEADER, requestId)
+      for (const [name, value] of Object.entries(account)) xhr.setRequestHeader(name, value)
       if (timeoutMs) xhr.timeout = timeoutMs
       xhr.upload.onprogress = (event) => {
         if (!onProgress || settled) return

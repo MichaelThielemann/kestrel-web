@@ -19,7 +19,7 @@ export const de: Record<CatalogKey, string> = {
   'account.change.enrollmentCode': 'Einrichtungscode für „{name}“',
   'account.change.later': 'Noch nicht',
   'account.change.reload': 'Neu laden',
-  'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gesendet.',
+  'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gespeichert.',
   'account.write.kept': 'Die lokale Sicherung bleibt erhalten.',
   'account.write.lost': 'Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'account.write.signedOut': 'In diesem Browser wurde abgemeldet. Nichts wurde gesendet.',

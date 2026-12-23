@@ -1,8 +1,9 @@
-import { ApiError, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { ACCOUNT_HEADER, OTHER_ACCOUNT_REASON, accountHeaderValue } from '@michaelthielemann/kestrel-contracts/helpers/session'
+import { ApiError, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { Identity } from '#kestrel-admin/types/api'
 import { heldAccount, isAccountChanged, isAccountSuspected, publishAccount, publishedAccount, suspectAccount } from '../utils/account-state'
 import { useAccountChange, type AccountNotice } from './useAccountChange'
-import { useSessionProbe } from './useAuth'
+import { useSessionProbe } from '../utils/reauth'
 import { useT } from '#kestrel-admin/composables/useT'
 
 /** The header that marks a request as no activity for the server's idle limit. */
@@ -61,10 +62,32 @@ export function useAccountGuard() {
   }
 
   function check(quiet = false): Promise<void> | null {
-    const held = heldAccount.value
-    if (held === null) return null
-    if (publishedAccount(site) === held && !isAccountSuspected() && !isAccountChanged()) return null
+    const account = heldAccount.value
+    if (account === null) return null
+    if (publishedAccount(site) === account && !isAccountSuspected() && !isAccountChanged()) return null
     return decide({ quiet })
+  }
+
+  const held = (): ApiError | null => (isAccountChanged() ? changedRefusal() : null)
+
+  async function otherAccount(quiet: boolean): Promise<ApiError> {
+    try {
+      await decide({ quiet })
+    } catch (e) {
+      return toApiError(e)
+    }
+    return changedRefusal()
+  }
+
+  async function asHeldAccount<T>(send: (headers: Record<string, string>) => Promise<T>, quiet = false): Promise<T> {
+    const id = heldAccount.value
+    try {
+      return await send(id === null ? {} : { [ACCOUNT_HEADER]: accountHeaderValue(id) })
+    } catch (e) {
+      const error = toApiError(e)
+      if (error.status !== 409 || error.details?.reason !== OTHER_ACCOUNT_REASON) throw e
+      throw await otherAccount(quiet)
+    }
   }
 
   async function recheck(): Promise<void> {
@@ -78,5 +101,5 @@ export function useAccountGuard() {
     }
   }
 
-  return { check, recheck }
+  return { check, recheck, held, asHeldAccount }
 }

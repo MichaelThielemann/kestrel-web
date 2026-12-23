@@ -114,6 +114,7 @@ export function failureParts(t: Translate, message: string, trace: FailureTrace,
 
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
+  if (trace.code === 'ACCOUNT_CHANGED') return { message, silent: true }
   if (isAnsweredRefusal(trace)) {
     const fix = trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }

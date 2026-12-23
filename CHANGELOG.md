@@ -2614,6 +2614,11 @@
   server cannot say who is signed in. A dialog names the new account and says that a reload loses whatever is not saved
   on the page; it lists the local backup that was kept, what would be lost or aborted, with readable text to copy, and
   replaces an older backup only on request. The page is loaded again only when the person asks for it.
+- Admin: every request of a signed-in page names the account the page was loaded for in the header
+  `x-kestrel-account`. A backend that finds another account in the session answers 409 with the reason `otherAccount`
+  instead of running the request, so a tab that never heard of the other sign-in writes and reads nothing under it and
+  its background checks no longer extend that session. The admin shows the dialog of another account and no other
+  message. A backend without this check behaves as before. A proxy in front of the backend has to pass the header.
 - Copied blocks, the last media folder and the followed transfer import are kept per account. Toasts, the search, the
   notifications and the failed-event count of the previous account are emptied.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in

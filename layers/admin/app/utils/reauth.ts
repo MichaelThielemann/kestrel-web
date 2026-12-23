@@ -1,12 +1,20 @@
 import { MOUNT_PATH } from '#kestrel-core/mount-path'
 import { ADMIN_BOOTSTRAP_ROUTES, LAYER_ROUTES } from '#kestrel-core/fixed-routes'
 import { safeRedirect } from './safe-redirect'
+import { useApi } from '#kestrel-core/app/composables/useApi'
+import type { Identity } from '#kestrel-admin/types/api'
 
 const BOOTSTRAP_PATHS = new Set([`${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.login.path}`, `${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.logout.path}`])
 const SCHEMA_PATH = `${MOUNT_PATH}${LAYER_ROUTES.schema.path}`
 
 function apiPath(url: string): string {
   try { return new URL(url, 'http://localhost').pathname } catch { return url }
+}
+
+/** Asks the server who is signed in without touching the session state of the page. */
+export function useSessionProbe() {
+  const api = useApi()
+  return { me: (headers: Record<string, string>) => api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me.path, { method: ADMIN_BOOTSTRAP_ROUTES.me.method, headers }) }
 }
 
 /** The sign-in page URL after a 401, which sends the person back to `currentPath`; `idleMinutes` adds the note that the idle limit ended the session. */

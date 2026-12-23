@@ -6,6 +6,7 @@ import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorText } from '../utils/api-failure'
 import { holdSystemManager } from '../utils/reason-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { useAccountGuard } from './useAccountGuard'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -93,7 +94,9 @@ export function refreshSchemaInto(state: { value: SchemaState }, api: ApiClient,
 export function useSchema() {
   const state = useState<SchemaState>(SCHEMA_STATE_KEY, () => ({ schema: null, error: null, generation: 0 }))
   const rawApi = useApi()
-  const api: ApiClient = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
+  const guard = useAccountGuard()
+  const api: ApiClient = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
+    guard.asHeldAccount((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
   const scope = useNuxtApp()
   const site = useRuntimeConfig().app.baseURL
   const { t } = useT()

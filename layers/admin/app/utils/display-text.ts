@@ -8,6 +8,8 @@ export interface TechnicalPart {
 export interface FailureParts {
   message: string
   fix?: string
+  /** Said elsewhere already, such as in a dialog: no toast repeats it. */
+  silent?: boolean
   technical?: readonly TechnicalPart[]
 }
 
@@ -23,8 +25,11 @@ export const technicalOf = (text: DisplayText): readonly TechnicalPart[] => (typ
 /** What to do about `text`; undefined for a plain string. */
 export const fixOf = (text: DisplayText): string | undefined => (typeof text === 'string' ? undefined : text.fix)
 
+/** Whether `text` must not be toasted. */
+export const isSilent = (text: DisplayText): boolean => typeof text !== 'string' && text.silent === true
+
 /** `parts` as a plain string when it has neither a fix nor a technical segment, so that a plain failure stays plain. */
-export const compactText = (parts: FailureParts): DisplayText => (parts.technical?.length || parts.fix ? parts : parts.message)
+export const compactText = (parts: FailureParts): DisplayText => (parts.technical?.length || parts.fix || parts.silent ? parts : parts.message)
 
 /** `text` with its sentence changed by `change` and its technical line kept. */
 export const withMessage = (text: DisplayText, change: (message: string) => string): DisplayText =>
@@ -41,7 +46,7 @@ export function joinTexts(texts: readonly DisplayText[]): DisplayText {
     if (part.errorId || !technical.some((kept) => !kept.errorId && kept.text === part.text)) technical.push(part)
   }
   const fixes = [...new Set(texts.flatMap((text) => fixOf(text) ?? []))]
-  return compactText({ message: texts.map(messageOf).join(' '), technical, ...(fixes.length ? { fix: fixes.join(' ') } : {}) })
+  return compactText({ message: texts.map(messageOf).join(' '), technical, ...(fixes.length ? { fix: fixes.join(' ') } : {}), ...(texts.length > 0 && texts.every(isSilent) ? { silent: true } : {}) })
 }
 
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the fix and the technical segments. */

@@ -26,6 +26,8 @@ export interface LogoutDeps {
   call: () => Promise<unknown>
   reset: () => void
   navigate: (to: string) => unknown
+  /** Whether the failed call leaves the page signed in: nothing is reset then. */
+  stays?: (error: unknown) => boolean
   toast: Pick<ToastPort, 'error'>
   t: Translate
 }
@@ -35,6 +37,7 @@ export async function logoutAndReset(deps: LogoutDeps): Promise<void> {
   try {
     await deps.call()
   } catch (e) {
+    if (deps.stays?.(e) === true) return
     failure = { error: e }
   }
   deps.reset()
@@ -62,17 +65,13 @@ export function useSigningOut(): Ref<boolean> {
   return useState<boolean>('kestrel-signing-out', () => false)
 }
 
-/** Asks the server who is signed in without touching the session state of the page. */
-export function useSessionProbe() {
-  const api = useApi()
-  return { me: (headers: Record<string, string>) => api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me.path, { method: ADMIN_BOOTSTRAP_ROUTES.me.method, headers }) }
-}
-
 export function useAuth() {
   const state = useState<AuthState>('kestrel-auth', () => ({ identity: null, checked: false, error: null }))
   const signingOut = useSigningOut()
   const rawApi = useApi()
   const api = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
+  const asAccount = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
+    guard.asHeldAccount((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
   const { t } = useT()
   const toast = useToast()
   const schema = useSchema()
@@ -140,11 +139,16 @@ export function useAuth() {
     signingOut.value = true
     await logoutAndReset({
       call: async () => {
-        await api(ADMIN_BOOTSTRAP_ROUTES.logout)
+        await asAccount(ADMIN_BOOTSTRAP_ROUTES.logout)
         publishAccount(site, '')
       },
       reset,
       navigate: (to) => navigateTo(to),
+      stays: (e) => {
+        if (apiErrorCode(e) !== 'ACCOUNT_CHANGED') return false
+        signingOut.value = false
+        return true
+      },
       toast,
       t,
     })
@@ -157,7 +161,7 @@ export function useAuth() {
 
   async function changePassword(currentPassword: string, newPassword: string) {
     await guard.check()
-    await api(capabilities.route('changePassword'), { body: { currentPassword, newPassword } })
+    await asAccount(capabilities.route('changePassword'), { body: { currentPassword, newPassword } })
   }
 
   return {
