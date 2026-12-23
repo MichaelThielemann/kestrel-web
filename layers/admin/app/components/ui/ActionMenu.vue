@@ -51,6 +51,18 @@ function choose(event: Event, value: string) {
   if (props.selection === 'multiple') event.preventDefault()
   emit('select', value)
 }
+
+function returnFocus(event: Event) {
+  emit('closeAutoFocus', event)
+  const menu = event.target
+  if (event.defaultPrevented || !(menu instanceof HTMLElement)) return
+  event.preventDefault()
+  const button: unknown = trigger.value?.$el
+  setTimeout(() => {
+    const active = document.activeElement
+    if ((active === null || active === document.body || menu.contains(active)) && button instanceof HTMLElement) button.focus()
+  }, 0)
+}
 </script>
 
 <template>
@@ -69,7 +81,7 @@ function choose(event: Event, value: string) {
       <template v-if="tooltip" #content>{{ tooltip }}</template>
     </component>
     <DropdownMenuPortal :to="portalTarget">
-      <DropdownMenuContent class="ui-menu" :reference="tooltip ? trigger?.$el : undefined" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <DropdownMenuContent class="ui-menu" :reference="tooltip ? trigger?.$el : undefined" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="returnFocus">
         <template v-for="it in items" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem

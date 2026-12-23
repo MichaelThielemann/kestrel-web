@@ -41,6 +41,32 @@ describe('ActionMenu trigger', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 
+  it('leaves the focus where the chosen action put it while the menu closed', async () => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const field = document.createElement('input')
+    document.body.append(field)
+    onTestFinished(() => field.remove())
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items: [{ label: 'Publish', value: 'publish' }], label: 'Actions' },
+      attachTo: document.body,
+    })
+    onTestFinished(() => menu.unmount())
+    menu.get('button').element.focus()
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+
+    const focused = vi.spyOn(menu.get('button').element, 'focus')
+    document.querySelector<HTMLElement>('.ui-menu__item')?.click()
+    await nextTick()
+    await nextTick()
+    field.focus()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(document.querySelector('.ui-menu')).toBeNull()
+    expect(focused).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(field)
+  })
+
   it('stays modal while open: the rest of the page is aria-hidden, outside pointer events are off and Tab is held', async () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
