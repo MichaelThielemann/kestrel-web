@@ -60,5 +60,7 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     endDrag()
   }
 
-  return { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel }
+  const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === gap && gap !== dragIndex.value && gap !== dragIndex.value + 1
+
+  return { listEl, dragIndex, dropGap, showsGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel }
 }

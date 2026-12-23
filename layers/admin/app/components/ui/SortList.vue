@@ -106,7 +106,7 @@ function onRemove(key: string) {
   })
 }
 
-const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
+const { listEl, dragIndex, showsGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
   disabled: () => !!props.disabled || liftedKey.value !== undefined,
   count: () => props.items.length,
   commit,
@@ -118,8 +118,6 @@ const setList = (el: unknown) => {
   listRef.value = node
   listEl.value = node
 }
-
-const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === gap && gap !== dragIndex.value && gap !== dragIndex.value + 1
 </script>
 
 <template>

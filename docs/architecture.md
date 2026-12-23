@@ -1355,9 +1355,15 @@ Kit inventory:
   `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.
 - `Icon.vue` — sanitized inline SVG icon, `aria-hidden` unless it carries a name.
-- `LoadingText.vue` — the spinner beside the text of the default slot, as a status region.
+- `InsertDivider.vue` — the button between two entries of a list that inserts one there, on a line: `label` names
+  the button, `insert` is the event. An open divider looks the same everywhere: 8 px free above and below the
+  24 px button, a 1 px line through its middle. `reveal` is `always` or `hover`; left out, the input device decides.
+  In `hover` mode the divider is a 4 px gap that opens when the pointer rests on it or the button takes the keyboard
+  focus. `idle` keeps the gap without a button (a full list), `still` keeps it closed under a passing pointer (while
+  an entry is dragged).
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
+- `LoadingText.vue` — the spinner beside the text of the default slot, as a status region.
 - `Menu.vue` — right-click context menu.
 - `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence with its technical
   segments (pipeline, step, error id) on a line of their own, each segment kept whole, the error id with a copy
@@ -1407,6 +1413,14 @@ Kit inventory:
   is one cell: a number gets tracking and tabular figures, a text value does not, `to` makes the cell a link with a
   chevron, `error` is a short text beside the value (the full message belongs in an `Alert` band), `loading` shows a
   skeleton instead of the value.
+- `SortList.vue` — a list of entries the user orders and removes: `items` (`key`, `label`), `label` names the list,
+  events `move`, `remove` and `empty`; slots `lead`, `label`, `meta` and `actions`. It announces each step, keeps the
+  focus on a control that deletes nothing and ends a move when the entries change under it. Keyboard moves are
+  `useKeyboardLift()`, pointer moves `useBlockPointerDrag()`.
+- `SortRow.vue` — one entry of a sortable list: grip, label, arrows and remove button; an arrow at the end of the
+  list stays focusable as `aria-disabled` and emits `end`. `as` renders it as an `li` or a `div`, `upLabel`,
+  `downLabel` and `removeIcon` rename its controls, the `heading` slot replaces the label, `trailing` follows the
+  arrows and a `body` slot makes the row expandable. It emits the grip's keys and pointer events and owns no order.
 - `Spinner.vue` — the busy ring `Button.vue` shows while `loading`; it stops rotating under
   `prefers-reduced-motion`.
 - `Switch.vue` — an on/off switch bound to a boolean: a `button` with `role="switch"` and `aria-checked`,
@@ -1434,7 +1448,8 @@ Kit inventory:
   the action exists and where it is. When the action or the close button dismisses the toast that holds
   focus, focus goes back to the element it came from, or to the layout's `<main>` when that element is
   gone.
-- `Tooltip.vue` — hover and focus tooltip.
+- `Tooltip.vue` — hover and focus tooltip. `when` is asked as it is about to open and keeps it closed when it
+  answers `false`, so a caller can measure then instead of watching its element.
 
 Adding a variant: extend the kit component rather than dropping back to a raw element. A button variant is
 a new member of `Button.vue`'s `variant` union plus its SCSS block. `primary`, `secondary`, `ghost`,

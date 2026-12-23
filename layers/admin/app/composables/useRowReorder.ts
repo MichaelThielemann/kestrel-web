@@ -31,7 +31,6 @@ export function useRowReorder(opts: UseRowReorderOptions) {
   })
   watch(opts.list, (el) => { drag.listEl.value = el }, { immediate: true })
   const shown = computed(() => lift.order.value.map((key) => opts.keys.value.indexOf(key)).filter((i) => i >= 0))
-  const showsGap = (gap: number) => drag.dragIndex.value !== null && drag.dropGap.value === gap && gap !== drag.dragIndex.value && gap !== drag.dragIndex.value + 1
 
-  return { lift, drag, shown, showsGap }
+  return { lift, drag, shown }
 }
