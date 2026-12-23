@@ -7,9 +7,12 @@
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, or a media item or the site settings that could not be loaded. The exported file stays as
   it was, a page never exported is not written, the delivery status turns to failed and the render is repeated by the
-  rules of `delivery-static`. Before, the page went live with a gap over the previous file and its status said live. A
-  project that relied on such pages going live fixes or removes the block first; there is no switch. A page rendered on
-  request still answers `200` without the part. Upgrade rule: none, by hand.
+  rules of `delivery-static`; a deployment that repairs the block renders every such page again. Before, the page went
+  live with a gap over the previous file and its status said live. There is no switch: `kestrel-renderer-nuxt` refuses the
+  key `failOnRenderProblems`. The ways out are to fix the block, to hide or remove it on the page, to let it catch its
+  own error and show a fallback, and for a retired block type to keep a component or to remove the stored blocks by a
+  migration. A page rendered on request still answers `200` without the part. Upgrade rule:
+  `preset/fail-on-render-problems` reports the key (error, manual).
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -1416,8 +1419,9 @@
   reads `Block "quote" (position 3, id b7) failed to render: <message>; fix the block or remove it`, one line for each
   of the first ten problems, without paths of server files. The editor status names up to three blocks by their label and
   their place in the form, without the message, also once the re-render is not repeated any more. An error outside the
-  blocks is named instead of `responded 500`. `NuxtTarget.fetch` takes a second argument for it, `onProblem`; a target
-  of your own that ignores it is refused by the number of problems alone.
+  blocks is named instead of `responded 500`. `NuxtTarget.fetch` takes a second argument for it, `onProblem`. A
+  target of your own whose function takes only the path keeps working: its whole pages are exported as before, and a
+  page with a part left out is refused with the number of parts instead of the block names.
 - `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset whose
   response and body have not arrived within that many milliseconds ends the render with `TRANSIENT`, like a fetch
   that does not respond at all. The server render itself goes on. Without it the renderer waits as before. Set it at or just above

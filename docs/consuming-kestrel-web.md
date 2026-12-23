@@ -2839,6 +2839,15 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure.
 - The server log has the full error with its stack.
 
 When an update breaks a block many pages use, all of them keep their exported files, and each one names the block.
+A deployment that repairs it renders every page again, also the ones that had used up their attempts.
+
+To get a page out again:
+
+- fix the block;
+- hide the block on the page, or remove it there;
+- let the block catch the error itself and show a fallback, above all where it asks another service during the render;
+- for a retired block type, keep a component in `app/blocks/`, or remove the stored blocks by a migration
+  (`docs/migrations.md`).
 
 The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
 for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
@@ -4496,7 +4505,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `preset/fail-on-render-problems`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -4823,6 +4832,14 @@ The renderer gives up on a page or build asset fetch after 65000 ms by default, 
 waits for would end with `TRANSIENT`. Set `fetchTimeoutMs` on the renderer to about `renderTimeoutSeconds * 1000 + 5000`,
 through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { fetchTimeoutMs } }` of `presetModuleConfig()` when
 that call builds the entry.
+
+#### preset-fail-on-render-problems
+
+`preset/fail-on-render-problems` (error, manual) reports a `kestrel-renderer-nuxt` entry that sets
+`failOnRenderProblems`. The module has no such option and refuses the start. The static export always refuses a page
+whose render left a block out, and the page keeps its previous version online (see "When a block cannot render").
+Remove the key, also from the `overrides` of `presetModuleConfig()`. For a block that fails, that section names the
+ways out.
 
 #### preset-override-drift
 
