@@ -19,7 +19,7 @@ const GENERIC: ImageFailureKeys = { cause: 'images.failureGeneric' }
 /** The catalog keys of the message of every failure code kestrel reports; `unknown` reads as the generic message. The type makes the list follow the codes of the API. */
 export const IMAGE_FAILURE_KEYS: Readonly<Record<ImageFailureCode, ImageFailureKeys>> = {
   'undecodable': fileKeys('undecodable'),
-  'render-timeout': keys('render-timeout'),
+  'render-timeout': fileKeys('render-timeout'),
   'content-mismatch': fileKeys('content-mismatch'),
   'render-crashed': keys('render-crashed'),
   'render-over-memory': fileKeys('render-over-memory'),

@@ -54,7 +54,7 @@ describe('image failure messages', () => {
     expect(imageFailureText(echo, 'storage-write-failed', false)).toBe('images.failure.storage-write-failed images.fixAsk')
   })
 
-  const ofTheFile = ['content-mismatch', 'render-failed', 'render-over-memory', 'undecodable']
+  const ofTheFile = ['content-mismatch', 'render-failed', 'render-over-memory', 'render-timeout', 'undecodable']
 
   it('tells an editor how to replace the file where the fault can be in the file, without naming a setting', () => {
     expect(specific.filter((code) => imageFailureKeys(code).editorFix !== undefined).sort()).toEqual(ofTheFile)

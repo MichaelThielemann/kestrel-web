@@ -2272,6 +2272,7 @@ export const en = {
   'images.fixEditor.render-over-memory': 'Replace the file with one of smaller dimensions.',
   'images.fix.render-failed': 'Replace the original with a newly exported file.',
   'images.fixEditor.render-failed': 'Replace the file with a newly exported one.',
+  'images.fixEditor.render-timeout': 'Replace the file with a smaller one.',
   'images.fix.empty-render': 'Retry, and replace the original if it fails again.',
   'images.fix.storage-write-failed': 'Check the free space and write access of the file storage and retry.',
   'images.fix.attempts-exhausted': 'Check the memory and log of the server and retry.',

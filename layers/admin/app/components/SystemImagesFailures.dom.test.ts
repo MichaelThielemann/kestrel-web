@@ -106,7 +106,7 @@ describe('SystemImagesFailures', () => {
 
       const cells = wrapper.findAll('tbody tr .images-failures__error')
       expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.text())).toEqual([
-        `${en['images.failure.render-timeout']} ${en['images.fixAsk']}`,
+        `${en['images.failure.render-timeout']} ${en['images.fixEditor.render-timeout']}`,
         `${en['images.failure.undecodable']} ${en['images.fixEditor.undecodable']}`,
         `${en['images.failure.storage-write-failed']} ${en['images.fixAsk']}`,
         en['images.failureGeneric'],

@@ -2274,6 +2274,7 @@ export const de: Record<CatalogKey, string> = {
   'images.fixEditor.render-over-memory': 'Ersetzen Sie die Datei durch eine mit kleineren Abmessungen.',
   'images.fix.render-failed': 'Ersetzen Sie das Original durch eine neu exportierte Datei.',
   'images.fixEditor.render-failed': 'Ersetzen Sie die Datei durch eine neu exportierte.',
+  'images.fixEditor.render-timeout': 'Ersetzen Sie die Datei durch eine kleinere.',
   'images.fix.empty-render': 'Versuchen Sie es erneut und ersetzen Sie das Original, wenn es wieder scheitert.',
   'images.fix.storage-write-failed': 'Prüfen Sie freien Platz und Schreibrechte des Dateispeichers und versuchen Sie es erneut.',
   'images.fix.attempts-exhausted': 'Prüfen Sie Arbeitsspeicher und Protokoll des Servers und versuchen Sie es erneut.',
