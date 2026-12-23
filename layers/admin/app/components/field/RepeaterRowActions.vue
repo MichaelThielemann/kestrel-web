@@ -41,26 +41,31 @@ function act(event: Event) {
     <UiIcon name="more-horizontal" :size="16" />
   </KestrelUiActionMenu>
   <span v-else class="ui-repeater__actions">
-    <UiButton
-      v-if="!duplicateBlocked"
-      variant="bare"
-      class="ui-sort-row__btn ui-repeater__duplicate"
-      :aria-label="t('field.repeater.duplicate_label', named)"
-      :disabled="disabled"
-      @click="emit('duplicate')"
-    >
-      <UiIcon name="copy" :size="16" />
-    </UiButton>
+    <KestrelUiTooltip v-if="!duplicateBlocked">
+      <UiButton
+        variant="bare"
+        class="ui-sort-row__btn ui-repeater__duplicate"
+        :aria-label="t('field.repeater.duplicate_label', named)"
+        :disabled="disabled"
+        @click="emit('duplicate')"
+      >
+        <UiIcon name="copy" :size="16" />
+      </UiButton>
+      <template #content>{{ t('field.repeater.duplicate_label', named) }}</template>
+    </KestrelUiTooltip>
     <span v-else class="ui-repeater__duplicate-gap" aria-hidden="true" />
-    <UiButton
-      variant="bare"
-      class="ui-sort-row__btn ui-sort-row__btn--remove ui-repeater__remove"
-      :aria-label="t('field.repeater.remove_label', named)"
-      :disabled="disabled"
-      @click="emit('remove')"
-    >
-      <UiIcon name="trash" :size="16" />
-    </UiButton>
+    <KestrelUiTooltip>
+      <UiButton
+        variant="bare"
+        class="ui-sort-row__btn ui-sort-row__btn--remove ui-repeater__remove"
+        :aria-label="t('field.repeater.remove_label', named)"
+        :disabled="disabled"
+        @click="emit('remove')"
+      >
+        <UiIcon name="trash" :size="16" />
+      </UiButton>
+      <template #content>{{ t('field.repeater.remove_label', named) }}</template>
+    </KestrelUiTooltip>
   </span>
 </template>
 
