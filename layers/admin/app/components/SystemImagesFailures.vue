@@ -72,6 +72,10 @@ const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.c
       line-height: var(--k-leading-md);
     }
 
+    &__error > p + .fix-line {
+      margin-top: var(--k-space-6);
+    }
+
     &__table {
       table-layout: fixed;
       min-inline-size: 44rem;
