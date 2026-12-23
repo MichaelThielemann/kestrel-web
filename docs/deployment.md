@@ -676,6 +676,16 @@ Points that matter:
   when the process starts, so it has to be in the environment before Node runs: the unit's `Environment=`
   (§5), the manifest's `env:` (§10) or the container's `ENV`. A value in a `.env` file does not work, because
   the application reads that file after the process has started. Alpine's musl has no such setting.
+  Two settings of `kestrel-images-default` decide how high rendering goes, both set through
+  `overrides: { "@michaelthielemann/kestrel-images-default": { … } }` of `presetModuleConfig()`. `renderConcurrency`
+  (default 1) is how many pictures one process renders at a time; further uploads and saved crops wait, and a saved
+  crop answers at once with its sizes still `pending`. Each further picture adds its own memory: measured for the
+  module alone in 512 MB with 2 cores, a 49-megapixel progressive JPEG took 281 MB at 1 and 448 to 475 MB at 2, and
+  one that is also turned by its EXIF orientation 376 to 377 MB at 1 and ran out of memory at 2.
+  `decodeOnceMaxBytes` (default 160000000) caps the pixels kept decoded so that all sizes of a picture are rendered
+  from one decode; `0` turns that off and reads the original for every size, which is slower for progressive files.
+  In a container of 512 MB keep `renderConcurrency` at 1 and set `decodeOnceMaxBytes: 0`, or about `80000000`, until
+  you have measured there, with the server and your own originals.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
   looks like it comes from the proxy — which breaks the IP allowlists and the per-IP attempt limit on
   `login` (20 requests per address and minute by default, in every preset unless `unlimitedLogin: true` leaves the
