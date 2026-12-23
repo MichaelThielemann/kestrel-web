@@ -1,11 +1,12 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import { useSystemTabs } from '../composables/useSystemTabs'
+import { useTransferImport } from '../composables/useTransferImport'
 import { useTransferTracker } from '../composables/useTransferTracker'
 import type { TransferJob, TransferReportItem } from '../types/api'
 import SystemTransfer from './SystemTransfer.vue'
@@ -529,4 +530,35 @@ describe('SystemTransfer offers what the server says', () => {
     expect(wrapper.text()).not.toContain(en['transfer.export.omitHiddenBlocks'])
     wrapper.unmount()
   })
+})
+
+describe('SystemTransfer while a check is starting', () => {
+  it('follows the check after the editor left and came back before the answer', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    let current = job({ phase: 'staged' })
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']), capabilities: { ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']).capabilities, checkTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/check' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => { reads += 1; return current } }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/check', { method: 'POST', handler: async () => { await gate; current = job({ phase: 'checking' }); return current } }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    let api: ReturnType<typeof useTransferImport> | undefined
+    const Probe = defineComponent({ setup() { api = useTransferImport((area) => area); return () => h('div') } })
+
+    const left = await mountSuspended(Probe)
+    await vi.waitFor(() => expect(api?.step.value).toBe('staged'))
+    const checking = api?.check('migration', false)
+    left.unmount()
+    const back = await mountSuspended(Probe)
+    await nextTick()
+    release()
+    await checking
+    current = job({ phase: 'checked' })
+
+    await vi.waitFor(() => expect(api?.step.value).toBe('checked'), { timeout: 4000 })
+    expect(reads).toBeGreaterThan(1)
+    back.unmount()
+  }, 10000)
 })

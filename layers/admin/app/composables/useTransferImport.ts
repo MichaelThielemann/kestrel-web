@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
@@ -134,11 +134,14 @@ export function useTransferImport(areaOf: (area: string) => string) {
     uploading.value = true
     sent.value = 0
     error.value = null
-    abort = new AbortController()
-    const followed = id.value
+    const control = new AbortController()
+    abort = control
+    const abandoned = () => control.signal.aborted
     try {
-      const created = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), { body: { size: chosen.size, sha256: await sha256(chosen) } })
-      if (id.value !== followed) return
+      const checksum = await sha256(chosen)
+      if (abandoned()) return
+      const created = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), { body: { size: chosen.size, sha256: checksum } })
+      if (abandoned()) return
       track(created.id)
       job.value = created
       await uploadLimit.ensure()
@@ -148,7 +151,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
         body.append('part', String(index))
         body.append('file', chosen.slice(part.start, part.end), chosen.name)
         await send(deps.capabilities.route('uploadTransferPart', { id: created.id }), body, {
-          signal: abort.signal,
+          signal: control.signal,
           onProgress: (progress) => { sent.value = part.start + progress.loaded },
         })
         sent.value = part.end
@@ -156,6 +159,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       uploading.value = false
       apply(await deps.api<TransferJob>(deps.capabilities.route('stageTransfer', { id: created.id })))
     } catch (e) {
+      if (abandoned()) return
       const status = toApiError(e).status
       if (status === 413) error.value = t('transfer.error.tooLarge')
       else if (status === 409 && job.value === null) error.value = t('transfer.error.openUploads')
@@ -165,8 +169,10 @@ export function useTransferImport(areaOf: (area: string) => string) {
         if (job.value?.phase !== 'failed') fail(e, t('transfer.error.upload'))
       }
     } finally {
-      uploading.value = false
-      abort = null
+      if (abort === control) {
+        uploading.value = false
+        abort = null
+      }
     }
   }
 
@@ -199,10 +205,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   async function reportPages(limit: number): Promise<TransferReportItem[]> {
     const items: TransferReportItem[] = []
-    if (id.value === null) return items
+    const asked = id.value
+    if (asked === null) return items
     for (let offset = 0; offset < limit; offset += REPORT_PAGE) {
-      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferReport', { id: id.value }), { query: { limit: REPORT_PAGE, offset } })
+      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferReport', { id: asked }), { query: { limit: REPORT_PAGE, offset } })
       items.push(...page.items)
+      if (id.value !== asked) break
       reportTotal.value = page.total
       if (offset + REPORT_PAGE >= page.total) break
     }
@@ -212,10 +220,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
   async function loadProblems(): Promise<void> {
     const phase = job.value?.phase
     if (phase !== 'checked' && phase !== 'finished' && phase !== 'cancelled') return
+    const asked = id.value
     try {
-      items.value = await reportPages(REPORT_SHOWN)
+      const found = await reportPages(REPORT_SHOWN)
+      if (id.value === asked) items.value = found
     } catch (e) {
-      fail(e, t('transfer.error.report'))
+      if (id.value === asked) fail(e, t('transfer.error.report'))
     }
   }
 
@@ -231,6 +241,8 @@ export function useTransferImport(areaOf: (area: string) => string) {
   function reset() {
     stopPolling()
     abort?.abort()
+    abort = null
+    uploading.value = false
     track(null)
     file.value = null
     sent.value = 0
@@ -244,6 +256,10 @@ export function useTransferImport(areaOf: (area: string) => string) {
     if (current !== null && isTransferRunning(current.phase)) poll()
     else await loadProblems()
   }
+
+  watch(() => job.value !== null && isTransferRunning(job.value.phase), (running) => {
+    if (running) poll()
+  })
 
   onMounted(async () => {
     if (id.value !== null && job.value === null) {
