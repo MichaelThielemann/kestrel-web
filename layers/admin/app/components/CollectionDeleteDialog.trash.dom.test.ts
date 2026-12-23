@@ -53,3 +53,16 @@ describe('CollectionDeleteDialog with a trash', () => {
     expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
   })
 })
+
+describe('CollectionDeleteDialog with a trash and a translation that cannot go on its own', () => {
+  it('says beside the button that the whole entry goes to the trash', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', report: report({ translation: [{ reason: 'live', step: 's', type: 'pages', locale: 'de', id: 'a' }] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).toContain(en['list.trashWholeNote'])
+    expect(document.body.textContent).not.toContain(en['list.deleteWholeIrreversible'])
+  })
+})

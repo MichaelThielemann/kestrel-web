@@ -637,6 +637,30 @@ for `KESTREL_STORAGE_MIGRATIONS`, which hand-written media-default and images-de
 `envStorageMigrations()` from `#kestrel/config`, and for `KESTREL_DATABASE_FILE`, which the literal `file`
 above ignores.
 
+**What removing one translation would refuse.** `GET /admin/references/to/<collection>/:id?locale=de` also answers
+`translation: { locale, refusals }`, what `DELETE /<collection>/:id/translations/de` would refuse over, with the
+`details.reason` it would answer as `reason`; no `translation` means unknown. The preset adds these steps to the
+referrer pipeline of one entry, after its other steps, each while the delete of the translation runs the step it
+speaks for: `content.translationRefusals`, `workflow.translationRefusals` (with a workflow) and
+`site.translationRefusals` (routed collections), with `?deletedBy=` naming that delete. A referrer pipeline you
+override has to list them itself:
+
+```ts
+overrides: {
+  pageReferrers: [
+    "authn.requireUser",
+    "authz.require:pages.manage",
+    "references.referrers:pages?deletedBy=deletePage",
+    "site.refusals:pages?deletedBy=deletePage",
+    "content.translationRefusals:pages?deletedBy=deletePageTranslation",
+    "workflow.translationRefusals:pages?deletedBy=deletePageTranslation",
+    "site.translationRefusals:pages?deletedBy=deletePageTranslation",
+  ],
+},
+```
+
+Leave out the `workflow` step without a workflow on the collection.
+
 **What a delete would refuse.** The referrer routes answer `{ referrers, refusals? }`, with `referrers` keyed by id
 for `?ids=`, and each referrer carries `fields`, every field that holds the reference. `refusals` lists what the
 delete would refuse over: `{ reason, step, type, id?, collection? }`, with `reason` `reference`, `child` or `mount`,

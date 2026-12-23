@@ -16,6 +16,11 @@ export function isTranslationRefusalReason(reason: string): boolean {
   return KNOWN.has(reason)
 }
 
+/** Whether any of the refusals has a sentence that says why, beyond that the translation cannot be removed. */
+export function namesReason(refusals: readonly TranslationRefusal[]): boolean {
+  return refusals.some((refusal) => refusal.reason === BELOW || KNOWN.has(refusal.reason))
+}
+
 /** The records a refusal names as losing their address, at most `NAMED_PAGES`, to read their titles from. */
 export function publishedBelowRefs(refusals: readonly TranslationRefusal[]): ReferenceTo[] {
   return refusals
@@ -53,7 +58,8 @@ export function translationRefusalTexts(t: Translate, refusals: readonly Transla
       texts.add(belowText(t, below.filter((entry) => (entry.locale || removed) === locale), locale, titleOf))
       continue
     }
-    const key = KNOWN.has(refusal.reason) ? refusal.reason : 'other'
+    const stays = refusal.reason === 'ownSlugMissing' || refusal.reason === 'translationIncomplete'
+    const key = stays && refusal.locale === removed ? 'publishedInAll' : KNOWN.has(refusal.reason) ? refusal.reason : 'other'
     texts.add(t(`translationRefusal.${key}`, { locale: (refusal.locale || removed).toUpperCase(), removed: removed.toUpperCase() }))
   }
   return [...texts]

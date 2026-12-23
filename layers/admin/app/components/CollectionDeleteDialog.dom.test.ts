@@ -541,11 +541,40 @@ describe('CollectionDeleteDialog: removing one translation that the server would
     expect(document.body.textContent).not.toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
   })
 
+  it.each([
+    ['live', false, 'list.deleteWholeIrreversible'],
+    ['lastTranslation', false, 'list.deleteWholeIrreversible'],
+    ['live', true, 'list.deleteWholeIrreversible'],
+  ] as const)('says that deleting the whole entry is final beside its button, with %s and workflow %s', async (reason, workflow, key) => {
+    await opened({ workflow, report: reportOf({ translation: [{ reason, step: 's', type: 'pages', locale: 'de', id: 'a' }] }) })
+
+    expect(document.body.textContent).toContain(en[key])
+  })
+
+  it('says of both that neither can go, the whole entry in all languages', async () => {
+    await opened({ report: reportOf({ translation: refused, blocked: [linked('a', link('p1'))] }) })
+
+    expect(document.body.textContent).toContain(en['list.deleteAllBlocked'])
+  })
+
+  it('titles the dialog as not deletable when only the translation could have gone', async () => {
+    await opened({ name: 'Kontakt', canDeleteAll: false, report: reportOf({ translation: refused }) })
+
+    expect(document.body.querySelector('[role="dialog"] h2')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
+  })
+
+  it('says a reason it does not know once', async () => {
+    await opened({ report: reportOf({ translation: [{ reason: 'somethingNew', step: 's', type: 'pages', locale: 'de' }] }) })
+
+    expect(document.body.textContent).toContain(en['translationRefusal.other'].replace('{locale}', 'DE'))
+    expect(document.body.textContent).not.toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+  })
+
   it('offers only to close when neither the entry nor the translation can go', async () => {
     await opened({ report: reportOf({ translation: refused, blocked: [linked('a', link('p1'))] }) })
 
     expect(document.body.textContent).toContain(live)
-    expect(document.body.textContent).toContain(en['list.deleteBlockedOne'])
+    expect(document.body.textContent).toContain(en['list.deleteAllBlocked'])
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
   })
 

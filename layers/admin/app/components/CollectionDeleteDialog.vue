@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import type { DeleteConflict } from '../composables/useListBatchActions'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
+import { namesReason } from '../utils/translation-refusals'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
@@ -44,10 +45,11 @@ const onlyTranslation = computed(() => props.report?.translation?.some((refusal)
 const translationBlocked = computed(() => translationRefused.value || (props.report?.translation === undefined && props.translationLive === true))
 const entryBlocked = computed(() => blockedCount.value > 0 && blockedCount.value === props.report?.count)
 const blocked = computed(() => entryBlocked.value && (!canDeleteTranslationOnly.value || translationRefused.value))
+const reasonUnnamed = computed(() => translationRefused.value && !namesReason(props.report?.translation ?? []))
 const nothingLeft = computed(() => translationRefused.value && !props.canDeleteAll)
 const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value)
 const title = computed(() => {
-  if (blocked.value && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
+  if ((blocked.value || nothingLeft.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
   return props.outcome && props.outcome.done > 0 ? t(trash.value ? 'list.trashSomeTitle' : 'list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
@@ -136,15 +138,16 @@ onUnmounted(() => {
     <div v-else class="ui-dialog__stack">
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
-        <p v-if="translationRefused && !onlyTranslation">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <p v-if="translationRefused && !onlyTranslation && !reasonUnnamed">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <p v-else-if="canDeleteTranslationOnly && !translationRefused">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <KestrelUiAlert v-else-if="!canDeleteTranslationOnly && !blocked" variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
         <KestrelCollectionDeleteTranslationReasons v-if="translationRefused && report?.translation" :refusals="report.translation" :locale="translation.locale" />
         <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
+        <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly && !translationRefused" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">

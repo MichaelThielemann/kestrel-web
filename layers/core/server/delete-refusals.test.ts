@@ -239,7 +239,7 @@ describe("the preset's referrer pipelines", () => {
 
   it("name no delete pipeline when the delete route has none", () => {
     const preset = definePreset({ ...options(), exclude: ["deletePage", "deleteMedia"] });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "pageReferrers")?.steps.at(-1)).toBe("references.referrers:pages");
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "pageReferrers")?.steps.slice(-3)).toEqual(["references.referrers:pages", "content.translationRefusals:pages?deletedBy=deletePageTranslation", "site.translationRefusals:pages?deletedBy=deletePageTranslation"]);
     expect(preset.pipelines.find((pipeline) => pipeline.name === "mediaReferrersMany")?.steps.at(-1)).toBe("references.referrersMany:media");
   });
 

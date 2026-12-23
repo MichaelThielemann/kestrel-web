@@ -62,8 +62,8 @@ function translationRefusalSteps(pipelines: Record<string, PresetEntry[]>, trigg
  * The preset's referrer pipelines with the delete each one speaks for: the pipeline of the collection's
  * `DELETE /<collection>/:id` trigger as `?deletedBy=`, and after it `site.refusals` for a routed collection.
  * The pipeline that answers one entry also says what removing one of its translations would be refused for.
- * A collection without such a trigger keeps its steps, so its answer carries no `refusals`; an overridden
- * referrer pipeline is left as written.
+ * A collection without such a trigger gets no `refusals` in its answer; an overridden referrer pipeline is left
+ * as written.
  */
 export function withDeleteRefusals(
   pipelines: Record<string, PresetEntry[]>,
@@ -78,13 +78,13 @@ export function withDeleteRefusals(
   }
   for (const [target, routed] of targets) {
     const deletedBy = triggers.find((trigger) => "http" in trigger && trigger.http === `DELETE /${target}/:id`)?.pipeline;
-    if (deletedBy === undefined) continue;
     const names = target === "pages" ? PAGE_REFERENCE_PIPELINES : target === "media" ? MEDIA_REFERENCE_PIPELINES : routedPipelineNames(target);
     for (const [name, step] of [[names.referrers, `references.referrers:${target}`], [names.referrersMany, `references.referrersMany:${target}`]] as const) {
       const entries = result[name];
       if (entries === undefined || overridden.has(name)) continue;
+      const whole = deletedBy === undefined ? [step] : [`${step}?deletedBy=${deletedBy}`, ...(routed ? [`site.refusals:${target}?deletedBy=${deletedBy}`] : [])];
       const translation = name === names.referrers ? translationRefusalSteps(pipelines, triggers, target, routed) : [];
-      result[name] = entries.flatMap((entry) => (entry === step ? [`${step}?deletedBy=${deletedBy}`, ...(routed ? [`site.refusals:${target}?deletedBy=${deletedBy}`] : []), ...translation] : [entry]));
+      result[name] = entries.flatMap((entry) => (entry === step ? [...whole, ...translation] : [entry]));
     }
   }
   return result;

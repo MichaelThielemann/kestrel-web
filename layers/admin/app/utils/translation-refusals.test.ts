@@ -25,6 +25,13 @@ describe.each([['de', de], ['en', en]] as const)('why a translation cannot be re
     expect(new Set(texts).size).toBeGreaterThanOrEqual(REASONS.length - 2)
   })
 
+  it('says the entry is published in all languages when the language to remove is the one that could not stay', () => {
+    for (const reason of ['ownSlugMissing', 'translationIncomplete']) {
+      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'de' })], 'de', () => null)).toEqual([t('translationRefusal.publishedInAll')])
+      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'en' })], 'de', () => null)).toEqual([t(`translationRefusal.${reason}`, { locale: 'EN', removed: 'DE' })])
+    }
+  })
+
   it('words a reason it does not know as a general sentence', () => {
     expect(translationRefusalTexts(t, [refusal('somethingNew')], 'de', () => null)).toEqual([t('translationRefusal.other', { locale: 'DE' })])
   })

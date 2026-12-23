@@ -277,11 +277,11 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
           return
         }
         const below = err.details?.fields?.find((f) => f.reason === 'publishedBelowLosePath')
-        const reasons = [err.details?.reason, ...(err.details?.fields ?? []).map((f) => f.reason)]
-          .filter((reason): reason is string => reason !== undefined && isTranslationRefusalReason(reason))
-        if (!below && reasons.length > 0) {
+        const named = [{ reason: err.details?.reason, locale: undefined }, ...(err.details?.fields ?? [])]
+          .flatMap(({ reason, locale }) => (reason !== undefined && isTranslationRefusalReason(reason) ? [{ reason, locale: locale ?? '' }] : []))
+        if (!below && named.length > 0) {
           const removed = ctx.input.locale
-          const refusals = reasons.map((reason) => ({ reason, step: '', type: ctx.input.collection, locale: removed }))
+          const refusals = named.map(({ reason, locale }) => ({ reason, step: '', type: ctx.input.collection, locale }))
           ctx.input.ops.setError?.(translationRefusalTexts(t, refusals, removed, () => null).join(' '), 'warning')
           ctx.fail(err.message)
           return

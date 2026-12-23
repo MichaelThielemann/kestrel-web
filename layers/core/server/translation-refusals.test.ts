@@ -18,6 +18,7 @@ interface Answer { translation?: { locale: string; refusals: Refusal[] } }
 
 const variants = [
   { name: "without a workflow", workflow: false, perLocale: true },
+  { name: "without a workflow and one status for all locales", workflow: false, perLocale: false },
   { name: "with a workflow per locale", workflow: true, perLocale: true },
   { name: "with a workflow that is not per locale", workflow: true, perLocale: false },
 ];
@@ -67,6 +68,10 @@ describe.each(variants)("what the referrer answer says about removing one transl
     const refusals = answer.translation?.refusals ?? [];
     const deletion = await request("DELETE", `/pages/${id}/translations/${locale}`);
     expect(refusals.length === 0, `refusals ${JSON.stringify(refusals)}, DELETE ${deletion.status}: ${JSON.stringify(deletion.json)}`).toBe(deletion.status === 200);
+    if (deletion.status !== 200) {
+      const { details } = boundaryCast<{ details: { reason?: string; fields?: { reason: string }[] } }>(deletion.json, "json");
+      expect(refusals.map((refusal) => refusal.reason)).toContain(details.reason ?? details.fields?.[0]?.reason);
+    }
     return refusals;
   }
   const reasons = (refusals: Refusal[]): string[] => refusals.map((refusal) => refusal.reason).sort();
@@ -123,6 +128,15 @@ describe.each(variants)("what the referrer answer says about removing one transl
     expect(reasons(await verdict(id, "en"))).toEqual(variant.workflow && variant.perLocale ? ["live"] : []);
   });
 
+  it("names a default-locale translation that would stay published without a slug", async () => {
+    const id = await create();
+    await translate(id);
+    await publish(id, "de");
+    if (variant.perLocale) await publish(id, "en");
+    const refusals = await verdict(id, "de");
+    expect(reasons(refusals)).toEqual(variant.perLocale ? (variant.workflow ? ["live"] : []) : ["ownSlugMissing"]);
+  });
+
   it("names the published pages below that would lose their address", async () => {
     const parent = await create();
     await translate(parent);
@@ -138,5 +152,23 @@ describe.each(variants)("what the referrer answer says about removing one transl
   it("says nothing about a translation when no language is asked for", async () => {
     const answer = boundaryCast<Answer>(await saved("GET", `/admin/references/to/pages/${await create()}`), "json");
     expect(answer.translation).toBeUndefined();
+  });
+});
+
+describe("a preset without the delete of the whole entry", () => {
+  it("still says what removing one translation would be refused for", () => {
+    const features: Feature[] = ["references"];
+    const modules = presetModuleConfig({
+      dataDir: tmpdir(),
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(tmpdir(), "blobs") } },
+      model: contentModel,
+      features,
+      fieldTypes,
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
+    });
+    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, exclude: ["deletePage"] });
+    const steps = preset.pipelines.find((pipeline) => pipeline.name === "pageReferrers")?.steps;
+    expect(steps?.slice(-3)).toEqual(["references.referrers:pages", "content.translationRefusals:pages?deletedBy=deletePageTranslation", "site.translationRefusals:pages?deletedBy=deletePageTranslation"]);
   });
 });
