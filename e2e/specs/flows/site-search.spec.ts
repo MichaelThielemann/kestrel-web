@@ -37,6 +37,22 @@ test("a published page is found by the site search, which sends no term anywhere
     expect(sent.filter((request) => request.includes(TERM))).toEqual([]);
     expect(sent.some((request) => request.includes(`/${INDEX_FILE}`))).toBe(true);
 
+    await page.goto(`/search-link#suche=${TERM}`);
+    const field = page.getByRole("searchbox", { name: "Suchbegriff" });
+    await expect(field).toHaveValue(TERM);
+    const hit = page.getByRole("link", { name: "Wasserwerk" });
+    await expect(hit).toBeVisible();
+    await field.fill("Wasser");
+    await expect(page).toHaveURL(/\/search-link#suche=Wasser$/);
+    await hit.click();
+    await expect(page).toHaveURL(/\/wasserwerk$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/search-link#suche=Wasser$/);
+    await expect(field).toHaveValue("Wasser");
+    await field.fill("");
+    await expect(page).toHaveURL(/\/search-link$/);
+    expect(sent.filter((request) => request.includes(TERM))).toEqual([]);
+
     await adminApi.call("DELETE", `/pages/${target}`);
     await expect.poll(indexed, { timeout: INDEX_DEADLINE_MS }).not.toContain(TERM);
     await search(page, TERM);

@@ -3112,6 +3112,8 @@ by its users, the request aborted when the last one unmounts. `app/utils/site-se
 file, normalisation, matching, ranking and the highlight segments. MiniSearch is imported with `import()` in the
 composable only, in the browser only, and `layers/public/nuxt.config.ts` turns prefetch and preload off for its
 chunk; `layers/public/site-search-bundle.e2e.test.ts` builds a site with and without a search and checks both.
+With the `fragment` option, `utils/sync-search-fragment.ts` keeps the term in `#<name>=…` through
+`history.replaceState`, not the router, whose navigation would scroll; `playground/app/pages/search-link.vue` uses it.
 The layer renders no search interface: `playground/app/blocks/Search.vue` and the block of the `create-kestrel`
 template are the same file.
 

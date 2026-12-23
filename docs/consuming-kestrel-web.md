@@ -4163,7 +4163,7 @@ takes it out of search engines; a block that repeats other pages' teasers carrie
 The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
 matching library, MiniSearch, is loaded with it: a site that does not use the composable ships none of it. The only
 request is the one for the file, the same for every visitor; the term is not sent, stored, logged or written into the
-address. The static host should answer the file with `Cache-Control: no-cache`, so that a withdrawn page does not live
+address (unless `fragment` asks for it, below). The static host should answer the file with `Cache-Control: no-cache`, so that a withdrawn page does not live
 on in caches. The strict `script-src 'self'` and `connect-src 'self'` are enough.
 
 Under `nuxt dev` no page is rendered, so no index is written: the search answers from the files a production start on
@@ -4198,6 +4198,19 @@ const { query, status, total, hits, searched, partial, tooShort, showMore, submi
 | `infix` | `true` | a word matches inside a longer one, from 4 characters |
 | `boost` | `{ title: 4, headings: 2, description: 1.5, text: 1 }` | field weights |
 | `normalize` | lower case, `ß` as `ss`, German umlauts written out, accents dropped | `(token, locale) => string`, replaces it |
+| `fragment` | off | a name such as `'suche'`: the term is kept in the address as `#suche=…` |
+
+**A link to a search.** With `useSiteSearch({ fragment: 'suche' })`, `/suche#suche=Anfahrt` opens the page with that
+term in the field and its hits. While a visitor types, the address follows after `debounceMs`, without a history entry
+per keystroke; an empty field removes the part. Other parts of the fragment and anchors of the page stay, so a term
+typed on `/suche#kontakt` gives `/suche#kontakt&suche=Anfahrt`. Back, forward and a changed fragment are followed; a
+jump to an anchor keeps the search, and the address without a fragment empties the field. A link carries at most 200
+characters. In the search block of `create-kestrel`, pass the option to its `useSiteSearch()` call.
+
+A browser sends the fragment neither to a server nor in a `Referer` header, and Kestrel's insights record server runs
+only. The term is then part of the address all the same: it is in the visitor's history and bookmarks, the reload after
+a deploy can keep the address in `sessionStorage`, and a script on the page that reads `location.href`, such as web
+analytics, sees it. Where such a script records addresses, have it drop the fragment, or leave the option off.
 
 A page has to hold every word of the query, or any word when no page holds all. A page that holds the words as they are
 or as word starts ranks above one that holds them only inside a word or misspelt. Where no page holds every word, the

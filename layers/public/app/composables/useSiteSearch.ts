@@ -13,6 +13,7 @@ import {
   type SiteSearchMatch,
   type SiteSearchNormalize,
 } from '../utils/site-search'
+import { syncSearchFragment } from '../utils/sync-search-fragment'
 import { useSiteLocale } from './useSite'
 
 export interface SiteSearchOptions {
@@ -36,6 +37,8 @@ export interface SiteSearchOptions {
   boost?: Partial<SiteSearchBoost>
   /** Replaces the form a word is compared in; an empty result drops the word. */
   normalize?: SiteSearchNormalize
+  /** Keeps the term in the address as `#<fragment>=…`, so that a link to the page repeats the search; off by default. */
+  fragment?: string
 }
 
 /** `idle`: no search; `unavailable`: the site serves no index file this version reads; `error`: it could not be fetched. */
@@ -181,7 +184,7 @@ function dropIndex(data: Loaded, normalize: SiteSearchNormalize, user: symbol): 
 
 /**
  * Searches the index file the static export writes for a locale, in the browser: the file is fetched on the first
- * search or on `warm()`, and the term never leaves the page. It renders nothing; titles and excerpts come as segments
+ * search or on `warm()`, and the term is sent nowhere. It renders nothing; titles and excerpts come as segments
  * to mark up, never as HTML. All users on a page share `query`, which is kept in memory only. On the server `status`
  * stays `idle`.
  */
@@ -317,6 +320,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
       failed = false
       void search()
     })
+    if (options.fragment) syncSearchFragment(query, options.fragment, debounceMs)
     void search()
   }
 

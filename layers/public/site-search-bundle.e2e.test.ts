@@ -10,6 +10,7 @@ const PLAYGROUND = join(REPO_ROOT, "playground");
 const LIBRARY_MARKER = "MiniSearch: ";
 const BUILD_TIMEOUT_MS = 600_000;
 const SKIPPED = new Set(["node_modules", ".nuxt", ".output", "data"]);
+const SEARCHING = new Set(["Search.vue", "search-link.vue"]);
 
 function productionEnv(): NodeJS.ProcessEnv {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("VITEST") && name !== "TEST" && name !== "NODE_ENV"));
@@ -37,7 +38,7 @@ describe.skipIf(!ENABLED)("the site search library in a build", () => {
 
   beforeAll(() => {
     withoutSearch = mkdtempSync(join(REPO_ROOT, "playground-without-search-"));
-    cpSync(PLAYGROUND, withoutSearch, { recursive: true, filter: (source) => !SKIPPED.has(basename(source)) && basename(source) !== "Search.vue" });
+    cpSync(PLAYGROUND, withoutSearch, { recursive: true, filter: (source) => !SKIPPED.has(basename(source)) && !SEARCHING.has(basename(source)) });
     build(withoutSearch);
     build(PLAYGROUND);
   }, BUILD_TIMEOUT_MS);

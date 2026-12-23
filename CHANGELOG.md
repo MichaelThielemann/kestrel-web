@@ -551,7 +551,8 @@
   open in them unless it is listed here. This holds for existing sites with `llms-full.txt` too.
 - `useSiteSearch()` in the public layer searches a site's pages in the browser, from the index file
   `/_search/<locale>.json` of the static export: ranked hits with marked words, typo tolerance, word starts and words
-  inside compounds, German umlaut spellings. It renders nothing and sends no search term anywhere. The layer depends on
+  inside compounds, German umlaut spellings. It renders nothing and sends no search term anywhere. With
+  `useSiteSearch({ fragment: 'suche' })` a link such as `/suche#suche=Anfahrt` repeats a search; off by default. The layer depends on
   `minisearch`, which only a site that searches loads. See "Site search" in the consumer guide.
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
