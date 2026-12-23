@@ -1,8 +1,12 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { createApp, toNodeListener } from "h3";
 import { describe, expect, it } from "vitest";
-import type { Route } from "@michaelthielemann/kestrel";
+import { binaryResult, type Kestrel, type Route, type RunResult } from "@michaelthielemann/kestrel";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { INDEX_FILE_NAMES as EXPORTED_NAMES, INDEX_FILE_TYPES } from "@michaelthielemann/kestrel-delivery-static/impl";
 import { INDEX_FILE_NAMES } from "../../pipelines/delivery-names";
-import { INDEX_FILE_INLINE_TYPES, indexFileRoutes } from "./index-files";
+import { createIndexFileHandler, INDEX_FILE_INLINE_TYPES, indexFileRoutes } from "./index-files";
 
 function route(over: Partial<Route>): Route {
   return { method: "GET", segments: [], pipeline: "unused", ...over };
@@ -62,5 +66,31 @@ describe("the index file names and types", () => {
       const mediaType = INDEX_FILE_TYPES[name].split(";")[0]?.trim();
       expect(INDEX_FILE_INLINE_TYPES, name).toContain(mediaType);
     }
+  });
+});
+
+describe("the search index files below a base path", () => {
+  const kestrel: Pick<Kestrel, "run" | "triggers"> = {
+    run: (pipeline) => Promise.resolve(boundaryCast<RunResult>({ runId: "00000000-0000-4000-8000-000000000000", status: 200, result: binaryResult(new TextEncoder().encode(pipeline), "application/json; charset=utf-8", "de.json") }, "host")),
+    triggers: { http: [route({ segments: ["_search", ":file"], pipeline: "serveSearchIndex" }), route({ segments: ["llms.txt"], pipeline: "serveLlmsTxt" })], events: [], crons: [] },
+  };
+
+  async function statuses(baseURL: string, paths: string[]): Promise<number[]> {
+    const app = createApp();
+    app.use(createIndexFileHandler(kestrel, { trustProxy: false, proxyHops: 1, trustedHeader: "", trustedProxies: [] }, undefined, baseURL));
+    const server = createServer(toNodeListener(app));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${boundaryCast<AddressInfo>(server.address(), "host").port}`;
+    try {
+      return await Promise.all(paths.map(async (path) => (await fetch(`${base}${path}`)).status));
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  }
+
+  it("are answered where the site asks for them, and at the root without one", async () => {
+    expect(await statuses("/site/", ["/site/_search/de.json", "/elsewhere/_search/de.json", "/llms.txt", "/site/llms.txt"])).toEqual([200, 404, 200, 404]);
+    expect(await statuses("/", ["/_search/de.json", "/llms.txt"])).toEqual([200, 200]);
   });
 });

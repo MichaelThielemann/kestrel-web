@@ -15,6 +15,8 @@ export interface KestrelHandlerWiring {
   logger: Logger;
   /** The client-address policy, read once the instance has booted. */
   policy: () => ClientAddressPolicy;
+  /** The app's base URL, below which the search index files are asked for; `/` by default. */
+  baseURL?: () => string;
   /** Content types the API serves inline rather than as attachments. */
   inlineTypes: (kestrel: Kestrel) => readonly string[];
   /** The largest request body the API accepts, `undefined` for no limit. */
@@ -76,6 +78,6 @@ export function kestrelHandlers(booting: Promise<Kestrel>, wiring: KestrelHandle
       }))))
       .catch(failed),
     publicMediaHandler: booting.then((kestrel) => createPublicMediaHandler(kestrel, wiring.policy(), siteLogger)).catch(failed),
-    indexFileHandler: booting.then((kestrel) => createIndexFileHandler(kestrel, wiring.policy(), siteLogger)).catch(failed),
+    indexFileHandler: booting.then((kestrel) => createIndexFileHandler(kestrel, wiring.policy(), siteLogger, wiring.baseURL?.())).catch(failed),
   };
 }

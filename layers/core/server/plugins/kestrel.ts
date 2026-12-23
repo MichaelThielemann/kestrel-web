@@ -156,6 +156,7 @@ export default defineNitroPlugin((nitro) => {
   const handlers = kestrelHandlers(getKestrel(), {
     logger,
     policy: () => accessLists().policy,
+    baseURL: () => useRuntimeConfig().app.baseURL,
     inlineTypes: (kestrel) => inlineTypesFor(kestrel, modules),
     maxBodyBytes: (kestrel) => uploadLimits(kestrel, modules, config.modules).maxBodyBytes,
     bodyLimits: () => requestBodyLimits,

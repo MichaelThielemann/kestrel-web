@@ -1,7 +1,7 @@
 import { routePattern, type Kestrel, type Logger, type Route } from "@michaelthielemann/kestrel";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
-import type { EventHandler } from "h3";
-import { INDEX_FILE_NAMES, indexFileRoute, SEARCH_INDEX_ROUTE } from "../../pipelines/delivery-names";
+import { eventHandler, type EventHandler } from "h3";
+import { INDEX_FILE_NAMES, indexFileRoute, SEARCH_INDEX_PATH, SEARCH_INDEX_ROUTE } from "../../pipelines/delivery-names";
 import { clientIpOptions, type ClientAddressPolicy } from "./ip-allowlist";
 import { withHeadRoutes } from "./public-media";
 
@@ -18,12 +18,23 @@ export function indexFileRoutes(routes: readonly Route[]): Route[] {
 
 /**
  * The handler behind the index files on the site root: it runs only `indexFileRoutes` (with a `HEAD` twin of each
- * `GET`), with no mount prefix, and answers the bytes and content type of the last export, or 404 for a file the
- * export has not written. With `logger`, it writes one `http` line per request.
+ * `GET`), and answers the bytes and content type of the last export, or 404 for a file the export has not written.
+ * The search index files are answered below `baseURL`, where the site asks for them; the others at the root. With
+ * `logger`, it writes one `http` line per request.
  */
-export function createIndexFileHandler(kestrel: Pick<Kestrel, "run" | "triggers">, policy: ClientAddressPolicy, logger?: Logger): EventHandler {
-  return createKestrelHandler(
+export function createIndexFileHandler(kestrel: Pick<Kestrel, "run" | "triggers">, policy: ClientAddressPolicy, logger?: Logger, baseURL = "/"): EventHandler {
+  const served = (mountPath: string): EventHandler => createKestrelHandler(
     { run: kestrel.run.bind(kestrel), triggers: { http: indexFileRoutes(withHeadRoutes(kestrel.triggers.http)), events: [], crons: [] } },
-    { mountPath: "", inlineTypes: INDEX_FILE_INLINE_TYPES, ...clientIpOptions(policy), ...(logger === undefined ? {} : { logger }) },
+    { mountPath, inlineTypes: INDEX_FILE_INLINE_TYPES, ...clientIpOptions(policy), ...(logger === undefined ? {} : { logger }) },
   );
+  const atRoot = served("");
+  const base = baseURL.replace(/\/+$/, "");
+  if (base === "") return atRoot;
+  const below = served(base);
+  const searchPrefix = `${base}${SEARCH_INDEX_PATH}/`;
+  return eventHandler(async (event) => {
+    const handler = (event.node.req.originalUrl ?? event.path).startsWith(searchPrefix) ? below : atRoot;
+    const response: unknown = await handler(event);
+    return response;
+  });
 }

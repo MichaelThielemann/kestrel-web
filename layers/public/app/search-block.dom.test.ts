@@ -19,8 +19,15 @@ async function typed(query: string): Promise<VueWrapper> {
 
 enableAutoUnmount(afterEach)
 
+async function forgetQuery(): Promise<void> {
+  const wrapper = await mountSuspended(Search, { route: '/' })
+  await wrapper.get('input').setValue('')
+  wrapper.unmount()
+}
+
 describe('the search block', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await forgetQuery()
     clearNuxtState()
     clearNuxtData()
     clock += 60 * 60_000
@@ -169,6 +176,7 @@ describe('the search block', () => {
     const none = await typed('Zeppelin')
     await vi.waitFor(() => expect(count(none)).toBe('Keine Treffer für „Zeppelin“'))
     none.unmount()
+    await forgetQuery()
     clearNuxtState()
     clock += 60 * 60_000
     answer = () => Promise.resolve(new Response('', { status: 404 }))

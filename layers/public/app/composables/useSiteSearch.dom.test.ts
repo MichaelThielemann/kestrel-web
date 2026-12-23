@@ -33,13 +33,17 @@ async function searched(search: Search, query: string) {
 }
 
 describe('useSiteSearch', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const reset = await mount({ locale: 'de-reset' })
+    reset.search.clear()
+    reset.wrapper.unmount()
     clearNuxtState()
     requests.length = 0
     answer = () => file()
     vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-      requests.push({ url, signal: init?.signal ?? undefined })
-      return answer()
+      const signal = init?.signal ?? undefined
+      requests.push({ url, signal })
+      return Promise.race([answer(), new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))])
     }))
   })
 
@@ -206,6 +210,75 @@ describe('useSiteSearch', () => {
     second.search.query.value = 'Hafe'
     await vi.waitFor(() => expect(second.search.searched.value).toBe('Hafe'))
     expect(second.search.hits.value).toHaveLength(2)
+  })
+
+  it('builds the index on warm(), before anything is typed', async () => {
+    const normalize = vi.fn((token: string) => token.toLowerCase())
+    const { search } = await mount({ locale: ownLocale(), normalize })
+    search.warm()
+    await vi.waitFor(() => expect(normalize).toHaveBeenCalled())
+    expect(search.status.value).toBe('idle')
+  })
+
+  it('stays idle when the query is cleared while the index is being built', async () => {
+    const entries = Array.from({ length: 600 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    answer = () => file({ version: 1, locale: 'de', entries })
+    const { search } = await mount({ locale: ownLocale() })
+    search.query.value = 'Hafen'
+    await vi.waitFor(() => expect(search.status.value).toBe('loading'))
+    await new Promise((resolve) => setTimeout(resolve, 1))
+    search.clear()
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect([search.status.value, search.total.value]).toEqual(['idle', 0])
+  })
+
+  it('drops the index of a custom normalisation with its last user', async () => {
+    const normalize = vi.fn((token: string) => token.toLowerCase())
+    const locale = ownLocale()
+    const first = await mount({ locale, normalize })
+    await searched(first.search, 'Anfahrt')
+    first.wrapper.unmount()
+    normalize.mockClear()
+    const second = await mount({ locale, normalize })
+    await vi.waitFor(() => expect(second.search.status.value).toBe('ready'))
+    expect(normalize.mock.calls.length).toBeGreaterThan(20)
+  })
+
+  it('keeps the index of the built-in normalisation for the next user', async () => {
+    const locale = ownLocale()
+    const first = await mount({ locale })
+    await searched(first.search, 'Anfahrt')
+    first.wrapper.unmount()
+    const second = await mount({ locale })
+    expect([second.search.status.value, second.search.total.value]).toEqual(['ready', 1])
+  })
+
+  it('answers from the loaded index while a revalidation hangs, and ends that request after a while', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(5_000_000)
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    now.mockReturnValue(5_000_000 + 6 * 60_000)
+    answer = () => new Promise<Response>(() => {})
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    search.query.value = 'Neubau'
+    await vi.advanceTimersByTimeAsync(1)
+    expect(search.hits.value[0]?.url).toBe('/bauen/baugenehmigung')
+    expect(requests).toHaveLength(2)
+    expect(requests[1]!.signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(requests[1]!.signal?.aborted).toBe(true)
+    expect(search.status.value).toBe('ready')
+    vi.useRealTimers()
+  })
+
+  it('reports an error when the first request hangs', async () => {
+    answer = () => new Promise<Response>(() => {})
+    const { search } = await mount({ locale: ownLocale() })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    search.query.value = 'Anfahrt'
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(search.status.value).toBe('error')
+    vi.useRealTimers()
   })
 
   it('takes a normalisation of the consumer', async () => {

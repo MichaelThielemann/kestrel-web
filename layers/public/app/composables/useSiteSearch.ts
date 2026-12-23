@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { NuxtApp } from '#app'
 import {
   createSiteSearchIndex,
@@ -42,12 +42,19 @@ export interface SiteSearchOptions {
 export type SiteSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
 
 const REVALIDATE_AFTER_MS = 5 * 60_000
+const FETCH_LIMIT_MS = 30_000
+
+interface HeldIndex {
+  built: Promise<SiteSearchIndex>
+  ready?: SiteSearchIndex
+  users: Set<symbol>
+}
 
 interface Loaded {
   raw: string
   entries: SiteSearchEntry[]
   Engine: typeof import('minisearch').default
-  indexes: Map<SiteSearchNormalize, SiteSearchIndex>
+  indexes: Map<SiteSearchNormalize, HeldIndex>
 }
 
 interface Source {
@@ -56,7 +63,19 @@ interface Source {
   pending?: { promise: Promise<void>, controller: AbortController, users: Set<symbol> }
 }
 
+interface Memory {
+  query: Ref<string>
+  revealed: { key: string, count: number }
+}
+
 const sources = new WeakMap<NuxtApp, Map<string, Source>>()
+const memories = new WeakMap<NuxtApp, Memory>()
+
+function memoryOf(nuxtApp: NuxtApp): Memory {
+  const memory = memories.get(nuxtApp) ?? { query: ref(''), revealed: { key: '', count: 0 } }
+  memories.set(nuxtApp, memory)
+  return memory
+}
 
 function sourceOf(nuxtApp: NuxtApp, url: string): Source {
   const byUrl = sources.get(nuxtApp) ?? new Map<string, Source>()
@@ -95,16 +114,22 @@ function load(source: Source, url: string, user: symbol): Promise<void> {
     return source.pending.promise
   }
   const controller = new AbortController()
+  let expired = false
+  const limit = setTimeout(() => {
+    expired = true
+    controller.abort(new Error('search index: no answer'))
+  }, FETCH_LIMIT_MS)
   const promise = fetchData(url, source.data, controller.signal)
     .then((data) => {
       source.data = data
       source.checkedAt = Date.now()
     })
     .catch((error: unknown) => {
-      if (!source.data || controller.signal.aborted) throw error
+      if (!source.data || (controller.signal.aborted && !expired)) throw error
       source.checkedAt = Date.now()
     })
     .finally(() => {
+      clearTimeout(limit)
       if (source.pending?.controller === controller) source.pending = undefined
     })
   source.pending = { promise, controller, users: new Set([user]) }
@@ -118,16 +143,29 @@ function release(source: Source, user: symbol): void {
   pending.controller.abort()
 }
 
-function indexOf(data: Loaded, locale: string, normalize: SiteSearchNormalize): SiteSearchIndex {
-  const index = data.indexes.get(normalize) ?? createSiteSearchIndex(data.Engine, data.entries, locale, normalize)
-  data.indexes.set(normalize, index)
-  return index
+function holdIndex(data: Loaded, locale: string, normalize: SiteSearchNormalize, user: symbol): HeldIndex {
+  let held = data.indexes.get(normalize)
+  if (!held) {
+    const built = createSiteSearchIndex(data.Engine, data.entries, locale, normalize)
+    const fresh: HeldIndex = { built, users: new Set() }
+    built.then((index) => { fresh.ready = index }, () => data.indexes.delete(normalize))
+    data.indexes.set(normalize, fresh)
+    held = fresh
+  }
+  held.users.add(user)
+  return held
+}
+
+function dropIndex(data: Loaded, normalize: SiteSearchNormalize, user: symbol): void {
+  const held = data.indexes.get(normalize)
+  if (held?.users.delete(user) && held.users.size === 0 && normalize !== normalizeSearchToken) data.indexes.delete(normalize)
 }
 
 /**
  * Searches the index file the static export writes for a locale, in the browser: the file is fetched on the first
  * search or on `warm()`, and the term never leaves the page. It renders nothing; titles and excerpts come as segments
- * to mark up, never as HTML. All users on a page share `query`. On the server `status` stays `idle`.
+ * to mark up, never as HTML. All users on a page share `query`, which is kept in memory only. On the server `status`
+ * stays `idle`.
  */
 export function useSiteSearch(options: SiteSearchOptions = {}) {
   const {
@@ -142,7 +180,6 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   } = options
   const matching = { prefix, fuzzy, infix, boost: { title: 4, headings: 2, description: 1.5, text: 1, ...options.boost } }
 
-  const query = useState('kestrel:site-search', () => '')
   const status = ref<SiteSearchStatus>('idle')
   const total = ref(0)
   const searched = ref('')
@@ -154,16 +191,19 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const baseURL = useRuntimeConfig().app.baseURL
   const url = computed(() => `${baseURL.replace(/\/?$/, '/')}_search/${encodeURIComponent(locale.value)}.json`)
   const nuxtApp = useNuxtApp()
+  const memory = memoryOf(nuxtApp)
+  const query = memory.query
 
   const user = Symbol('site-search')
   let source: Source | undefined
   let index: SiteSearchIndex | undefined
   let matches: SiteSearchMatch[] = []
-  const revealed = useState('kestrel:site-search-shown', () => ({ key: '', count: 0 }))
   let shown = limit
   let failed = false
   let run = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let holding: Loaded | undefined
+  let disposed = false
 
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
   const resultKey = (): string => `${url.value}\n${query.value}`
@@ -181,14 +221,32 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     hits.value = index ? matches.slice(0, shown).map((match) => siteSearchHit(index!, match, excerptLength)) : []
   }
 
-  function apply(data: Loaded | null): void {
+  function hold(data: Loaded): HeldIndex {
+    if (holding && holding !== data) dropIndex(holding, normalize, user)
+    holding = data
+    return holdIndex(data, locale.value, normalize, user)
+  }
+
+  async function show(data: Loaded | null, current: number): Promise<void> {
     if (data === null) return settle('unavailable')
-    index = indexOf(data, locale.value, normalize)
+    const held = hold(data)
+    if (!held.ready) {
+      if (status.value !== 'ready') settle('loading')
+      try {
+        await held.built
+      } catch {
+        if (current !== run) return
+        failed = true
+        return settle('error')
+      }
+      if (current !== run) return
+    }
+    index = held.ready!
     matches = runSiteSearch(index, query.value, matching)
     total.value = matches.length
     searched.value = query.value
     partial.value = (matches[0]?.missing ?? 0) > 0
-    shown = revealed.value.key === resultKey() ? Math.max(limit, revealed.value.count) : limit
+    shown = memory.revealed.key === resultKey() ? Math.max(limit, memory.revealed.count) : limit
     renderHits()
     status.value = 'ready'
   }
@@ -198,6 +256,12 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     if (source && source !== found) release(source, user)
     source = found
     return found
+  }
+
+  async function revalidate(wanted: Source, target: string, current: number): Promise<void> {
+    const before = wanted.data
+    await load(wanted, target, user).catch(() => {})
+    if (current === run && wanted.data !== before) await show(wanted.data ?? null, current)
   }
 
   async function search(): Promise<void> {
@@ -210,8 +274,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     if (failed) return settle('error')
     const target = url.value
     const wanted = use(target)
-    if (!isFresh(wanted)) {
-      if (!wanted.data) settle('loading')
+    if (!isFresh(wanted) && !wanted.data) {
+      settle('loading')
       try {
         await load(wanted, target, user)
       } catch {
@@ -220,8 +284,10 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
         return settle('error')
       }
       if (current !== run) return
+    } else if (!isFresh(wanted)) {
+      void revalidate(wanted, target, current)
     }
-    apply(wanted.data ?? null)
+    await show(wanted.data ?? null, current)
   }
 
   if (import.meta.client) {
@@ -238,9 +304,11 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   }
 
   onScopeDispose(() => {
+    disposed = true
     run++
     clearTimeout(timer)
     if (source) release(source, user)
+    if (holding) dropIndex(holding, normalize, user)
   })
 
   return {
@@ -257,19 +325,23 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     /** Shows the next `limit` hits. */
     showMore(): void {
       shown += limit
-      revealed.value = { key: `${url.value}\n${searched.value}`, count: shown }
+      memory.revealed = { key: `${url.value}\n${searched.value}`, count: shown }
       renderHits()
     },
     /** Searches the current query without waiting for the debounce. */
     submit(): void {
       if (import.meta.client) void search()
     },
-    /** Fetches the file ahead of the first search, for example when the search field gets focus. */
+    /** Fetches the file and builds its index ahead of the first search, for example when the search field gets focus. */
     warm(): void {
       if (!import.meta.client) return
       const target = url.value
       const wanted = use(target)
-      if (!isFresh(wanted)) load(wanted, target, user).catch(() => {})
+      const prepare = (): void => {
+        if (wanted.data && !disposed) void hold(wanted.data).built.catch(() => {})
+      }
+      if (isFresh(wanted)) prepare()
+      else load(wanted, target, user).then(prepare, () => {})
     },
     /** Searches again after `error`. */
     retry(): void {

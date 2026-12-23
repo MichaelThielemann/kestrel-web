@@ -103,8 +103,10 @@ function words(text: string): string[] {
   return text.match(TOKEN) ?? []
 }
 
-/** Builds the in-memory index over `entries` with the given `MiniSearch` class. */
-export function createSiteSearchIndex(Engine: typeof MiniSearch, entries: readonly SiteSearchEntry[], locale: string, normalize: SiteSearchNormalize): SiteSearchIndex {
+const INDEX_CHUNK = 10
+
+/** Builds the in-memory index over `entries` with the given `MiniSearch` class, a few entries at a time so the page stays responsive. */
+export async function createSiteSearchIndex(Engine: typeof MiniSearch, entries: readonly SiteSearchEntry[], locale: string, normalize: SiteSearchNormalize): Promise<SiteSearchIndex> {
   const vocabulary = new Set<string>()
   const engine = new Engine<SiteSearchDocument>({
     fields: ['title', 'headings', 'description', 'text'],
@@ -116,7 +118,7 @@ export function createSiteSearchIndex(Engine: typeof MiniSearch, entries: readon
       return term
     },
   })
-  engine.addAll(entries.map((entry, id) => ({ id, title: entry.title, headings: entry.headings.join(' '), description: entry.description, text: entry.text })))
+  await engine.addAllAsync(entries.map((entry, id) => ({ id, title: entry.title, headings: entry.headings.join(' '), description: entry.description, text: entry.text })), { chunkSize: INDEX_CHUNK })
   return { engine, entries, vocabulary, locale, normalize }
 }
 
