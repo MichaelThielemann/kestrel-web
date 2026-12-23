@@ -36,7 +36,7 @@ const Rail = defineComponent({
               <RailLink to="/admin/pages" icon="file-text" label="Seiten" />
               <RailLink to="/admin/blog" icon="newspaper" label="Blog" />
               <RailLink to="/admin/events" icon="calendar" :label="longLabel ? 'Termine, Veranstaltungen und Führungen' : 'Termine'" />
-              <RailLink to="/admin/media" icon="image" label="Medien" />
+              <RailLink to="/admin/media" icon="image" label="Mediathek" />
             </div>
           </div>
           <div class="rail__foot">

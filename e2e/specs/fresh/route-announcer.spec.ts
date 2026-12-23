@@ -81,7 +81,7 @@ test.describe("in the admin", () => {
     await page.goto("/admin/pages");
     await expect(page.getByRole("treegrid")).toBeVisible();
     await expect(announcement(page)).toBeAttached();
-    await page.getByRole("link", { name: "Medien" }).first().click();
+    await page.getByRole("link", { name: "Mediathek" }).first().click();
     await expect(page).toHaveURL(/\/admin\/media$/);
     await expect(announcement(page)).toBeAttached();
     expect(await activeId(page)).not.toBe("site-main");

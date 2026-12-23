@@ -127,7 +127,7 @@ describe('the admin search', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(input()))
     expect(input()?.getAttribute('aria-autocomplete')).toBe('list')
     expect(document.body.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('Search results')
-    expect(options()).toEqual(['Overview', 'Pages', 'Posts', 'Media'])
+    expect(options()).toEqual(['Overview', 'Pages', 'Posts', 'Media library'])
   })
 
   it('stays anchored to the top of the window so that it does not move while the results change', async () => {
@@ -175,7 +175,7 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     expect(delays()).toContain(250)
-    expect(groups()).toEqual(['Pages', 'Posts', 'Media'])
+    expect(groups()).toEqual(['Pages', 'Posts', 'Media library'])
     expect(options()).toEqual(['Company outing Not published yet', 'Company archive no path', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png All media'])
     for (let step = 0; step < 3; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
@@ -253,7 +253,7 @@ describe('the admin search', () => {
     failing.add('media')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media could not be searched.'))
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media library could not be searched.'))
     expect(options()).toContain('Company news company-news')
   })
 
@@ -286,7 +286,7 @@ describe('the admin search', () => {
     failing.add('media')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts, Media could not be searched.'))
+    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts, Media library could not be searched.'))
   })
 
   it('clears the text when it is closed', async () => {

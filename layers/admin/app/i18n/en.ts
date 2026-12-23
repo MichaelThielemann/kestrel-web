@@ -1044,7 +1044,7 @@ export const en = {
   'gallery.lede.before': 'Every implemented field widget, live. The relation and internal-link pickers query ',
   'gallery.lede.after': ' — create an entry or two to see results.',
 
-  'media.title': 'Media',
+  'media.title': 'Media library',
   'media.picker.titleSingle': 'Select a file',
   'media.picker.titleMultiple': 'Select media',
   'media.menu.cut': 'Cut',
@@ -1203,7 +1203,7 @@ export const en = {
   'media.trash.purgedPlural': '{n} files deleted permanently',
   'media.trash.entry': 'Trash ({n})',
   'media.trash.title': 'Trash',
-  'media.trash.back': 'Media',
+  'media.trash.back': 'Media library',
   'media.trash.lede': 'Deleted files stay here until their time runs out, then they are deleted for good. Files that are still in use are kept.',
   'media.trash.empty': 'The trash is empty',
   'media.trash.emptyAll': 'Empty trash',
