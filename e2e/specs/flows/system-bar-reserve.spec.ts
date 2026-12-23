@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -166,7 +167,7 @@ for (const variant of VARIANTS) {
         await page.setViewportSize({ width, height: 900 });
         for (const section of ["settings", "users"]) {
           await page.goto(`/admin/system?tab=${section}`);
-          await page.waitForLoadState("networkidle");
+          await quiet(page);
           const rows = await page.evaluate(() => {
             const seen: unknown = Reflect.get(window, "seenRows");
             return seen instanceof Set ? Array.from(seen, String) : [];
@@ -268,7 +269,7 @@ for (const variant of NARROW) {
         await page.setViewportSize({ width, height: 900 });
         for (const section of ["settings", "images", "users"]) {
           await page.goto(`/admin/system?tab=${section}`);
-          await page.waitForLoadState("networkidle");
+          await quiet(page);
           await page.evaluate(() => document.fonts.ready);
           await expect.poll(async () => (await menuRoom(page)).overlap, `${width} ${section}: overlap`).toBe(0);
           const room = await menuRoom(page);
@@ -291,7 +292,7 @@ async function load(page: Page, width: number, section = "settings"): Promise<vo
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`/admin/system?tab=${section}`);
   await expect(page.locator(`header.admin-bar [role=tab][data-tab="${section}"]`)).toHaveAttribute("aria-selected", "true");
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await page.evaluate(() => document.fonts.ready);
 }
 

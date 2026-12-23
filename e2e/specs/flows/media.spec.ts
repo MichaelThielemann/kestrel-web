@@ -5,6 +5,7 @@ import { save } from "../../support/editor.ts";
 import { ADMIN_STATE, SERVER_LOG } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { blankPng, gradientPng } from "../../support/png.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -223,7 +224,7 @@ async function dropFolders(page: Page, names: string[]): Promise<void> {
 test("a dropped folder whose name leaves nothing is listed under the localized fallback name", async ({ page }) => {
   await page.goto("/admin/media");
   await expect(page.getByRole("button", { name: "Hochladen" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await dropFolders(page, ["日本"]);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Ordnernamen an die erlaubten Zeichen angepasst");

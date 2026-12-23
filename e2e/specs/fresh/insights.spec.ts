@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ADMIN_STATE, REPO_ROOT } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 const bootstrapHash = /passwordHash:\s*"([^"]+)"/.exec(readFileSync(join(REPO_ROOT, "playground", "kestrel.config.ts"), "utf8"))?.[1] ?? "";
 const hashDigest = bootstrapHash.split("$").at(-1) ?? "";
@@ -28,7 +29,7 @@ test("insights shows no secret in the page or in any answer, marks preset values
 
   await page.goto("/admin/insights/modules/authn/multi");
   await expect(page.getByRole("row", { name: /^bootstrap\.passwordHash\b/ })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
 
   const answers = await Promise.all(bodies);
   expect(answers.length).toBeGreaterThan(0);

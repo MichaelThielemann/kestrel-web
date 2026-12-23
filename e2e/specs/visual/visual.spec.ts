@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_STATE, VISUAL_IMAGE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -11,7 +12,7 @@ test.skip(process.env.KESTREL_E2E_VISUAL !== "1", `screenshots are compared only
 test.use({ storageState: ADMIN_STATE, colorScheme: "light" });
 
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 

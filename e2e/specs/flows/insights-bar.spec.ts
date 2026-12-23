@@ -1,5 +1,6 @@
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -12,7 +13,7 @@ for (const locale of ["de-DE", "en-US"]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/admin/insights?tab=contracts");
         await expect(page.locator("header.admin-bar .admin-bar__context")).toBeAttached();
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         await page.evaluate(() => document.fonts.ready);
         const room = await page.locator("header.admin-bar").first().evaluate((bar) => {
           const title = bar.querySelector<HTMLElement>(".admin-bar__title");

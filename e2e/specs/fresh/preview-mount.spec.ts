@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -20,7 +21,7 @@ test("a phone viewport with the preview closed starts no preview request", async
   const watch = watchPreviewRequests(page);
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await expect(page.getByRole("button", { name: "Vorschau anzeigen" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   expect(watch.started).toEqual([]);
   expect(watch.failed).toEqual([]);
 });
@@ -30,7 +31,7 @@ test("a wide viewport loads the preview exactly once", async ({ page, seed }) =>
   const watch = watchPreviewRequests(page);
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await expect(page.getByRole("region", { name: "Live-Vorschau" }).locator("iframe")).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   expect(watch.started).toHaveLength(1);
   expect(watch.failed).toEqual([]);
 });

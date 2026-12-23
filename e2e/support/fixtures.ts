@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { Api, isRecord } from "./api.ts";
 import { ADMIN, ADMIN_STATE, BASE_URL, EDITOR_STATE, SEED_FILE } from "./env.ts";
+import { watchRequests } from "./quiet.ts";
 import type { Seed } from "./seed.ts";
 
 const SEED_KEYS = ["photo", "spare", "fileUsed", "fileUsedMany", "fileUsedLong", "fileFree", "fileFreeToo", "home", "about", "team", "projects", "news", "draft", "post"] as const;
@@ -77,6 +78,7 @@ export const test = base.extend<{ seed: Seed; adminApi: Api; freshAdminApi: Api;
   },
   page: async ({ page, csp }, use) => {
     csp.page(page);
+    watchRequests(page);
     await use(page);
   },
   visitor: async ({ playwright, baseURL }, use) => {

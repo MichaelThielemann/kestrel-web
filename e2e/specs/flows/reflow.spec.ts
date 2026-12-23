@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE, viewport: { width: 320, height: 640 } });
 
@@ -72,7 +73,7 @@ test("every system tab fits a 320 px wide viewport without horizontal scrolling"
     await test.step(tab, async () => {
       await page.goto(`/admin/system?tab=${tab}`);
       await expect(page.locator(`#system-panel-${tab}`)).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await quiet(page);
       await expectReflow(page);
     });
   }
@@ -84,7 +85,7 @@ test("the list and editor pages fit a 320 px wide viewport without horizontal sc
     await test.step(path, async () => {
       await page.goto(path);
       await expect(page.locator("main h1").first()).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await quiet(page);
       await expectReflow(page);
     });
   }

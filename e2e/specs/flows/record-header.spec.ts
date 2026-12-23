@@ -5,6 +5,7 @@ import { ADMIN, EXTRA_PORTS, SITE_URL, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { seenOutOfOrder } from "../../support/head-order.ts";
+import { quiet } from "../../support/quiet.ts";
 
 const SERVER_URL = `http://127.0.0.1:${EXTRA_PORTS.recordHeader}`;
 const DIR = join(WORK_DIR, "record-header");
@@ -81,7 +82,7 @@ async function signIn(page: Page, present: readonly string[] = COLLEAGUES): Prom
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.locator(".record-actions button[type=submit]")).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await page.evaluate(() => document.fonts.ready);
 }
 
