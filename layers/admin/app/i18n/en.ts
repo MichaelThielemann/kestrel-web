@@ -962,6 +962,8 @@ export const en = {
   'blocks.addInto': 'Add to {slot}',
   'blocks.noFields': 'This block has no editable fields.',
   'blocks.fieldsLabel': 'Block fields',
+  'blocks.structureHelp': 'New blocks go to the end of the list. To move one, drag it or use the menu of its row. “Off” marks blocks that do not appear on the page.',
+  'blocks.structureTitle': 'Structure',
   'blocks.treeLabel': 'Block structure',
   'blocks.inspectorActions': 'Actions for {name}',
   'blocks.inspectorUp': 'Move block up',

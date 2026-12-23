@@ -964,6 +964,8 @@ export const de: Record<CatalogKey, string> = {
   'blocks.addInto': 'Block hinzufügen: {slot}',
   'blocks.noFields': 'Dieser Block hat keine bearbeitbaren Felder.',
   'blocks.fieldsLabel': 'Block-Felder',
+  'blocks.structureHelp': 'Neue Blöcke kommen ans Ende der Liste. Zum Verschieben ziehen oder das Menü der Zeile nutzen. „Aus“ markiert Blöcke, die auf der Seite nicht erscheinen.',
+  'blocks.structureTitle': 'Struktur',
   'blocks.treeLabel': 'Block-Struktur',
   'blocks.inspectorActions': 'Aktionen für {name}',
   'blocks.inspectorUp': 'Block nach oben',

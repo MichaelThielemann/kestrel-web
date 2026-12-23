@@ -262,7 +262,6 @@ function onTreeKeydown(e: KeyboardEvent): void {
       <KestrelBlockTree
         root
         :root-label="recordLabel"
-        :section-label="t('blocks.treeLabel')"
         :blocks="tree.blocks.value"
         :selected-id="selectedId"
         :error-ids="errorIds"
@@ -331,7 +330,6 @@ function onTreeKeydown(e: KeyboardEvent): void {
     grid-template-columns: var(--k-w-structure) minmax(0, 1fr) var(--k-w-inspector);
     flex: 1 1 auto;
     min-height: 0;
-    border-top: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
 
     &__tree,
@@ -340,6 +338,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       min-width: 0;
       min-height: 0;
       overflow-y: auto;
+      scroll-padding-block: calc(var(--k-focus-width) + var(--k-focus-offset));
       display: flex;
       flex-direction: column;
       background: var(--k-bg-surface);

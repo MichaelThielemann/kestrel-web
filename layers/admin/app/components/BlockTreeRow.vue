@@ -109,7 +109,7 @@ function onMenu(action: string): void {
       :aria-label="t(expanded ? 'blocks.collapse' : 'blocks.expand', { name })"
       @click="emit('toggle')"
     >
-      <KestrelUiIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
+      <KestrelUiIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="16" />
     </KestrelUiButton>
     <span v-else class="block-tree__toggle-gap" aria-hidden="true" />
     <KestrelUiTooltip side="bottom" :disabled="tipLines.length === 0">
@@ -219,11 +219,11 @@ function onMenu(action: string): void {
     &__node-label {
       display: flex;
       align-items: center;
-      gap: var(--k-space-6);
+      gap: var(--k-space-4);
       flex: 1;
       min-width: 0;
       min-height: var(--k-h-row);
-      padding: 0 calc(var(--_add) + var(--_more)) 0 var(--k-space-2);
+      padding: 0 max(calc(var(--k-space-6) - var(--k-line)), var(--_add) + var(--_more)) 0 var(--k-space-2);
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
@@ -242,7 +242,7 @@ function onMenu(action: string): void {
     }
 
     &__type-icon {
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
     }
 
     &__type-icon,
@@ -333,7 +333,7 @@ function onMenu(action: string): void {
       flex-shrink: 0;
       width: 20px;
       height: var(--k-h-target-min);
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
       cursor: grab;
 
       &:active {
@@ -363,7 +363,7 @@ function onMenu(action: string): void {
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
       cursor: pointer;
 
       @include mixins.hover {
@@ -413,6 +413,7 @@ function onMenu(action: string): void {
       justify-content: center;
       width: var(--k-h-target-min);
       height: var(--k-h-target-min);
+      padding: 0;
       border: 0;
       border-radius: var(--k-radius-md);
       background: transparent;

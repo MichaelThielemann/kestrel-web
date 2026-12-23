@@ -18,6 +18,18 @@ describe('block preview marker states', () => {
     expect(bodies('.block-marker--selected')).toContain('var(--_line) solid var(--kestrel-selection)')
   })
 
+  it('frames the selection in the accent of the admin, whatever the colors of the site are', () => {
+    expect(bodies('.block-marker')).toContain('--kestrel-selection: #244e87')
+    expect(bodies('.block-marker--selected::before')).toContain('#fcfcfd')
+  })
+
+  it('draws the name tab inside the top left corner of the block', () => {
+    const tab = bodies('.block-marker__name')
+    expect(tab).toContain('inset-block-start: 0')
+    expect(tab).toContain('inset-inline-start: 0')
+    expect(tab).not.toContain('box-shadow')
+  })
+
   it('compensates the frame width for the preview zoom', () => {
     expect(bodies('.block-marker')).toContain('--_line: min(12px, calc(2px / var(--kestrel-preview-zoom, 1)))')
   })

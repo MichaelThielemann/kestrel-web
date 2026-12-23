@@ -23,7 +23,7 @@ const mainPrimary = computed(() => layout.value.main !== undefined && !layout.va
         <KestrelUiButton
           type="button"
           :variant="mainPrimary ? 'primary' : 'secondary'"
-          size="sm"
+          size="md"
           :icon="mainIcon"
           :loading="running === layout.main.transition.name"
           :disabled="busy || !layout.main.available"

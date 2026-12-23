@@ -49,7 +49,7 @@ const { formatMoment } = useAdminFormat()
     gap: var(--k-space-6);
     margin: 0;
     padding: var(--k-space-8) var(--k-space-12);
-    border-top: var(--k-line) solid var(--k-border);
+    border-bottom: var(--k-line) solid var(--k-border);
     list-style: none;
 
     &__pending {

@@ -562,3 +562,67 @@ for (const locale of ["de-DE", "en-US"]) {
     });
   });
 }
+
+test("fills the main area with the editor, so nothing behind it can scroll", async ({ page }) => {
+  await signIn(page);
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await open(page, paths[0] ?? "");
+    await settled(page);
+    const excess = await page.locator("main.admin__main--flush").evaluate((main) => main.scrollHeight - main.clientHeight);
+    expect(excess, String(size.width)).toBe(0);
+  }
+});
+
+test("keeps the phone header clear of the search button and in full rows with a second person at 320 and 330", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const path = await create({ kind: "live", type: "blog", title: LONG });
+  for (const width of [320, 330, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, path);
+    await expect(page.locator(".admin-bar .presence-status")).toBeVisible();
+    const found = await page.locator("main header.admin-bar").first().evaluate((bar) => {
+      const rect = (selector: string) => Array.from(bar.querySelectorAll(selector), (element) => element.getBoundingClientRect()).filter((box) => box.width > 1);
+      const tools = rect(".admin-bar__tools button, .admin-bar__tools a");
+      const covered = rect(".presence-status, .record-title__heading").filter((box) => tools.some((tool) => Math.min(box.right, tool.right) - Math.max(box.left, tool.left) > 0.5 && Math.min(box.bottom, tool.bottom) - Math.max(box.top, tool.top) > 0.5)).length;
+      const main = rect(".record-actions__main button").map((box) => Math.round(box.top + box.height / 2));
+      const symbol = bar.querySelector(".editor-status__slot")?.getBoundingClientRect();
+      const word = bar.querySelector(".editor-status__word > span")?.getBoundingClientRect();
+      const lamp = bar.querySelector(".editor-status-live svg")?.getBoundingClientRect();
+      const lampWord = bar.querySelector(".editor-status-live__word")?.getBoundingClientRect();
+      return { covered, rows: new Set(main).size, gap: Math.round((word?.left ?? 0) - (symbol?.right ?? 0)), lampGap: Math.round((lampWord?.left ?? 0) - (lamp?.right ?? 0)) };
+    });
+    expect(found.covered, `${width}: covered by the tools`).toBe(0);
+    expect(found.rows, `${width}: rows of the buttons`).toBe(1);
+    expect(found.gap, `${width}: symbol to word`).toBe(found.lampGap);
+    await expect(page.locator(".record-actions__main").getByRole("button", { name: "Abbrechen" })).toBeVisible();
+  }
+});
+
+test("leaves room for the focus ring of the last control in each column of the editor", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1440, height: 640 });
+  await open(page, paths[0] ?? "");
+  await settled(page);
+  for (const column of [".editor3__tree", ".editor3__fields"]) {
+    const controls = page.locator(`${column} :is(a[href], button:not([disabled]), input:not([disabled]), textarea, select):visible`);
+    await controls.last().focus();
+    await page.keyboard.press("Shift+Tab");
+    await controls.last().evaluate((control, selector) => {
+      const scroller = control.closest(selector);
+      if (!scroller) return;
+      const box = control.getBoundingClientRect();
+      scroller.scrollTop += box.bottom - scroller.getBoundingClientRect().bottom - box.height / 2;
+    }, column);
+    await page.keyboard.press("Tab");
+    await expect(controls.last()).toBeFocused();
+    const room = await controls.last().evaluate((control, selector) => {
+      const style = getComputedStyle(control);
+      const ring = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth));
+      const scroller = control.closest(selector);
+      return (scroller?.getBoundingClientRect().bottom ?? 0) - control.getBoundingClientRect().bottom - ring;
+    }, column);
+    expect(room, column).toBeGreaterThanOrEqual(0);
+  }
+});

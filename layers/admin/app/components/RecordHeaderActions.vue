@@ -254,18 +254,18 @@ function onOverflowSelect(value: string) {
     <slot v-if="!wraps" name="status" />
     <span v-if="inRow(showHistory, folded.history)" v-show="!folded.history" class="record-actions__fold">
       <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+        <KestrelUiButton type="button" variant="icon" size="md" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
         <template #content>{{ t('revisions.open') }}</template>
       </KestrelUiTooltip>
     </span>
     <span v-if="inRow(canDuplicate, folded.duplicate)" v-show="!folded.duplicate" class="record-actions__fold">
       <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
+        <KestrelUiButton type="button" variant="icon" size="md" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
         <template #content>{{ t('editor.duplicate') }}</template>
       </KestrelUiTooltip>
     </span>
     <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
-      <KestrelUiButton variant="danger" size="sm" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton variant="danger" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
     </span>
     <KestrelUiActionMenu
       v-if="moreMenu.length"
@@ -275,11 +275,11 @@ function onOverflowSelect(value: string) {
       @select="onOverflowSelect"
     >
       <template #trigger>
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
       </template>
     </KestrelUiActionMenu>
     <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+      <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
     </span>
 
     <KestrelUiSeparator v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
@@ -328,7 +328,7 @@ function onOverflowSelect(value: string) {
 
       <div v-else class="record-actions__main">
         <span v-if="isPhone || !(narrow && cancelFolded)" v-show="!cancelFolded" class="record-actions__fold">
-          <KestrelUiButton type="button" variant="secondary" size="sm" icon="x" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="secondary" size="md" icon="x" class="record-actions__cancel" :disabled="saving" @click="emit('cancel')">{{ canWrite ? t('common.cancel') : t('common.close') }}</KestrelUiButton>
         </span>
         <template v-if="canWrite">
           <KestrelUiDisabledHint :reason="saveOff ? saveHint || undefined : undefined">
@@ -337,7 +337,7 @@ function onOverflowSelect(value: string) {
                 type="submit"
                 :form="formId"
                 :variant="(publishFirst || copy?.canApply) && !isPhone ? 'secondary' : 'primary'"
-                size="sm"
+                size="md"
                 icon="save"
                 :loading="saving && !stepping"
                 :disabled="saveOff"
@@ -349,7 +349,7 @@ function onOverflowSelect(value: string) {
           </KestrelUiDisabledHint>
           <KestrelUiDisabledHint v-if="!isPhone && copy && offersApply" :reason="applyOff ? applyHint || undefined : undefined">
             <KestrelUiTooltip side="bottom" :disabled="applyOff">
-              <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.icons" #default>{{ t('common.publish') }}</template></KestrelUiButton>
+              <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.icons" #default>{{ t('common.publish') }}</template></KestrelUiButton>
               <template #content>{{ t('workingCopy.apply') }}</template>
             </KestrelUiTooltip>
           </KestrelUiDisabledHint>
@@ -360,16 +360,16 @@ function onOverflowSelect(value: string) {
         </span>
         <template v-else-if="!isPhone">
           <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
-            <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+            <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
           </KestrelUiDisabledHint>
           <span v-else-if="unpublishes" v-show="!folded.secondary" class="record-actions__fold">
-            <KestrelUiButton type="button" variant="secondary" size="sm" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
           </span>
           <span v-if="publishFirst && publishBlocked" :id="PUBLISH_BLOCKED_ID" class="record-actions__hint">{{ t('editor.publishNeedsTranslation') }}</span>
         </template>
         <template v-else>
           <KestrelUiTooltip v-if="historyOnly">
-            <KestrelUiButton type="button" variant="ghost" size="sm" icon="history" :disabled="saving" :aria-label="t('revisions.open')" class="record-actions__more-phone" @click="emit('history')" />
+            <KestrelUiButton type="button" variant="icon" size="md" icon="history" :disabled="saving" :aria-label="t('revisions.open')" class="record-actions__more-phone" @click="emit('history')" />
             <template #content>{{ t('revisions.open') }}</template>
           </KestrelUiTooltip>
           <KestrelUiActionMenu
@@ -377,9 +377,9 @@ function onOverflowSelect(value: string) {
             :items="overflowItems"
             :label="t('editor.moreActions')"
             :busy="duplicating || deleting || !!stepping"
-            trigger-class="ui-button--icon ui-button--icon-sm record-actions__more-phone"
+            trigger-class="ui-button--icon ui-button--icon-md record-actions__more-phone"
             @select="onOverflowSelect"
-          ><KestrelUiSpinner v-if="duplicating || deleting || stepping" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+          ><KestrelUiSpinner v-if="duplicating || deleting || stepping" :size="16" /><KestrelUiIcon v-else name="more-horizontal" :size="18" /></KestrelUiActionMenu>
         </template>
       </div>
     </template>
@@ -413,6 +413,11 @@ function onOverflowSelect(value: string) {
       pointer-events: none;
     }
 
+    .ui-button--icon .ui-button__icon {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+
     &__more {
       flex-shrink: 0;
     }
@@ -443,10 +448,30 @@ function onOverflowSelect(value: string) {
       gap: var(--k-space-6) var(--k-space-8);
     }
 
+    @media (max-width: 342px) {
+      &__cancel {
+        position: relative;
+
+        .ui-button__label {
+          @include mixins.sr-only;
+        }
+      }
+    }
+
+    @media (max-width: 1099px) {
+      .ui-button--md {
+        padding-inline: var(--k-space-8);
+      }
+    }
+
     @media (max-width: 999px) {
       flex-wrap: wrap;
-      row-gap: var(--k-space-6);
+      row-gap: var(--k-space-4);
       margin-inline-start: 0;
+
+      .record-actions__sep:has(+ .record-actions__status) {
+        display: none;
+      }
 
       &__main {
         flex-wrap: wrap;
@@ -461,6 +486,13 @@ function onOverflowSelect(value: string) {
           flex-wrap: wrap;
         }
       }
+    }
+  }
+
+  @media (min-width: 641px) and (max-width: 1099px) {
+    .admin-bar:has(.record-actions) {
+      row-gap: var(--k-space-4);
+      padding-block: var(--k-space-4);
     }
   }
 

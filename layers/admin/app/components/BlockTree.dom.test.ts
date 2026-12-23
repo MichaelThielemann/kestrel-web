@@ -60,12 +60,22 @@ describe('BlockTree', () => {
     expect(ctx.ops.reorder).not.toHaveBeenCalled()
   })
 
-  it('puts the add button for the top level in the structure header, named plainly', async () => {
-    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, sectionLabel: en['blocks.treeLabel'] } })
-    const add = wrapper.get('.block-tree__section .block-tree__add-btn')
+  it('heads the structure with its title, a help button and the add button, above the page row', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true } })
+    const head = wrapper.get('.block-tree__head')
+    expect(head.get('h2').text()).toBe(en['blocks.structureTitle'])
+    expect(head.get('.ui-field-help').attributes('aria-label')).toBe(en['field.helpFor'].replace('{name}', en['blocks.structureTitle']))
+    const add = head.get('.block-tree__add-btn')
     expect(add.attributes('aria-label')).toBe(en['blocks.add'])
     expect(add.text()).toBe(en['blocks.addShort'])
     expect(wrapper.findAll('.block-tree__add-btn')).toHaveLength(1)
+    expect(head.element.nextElementSibling).toBe(wrapper.get('.block-tree__root').element)
+  })
+
+  it('keeps the head of a read-only structure, without the add button', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, readonly: true } })
+    expect(wrapper.get('.block-tree__head h2').text()).toBe(en['blocks.structureTitle'])
+    expect(wrapper.find('.block-tree__head .block-tree__add-btn').exists()).toBe(false)
   })
 
   it('gives a block with exactly one slot no slot row: its children hang directly below and the add button sits on its row', async () => {

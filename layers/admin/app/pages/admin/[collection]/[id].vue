@@ -325,10 +325,11 @@ async function toList() {
     overflow: hidden;
     background: var(--k-bg-surface);
     @include mixins.focus-room;
+    margin-block-end: 0;
+    padding-block-end: 0;
 
     &__loading {
       padding: var(--k-space-16) var(--k-space-12);
-      border-top: var(--k-line) solid var(--k-border);
     }
 
     &__bar {
@@ -366,7 +367,6 @@ async function toList() {
 
     .editor__flat {
       padding: var(--k-space-8) var(--k-space-12) var(--k-space-16);
-      border-top: var(--k-line) solid var(--k-border);
     }
 
     @media (max-width: 40rem) {

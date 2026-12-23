@@ -35,35 +35,6 @@ const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? bl
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
 const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
-const nameEls = new Map<string, HTMLElement>()
-let nameObserver: ResizeObserver | null = null
-const placeNameEl = (el: HTMLElement): void => {
-  if (!el.parentElement) return
-  const top = el.parentElement.getBoundingClientRect().top + window.scrollY
-  if (top < el.offsetHeight) el.dataset.inside = ''
-  else delete el.dataset.inside
-}
-const placeName = (id: string, el: unknown): void => {
-  const previous = nameEls.get(id)
-  if (previous) nameObserver?.unobserve(previous)
-  if (!(el instanceof HTMLElement)) {
-    nameEls.delete(id)
-    return
-  }
-  nameEls.set(id, el)
-  placeNameEl(el)
-  if (typeof ResizeObserver === 'undefined') return
-  if (!nameObserver) {
-    nameObserver = new ResizeObserver(() => nameEls.forEach(placeNameEl))
-    nameObserver.observe(document.documentElement)
-  }
-  nameObserver.observe(el)
-}
-onUnmounted(() => {
-  nameObserver?.disconnect()
-  nameObserver = null
-  nameEls.clear()
-})
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
 }
@@ -95,7 +66,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
-    <span v-if="isSelected(node) && selectedLabel" :ref="(el) => placeName(node.id ?? String(i), el)" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
+    <span v-if="isSelected(node) && selectedLabel" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
@@ -123,7 +94,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
 
 <style lang="scss">
 .block-marker {
-  --kestrel-selection: var(--color-primary, #4f46e5);
+  --kestrel-selection: #244e87;
   --_focus: var(--color-focus, #2563eb);
   --_line: min(12px, calc(2px / var(--kestrel-preview-zoom, 1)));
   position: relative;
@@ -162,6 +133,14 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     outline: var(--_line) solid var(--kestrel-selection);
     outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
   }
+  &--selected::before {
+    content: '';
+    position: absolute;
+    inset: var(--_line);
+    z-index: 2147483646;
+    border: min(6px, calc(1px / var(--kestrel-preview-zoom, 1))) solid #fcfcfd;
+    pointer-events: none;
+  }
   &--hidden {
     --_hidden-line: var(--color-text-muted, currentColor);
 
@@ -183,31 +162,24 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   &__name {
     position: absolute;
     z-index: 2147483647;
-    inset-block-end: 100%;
+    inset-block-start: 0;
     inset-inline-start: 0;
     max-inline-size: 100%;
     box-sizing: border-box;
     overflow: hidden;
-    padding: calc(4px / var(--kestrel-preview-zoom, 1)) calc(8px / var(--kestrel-preview-zoom, 1));
-    border-start-start-radius: calc(6px / var(--kestrel-preview-zoom, 1));
-    border-start-end-radius: calc(6px / var(--kestrel-preview-zoom, 1));
+    padding: calc(2px / var(--kestrel-preview-zoom, 1)) calc(10px / var(--kestrel-preview-zoom, 1));
+    border-end-end-radius: calc(6px / var(--kestrel-preview-zoom, 1));
     background: var(--kestrel-selection);
-    color: var(--color-on-accent, #fff);
-    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / 1.3 system-ui, sans-serif;
+    color: #fff;
+    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui, sans-serif;
     letter-spacing: 0;
     text-overflow: ellipsis;
     text-transform: none;
     white-space: nowrap;
-    box-shadow: 0 0 0 calc(1px / var(--kestrel-preview-zoom, 1)) var(--color-surface, #fff), 0 calc(2px / var(--kestrel-preview-zoom, 1)) calc(6px / var(--kestrel-preview-zoom, 1)) rgb(0 0 0 / 0.28);
     pointer-events: none;
-
-    &[data-inside] {
-      inset-block: 0 auto;
-      border-radius: 0 0 calc(6px / var(--kestrel-preview-zoom, 1));
-    }
   }
-  &__name[data-inside] + &__hidden {
-    margin-block-start: calc(var(--space-2, 0.5rem) + var(--_line) + 28px / var(--kestrel-preview-zoom, 1));
+  &__name + &__hidden {
+    margin-block-start: calc(var(--space-2, 0.5rem) + var(--_line) + 20px / var(--kestrel-preview-zoom, 1));
   }
   &__hidden {
     display: inline-block;

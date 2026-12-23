@@ -416,14 +416,26 @@ function onLiveClosed(event: Event): void {
   }
 }
 
+@media (max-width: 342px) {
+  .editor-status-pill {
+    padding-inline: var(--k-space-4);
+  }
+}
+
 @media (max-width: 40rem) {
   .editor-status.editor-status--steady {
-    gap: var(--k-space-2);
+    gap: var(--k-space-4);
     padding-inline: var(--k-space-2);
 
     .editor-status__slot {
       inline-size: 14px;
     }
+  }
+}
+
+@media (max-width: 40rem) {
+  .editor-status-live {
+    gap: var(--k-space-4);
   }
 }
 

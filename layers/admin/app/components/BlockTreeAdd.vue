@@ -39,7 +39,7 @@ function pasteFromPicker(): void {
     <KestrelUiButton
       v-if="variant === 'header'"
       variant="secondary"
-      size="sm"
+      size="md"
       icon="plus"
       class="block-tree__add-btn"
       :class="{ 'block-tree__add-btn--active': picking }"

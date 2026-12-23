@@ -9,6 +9,7 @@ test.use({ storageState: ADMIN_STATE });
 const BODY = [
   { id: "c1", type: "columns", props: {}, slots: { left: [{ id: "c2", type: "columns", props: {}, slots: { left: [{ id: "p1", type: "prose", props: { body: "<p>Tief verschachtelter Text</p>" } }], right: [] } }], right: [] } },
   { id: "p2", type: "prose", props: { body: "<p>Ein zweiter Absatz</p>" } },
+  { id: "p3", type: "prose", props: { body: "<p>Ausgeblendet</p>" }, hidden: true },
 ];
 
 const box = (row: Locator) => row.evaluate((element) => {
@@ -47,6 +48,8 @@ test("marks a selected row of the block tree from its outer edge over its whole 
     await page.keyboard.press("Tab");
     expect(await block.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
 
+    const off = page.locator("[data-block-id='p3'] > .block-tree__row");
+    expect(await off.evaluate((row) => Math.round(row.getBoundingClientRect().right - (row.querySelector(".block-tree__hidden")?.getBoundingClientRect().right ?? 0)))).toBe(6);
     const deep = page.locator("[data-block-id='p1'] > .block-tree__row");
     await deep.locator(".block-tree__node-label").click();
     await expect(deep).toHaveClass(/block-tree__row--selected/);

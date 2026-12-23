@@ -34,13 +34,11 @@ const props = withDefaults(
 
     root?: boolean
 
-    sectionLabel?: string
-
     depth?: number
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), sectionLabel: '', focusRequest: null, depth: 0, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -126,6 +124,12 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <div ref="rootEl" class="block-tree" @keydown="onKeydown">
+    <div v-if="root" class="block-tree__head">
+      <h2 class="block-tree__title">{{ t('blocks.structureTitle') }}</h2>
+      <KestrelUiFieldHelp :name="t('blocks.structureTitle')" side="bottom">{{ t('blocks.structureHelp') }}</KestrelUiFieldHelp>
+      <BlockTreeAdd v-if="!readonly" variant="header" :ctx="ctx" :disabled="disabled" />
+    </div>
+
     <KestrelUiButton
       v-if="root"
       variant="bare"
@@ -137,12 +141,6 @@ function onKeydown(event: KeyboardEvent): void {
       <span class="block-tree__root-icon" aria-hidden="true"><KestrelUiIcon name="file-text" :size="16" /></span>
       <span class="block-tree__root-label">{{ rootLabel ?? t('blocks.page') }}</span>
     </KestrelUiButton>
-
-    <div v-if="root" class="block-tree__section">
-      <span class="block-tree__section-icon" aria-hidden="true"><KestrelUiIcon name="list" :size="16" /></span>
-      <p v-if="sectionLabel" class="block-tree__section-text">{{ sectionLabel }}</p>
-      <BlockTreeAdd v-if="!readonly" variant="header" :ctx="ctx" :disabled="disabled" />
-    </div>
 
     <p v-if="root && unmarkedFailures" class="block-tree__unmarked">{{ t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', { count: unmarkedFailures }) }}</p>
 
@@ -286,7 +284,7 @@ function onKeydown(event: KeyboardEvent): void {
       flex-shrink: 0;
       width: 20px;
       height: var(--k-h-target-min);
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
     }
 
     &__root-label {
@@ -295,37 +293,42 @@ function onKeydown(event: KeyboardEvent): void {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      padding: 0 var(--k-space-8) 0 var(--k-space-6);
+      padding: 0 var(--k-space-8) 0 var(--k-space-4);
     }
 
-    &__section {
+    &__head {
+      position: sticky;
+      top: calc(-1 * var(--k-space-4));
+      z-index: 5;
       display: flex;
+      flex-shrink: 0;
       align-items: center;
       gap: var(--k-space-2);
-      min-height: var(--k-h-row);
-      padding-inline-start: calc(var(--k-line) + var(--k-space-4));
-      color: var(--k-text-secondary);
-      font-weight: var(--k-weight-medium);
+      block-size: var(--k-h-panel-head);
+      margin: calc(-1 * var(--k-space-4)) calc(-1 * var(--k-space-4)) 0;
+      padding-inline: var(--k-space-12) var(--k-space-6);
+      border-block-end: var(--k-line) solid var(--k-border);
+      background: var(--k-bg-surface);
     }
 
-    &__section-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 20px;
-      height: var(--k-h-target-min);
-    }
-
-    &__section-text {
-      flex: 1 1 auto;
+    &__title {
       min-width: 0;
       margin: 0;
-      padding: var(--k-space-4) var(--k-space-6);
+      overflow: hidden;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-semibold);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    &__section > .block-tree__add {
+    &__head > .block-tree__add {
       margin-inline-start: auto;
+    }
+
+    &__head .block-tree__add-btn {
+      min-block-size: var(--k-h-row);
+      padding-block: 0;
     }
 
     &__empty {

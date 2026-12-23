@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type ViewportMode } from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { IconName } from '../utils/icons'
 
 const props = defineProps<{
   mode: ViewportMode | null
@@ -22,7 +23,9 @@ const emit = defineEmits<{
 
 const { t } = useT()
 
-const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`) })))
+const DEVICE_ICONS: Record<ViewportMode, IconName> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone', free: 'move-diagonal' }
+
+const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`), icon: DEVICE_ICONS[value] })))
 const sizeLabel = computed(() => props.mode === 'free' ? t('preview.scaleLabel', { scale: props.scalePct }) : t('preview.sizeLabel', { size: typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'), scale: props.scalePct }))
 
 function onMode(next: string | string[] | null | undefined): void {
@@ -121,10 +124,10 @@ function onMode(next: string | string[] | null | undefined): void {
     &__size {
       grid-area: size;
       margin: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       font-variant-numeric: tabular-nums;
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
       white-space: nowrap;
     }
     &__dims {

@@ -362,6 +362,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       flex-direction: column;
       gap: var(--k-space-8);
       scroll-margin-block-start: var(--k-space-8);
+      border-block-end: var(--k-line) solid var(--k-border);
 
       > * {
         scroll-margin-block-start: var(--k-space-8);

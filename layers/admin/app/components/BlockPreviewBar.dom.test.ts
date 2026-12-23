@@ -19,6 +19,11 @@ describe('BlockPreviewBar', () => {
     expect(wrapper.emitted('select-mode')).toEqual([['free']])
   })
 
+  it('draws an icon beside every size', async () => {
+    const wrapper = await mountBar()
+    expect(wrapper.findAll('.ui-btngroup__item').map((item) => item.find('svg').exists())).toEqual([true, true, true, true])
+  })
+
   it('does not report a click on the size that is already chosen', async () => {
     const wrapper = await mountBar({ mode: 'mobile' })
     await wrapper.findAll('.ui-btngroup__item')[2]!.trigger('click')
