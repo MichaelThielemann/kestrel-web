@@ -71,7 +71,8 @@ function needsSecondRow(): boolean {
   const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
   const gap = Number.parseFloat(style.columnGap) || 0
   const tools = bar.querySelector<HTMLElement>('.admin-bar__tools')
-  const inFlow = tools && getComputedStyle(tools).position !== 'absolute' ? gap + tools.offsetWidth : 0
+  const separator = bar.querySelector('.admin-bar__divider') ? gap + 1 : 0
+  const inFlow = tools && getComputedStyle(tools).position !== 'absolute' ? separator + gap + tools.offsetWidth : 0
   actions.style.flex = 'none'
   actions.style.width = 'max-content'
   const width = actions.offsetWidth
@@ -181,8 +182,8 @@ onUnmounted(stopFit)
       <div v-else-if="$slots.default" ref="plain" class="admin-bar__actions">
         <slot />
       </div>
+      <KestrelUiSeparator v-if="$slots.default" class="admin-bar__divider" />
       <div class="admin-bar__tools">
-        <span class="admin-bar__divider" aria-hidden="true" />
         <KestrelAdminSearchTrigger v-if="isPhone" />
         <KestrelAdminBell />
         <KestrelAdminAccount />
@@ -195,34 +196,34 @@ onUnmounted(stopFit)
 @use '../assets/scss/scope' as *;
 
 @mixin one-row-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-content: center;
-
   .admin-bar__end {
     display: contents;
   }
 
-  .admin-bar__head {
-    grid-area: 1 / 1;
+  > .admin-bar__head {
+    flex: 1 1 0;
     min-width: 0;
   }
 
-  .admin-bar__actions {
-    grid-area: 1 / 2;
-  }
-
   .admin-bar__tools {
-    grid-area: 1 / 3;
     margin-block: calc(-1 * var(--k-space-2));
   }
 }
 
 @mixin second-row {
-  grid-area: 2 / 1 / 3 / -1;
-  justify-content: flex-start;
-  min-width: 0;
-  margin-inline: 0;
+  flex-wrap: wrap;
+
+  .admin-bar__actions {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    min-width: 0;
+    margin-inline: 0;
+  }
+
+  .admin-bar__divider {
+    display: none;
+  }
 }
 
 #{$root} {
@@ -296,11 +297,7 @@ onUnmounted(stopFit)
     }
 
     &__divider {
-      flex: none;
-      width: var(--k-line);
-      height: var(--k-space-20);
-      margin-inline: var(--k-space-4);
-      background: var(--k-border);
+      --ui-bar-gap: var(--k-space-8);
     }
 
     &__actions {
@@ -325,7 +322,7 @@ onUnmounted(stopFit)
 
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
-      --admin-bar-divider: calc(var(--k-line) + 2 * var(--k-space-4) + var(--k-space-8));
+      --admin-bar-divider: calc(var(--k-line) + var(--k-space-8));
       --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--admin-bar-divider) + 28px);
 
       &:has(.admin-bell) {
@@ -391,6 +388,10 @@ onUnmounted(stopFit)
     }
   }
 
+  .admin-bar[data-wrapped] .admin-bar__divider {
+    display: none;
+  }
+
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed[data-stacked] {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -425,8 +426,9 @@ onUnmounted(stopFit)
 
   .admin-bar:not(.admin-bar--tabbed):not(:has(.record-actions, .record-title--fit)) {
     @include one-row-head;
+    flex-wrap: nowrap;
 
-    &[data-wrapped] .admin-bar__actions {
+    &[data-wrapped] {
       @include second-row;
     }
   }
@@ -454,21 +456,18 @@ onUnmounted(stopFit)
       .admin-bell {
         margin-inline: calc(-1 * var(--k-space-6));
       }
+    }
 
-      .admin-bar__divider {
-        display: none;
-      }
+    .admin-bar.admin-bar:has(.record-actions, .record-title--fit) .admin-bar__divider {
+      display: none;
     }
   }
 
   @media (max-width: 999px) {
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit) {
       @include one-row-head;
+      @include second-row;
       align-content: start;
-
-      .admin-bar__actions {
-        @include second-row;
-      }
 
       .admin-bar__actions > .record-actions {
         margin-inline-start: 0;
@@ -493,19 +492,12 @@ onUnmounted(stopFit)
 
   @media (min-width: 1100px) {
     .admin-bar:has(.record-actions, .record-title--fit) {
-      .admin-bar__tools {
-        position: relative;
-      }
-
       .admin-bell {
         margin-inline: calc(-1 * var(--k-space-6));
       }
 
       .admin-bar__divider {
-        display: block;
-        position: absolute;
-        inset-inline-start: calc(-1 * var(--k-space-4));
-        margin: 0;
+        margin-inline: calc(-1 * var(--k-space-4)) calc(-1 * (var(--k-space-4) + var(--k-line)));
       }
     }
   }
@@ -521,7 +513,7 @@ onUnmounted(stopFit)
   }
 
   @media (max-width: 40rem) {
-    .admin-bar__divider {
+    .admin-bar .admin-bar__divider {
       display: none;
     }
 

@@ -1748,7 +1748,8 @@
 - In the admin rail the icon of the active entry takes the text colour, and the line above the lower entries stops
   6 px short of both edges.
 - The notification bell in the admin header is 30 by 30 px, its unread count lies over its corner instead of widening
-  the button, and a divider (class `admin-bar__divider`, hidden on a phone) sets the header tools off.
+  the button. Where a page has buttons in its head, a `KestrelUiSeparator` (class `admin-bar__divider`, not on a phone)
+  sets the header tools off.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

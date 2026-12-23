@@ -31,7 +31,7 @@ describe('KestrelAdminBar', () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
 
     const end = wrapper.get('.admin-bar__end').element
-    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__actions', 'admin-bar__tools'])
+    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__actions', 'ui-separator', 'admin-bar__tools'])
     expect(wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
     wrapper.unmount()
   })
@@ -44,12 +44,13 @@ describe('KestrelAdminBar', () => {
     wrapper.unmount()
   })
 
-  it('sets the tools off from the actions with a divider that screen readers skip', async () => {
+  it('sets the tools off from the actions with the shared separator, which screen readers skip', async () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
 
-    const first = wrapper.get('.admin-bar__tools').element.firstElementChild
-    expect(first?.classList.contains('admin-bar__divider')).toBe(true)
-    expect(first?.getAttribute('aria-hidden')).toBe('true')
+    const line = wrapper.get('.admin-bar__tools').element.previousElementSibling
+    expect(line?.classList.contains('ui-separator')).toBe(true)
+    expect(line?.previousElementSibling?.classList.contains('admin-bar__actions')).toBe(true)
+    expect(line?.getAttribute('aria-hidden')).toBe('true')
     wrapper.unmount()
   })
 
