@@ -12,7 +12,7 @@ import { trashPipelineNames } from "./features/trash";
 
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
-  "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll",
+  "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll", "rerender",
   "presence", "leavePresence",
   "workingCopy", "saveWorkingCopy", "applyWorkingCopy", "discardWorkingCopy", "listWorkingCopies",
   "trash", "restoreFromTrash", "restoreTranslationFromTrash", "purgeTrash", "emptyTrash",
@@ -91,6 +91,7 @@ export function collectionVerbs(
     verbs.publishStatus = routed.publishStatus;
     verbs.previewPath = routed.preview;
     if (name !== "pages") verbs.publishAll = routed.publishAll;
+    verbs.rerender = routed.rerender;
     if (parentFieldOf(name, model) !== undefined) verbs.tree = PATH_PIPELINES.tree;
   }
   return verbs;

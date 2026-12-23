@@ -760,6 +760,10 @@
           "method": "GET",
           "path": "/admin/references/to/pages"
         },
+        "rerender": {
+          "method": "POST",
+          "path": "/admin/rerender/pages/:id"
+        },
         "previewPath": {
           "method": "POST",
           "path": "/admin/pages/path-preview"
@@ -1157,6 +1161,10 @@
         "referrersMany": {
           "method": "GET",
           "path": "/admin/references/to/blog"
+        },
+        "rerender": {
+          "method": "POST",
+          "path": "/admin/rerender/blog/:id"
         },
         "previewPath": {
           "method": "POST",

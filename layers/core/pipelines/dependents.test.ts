@@ -242,6 +242,12 @@ describe("dependents: rendering the marked pages outside the request", () => {
     expect(preset.triggers.some((trigger) => trigger.pipeline === "deliveryBuildCheck")).toBe(false);
   });
 
+  it("renders one page again behind pages.manage, and answers a page that does not exist before it renders", () => {
+    const preset = compose(["delivery"]);
+    expect(stepsOf(preset, "rerenderPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.get:pages", "delivery.publish:pages", "delivery.requestIndexes"]);
+    expect(preset.triggers).toContainEqual({ http: "POST /admin/rerender/pages/:id", pipeline: "rerenderPage" });
+  });
+
   it("checks for a database restore directly before the build check, with the module that restores the database file", () => {
     const database = { use: "@michaelthielemann/kestrel-persistence-sqlite", config: { file: "data/kestrel.db" } };
     const withModules = (extra: ModuleList): Preset => definePreset({ modules: [...modulesFor(["delivery"]), database, ...extra], features: ["delivery"], collections });

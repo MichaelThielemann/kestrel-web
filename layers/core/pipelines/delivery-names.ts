@@ -6,6 +6,7 @@ export const PAGE_DELIVERY_PIPELINES = {
   staleStatus: "pagesStaleStatus",
   retryStale: "retryStalePages",
   publishAll: "publishAllPages",
+  rerender: "rerenderPage",
 } as const;
 
 /** The pipelines the preset composes per routed collection, by role. */
@@ -18,6 +19,7 @@ export interface RoutedPipelineNames {
   preview: string;
   resolve: string;
   publishAll: string;
+  rerender: string;
 }
 
 /**
@@ -37,6 +39,7 @@ export function routedPipelineNames(collection: string): RoutedPipelineNames {
     preview: `preview${singular}Path`,
     resolve: `resolve${singular}`,
     publishAll: collection === "pages" ? PAGE_DELIVERY_PIPELINES.publishAll : `publishAll${collection.charAt(0).toUpperCase() + collection.slice(1)}`,
+    rerender: `rerender${singular}`,
   };
 }
 

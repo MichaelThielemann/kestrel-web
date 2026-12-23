@@ -1522,6 +1522,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/rerender/blog/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Render and store published locales of a blog (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        post: operations["rerenderBlog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/rerender/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Render and store published locales of a pages (adds `_delivery` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        post: operations["rerenderPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/transfer/exports": {
         parameters: {
             query?: never;
@@ -13309,6 +13343,278 @@ export interface operations {
                 };
             };
             /** @description temporarily unavailable; retry after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rerenderBlog: {
+        parameters: {
+            query?: {
+                locale?: "de" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        _delivery: {
+                            dependencies: number | null;
+                            docId: string;
+                            error?: string | null;
+                            locale: string;
+                            path?: string | null;
+                            publishedAt?: number | null;
+                            sourceUpdatedAt: number | null;
+                            stale: boolean;
+                            staleError: string | null;
+                            staleFailed: boolean;
+                            staleSince: number | null;
+                            /** @enum {string} */
+                            state: "live" | "error" | "draft" | "withheld";
+                            type: string;
+                            updatedAt: number;
+                            withheld: {
+                                filesKept: boolean;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                            } | {
+                                filesKept: boolean;
+                                /** @enum {string} */
+                                reason: "gone";
+                            } | null;
+                        }[];
+                        /** @description origin locale per field, only with fallback */
+                        _locales?: {
+                            [key: string]: string;
+                        };
+                        /** @description per locale: required localized fields present */
+                        _translations?: {
+                            [key: string]: boolean;
+                        };
+                        blockAliases?: unknown | null;
+                        body?: unknown | null;
+                        createdAt: number;
+                        days?: unknown | null;
+                        doors?: string | null;
+                        hours?: unknown | null;
+                        id: string;
+                        period?: unknown | null;
+                        seo?: unknown | null;
+                        slug?: string | null;
+                        starts?: number | null;
+                        status?: ("draft" | "finished" | "published") | null;
+                        title?: string | null;
+                        updatedAt: number;
+                        zone?: string | null;
+                    };
+                };
+            };
+            /** @description no document id in the result or the event payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission blog.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description with dependencies.render "events": the export request could not be queued */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rerenderPage: {
+        parameters: {
+            query?: {
+                locale?: "de" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        _delivery: {
+                            dependencies: number | null;
+                            docId: string;
+                            error?: string | null;
+                            locale: string;
+                            path?: string | null;
+                            publishedAt?: number | null;
+                            sourceUpdatedAt: number | null;
+                            stale: boolean;
+                            staleError: string | null;
+                            staleFailed: boolean;
+                            staleSince: number | null;
+                            /** @enum {string} */
+                            state: "live" | "error" | "draft" | "withheld";
+                            type: string;
+                            updatedAt: number;
+                            withheld: {
+                                filesKept: boolean;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                            } | {
+                                filesKept: boolean;
+                                /** @enum {string} */
+                                reason: "gone";
+                            } | null;
+                        }[];
+                        /** @description origin locale per field, only with fallback */
+                        _locales?: {
+                            [key: string]: string;
+                        };
+                        /** @description per locale: required localized fields present */
+                        _translations?: {
+                            [key: string]: boolean;
+                        };
+                        accent?: string | null;
+                        blockAliases?: unknown | null;
+                        body?: unknown | null;
+                        createdAt: number;
+                        id: string;
+                        layout?: string | null;
+                        parent?: string | null;
+                        seo?: unknown | null;
+                        shareImage?: string | null;
+                        slug?: string | null;
+                        status?: ("draft" | "finished" | "published") | null;
+                        title?: string | null;
+                        updatedAt: number;
+                    };
+                };
+            };
+            /** @description no document id in the result or the event payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description missing permission pages.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description with dependencies.render "events": the export request could not be queued */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */

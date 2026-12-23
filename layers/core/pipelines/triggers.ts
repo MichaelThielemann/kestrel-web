@@ -42,6 +42,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "POST /admin/publish-all/pages", pipeline: "publishAllPages" }, feature: "delivery" },
   { trigger: { http: "GET /admin/publish-status/pages", pipeline: "pagesStaleStatus" }, feature: "delivery" },
   { trigger: { http: "POST /admin/publish-stale/pages/retry", pipeline: "retryStalePages" }, feature: "delivery" },
+  { trigger: { http: "POST /admin/rerender/pages/:id", pipeline: "rerenderPage" }, feature: "delivery" },
   { trigger: { http: "POST /admin/media/repair-public", pipeline: "repairPublicMedia" }, feature: "delivery" },
   { trigger: { http: "GET /admin/references/broken", pipeline: "brokenReferences" }, feature: "references" },
   { trigger: { http: "GET /admin/references/to/pages", pipeline: "pageReferrersMany" }, feature: "references" },

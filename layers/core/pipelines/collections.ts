@@ -293,6 +293,7 @@ export type MultiCollectionPipelineName<K extends string> =
   | `${K}ReferrersMany`
   | `preview${Capitalized<K>}Path`
   | `publishAll${Capitalized<K>}`
+  | `rerender${Capitalized<K>}`
   | `resolve${Capitalized<K>}`
   | RevisionPipelineName<K>
   | WorkflowPipelineName<K>

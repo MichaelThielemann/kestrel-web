@@ -103,6 +103,10 @@ export function allRestoredPublishTriggers(collections: Record<string, Collectio
   return ["pages", ...mountedCollections(collections)].flatMap(restoredPublishTriggers);
 }
 
+function rerenderSteps(collection: string): PresetEntry<PresetStep>[] {
+  return ["authn.requireUser", `authz.require:${collection}.manage`, `content.get:${collection}`, `delivery.publish:${collection}`, REQUEST_INDEXES_STEP];
+}
+
 function mountedDelivery(collections: Record<string, CollectionModel>): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {};
   const triggers: TriggerConfig[] = [];
@@ -113,7 +117,9 @@ function mountedDelivery(collections: Record<string, CollectionModel>): { pipeli
     pipelines[names.unpublish] = [`delivery.unpublish:${name}`, REQUEST_INDEXES_STEP];
     pipelines[names.publishStatus] = ["authn.requireUser", `authz.require:${name}.manage`, `delivery.readStatus:${name}`];
     pipelines[names.publishAll] = ["authn.requireUser", `authz.require:${name}.manage`, `delivery.markAll:${name}`, REQUEST_INDEXES_STEP];
+    pipelines[names.rerender] = rerenderSteps(name);
     triggers.push({ http: `POST /admin/publish-all/${name}`, pipeline: names.publishAll });
+    triggers.push({ http: `POST /admin/rerender/${name}/:id`, pipeline: names.rerender });
     triggers.push({ http: `GET /admin/publish-status/${name}/:id`, pipeline: names.publishStatus });
     for (const change of ["created", "updated"]) triggers.push({ event: `${event}.${change}`, pipeline: names.publish });
     triggers.push(...restoredPublishTriggers(name));
@@ -159,6 +165,7 @@ export default function delivery(context: PresetContext): FeatureModule {
     [PAGE_DELIVERY_PIPELINES.staleStatus]: ["authn.requireUser", "authz.require:pages.manage", "delivery.readStaleStatus"],
     [PAGE_DELIVERY_PIPELINES.retryStale]: ["authn.requireUser", "authz.require:pages.manage", "delivery.retryStale", REQUEST_INDEXES_STEP],
     [PAGE_DELIVERY_PIPELINES.publishAll]: ["authn.requireUser", "authz.require:pages.manage", "delivery.markAll:pages", REQUEST_INDEXES_STEP],
+    [PAGE_DELIVERY_PIPELINES.rerender]: rerenderSteps("pages"),
     [RESUME_STALE_PIPELINE]: ["delivery.resumeStale"],
     [BUILD_CHECK_PIPELINE]: [...restoreCheckSteps(context.modules), "delivery.checkBuild", REQUEST_INDEXES_STEP],
     repairPublicMedia: ["authn.requireUser", "authz.require:media.manage", "media.syncPublic"],

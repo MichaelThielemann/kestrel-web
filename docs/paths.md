@@ -98,7 +98,8 @@ What the preset composes for a mounted collection `blog`:
 - `resolveBlog` on `GET /api/routes/blog/*path` and `previewBlogPath` on
   `POST /api/admin/blog/path-preview`;
 - with `delivery`: `publishBlog`, `unpublishBlog`, `blogPublishStatus`, `publishAllBlog`
-  (`POST /api/admin/publish-all/blog`, which the admin's "Re-render all" runs next to the pages'), and an `llms.txt` heading named
+  (`POST /api/admin/publish-all/blog`, which the admin's "Re-render all" runs next to the pages'), `rerenderBlog`
+  (`POST /api/admin/rerender/blog/:id`, which renders one entry again), and an `llms.txt` heading named
   after the collection; with `references`: `blogReferrers` and `blogReferrersMany`, which also answer what `deleteBlog` would refuse over (links, child
   pages, a mounted collection), and the reference and link index on its writes.
 

@@ -182,6 +182,27 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     expect(await failedPages()).toBe(0);
   }, 90_000);
 
+  it("renders one page that used up its attempts again on request and leaves the others alone", async () => {
+    let target = failing;
+    let askedAt = 0;
+    await start("one", (path, onProblem) => {
+      askedAt = Date.now();
+      return target(path, onProblem);
+    });
+    const asked = await publish("neu");
+    const other = await publish("alt");
+    await until(async () => (await failedPages()) === 2 && Date.now() - askedAt > 1000, "both pages without attempts left");
+
+    target = working("repaired");
+    await call("POST", `/admin/rerender/pages/${asked}`);
+    expect(objectField(await delivery(asked), "state")).toBe("live");
+    expect(exported("neu")).toContain("repaired");
+    expect(objectField(await delivery(other), "state")).toBe("error");
+    expect(await failedPages()).toBe(1);
+    await expect(call("POST", "/admin/rerender/pages/unknown")).rejects.toThrow("answered 404");
+    expect(await call("GET", "/admin/publish-status/pages/unknown")).toEqual([]);
+  }, 60_000);
+
   it("serves a render target that takes only the path: it exports whole pages and names the number of failures otherwise", async () => {
     const target = (path: string): Promise<Response> => (path.endsWith("/kaputt") ? failingWithoutReporter(path) : working("whole")(path));
     await start("one", target);

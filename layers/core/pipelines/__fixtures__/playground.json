@@ -969,6 +969,22 @@
       "redirects.coveredPaths",
       "delivery.markPaths"
     ],
+    "rerenderBlog": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "content.get:blog",
+      "delivery.publish:blog",
+      "delivery.requestIndexes"
+    ],
+    "rerenderPage": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.get:pages",
+      "delivery.publish:pages",
+      "delivery.requestIndexes"
+    ],
     "resetSecondFactor": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1549,6 +1565,10 @@
       "pipeline": "retryStalePages"
     },
     {
+      "http": "POST /admin/rerender/pages/:id",
+      "pipeline": "rerenderPage"
+    },
+    {
       "http": "POST /admin/media/repair-public",
       "pipeline": "repairPublicMedia"
     },
@@ -1963,6 +1983,10 @@
     {
       "http": "POST /admin/publish-all/blog",
       "pipeline": "publishAllBlog"
+    },
+    {
+      "http": "POST /admin/rerender/blog/:id",
+      "pipeline": "rerenderBlog"
     },
     {
       "http": "GET /admin/publish-status/blog/:id",

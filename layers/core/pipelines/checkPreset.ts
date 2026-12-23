@@ -98,7 +98,7 @@ export const staticPipelineNames = [
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences", "referencesReportScope",
   "brokenLinks", "rebuildLinks", "checkLinks", "linksReportScope",
   "publishPage", "unpublishPage", "pagePublishStatus", "publishAllPages",
-  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "refreshSearch", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "pagesStaleStatus",
+  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "refreshSearch", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "rerenderPage", "pagesStaleStatus",
   "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt", "serveSearchIndex",
   "getRedirects", "setRedirects", "renderRedirects", "matchRedirects", "requeueRedirectCoverage",
   "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "refreshImageVariants", "resumeImages", "setMediaFraming",
@@ -947,7 +947,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     composablePipelineNames.add(dependentsPipelineName(name));
     if (isRoutedCollection(name, model)) {
       const routed = routedPipelineNames(name);
-      for (const pipeline of [routed.publish, routed.unpublish, routed.publishStatus, routed.referrers, routed.referrersMany, routed.preview, routed.resolve, routed.publishAll]) composablePipelineNames.add(pipeline);
+      for (const pipeline of [routed.publish, routed.unpublish, routed.publishStatus, routed.referrers, routed.referrersMany, routed.preview, routed.resolve, routed.publishAll, routed.rerender]) composablePipelineNames.add(pipeline);
     }
     try {
       pipelines = mergePipelines(pipelines, pipelinesByName(generated), name, "collection");
