@@ -8,12 +8,12 @@ const emit = defineEmits<{ load: [], discard: [] }>()
 const { t } = useT()
 const { formatDateTime } = useAdminFormat()
 
-const kind = computed<'blocked' | 'leftover' | 'pending' | 'live' | null>(() => {
-  const { live, pending, blocked } = props.state
-  if (pending && live && blocked === 'sameActor') return 'blocked'
-  if (pending && !live) return 'leftover'
-  if (pending) return 'pending'
-  return live && props.canWrite ? 'live' : null
+const kind = computed<'blocked' | 'leftover' | 'pending' | null>(() => {
+  const { live, pending, mine, blocked } = props.state
+  if (!pending) return null
+  if (!live) return 'leftover'
+  if (blocked === 'sameActor') return 'blocked'
+  return mine ? null : 'pending'
 })
 function leftover(): string {
   const state = props.stateWord
@@ -25,8 +25,7 @@ function leftover(): string {
 const text = computed(() => {
   if (kind.value === 'blocked') return t('workingCopy.notice.blocked')
   if (kind.value === 'leftover') return leftover()
-  if (kind.value === 'pending') return t(props.state.mine ? 'workingCopy.notice.own' : 'workingCopy.notice.other')
-  return t('workingCopy.notice.live')
+  return t('workingCopy.notice.other')
 })
 </script>
 

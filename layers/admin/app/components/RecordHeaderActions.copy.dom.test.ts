@@ -30,10 +30,38 @@ async function mount(props: Record<string, unknown>, phone = false) {
 }
 
 describe('RecordHeaderActions with a working copy', () => {
-  it('names the save button after the copy while the entry is live, and the apply button beside it', async () => {
+  it('shows the short labels and names both buttons after the copy, starting with the visible word', async () => {
     const wrapper = await mount({ savesCopy: true, copy: { ...idle, pending: true, canApply: true, canDiscard: true } })
-    expect(wrapper.get('button[type="submit"]').text()).toBe(en['workingCopy.save'])
-    expect(wrapper.get('[data-test="working-copy-apply"]').text()).toBe(en['workingCopy.apply'])
+    const save = wrapper.get('button[type="submit"]')
+    const apply = wrapper.get('[data-test="working-copy-apply"]')
+    expect(save.text()).toBe(en['common.save'])
+    expect(save.attributes('aria-label')).toBe(en['workingCopy.saveName'])
+    expect(apply.text()).toBe(en['common.publish'])
+    expect(apply.attributes('aria-label')).toBe(en['workingCopy.applyName'])
+    expect(en['workingCopy.saveName'].startsWith(en['common.save'])).toBe(true)
+    expect(en['workingCopy.applyName'].startsWith(en['common.publish'])).toBe(true)
+  })
+
+  it('explains behind an i button what saving a live entry does, and what the copy is once there is one', async () => {
+    const wrapper = await mount({ savesCopy: true, copy: idle })
+    const open = () => wrapper.get(`[aria-label="${en['field.helpFor'].replace('{name}', en['workingCopy.badge'])}"]`).trigger('click')
+    await open()
+    await vi.waitFor(() => expect(document.querySelector('.ui-popover')?.textContent?.trim()).toBe(en['workingCopy.info.live']))
+    await wrapper.setProps({ copy: { ...idle, pending: true, mine: true } })
+    await vi.waitFor(() => expect(document.querySelector('.ui-popover')?.textContent?.trim()).toBe(en['workingCopy.info.copy']))
+  })
+
+  it('has no such button on an entry that is not live', async () => {
+    const wrapper = await mount({ copy: { ...idle, live: false, pending: true } })
+    expect(wrapper.find('.ui-field-help').exists()).toBe(false)
+  })
+
+  it('says in the status word that a waiting copy is not live, also beside an entry that went offline', async () => {
+    for (const live of [true, false]) {
+      const wrapper = await mount({ copy: { ...idle, live, pending: true }, status: live ? 'published' : 'draft' })
+      expect(wrapper.get('.editor-status__word > span').text()).toBe(en['workingCopy.word.saved'])
+      wrapper.unmount()
+    }
   })
 
   it('shows the apply button of a live entry before there is a copy, disabled, for whoever may publish or not', async () => {
@@ -41,7 +69,8 @@ describe('RecordHeaderActions with a working copy', () => {
       const wrapper = await mount({ savesCopy: true, copy: { ...idle, mayApply } })
       const button = wrapper.get('[data-test="working-copy-apply"]')
       expect(button.attributes('disabled')).toBeDefined()
-      expect(wrapper.text()).toContain(en['workingCopy.apply'])
+      expect(button.text()).toBe(en['common.publish'])
+      expect(button.attributes('aria-label')).toBe(en['workingCopy.applyName'])
     }
   })
 

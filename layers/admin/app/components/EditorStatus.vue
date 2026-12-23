@@ -50,6 +50,8 @@ const props = defineProps<{
 
   workingCopy?: boolean
   reserveWorkingCopy?: boolean
+  copyShort?: boolean
+  copyInfo?: string
   reserveDate?: boolean
   neverSaved?: boolean
 
@@ -107,6 +109,8 @@ const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
 const narrowHead = useMediaQuery('(max-width: 1099px)')
 const short = computed(() => props.compact && (phone.value || narrow.value))
 
+const copyWord = computed(() => t(phone.value || props.copyShort ? 'workingCopy.word.savedShort' : 'workingCopy.word.saved'))
+
 function savedWord(at: number | null, reference: number): string {
   if (at === null || short.value) return t('editorStatus.word.saved')
   return savedWhen(at, reference)
@@ -127,7 +131,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved')] : []),
+    ...(props.reserveWorkingCopy || props.workingCopy ? [copyWord.value] : []),
     ...samples.map((age) => savedWord(at - age, at)),
     ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
@@ -147,8 +151,8 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
   if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
-  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
+  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: copyWord.value, detail: props.status === props.workflow?.live ? t('workingCopy.detail.saved') : detail }
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value
   return { state: 'rest', tone: 'neutral', word: savedWord(at, now.value), detail, ...(short.value && at !== null ? { when: savedWhen(at, now.value) } : {}) }
@@ -295,6 +299,8 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       </template>
       <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
     </KestrelUiPopover>
+
+    <KestrelUiFieldHelp v-if="copyInfo" :name="t('workingCopy.badge')" side="bottom">{{ copyInfo }}</KestrelUiFieldHelp>
 
     <a v-if="online && publicUrl" v-show="!hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />

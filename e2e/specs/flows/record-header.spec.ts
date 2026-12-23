@@ -291,14 +291,14 @@ test("moves no action when the first save of a live entry creates its working co
     await open(page, await create({ kind: "live", type: "blog", title: LONG }));
     const apply = page.locator(".record-actions [data-test=working-copy-apply]");
     await expect(apply).toBeDisabled();
-    await expect(apply).toHaveText("Arbeitskopie veröffentlichen");
+    await expect(apply).toHaveText("Veröffentlichen");
     await apply.locator("..").focus();
     await expect(page.getByRole("tooltip")).toContainText("Noch keine Arbeitskopie gespeichert");
     await apply.locator("..").blur();
     const before = await positions(page);
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
     await page.locator(".record-actions button[type=submit]").click();
-    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^Arbeitskopie gespeichert/);
+    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^(Gespeichert, nicht live|Nicht live) — /);
     const after = await positions(page);
     expect(after, `${width}`).toEqual(before);
   }
@@ -435,7 +435,6 @@ test("drops the published badge before the delivery word, and keeps the button l
   await page.setViewportSize({ width: 1100, height: 900 });
   await open(page, paths[5] ?? "");
   const badge = page.locator(".record-actions .editor-status-pill");
-  await expect(badge).toBeHidden();
   await expect(page.locator(".record-actions .editor-status-live")).toHaveAccessibleName(/^Live/);
   await expect(page.locator(".record-actions .editor-status-live__word").getByText("Live", { exact: true }).first()).toBeVisible();
   for (const rail of [false, true]) {
@@ -443,10 +442,16 @@ test("drops the published badge before the delivery word, and keeps the button l
     for (const width of rail ? [1100, 1280] : [1100, 1200]) {
       await page.setViewportSize({ width, height: 900 });
       await settled(page);
-      await expect(page.locator(".record-actions button[type=submit]")).toHaveText(/Speichern|speichern/);
-      await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText(/eröffentlichen/);
+      await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Speichern");
+      await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText("Veröffentlichen");
     }
   }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.locator(".rail__toggle").click();
+  await expect(page.locator(".admin--rail-collapsed")).toHaveCount(0);
+  await settled(page);
+  await expect(badge).toBeHidden();
+  await expect(page.locator(".record-actions .editor-status-live__word").getByText("Live", { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, paths[0] ?? "");
   await expect(badge).toHaveText("Entwurf");

@@ -15,18 +15,14 @@ async function shown(state: Partial<WorkingCopyState>, canWrite = true) {
 }
 
 describe('EditorWorkingCopyNotice', () => {
-  it('explains that a live entry saves into a working copy', async () => {
-    expect(await shown({ live: true })).toEqual({ kind: 'live', text: en['workingCopy.notice.live'] })
-  })
-
-  it('says nothing for an entry that is not live and has no copy, or that the caller cannot write', async () => {
+  it('keeps no band for a live entry, whether it has no copy or one of the caller', async () => {
+    expect((await shown({ live: true })).kind).toBeUndefined()
+    expect((await shown({ live: true, pending: true, mine: true })).kind).toBeUndefined()
     expect((await shown({})).kind).toBeUndefined()
-    expect((await shown({ live: true }, false)).kind).toBeUndefined()
   })
 
-  it('tells the caller whether the copy is theirs, without naming anybody', async () => {
-    expect((await shown({ live: true, pending: true, mine: true })).text).toBe(en['workingCopy.notice.own'])
-    expect((await shown({ live: true, pending: true, mine: false })).text).toBe(en['workingCopy.notice.other'])
+  it('says that the copy holds changes of somebody else, without naming anybody', async () => {
+    expect(await shown({ live: true, pending: true, mine: false })).toEqual({ kind: 'pending', text: en['workingCopy.notice.other'] })
   })
 
   it('warns that a four-eyes apply needs another person once it was refused', async () => {

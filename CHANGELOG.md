@@ -1555,6 +1555,16 @@
   where it kept the old scroll position, and moves the focus to `#site-main`, as one without a hash does. With
   `kestrelRouteFocus: false` no focus moves; the start at the top still applies. With a page transition the focus is
   moved once the transition has ended.
+- The head of the record editor shows "Save" and "Publish" also for a live entry. The buttons are named "Save: to the
+  working copy" and "Publish: working copy", their tooltips and the menu entry that discards the copy keep the full
+  wording.
+- While an entry has a working copy, the save status reads "Saved, not live", or "Not live" where the head has no room
+  for that. An i button beside the live status says what saving a live entry does and what the copy is; the permanent
+  notes about that above the editor are gone. The notes about changes of somebody else, four eyes, a leftover copy and a
+  loaded copy that is not saved stay.
+- Admin texts, for a project that overrides them: `workingCopy.notice.live` and `workingCopy.notice.own` are gone;
+  `workingCopy.info.live`, `workingCopy.info.copy`, `workingCopy.saveName`, `workingCopy.applyName` and
+  `workingCopy.word.savedShort` are new; `workingCopy.word.saved` now reads "Saved, not live".
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.

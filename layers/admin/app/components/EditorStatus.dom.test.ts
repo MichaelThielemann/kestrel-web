@@ -544,8 +544,23 @@ describe('EditorStatus with a working copy', () => {
     return text
   }
 
-  it('says the changes are saved as a working copy while the page shows the published version', async () => {
+  it('says the saved changes are not live while the page shows the published version', async () => {
     expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.saved'])
+  })
+
+  it('uses the short word where the header has no room for the long one, and on a phone', async () => {
+    const tight = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'published', workingCopy: true, copyShort: true } })
+    expect(tight.get('.editor-status__word').text()).toBe(en['workingCopy.word.savedShort'])
+    expect(tight.get('.editor-status').attributes('aria-label')).toBe(`${en['workingCopy.word.savedShort']} — ${en['workingCopy.detail.saved']}`)
+    tight.unmount()
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.savedShort'])
+  })
+
+  it('describes a copy beside an entry that is not live by the status of the entry', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'draft', workingCopy: true } })
+    expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['workingCopy.word.saved']} — ${en['editorStatus.detail.draft']}`)
+    wrapper.unmount()
   })
 
   it('still reports unsaved edits first, and the ordinary saved word without a copy', async () => {

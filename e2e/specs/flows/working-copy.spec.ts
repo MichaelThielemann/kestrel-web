@@ -50,9 +50,9 @@ test("a live entry saved by an editor stays as published until another person ap
   await title.fill("Neue Fassung");
 
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && /\/working-copy$/.test(new URL(response.url()).pathname));
-  await page.getByRole("button", { name: "Arbeitskopie speichern" }).click();
+  await page.getByRole("button", { name: "Speichern: in die Arbeitskopie" }).click();
   expect((await saved).status()).toBe(200);
-  await expect(page.getByText("Arbeitskopie gespeichert").first()).toBeVisible();
+  await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^(Gespeichert, nicht live|Nicht live) — /);
 
   const stored = await admin.call("GET", `/admin/blog/${id}?locale=de`);
   expect(isRecord(stored) ? stored.title : null).toBe("Veröffentlicht");
@@ -90,7 +90,7 @@ test("a working copy applied after the entry went offline warns first and is the
   await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Aus der Kopie");
   await transition(admin, "unpublish");
 
-  await page.getByRole("button", { name: "Arbeitskopie veröffentlichen" }).click();
+  await page.getByRole("button", { name: "Veröffentlichen: Arbeitskopie" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zur Prüfung einreichen", includeHidden: true })).toHaveCount(1);
@@ -132,7 +132,7 @@ test("taking a page offline saves the input into the working copy, which is load
   };
 
   await step("Veröffentlichen");
-  await expect(button("Arbeitskopie speichern")).toBeVisible();
+  await expect(button("Speichern: in die Arbeitskopie")).toBeVisible();
   await title.fill("Noch nicht gespeichert");
   await headerAction(page, "Zurückziehen");
   const dialog = page.getByRole("dialog");

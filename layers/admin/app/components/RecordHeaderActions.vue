@@ -101,15 +101,19 @@ const offersApply = computed(() => applies.value || awaitsCopy.value && !wraps.v
 const applyBlock = computed(() => (applies.value ? blockReason.value : props.copy?.mayApply === false ? t('workingCopy.blockedNoRight') : t('workingCopy.noCopyYet')))
 const applyOff = computed(() => !applies.value || props.saving || props.gone === true || props.copy?.blocked !== null)
 const reservesApply = computed(() => !isPhone.value && !wraps.value && copyReserved.value && !applies.value)
-const applyLabel = computed(() => (folded.value.short ? t('common.publish') : t('workingCopy.apply')))
-const saveLabel = computed(() => (props.gone && props.canRecreate ? t('editor.conflictRecreate') : props.savesCopy && !folded.value.short ? t('workingCopy.save') : t('common.save')))
-const savesShort = computed(() => folded.value.short && props.savesCopy === true && !(props.gone && props.canRecreate))
-const saveName = computed(() => (props.savesCopy ? t('workingCopy.save') : t('common.save')))
+const recreates = computed(() => props.gone === true && props.canRecreate === true)
+const saveLabel = computed(() => (recreates.value ? t('editor.conflictRecreate') : t('common.save')))
+const savesIntoCopy = computed(() => props.savesCopy === true && !recreates.value)
+const saveTip = computed(() => (props.savesCopy ? t('workingCopy.save') : t('common.save')))
+const saveName = computed(() => (savesIntoCopy.value ? t('workingCopy.saveName') : folded.value.icons ? saveTip.value : undefined))
 const saveOff = computed(() => !props.canSave || props.saving)
-const saveNamed = computed(() => savesShort.value || folded.value.icons)
-const applyNamed = computed(() => folded.value.short || folded.value.icons)
-const saveHint = computed(() => [saveNamed.value ? saveName.value : undefined, props.canSave ? undefined : t('editor.noChangesToSave')].filter(Boolean).join(' · '))
-const applyHint = computed(() => [applyNamed.value ? t('workingCopy.apply') : undefined, applyBlock.value].filter(Boolean).join(' · '))
+const saveNamed = computed(() => saveName.value !== undefined)
+const saveHint = computed(() => [saveNamed.value ? saveTip.value : undefined, props.canSave ? undefined : t('editor.noChangesToSave')].filter(Boolean).join(' · '))
+const applyHint = computed(() => [t('workingCopy.apply'), applyBlock.value].filter(Boolean).join(' · '))
+const copyInfo = computed(() => {
+  if (props.copy?.live !== true || !props.canWrite) return undefined
+  return props.copy.pending ? t('workingCopy.info.copy') : t('workingCopy.info.live')
+})
 
 const NO_CHANGES_ID = 'record-editor-no-changes'
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
@@ -276,8 +280,10 @@ function onOverflowSelect(value: string) {
         :status="status"
         :state-word="stateWord"
         :saved-at="savedAt"
-        :working-copy="copy?.pending === true && copy.live"
+        :working-copy="copy?.pending === true"
         :reserve-working-copy="copyReserved"
+        :copy-short="folded.short"
+        :copy-info="copyInfo"
         reserve-date
         :hide-open="folded.open"
         :hide-live-word="folded.quiet"
@@ -310,14 +316,14 @@ function onOverflowSelect(value: string) {
               :loading="saving && !stepping"
               :disabled="saveOff"
               :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-              :aria-label="saveNamed ? saveName : undefined"
-            ><template v-if="!folded.icons" #default><span class="record-actions__label" :data-reserve="copyReserved && !folded.short ? (savesCopy ? t('common.save') : t('workingCopy.save')) : undefined">{{ saveLabel }}</span></template></KestrelUiButton>
-            <template #content>{{ saveName }}</template>
+              :aria-label="saveName"
+            ><template v-if="!folded.icons" #default>{{ saveLabel }}</template></KestrelUiButton>
+            <template #content>{{ saveTip }}</template>
           </KestrelUiTooltip>
         </KestrelUiDisabledHint>
         <KestrelUiDisabledHint v-if="!isPhone && copy && offersApply" :reason="applyOff ? applyHint || undefined : undefined">
-          <KestrelUiTooltip side="bottom" :disabled="applyOff || !applyNamed">
-            <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="applyNamed ? t('workingCopy.apply') : undefined" @click="emit('apply')"><template v-if="!folded.icons" #default>{{ applyLabel }}</template></KestrelUiButton>
+          <KestrelUiTooltip side="bottom" :disabled="applyOff">
+            <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.icons" #default>{{ t('common.publish') }}</template></KestrelUiButton>
             <template #content>{{ t('workingCopy.apply') }}</template>
           </KestrelUiTooltip>
         </KestrelUiDisabledHint>
@@ -373,13 +379,6 @@ function onOverflowSelect(value: string) {
       display: inline-flex;
       opacity: 0;
       pointer-events: none;
-    }
-
-    &__label::after {
-      content: attr(data-reserve) / '';
-      display: block;
-      block-size: 0;
-      overflow: hidden;
     }
 
     &__more {
