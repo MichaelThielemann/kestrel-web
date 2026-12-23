@@ -23,6 +23,8 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
         <div class="delivery-exports__body">
           <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
           <span class="delivery-exports__text">{{ line.text }}</span>
+          <span v-if="line.cause" class="delivery-exports__hint">{{ line.cause }}</span>
+          <KestrelUiFixLine v-if="line.fix" :fix="line.fix" as="span" />
           <span v-if="line.error" class="delivery-exports__error">{{ line.error }}</span>
           <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
         </div>

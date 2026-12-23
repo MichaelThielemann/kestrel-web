@@ -1,4 +1,5 @@
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
+import { reasonText, seesServerDetail } from './reason-text'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -15,6 +16,9 @@ export interface ExportLine {
   error: string | null
   /** What follows from a failure, shown after the error. */
   hint: string | null
+  /** Why the export failed and what to do, where the server names a reason the admin words. */
+  cause?: string
+  fix?: string
 }
 
 /** The line naming the policy robots.txt carries and where it comes from. */
@@ -46,10 +50,16 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
     : t('delivery.exportSkippedMany', { at, files: format.list(kept) })
 }
 
+function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause?: string, fix?: string } {
+  const worded = outcome.reason === undefined ? null : reasonText(t, { step: 'delivery.export', details: { reason: outcome.reason } })
+  if (worded === null) return { error: outcome.error }
+  return { error: seesServerDetail() ? outcome.error : null, cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }) }
+}
+
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
   if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), error: outcome.error, hint: t(id === 'search' ? 'delivery.searchExportFailedHint' : 'delivery.indexExportFailedHint') }
+  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(id === 'search' ? 'delivery.searchExportFailedHint' : 'delivery.indexExportFailedHint') }
   if (outcome.skipped) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }

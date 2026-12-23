@@ -14,7 +14,7 @@ const all = { sitemap: true, robots: true, llmsFull: true, search: false }
 const noLlmsFull = { ...all, llmsFull: false }
 
 function exports(over: Partial<StaleStatus['exports']> = {}): StaleStatus['exports'] {
-  return { indexes: null, llmsFull: null, search: null, ...over }
+  return { indexes: null, llmsFull: null, search: null, data: null, ...over }
 }
 
 describe('exportLines', () => {
@@ -203,5 +203,15 @@ describe('codeSegments', () => {
       { text: 'llms-full.txt', code: true },
     ])
     expect(fileNameSegments('robots.txt-Policy')).toEqual([{ text: 'robots.txt', code: true }, { text: '-Policy', code: false }])
+  })
+})
+
+describe('an export that failed for a reason of the storage', () => {
+  const failed = exports({ indexes: { at: 5, entries: 0, error: 'blobstore/s3: put "k" failed', reason: 'storage-full', skipped: false } })
+
+  it('says the cause in words and keeps the text of the server from who may not manage the system', () => {
+    const [line] = exportLines(tFor(en), failed, format, all)
+
+    expect(line).toMatchObject({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], error: null })
   })
 })

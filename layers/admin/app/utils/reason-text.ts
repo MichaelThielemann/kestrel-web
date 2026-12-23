@@ -25,6 +25,9 @@ export function holdSystemManager(value: boolean): void {
   if (import.meta.client) manages = value
 }
 
+/** Whether the account of the page reads the text the server gives a failure, which may name settings and keys. */
+export const seesServerDetail = (): boolean => manages
+
 const isArea = (value: string): value is ReasonArea => (AREAS as readonly string[]).includes(value)
 
 const knows = (area: ReasonArea, reason: string): boolean => serverReasonKeys(area, reason).cause === `reason.${area}.${reason}`
