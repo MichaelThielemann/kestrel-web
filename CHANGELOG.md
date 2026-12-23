@@ -1649,22 +1649,20 @@
   block tree, the folder tree and the version history keep it in forced colours. In the block tree the bar starts at the
   edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for
   its excerpt shows its name alone and its excerpt in the tooltip. Up to 342 px the excerpt has a line of its own.
-- The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree has a
-  head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
+- The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
+  has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device
   buttons of the preview bar have icons, and the size beside them is small muted text. A narrow preview bar sets these
-  buttons closer together and, at its narrowest, shows their labels alone, so they stay in one row. The editor no longer
-  scrolls by a few pixels behind its columns, the focus ring of the last control of a column stays in view, and a row
-  of the block tree that takes focus is scrolled clear of the tree's head. Between 641 and 999 px the actions of the
-  record head start where its title row starts, and the bell and the account stay beside that row; the status line holds
-  no room for the save icon and longer words there, so the status stands 8 px beside the workflow chip. Medium icon
-  buttons of the kit have 18 px icons.
+  buttons closer together and, at its narrowest, shows their labels alone, so they stay in one row. The editor no
+  longer scrolls by a few pixels behind its columns, the focus ring of the last control of a column stays in view, and
+  a row of the block tree that takes focus is scrolled clear of the tree's head. Between 641 and 999 px the status
+  line of the record head holds no room for the save icon and longer words, so the status stands 8 px beside the
+  workflow chip. Medium icon buttons of the kit have 18 px icons.
 - In the preview, the frame of the selected block, its name tab and the outline of a hovered block have the accent of
   the admin in place of the `--color-primary` of the site. A light line runs inside the frame and inside the outline.
   The name tab of a block less than three tab heights high sits on top of the frame instead of inside it, or below it
   at the top of the page, and the "Hidden" note of a selected hidden block stands beside the tab.
-- On a phone up to 342 px wide, "Cancel" shows its icon only, so the actions of the record head stay in one row. The
-  number of other editors keeps clear of the search button.
+- On a phone narrower than 360 px, "Cancel" shows its icon only, so the actions of the record head stay in one row.
 - In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
   stands in the column of the drag handles. In the folder tree of the media library the selected folder has a bar over
   the whole height of its row and an icon in the accent colour.

@@ -443,7 +443,7 @@ function onOverflowSelect(value: string) {
       gap: var(--k-space-6) var(--k-space-8);
     }
 
-    @media (max-width: 342px) {
+    @media (max-width: 359px) {
       &__cancel {
         position: relative;
 
@@ -457,10 +457,6 @@ function onOverflowSelect(value: string) {
       flex-wrap: wrap;
       row-gap: var(--k-space-4);
       margin-inline-start: 0;
-
-      .record-actions__sep:has(+ .record-actions__status) {
-        display: none;
-      }
 
       &__main {
         flex-wrap: wrap;

@@ -402,29 +402,8 @@ async function toList() {
     }
 
     @media (min-width: 40.0625rem) and (max-width: 999px) {
-      &__bar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-content: center;
-        align-items: center;
-
-        > .admin-bar__head {
-          grid-area: 1 / 1;
-          min-width: 0;
-        }
-
-        > .admin-bar__end {
-          display: contents;
-        }
-
-        .admin-bar__tools {
-          grid-area: 1 / 2;
-        }
-
-        .admin-bar__actions {
-          grid-area: 2 / 1 / 3 / -1;
-          justify-content: flex-start;
-        }
+      &__bar > .admin-bar__head {
+        flex-basis: 100%;
       }
     }
 

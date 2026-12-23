@@ -118,3 +118,22 @@ test("draws the icons of the head's icon buttons at 18 px", async ({ page, admin
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("keeps the actions of the record head in one row on every phone width", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "kopfbreiten", title: "Kopfbreiten", status: "draft" }));
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    const buttons = page.locator(".record-actions__main button, .record-actions__more-phone");
+    await expect(buttons.first()).toBeVisible();
+    for (const width of [320, 343, 346, 359, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(async () => {
+        const rows = await buttons.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect()).filter((box) => box.width > 1).map((box) => Math.round((box.top + box.bottom) / 2))).size);
+        expect(rows, `rows of actions at ${width} px`).toBe(1);
+      }).toPass({ timeout: 5_000 });
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
