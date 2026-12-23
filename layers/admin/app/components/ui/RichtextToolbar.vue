@@ -277,7 +277,7 @@ function onMenuClosed(event: Event) {
       position: relative;
       display: block;
       flex: 0 0 auto;
-      inline-size: calc(var(--k-space-24) * 3 + var(--k-space-16));
+      inline-size: calc(var(--k-space-24) * 3 + var(--k-space-8));
 
       .ui-select__field {
         min-block-size: var(--k-h-control-sm);
