@@ -16,6 +16,13 @@ describe('the fix of a write that was not sent', () => {
     expect(shown).toMatchObject({ fix })
   })
 
+  it.each([
+    ['system-manager', 'account.write.refusedFix'],
+    ['editor', 'account.write.refusedFixAsk'],
+  ])('tells the %s what to do about a request refused twice', (reason, fix) => {
+    expect(failureDisplay(t, 'what happened', { ...refusal('ACCOUNT_REFUSED'), details: { reason } })).toMatchObject({ fix })
+  })
+
   it('follows the message where only one line fits', () => {
     expect(failureText(t, 'what happened', refusal('SIGNED_OUT'))).toBe('what happened account.write.signedOutFix')
   })

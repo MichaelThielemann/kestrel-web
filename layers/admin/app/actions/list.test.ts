@@ -12,6 +12,7 @@ import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
 import { isSilent, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
+import { itemReason } from './steps/notify'
 
 function englishDeps(responses: Array<unknown | Error>) {
   const made = fakeDeps(responses)
@@ -602,6 +603,25 @@ describe('a bulk run that another account cuts short', () => {
     expect(messageOf(shown[0]!)).toContain('2')
     expect(messageOf(shown[0]!)).toContain(en['account.write.changedPartial'])
     expect(messageOf(shown[0]!)).not.toContain('Nothing was saved')
+  })
+
+  it.each([
+    ['ACCOUNT_CHANGED', 'account.write.changed', 'account.write.changedPartial'],
+    ['ACCOUNT_STALE', 'account.write.changed', 'account.write.changedPartial'],
+    ['ACCOUNT_REFUSED', 'account.write.refused', 'account.write.refusedPartial'],
+    ['SIGNED_OUT', 'account.write.signedOut', 'account.write.signedOutPartial'],
+    ['ACCOUNT_UNCHECKED', 'account.write.unchecked', 'account.write.uncheckedPartial'],
+  ] as const)('says what went through before %s, and never that nothing happened', async (code, whole, partial) => {
+    const { deps, shown: toasted } = withWarning([null, null, new ApiError(400, en[whole], code)])
+
+    await runAction(bulkDelete, { deps, collection: 'pages', ids: ['a', 'b', 'c'], confirmed: true, ops: fakeOps(), refresh: vi.fn() })
+
+    const shown = toasted()
+    expect(shown).toHaveLength(1)
+    expect(messageOf(shown[0]!)).toContain('2')
+    expect(messageOf(shown[0]!)).toContain(en[partial])
+    expect(messageOf(shown[0]!)).not.toMatch(/nothing/i)
+    expect(itemReason(deps.t, { id: 'c', ok: false, code, status: 400, message: en[whole] })).toContain(en[partial])
   })
 
   it('leaves a status run that changed nothing to the dialog', async () => {

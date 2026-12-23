@@ -4,6 +4,8 @@ import type { Identity } from '#kestrel-admin/types/api'
 import { heldAccount, isAccountChanged, isAccountSuspected, publishAccount, publishedAccount, suspectAccount } from '../utils/account-state'
 import { useAccountChange, type AccountNotice } from './useAccountChange'
 import { useSessionProbe } from '../utils/reauth'
+import { SYSTEM_MANAGER } from '../utils/api-failure'
+import { seesServerDetail } from '../utils/reason-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
 type Send<T> = (headers: Record<string, string>) => Promise<T>
@@ -82,6 +84,10 @@ export function useAccountGuard() {
     return heldAccount.value === null ? refusal('account.write.signedOut', 'SIGNED_OUT') : new ApiError(400, t('account.write.changed'), 'ACCOUNT_STALE')
   }
 
+  function refused(): ApiError {
+    return new ApiError(400, t('account.write.refused'), 'ACCOUNT_REFUSED', false, undefined, undefined, seesServerDetail() ? { reason: SYSTEM_MANAGER } : undefined)
+  }
+
   async function sendAs<T>(account: string | null, send: Send<T>, quiet: boolean, repeated: boolean): Promise<T> {
     if (account !== null && heldAccount.value !== account) throw replaced()
     try {
@@ -89,8 +95,8 @@ export function useAccountGuard() {
     } catch (e) {
       const error = toApiError(e)
       if (error.status !== 409 || error.details?.reason !== OTHER_ACCOUNT_REASON) throw e
-      if (repeated) throw new ApiError(400, t('account.write.refused'), 'ACCOUNT_REFUSED')
       await confirm(quiet)
+      if (repeated) throw refused()
       return sendAs(account, send, quiet, true)
     }
   }

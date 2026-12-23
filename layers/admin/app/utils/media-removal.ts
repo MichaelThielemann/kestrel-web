@@ -3,7 +3,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { MOVE_FAILED, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
-import { answeredMessage, errorIdOf, failureDisplay } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
 import { plainText, shownErrorId, type DisplayText } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
@@ -152,7 +152,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
       continue
     }
-    const reason = answeredMessage(t, item, t('media.remove.deleteFailed'))
+    const reason = itemMessage(t, item, t('media.remove.deleteFailed'))
     failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, reason, item, { idApart: true }), ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
@@ -217,7 +217,7 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     const original = group[0]
     if (!original) return []
     const first = worded(t, original)
-    const message = failureDisplay(t, answeredMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
+    const message = failureDisplay(t, itemMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }

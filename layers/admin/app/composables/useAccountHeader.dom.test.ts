@@ -237,6 +237,18 @@ describe('a refusal that no other account explains', () => {
     expect(useAccountChange().pending.value).toBeNull()
   })
 
+  it('reports the change of account when it happens between the confirmation and the second send', async () => {
+    const { write } = await page()
+    server.refuse = 1
+    server.onMe = () => {
+      server.onMe = () => undefined
+      queueMicrotask(() => { server.account = 'u2' })
+    }
+
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')
+    expect(useAccountChange().pending.value).not.toBeNull()
+  })
+
   it('says that the browser was signed out when the server knows no session', async () => {
     const { write } = await page()
     server.refuse = 1

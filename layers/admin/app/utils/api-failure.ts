@@ -88,9 +88,17 @@ export interface FailureTextOptions {
   idApart?: boolean
 }
 
+/** `details.reason` of a refusal the admin raises itself for an account that may manage the system. */
+export const SYSTEM_MANAGER = 'system-manager'
+
 const FIX_KEYS: Readonly<Record<string, CatalogKey>> = {
   SIGNED_OUT: 'account.write.signedOutFix',
   ACCOUNT_UNCHECKED: 'account.write.uncheckedFix',
+}
+
+function fixKey(trace: FailureTrace): CatalogKey | undefined {
+  if (trace.code === 'ACCOUNT_REFUSED') return trace.details?.reason === SYSTEM_MANAGER ? 'account.write.refusedFix' : 'account.write.refusedFixAsk'
+  return trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
 }
 
 /**
@@ -116,7 +124,7 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (trace.code === 'ACCOUNT_CHANGED') return { message, silent: true }
   if (isAnsweredRefusal(trace)) {
-    const fix = trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
+    const fix = fixKey(trace)
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
   }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
@@ -170,6 +178,26 @@ const MODULE_PREFIX = /^[a-z][\w-]*(?:\/[\w-]+)?:\s+/
 /** A message of a kestrel answer as the admin shows it: without the `module:` or `scope/module:` prefix in front. */
 export function serverDetail(message: string): string {
   return message.replace(MODULE_PREFIX, '').trim()
+}
+
+const PARTIAL_ACCOUNT_KEYS: Readonly<Record<string, CatalogKey>> = {
+  ACCOUNT_CHANGED: 'account.write.changedPartial',
+  ACCOUNT_STALE: 'account.write.changedPartial',
+  ACCOUNT_REFUSED: 'account.write.refusedPartial',
+  SIGNED_OUT: 'account.write.signedOutPartial',
+  ACCOUNT_UNCHECKED: 'account.write.uncheckedPartial',
+}
+
+/** Why a request was held back for the account, without saying what that left unsaved, for a run in which other items went through; undefined for any other failure. */
+export function accountPartialText(t: Translate, code: string | undefined): string | undefined {
+  const key = code !== undefined && Object.hasOwn(PARTIAL_ACCOUNT_KEYS, code) ? PARTIAL_ACCOUNT_KEYS[code] : undefined
+  return key === undefined ? undefined : t(key)
+}
+
+/** `answeredMessage` for one item of a run over several, where an account refusal says no more than `accountPartialText`. */
+export function itemMessage(t: Translate, item: Parameters<typeof answeredMessage>[1] & { code?: string }, lead: string): string {
+  const partial = accountPartialText(t, item.code)
+  return partial === undefined ? answeredMessage(t, item, lead) : withDetail(t, lead, partial)
 }
 
 /**

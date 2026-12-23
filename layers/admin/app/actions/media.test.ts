@@ -124,6 +124,36 @@ describe('renameOrMove', () => {
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
   })
 
+  const move = async (responses: unknown[]) => {
+    const { deps, toast } = fakeDeps(responses)
+    await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
+    })
+    return boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
+  }
+
+  it('leaves a move another account refused outright to the dialog', async () => {
+    const shown = await move([new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
+
+    expect(isSilent(shown)).toBe(true)
+  })
+
+  it.each([
+    ['SIGNED_OUT', 'account.write.signedOutFix'],
+    ['ACCOUNT_UNCHECKED', 'account.write.uncheckedFix'],
+  ])('keeps the fix of a move refused with %s', async (code, fix) => {
+    const shown = await move([new ApiError(400, 'what happened', code)])
+
+    expect(plainText(shown)).toContain(fix)
+  })
+
+  it('says that the browser was signed out, not that nothing was saved, once a file was moved', async () => {
+    const shown = await move([{ id: 'f1' }, new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')])
+
+    expect(plainText(shown)).toContain('account.write.signedOutPartial')
+    expect(plainText(shown)).toContain('account.write.signedOutFix')
+  })
+
   it('does not claim that nothing was saved once some of the files were moved', async () => {
     const { deps, toast } = fakeDeps([{ id: 'f1' }, new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
 

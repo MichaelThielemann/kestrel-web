@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, withDetail, type FailureTrace } from '../../utils/api-failure'
+import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace } from '../../utils/api-failure'
 import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
@@ -91,7 +91,7 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     const { t } = ctx.input.deps
     const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
     const named = itemLead(t, lead(ctx.input), last.id)
-    const failure = failureDisplay(t, isAccountRefusal(last) ? withDetail(t, named, t('account.write.changedPartial')) : answeredMessage(t, last, named), last)
+    const failure = failureDisplay(t, itemMessage(t, last, named), last)
     toastOutcome(ctx.input.deps, withMessage(failure, (message) => `${outcome} ${message}`), last)
   })
 }
@@ -103,7 +103,8 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
 
 /** Why `item` failed, as one sentence without its error id: a save elsewhere since the list was read, the refusal, the request to try again, or the failed request. */
 export function itemReason(t: Translate, item: EachItemResult<unknown>): string {
-  if (isAccountRefusal(item)) return t('account.write.changedPartial')
+  const partial = accountPartialText(t, item.code)
+  if (partial !== undefined) return failureText(t, partial, item, { id: false })
   if (isStaleConflict(item)) return t('list.statusStale')
   if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)

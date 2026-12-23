@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, retryableMessage, serverDetail } from '../utils/api-failure'
+import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail } from '../utils/api-failure'
 import { withMessage, type DisplayText } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
@@ -177,7 +177,8 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
   } catch (e) {
     const failure = applyFailureMessage(deps.t, target, e)
     const { err } = failure
-    const message = result.moved > 0 && isAccountRefusal(err) ? deps.t('account.write.changedPartial') : failure.message
+    const partial = result.moved > 0 ? accountPartialText(deps.t, err.code) : undefined
+    const message = partial ?? failure.message
     result.failed = true
     result.message = message
     result.status = err.status
@@ -206,7 +207,7 @@ export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>(
     opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
     toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
       (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message && !ctx.result.warned
-        ? { message: ctx.result.message, status: ctx.result.status, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note, ...ID_APART }
+        ? { message: ctx.result.message, status: ctx.result.status, code: ctx.result.moved > 0 && isAccountRefusal(ctx.result) ? undefined : ctx.result.code, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note, ...ID_APART }
         : null)),
   ],
 })
@@ -263,7 +264,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item, ID_APART))
+        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item, ID_APART))
       },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
