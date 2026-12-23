@@ -46,7 +46,7 @@ test("the media library with a selection has no WCAG 2.2 AA violation", async ({
   await page.goto("/admin/media");
   await page.getByRole("checkbox", { name: /^landscape\.png auswählen$/ }).check();
   await page.getByRole("checkbox", { name: /^spare\.png auswählen$/ }).check();
-  await expect(page.getByRole("toolbar", { name: "2 Elemente ausgewählt" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "2 ausgewählt" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 
@@ -63,7 +63,7 @@ test("the media trash has no WCAG 2.2 AA violation, empty, with an item and with
     expect(await violations(page)).toEqual([]);
 
     await page.getByRole("checkbox", { name: /^spare\.png auswählen$/ }).check();
-    await expect(page.getByRole("toolbar", { name: "1 Element ausgewählt" })).toBeVisible();
+    await expect(page.getByRole("toolbar", { name: "1 ausgewählt" })).toBeVisible();
     expect(await violations(page)).toEqual([]);
   } finally {
     await adminApi.call("POST", "/media/trash/restore", { ids: [seed.spare] });

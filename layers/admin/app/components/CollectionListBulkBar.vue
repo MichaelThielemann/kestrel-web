@@ -15,6 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{ setStatus: [live: boolean]; step: [name: string]; delete: []; clear: [] }>()
 
 const { t } = useT()
+const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 const direct = computed(() => props.hasWorkflow && props.steps === undefined && props.canUpdate)
 
 const actions = computed<BulkAction[]>(() => [
@@ -35,5 +36,5 @@ const actions = computed<BulkAction[]>(() => [
 </script>
 
 <template>
-  <KestrelUiBulkBar :count="count" :busy="busy" :actions="actions" @clear="emit('clear')" />
+  <KestrelUiBulkBar :count="count" :busy="busy" :actions="actions" :clear-shortcut="clearShortcut" @clear="emit('clear')" />
 </template>

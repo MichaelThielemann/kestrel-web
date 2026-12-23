@@ -133,7 +133,7 @@ describe('the file detail column of the media library', () => {
     const wrapper = await mountLibrary()
     await wrapper.get('[data-test="file-f1"]').trigger('click')
     await wrapper.get('input[aria-label="Select b.jpg"]').setValue(true)
-    await vi.waitFor(() => expect(column(wrapper).text()).toBe('2 items selected'))
+    await vi.waitFor(() => expect(column(wrapper).text()).toBe('2 selected'))
   })
 
   it('warns about a missing alt text of an image and not of another file', async () => {
@@ -317,7 +317,7 @@ describe('the library while the column shows the selected file', () => {
 
     await wrapper.get('input[aria-label="Select b.jpg"]').setValue(true)
     await vi.waitFor(() => expect(wrapper.find('.media-selection-bar').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-detail-empty"]').text()).toBe('2 items selected')
+    expect(wrapper.get('[data-test="media-detail-empty"]').text()).toBe('2 selected')
   })
 
   it('shows no file count in the title bar below 64 rem', async () => {

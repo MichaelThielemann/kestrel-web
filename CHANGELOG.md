@@ -1618,7 +1618,8 @@
   and both trashes put focus on the row ticked last, else the next row, else the heading. `KestrelUiActionMenu` emits
   `closeAutoFocus` and exposes `isOpen()` and `close()`.
   The page tree does the same after a delete. After several rows were ticked at once, focus goes to the select-all box
-  and the list does not scroll.
+  and the list does not scroll. Escape clears the selection of the collection list as it does in the trashes, the
+  clear button reads "Clear selection", and every selection is counted as "2 selected".
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
   media table do. In a folded row of a collection list the state chip stands on the line of the path and the date.

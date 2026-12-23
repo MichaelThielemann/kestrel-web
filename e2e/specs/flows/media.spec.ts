@@ -130,7 +130,7 @@ test("several unused files go to the trash at once without a dialog and come bac
   await page.goto("/admin/media");
   await page.getByRole("checkbox", { name: "erstes.png auswählen" }).check();
   await page.getByRole("checkbox", { name: "zweites.png auswählen" }).check();
-  const bar = page.getByRole("toolbar", { name: "2 Elemente ausgewählt" });
+  const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
   await expect(bar).toBeVisible();
   const trashed = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media/trash");
   await bar.getByRole("button", { name: "In den Papierkorb" }).click();

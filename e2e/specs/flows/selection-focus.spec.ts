@@ -71,3 +71,25 @@ for (const [name, view] of [["list", LIST], ["trash", TRASH]] as const) {
     });
   });
 }
+
+test("Escape clears the selection of the list, but not from the search field or an open menu", async ({ page, adminApi }) => {
+  await withRows(adminApi, async () => {
+    await tick(page, LIST);
+    const clear = page.locator(`${BAR} .ui-bulkbar__clear`);
+    await expect(clear).toHaveAccessibleName("Auswahl aufheben");
+    await expect(clear).toHaveAttribute("aria-keyshortcuts", "Escape");
+    await page.locator(".list__search input").focus();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(BAR)).toBeVisible();
+    await page.locator(BAR).getByRole("button", { name: "Löschen" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(BAR)).toBeVisible();
+    const box = page.locator(LIST.rows).first().getByRole("checkbox");
+    await box.focus();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(BAR)).toBeHidden();
+    await expect(box).toBeFocused();
+  });
+});

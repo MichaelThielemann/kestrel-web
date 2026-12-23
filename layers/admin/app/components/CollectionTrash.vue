@@ -8,6 +8,7 @@ import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTras
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
+import { clearsSelection } from '#kestrel-admin/utils/selection-keys'
 
 const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: AdminCollection }>()
 
@@ -54,7 +55,7 @@ const actions = computed<BulkAction[]>(() => [
 ])
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && selection.selected.size && !dialog.value) onClear()
+  if (clearsSelection(e) && selection.selected.size && !dialog.value) onClear()
 }
 </script>
 
