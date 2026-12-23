@@ -279,6 +279,24 @@ function onMenu(action: string): void {
       }
     }
 
+    @media (max-width: 342px) {
+      &__node-label:has(.block-tree__node-excerpt) {
+        flex-wrap: wrap;
+        align-content: center;
+        row-gap: 0;
+        padding-block: var(--k-space-4);
+
+        .block-tree__node-name {
+          flex: 1 1 0;
+        }
+        .block-tree__node-excerpt {
+          order: 1;
+          flex: 0 0 100%;
+          padding-inline-start: calc(16px + var(--k-space-4));
+        }
+      }
+    }
+
     &__node-label:is(.block-tree__node-label--hidden, .block-tree__node-label--hidden-parent) :is(.block-tree__node-name, .block-tree__type-icon) {
       color: var(--k-text-muted);
     }

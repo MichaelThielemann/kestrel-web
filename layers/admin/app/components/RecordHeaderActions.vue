@@ -478,6 +478,19 @@ function onOverflowSelect(value: string) {
     }
   }
 
+  @media (min-width: 40.0625rem) and (max-width: 999px) {
+    .record-actions__status {
+      .editor-status {
+        margin-inline-start: calc(-1 * var(--k-space-4));
+      }
+
+      .editor-status__slot:empty,
+      .editor-status__ghost {
+        display: none;
+      }
+    }
+  }
+
   @media (min-width: 641px) and (max-width: 1099px) {
     .admin-bar:has(.record-actions) {
       row-gap: var(--k-space-4);

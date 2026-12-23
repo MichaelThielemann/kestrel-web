@@ -6,9 +6,9 @@ export type NameTabSide = 'inside' | 'above' | 'below'
 const TAB_HEIGHTS_TO_STAY_INSIDE = 3
 
 /**
- * The side of a block's name tab: inside while the block is at least three tab heights high, so that the tab stays clear
- * of its content, else on top of the block, or below it where the page has no room above. The tab's height grows as the
- * preview shrinks, so the rule is the same on screen at every zoom.
+ * The side of a block's name tab: inside the top left corner of a block at least three tab heights high, else on top of
+ * the block, or below it where the page has no room above. Only heights count, not where the block's content lies. The
+ * tab's height grows as the preview shrinks, so the rule is the same on screen at every zoom.
  */
 export function nameTabSide(blockTop: number, blockHeight: number, tabHeight: number): NameTabSide {
   if (blockHeight >= TAB_HEIGHTS_TO_STAY_INSIDE * tabHeight) return 'inside'
