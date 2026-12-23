@@ -1,8 +1,28 @@
 import { createError, type H3Event } from "h3";
 import { originOf } from "../../app/utils/error-origin";
 import { publicError } from "../../app/utils/public-error";
-import { isPageRender, renderReporterOf } from "../../app/utils/render-report";
+import { isPageRender, markPageRender, renderReporterOf } from "../../app/utils/render-report";
 import { errorCode, isSourceError } from "../../app/utils/source-error";
+
+/** The hooks {@link markPageRenders} watches; every hook is called with its event as the last argument. */
+export interface PageRenderHooks {
+  beforeEach: (run: (call: { name: string; args: unknown[] }) => void) => unknown;
+}
+
+function isRenderCall(value: unknown): value is { event: H3Event } {
+  return typeof value === "object" && value !== null && "event" in value && typeof value.event === "object" && value.event !== null && "context" in value.event;
+}
+
+/**
+ * Marks every request that renders a page ({@link markPageRender}) ahead of the first `render:before` hook, so that an
+ * error thrown in one is an error of the page, whichever plugin registered its hook first.
+ */
+export function markPageRenders(hooks: PageRenderHooks): void {
+  hooks.beforeEach(({ name, args }) => {
+    const call = args.at(-1);
+    if (name === "render:before" && isRenderCall(call)) markPageRender(call.event.context);
+  });
+}
 
 /**
  * Follows up an error a page render ended in. The target that asked for the page learns why, the server log gets the

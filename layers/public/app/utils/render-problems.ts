@@ -6,11 +6,10 @@ import { errorCode, isSourceError } from '#kestrel-core/app/utils/source-error'
 /**
  * Something the server render left out of the page: a block that threw while rendering (`error`), a block whose type
  * has no component in `app/blocks/` (`unknown`), or data a request failed to load, such as a media item or the site
- * settings (`request`). `type` is the block type, or the subject of the failed request; `message` is for the server log
+ * settings (`request`), or a part of the page outside its blocks (`page`). `type` is the block type, or the subject of the failed request; `message` is for the server log
  * alone.
  */
 export interface RenderProblem extends ReportedProblem {
-  kind: Exclude<ReportedProblem['kind'], 'page'>
   path: string
   message?: string
 }
@@ -46,6 +45,7 @@ export function renderProblemLine(problem: RenderProblem): string {
   const type = JSON.stringify(problem.type)
   const place = problem.position === undefined ? '' : ` (position ${problem.position}${problem.id === undefined ? '' : `, id ${problem.id}`})`
   if (problem.kind === 'request') return `kestrel: ${problem.type} on ${problem.path} could not be loaded, the page renders without it: ${problem.message ?? ''}`
+  if (problem.kind === 'page') return `kestrel: ${problem.message ?? ''}`
   if (problem.kind === 'unknown') return `kestrel: block type ${type}${place} on ${problem.path} has no component in app/blocks/, the page leaves the block out`
   return `kestrel: block ${type}${place} on ${problem.path} failed to render, the page leaves the block out: ${problem.message ?? ''}`
 }
@@ -72,6 +72,22 @@ function codeOf(error: unknown): { code?: string } {
 export function reportBlockError(app: object, block: BlockPlace, path: string, thrown: unknown, log?: (...args: unknown[]) => void): void {
   const error = originOf(thrown)
   reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error), ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
+}
+
+/** Records a hook of the head, such as `tags:resolve`, that failed while the server rendered `path`. */
+export function reportHeadError(app: object, hook: string, path: string, thrown: unknown, log?: (...args: unknown[]) => void): void {
+  const error = originOf(thrown)
+  reportRenderProblem(app, { kind: 'page', type: '', path, message: `the hook ${JSON.stringify(hook)} of the head on ${path} failed: ${messageOf(error)}`, ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
+}
+
+/** Tells `failed` of every hook called through `hooks` that throws or rejects. The head calls its hooks without looking at their outcome, so an error in one would reach nobody. */
+export function watchHeadHooks<Args extends [string, ...unknown[]]>(hooks: { callHook: (...args: Args) => unknown }, failed: (name: string, error: unknown) => void): void {
+  const call = hooks.callHook
+  hooks.callHook = (...args) => {
+    const outcome = call.apply(hooks, args)
+    if (outcome instanceof Promise) outcome.catch((error: unknown) => failed(args[0], error))
+    return outcome
+  }
 }
 
 /** What a failed read says about itself: the server's message, or the status of an answer without one. */

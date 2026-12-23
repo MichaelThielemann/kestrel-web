@@ -1631,8 +1631,9 @@ it like this:
   scan for page files no status row owns, or `null` before the first scan, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
   gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) renders one stored page again within the request, in every delivered
-  language, and answers the page with `_delivery`, the publish status of each language; `404` for a page that does not
-  exist. It needs `pages.write`, as saving does. A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
+  language, and answers the publish status of each language, never the stored page; `404` for a page that does not
+  exist. It needs `pages.write`, as saving does, and the editor offers it only to a user who may read the status too
+  (`pages.manage`). A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
   `<name>.write`. The editor uses it for its button **Render page again**.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
@@ -2822,7 +2823,9 @@ that removes comments breaks the hydration of such a page, as it does for the co
 
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
 the site settings answer with an error other than `404`, the server log names the item or the settings and the page
-path, the header counts it, and the page renders without the image or the site texts. An error a block handles itself,
+path, the header counts it, and the page renders without the image or the site texts. A hook of the head that fails
+(`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
+head does not wait for its hooks, so one that fails after the page is sent is only logged. An error a block handles itself,
 such as the `error` of a `useFetch()` it shows a text for, is no failure (see "Letting a block handle its own error").
 
 **The static export refuses such a page.** With the `delivery` feature a render that left anything out counts as failed:
@@ -2835,7 +2838,7 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
 - The editor status lists the failed blocks by their label and their place in the form, with the cause and the fix, and
   says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
   the structure, where each failed block is marked; of failures beyond the first ten both give the number. After the
-  last attempt a user who may write the collection finds **Render page again** there and at each marked block, for this
+  last attempt a user who may write the collection and read its publish status finds **Render page again** there and at each marked block, for this
   page alone. It is not offered for an unknown block type or a failed layout, which a new attempt cannot
   repair. The status never quotes the error message, not to an administrator either, and names the server log to an
   administrator only.
@@ -2893,7 +2896,9 @@ const { data, error } = await useFetch<Offer[]>("https://feed.example/offers?key
 ```
 
 The `error` of the two composables is safe by itself in a production build, because the layer has reduced it before the
-template sees it (see "What the browser learns of an error"). An error from your own `try`/`catch` is not.
+template sees it (see "What the browser learns of an error"). An error from your own `try`/`catch` is not. Code that
+branches on `error.data`, such as the error code of an API answer, works in development and not in production: read the
+answer in your own `try`/`catch` for that.
 
 These do not work in a static export:
 
@@ -2923,7 +2928,9 @@ The server log gets the whole error of a read that failed with a status from 500
 same holds for an error a page render ends in, wherever it is thrown: in a page or a layout, in a getter of
 `useHead()`, in a hook of Nuxt or in one of the `render:*` hooks of Nitro. The error page, the status line and a JSON
 answer show the status with its standard text; `data.requestId` stays there, because the error page shows it as the
-support reference. The answers of API routes are not changed. In development everything stays.
+support reference. The answers of API routes are not changed. In development everything stays. After a client-side
+navigation the browser reads the data itself, and the error of that read is not reduced: it holds only what the browser
+was answered.
 
 A text that depends on more than the status is decided inside the read, where the error is complete, and handed on as
 data:

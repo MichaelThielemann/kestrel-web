@@ -136,7 +136,7 @@ async function pluginWith(options: { http: { port: number } | null; appRoot?: st
   const { default: plugin, getKestrel, getKestrelState } = await import("./kestrel");
 
   const nitro = {
-    hooks: { hook: () => undefined },
+    hooks: { beforeEach: () => undefined, hook: () => undefined },
     localFetch: () => Promise.reject(new Error("not rendering in this test")),
   };
   plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));

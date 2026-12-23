@@ -17,7 +17,7 @@
   `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own, during
   the server render and after hydration, and an error a page render ends in reaches the error page (`error.vue`), the
   status line and a JSON answer in the same form, whether a page, a layout, a getter of `useHead()` or a `render:*` hook
-  throws it; `data.requestId` stays there. Before, the exported page, the page data, the search index and
+  throws it, a hook a server plugin of the project registered included; `data.requestId` stays there. Before, the exported page, the page data, the search index and
   `llms-full.txt` could hold the message with the address asked, its query and `data`. The server log has the whole
   error. The way out for a text that depends on more than the status: decide it inside the read, in a `try`/`catch` of
   the `useAsyncData()` handler, and hand it over in the data or in `useState()`, see "What the browser learns of an
@@ -1440,9 +1440,12 @@
   second argument for it, `onProblem`. A target of your own whose function takes only the path keeps working: its
   whole pages are exported as before, and a page with a part left out is refused with the number of parts instead of
   the block names.
+- A hook of the head (`entries:*`, `tags:*`, `ssr:*`) that fails during the server render is logged with the page path
+  and counted in `x-kestrel-render-problems`, and the static export refuses the page. Before, the error ended as an
+  unhandled rejection and the page went live.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) and `rerender<Name>` of each mounted collection
-  (`POST /admin/rerender/<name>/:id`) render one stored page again within the request and answer its publish status in
-  `_delivery`. They belong to the `delivery` feature and need `pages.write` or `<name>.write`. "Render page again" in
+  (`POST /admin/rerender/<name>/:id`) render one stored page again within the request and answer its publish status. They
+  belong to the `delivery` feature and need `pages.write` or `<name>.write`. "Render page again" in
   the editor calls them.
 - The editor's preview speaks to the editor in the language of the admin instead of the page's: the banner, the note on
   hidden blocks, the mark of a hidden, a failed or an unknown block, a failed layout and the placeholder of a deleted

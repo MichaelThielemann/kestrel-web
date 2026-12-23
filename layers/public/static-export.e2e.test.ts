@@ -548,6 +548,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       it.each<[string, Json, string]>([
         ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
         ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page could not read a data source outside its blocks: HTTP 503; the server log has the message"],
+        ["a head hook that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "headHook")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
         ["a page title that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "head")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
       ])("names %s as a failure outside the blocks and keeps the file", async (name, broken, reason) => {
         const path = `/fault-${name.replaceAll(" ", "-")}`;
@@ -589,8 +590,8 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         const closed = await create("fault-closed", [prose("a", "<p>AFTER</p>")], { layout: "closed" });
         await inState(closed, "error");
 
-        const moments = ["setup", "template", "head", "headEntry", "attribute", "prefetch", "rendered", "before", "route", "html", "response"];
-        const answers: [string, number][] = [...moments.map((at): [string, number] => [`/faulty-moment?at=${at}`, 503]), ["/fault-feed", 200], ["/fault-feed-passed-on", 200], ["/fault-feed-layout", 500], ["/fault-closed", 503], ["/faulty-feed", 200], ["/faulty-feed?fail=1", 500]];
+        const moments = ["setup", "template", "head", "headEntry", "attribute", "prefetch", "rendered", "early", "before", "route", "html", "response"];
+        const answers: [string, number][] = [...moments.map((at): [string, number] => [`/faulty-moment?at=${at}`, 503]), ["/faulty-moment?at=headHook", 200], ["/fault-feed", 200], ["/fault-feed-passed-on", 200], ["/fault-feed-layout", 500], ["/fault-closed", 503], ["/faulty-feed", 200], ["/faulty-feed?fail=1", 500]];
         for (const [path, status] of answers) {
           for (const accept of ["text/html", "application/json", "*/*"]) {
             const response = await fetch(`${base}${path}`, { headers: { accept } });
@@ -604,6 +605,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(serverLog()).toContain("SECRETKEY");
         expect((await fetch(`${base}/faulty-moment?at=api`)).status).toBe(200);
         expect(serverLog()).toMatch(/api answered .*none-such/);
+        expect((await fetch(`${base}/faulty-moment?at=headHook`)).headers.get("x-kestrel-render-problems")).toBe("1");
         for (const id of [passedOn, layout, closed]) await change(id, { status: "draft" });
         await settled(admin(), mode);
       }, 180_000);

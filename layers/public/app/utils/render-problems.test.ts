@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader } from './render-problems'
+import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
@@ -104,6 +104,33 @@ describe('the same failed request asked for twice in one render', () => {
 
     expect(log).toHaveBeenCalledTimes(2)
     expect(renderProblems(app)).toHaveLength(2)
+  })
+})
+
+describe('a hook of the head that fails', () => {
+  it('is reported and logged with its error, counts toward the header, and leaves no unhandled rejection', async () => {
+    const app = {}
+    const report = vi.fn()
+    const log = vi.fn()
+    const error = new TypeError('feed is undefined')
+    const hooks = { callHook: vi.fn((_name: string, _context: unknown): Promise<void> | undefined => Promise.reject(error)) }
+    const { callHook } = hooks
+    forwardRenderProblems(app, report)
+    watchHeadHooks(hooks, (name, thrown) => reportHeadError(app, name, '/kontakt', thrown, log))
+    await expect(hooks.callHook('tags:resolve', { tags: [] })).rejects.toBe(error)
+
+    expect(callHook).toHaveBeenCalledExactlyOnceWith('tags:resolve', { tags: [] })
+    expect(log).toHaveBeenCalledExactlyOnceWith('kestrel: the hook "tags:resolve" of the head on /kontakt failed: feed is undefined', error)
+    expect(report).toHaveBeenCalledExactlyOnceWith({ kind: 'page', type: '', code: 'TypeError' })
+    expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
+  })
+
+  it('passes on what a hook that works answers', () => {
+    const failed = vi.fn()
+    const hooks = { callHook: (_name: string, _context: unknown): Promise<void> | undefined => undefined }
+    watchHeadHooks(hooks, failed)
+    expect(hooks.callHook('ssr:render', {})).toBeUndefined()
+    expect(failed).not.toHaveBeenCalled()
   })
 })
 

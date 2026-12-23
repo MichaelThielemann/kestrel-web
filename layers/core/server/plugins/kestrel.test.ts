@@ -105,7 +105,7 @@ async function startedPlugin(
 
   const closeHooks: (() => Promise<void>)[] = [];
   const nitro = {
-    hooks: { hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
+    hooks: { beforeEach: () => undefined, hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
     localFetch: () => Promise.reject(new Error("not rendering in this test")),
   };
   plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));

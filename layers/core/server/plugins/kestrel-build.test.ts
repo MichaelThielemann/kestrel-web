@@ -69,7 +69,7 @@ describe("the kestrel Nitro plugin with static delivery", () => {
     const { default: plugin, getKestrel } = await import("./kestrel");
     const closeHooks: (() => Promise<void>)[] = [];
     plugin(boundaryCast<Parameters<typeof plugin>[0]>({
-      hooks: { hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
+      hooks: { beforeEach: () => undefined, hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
       localFetch: () => Promise.reject(new Error("not rendering in this test")),
     }, "host"));
     cleanups.push(async () => { for (const close of closeHooks) await close(); });

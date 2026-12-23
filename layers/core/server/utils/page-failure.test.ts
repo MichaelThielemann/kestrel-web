@@ -1,9 +1,10 @@
-import { createServer, type Server } from "node:http";
-import { createApp, createError, eventHandler, toNodeListener } from "h3";
+import { createServer, IncomingMessage, ServerResponse, type Server } from "node:http";
+import { Socket } from "node:net";
+import { createApp, createError, createEvent, eventHandler, toNodeListener } from "h3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reducedErrors } from "../../app/utils/public-error";
-import { markPageRender, type RenderReporter } from "../../app/utils/render-report";
-import { reportPageFailure } from "./page-failure";
+import { isPageRender, markPageRender, type RenderReporter } from "../../app/utils/render-report";
+import { markPageRenders, reportPageFailure, type PageRenderHooks } from "./page-failure";
 
 describe("a page render that ends in an error", () => {
   let server: Server | undefined;
@@ -70,5 +71,24 @@ describe("a page render that ends in an error", () => {
     expect(log.mock.calls[0]?.[0]).toBe("kestrel: /team failed to render outside its blocks: http://10.0.0.7/feed?key=abc");
     server?.close();
     expect(await (await respond(error(), undefined, false)).text()).toContain("10.0.0.7");
+  });
+});
+
+describe("the mark of a page render", () => {
+  it("is set before the first hook of the render runs, and for no other hook", () => {
+    const before: Parameters<PageRenderHooks["beforeEach"]>[0][] = [];
+    markPageRenders({ beforeEach: (run) => before.push(run) });
+    const event = () => {
+      const request = new IncomingMessage(new Socket());
+      return createEvent(request, new ServerResponse(request));
+    };
+    const [page, api] = [event(), event()];
+    for (const run of before) {
+      run({ name: "render:before", args: ["render:before", { event: page }] });
+      run({ name: "request", args: ["request", api] });
+      run({ name: "render:before", args: [] });
+    }
+    expect(isPageRender(page.context)).toBe(true);
+    expect(isPageRender(api.context)).toBe(false);
   });
 });
