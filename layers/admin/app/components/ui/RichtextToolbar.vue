@@ -275,10 +275,30 @@ function onMenuClosed(event: Event) {
       display: block;
       flex: 0 0 auto;
       inline-size: calc(var(--k-space-24) * 3 + var(--k-space-20));
+      padding-inline-end: var(--k-space-4);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: var(--k-space-4);
+        inset-inline-end: 0;
+        inline-size: var(--k-line);
+        block-size: calc(var(--k-space-16) + var(--k-space-2));
+        background: var(--k-border);
+      }
 
       .ui-select__field {
         min-block-size: var(--k-h-control-sm);
-        padding-inline: var(--k-space-6);
+        block-size: var(--k-h-control-sm);
+        gap: var(--k-space-4);
+        padding: 0 var(--k-space-4) 0 var(--k-space-8);
+        border: 0;
+        background: transparent;
+        font-weight: var(--k-weight-medium);
+
+        &:hover:not(:disabled) {
+          background: var(--k-bg-subtle);
+        }
       }
 
       .ui-select__value {
@@ -301,6 +321,10 @@ function onMenuClosed(event: Event) {
         flex: 0 0 auto;
         min-inline-size: var(--k-h-control-sm);
         padding-inline: var(--k-space-4);
+
+        &:not(:disabled, .rt-on) {
+          color: var(--k-text-secondary);
+        }
       }
 
       > [data-overflow] {
@@ -314,6 +338,10 @@ function onMenuClosed(event: Event) {
       flex: 0 0 auto;
       min-inline-size: var(--k-h-control-sm);
       padding-inline: var(--k-space-4);
+
+      &:not(:disabled, .rt-on) {
+        color: var(--k-text-secondary);
+      }
     }
 
     &__link {
