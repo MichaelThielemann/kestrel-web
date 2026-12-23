@@ -14,7 +14,6 @@ const props = defineProps<{
   open: boolean
   controls: string
   invalid?: boolean
-  narrow?: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 
@@ -41,7 +40,7 @@ function measureCut() {
 
 <template>
   <UiTooltip side="bottom" :when="measureCut">
-    <UiButton variant="bare" class="ui-repeater__toggle" :class="{ 'ui-repeater__toggle--narrow': narrow }" :aria-expanded="open" :aria-describedby="describedby" :aria-controls="controls" @click="emit('toggle')">
+    <UiButton variant="bare" class="ui-repeater__toggle" :aria-expanded="open" :aria-describedby="describedby" :aria-controls="controls" @click="emit('toggle')">
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
       <span ref="lineEl" class="ui-repeater__line">
         <span v-if="heading" class="ui-repeater__position">{{ position }}</span>
@@ -130,8 +129,8 @@ function measureCut() {
       @include mixins.sr-only;
     }
 
-    &__toggle--narrow {
-      .ui-repeater__line {
+    @include mixins.sort-list-narrow {
+      &__line {
         display: -webkit-box;
         overflow: hidden;
         overflow-wrap: anywhere;
@@ -140,8 +139,8 @@ function measureCut() {
         -webkit-line-clamp: 2;
       }
 
-      .ui-repeater__title,
-      .ui-repeater__summary {
+      &__title,
+      &__summary {
         overflow: visible;
       }
     }

@@ -10,7 +10,7 @@ const props = defineProps<{
   n: number
   disabled?: boolean
   duplicateBlocked?: boolean
-  narrow?: boolean
+  menu?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -37,7 +37,7 @@ function act(event: Event) {
 </script>
 
 <template>
-  <KestrelUiActionMenu v-if="narrow" :items="items" :label="t('field.repeater.row_more', named)" trigger-class="ui-sort-row__btn ui-repeater__more" @select="(value: string) => { chosen = value }" @close-auto-focus="act">
+  <KestrelUiActionMenu v-if="menu" :items="items" :label="t('field.repeater.row_more', named)" trigger-class="ui-sort-row__btn ui-repeater__more" @select="(value: string) => { chosen = value }" @close-auto-focus="act">
     <UiIcon name="more-horizontal" :size="16" />
   </KestrelUiActionMenu>
   <span v-else class="ui-repeater__actions">

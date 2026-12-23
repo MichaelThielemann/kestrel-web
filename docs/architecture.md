@@ -1420,10 +1420,11 @@ Kit inventory:
   events `move`, `remove` and `empty`; slots `lead`, `label`, `meta` and `actions`. It announces each step, keeps the
   focus on a control that deletes nothing and ends a move when the entries change under it. Keyboard moves are
   `useKeyboardLift()`, pointer moves `useBlockPointerDrag()`.
-- `SortRow.vue` — one entry of a sortable list: grip, label, arrows and remove button; an arrow at the end of the
-  list stays focusable as `aria-disabled` and emits `end`. `as` renders it as an `li` or a `div`, `upLabel`,
-  `downLabel` and `removeIcon` rename its controls, the `heading` slot replaces the label, `trailing` follows the
-  arrows and a `body` slot makes the row expandable. It emits the grip's keys and pointer events and owns no order.
+- `SortRow.vue` — one entry of a sortable list: grip, label, arrows and remove button; an arrow at the end of the list
+  stays focusable as `aria-disabled` and emits `end`. `as` renders it as an `li` or a `div`, `upLabel`, `downLabel`
+  and `removeIcon` rename its controls, the `heading` slot replaces the label, `trailing` follows the arrows (in a
+  list 20rem or narrower a `menu` slot stands in for it, the rule of `mixins.sort-list-narrow`) and a `body` slot
+  makes the row expandable. It emits the grip's keys and pointer events and owns no order.
 - `Spinner.vue` — the busy ring `Button.vue` shows while `loading`; it stops rotating under
   `prefers-reduced-motion`.
 - `Switch.vue` — an on/off switch bound to a boolean: a `button` with `role="switch"` and `aria-checked`,

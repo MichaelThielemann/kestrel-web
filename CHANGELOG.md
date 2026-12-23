@@ -1639,24 +1639,28 @@
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
 - Repeater rows in the admin collapse to a header with their title: the text of the row's first text field that holds
-  any, else a choice label, number, date or file name, else "Item n", followed by what the row says next. A list of more
-  than three rows opens collapsed and offers "Expand all" and "Collapse all"; a row that is added, inserted or
+  any, else a choice label, number, date or file name, else "Item n", followed by what the row says next. A list of
+  more than three rows opens collapsed and offers "Expand all" and "Collapse all"; a row that is added, inserted or
   duplicated opens and takes the focus, a row with an error opens when a save is refused, and rows opened by hand stay
-  open while the record is edited. A closed row says under its header, across the whole row, what its warning says. The column with the row number is gone; the number stays in the row's name for screen readers and in "Item n". The header is the
-  sortable list's row (`KestrelUiSortRow`): a grip that drags and that Space lifts, arrows, duplicate and delete, whose
-  buttons name themselves in a tooltip and undoing a
-  duplicate puts the focus on the row it was made from; on a phone duplicate and delete sit in a "…" menu, and a dragged row shows a line where it will land. Deleting a row
-  shows a toast that names it and offers "Undo" while the list has room and until the value is replaced from outside. Group, buttons and announcements carry the row's number and title, so
-  the text keys `field.repeater.move_up`, `.move_down`, `.duplicate_label`, `.remove_label`, `.moved`, `.duplicated`,
-  `.first_row`, `.last_row` receive `{row}`, and `.removed` now words the toast. New text keys:
-  `field.repeater.expand_all`, `.collapse_all`, `.row_error`, `.row_name`, `.removed_named`, `.duplicate`, `.row_more`
-  and `redirects.rowReasonNamed`, which names a refused redirect rule by its number and its "From". A theme or a test
-  that addressed `.ui-repeater__index`, `.ui-repeater__head`, `.ui-repeater__gutter`, `.ui-repeater__move` or counted on
-  every row being open needs an update; the fields of a row are in `.ui-repeater__body` behind `.ui-repeater__toggle`.
+  open while the record is edited. A closed row says under its header, across the whole row, what its warning says.
+  The column with the row number is gone; the number stays in the row's name for screen readers and in "Item n". The
+  header is the sortable list's row (`KestrelUiSortRow`): a grip that drags and that Space lifts, arrows, duplicate
+  and delete; in a list 320px or narrower, whatever the window's width, duplicate and delete sit in a "…" menu, the
+  buttons otherwise name themselves in a tooltip, undoing a duplicate puts the focus on the row it was made from, and
+  a dragged row shows a line where it will land. Deleting a row shows a toast that names it and offers "Undo" while
+  the list has room and until the value is replaced from outside. Group, buttons and announcements carry the row's
+  number and title, so the text keys `field.repeater.move_up`, `.move_down`, `.duplicate_label`, `.remove_label`,
+  `.moved`, `.duplicated`, `.first_row`, `.last_row` receive `{row}`, and `.removed` now words the toast. New text
+  keys: `field.repeater.expand_all`, `.collapse_all`, `.row_error`, `.row_name`, `.removed_named`, `.duplicate`,
+  `.row_more` and `redirects.rowReasonNamed`, which names a refused redirect rule by its number and its "From". A
+  theme or a test that addressed `.ui-repeater__index`, `.ui-repeater__head`, `.ui-repeater__gutter`,
+  `.ui-repeater__move` or counted on every row being open needs an update; the fields of a row are in
+  `.ui-repeater__body` behind `.ui-repeater__toggle`.
 - The line with the button that inserts a row is one component, `KestrelUiInsertDivider`, and looks the same with a
   mouse and on touch: 8px free above and below the button. With a mouse it opens when the pointer rests on the gap or
   the button gets the keyboard focus, one gap at a time, and stays open while the pointer is in the field, so no row
-  moves under the pointer; a closed gap takes no click. On touch it is always open. `.ui-repeater__insert` and `__insert-zone` are gone.
+  moves under the pointer; a closed gap takes no click. On touch it is always open. `.ui-repeater__insert` and
+  `__insert-zone` are gone.
 - The actions of a repeater row are visible at all times, at 26 px, not only on hover or focus.
 - A chosen file in a media field shows its name in semibold, and the empty drop zone has more room around its content.
 - The rich text toolbar is 31 px high: the block type is a flat button without a border, a line separates it from the

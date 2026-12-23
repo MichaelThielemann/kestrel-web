@@ -4,6 +4,10 @@ import { expect, test } from "../../support/fixtures.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
+test.beforeEach(async ({ adminApi }) => {
+  await adminApi.write("PUT", "/redirects", { rules: [] });
+});
+
 async function threeRules(page: Page) {
   await page.goto("/admin/system?tab=redirects");
   const add = page.locator(".ui-repeater__add");

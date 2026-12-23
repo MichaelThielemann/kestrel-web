@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, ref } from 'vue'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { interpolate } from '#kestrel-admin/composables/useT'
@@ -438,20 +438,14 @@ describe('Repeater rows duplicated and then undone', () => {
   })
 })
 
-describe('Repeater rows on a phone', () => {
-  const phone = () => {
-    const before = window.matchMedia
-    window.matchMedia = (query: string) => boundaryCast<MediaQueryList>({ matches: query.includes('max-width: 640px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }, 'host')
-    onTestFinished(() => { window.matchMedia = before })
-  }
-
-  it('keeps duplicate and delete in one menu named after the row, and the arrows beside it', async () => {
-    phone()
+describe('Repeater rows in a narrow list', () => {
+  it('has duplicate and delete as buttons and as one menu named after the row, the width of the list showing one', async () => {
     const wrapper = await mount(rowsOf('One', 'Two'))
     const row = label('field.repeater.row_name', { n: 1, title: 'One' })
-    expect(wrapper.find('.ui-repeater__duplicate').exists()).toBe(false)
-    expect(wrapper.find('.ui-repeater__remove').exists()).toBe(false)
-    expect(button(wrapper, label('field.repeater.row_more', { row })).attributes('aria-haspopup')).toBe('menu')
+    const first = wrapper.findAll('.ui-repeater__row')[0]!
+    expect(first.find('.ui-sort-row__wide .ui-repeater__duplicate').exists()).toBe(true)
+    expect(first.find('.ui-sort-row__wide .ui-repeater__remove').exists()).toBe(true)
+    expect(button(wrapper, label('field.repeater.row_more', { row })).element.closest('.ui-sort-row__narrow')).not.toBeNull()
     expect(button(wrapper, label('field.repeater.move_down', { row })).attributes('aria-disabled')).toBeUndefined()
   })
 })

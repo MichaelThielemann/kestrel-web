@@ -124,7 +124,11 @@ function step(dir: -1 | 1) {
       </button>
       <template #content>{{ downLabel ?? t('sortList.down', { label }) }}</template>
     </KestrelUiTooltip>
-    <slot name="trailing" />
+    <template v-if="slots.menu">
+      <span class="ui-sort-row__wide"><slot name="trailing" /></span>
+      <span class="ui-sort-row__narrow"><slot name="menu" /></span>
+    </template>
+    <slot v-else name="trailing" />
     <KestrelUiTooltip v-if="removable">
       <button
         type="button"
@@ -309,10 +313,26 @@ function step(dir: -1 | 1) {
     min-width: 0;
   }
 
-  @container sort-list (max-width: 20rem) {
+  .ui-sort-row__wide {
+    display: contents;
+  }
+
+  .ui-sort-row__narrow {
+    display: none;
+  }
+
+  @include mixins.sort-list-narrow {
     .ui-sort-row__body {
       flex-direction: column;
       align-items: stretch;
+    }
+
+    .ui-sort-row__wide {
+      display: none;
+    }
+
+    .ui-sort-row__narrow {
+      display: contents;
     }
   }
 

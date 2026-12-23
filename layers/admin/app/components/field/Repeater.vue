@@ -5,7 +5,6 @@ import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
 import { useInsertZone } from '../../composables/useInsertZone'
-import { useIsPhone } from '../../composables/useIsPhone'
 import { useMediaNames } from '../../composables/useMediaNames'
 import { useRepeater } from '../../composables/useRepeater'
 import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
@@ -62,7 +61,6 @@ const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() =
 
 const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
-const phone = useIsPhone()
 const { handlers: insertZone } = useInsertZone()
 const liveMessage = ref('')
 
@@ -202,13 +200,14 @@ function insertRowAt(at: number) {
     :required="!!field.required"
   >
     <template #default="f">
+    <div v-if="rows.length" class="ui-repeater__list">
     <div v-if="collapsible" class="ui-repeater__all">
       <KestrelUiButton size="sm" variant="ghost" @click="disclosure.expandAll">{{ t('field.repeater.expand_all') }}</KestrelUiButton>
       <KestrelUiButton size="sm" variant="ghost" @click="disclosure.collapseAll">{{ t('field.repeater.collapse_all') }}</KestrelUiButton>
     </div>
 
     <p v-if="rows.length > 1 && !viewOnly" :id="hintId" class="ui-repeater__hint">{{ t('sortList.keyHint') }}</p>
-    <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows">
+    <div ref="rowsEl" class="ui-repeater__rows">
       <div v-for="(i, position) in order.shown.value" :key="keys[i]" class="ui-repeater__row-wrap" :data-key="keys[i]">
         <UiInsertDivider
           v-if="!viewOnly"
@@ -227,7 +226,6 @@ function insertRowAt(at: number) {
           :summary="headers[i]!.summary"
           :file-names="fileNames"
           :locale="locale"
-          :narrow="phone"
           :open="disclosure.isOpen(keys[i]!)"
           :hint-id="hintId"
           :error="!!rowErrors?.[i]"
@@ -273,6 +271,7 @@ function insertRowAt(at: number) {
         </RepeaterRow>
       </div>
     </div>
+    </div>
 
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
     <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" icon="list" :title="t('field.repeater.empty')" />
@@ -310,7 +309,15 @@ function insertRowAt(at: number) {
       gap: var(--k-space-8);
     }
 
-    &--readonly > .ui-repeater__rows {
+    &__list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-8);
+      min-inline-size: 0;
+      container: sort-list / inline-size;
+    }
+
+    &--readonly > .ui-repeater__list > .ui-repeater__rows {
       gap: var(--k-space-4);
     }
 

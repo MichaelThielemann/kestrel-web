@@ -6,6 +6,10 @@ test.use({ storageState: ADMIN_STATE });
 
 const PAST_THE_UNDO_MERGE_MS = 700;
 
+test.beforeEach(async ({ adminApi }) => {
+  await adminApi.write("PUT", "/redirects", { rules: [] });
+});
+
 async function rules(page: Page, targets: readonly string[]) {
   await page.goto("/admin/system?tab=redirects");
   const add = page.locator(".ui-repeater__add");
@@ -18,11 +22,15 @@ async function rules(page: Page, targets: readonly string[]) {
   }
 }
 
-test("the bin names itself in a tooltip like the arrows", async ({ page }) => {
-  await rules(page, ["/ziel-1", "/ziel-2"]);
-  await page.locator(".ui-repeater__row").first().locator(".ui-repeater__remove").hover();
-  await expect(page.locator(".ui-tooltip")).toContainText("löschen");
-});
+for (const [width, menu] of [[1440, false], [620, false], [390, true], [320, true]] as const) {
+  test(`at ${width} px the width of the list decides between icons and the menu`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await rules(page, ["/ziel-1", "/ziel-2"]);
+    const row = page.locator(".ui-repeater__row").first();
+    await expect(row.locator(".ui-repeater__more")).toBeVisible({ visible: menu });
+    await expect(row.locator(".ui-repeater__remove")).toBeVisible({ visible: !menu });
+  });
+}
 
 for (const width of [1440, 390, 320]) {
   test(`at ${width} px the warning of a closed row has the full width of the row`, async ({ page }) => {
@@ -38,6 +46,16 @@ for (const width of [1440, 390, 320]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`at ${width} px every row keeps its box while rows are added above the fold of the list`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await rules(page, ["/ziel-1", "/ziel-2", "/ziel-3", "/ziel-4", "/ziel-5"]);
+    const heights = await page.locator(".ui-repeater__row").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+    expect(heights).toHaveLength(5);
+    expect(Math.min(...heights)).toBeGreaterThan(30);
+  });
+}
+
 test("undoing a duplicate by keyboard goes back to the duplicated row", async ({ page }) => {
   await rules(page, ["/ziel-1", "/ziel-2"]);
   const second = page.locator(".ui-repeater__row").nth(1);
@@ -47,4 +65,10 @@ test("undoing a duplicate by keyboard goes back to the duplicated row", async ({
   await page.keyboard.press("Control+z");
   await expect(page.locator(".ui-repeater__row")).toHaveCount(2);
   await expect(second.locator(".ui-repeater__toggle")).toBeFocused();
+});
+
+test("the bin names itself in a tooltip like the arrows", async ({ page }) => {
+  await rules(page, ["/ziel-1", "/ziel-2"]);
+  await page.locator(".ui-repeater__row").first().locator(".ui-repeater__remove").hover();
+  await expect(page.locator(".ui-tooltip")).toContainText("löschen");
 });

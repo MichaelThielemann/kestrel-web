@@ -28,7 +28,6 @@ const props = defineProps<{
   disabled?: boolean
   duplicateBlocked?: boolean
   readonly?: boolean
-  narrow?: boolean
   lifted?: boolean
   dragging?: boolean
   dropBefore?: boolean
@@ -71,6 +70,7 @@ provide(heldRowKey, (token, holds) => {
 })
 const invalid = computed(() => props.error || held.size > 0)
 const closedNote = computed(() => (props.open || invalid.value ? undefined : props.note))
+const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled: props.disabled, duplicateBlocked: props.duplicateBlocked }))
 </script>
 
 <template>
@@ -113,20 +113,14 @@ const closedNote = computed(() => (props.open || invalid.value ? undefined : pro
         :open="open"
         :controls="bodyId"
         :invalid="invalid"
-        :narrow="narrow"
         @toggle="emit('toggle')"
       />
     </template>
     <template v-if="!readonly" #trailing>
-      <RepeaterRowActions
-        :name="name"
-        :n="index + 1"
-        :disabled="disabled"
-        :duplicate-blocked="duplicateBlocked"
-        :narrow="narrow"
-        @duplicate="emit('duplicate')"
-        @remove="emit('remove')"
-      />
+      <RepeaterRowActions v-bind="actions" @duplicate="emit('duplicate')" @remove="emit('remove')" />
+    </template>
+    <template v-if="!readonly" #menu>
+      <RepeaterRowActions v-bind="actions" menu @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
       <p v-if="closedNote" :id="noteId" class="ui-repeater__marker ui-repeater__marker--note">

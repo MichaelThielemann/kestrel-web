@@ -7,6 +7,12 @@
   }
 }
 
+@mixin sort-list-narrow {
+  @container sort-list (max-width: 20rem) {
+    @content;
+  }
+}
+
 @mixin scroll-shadow {
   background:
     linear-gradient(var(--k-bg-surface) 30%, transparent) center top,
