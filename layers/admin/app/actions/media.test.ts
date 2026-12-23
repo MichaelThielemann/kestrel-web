@@ -735,6 +735,7 @@ describe('upload', () => {
 
   it('names the dimensions, the limit and a smaller size when kestrel refuses an image for its pixels', async () => {
     const { deps } = fakeDeps()
+    deps.lang = () => 'de'
     const details = { reason: 'too-many-pixels', width: 15360, height: 8640, maxPixels: 52_000_000 }
     const { transport } = fakeTransport([apiError(400, 'media/default: a.png has 15360 x 8640 pixels, more than maxPixels (52000000)', details)])
     const item = uploadItem()

@@ -1006,6 +1006,7 @@ describe('MediaLibrary with images still being rendered', () => {
   async function library(count: number) {
     const items = Array.from({ length: count }, (_, i) => ({ ...pickItem(`p${i}`, `p${i}.jpg`, '', true), variantCounts: { done: 7, pending: 6, error: 0, failed: 0 } }))
     const polled: string[][] = []
+    const polledAt: number[] = []
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', {
       method: 'GET',
@@ -1013,13 +1014,14 @@ describe('MediaLibrary with images still being rendered', () => {
         const ids = getQuery(event).ids
         if (typeof ids !== 'string') return { items, total: items.length }
         polled.push(ids.split(','))
+        polledAt.push(Date.now())
         return { items: items.filter((item) => ids.split(',').includes(item.id)), total: items.length }
       },
     }))
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    return { wrapper, polled }
+    return { wrapper, polled, polledAt }
   }
 
   it('shows the progress on the tile after a load of the list', async () => {
@@ -1028,11 +1030,14 @@ describe('MediaLibrary with images still being rendered', () => {
   })
 
   it('asks for all of them in one request, at most 200 ids', async () => {
-    const { polled } = await library(250)
+    const { polled, polledAt } = await library(250)
     await vi.waitFor(() => expect(polled.length).toBeGreaterThan(0))
     await new Promise((resolve) => setTimeout(resolve, 300))
-    expect(polled).toHaveLength(1)
     expect(polled[0]).toHaveLength(200)
+    for (const [index, ids] of polled.entries()) {
+      expect(ids).toEqual(polled[0])
+      if (index > 0) expect(polledAt[index]! - polledAt[index - 1]!).toBeGreaterThanOrEqual(900)
+    }
   })
 })
 

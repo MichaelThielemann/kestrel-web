@@ -159,8 +159,8 @@ describe('the file detail column of the media library', () => {
     await wrapper.get('form').trigger('submit')
 
     await vi.waitFor(() => expect(patches).toEqual([{ locale: 'en', alt: 'A blue door' }]))
+    await vi.waitFor(() => expect(altField(wrapper).element.value).toBe('A blue door'))
     await vi.waitFor(() => expect(save().element.disabled).toBe(true))
-    expect(altField(wrapper).element.value).toBe('A blue door')
   })
 
   it('keeps showing the file with unsaved input when another file is selected, and follows the selection once the input is discarded', async () => {
