@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { heldAccount } from '../utils/account-state'
 import type { Ref } from 'vue'
 import type { BlockRow } from '../utils/block-tree'
 import { findInTree } from '../utils/block-tree'
@@ -22,53 +23,30 @@ export interface BlockClipboardDeps {
   hideable?: () => boolean
 }
 
+const storageKey = (): string => (heldAccount.value === null ? CLIPBOARD_STORAGE_KEY : `${CLIPBOARD_STORAGE_KEY}:${heldAccount.value}`)
+
 function readLocalStorage(): string | null {
   if (!import.meta.client) return null
   try {
-    return window.localStorage.getItem(CLIPBOARD_STORAGE_KEY)
+    return window.localStorage.getItem(storageKey())
   } catch {
     return null
   }
 }
 
-const DROPPED_KEY = `${CLIPBOARD_STORAGE_KEY}.dropped`
-
-function digest(text: string): string {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
-  return `${String(text.length)}:${String(hash >>> 0)}`
-}
-
-/**
- * Empties the stored block clipboard, for every tab of the browser. The system clipboard cannot be emptied without
- * destroying what else it may hold, so the dropped content is remembered by its digest and no longer pasted from there.
- */
-export function clearBlockClipboard(): void {
-  if (!import.meta.client) return
+function copiedByAnother(text: string): boolean {
   try {
-    const text = window.localStorage.getItem(CLIPBOARD_STORAGE_KEY)
-    if (text === null) return
-    window.localStorage.setItem(DROPPED_KEY, digest(text))
-    window.localStorage.removeItem(CLIPBOARD_STORAGE_KEY)
+    const own = storageKey()
+    return Object.keys(window.localStorage).some((key) => key !== own && key.startsWith(CLIPBOARD_STORAGE_KEY) && window.localStorage.getItem(key) === text) && window.localStorage.getItem(own) !== text
   } catch {
-    return
-  }
-}
-
-function withoutDropped(text: string | null): string | null {
-  if (text === null || !import.meta.client) return text
-  try {
-    return window.localStorage.getItem(DROPPED_KEY) === digest(text) ? null : text
-  } catch {
-    return text
+    return false
   }
 }
 
 function writeLocalStorage(text: string): void {
   if (!import.meta.client) return
   try {
-    window.localStorage.removeItem(DROPPED_KEY)
-    window.localStorage.setItem(CLIPBOARD_STORAGE_KEY, text)
+    window.localStorage.setItem(storageKey(), text)
   } catch {
     return
   }
@@ -98,7 +76,8 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
   const clipboardCount = computed(() => (clipboardNodes.value ? countBlocks(clipboardNodes.value) : 0))
 
   async function refresh(): Promise<void> {
-    const systemText = withoutDropped(await readSystemClipboard())
+    const read = await readSystemClipboard()
+    const systemText = read !== null && copiedByAnother(read) ? null : read
     clipboardNodes.value = parseClipboardPayload(systemText) ?? parseClipboardPayload(readLocalStorage())
   }
 

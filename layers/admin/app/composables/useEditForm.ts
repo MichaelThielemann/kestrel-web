@@ -1,5 +1,5 @@
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
-import { isLeavingForAccount } from '../utils/account-state'
+import { isAccountChanged } from '../utils/account-state'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
@@ -29,6 +29,7 @@ import { useEditFormFreshness } from './useEditFormFreshness'
 import { useWorkingCopy } from './useWorkingCopy'
 import { useCopyLoad } from './useCopyLoad'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
 import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -308,6 +309,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
     apply: (name, value) => setField(name, value, 'draft:restore'),
+    label: () => recordTitle(fields.value, values) || (resolveLocalized(findCollection(schema.value, collection)?.label?.singular, deps.lang?.() ?? 'en') ?? humanizeFieldName(collection)),
+    fieldLabel: (name) => resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
   })
 
   function applySaved(saved: Document) {
@@ -327,7 +330,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   async function recheckSession(): Promise<void> {
     await auth.checkSession()
-    if (!isLeavingForAccount()) await schemaStore.load()
+    if (!isAccountChanged()) await schemaStore.load()
   }
 
   const actions = useEditFormActions({
@@ -381,7 +384,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
-    confirmAccount: () => auth.leaveIfAccountChanged(),
     editorOpen,
     toasts: useToast(),
     locale,

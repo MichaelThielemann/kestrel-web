@@ -1,5 +1,5 @@
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { isLeavingForAccount } from '../utils/account-state'
+import { computed, getCurrentScope, onMounted, onScopeDispose, onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { beforeAccountLeave, isLeavingForAccount } from '../utils/account-state'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { renameOrMove, setMediaMeta } from '#kestrel-admin/actions/media'
@@ -133,6 +133,11 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     draft.value = back.draft
     restoring = false
   }
+
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(opts.enabled && dirty.value
+    ? [{ kind: 'lost' as const, what: file.value?.filename ?? '', text: [draft.value.filename, draft.value.alt].join('\n') }]
+    : []))
+  if (getCurrentScope()) onScopeDispose(stopReporting)
 
   function onBeforeUnload(e: BeforeUnloadEvent) {
     if (!dirty.value || isLeavingForAccount()) return

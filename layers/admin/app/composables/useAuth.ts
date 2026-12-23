@@ -1,12 +1,14 @@
 import type { Ref } from 'vue'
-import { holdAccount, isLeavingForAccount, isOtherAccount, startAccountLeave } from '../utils/account-state'
+import { holdAccount, isAccountChanged, isOtherAccount, publishAccount } from '../utils/account-state'
+import { useAccountChange } from './useAccountChange'
+import { useAccountGuard } from './useAccountGuard'
 import { useAccountReset } from './useAccountReset'
 import { ADMIN_BOOTSTRAP_ROUTES, ADMIN_OPTIONAL_BOOTSTRAP_ROUTES } from '#kestrel-core/fixed-routes'
 import type { Identity, LoginResponse } from '#kestrel-admin/types/api'
 import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
 import type { ApiRoute } from '../utils/capabilities'
-import { apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
@@ -60,6 +62,12 @@ export function useSigningOut(): Ref<boolean> {
   return useState<boolean>('kestrel-signing-out', () => false)
 }
 
+/** Asks the server who is signed in without touching the session state of the page. */
+export function useSessionProbe() {
+  const api = useApi()
+  return { me: (headers: Record<string, string>) => api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me.path, { method: ADMIN_BOOTSTRAP_ROUTES.me.method, headers }) }
+}
+
 export function useAuth() {
   const state = useState<AuthState>('kestrel-auth', () => ({ identity: null, checked: false, error: null }))
   const signingOut = useSigningOut()
@@ -69,39 +77,27 @@ export function useAuth() {
   const toast = useToast()
   const schema = useSchema()
   const resetAccount = useAccountReset()
+  const change = useAccountChange()
+  const guard = useAccountGuard()
+  const site = useRuntimeConfig().app.baseURL
   const capabilities = useCapabilities()
 
   async function checkSession() {
     try {
       const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
-      if (isLeavingForAccount()) return false
+      publishAccount(site, me.id)
       if (isOtherAccount(me.id)) {
-        await leaveForAccount()
+        await change.notice(me)
         return false
       }
-      holdAccount(me.id)
+      if (isAccountChanged()) change.returned()
+      holdAccount(me.id, me.claims.username ?? me.id)
       state.value = { identity: me, checked: true, error: null }
       signingOut.value = false
     } catch (e) {
       state.value = sessionStateFor(e, t)
     }
     return state.value.identity !== null
-  }
-
-  async function leaveForAccount() {
-    const kept = startAccountLeave()
-    resetAccount()
-    await kept
-    reloadNuxtApp({ force: true })
-  }
-
-  async function leaveIfAccountChanged() {
-    try {
-      const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
-      if (isOtherAccount(me.id)) await leaveForAccount()
-    } catch {
-      return
-    }
   }
 
   async function ensureSession() {
@@ -112,7 +108,8 @@ export function useAuth() {
   async function login(username: string, password: string, code?: string) {
     resetAccount()
     const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, { body: code === undefined ? { username, password } : { username, password, code } })
-    holdAccount(r.identity.id)
+    holdAccount(r.identity.id, r.identity.claims.username ?? r.identity.id)
+    publishAccount(site, r.identity.id)
     state.value = { identity: r.identity, checked: true, error: null }
     signingOut.value = false
     return r
@@ -128,9 +125,17 @@ export function useAuth() {
   }
 
   async function logout() {
+    try {
+      await guard.check()
+    } catch (e) {
+      if (apiErrorCode(e) === 'ACCOUNT_CHANGED') return
+    }
     signingOut.value = true
     await logoutAndReset({
-      call: () => api(ADMIN_BOOTSTRAP_ROUTES.logout),
+      call: async () => {
+        await api(ADMIN_BOOTSTRAP_ROUTES.logout)
+        publishAccount(site, '')
+      },
       reset,
       navigate: (to) => navigateTo(to),
       toast,
@@ -144,6 +149,7 @@ export function useAuth() {
   }
 
   async function changePassword(currentPassword: string, newPassword: string) {
+    await guard.check()
     await api(capabilities.route('changePassword'), { body: { currentPassword, newPassword } })
   }
 
@@ -153,7 +159,6 @@ export function useAuth() {
     username: computed(() => state.value.identity?.claims.username ?? ''),
     error: computed(() => state.value.error),
     checkSession,
-    leaveIfAccountChanged,
     ensureSession,
     login,
     startSecondFactorSetup,

@@ -12,6 +12,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 import { hasUnsavedChanges } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { EditorExpose } from '../utils/editor-expose'
 import { draftKey, type DraftEntry } from '../utils/draft-store'
+import { useAccountChange } from '../composables/useAccountChange'
 import CollectionEditor from './CollectionEditor.vue'
 
 const drafts = vi.hoisted(() => ({ entries: new Map<string, DraftEntry>() }))
@@ -599,16 +600,19 @@ describe('CollectionEditor when the session expired while editing', () => {
     expect(sessionToasts()).toHaveLength(0)
   })
 
-  it('writes nothing and loads the page again when the session has passed to another account since it expired', async () => {
+  it('writes nothing and keeps the input on the page when the session has passed to another account since it expired', async () => {
     reload.mockClear()
     const { wrapper, writes } = await signedInEditor({ id: 'u2', username: 'grace' })
 
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(reload).toHaveBeenCalledOnce())
+    await until(() => expect(useAccountChange().pending.value).not.toBeNull())
     await flushPromises()
 
     expect(writes).toHaveLength(1)
-    expect(useAuth().identity.value?.id).not.toBe('u2')
+    expect(useAuth().identity.value?.id).toBe('u1')
+    expect(useAccountChange().pending.value).toMatchObject({ name: 'grace', previous: 'ada' })
+    expect(reload).not.toHaveBeenCalled()
+    expect(wrapper.get('input').element.value).toBe('New title')
   })
 
   it('leaves the session alone after a save that never met an expired session', async () => {

@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, reactive } from 'vue'
 import { draftKey, type DraftEntry, type DraftStore } from '../utils/draft-store'
-import { startAccountLeave } from '../utils/account-state'
+import { collectLeaveItems } from '../utils/account-state'
 import { useEditDraft, type UseEditDraftOptions } from './useEditDraft'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
 
@@ -50,6 +50,33 @@ async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftSto
 }
 
 describe('useEditDraft', () => {
+  it('offers to copy what was typed where the browser keeps no draft', async () => {
+    const { store } = memoryStore()
+    const { wrapper, values, draft } = await mountDraft({ store: { ...store, put: () => Promise.resolve() } })
+    await draft.begin()
+    values.title = 'Typed'
+    await nextTick()
+
+    await expect(collectLeaveItems()).resolves.toEqual([{ kind: 'lost', what: 'pages', text: 'title: Typed' }])
+    wrapper.unmount()
+  })
+
+  it('leaves an older draft that is still on offer until the person replaces it with the new text', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Old draft', teaser: '' }) })
+    const { wrapper, values, draft } = await mountDraft({ store })
+    await draft.begin()
+    values.title = 'New text'
+    await nextTick()
+
+    const [item] = await collectLeaveItems()
+    expect(entries.get(KEY)?.values).toEqual({ title: 'Old draft', teaser: '' })
+    expect(item).toMatchObject({ kind: 'older-draft', what: 'pages', text: 'title: New text' })
+    if (item?.kind === 'older-draft') await item.replace()
+
+    expect(entries.get(KEY)?.values).toEqual({ title: 'New text' })
+    wrapper.unmount()
+  })
+
   it('keeps what was just typed before the page is left for another account', async () => {
     const { store, entries } = memoryStore()
     const { wrapper, values, draft } = await mountDraft({ store, delayMs: 60_000 })
@@ -57,8 +84,9 @@ describe('useEditDraft', () => {
     values.title = 'Typed'
     await nextTick()
 
-    await startAccountLeave()
+    const report = await collectLeaveItems()
 
+    expect(report).toEqual([{ kind: 'kept', what: 'pages' }])
     expect(entries.get(KEY)?.values).toEqual({ title: 'Typed' })
     wrapper.unmount()
   })

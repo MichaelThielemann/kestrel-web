@@ -5,22 +5,21 @@ import type { ApiClient, ApiRequestOptions } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
 import { makeReauthInterceptor } from '../utils/reauth'
 import { setRequestId } from '#kestrel-core/app/utils/request-id'
-import { refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
+import { ApiError, refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
-import { isLeavingForAccount } from '../utils/account-state'
+import { suspectAccount } from '../utils/account-state'
+import { BACKGROUND_HEADER, useAccountGuard } from './useAccountGuard'
 import { noteAdminWrite } from '../utils/record-lists'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
-/** The header that marks a request as no activity for the server's idle limit. */
-export const BACKGROUND_HEADER = 'x-kestrel-background'
-
 export function useAdminApi(): ApiClient {
   const router = useRouter()
   const idleLimit = useIdleLimit()
-  const onResponseError = makeReauthInterceptor({
+  const guard = useAccountGuard()
+  const onReauth = makeReauthInterceptor({
     currentPath: () => router.currentRoute.value.fullPath,
     reset: () => useAuth().reset(),
     navigate: async (to) => {
@@ -31,13 +30,26 @@ export function useAdminApi(): ApiClient {
     hasUnsavedChanges,
     idleMinutes: () => idleMinutesReached(idleLimit.value, Date.now()),
   })
+  const onResponseError = (ctx: Parameters<typeof onReauth>[0]) => {
+    if (ctx.response?.status === 401) suspectAccount()
+    return onReauth(ctx)
+  }
   const base = { baseURL: MOUNT_PATH, retry: 0, credentials: 'same-origin', onRequest: setRequestId, onResponse: refuseAnswerFromFront } as const
   const client = $fetch.create({ ...base, onResponseError })
   const unloading = $fetch.create(base)
   const reauth = useReauth()
   const once = async <T>(route: ApiRoute, { background, keepalive, ...options }: ApiRequestOptions): Promise<T> => {
-    if (route.method !== 'GET' && isLeavingForAccount()) return new Promise<T>(() => {})
     try {
+      if (route.method !== 'GET') {
+        const wait = guard.check()
+        if (wait !== null) {
+          if (keepalive === true) {
+            wait.catch(() => {})
+            throw new ApiError(400, '', 'ACCOUNT_UNCHECKED')
+          }
+          await wait
+        }
+      }
       const send = keepalive === true ? unloading : client
       const answer = boundaryCast<T>(await send(route.path, {
         ...options,

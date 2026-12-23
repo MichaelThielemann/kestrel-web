@@ -1,8 +1,11 @@
 import { boundaryCast } from '#kestrel/cast'
+import { UploadTransportError } from '../utils/upload-transport-error'
+import { useAccountGuard } from './useAccountGuard'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiUrl } from '../utils/capabilities'
 import { newRequestId, REQUEST_ID_HEADER } from '#kestrel-core/app/utils/request-id'
-import { answeredByServer, ApiError, toApiError } from '#kestrel-core/app/utils/api-error'
+import type { ApiError} from '#kestrel-core/app/utils/api-error';
+import { answeredByServer, toApiError } from '#kestrel-core/app/utils/api-error'
 
 export interface UploadProgress { loaded: number; total: number; percent: number }
 
@@ -18,18 +21,6 @@ export interface UploadRequestOptions {
 }
 
 export type UploadTransport = <T>(route: ApiRoute, body: FormData, options?: UploadRequestOptions) => Promise<T>
-
-/**
- * An upload that failed without an answer from kestrel or the host server: no answer at all (`NETWORK`, `ABORTED`,
- * `TIMEOUT` with status 0), or an answer that `answeredByServer` does not count as theirs, such as a proxy or
- * gateway page, also one written as JSON. Its code is
- * `PAYLOAD_TOO_LARGE` (413), `TIMEOUT` (408, 504), `UNAVAILABLE` (502, 503) or `HTTP`; `status` keeps the HTTP status.
- * A 2xx answer whose body is not a JSON object, or that arrived after a redirect away from the requested address
- * (a sign-in or block page), is an `HTTP` failure too. `reached` is false.
- */
-export class UploadTransportError extends ApiError {
-  override readonly reached = false
-}
 
 function transportError(status: number, message: string, code: string, requestId: string): UploadTransportError {
   return new UploadTransportError(status, message, code, false, undefined, undefined, undefined, { requestId })
@@ -61,7 +52,13 @@ function errorAnswer(xhr: XMLHttpRequest, data: unknown, requestId: string): Api
 }
 
 export function useUploadTransport(): UploadTransport {
+  const guard = useAccountGuard()
   return function uploadRequest<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions = {}): Promise<T> {
+    const wait = guard.check()
+    return wait === null ? send<T>(route, body, options) : wait.then(() => send<T>(route, body, options))
+  }
+
+  function send<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions): Promise<T> {
     const { onProgress, signal, timeoutMs } = options
     const requestId = newRequestId()
     return new Promise<T>((resolve, reject) => {

@@ -1,4 +1,5 @@
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
+import { isAccountChanged } from '../utils/account-state'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { ApiClient, ApiRequestOptions, Translate } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
@@ -98,6 +99,6 @@ export function useSchema() {
     forbidden: computed(() => state.value.forbidden === true),
     load: () => loadSchemaInto(state, api, scope, t),
     clear,
-    refresh: (): Promise<SchemaOutcome> => refreshSchemaInto(state, api, scope),
+    refresh: (): Promise<SchemaOutcome> => (isAccountChanged() ? Promise.resolve('ok') : refreshSchemaInto(state, api, scope)),
   }
 }

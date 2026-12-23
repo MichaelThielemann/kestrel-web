@@ -1,4 +1,5 @@
 import { onUnmounted, shallowReactive, shallowRef, type ShallowRef } from 'vue'
+import { onAccountReset } from '../utils/account-state'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -51,6 +52,11 @@ function stop(poller: Poller): void {
   if (poller.onVisible) { document.removeEventListener('visibilitychange', poller.onVisible); poller.onVisible = null }
   for (const subscription of poller.subscriptions) subscription.waiting = false
 }
+
+onAccountReset(() => {
+  for (const poller of pollers.values()) stop(poller)
+  pollers.clear()
+})
 
 function schedule(id: string, poller: Poller, ms: number): void {
   clearTimer(poller)

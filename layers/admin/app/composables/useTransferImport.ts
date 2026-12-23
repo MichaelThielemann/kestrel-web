@@ -1,4 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
@@ -62,6 +63,8 @@ export function useTransferImport(areaOf: (area: string) => string) {
     const failed = job.value
     return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
   })
+
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(uploading.value && file.value !== null ? [{ kind: 'upload' as const, what: file.value.name }] : []))
 
   function stopPolling() {
     if (timer !== null) clearTimeout(timer)
@@ -275,6 +278,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
   })
 
   onUnmounted(() => {
+    stopReporting()
     disposed = true
     stopPolling()
     abort?.abort()

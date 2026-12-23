@@ -1,0 +1,126 @@
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus } from 'h3'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { beforeAccountLeave } from '../utils/account-state'
+import { useAccountChange } from './useAccountChange'
+import { useAdminApi } from './useAdminApi'
+import { useAuth } from './useAuth'
+import { useUploadTransport } from './useUploadTransport'
+
+const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
+mockNuxtImport('reloadNuxtApp', () => reload)
+
+const server = { account: 'u1', meStatus: 200, writes: 0 }
+const unregister: (() => void)[] = []
+const stops: (() => void)[] = []
+
+function serve() {
+  const identity = () => ({ id: server.account, claims: { username: server.account, roles: ['admin'] } })
+  unregister.push(registerEndpoint('/api/me', { method: 'GET', handler: (event) => {
+    if (server.meStatus === 200) return identity()
+    setResponseStatus(event, server.meStatus)
+    return { error: 'down', code: 'INTERNAL', retryable: false }
+  } }))
+  unregister.push(registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 't', identity: identity() }) }))
+  unregister.push(registerEndpoint('/api/things', { method: 'POST', handler: () => ({ n: ++server.writes }) }))
+}
+
+afterEach(() => {
+  unregister.splice(0).forEach((stop) => stop())
+  stops.splice(0).forEach((stop) => stop())
+  useAuth().reset()
+  localStorage.clear()
+  sessionStorage.clear()
+  vi.restoreAllMocks()
+  Object.assign(server, { account: 'u1', meStatus: 200, writes: 0 })
+  reload.mockClear()
+})
+
+async function signedIn() {
+  serve()
+  await useAuth().login('u1', 'secret')
+  let api!: ReturnType<typeof useAdminApi>
+  let upload!: ReturnType<typeof useUploadTransport>
+  const host = await mountSuspended(defineComponent({ setup: () => { api = useAdminApi(); upload = useUploadTransport(); return () => h('div') } }))
+  stops.push(() => host.unmount())
+  return { write: () => api({ method: 'POST', path: '/things' }, { body: {} }), upload: () => upload({ method: 'POST', path: '/things' }, new FormData()) }
+}
+
+function otherTabSignsIn(id: string) {
+  server.account = id
+  localStorage.setItem('kestrel-admin-account:/', id)
+}
+
+const codeOf = (run: Promise<unknown>) => run.then(() => 'sent', (e: unknown) => apiErrorCode(e))
+
+describe('a write while another account is signed in', () => {
+  it('is sent while the same account is signed in', async () => {
+    const { write } = await signedIn()
+    await expect(codeOf(write())).resolves.toBe('sent')
+    expect(server.writes).toBe(1)
+  })
+
+  it('is refused without being sent, for requests and for uploads', async () => {
+    const { write, upload } = await signedIn()
+    otherTabSignsIn('u2')
+
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')
+    await expect(codeOf(upload())).resolves.toBe('ACCOUNT_CHANGED')
+    expect(server.writes).toBe(0)
+  })
+
+  it('is refused after a sign-out in another tab', async () => {
+    const { write } = await signedIn()
+    localStorage.setItem('kestrel-admin-account:/', '')
+
+    await expect(codeOf(write())).resolves.toBe('SIGNED_OUT')
+    expect(server.writes).toBe(0)
+  })
+
+  it('asks the server when the browser keeps no storage, and refuses without an answer', async () => {
+    const { write } = await signedIn()
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
+
+    await expect(codeOf(write())).resolves.toBe('sent')
+    server.meStatus = 500
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_UNCHECKED')
+    server.meStatus = 200
+    server.account = 'u2'
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')
+    expect(server.writes).toBe(1)
+  })
+})
+
+describe('the change of account', () => {
+  it('loads the page again at once when nothing is unsaved', async () => {
+    const { write } = await signedIn()
+    otherTabSignsIn('u2')
+
+    await codeOf(write())
+    await flushPromises()
+
+    expect(reload).toHaveBeenCalledOnce()
+    expect(useAccountChange().pending.value).toBeNull()
+  })
+
+  it('waits for the person while something cannot be kept, and asks again on the next write', async () => {
+    const { write } = await signedIn()
+    stops.push(beforeAccountLeave(() => Promise.resolve([{ kind: 'lost', what: 'photo.jpg', text: 'typed' }])))
+    otherTabSignsIn('u2')
+
+    await codeOf(write())
+    expect(reload).not.toHaveBeenCalled()
+    const change = useAccountChange()
+    expect(change.pending.value).toMatchObject({ name: 'u2', previous: 'u1', open: true, items: [{ kind: 'lost', what: 'photo.jpg' }] })
+
+    change.dismiss()
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')
+    expect(change.pending.value?.open).toBe(true)
+
+    await change.reload()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+})

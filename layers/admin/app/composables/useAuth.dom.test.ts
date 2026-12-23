@@ -1,6 +1,6 @@
-import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { defineComponent, h } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { useAuth } from './useAuth'
 import { useSchema } from './useSchema'
@@ -19,6 +19,9 @@ const Probe = defineComponent({
   },
   render() { return h('span') },
 })
+
+const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
+mockNuxtImport('reloadNuxtApp', () => reload)
 
 describe('useAuth login', () => {
   const unregisterAll: (() => void)[] = []
@@ -45,7 +48,7 @@ describe('useAuth login', () => {
     wrapper.unmount()
   })
 
-  it('loads the schema again after the session turns out to belong to another user', async () => {
+  it('loads the page again after the session turns out to belong to another user', async () => {
     unregisterAll.push(registerEndpoint('/api/login', {
       method: 'POST',
       handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
@@ -64,10 +67,9 @@ describe('useAuth login', () => {
     meIdentity = { id: 'u2', claims: { username: 'berta', roles: ['editor'] } }
     await wrapper.vm.auth.checkSession()
 
-    expect(useSchema().schema.value).toBeNull()
-    await useSchema().load()
-    expect(schemaRequests).toBe(2)
-
+    expect(reload).toHaveBeenCalledOnce()
+    expect(wrapper.vm.auth.identity.value?.id).toBe('u1')
+    expect(schemaRequests).toBe(1)
     wrapper.unmount()
   })
 })

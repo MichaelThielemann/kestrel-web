@@ -5,7 +5,7 @@ import { computed, defineComponent, h } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { useMediaUpload } from './useMediaUpload'
-import { UploadTransportError } from './useUploadTransport'
+import { UploadTransportError } from '../utils/upload-transport-error'
 import { plainText } from '../utils/display-text'
 
 const transportControl = vi.hoisted(() => {

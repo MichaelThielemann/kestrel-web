@@ -1,4 +1,5 @@
 import { ref, computed, getCurrentScope, onScopeDispose } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
 import type { MediaItem, Provenance } from '#kestrel-admin/types/api'
 import { upload } from '#kestrel-admin/actions/media'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
@@ -79,6 +80,9 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   if (getCurrentScope()) onScopeDispose(() => { disposed = true; runner.dispose() })
 
   const unsettled = (i: UploadItem) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing'
+
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(queue.value.filter(unsettled).map((item) => ({ kind: 'upload' as const, what: item.filename }))))
+  if (getCurrentScope()) onScopeDispose(stopReporting)
 
   function clearFinished() {
     queue.value = queue.value.filter(unsettled)

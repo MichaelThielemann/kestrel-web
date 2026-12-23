@@ -2254,11 +2254,13 @@
 - A late status of a cancelled export no longer replaces the export started after it.
 - The messages and the unread count of the previous account are cleared on sign-out and on a change of account.
 - A schema load or refresh started for the previous account no longer answers for the next one.
-- A change of account leaves nothing of the previous one in the admin: toasts and their undo actions, the block
-  clipboard, the search, the failed-event count and the followed transfer import are emptied. Each account finds its own
-  import again after signing back in.
-- When the session turns out to belong to another account, the admin loads the page again. Unsaved input stays with the
-  account that typed it, and a save after an expired session writes nothing under the other one.
+- When another account signs in in the same browser, the admin writes nothing more from a page of the first one:
+  every request that changes something, uploads included, is refused without being sent, and so is one for which the
+  server cannot say who is signed in. A dialog names the new account, the draft that was kept, and what a reload would
+  lose or abort, with the text to copy; an older draft is replaced only on request. With nothing unsaved the page loads
+  again at once and says so.
+- Copied blocks, the last media folder and the followed transfer import are kept per account. Toasts, the search, the
+  notifications and the failed-event count of the previous account are emptied.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in
   the library.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message

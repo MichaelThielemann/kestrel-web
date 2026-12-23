@@ -1,6 +1,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { readableValues } from '../utils/readable-values'
 import type { Ref } from 'vue'
-import { beforeAccountLeave } from '../utils/account-state'
+import { beforeAccountLeave, type LeaveItem } from '../utils/account-state'
 import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
 
@@ -23,6 +24,9 @@ export interface UseEditDraftOptions {
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
+  /** What the person calls the record, and each of its fields; named when the page says what a reload keeps or loses. */
+  label?: () => string
+  fieldLabel?: (name: string) => string
   /** Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. */
   apply: (name: string, value: unknown) => void
   store?: DraftStore
@@ -79,13 +83,21 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   if (opts.valuesRevision) watch(opts.valuesRevision, schedule)
   else watch(values, schedule, { deep: true })
 
-  const stopKeeping = beforeAccountLeave(() => {
-    if (timer !== null) writeNow()
-    return queue
-  })
+  async function leaveReport(): Promise<LeaveItem[]> {
+    if (!started || opts.dirtyKeys().length === 0) return []
+    const what = opts.label?.() ?? opts.collection
+    const changed = Object.fromEntries(opts.dirtyKeys().map((name) => [name, values[name]]))
+    const text = readableValues(changed, opts.fieldLabel ?? ((name) => name))
+    if (offer.value !== null) return [{ kind: 'older-draft', what, text, replace: async () => { offer.value = null; writeNow(); await queue } }]
+    writeNow()
+    await queue
+    const stored = await readWithin(store.get(key()))
+    return stored !== undefined && valuesEqual(stored.values, snapshotValues(changed)) ? [{ kind: 'kept', what }] : [{ kind: 'lost', what, text }]
+  }
+  const stopReporting = beforeAccountLeave(leaveReport)
 
   onUnmounted(() => {
-    stopKeeping()
+    stopReporting()
     if (started && offer.value === null && (timer !== null || opts.dirtyKeys().length > 0)) writeNow()
     if (timer !== null) clearTimeout(timer)
     timer = null

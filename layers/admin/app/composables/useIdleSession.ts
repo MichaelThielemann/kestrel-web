@@ -1,4 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { suspectAccount } from '../utils/account-state'
 import { ACTIVITY_EVENTS, ACTIVITY_SIGNAL_MS, idleMinutes, isSessionTimes, sessionActivityOf, warningLeadSeconds, type SessionTimes } from '../utils/idle-session'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { hasUnsavedChanges } from './useUnsavedGuard'
@@ -76,6 +77,7 @@ export function useIdleSession() {
   }
 
   function expire(): void {
+    suspectAccount()
     clearTimers()
     endsAt.value = null
     state.value = 'expired'

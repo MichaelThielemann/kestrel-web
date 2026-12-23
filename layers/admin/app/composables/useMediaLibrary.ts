@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted } from 'vue'
+import { heldAccount } from '../utils/account-state'
 import { useRoute, useRouter } from '#imports'
 import type { ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
@@ -25,10 +26,12 @@ function refusesTextSearch(e: unknown): boolean {
 
 export type SortField = 'filename' | 'size' | 'createdAt'
 
+const lastFolderKey = (): string => (heldAccount.value === null ? LAST_FOLDER_KEY : `${LAST_FOLDER_KEY}:${heldAccount.value}`)
+
 export function getLastMediaFolder(): string {
   if (!import.meta.client) return ''
   try {
-    return localStorage.getItem(LAST_FOLDER_KEY) ?? ''
+    return localStorage.getItem(lastFolderKey()) ?? ''
   } catch {
     return ''
   }
@@ -37,7 +40,7 @@ export function getLastMediaFolder(): string {
 function rememberMediaFolder(path: string): void {
   if (!import.meta.client) return
   try {
-    localStorage.setItem(LAST_FOLDER_KEY, path)
+    localStorage.setItem(lastFolderKey(), path)
   // eslint-disable-next-line no-empty
   } catch {}
 }

@@ -1,10 +1,7 @@
 import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { BlockRow } from '../utils/block-tree'
-import { CLIPBOARD_STORAGE_KEY } from '../utils/block-clipboard'
 import { useAdminSearch } from './useAdminSearch'
 import { useAuth } from './useAuth'
-import { useBlockClipboard } from './useBlockClipboard'
 import { useToast } from './useToast'
 import { TRANSFER_IMPORT_KEY, useTransferTracker } from './useTransferTracker'
 
@@ -24,6 +21,7 @@ afterEach(() => {
   unregister.splice(0).forEach((stop) => stop())
   useAuth().reset()
   localStorage.clear()
+  sessionStorage.clear()
   account.id = 'u1'
   reload.mockClear()
 })
@@ -62,28 +60,9 @@ describe('a change of account', () => {
     expect(useState<number>('kestrel-admin-dead-letter-count').value).toBe(0)
   })
 
-  it('empties the block clipboard, also the copy on the system clipboard', async () => {
-    server()
-    await signIn('u1')
-    let system = ''
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { readText: () => Promise.resolve(system), writeText: (text: string) => { system = text; return Promise.resolve() } } })
-    const block: BlockRow = { id: 'b1', type: 'text', props: { body: 'private' }, slots: {} }
-    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }
-    const clipboard = useBlockClipboard({ blocks: ref([block]), paste: vi.fn() }, { t: (key) => key, toast })
-    await clipboard.copy('b1')
-
-    await signIn('u2')
-    await clipboard.refresh()
-
-    expect(localStorage.getItem(CLIPBOARD_STORAGE_KEY)).toBeNull()
-    expect(clipboard.clipboardCount.value).toBe(0)
-    vi.unstubAllGlobals()
-  })
-
   it('loads the page again, without taking on the new account, when the session belongs to another one', async () => {
     server()
     await signIn('u1')
-    useToast().success('saved', 0)
     const auth = useAuth()
     account.id = 'u2'
 
@@ -91,6 +70,6 @@ describe('a change of account', () => {
 
     expect(reload).toHaveBeenCalledOnce()
     expect(auth.identity.value?.id).toBe('u1')
-    expect(useToast().items).toEqual([])
+    expect(sessionStorage.getItem('kestrel-admin-account-changed')).toBe('u2')
   })
 })

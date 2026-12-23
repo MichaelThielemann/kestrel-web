@@ -8,7 +8,8 @@ import { createFolder, deleteItems, renameOrMove, setMediaFraming, setMediaMeta,
 import type { UploadItem } from '../composables/useMediaUpload'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { FAILURE_TOAST_MS } from './steps/notify'
-import { UploadTransportError, type UploadRequestOptions, type UploadTransport } from '../composables/useUploadTransport'
+import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
+import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
 import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 

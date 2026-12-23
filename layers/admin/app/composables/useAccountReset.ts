@@ -1,7 +1,7 @@
-import { holdAccount } from '../utils/account-state'
+import { holdAccount, runAccountResets } from '../utils/account-state'
 import { clearRecordLists } from '../utils/record-lists'
 import { useAdminSearch } from './useAdminSearch'
-import { clearBlockClipboard } from './useBlockClipboard'
+import { useAccountChange } from './useAccountChange'
 import { clearDeadLetterCount } from './useDeadLetterCount'
 import { clearInboxState } from './useInbox'
 import { clearInsightsState } from './useInsights'
@@ -20,6 +20,7 @@ export function useAccountReset(): () => void {
   const schema = useSchema()
   const search = useAdminSearch()
   const epoch = useAccountEpoch()
+  const change = useAccountChange()
   return () => {
     holdAccount(null)
     schema.clear()
@@ -28,7 +29,8 @@ export function useAccountReset(): () => void {
     clearRecordLists()
     clearDeadLetterCount()
     clearTransferTracker()
-    clearBlockClipboard()
+    runAccountResets()
+    change.clear()
     useToast().clear()
     useReauth().settle(false)
     search.hide()

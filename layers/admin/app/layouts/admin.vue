@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { useAccountWatch } from '#kestrel-admin/composables/useAccountWatch'
 import '#kestrel-admin/assets/scss/main.scss'
 import { EDITOR_RAIL_MIN_PX, RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import { adminFaviconHref } from '#kestrel-admin/utils/admin-favicon'
@@ -19,6 +20,7 @@ import { useTheme } from '#kestrel-admin/composables/useTheme'
 
 useAdminBodyClass()
 const accountEpoch = useAccountEpoch()
+useAccountWatch()
 const { authenticated } = useAuth()
 const capabilities = useCapabilities()
 const { hasAccess: hasSystemAccess } = useSystemTabs()
@@ -67,6 +69,7 @@ useHead(() => ({
   <KestrelUiPortalHost />
   <KestrelReauthDialog v-if="authenticated" />
   <KestrelIdleSessionDialog v-if="authenticated" />
+  <KestrelAccountChangeDialog v-if="authenticated" />
   <KestrelBootFailure v-if="failed" :error="failure" />
   <KestrelNoRole v-else-if="noRole" />
   <div v-else class="admin" :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }" :data-theme="theme">
