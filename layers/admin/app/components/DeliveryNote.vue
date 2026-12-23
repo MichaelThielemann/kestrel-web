@@ -67,7 +67,7 @@ const { t } = useT()
       }
     }
 
-    &[data-tone='failed'] &__head {
+    &[data-tone='failed'] .delivery-note__head {
       color: var(--k-text);
 
       > svg {

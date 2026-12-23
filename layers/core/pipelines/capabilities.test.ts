@@ -63,8 +63,8 @@ describe("collectionVerbs", () => {
   });
 
   it("returns the fixed pipeline names for settings and redirects without restating the naming rule", () => {
-    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence" });
-    expect(collectionVerbs("redirects", { kind: "single", fields: {} })).toEqual({ get: "getRedirects", set: "setRedirects", presence: "touchRedirectsPresence", leavePresence: "leaveRedirectsPresence" });
+    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence", typeStatus: "settingsTypeStatus" });
+    expect(collectionVerbs("redirects", { kind: "single", fields: {} })).toEqual({ get: "getRedirects", set: "setRedirects", presence: "touchRedirectsPresence", leavePresence: "leaveRedirectsPresence", typeStatus: "redirectsTypeStatus" });
   });
 
   it("adds the delivery verbs only for pages and the reference verbs for every multi collection", () => {

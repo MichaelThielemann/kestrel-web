@@ -8,7 +8,6 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
-import { typeStatusPipeline } from '#kestrel-core/pipelines/delivery-names'
 
 const POLL_MS = 2000
 const EXPORT_WAIT_MS = 60_000
@@ -72,8 +71,8 @@ export function useStaleStatus() {
 
   async function listTypes(next: StaleStatus): Promise<TypeStatus[]> {
     if (next.failures.total + next.withheld.redirected + next.withheld.gone === 0) return []
-    const names = (schema.value?.collections ?? []).map((collection) => typeStatusPipeline(collection.name)).filter((name) => capabilities.hasPipeline(name))
-    return Promise.all(names.map((name) => api<TypeStatus>(capabilities.pipelineRoute(name), { background: true })))
+    const managed = (schema.value?.collections ?? []).filter((collection) => capabilities.hasVerb(collection.name, 'typeStatus'))
+    return Promise.all(managed.map((collection) => api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true })))
   }
 
   async function load(): Promise<void> {

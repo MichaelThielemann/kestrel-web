@@ -319,14 +319,6 @@
       ],
       "actions": [],
       "capabilities": {
-        "get": {
-          "method": "GET",
-          "path": "/settings"
-        },
-        "set": {
-          "method": "PUT",
-          "path": "/settings"
-        },
         "presence": {
           "method": "POST",
           "path": "/settings/presence"
@@ -334,6 +326,18 @@
         "leavePresence": {
           "method": "DELETE",
           "path": "/settings/presence"
+        },
+        "typeStatus": {
+          "method": "GET",
+          "path": "/admin/delivery-status/settings"
+        },
+        "get": {
+          "method": "GET",
+          "path": "/settings"
+        },
+        "set": {
+          "method": "PUT",
+          "path": "/settings"
         }
       }
     },
@@ -470,14 +474,6 @@
       ],
       "actions": [],
       "capabilities": {
-        "get": {
-          "method": "GET",
-          "path": "/redirects"
-        },
-        "set": {
-          "method": "PUT",
-          "path": "/redirects"
-        },
         "presence": {
           "method": "POST",
           "path": "/redirects/presence"
@@ -485,6 +481,18 @@
         "leavePresence": {
           "method": "DELETE",
           "path": "/redirects/presence"
+        },
+        "typeStatus": {
+          "method": "GET",
+          "path": "/admin/delivery-status/redirects"
+        },
+        "get": {
+          "method": "GET",
+          "path": "/redirects"
+        },
+        "set": {
+          "method": "PUT",
+          "path": "/redirects"
         }
       }
     },
@@ -732,6 +740,18 @@
           "method": "DELETE",
           "path": "/pages/:id/translations/:locale"
         },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/pages/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/pages"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/pages/:id/:locale/current"
+        },
         "revisions": {
           "method": "GET",
           "path": "/admin/pages/:id/revisions"
@@ -780,17 +800,9 @@
           "method": "DELETE",
           "path": "/pages/:id/presence"
         },
-        "translationState": {
+        "typeStatus": {
           "method": "GET",
-          "path": "/admin/translations/of/pages/:id"
-        },
-        "translationStates": {
-          "method": "GET",
-          "path": "/admin/translations/of/pages"
-        },
-        "markTranslationCurrent": {
-          "method": "POST",
-          "path": "/admin/translations/of/pages/:id/:locale/current"
+          "path": "/admin/delivery-status/pages"
         },
         "trash": {
           "method": "GET",
@@ -1134,6 +1146,18 @@
           "method": "DELETE",
           "path": "/blog/:id/translations/:locale"
         },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/blog/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/blog"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/blog/:id/:locale/current"
+        },
         "revisions": {
           "method": "GET",
           "path": "/admin/blog/:id/revisions"
@@ -1182,17 +1206,9 @@
           "method": "DELETE",
           "path": "/blog/:id/presence"
         },
-        "translationState": {
+        "typeStatus": {
           "method": "GET",
-          "path": "/admin/translations/of/blog/:id"
-        },
-        "translationStates": {
-          "method": "GET",
-          "path": "/admin/translations/of/blog"
-        },
-        "markTranslationCurrent": {
-          "method": "POST",
-          "path": "/admin/translations/of/blog/:id/:locale/current"
+          "path": "/admin/delivery-status/blog"
         },
         "trash": {
           "method": "GET",
@@ -1242,10 +1258,6 @@
     "logout": {
       "method": "POST",
       "path": "/logout"
-    },
-    "matchRedirects": {
-      "method": "POST",
-      "path": "/admin/redirects/match"
     },
     "me": {
       "method": "GET",
@@ -1375,6 +1387,10 @@
       "method": "POST",
       "path": "/admin/media/reconcile/delete"
     },
+    "stripStoredMedia": {
+      "method": "POST",
+      "path": "/admin/media/strip-stored"
+    },
     "listMediaFolders": {
       "method": "GET",
       "path": "/media/folders"
@@ -1459,10 +1475,6 @@
       "method": "GET",
       "path": "/admin/images/sizes"
     },
-    "stripStoredMedia": {
-      "method": "POST",
-      "path": "/admin/media/strip-stored"
-    },
     "syncImages": {
       "method": "POST",
       "path": "/admin/images/sync"
@@ -1526,6 +1538,10 @@
     "serveLlmsFullTxt": {
       "method": "GET",
       "path": "/llms-full.txt"
+    },
+    "matchRedirects": {
+      "method": "POST",
+      "path": "/admin/redirects/match"
     },
     "listAutoRedirects": {
       "method": "GET",

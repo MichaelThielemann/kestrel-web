@@ -2,7 +2,7 @@ import type { WorkflowUi } from "../collections-ui/workflow";
 import { SETTINGS_PIPELINES } from "./base";
 import { collectionPipelines, isGenericCollection } from "./collections";
 import type { CollectionModel, CollectionPipeline } from "./collections";
-import { routedPipelineNames } from "./delivery-names";
+import { routedPipelineNames, typeStatusPipeline } from "./delivery-names";
 import { REDIRECTS_PIPELINES } from "./features/redirects";
 import { PATH_PIPELINES, parentFieldOf } from "./paths";
 import { revisionPipelineNames } from "./features/revisions";
@@ -13,12 +13,12 @@ import { trashPipelineNames } from "./features/trash";
 export const MULTI_VERBS = [
   "list", "listAll", "read", "readAny", "create", "update", "delete", "deleteTranslation", "translationState", "translationStates", "markTranslationCurrent",
   "revisions", "revision", "labelRevision", "restoreRevision", "publishStatus", "referrers", "referrersMany", "previewPath", "tree", "publishAll", "rerender",
-  "presence", "leavePresence",
+  "presence", "leavePresence", "typeStatus",
   "workingCopy", "saveWorkingCopy", "applyWorkingCopy", "discardWorkingCopy", "listWorkingCopies",
   "trash", "restoreFromTrash", "restoreTranslationFromTrash", "purgeTrash", "emptyTrash",
 ] as const;
 
-export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence"] as const;
+export const SINGLE_VERBS = ["get", "getAny", "set", "translationState", "markTranslationCurrent", "presence", "leavePresence", "typeStatus"] as const;
 
 export type MultiVerb = (typeof MULTI_VERBS)[number];
 export type SingleVerb = (typeof SINGLE_VERBS)[number];
@@ -56,7 +56,7 @@ export function collectionVerbs(
   workingCopies = false,
 ): Partial<Record<CollectionVerb, string>> {
   const presence = presencePipelineNames(name);
-  const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave };
+  const presenceVerbs = { presence: presence.touch, leavePresence: presence.leave, typeStatus: typeStatusPipeline(name) };
   if (name === "settings") return { ...SETTINGS_PIPELINES, ...presenceVerbs };
   if (name === "redirects") return { ...REDIRECTS_PIPELINES, ...presenceVerbs };
   if (!isGenericCollection(name)) return {};

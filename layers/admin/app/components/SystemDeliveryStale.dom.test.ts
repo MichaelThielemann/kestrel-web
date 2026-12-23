@@ -62,8 +62,9 @@ describe('SystemDeliveryStale', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: () => answers[Math.min(call++, answers.length - 1)] }))
     unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: 0, outputs: [] }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld } }) }))
-    schema.capabilities = { ...schema.capabilities, pageTypeStatus: { method: 'GET', path: '/admin/delivery-status/pages' } }
-    if (!schema.collections.some((collection) => collection.name === 'pages')) schema.collections = [...schema.collections, { ...pageEditing, capabilities: {} }]
+    const typeStatus = { method: 'GET' as const, path: '/admin/delivery-status/pages' }
+    const pages = schema.collections.find((collection) => collection.name === 'pages') ?? { ...pageEditing, capabilities: {} }
+    schema.collections = [...schema.collections.filter((collection) => collection !== pages), { ...pages, capabilities: { ...pages.capabilities, typeStatus } }]
     await useSchema().load()
     return mountSuspended(SystemDeliveryStale, { attachTo: document.body })
   }
