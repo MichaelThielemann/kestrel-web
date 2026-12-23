@@ -451,6 +451,29 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(dialog()?.querySelector('.media-removal-list__used')?.closest('.media-removal-list__row')?.textContent).toContain('b.jpg')
   })
 
+  it('does not delete while the use of the file is still being checked', async () => {
+    files = [media('f1', 'a.jpg')]
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return { referrers: {}, refusals: { f1: [] } } } }))
+    serveDelete('f1')
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+    const confirm = () => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+    await vi.waitFor(() => expect(confirm()).toBeTruthy())
+
+    expect(confirm()?.disabled).toBe(true)
+    confirm()?.click()
+    expect(deleted).toEqual([])
+    release()
+    await vi.waitFor(() => expect(confirm()?.disabled).toBe(false))
+  })
+
   it('titles the dialog as not deleted and offers no delete when every selected file is in use', async () => {
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
     schema.features = ['references']
@@ -478,7 +501,7 @@ describe('MediaLibrary final delete without the trash', () => {
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')]
     schema.features = ['references']
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => guarded({ f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }, refusals: { f1: [], f2: [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }], f3: [] } }) }))
     for (const id of ['f1', 'f2', 'f3']) serveDelete(id)
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))

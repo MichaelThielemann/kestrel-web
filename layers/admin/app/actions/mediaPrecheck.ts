@@ -28,6 +28,8 @@ export interface DeletePrecheck {
   references: Map<string, ReferenceTo[]>
   /** The file ids the server says it would refuse to delete; an id its answer leaves open is not among them. */
   refused: Set<string>
+  /** The file ids the answer does not say anything about: whether their delete is refused is open. */
+  undecided: Set<string>
   /** The files below the folders being removed. */
   folderFiles: MediaItem[]
   /** Every file was looked up. */
@@ -49,10 +51,11 @@ async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> 
   }
 }
 
-async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused }: DeletePrecheck): Promise<void> {
+async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused, undecided }: DeletePrecheck): Promise<void> {
   const keep = (id: string, refs: ReferenceTo[] | undefined, refusals: DeleteRefusal[] | undefined) => {
     if (refs?.length) references.set(id, refs)
-    if (refusals?.length) refused.add(id)
+    if (refusals === undefined) undecided.add(id)
+    else if (refusals.length) refused.add(id)
   }
   const { deps, many, one } = input
   if (many) {
@@ -71,7 +74,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), refused: new Set(), folderFiles: [], checked: false, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], checked: false, tracked, failure: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
   try {
@@ -83,6 +86,7 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     report.failure = apiErrorText(deps.t, e, deps.t('media.remove.unverified'))
     report.references.clear()
     report.refused.clear()
+    report.undecided.clear()
   }
 })
 

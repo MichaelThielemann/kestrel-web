@@ -53,7 +53,7 @@ const refusedText = computed(() => {
   const n = props.conflicts?.length ?? 0
   if (mountOnlyRefusals.value === n) return n === 1 ? t('list.deleteRefusedMounted') : t('list.deleteRefusedMountedPlural', { n })
   const generic = n === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n })
-  return someMountRefusal.value ? `${generic} ${t('list.deleteRefusedMountedSome')}` : generic
+  return someMountRefusal.value ? `${generic} ${t(n === 1 ? 'list.deleteRefusedMountedAlso' : 'list.deleteRefusedMountedSome')}` : generic
 })
 
 const uncertain = computed(() => props.report !== null && props.report.verifiable && (!props.report.checked || props.report.undecided))

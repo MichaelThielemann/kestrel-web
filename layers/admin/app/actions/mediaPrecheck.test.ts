@@ -52,9 +52,10 @@ describe('previewDeleteItems', () => {
     expect([...report.refused]).toEqual(['a'])
   })
 
-  it('keeps no file where the answer does not say', async () => {
+  it('keeps no file where the answer does not say, and marks it as left open', async () => {
     const { report } = await precheck([{ referrers: { a: [hero] } }], { fileIds: ['a'], many: MANY })
     expect([...report.refused]).toEqual([])
+    expect([...report.undecided]).toEqual(['a'])
   })
 
   it('includes every file below a folder, page by page', async () => {

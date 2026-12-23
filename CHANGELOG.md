@@ -2165,7 +2165,7 @@
   page with child pages or a mounted collection is told why it cannot be deleted before anything is sent, also when the
   navigation links the mount page, and each blocked entry of a selection is listed with its own reasons. A selection is
   deleted without the blocked entries, in the order of what each entry waits for. Files of the media library follow the
-  same answer. The dialog names the pages by title and asks for up to 200 entries in one request.
+  same answer, and their delete cannot be confirmed while their use is still being checked. The dialog names the pages by title and asks for up to 200 entries in one request.
 - Deleting many nested entries sends the deletes in the order the reference check gives instead of trying until they go through; an incomplete check promises no number; refusing to delete one translation because entries are published below it is worded as a warning instead of showing the server text; rich text titles show as words in the slug hints.
 - A dialog that shrank after one of its buttons was pressed centres again once the button is released, and resizing the window during a press no longer moves the button away.
 - A title field written as rich text is read as words in the list, the tree, the search, the trash and wherever a record is named, and stays the record's title.

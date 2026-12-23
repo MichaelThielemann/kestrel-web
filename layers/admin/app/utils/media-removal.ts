@@ -27,6 +27,10 @@ export interface RemovalDialogState {
   files: number
   folders: number
   entries: RemovalEntry[]
+  /** The check of the use is still running; a final delete cannot be confirmed yet. */
+  checking: boolean
+  /** The answer of the check leaves open whether the server deletes some of the files. */
+  undecided: boolean
   /** The site tracks references, but whether these files are in use could not be checked. */
   unverified: boolean
   /** Why the check failed, worded by `failureText`; null when no request failed. */
@@ -54,7 +58,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */

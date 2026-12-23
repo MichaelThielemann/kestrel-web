@@ -128,6 +128,34 @@ describe('removalView after a final delete', () => {
   })
 })
 
+describe('removalView while the use is checked or left open', () => {
+  it('offers no confirmation that counts as checked while the check runs, and says it is checking', () => {
+    const view = removalView(t, deleteState([entry('a')], { checking: true, deletable: null }))
+
+    expect(view.alerts).toEqual([{ variant: 'info', text: en['media.remove.checking'] }])
+  })
+
+  it('promises no number and says it is decided on delete where the answer leaves a file open', () => {
+    const view = removalView(t, deleteState([entry('a'), entry('b')], { undecided: true }))
+
+    expect(view.confirmLabel).toBe('Delete up to 2 files')
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecided'] }])
+  })
+
+  it('says what happens to a file in use whose delete is left open', () => {
+    const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1, undecided: true }))
+
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecidedUsed'] }])
+  })
+
+  it('does not call files unused while files in use are among those sent', () => {
+    const entries = [entry('a', [page('p1')]), { ...entry('b', [page('p2')]), refused: false }, entry('c')]
+    const view = removalView(t, deleteState(entries, { deletable: 2 }))
+
+    expect(view.confirmLabel).toBe('Delete 2 files')
+  })
+})
+
 describe('removalView with folders', () => {
   const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs })
   const inFolder = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ ...entry(id, refs), inFolder: true })

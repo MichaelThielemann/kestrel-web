@@ -328,6 +328,29 @@ describe('CollectionDeleteDialog', () => {
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
   })
 
+  it('announces the lead sentence alone, with the lists outside the alert', async () => {
+    const blocked = [linked('a', link('p1')), linked('b', link('p2'))]
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', report: reportOf({ count: 2, blocked }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const alerts = [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')]
+    expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([en['list.deleteBlockedAll'].replace('{n}', '2')])
+  })
+
+  it('words the refusal of one page with a mount and another referrer in the singular', async () => {
+    const mount = { type: 'settings', id: 'singleton', fields: ['mounts.blog'] }
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 0, total: 1 }, conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    const text = document.body.querySelector('.ui-alert--warning')?.textContent ?? ''
+    expect(text).toContain(en['list.deleteRefusedMountedAlso'])
+    expect(text).not.toContain(en['list.deleteRefusedMountedSome'])
+  })
+
   it('names the blocked entry in the title, as it does a deletable one', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, name: 'Kontakt', report: reportOf({ blocked: [linked('a', link('p1'))] }) },

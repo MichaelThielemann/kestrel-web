@@ -22,3 +22,18 @@ describe('MediaDeleteDialog with one error id for several failed files', () => {
     expect(document.body.querySelector('.ui-alert')?.textContent).not.toContain('(')
   })
 })
+
+describe('MediaDeleteDialog while the use of the files is checked', () => {
+  it('keeps the delete disabled until the check is over', async () => {
+    const wrapper = await mountSuspended(MediaDeleteDialog, { props: { state: null } })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.setProps({ state: removalState('delete', { files: 1, checking: true }) })
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+    await vi.waitFor(() => expect(confirm()).not.toBeNull())
+
+    expect(confirm()?.disabled).toBe(true)
+    expect(document.body.textContent).toContain(en['media.remove.checking'])
+    await wrapper.setProps({ state: removalState('delete', { files: 1 }) })
+    expect(confirm()?.disabled).toBe(false)
+  })
+})

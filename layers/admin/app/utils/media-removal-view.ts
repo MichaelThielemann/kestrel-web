@@ -49,9 +49,12 @@ function title(t: Translate, state: RemovalDialogState): string {
   return t('media.remove.title.some', outcome)
 }
 
+const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
+
 function confirmLabel(t: Translate, state: RemovalDialogState, mixed: boolean): string {
+  if (state.mode === 'delete' && state.undecided && state.deletable !== null) return t('media.remove.confirm.deleteUpTo', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
   if (!mixed || state.deletable === null) return t(`media.remove.confirm.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
-  if (state.folders === 0) return plural(t, 'media.remove.confirm.deleteUnused', state.deletable)
+  if (state.folders === 0 && !sendsUsed(state)) return plural(t, 'media.remove.confirm.deleteUnused', state.deletable)
   return t('media.remove.confirm.delete', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
 }
 
@@ -104,7 +107,11 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   if (blocked) alerts.push({ variant: 'warning', text: state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems') })
   else if (partlyUsed) alerts.push({ variant: 'warning', text: someInUse(t, state.folders === 0 ? 'media.remove.someInUse' : 'media.remove.someInUseItems', items - deletable, items) })
-  if (state.mode === 'delete' && state.deletable !== null && state.entries.some((e) => !e.inFolder && e.refs.length && !e.refused)) alerts.push({ variant: 'warning', text: t('media.remove.usedBreaks') })
+  if (state.checking) alerts.push({ variant: 'info', text: t('media.remove.checking') })
+  if (state.mode === 'delete' && state.deletable !== null) {
+    if (state.undecided) alerts.push({ variant: 'warning', text: t(sendsUsed(state) ? 'media.remove.undecidedUsed' : 'media.remove.undecided') })
+    else if (sendsUsed(state)) alerts.push({ variant: 'warning', text: t('media.remove.usedBreaks') })
+  }
   if (state.unverified) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
   return alerts
 }

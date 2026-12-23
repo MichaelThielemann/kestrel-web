@@ -55,8 +55,8 @@ const warnings = computed(() => [
 </script>
 
 <template>
-  <KestrelUiAlert v-if="blocked || warnings.length" variant="warning" class="delete-reasons">
-    <p v-if="blocked">{{ lead }}</p>
+  <KestrelUiAlert v-if="blocked || warnings.length" variant="warning" live="off" class="delete-reasons">
+    <p v-if="blocked" role="alert">{{ lead }}</p>
     <template v-if="!rows">
       <div v-for="section in entries[0]?.sections ?? []" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
         <p>{{ section.text }}</p>
@@ -65,7 +65,7 @@ const warnings = computed(() => [
     </template>
     <ul v-else class="delete-reasons__entries" role="list">
       <li v-for="entry in entries" :key="entry.id" class="delete-reasons__entry">
-        <KestrelUiProgressRow :title="entry.title" tone="warning" :status="{ text: t('list.deleteStays'), icon: 'info', tone: 'warning' }">
+        <KestrelUiProgressRow :title="entry.title" tone="warning">
           <template #details>
             <div v-for="section in entry.sections" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
               <p>{{ section.text }}</p>
@@ -75,8 +75,8 @@ const warnings = computed(() => [
         </KestrelUiProgressRow>
       </li>
     </ul>
-    <div v-for="section in warnings" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
-      <p>{{ section.text }}</p>
+    <div v-for="(section, i) in warnings" :key="section.key" class="delete-reasons__section" :data-reason="section.key">
+      <p :role="!blocked && i === 0 ? 'alert' : undefined">{{ section.text }}</p>
       <KestrelReferrerList :refs="section.refs" :limit="PREVIEW" />
     </div>
   </KestrelUiAlert>
@@ -95,7 +95,11 @@ const warnings = computed(() => [
 
 .delete-reasons__entry + .delete-reasons__entry { border-top: 1px solid var(--k-border); }
 
-.delete-reasons__entry :deep(.ui-progress-row__title) { font-weight: var(--k-weight-semibold); }
+.delete-reasons__entry :deep(.ui-progress-row__title) {
+  font-weight: var(--k-weight-semibold);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .delete-reasons__section {
   display: flex;
@@ -103,4 +107,6 @@ const warnings = computed(() => [
   gap: var(--k-space-6);
   margin-block-start: var(--k-space-8);
 }
+
+.delete-reasons__section:first-child { margin-block-start: 0; }
 </style>
