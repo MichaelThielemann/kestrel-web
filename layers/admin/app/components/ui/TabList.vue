@@ -130,10 +130,11 @@ function revealSelected(behavior: ScrollBehavior = 'auto') {
   const tab = document.getElementById(`${props.idPrefix}-tab-${props.modelValue}`)
   if (!tab || !el.contains(tab)) return
   const style = getComputedStyle(el)
-  const padLeft = Number.parseFloat(style.scrollPaddingLeft) || 0
-  const padRight = Number.parseFloat(style.scrollPaddingRight) || 0
   const frame = el.getBoundingClientRect()
   const box = tab.getBoundingClientRect()
+  const room = Math.max(0, (frame.width - box.width) / 2)
+  const padLeft = Math.min(Number.parseFloat(style.scrollPaddingLeft) || 0, room)
+  const padRight = Math.min(Number.parseFloat(style.scrollPaddingRight) || 0, room)
   let delta = 0
   if (box.left < frame.left + padLeft) delta = box.left - frame.left - padLeft
   else if (box.right > frame.right - padRight) delta = box.right - frame.right + padRight
@@ -148,12 +149,11 @@ function observe() {
   resizeObserver = new ResizeObserver(() => {
     updateFade()
     fit()
+    revealSelected()
   })
   resizeObserver.observe(list.value)
-  if (menuMode.value && frame.value) {
-    resizeObserver.observe(frame.value)
-    for (const item of list.value.querySelectorAll('[role="tab"]')) resizeObserver.observe(item)
-  }
+  for (const item of list.value.querySelectorAll('[role="tab"]')) resizeObserver.observe(item)
+  if (menuMode.value && frame.value) resizeObserver.observe(frame.value)
 }
 
 onMounted(() => {
@@ -256,7 +256,7 @@ export type { TabListItem } from '../../utils/tab-list'
         @click="select(tab.id)"
       >
         <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span>
-        <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot>
+        <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue"><span class="ui-tabs__text">{{ tab.label }}</span></slot>
       </KestrelUiButton>
     </div>
     <DropdownMenuRoot v-if="menuMode">
@@ -358,7 +358,7 @@ export type { TabListItem } from '../../utils/tab-list'
     @include mixins.focus-ring;
 
     position: absolute;
-    inset-block: 0 var(--k-line);
+    inset-block: 0 var(--ui-tabs-cue-end, var(--k-line));
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -547,6 +547,16 @@ export type { TabListItem } from '../../utils/tab-list'
 
 #{$root} .ui-tabs--segmented .ui-tabs__item {
   @include segmented-tab;
+}
+
+#{$root} .ui-tabs-frame:not([data-overflow='menu']) > .ui-tabs--segmented[data-orientation='horizontal'] .ui-tabs__item {
+  max-inline-size: calc(100% - 2 * var(--k-h-target-min));
+}
+
+#{$root} .ui-tabs__text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #{$root} .ui-tabs--segmented[data-orientation='vertical'] .ui-tabs__item {

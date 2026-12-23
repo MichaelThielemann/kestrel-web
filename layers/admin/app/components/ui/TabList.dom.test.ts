@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import TabList, { type TabListItem } from './TabList.vue'
 
@@ -237,6 +237,57 @@ describe('KestrelUiTabList', () => {
     } finally {
       window.matchMedia = matchMedia
       wrapper.unmount()
+    }
+  })
+
+  it('keeps a name of its own in an element that can cut it with an ellipsis', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+
+    expect(wrapper.findAll('[role="tab"] > .ui-tabs__text').map((text) => text.text())).toEqual(['Focus', 'Wide', 'Square'])
+    wrapper.unmount()
+  })
+
+  it('gives up the room beside the cues rather than leave a wide selected tab cut', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented' })
+    const list = document.querySelector<HTMLElement>('.ui-tabs')!
+    const calls: ScrollToOptions[] = []
+    list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+    list.style.scrollPaddingLeft = '48px'
+    list.style.scrollPaddingRight = '48px'
+    list.getBoundingClientRect = () => new DOMRect(0, 0, 174, 40)
+    document.getElementById('tiles-tab-square')!.getBoundingClientRect = () => new DOMRect(200, 0, 126, 40)
+
+    await wrapper.setProps({ modelValue: 'square' })
+    await nextTick()
+    await nextTick()
+
+    expect(calls.at(-1)?.left).toBe(176)
+    wrapper.unmount()
+  })
+
+  it('brings the selected tab into view again when the list changes its size', async () => {
+    const resized: (() => void)[] = []
+    const observed: Element[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback) }
+      observe(element: Element) { observed.push(element) }
+      disconnect() {}
+    })
+    try {
+      const wrapper = await mountTabs({ variant: 'segmented' })
+      const list = document.querySelector<HTMLElement>('.ui-tabs')!
+      const calls: ScrollToOptions[] = []
+      list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+      list.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40)
+      document.getElementById('tiles-tab-focus')!.getBoundingClientRect = () => new DOMRect(180, 0, 60, 40)
+
+      expect(observed.filter((element) => element.getAttribute('role') === 'tab')).toHaveLength(TABS.length)
+      resized.at(-1)!()
+
+      expect(calls.at(-1)).toEqual({ left: 40, behavior: 'auto' })
+      wrapper.unmount()
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 })

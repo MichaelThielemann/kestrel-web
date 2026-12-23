@@ -198,6 +198,8 @@ onUnmounted(stopFit)
       max-width: 100%;
       margin-block: calc(-1 * var(--k-space-6));
 
+      --ui-tabs-cue-end: 0;
+
       .ui-tabs--segmented {
         border-block-end: 0;
       }
@@ -423,8 +425,10 @@ onUnmounted(stopFit)
 
     .admin-bar__tabs {
       order: 3;
-      flex: 1 0 100%;
+      flex: 1 0 calc(100% + var(--admin-bar-tools));
+      max-width: calc(100% + var(--admin-bar-tools));
       margin-block-start: 0;
+      margin-inline-end: calc(-1 * var(--admin-bar-tools));
     }
   }
 }
