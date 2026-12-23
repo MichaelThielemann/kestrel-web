@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportPageError, reportRequestProblem, reportUnknownBlocks, setRenderProblemsHeader } from './render-problems'
+import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader } from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
@@ -56,16 +56,6 @@ describe('the problems of a render that somebody asked for', () => {
 
     expect(report.mock.calls).toEqual([[{ kind: 'error', type: 'hero', id: 'b1', position: '1', message: 'boom' }]])
   })
-
-  it('name a failure outside the blocks once, however often it is announced', () => {
-    const app = {}
-    const report = vi.fn()
-    forwardRenderProblems(app, report)
-    reportPageError(app, '/a', new Error('nav is undefined'), vi.fn())
-    reportPageError(app, '/a', new Error('nav is undefined'), vi.fn())
-
-    expect(report.mock.calls).toEqual([[{ kind: 'page', type: '', message: 'nav is undefined' }]])
-  })
 })
 
 describe('the place of a block', () => {
@@ -87,6 +77,14 @@ describe('a request that failed during a server render', () => {
     expect(log.mock.calls[0]?.[1]).toBe(error)
     expect(renderProblems(app)).toEqual([{ kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed' }])
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
+  })
+})
+
+describe('what a failed read says about itself', () => {
+  it('is the message of the answer, or its status when it has none', () => {
+    expect(requestFailure({ status: 500, data: { error: 'storage is full', code: 'INTERNAL' } })).toBe('storage is full')
+    expect(requestFailure({ status: 500, response: { status: 500, headers: new Headers() }, data: { statusCode: 500, statusMessage: 'Server Error', error: true } })).toBe('answered 500')
+    expect(requestFailure(new Error('fetch failed'))).toBe('fetch failed')
   })
 })
 

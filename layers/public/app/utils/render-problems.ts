@@ -1,12 +1,13 @@
 import { RENDER_PROBLEMS_HEADER, type RenderProblem as ReportedProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 
 /**
  * Something the server render left out of the page: a block that threw while rendering (`error`), a block whose type
  * has no component in `app/blocks/` (`unknown`), or data a request failed to load, such as a media item or the site
- * settings (`request`). `type` is the block type, or the subject of the failed request; `page` stands for a render that
- * failed outside the blocks.
+ * settings (`request`). `type` is the block type, or the subject of the failed request.
  */
 export interface RenderProblem extends ReportedProblem {
+  kind: Exclude<ReportedProblem['kind'], 'page'>
   path: string
 }
 
@@ -40,7 +41,6 @@ export function blockPosition(index: number, within?: string): string {
 export function renderProblemLine(problem: RenderProblem): string {
   const type = JSON.stringify(problem.type)
   const place = problem.position === undefined ? '' : ` (position ${problem.position}${problem.id === undefined ? '' : `, id ${problem.id}`})`
-  if (problem.kind === 'page') return `kestrel: ${problem.path} failed to render outside its blocks: ${problem.message ?? ''}`
   if (problem.kind === 'request') return `kestrel: ${problem.type} on ${problem.path} could not be loaded, the page renders without it: ${problem.message ?? ''}`
   if (problem.kind === 'unknown') return `kestrel: block type ${type}${place} on ${problem.path} has no component in app/blocks/, the page leaves the block out`
   return `kestrel: block ${type}${place} on ${problem.path} failed to render, the page leaves the block out: ${problem.message ?? ''}`
@@ -64,10 +64,10 @@ export function reportBlockError(app: object, block: BlockPlace, path: string, e
   reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error) }, error, log)
 }
 
-/** Records that the render of `path` failed outside its blocks, in the layout or a component of the page itself; once per render, since Nuxt announces such an error more than once. The server logs its stack with the failed request. */
-export function reportPageError(app: object, path: string, error: unknown, log?: (...args: unknown[]) => void): void {
-  if (renderProblems(app).some((problem) => problem.kind === 'page')) return
-  reportRenderProblem(app, { kind: 'page', type: '', path, message: messageOf(error) }, undefined, log)
+/** What a failed read says about itself: the server's message, or the status of an answer without one. */
+export function requestFailure(error: unknown): string {
+  const { message, status } = toApiError(error)
+  return message || `answered ${status}`
 }
 
 /** Records data a request failed to load while the server rendered `path`; `subject` names it, for example `media "m1"`. A subject already recorded for the render is not recorded again, since a failed read runs again for every component that asks for it. */

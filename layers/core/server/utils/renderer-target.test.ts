@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderReporterOf } from "../../app/utils/render-report";
 import { rendererTarget } from "./renderer-target";
@@ -28,9 +29,17 @@ describe("rendererTarget", () => {
     expect(report).toHaveBeenCalledWith({ kind: "error", type: "hero", position: "1", message: "boom" });
   });
 
+  it("reads the reporter a project's own target hands over as `onProblem`, as the renderer's README shows it", () => {
+    const readme = readFileSync(new URL("../../../../packages/renderer-nuxt/README.md", import.meta.url), "utf8");
+    expect(readme).toContain("fetch: (path, onProblem) => nitro.localFetch(path, { context: { onProblem } })");
+    const onProblem = vi.fn();
+    renderReporterOf({ __unenv__: { onProblem } })?.({ kind: "page", type: "", message: "boom" });
+    expect(onProblem).toHaveBeenCalledWith({ kind: "page", type: "", message: "boom" });
+  });
+
   it("finds no reporter on a visitor's request, whatever its headers say", () => {
-    expect(renderReporterOf({ headers: { kestrelRenderReporter: "1" } })).toBeUndefined();
-    expect(renderReporterOf({ __unenv__: { kestrelRenderReporter: "1" } })).toBeUndefined();
+    expect(renderReporterOf({ headers: { onProblem: "1" } })).toBeUndefined();
+    expect(renderReporterOf({ __unenv__: { onProblem: "1" } })).toBeUndefined();
   });
 
   it("names the build assets under the build assets directory, unless a CDN serves them", () => {

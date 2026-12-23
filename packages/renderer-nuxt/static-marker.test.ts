@@ -14,6 +14,27 @@ describe("the short form of an error message", () => {
     for (const text of ["connect ECONNREFUSED 127.0.0.1:9", "GET /api/news/latest answered 500", "Cannot read properties of undefined (reading 'text')"]) expect(shortMessage(text)).toBe(text);
   });
 
+  it("cuts user info, query and fragment from addresses and keeps the rest", () => {
+    expect(shortMessage('[GET] "https://reader:s3cret@api.example/v1/news?key=abc&page=2#token=x": 500 Server Error')).toBe('[GET] "https://api.example/v1/news": 500 Server Error');
+    expect(shortMessage("connect postgres://app:pa?ss@db:5432/site failed")).not.toMatch(/pa\?ss|app:/);
+    expect(shortMessage('[GET] "/api/offers?token=abc": 503')).toBe('[GET] "/api/offers": 503');
+    expect(shortMessage('[GET] "https://api.example/v1?q=two words&key=abc": 500')).toBe('[GET] "https://api.example/v1": 500');
+    expect(shortMessage("Failed to parse URL from https://app:p/w@api.example/")).toBe("Failed to parse URL from [address]");
+    for (const text of ['[GET] "https://api.example:8443/v1/feed.json": 404', "what is this? = nothing", "a ?? b.c is undefined"]) expect(shortMessage(text)).toBe(text);
+  });
+
+  it("stays fast for a long message without a line break", () => {
+    for (const part of ["/a", "a", "https://a/", "?a", '"https://a', "/a.b", "a:", "\\a.js"]) {
+      const started = performance.now();
+      expect(shortMessage(part.repeat(200_000 / part.length)).length).toBeLessThanOrEqual(200);
+      expect(performance.now() - started).toBeLessThan(200);
+    }
+  });
+
+  it("cuts no secret in half at its own limit", () => {
+    expect(shortMessage(`https://api.example/?${"k".repeat(950)} https://app:12345678901234567890@api.example/`)).not.toMatch(/app:/);
+  });
+
   it("cuts a long message and names a missing one", () => {
     expect(shortMessage("x".repeat(500))).toHaveLength(200);
     expect(shortMessage("")).toBe("no message");

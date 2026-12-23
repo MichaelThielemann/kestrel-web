@@ -3,7 +3,7 @@ import type { RenderProblem } from "@michaelthielemann/kestrel-renderer-nuxt/sta
 /** Takes one part a server render left out of its page. */
 export type RenderReporter = (problem: RenderProblem) => void;
 
-const REPORTER = "kestrelRenderReporter";
+const REPORTER = "onProblem";
 
 /** The `localFetch` context that hands `report` to the page render it starts; it stays in the process and no response carries it. */
 export function renderReportContext(report: RenderReporter): Record<string, unknown> {

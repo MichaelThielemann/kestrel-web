@@ -2813,7 +2813,7 @@ with the number of parts of the page left out, and nothing else about them.
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
 the site settings answer with an error other than `404`, the server log names the item or the settings and the page
 path, the header counts it, and the page renders without the image or the site texts. An error a block handles itself,
-such as the `error` of a `useFetch()` it shows a text for, is no failure.
+such as the `error` of a `useFetch()` it shows a text for, is no failure (see "Letting a block handle its own error").
 
 **The static export refuses such a page.** With the `delivery` feature a render that left anything out counts as failed:
 
@@ -2825,7 +2825,8 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure.
 - The editor status names up to three blocks with their label, their place in the form and what to do, and says whether
   the previous version stays online. It never quotes the error message, not to an administrator either.
 - The stored delivery status holds one line per failure, up to ten, with the first line of the error message; paths of
-  server files are taken out. With `eventsQueue`, System → Events shows it on the failed delivery:
+  server files are taken out, and user info, query and fragment are cut from addresses. With `eventsQueue`,
+  System → Events shows it on the failed delivery:
 
   ```text
   /team: Block "quote" (position 3, id b7) failed to render: Cannot read properties of undefined (reading 'text'); fix the block or remove it
@@ -2845,9 +2846,32 @@ To get a page out again:
 
 - fix the block;
 - hide the block on the page, or remove it there;
-- let the block catch the error itself and show a fallback, above all where it asks another service during the render;
+- let the block handle the error itself and show a fallback, above all where it asks another service during the render;
 - for a retired block type, keep a component in `app/blocks/`, or remove the stored blocks by a migration
   (`docs/migrations.md`).
+
+**Letting a block handle its own error.** On the server a component renders once and is not rendered again when a part
+inside it fails, so a fallback has to be decided before the template runs:
+
+- `try`/`catch` around the call in `setup`, with a `ref` the template reads;
+- the `error` of `useFetch()` or `useAsyncData()`, read in the template.
+
+These three do not work in a static export:
+
+- `errorComponent` of `defineAsyncComponent()`: Vue still reports the loader's error, and the page is refused.
+- `<NuxtErrorBoundary>` around a child that throws: it catches errors in the browser only, and the page is refused.
+- `onErrorCaptured()` that returns `false`, with a fallback behind `v-if`: the error stops there, so nothing is
+  reported and the page goes live with neither the child nor the fallback. Let the error pass, or handle it in the child.
+  The same holds for a layout of your own that captures errors this way: it hides the failure of every component of its
+  own from the export.
+
+A block that reads data has to say when the read failed. `useFetch()` and `useAsyncData()` do not throw, so a block that
+ignores their `error` goes live with a gap. Where the block has no fallback, throw it:
+
+```ts
+const { data, error } = await useFetch<Offer[]>("/api/offers");
+if (error.value) throw error.value;
+```
 
 The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
 for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
@@ -4505,7 +4529,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `preset/fail-on-render-problems`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -4832,14 +4856,6 @@ The renderer gives up on a page or build asset fetch after 65000 ms by default, 
 waits for would end with `TRANSIENT`. Set `fetchTimeoutMs` on the renderer to about `renderTimeoutSeconds * 1000 + 5000`,
 through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { fetchTimeoutMs } }` of `presetModuleConfig()` when
 that call builds the entry.
-
-#### preset-fail-on-render-problems
-
-`preset/fail-on-render-problems` (error, manual) reports a `kestrel-renderer-nuxt` entry that sets
-`failOnRenderProblems`. The module has no such option and refuses the start. The static export always refuses a page
-whose render left a block out, and the page keeps its previous version online (see "When a block cannot render").
-Remove the key, also from the `overrides` of `presetModuleConfig()`. For a block that fails, that section names the
-ways out.
 
 #### preset-override-drift
 

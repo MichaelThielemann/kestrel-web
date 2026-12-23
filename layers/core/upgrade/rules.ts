@@ -13,7 +13,6 @@ import { fieldRegistryRule } from "./fieldRegistryRule";
 import { mediaTextOriginGrantRule } from "./mediaTextOriginGrantRule";
 import { migrateOnRestoreRule } from "./migrateOnRestoreRule";
 import { migrationsWiringRule } from "./migrationsWiringRule";
-import { renderProblemsRule } from "./renderProblemsRule";
 import { rendererFetchTimeoutRule } from "./rendererFetchTimeoutRule";
 import { statusFilterFailureRule } from "./statusFilterFailureRule";
 import { translationDeletePermissionRule } from "./translationDeletePermissionRule";
@@ -105,4 +104,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem` and `preset/override-drift` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, renderProblemsRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule];

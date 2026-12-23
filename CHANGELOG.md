@@ -8,11 +8,11 @@
   component in `app/blocks/`, or a media item or the site settings that could not be loaded. The exported file stays as
   it was, a page never exported is not written, the delivery status turns to failed and the render is repeated by the
   rules of `delivery-static`; a deployment that repairs the block renders every such page again. Before, the page went
-  live with a gap over the previous file and its status said live. There is no switch: `kestrel-renderer-nuxt` refuses the
-  key `failOnRenderProblems`. The ways out are to fix the block, to hide or remove it on the page, to let it catch its
-  own error and show a fallback, and for a retired block type to keep a component or to remove the stored blocks by a
-  migration. A page rendered on request still answers `200` without the part. Upgrade rule:
-  `preset/fail-on-render-problems` reports the key (error, manual).
+  live with a gap over the previous file and its status said live. There is no switch. The ways out are to
+  fix the block, to hide or remove it on the page, to let it handle its own error in `setup` or through the `error` of
+  `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and `onErrorCaptured()` do not help, see "When a block cannot
+  render" in `docs/consuming-kestrel-web.md`), and for a retired block type to keep a component or to remove the stored
+  blocks by a migration. A page rendered on request still answers `200` without the part. Upgrade rule: none, by hand.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -1417,8 +1417,9 @@
   without them, and the editor preview shows them as before.
 - A failed render names what failed, the cause and the fix: the stored delivery status, and with it System → Events,
   reads `Block "quote" (position 3, id b7) failed to render: <message>; fix the block or remove it`, one line for each
-  of the first ten problems, without paths of server files. The editor status names up to three blocks by their label and
-  their place in the form, without the message, also once the re-render is not repeated any more. An error outside the
+  of the first ten problems, without paths of server files and without the user info and query of addresses. The
+  editor status names up to three blocks by their label and their place in the form, without the message, also once the
+  re-render is not repeated any more. An error outside the
   blocks is named instead of `responded 500`. `NuxtTarget.fetch` takes a second argument for it, `onProblem`. A
   target of your own whose function takes only the path keeps working: its whole pages are exported as before, and a
   page with a part left out is refused with the number of parts instead of the block names.

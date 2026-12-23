@@ -365,6 +365,12 @@ describe("renderer/nuxt with parts the render left out", () => {
     expectErr(await answer(() => new Response("busy", { status: 503 })), "TRANSIENT");
   });
 
+  it("names the error of a page that failed with a repeatable status", async () => {
+    const { target } = reporting([{ kind: "page", type: "", message: "the feed is closed" }], () => new Response("error page", { status: 503 }));
+    const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "TRANSIENT");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: the feed is closed;");
+  });
+
   it("renders the next attempt when the cause is gone", async () => {
     const problems: RenderProblem[] = [{ kind: "error", type: "feed", position: "1", message: "connect ECONNREFUSED" }];
     const response = () => new Response(page("/kontakt"), { headers: { "content-type": "text/html" } });

@@ -1,14 +1,14 @@
 import type { Ref } from 'vue'
 import type { NuxtApp } from '#app'
-import { reportRequestProblem } from '../utils/render-problems'
+import { reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { toPublicMedia, type MediaAnswer, type PublicMediaItem } from '../utils/public-shapes'
-import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 
 function onMediaError(nuxtApp: NuxtApp, path: string, mediaId: string, e: unknown): null {
   if (apiErrorStatus(e) === 404) return null
-  if (import.meta.server) reportRequestProblem(nuxtApp, `media "${mediaId}"`, path, apiErrorMessage(e))
-  else console.error(`useMediaItem: media "${mediaId}" could not be loaded: ${apiErrorMessage(e)}`)
+  if (import.meta.server) reportRequestProblem(nuxtApp, `media "${mediaId}"`, path, requestFailure(e))
+  else console.error(`useMediaItem: media "${mediaId}" could not be loaded: ${requestFailure(e)}`)
   throw e
 }
 

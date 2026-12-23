@@ -35,16 +35,37 @@ export interface RenderFailure {
 
 const NAMED_PROBLEMS = 10;
 const MESSAGE_LENGTH = 200;
-const SERVER_FILE = /(?:file:\/\/)?(?:[A-Za-z]:)?(?:[\\/][^\s\\/:'"()]+)+\.(?:[cm]?[jt]sx?|vue|json|sqlite|db)(?::\d+)*/g;
+const READ_LENGTH = 5 * MESSAGE_LENGTH;
+const PLACES = /(?:file:\/\/)?(?:[A-Za-z]:)?(?:[\\/][^\s\\/:'"()?]+)+(?::\d+)*|(?<=")[A-Za-z][A-Za-z\d+.-]{0,15}:\/\/[^"]*(?=")|\b[A-Za-z][A-Za-z\d+.-]{0,15}:\/\/[^\s"<>]+/g;
+const TO_SERVER_FILE = /^.*\.(?:[cm]?[jt]sx?|vue|json|sqlite|db)(?![A-Za-z\d])(?::\d+)*/;
+const QUERY = /\?[^\s"=?]*=[^\s"]*/g;
 const COUNTED_REASON = /^renderer\/nuxt: .* rendered without (\d+) (?:part\(s\) of the page|block\(s\) that threw or have no component in app\/blocks\/)[ ;]/;
 const BLOCK_LINE = /^(?:\S+: )?Block ("(?:[^"\\]|\\.)*")(?: \(position ([^,()]+)(?:, id ([^()]+))?\))? (failed to render|has no component)/;
 const PAGE_LINE = /^(?:\S+: )?Page failed to render outside its blocks/;
 const REQUEST_LINE = /^(?:\S+: )?Request for .* failed/;
 const MORE_LINE = /^(\d+) more$/;
 
-/** The first line of an error's message without paths of server files, shortened for a status. */
+function shortAddress(text: string): string {
+  if (!URL.canParse(text)) return "[address]";
+  const { protocol, host, pathname, username, password, search, hash } = new URL(text);
+  return username + password + search + hash === "" ? text : `${protocol}//${host}${pathname}`;
+}
+
+function shortPlace(place: string): string {
+  if (/^(?!file:)[^\\/]{2,}:\/\//i.test(place)) return shortAddress(place);
+  return place.replace(TO_SERVER_FILE, "[server file]");
+}
+
+function firstWords(message: string): string {
+  const line = message.split(/[\r\n]/, 1)[0] ?? "";
+  if (line.length <= READ_LENGTH) return line;
+  const head = line.slice(0, READ_LENGTH);
+  return head.slice(0, head.lastIndexOf(" ") + 1) || head;
+}
+
+/** The first line of an error's message, shortened for a status: without paths of server files, and without the user info, query and fragment of addresses. */
 export function shortMessage(message: string | undefined): string {
-  const line = (message ?? "").split(/[\r\n]/, 1)[0]?.replace(SERVER_FILE, "[server file]").trim() ?? "";
+  const line = firstWords(message ?? "").replace(PLACES, shortPlace).replace(QUERY, "").trim();
   if (line === "") return "no message";
   return line.length > MESSAGE_LENGTH ? `${line.slice(0, MESSAGE_LENGTH - 1)}…` : line;
 }

@@ -2,9 +2,9 @@ import type { Ref } from 'vue'
 import { defaultLocale, locales, prefixPrimary } from '~~/shared/model'
 import type { AnonymousOf, PublicPageDocument } from '#kestrel-core/app/types/api'
 import type { SiteSettings } from '../utils/site-settings'
-import { reportRequestProblem } from '../utils/render-problems'
+import { reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { emptySiteSettings, toSiteSettings } from '../utils/site-settings'
-import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 
 export interface SiteLocaleLink {
@@ -51,7 +51,7 @@ export function useSiteSettings(locale: Ref<string>) {
         return toSiteSettings(await api<AnonymousOf<'getSettings'>>('/settings', { query: { locale: locale.value } }))
       } catch (e) {
         if (apiErrorStatus(e) !== 404) {
-          if (import.meta.server) reportRequestProblem(nuxtApp, `site settings "${locale.value}"`, path, apiErrorMessage(e), e)
+          if (import.meta.server) reportRequestProblem(nuxtApp, `site settings "${locale.value}"`, path, requestFailure(e), e)
           throw e
         }
         return emptySiteSettings()

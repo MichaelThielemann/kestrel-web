@@ -128,8 +128,12 @@ function checkPayload(html: string, path: string): void {
 }
 
 function checkRenderProblems(response: Response, path: string, problems: readonly RenderProblem[]): void {
-  if (TRANSIENT_STATUSES.has(response.status)) return;
-  if (problems.length > 0) throw new Error(renderProblemsReason(path, problems));
+  const transient = TRANSIENT_STATUSES.has(response.status);
+  if (problems.length > 0) {
+    const reason = renderProblemsReason(path, problems);
+    throw transient ? new RenderTransientError(reason) : new Error(reason);
+  }
+  if (transient) return;
   const count = response.headers.get(RENDER_PROBLEMS_HEADER);
   if (count !== null && count !== "") throw new Error(countedProblemsReason(path, count));
 }

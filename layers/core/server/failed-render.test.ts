@@ -88,7 +88,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
       bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
       robots: { policy: "allow" },
       overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: queued ? "events" : "background", maxAttempts: 1 } } },
-      ...(queued ? { eventsQueue: { pollMs: 50 } } : {}),
+      ...(queued ? { eventsQueue: { pollMs: 50, maxAttempts: 1 } } : {}),
     });
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
@@ -153,7 +153,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     expect(sitemap()).not.toContain("/neu");
   }, 60_000);
 
-  it("renders the pages that used up their attempts again after a deployment that repairs the block", async () => {
+  it("renders the pages that used up their attempts again after a deployment that repairs the block, and not after a restart of the same build", async () => {
     await start("one", working("first"));
     const kept = await publish("alt");
     await until(() => exported("alt").includes("first"), "the first export");
@@ -165,6 +165,13 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     await inState(never, "error");
     await until(async () => (await failedPages()) === 2, "both pages without attempts left");
     expect(exported("alt")).toContain("first");
+    await stop();
+
+    const asked = vi.fn(working("repaired"));
+    await start("two", asked);
+    await new Promise((done) => setTimeout(done, 1500));
+    expect(asked).not.toHaveBeenCalled();
+    expect(await failedPages()).toBe(2);
     await stop();
 
     await start("three", working("repaired"));
