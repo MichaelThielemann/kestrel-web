@@ -98,6 +98,11 @@ function onHistorySelect(value: string) {
       }
     }
 
+    .ui-button--md:not(.ui-button--icon) {
+      gap: var(--k-space-6);
+      padding-inline: var(--k-space-8);
+    }
+
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;

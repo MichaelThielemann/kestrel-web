@@ -413,6 +413,11 @@ function onOverflowSelect(value: string) {
       pointer-events: none;
     }
 
+    .ui-button--md:not(.ui-button--icon) {
+      gap: var(--k-space-6);
+      padding-inline: var(--k-space-8);
+    }
+
     .ui-button--icon .ui-button__icon {
       inline-size: 18px;
       block-size: 18px;
@@ -455,12 +460,6 @@ function onOverflowSelect(value: string) {
         .ui-button__label {
           @include mixins.sr-only;
         }
-      }
-    }
-
-    @media (max-width: 1099px) {
-      .ui-button--md {
-        padding-inline: var(--k-space-8);
       }
     }
 
