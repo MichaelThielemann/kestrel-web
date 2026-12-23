@@ -6,6 +6,7 @@ import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
+import { isEmptyValue } from "./empty-value";
 import { itemsBounds, numberBounds, textBounds } from "./field-bounds";
 
 type Schema = Record<string, unknown>;
@@ -147,7 +148,11 @@ export function blockZoneFieldProblems(blocks: readonly SerializedBlock[]): Bloc
   return problems;
 }
 
-function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string): Schema {
+function propDefaults(fields: Record<string, SerializedField>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(fields).flatMap(([name, field]) => (field.default === undefined ? [] : [[name, field.default]])));
+}
+
+function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, defaults: Record<string, unknown> = {}): Schema {
   const zone = zoneFieldProblems(fields, where, "")[0];
   if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
@@ -156,14 +161,15 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
   for (const [name, field] of Object.entries(fields)) {
     const problem = conditionProblem(name, field, where);
     if (problem !== undefined) throw new Error(problem);
+    const mustBeStored = isEmptyValue(defaults[name]);
     if (field.required && field.condition !== undefined) {
       properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
       const present = field.type === "dateRange" ? dateRangeSchema(true, dateRangeMode(field.options)) : { not: { type: "null" } };
-      conditional.push({ if: conditionSchema(field.condition), then: { required: [name], properties: { [name]: present } } });
+      conditional.push({ if: conditionSchema(field.condition, defaults), then: { ...(mustBeStored ? { required: [name] } : {}), properties: { [name]: present } } });
       continue;
     }
     properties[name] = fieldSchema(field, fieldTypes, `${where}, field "${name}"`);
-    if (field.required) required.push(name);
+    if (field.required && mustBeStored) required.push(name);
   }
   return { type: "object", properties, ...(required.length ? { required } : {}), ...(conditional.length ? { allOf: conditional } : {}), additionalProperties: false };
 }
@@ -176,7 +182,7 @@ function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema
     properties: {
       id: { type: "string" },
       type: { const: block.name },
-      props: propsSchema(block.fields, fieldTypes, `Block "${block.name}"`),
+      props: propsSchema(block.fields, fieldTypes, `Block "${block.name}"`, propDefaults(block.fields)),
       slots: { type: "object", properties: slots, additionalProperties: false },
       [HIDDEN_BLOCK_KEY]: { ...HIDDEN_BLOCK_SCHEMA },
     },

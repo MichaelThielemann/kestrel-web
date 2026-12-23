@@ -605,7 +605,8 @@
 - With `redirects` and `delivery`, the pipeline `requeueRedirectCoverage` re-renders the pages a change of the
   redirects concerns: those a rule now covers and those that were redirected.
 - An optional lock file for the block schema, `schemas/pages.body.lock.json`: when the project has it, `nuxt build` stops if a block
-  or prop is removed, a field type changes or a prop becomes required without a default, and names the changed blocks.
+  or prop is removed, a field type changes, a prop becomes required without a default or a required prop loses its default,
+  and names the changed blocks.
   A new file in `migrations/` named after the lock's newest one lifts the stop; `KESTREL_BLOCKS_LOCK=release nuxt build` accepts the change,
   rewrites the lock and prints the diff, and creates the file when there is none. `nuxt prepare` and the dev server only warn,
   and `kestrel check` reports `block-lock` (a warning when only a migration lifts the stop). Without the file nothing is compared. See "Lock the block schema" in `docs/migrations.md`.
@@ -2297,7 +2298,12 @@
 
 - Admin: a block field that has a `default` and nothing stored shows the default, as the site does, instead of nothing. This
   also decides which fields a `condition` shows, and a reader without write access sees the default too. Opening the block
-  stores nothing. A field the server refuses because nothing is stored shows as empty, so the value can be chosen.
+  stores nothing.
+- A required block prop with a `default` may be missing in a stored page. The block schema and the admin refused it, so
+  every page with the block failed to save and to import once the block got such a prop, although the block renders with
+  the default. A stored `null` is still refused, the admin marks the field as required as before, and a field in a row
+  of a repeater has to be stored. The conditions of required props read the default of a prop that is not stored, as
+  the editor does.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload

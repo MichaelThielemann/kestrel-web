@@ -1,5 +1,6 @@
 import type { Condition, ConditionRule } from "./app/types/kestrel";
 import { boundaryCast } from "./app/utils/cast";
+import { evaluateCondition } from "./condition";
 
 type Schema = Record<string, unknown>;
 
@@ -82,17 +83,27 @@ function ruleSchema(rule: ConditionRule): Schema {
   return { not: isEmpty(key) };
 }
 
+function withDefault(rule: ConditionRule, defaults: Record<string, unknown>): Schema {
+  const schema = ruleSchema(rule);
+  const key = fieldKey(rule.field);
+  if (defaults[key] === undefined) return schema;
+  const stored = { required: [key] };
+  return evaluateCondition(rule, defaults) ? { anyOf: [{ not: stored }, schema] } : { allOf: [stored, schema] };
+}
+
 /**
  * The JSON Schema that an object of field values matches exactly when the admin shows a field with `condition`
- * on it: the same scope (the fields beside it), the same treatment of a missing value, the same operators.
+ * on it: the same scope (the fields beside it), the same treatment of a missing value, the same operators. A field
+ * that is missing has its value in `defaults`, if there is one.
  * Throws {@link ConditionSchemaError} for a condition JSON Schema cannot state with that meaning: a field path
  * outside the object, a `gt`/`gte`/`lt`/`lte` against a string, or a pattern that is not valid with the `u` flag.
  */
-export function conditionSchema(condition: Condition): Schema {
-  if ("and" in condition) return allOf(condition.and.map(conditionSchema));
-  if ("or" in condition) return condition.or.length > 0 ? { anyOf: condition.or.map(conditionSchema) } : NEVER;
-  if ("not" in condition) return { not: conditionSchema(condition.not) };
-  return ruleSchema(condition);
+export function conditionSchema(condition: Condition, defaults: Record<string, unknown> = {}): Schema {
+  const part = (inner: Condition): Schema => conditionSchema(inner, defaults);
+  if ("and" in condition) return allOf(condition.and.map(part));
+  if ("or" in condition) return condition.or.length > 0 ? { anyOf: condition.or.map(part) } : NEVER;
+  if ("not" in condition) return { not: part(condition.not) };
+  return withDefault(condition, defaults);
 }
 
 function shapeProblem(value: unknown): string | undefined {

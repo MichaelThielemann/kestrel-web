@@ -74,6 +74,17 @@ describe("comparing the lock with the current blocks", () => {
     expect(compareBlockLock(locked, blockLockOf([hero], []))).toEqual([{ kind: "block-removed", block: "teaser" }]);
   });
 
+  it("reports a required prop that loses its default, since a stored page may lack its value", () => {
+    const toned = (extra: Partial<SerializedField>) => blockLockOf([block("hero", { tone: field("text", { required: true, ...extra }) })], []);
+    expect(compareBlockLock(toned({ default: "plain" }), toned({}))).toEqual([{ kind: "prop-required", block: "hero", prop: "tone", added: false }]);
+    expect(compareBlockLock(toned({}), toned({}))).toEqual([]);
+  });
+
+  it.each([[""], [null], [[]]])("counts the empty default %j as none, as the block schema does", (empty) => {
+    const current = blockLockOf([block("hero", { ...hero.fields, tone: field("text", { required: true, default: empty }) }), teaser], []);
+    expect(compareBlockLock(locked, current)).toEqual([{ kind: "prop-required", block: "hero", prop: "tone", added: true }]);
+  });
+
   it("lists every difference, additions included, in the diff a release prints", () => {
     const current = blockLockOf([block("hero", { title: field("richtext", { required: true }), subtitle: field("text") }), block("banner", { text: field("text") })], []);
     expect(lockDiffLines(locked, current)).toEqual([

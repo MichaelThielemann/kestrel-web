@@ -2663,7 +2663,8 @@ that type once in `shared/field-types.ts` and it validates here and on a collect
 [`docs/field-types.md`](field-types.md).
 
 The admin refuses to save a required prop that is blank (no value, `null`, `''` or an empty list), as it does for
-the fields of the page; a write through the API is not checked for that. A `required` prop with a `condition` is
+the fields of the page; a write through the API is not checked for that. A required prop with a `default` that is not
+empty may be missing, because the block renders with the default, so you can add one without a migration. A `required` prop with a `condition` is
 required only while its condition shows it: the admin skips it while
 it is hidden, and the block schema the server checks says the same. A required prop whose condition the schema
 cannot state fails the build with the block and the prop named: a `field` path outside the block (`../x`,
@@ -2986,8 +2987,8 @@ validator and its limits, without delaying the start, and logs one warning with 
 not match.
 
 To catch a block change that breaks stored pages at build time, add the optional lock file
-`schemas/pages.body.lock.json`: with it, `nuxt build` stops when a block or prop is removed, a field type changes
-or a prop becomes required without a default, unless a new migration file answers the change or you release it with
+`schemas/pages.body.lock.json`: with it, `nuxt build` stops when a block or prop is removed, a field type changes,
+a prop becomes required without a default or a required prop loses its default, unless a new migration file answers the change or you release it with
 `KESTREL_BLOCKS_LOCK=release nuxt build`, which rewrites the lock and prints the diff. Without the file nothing is
 compared. `kestrel check` reports a violation as `block-lock`. See "Lock the block schema" in `docs/migrations.md`.
 

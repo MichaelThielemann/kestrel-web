@@ -123,6 +123,50 @@ describe("blockSchema and the references index", () => {
   });
 });
 
+describe("blockSchema and a prop with a default, which the component fills in where nothing is stored", () => {
+  const text = { type: "text", required: true, unique: false } as const;
+  const defaulted: SerializedBlock = {
+    name: "defaulted",
+    fields: {
+      heading: { ...text, default: "News" },
+      dated: { type: "boolean", required: true, unique: false, default: true },
+      note: { ...text, default: "Today", condition: { field: "dated", is: false } },
+      rows: { type: "repeater", required: false, unique: false, options: { fields: { label: { ...text, default: "More" } } } },
+    },
+  };
+  const hollow = ["", null, []].map((value, i): SerializedBlock => ({ name: `hollow${String(i)}`, fields: { heading: { ...text, type: "json", default: value } } }));
+  let defaults: Validator;
+  const accepts = (props: Record<string, unknown>, type = "defaulted"): boolean => defaults.check("pages.body", [{ type, props }]).ok;
+
+  beforeAll(async () => {
+    defaults = await createValidator({ schemas: { "pages.body": blockSchema([defaulted, ...hollow]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  });
+
+  afterAll(() => {
+    defaults.close();
+  });
+
+  it("accepts a required prop that is not stored, also one its condition shows", () => {
+    expect(accepts({})).toBe(true);
+    expect(accepts({ dated: false })).toBe(true);
+  });
+
+  it("refuses null for a required prop, which the default does not replace", () => {
+    expect(accepts({ heading: null })).toBe(false);
+    expect(accepts({ dated: null })).toBe(false);
+    expect(accepts({ dated: false, note: null })).toBe(false);
+  });
+
+  it("keeps a prop required whose default is itself empty", () => {
+    expect(hollow.map((block) => accepts({}, block.name))).toEqual([false, false, false]);
+  });
+
+  it("keeps a field of a repeater row required, since a stored row gets no default", () => {
+    expect(accepts({ rows: [{ label: "One" }] })).toBe(true);
+    expect(accepts({ rows: [{}] })).toBe(false);
+  });
+});
+
 describe("blockSchema rejects an alias on the node itself", () => {
   it("rejects a block node carrying an alias key: it lives in the collection's blockAliases field instead", () => {
     expect(validator.check("pages.body", [{ type: "gallery", alias: "hero-teaser", props: {} }]).ok).toBe(false);

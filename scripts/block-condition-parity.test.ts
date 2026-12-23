@@ -41,14 +41,18 @@ const conditions: Condition[] = [
 const values: unknown[] = [undefined, null, "", "x", "y", "xyz", "Äb", "äb", "😀", 0, 5, 10, true, [], ["x"]];
 const samples: Record<string, unknown>[] = values.flatMap((a) => [undefined, "x"].map((b) => ({ ...(a === undefined ? {} : { a }), ...(b === undefined ? {} : { b }) })));
 
-const blocks: SerializedBlock[] = conditions.map((condition, i) => ({
-  name: `c${String(i)}`,
+const defaults = values.filter((value) => value !== undefined);
+
+const blockWith = (name: string, condition: Condition, fallback?: unknown): SerializedBlock => ({
+  name,
   fields: {
-    a: { type: "json", required: false, unique: false },
+    a: { type: "json", required: false, unique: false, ...(fallback === undefined ? {} : { default: fallback }) },
     b: { type: "json", required: false, unique: false },
     target: { type: "text", required: true, unique: false, condition },
   },
-}));
+});
+
+const blocks: SerializedBlock[] = conditions.flatMap((condition, i) => [blockWith(`c${String(i)}`, condition), ...defaults.map((fallback, d) => blockWith(`c${String(i)}d${String(d)}`, condition, fallback))]);
 
 let validator: Validator;
 
@@ -71,6 +75,20 @@ describe("a required block field with a condition", () => {
         if (accepts(i, { ...sample, target: null }) === shown) mismatches.push(`${JSON.stringify(condition)} with ${JSON.stringify(sample)}`);
         if (!accepts(i, { ...sample, target: "filled" })) mismatches.push(`${JSON.stringify(condition)} refuses a filled field with ${JSON.stringify(sample)}`);
       }
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("is judged by the default of a field that is not stored, as the admin and the component read it", () => {
+    const mismatches: string[] = [];
+    conditions.forEach((condition, i) => {
+      defaults.forEach((fallback, d) => {
+        for (const sample of samples) {
+          const shown = evaluateCondition(condition, { a: fallback, ...sample });
+          const accepted = validator.check("pages.body", [{ type: `c${String(i)}d${String(d)}`, props: sample }]).ok;
+          if (accepted === shown) mismatches.push(`${JSON.stringify(condition)} with ${JSON.stringify(sample)} and the default ${JSON.stringify(fallback)}`);
+        }
+      });
     });
     expect(mismatches).toEqual([]);
   });

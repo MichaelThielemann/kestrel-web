@@ -73,11 +73,11 @@ describe('the fields of a block whose stored props leave out a default', () => {
     expect([input('dated'), input('plain'), input('columns'), input('align')]).toEqual([en['field.boolean.yes'], '', '3', 'End'])
   })
 
-  it('show a refused field as it is stored, so the value can be chosen', async () => {
-    const { chosen, cell, updates } = await mountBlock({}, { errors: [{ field: 'dated', message: 'This field is required.' }] })
-    expect(chosen('dated')).toEqual([])
-    await cell('dated').findAll('button').find((button) => button.text() === en['field.boolean.yes'])!.trigger('click')
-    expect(updates).toEqual([['dated', true]])
+  it('are still marked as required', async () => {
+    const required = { ...def, fields: { dated: { ...fields.dated!, required: true }, heading: { ...fields.heading!, required: true } } }
+    const { cell, chosen, input } = await mountBlock({}, { def: required })
+    expect([chosen('dated'), input('heading')]).toEqual([[en['field.boolean.yes']], 'News'])
+    expect([cell('dated').find('.ui-fieldset__required').exists(), cell('heading').find('.ui-field__required').exists()]).toEqual([true, true])
   })
 
   it('compare a translation with the default of the source and copy it', async () => {

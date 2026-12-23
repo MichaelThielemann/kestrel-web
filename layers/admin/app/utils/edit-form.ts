@@ -103,10 +103,10 @@ export function initialValues(fields: Record<string, SerializedField>): Record<s
 
 /**
  * The props of a block as its component gets them: one that is not stored has the default of its field, as in Vue, and one
- * stored as `null` stays empty. A prop in `except` stays as it is stored.
+ * stored as `null` stays empty.
  */
-export function withPropDefaults(props: Record<string, unknown>, fields: Record<string, { default?: unknown }>, except: Record<string, unknown> = {}): Record<string, unknown> {
-  const missing = Object.entries(fields).filter(([name, field]) => field.default !== undefined && props[name] === undefined && !(name in except))
+export function withPropDefaults(props: Record<string, unknown>, fields: Record<string, { default?: unknown }>): Record<string, unknown> {
+  const missing = Object.entries(fields).filter(([name, field]) => field.default !== undefined && props[name] === undefined)
   return missing.length === 0 ? props : { ...props, ...Object.fromEntries(missing.map(([name, field]) => [name, field.default])) }
 }
 

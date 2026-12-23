@@ -1,4 +1,5 @@
 import type { SerializedBlock, SerializedField } from "../../app/types/kestrel";
+import { isEmptyValue } from "../../empty-value";
 
 /** The optional lock file of the block schema, relative to the project root. It must not end in `.body.json`, which the schema scan bundles. */
 export const BLOCK_LOCK_FILE = "schemas/pages.body.lock.json";
@@ -6,7 +7,7 @@ export const BLOCK_LOCK_FILE = "schemas/pages.body.lock.json";
 /** The environment variable that releases a change of the block schema: with the value `release` the lock file is rewritten and the diff printed. */
 export const BLOCK_LOCK_RELEASE_VARIABLE = "KESTREL_BLOCKS_LOCK";
 
-/** What the lock records of one prop: the type signature of its field, whether it is required, and whether it has a default. */
+/** What the lock records of one prop: the type signature of its field, whether it is required, and whether it has a default that is not empty. */
 export interface LockedProp {
   type: string;
   required: boolean;
@@ -44,7 +45,7 @@ export function blockLockOf(definitions: readonly SerializedBlock[], migrations:
   const blocks = sorted(
     definitions.map((definition): [string, Record<string, LockedProp>] => [
       definition.name,
-      sorted(Object.entries(definition.fields).map(([prop, field]): [string, LockedProp] => [prop, { type: typeSignature(field), required: field.required, default: field.default !== undefined }])),
+      sorted(Object.entries(definition.fields).map(([prop, field]): [string, LockedProp] => [prop, { type: typeSignature(field), required: field.required, default: !isEmptyValue(field.default) }])),
     ]),
   );
   return { version: 1, lastMigration: [...migrations].sort().at(-1) ?? null, blocks };
@@ -90,7 +91,8 @@ export function parseBlockLock(text: string): { lock: BlockLock } | { error: str
 
 /**
  * The changes of `current` against `locked` that break stored pages: a block or prop that is gone, a prop whose
- * field type changed, and a prop that is required without a default where the lock had none or an optional one.
+ * field type changed, and a prop that is required without a default where the lock had none, an optional one or
+ * one with a default.
  * A new block, a new optional prop and a relaxed prop pass.
  */
 export function compareBlockLock(locked: BlockLock, current: BlockLock): LockChange[] {
@@ -105,7 +107,7 @@ export function compareBlockLock(locked: BlockLock, current: BlockLock): LockCha
       const after = props[prop];
       if (after === undefined) changes.push({ kind: "prop-removed", block, prop });
       else if (after.type !== before.type) changes.push({ kind: "prop-type-changed", block, prop, from: before.type, to: after.type });
-      else if (after.required && !after.default && !before.required) changes.push({ kind: "prop-required", block, prop, added: false });
+      else if (after.required && !after.default && (!before.required || before.default)) changes.push({ kind: "prop-required", block, prop, added: false });
     }
     for (const [prop, after] of Object.entries(props)) {
       if (lockedProps[prop] === undefined && after.required && !after.default) changes.push({ kind: "prop-required", block, prop, added: true });

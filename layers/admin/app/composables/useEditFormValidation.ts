@@ -2,10 +2,10 @@ import { computed, reactive, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
+import { isEmptyValue, isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
-import { asFieldDef, blocksOf } from '../utils/edit-form'
+import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
 import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
@@ -120,8 +120,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const def = byName[b.type]
         const list: { field?: string; message: string }[] = []
         const props = b.props ?? {}
+        const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (!isFieldVisible(field, props)) continue
+          if (!isFieldVisible(field, shown) || (props[name] === undefined && !isEmptyValue(field.default))) continue
           const msg = problemText(field, props[name], blocksField.value)
           if (msg) list.push({ field: name, message: msg })
         }
@@ -157,8 +158,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       for (const block of list) {
         const def = byName[block.type]
         const props = block.props ?? {}
+        const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (isFieldVisible(field, props)) found.push({ name, field, value: props[name], block, def })
+          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, def })
         }
         if (block.slots) for (const sub of Object.values(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }

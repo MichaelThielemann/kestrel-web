@@ -164,8 +164,9 @@ and the name of the newest file in `migrations/` at that moment. Check it in wit
 compares the blocks of every layer with it:
 
 - a block or prop that is gone, a prop whose field type changed, and a prop that is required without a default
-  where the lock had none or an optional one are violations. A new block, a new optional prop, a new required prop
-  with a default and a relaxed prop pass.
+  where the lock had none, an optional one or one with a default are violations. A new block, a new optional prop, a
+  new required prop with a default and a relaxed prop pass: a stored page that lacks a required prop with a default
+  stays valid. A default that is empty (`null`, `''` or `[]`) counts as none.
 - `nuxt build` stops on a violation. The message names each changed block and prop. `nuxt prepare`, which runs on
   every `pnpm install`, and the dev server only log it as a warning, and `kestrel check` reports it as
   `block-lock`.

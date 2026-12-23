@@ -212,9 +212,14 @@ A required prop drops the `null` branch; a required prop with a `condition` keep
 `if`/`then` on the condition instead. A type that was never declared still falls back to `{}`, and
 `additionalProperties: false` still rejects props the block does not declare.
 
+A required prop with a `default` may be missing, since the block renders with the default: a page stored before the
+block got the prop stays valid. A stored `null` is refused all the same, and a default that is empty itself (`null`,
+`''` or `[]`) does not count. A `condition` reads the default of a prop that is not stored. A field in a row of a
+repeater has to be stored whatever its default is, because a stored row gets none.
+
 The schema asks only that a required value is there and not `null`. The admin goes further: it refuses to save a
-required field, on the page or in a block, that is blank — no value, `null`, `''` or an empty list. A write through the
-API is not checked for that: it may store `''` or `[]` in a required field.
+required field, on the page or in a block, that is blank — no value (and no default of a block prop), `null`, `''` or
+an empty list. A write through the API is not checked for that: it may store `''` or `[]` in a required field.
 
 ## How the admin picks a component
 

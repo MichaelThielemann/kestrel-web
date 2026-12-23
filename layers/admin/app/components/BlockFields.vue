@@ -61,7 +61,7 @@ const showVisibility = computed(() => (props.hideable || props.block.hidden === 
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
-const blockValues = computed(() => readonly(withPropDefaults(props.block.props, subFields.value, fieldErrors.value)))
+const blockValues = computed(() => readonly(withPropDefaults(props.block.props, subFields.value)))
 const fieldSource = computed<FieldSource | undefined>(() => {
   const source = props.source
   if (!source) return undefined
