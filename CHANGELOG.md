@@ -532,8 +532,10 @@
 - The admin words every failure code of the image variants and every replication note of Kestrel 7 with what failed,
   why and how to fix it; `render-crashed`, `render-over-memory`, `replica-unused`, `restore-applied` and
   `restore-superseded` are new. Under System, Images, a failed variant names its size; the fix, setting names
-  included, shows to who may change the system, others read that an administrator can fix it.
-- While picture sizes have finally failed, the overview shows their number, the most frequent cause and a link to
+  included, shows to who may change the system; others read how to replace the file where the fault can be in it,
+  else that an administrator can fix it. The note on an unused replica names the generation to restore, how long it is
+  kept and the steps for a lasting and an ephemeral disk.
+- While image variants have finally failed, the overview shows their number, the most frequent cause and a link to
   System, Images to who may open it.
 - `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.
 
