@@ -58,6 +58,26 @@ describe('useVariantWatch', () => {
     vi.restoreAllMocks()
   })
 
+  it('asks again at once after ignoring an outdated finished answer, however long ago the last change was', async () => {
+    vi.useFakeTimers()
+    const done = { items: [mediaItem({ variantCounts: { done: 13, pending: 0, error: 0, failed: 0 } })], total: 1 }
+    let answer: (value: unknown) => void = () => {}
+    let call = 0
+    apiHandler.fn = () => (++call === 1 ? new Promise((resolve) => { answer = resolve }) : Promise.resolve(done))
+
+    const { wrapper, api } = await mountProbe()
+    api.track('f1')
+    await vi.advanceTimersByTimeAsync(11 * 60 * 1000)
+    api.outdate()
+    answer(done)
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(api.isStalled('f1')).toBe(false)
+    expect(call).toBe(2)
+    expect(api.entryFor('f1')?.variantCounts.pending).toBe(0)
+    wrapper.unmount()
+  })
+
   it('polls with backoff until pending reaches zero, then stops', async () => {
     vi.useFakeTimers()
     let call = 0

@@ -62,15 +62,25 @@ export function useVariantWatch() {
       const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: ids.join(','), locale: primary.value }, background: true })
       if (disposed) return
       let changed = false
+      let ignored = false
       for (const item of page.items) {
         const settled = item.available !== false && item.variantCounts.pending === 0
-        if (!tracked.value.has(item.id) || (settled && askedAt !== listGeneration)) continue
+        if (!tracked.value.has(item.id)) continue
+        if (settled && askedAt !== listGeneration) {
+          ignored = true
+          continue
+        }
         const previous = results.value.get(item.id)
         if (!previous || previous.variantCounts.pending !== item.variantCounts.pending || previous.available !== item.available) changed = true
         results.value.set(item.id, { variants: item.variants, variantCounts: item.variantCounts, available: item.available })
         if (settled) finish(item.id, item.variantCounts)
       }
       if (changed) { step = 0; lastChangeAt = Date.now() }
+      if (ignored) {
+        step = 0
+        schedule(0)
+        return
+      }
     } catch (e) {
       if (disposed) return
       if (apiErrorStatus(e) === 401) { tracked.value.clear(); return }
