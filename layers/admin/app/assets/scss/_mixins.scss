@@ -107,6 +107,19 @@
   border: 0;
 }
 
+@mixin separator-line($axis: vertical) {
+  border: 0;
+
+  @if $axis == vertical {
+    inline-size: 0;
+    border-inline-start: var(--k-line) solid var(--k-border);
+  } @else {
+    block-size: 0;
+    margin-block: calc(var(--k-space-4) - var(--ui-bar-gap, 0px));
+    border-block-start: var(--k-line) solid var(--k-border);
+  }
+}
+
 @mixin accent-slot {
   border: 0;
   border-radius: var(--k-radius-md);

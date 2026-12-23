@@ -1608,6 +1608,9 @@
   deletion date on one line.
 - System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size
   name shows in full on hover and focus.
+- Toolbar and menu separators come from one primitive (`KestrelUiSeparator`, SCSS mixin `separator-line`): 20px high in
+  page heads and 18px in block toolbars, with the same space on both sides, hidden where nothing stands before or after
+  them.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index

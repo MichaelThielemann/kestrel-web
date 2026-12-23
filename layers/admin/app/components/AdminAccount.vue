@@ -225,9 +225,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   }
 
   .admin-account__sep {
-    height: 1px;
-    margin: var(--k-space-4) calc(var(--k-space-4) * -1);
-    background: var(--k-border);
+    @include mixins.separator-line(horizontal);
   }
 
   .admin-account__item {

@@ -144,7 +144,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
         <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
         <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
         <template v-if="!hideActions && (canUpload || canCreateFolder)">
-          <span class="media-toolbar__divider" aria-hidden="true"></span>
+          <KestrelUiSeparator />
           <template v-if="canUpload">
             <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
             <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
@@ -195,7 +195,8 @@ const fileInput = ref<{ open: () => void } | null>(null)
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-6);
+    --ui-bar-gap: var(--k-space-6);
+    gap: var(--ui-bar-gap);
     margin-inline-start: auto;
   }
 
@@ -209,14 +210,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
   &__usage :deep(.ui-select),
   &__sort :deep(.ui-select) {
     width: auto;
-  }
-
-  &__divider {
-    align-self: stretch;
-    width: 1px;
-    min-height: 1.5rem;
-    background: var(--k-border);
-    margin: 0 var(--k-space-4);
   }
 }
 </style>

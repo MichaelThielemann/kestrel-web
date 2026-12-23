@@ -33,7 +33,7 @@ function onHistorySelect(value: string) {
   <div class="singleton-actions">
     <template v-if="canWrite && !isPhone && part !== 'primary'">
       <KestrelEditHistoryButtons :saving="saving" :can-undo="editor?.canUndo ?? false" :can-redo="editor?.canRedo ?? false" @undo="editor?.undo()" @redo="editor?.redo()" />
-      <span v-if="part === 'all'" class="singleton-actions__sep" aria-hidden="true" />
+      <KestrelUiSeparator v-if="part === 'all'" />
     </template>
     <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
     <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
@@ -71,7 +71,8 @@ function onHistorySelect(value: string) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-6) var(--k-space-4);
+    --ui-bar-gap: var(--k-space-4);
+    gap: var(--k-space-6) var(--ui-bar-gap);
 
     @media (min-width: 23.75rem) {
       &:has(.presence-slot) {
@@ -81,12 +82,6 @@ function onHistorySelect(value: string) {
       }
     }
 
-    &__sep {
-      width: var(--k-line);
-      height: 20px;
-      margin-inline: var(--k-space-2);
-      background: var(--k-border);
-    }
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;

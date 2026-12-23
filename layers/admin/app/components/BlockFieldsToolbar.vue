@@ -27,7 +27,7 @@ const { t } = useT()
       <KestrelUiButton type="button" variant="icon" size="sm" icon="chevron-down" :disabled="disabled || !canDown" :aria-label="t('blocks.inspectorDown')" @click="emit('move', 1)" />
       <template #content>{{ t('blocks.inspectorDown') }}</template>
     </KestrelUiTooltip>
-    <span class="block-fields-toolbar__sep" aria-hidden="true" />
+    <KestrelUiSeparator size="sm" />
     <template v-if="canHide">
       <KestrelUiTooltip side="bottom">
         <KestrelUiButton
@@ -61,15 +61,9 @@ const { t } = useT()
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-2);
+    --ui-bar-gap: var(--k-space-2);
+    gap: var(--ui-bar-gap);
     padding: 0 var(--k-space-6) var(--k-space-6) var(--k-space-10);
-
-    &__sep {
-      width: var(--k-line);
-      height: 18px;
-      margin-inline: var(--k-space-4);
-      background: var(--k-border);
-    }
 
     &__remove {
       margin-inline-start: auto;

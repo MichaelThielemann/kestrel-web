@@ -64,7 +64,8 @@ function choose(event: Event, value: string) {
   .ui-menu {
     display: flex;
     flex-direction: column;
-    gap: var(--k-line);
+    --ui-bar-gap: var(--k-line);
+    gap: var(--ui-bar-gap);
     min-width: 11rem;
     max-inline-size: min(24rem, calc(100vw - 2 * var(--k-space-8)), var(--reka-context-menu-content-available-width, 100vw), var(--reka-dropdown-menu-content-available-width, 100vw));
     overflow-wrap: anywhere;
@@ -76,10 +77,8 @@ function choose(event: Event, value: string) {
     z-index: var(--k-z-popover);
   }
   .ui-menu__sep {
+    @include mixins.separator-line(horizontal);
     flex: 0 0 auto;
-    block-size: var(--k-line);
-    margin-block: var(--k-space-2);
-    background: var(--k-border);
   }
   .ui-menu__tick {
     display: inline-flex;

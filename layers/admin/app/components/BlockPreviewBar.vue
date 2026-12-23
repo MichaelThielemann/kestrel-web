@@ -67,7 +67,7 @@ function onMode(next: string | string[] | null | undefined): void {
         <KestrelUiButton type="button" variant="icon" size="sm" icon="move-horizontal" :aria-label="t('preview.fit')" :aria-pressed="fit" @click="emit('fit')" />
         <template #content>{{ t('preview.fit') }} · {{ shownWidth }} × {{ t('preview.auto') }}</template>
       </KestrelUiTooltip>
-      <span class="block-preview-bar__sep" aria-hidden="true" />
+      <KestrelUiSeparator size="sm" />
       <KestrelUiTooltip side="bottom">
         <KestrelUiButton type="button" variant="icon" size="sm" icon="rotate-cw" :aria-label="t('preview.refresh')" @click="emit('refresh')" />
         <template #content>{{ t('preview.refresh') }}</template>
@@ -147,14 +147,8 @@ function onMode(next: string | string[] | null | undefined): void {
       justify-self: end;
       display: flex;
       align-items: center;
-      gap: var(--k-space-2);
-    }
-    &__sep {
-      align-self: stretch;
-      width: var(--k-line);
-      min-height: var(--k-icon-lg);
-      margin-inline: var(--k-space-4);
-      background: var(--k-border);
+      --ui-bar-gap: var(--k-space-2);
+      gap: var(--ui-bar-gap);
     }
   }
 }

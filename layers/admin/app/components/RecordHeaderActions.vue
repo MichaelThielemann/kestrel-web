@@ -273,11 +273,11 @@ function onOverflowSelect(value: string) {
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
     </span>
 
-    <span v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" aria-hidden="true" />
+    <KestrelUiSeparator v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
     <span v-if="!isPhone && canWrite" v-show="!folded.steps" class="record-actions__fold">
       <KestrelEditHistoryButtons :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
     </span>
-    <span v-if="!isPhone && (canWrite || moreMenu.length > 0 || hasLeading)" class="record-actions__sep" aria-hidden="true" />
+    <KestrelUiSeparator v-if="!isPhone && (canWrite || moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
 
     <div class="record-actions__status">
       <KestrelEditorStatus
@@ -377,7 +377,8 @@ function onOverflowSelect(value: string) {
   .record-actions {
     display: flex;
     align-items: center;
-    gap: var(--k-space-4);
+    --ui-bar-gap: var(--k-space-4);
+    gap: var(--ui-bar-gap);
     min-width: 0;
     margin-inline-start: auto;
 
@@ -402,14 +403,6 @@ function onOverflowSelect(value: string) {
 
     &__hint {
       @include mixins.sr-only;
-    }
-
-    &__sep {
-      flex: 0 0 auto;
-      width: var(--k-line);
-      height: 20px;
-      margin-inline: var(--k-space-4);
-      background: var(--k-border);
     }
 
     &__status {
@@ -452,10 +445,6 @@ function onOverflowSelect(value: string) {
   }
 
   .admin-bar:has(.admin-bell) .record-actions {
-    &__sep {
-      margin-inline: var(--k-space-2);
-    }
-
     &__status {
       margin-inline-end: 0;
     }
