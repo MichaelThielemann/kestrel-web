@@ -245,7 +245,7 @@ describe('SystemDeliveryStale', () => {
     const [failed, skipped] = wrapper.findAll('.delivery-exports__row')
     expect(failed?.attributes('data-tone')).toBe('failed')
     expect(failed?.get('.delivery-exports__text').text()).toBe(text('delivery.indexExportFailed', { at: time }))
-    expect(failed?.findAll('.delivery-exports__hint, .delivery-exports__error').map((part) => part.classes().at(-1))).toEqual(['delivery-exports__hint', 'delivery-exports__error'])
+    expect(failed?.findAll('.delivery-exports__hint, .delivery-exports__error').map((part) => part.classes().at(-1))).toEqual(['delivery-exports__error', 'delivery-exports__hint'])
     expect(failed?.get('.delivery-exports__error').text()).toBe('blobstore unavailable')
     expect(skipped?.attributes('data-tone')).toBe('skipped')
     expect(skipped?.get('.delivery-exports__text').text()).toBe(text('delivery.exportSkippedOne', { at: time, file: 'llms-full.txt' }))

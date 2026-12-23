@@ -13,7 +13,7 @@ export interface ExportLine {
   icon: IconName
   text: string
   error: string | null
-  /** What a failure means for the site and what to do, shown before the error. */
+  /** What follows from a failure, shown after the error. */
   hint: string | null
 }
 
@@ -49,7 +49,7 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
   if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), error: outcome.error, hint: t('delivery.indexExportFailedHint') }
+  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), error: outcome.error, hint: t(id === 'search' ? 'delivery.searchExportFailedHint' : 'delivery.indexExportFailedHint') }
   if (outcome.skipped) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }

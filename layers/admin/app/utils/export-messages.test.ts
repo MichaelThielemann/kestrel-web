@@ -71,10 +71,12 @@ describe('exportLines', () => {
     expect(of({ at: 7, entries: 0, error: null, skipped: true }, de)).toMatchObject({ text: 'Am <7> übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.' })
   })
 
-  it('tells an editor before a failure message what it means and what to do', () => {
-    const failed = exports({ indexes: { at: 9, entries: 0, error: 'EACCES: sitemap.xml', skipped: false } })
-    expect(exportLines(tFor(en), failed, format, all)[0]?.hint).toBe('Visitors keep finding the state of the last export; it is tried again. If the error stays, pass the message on to your technical staff.')
-    expect(exportLines(tFor(de), failed, format, all)[0]?.hint).toBe('Besucher finden weiterhin den Stand des letzten Exports; er wird erneut versucht. Bleibt der Fehler, geben Sie die Meldung an die Technik weiter.')
+  it('says under a failure that it is retried, and what visitors find only for the search', () => {
+    const failure = { at: 9, entries: 0, error: 'EACCES: sitemap.xml', skipped: false }
+    const failed = exports({ indexes: failure, llmsFull: failure, search: failure })
+    const hints = (catalog: Record<string, string>) => exportLines(tFor(catalog), failed, format, { ...all, search: true }).map((line) => line.hint)
+    expect(hints(en)).toEqual(['Retried automatically.', 'Retried automatically.', 'Search shows the last successful export; without one it is not available. Retried automatically.'])
+    expect(hints(de)).toEqual(['Neuer Versuch automatisch.', 'Neuer Versuch automatisch.', 'Die Suche zeigt den letzten erfolgreichen Export; ohne ihn ist sie nicht verfügbar. Neuer Versuch automatisch.'])
     const written = exports({ indexes: { at: 9, entries: 1, error: null, skipped: false } })
     expect(exportLines(tFor(en), written, format, all)[0]?.hint).toBeNull()
   })

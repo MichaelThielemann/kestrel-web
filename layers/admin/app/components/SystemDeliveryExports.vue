@@ -23,8 +23,8 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
         <div class="delivery-exports__body">
           <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
           <span class="delivery-exports__text">{{ line.text }}</span>
-          <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
           <span v-if="line.error" class="delivery-exports__error">{{ line.error }}</span>
+          <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
         </div>
       </li>
       <li v-if="policy" class="delivery-exports__row delivery-exports__policy" :data-tone="policy.tone">
