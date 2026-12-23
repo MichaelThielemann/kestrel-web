@@ -3280,7 +3280,11 @@ before `boot()`, so `delivery-static` renders inside the same process when a pag
 A page whose render left out a block or data is refused with `RENDER_FAILED`: the public layer's
 `render-problems.server.ts` plugin hands each problem to the reporter in the request context, and the renderer writes
 them into the message (`renderProblemsReason()`), which the admin reads back with `renderFailureOf()`.
-`BlockBoundary` captures the error and `utils/block-guard.ts` keeps the half-written markup of the block out of the page.
+A problem carries a `code` (`errorCode()` in `layers/core/app/utils/source-error.ts`) and never the error message, which
+goes to the server log alone. `BlockBoundary` captures the error and `utils/block-guard.ts` keeps the half-written
+markup of the block out of the page; the comment it writes instead tells the hydrating `BlockBoundary` to start empty.
+In a production build `public-errors.server.ts` reduces the errors in the payload to `publicError()` before it is
+written, and `reportPageFailure()` does the same for the answer of a page render that ended in an error.
 A redirect with a `Location` header is answered
 as `withheld`/`redirected`, a 410 as `withheld`/`gone`; neither is a failure and neither syncs the build assets.
 `pnpm test` runs the `renderer2.contract.test` against it.

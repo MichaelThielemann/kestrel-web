@@ -17,7 +17,7 @@ describe("rendererTarget", () => {
     expect(localFetch.mock.calls[0]).toEqual(["/about"]);
   });
 
-  const heroBoom: RenderProblem = { kind: "error", type: "hero", id: "b1", position: "1", message: "boom" };
+  const heroBoom: RenderProblem = { kind: "error", type: "hero", id: "b1", position: "1", code: "TypeError" };
   const renderingWith = (problem: RenderProblem, document?: RenderedDocument) =>
     vi.fn((_path: string, init?: { context: Record<string, unknown> }) => {
       renderReporterOf({ __unenv__: init?.context })?.(problem, document);
@@ -51,8 +51,8 @@ describe("rendererTarget", () => {
     const readme = readFileSync(new URL("../../../../packages/renderer-nuxt/README.md", import.meta.url), "utf8");
     expect(readme).toContain("fetch: (path, onProblem) => nitro.localFetch(path, { context: { onProblem } })");
     const onProblem = vi.fn();
-    renderReporterOf({ __unenv__: { onProblem } })?.({ kind: "page", type: "", message: "boom" });
-    expect(onProblem).toHaveBeenCalledWith({ kind: "page", type: "", message: "boom" });
+    renderReporterOf({ __unenv__: { onProblem } })?.({ kind: "page", type: "", code: "TypeError" });
+    expect(onProblem).toHaveBeenCalledWith({ kind: "page", type: "", code: "TypeError" });
   });
 
   it("finds no reporter on a visitor's request, whatever its headers say", () => {

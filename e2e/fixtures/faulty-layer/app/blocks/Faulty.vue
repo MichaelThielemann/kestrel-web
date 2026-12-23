@@ -3,7 +3,7 @@ const props = defineProps({
   fault: choiceField({
     default: "none",
     label: { en: "Fault", de: "Fehler" },
-    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source", "head"].map((value) => ({ value, label: value })),
+    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source", "head", "feed", "feedPassedOn"].map((value) => ({ value, label: value })),
   }),
   text: textField({ default: "", label: { en: "Text", de: "Text" } }),
 });
@@ -27,6 +27,7 @@ const { error } = props.fault === "handled" ? useFetch("/api/none-such") : { err
     <Loader v-if="props.fault === 'loader'" />
     <FaultyChild v-if="props.fault === 'child'" />
     <FaultyAsyncChild v-if="props.fault === 'asyncChild'" />
+    <FaultyFeed v-if="props.fault?.startsWith('feed')" :pass-on="props.fault === 'feedPassedOn'" />
     <slot name="inside" />
   </section>
 </template>

@@ -19,10 +19,10 @@ const ROWS: BlockRow[] = [
 ]
 
 const nameOf = failedBlockName(t, 'en', ROWS, DEFS)
-const threw = (id: string, position: string, type = 'prose'): RenderProblem => ({ kind: 'error', type, id, position, message: 'props.items is undefined' })
-const unreached = (id: string, position: string): RenderProblem => ({ ...threw(id, position), message: 'connect ECONNREFUSED 10.0.0.7', cause: 'source' })
-const LAYOUT: RenderProblem = { kind: 'page', type: '', message: 'nav is undefined' }
-const MEDIA: RenderProblem = { kind: 'request', type: 'media "m1"', message: 'fetch failed' }
+const threw = (id: string, position: string, type = 'prose'): RenderProblem => ({ kind: 'error', type, id, position, code: 'TypeError' })
+const unreached = (id: string, position: string): RenderProblem => ({ ...threw(id, position), code: 'ECONNREFUSED', cause: 'source' })
+const LAYOUT: RenderProblem = { kind: 'page', type: '', code: 'TypeError' }
+const MEDIA: RenderProblem = { kind: 'request', type: 'media "m1"', code: 'HTTP 500' }
 
 interface Attempt { retried?: boolean, canRender?: boolean }
 const entryOf = (problems: RenderProblem[], retried: boolean) => ({ error: renderProblemsReason('/a', problems), staleError: null, stale: retried, staleFailed: false })

@@ -40,7 +40,7 @@ function page(path: string, version: string): Response {
 const working = (version: string): NuxtTarget["fetch"] => (path) => Promise.resolve(page(path, version));
 
 const failing: NuxtTarget["fetch"] = (path, onProblem) => {
-  onProblem?.({ kind: "error", type: "quote", id: "b7", position: "3", message: "items is undefined" });
+  onProblem?.({ kind: "error", type: "quote", id: "b7", position: "3", code: "TypeError" });
   const response = page(path, "with a gap");
   response.headers.set(RENDER_PROBLEMS_HEADER, "1");
   return Promise.resolve(response);
@@ -148,7 +148,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     await start("one", failing);
     const id = await publish("neu");
     await inState(id, "error");
-    expect(await delivery(id)).toMatchObject({ state: "error", path: null, publishedAt: null, error: '/neu: Block "quote" (position 3, id b7) failed to render: items is undefined' });
+    expect(await delivery(id)).toMatchObject({ state: "error", path: null, publishedAt: null, error: '/neu: Block "quote" (position 3, id b7) failed to render: TypeError; the server log has the message' });
     expect(existsSync(file("neu"))).toBe(false);
     expect(sitemap()).not.toContain("/neu");
   }, 60_000);

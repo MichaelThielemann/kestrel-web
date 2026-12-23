@@ -325,27 +325,27 @@ describe("renderer/nuxt with parts the render left out", () => {
     return { fetch, target: stub({ fetch }) };
   }
 
-  it("refuses the page with what failed, where, why and what to do, and fetches no assets for it", async () => {
+  it("refuses the page with what failed, where and why, and fetches no assets for it", async () => {
     const { fetch, target } = reporting([
-      { kind: "error", type: "hero", id: "b1", position: "1", message: "props.items is undefined" },
+      { kind: "error", type: "hero", id: "b1", position: "1", code: "TypeError" },
       { kind: "unknown", type: "banner", id: "b2", position: "2.left.1" },
-      { kind: "request", type: 'media "m1"', message: "fetch failed" },
+      { kind: "request", type: 'media "m1"', code: "HTTP 500" },
     ]);
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
     expect(failure.message).toContain(
       [
-        '/kontakt: Block "hero" (position 1, id b1) failed to render: props.items is undefined',
+        '/kontakt: Block "hero" (position 1, id b1) failed to render: TypeError',
         'Block "banner" (position 2.left.1, id b2) has no component in app/blocks/',
-        'Request for media "m1" failed: fetch failed',
+        'Request for media "m1" failed: HTTP 500; the server log has the message',
       ].join("\n"),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("names the error of a page that failed outside its blocks instead of its status", async () => {
-    const { target } = reporting([{ kind: "page", type: "", message: "nav is undefined" }], () => new Response("error page", { status: 500 }));
+    const { target } = reporting([{ kind: "page", type: "", code: "TypeError" }], () => new Response("error page", { status: 500 }));
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
-    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: nav is undefined");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: TypeError; the server log has the message");
   });
 
   it("refuses a page that carries only the count, as a target without a reporter sends it", async () => {
@@ -358,7 +358,7 @@ describe("renderer/nuxt with parts the render left out", () => {
   });
 
   it("keeps a redirect and an answer of 410 withheld and an answer of 503 repeatable, whatever the render reported", async () => {
-    const problems: RenderProblem[] = [{ kind: "error", type: "hero", position: "1", message: "boom" }];
+    const problems: RenderProblem[] = [{ kind: "error", type: "hero", position: "1" }];
     const answer = (response: () => Response) => createRendererNuxt(config, () => reporting(problems, response).target).render(input);
     expect(expectOk(await answer(() => new Response(null, { status: 301, headers: { location: "/neu" } })))).toMatchObject({ kind: "withheld", reason: "redirected" });
     expect(expectOk(await answer(() => new Response("gone", { status: 410 })))).toMatchObject({ kind: "withheld", reason: "gone" });
@@ -366,13 +366,13 @@ describe("renderer/nuxt with parts the render left out", () => {
   });
 
   it("names the error of a page that failed with a repeatable status", async () => {
-    const { target } = reporting([{ kind: "page", type: "", message: "the feed is closed" }], () => new Response("error page", { status: 503 }));
+    const { target } = reporting([{ kind: "page", type: "", code: "HTTP 503" }], () => new Response("error page", { status: 503 }));
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "TRANSIENT");
-    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: the feed is closed");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: HTTP 503; the server log has the message");
   });
 
   it("renders the next attempt when the cause is gone", async () => {
-    const problems: RenderProblem[] = [{ kind: "error", type: "feed", position: "1", message: "connect ECONNREFUSED" }];
+    const problems: RenderProblem[] = [{ kind: "error", type: "feed", position: "1", code: "ECONNREFUSED" }];
     const response = () => new Response(page("/kontakt"), { headers: { "content-type": "text/html" } });
     const renderer = createRendererNuxt(config, () => reporting(problems, response).target);
     expectErr(await renderer.render(input), "RENDER_FAILED");

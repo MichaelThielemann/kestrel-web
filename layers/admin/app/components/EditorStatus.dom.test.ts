@@ -374,7 +374,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   })
 
   describe('the popover of a refused publish or a failed re-render', () => {
-    const HERO_THREW = '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined'
+    const HERO_THREW = '/about: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
 
     async function opened(delivery: DeliveryEntry, extra: { blockName?: FailedBlockName } = {}) {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...extra }, attachTo: document.body })
@@ -418,7 +418,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       expect(text).toContain('“Hero”')
       expect(text).toContain(en['editorStatus.failure.block'])
       expect(text).toContain(`${en['fix.label']}: ${en['editorStatus.failure.fixBlock']}`)
-      expect(text).not.toContain('props.items')
+      expect(text).not.toContain('TypeError')
     })
 
     it('keeps what visitors see apart from the fix', async () => {

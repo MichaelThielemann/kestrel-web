@@ -1,16 +1,26 @@
 import { createError, type H3Event } from "h3";
-import { renderReporterOf } from "../../app/utils/render-report";
-import { isSourceError } from "../../app/utils/source-error";
+import { publicError } from "../../app/utils/public-error";
+import { isPageError, renderReporterOf } from "../../app/utils/render-report";
+import { errorCode, isSourceError } from "../../app/utils/source-error";
 
 /**
- * Tells the target that asked for a page why its render ended without one, and writes the whole message to the server
- * log. Nothing happens for a visitor's request and for an answer below 500, such as the 404 of a page that is gone.
+ * Follows up an error a page render ended in. The target that asked for the page learns why, the server log gets the
+ * whole error, and the answer keeps the status with its standard text only, since the message can carry internal
+ * addresses. An answer below 500, such as the 404 of a page that is gone, is neither reported nor logged; the errors of
+ * other routes stay as they are.
  */
-export function reportPageFailure(thrown: Error, event: H3Event, log: (line: string) => void = console.error): void {
+export function reportPageFailure(thrown: Error, event: H3Event, log: (line: string, error: unknown) => void = console.error): void {
   const report = renderReporterOf(event.node.req);
   const error = createError(thrown);
-  if (report === undefined || error.statusCode < 500) return;
-  const message = error.message || `answered ${error.statusCode}`;
-  report({ kind: "page", type: "", message, ...(isSourceError(error) ? { cause: "source" } : {}) });
-  log(`kestrel: ${event.path} failed to render outside its blocks: ${message}`);
+  const ofPage = isPageError(event.context);
+  if (error.statusCode >= 500 && (report !== undefined || (ofPage && !error.unhandled))) {
+    const code = errorCode(error);
+    report?.({ kind: "page", type: "", ...(code === undefined ? {} : { code }), ...(isSourceError(error) ? { cause: "source" } : {}) });
+    log(`kestrel: ${event.path.split("?", 1)[0] ?? ""} failed to render outside its blocks: ${error.message || `answered ${error.statusCode}`}`, error.cause instanceof Error ? error.cause : error);
+  }
+  if (!ofPage) return;
+  const { message, statusMessage, data } = publicError(error);
+  error.statusMessage = statusMessage;
+  error.data = data;
+  if (!error.unhandled) error.message = message;
 }

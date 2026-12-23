@@ -492,17 +492,18 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         }
         throw new Error(`${id} did not reach the state ${state}: ${JSON.stringify(await deliveryOf(id))}`);
       };
+      const serverLog = () => readFileSync(join(workDir ?? "", "server.log"), "utf8");
       const nested = (left: Json[]): Json => ({ id: "c", type: "columns", props: {}, slots: { left, right: [prose("r", "<p>RIGHT</p>")] } });
 
-      it.each<[string, Json[], string, string]>([
-        ["a block whose setup throws", [faulty("f", "setup")], "2, id f", "fault setup"],
-        ["a block whose template throws", [faulty("f", "template")], "2, id f", NULL_READ],
-        ["a block whose server prefetch rejects", [faulty("f", "prefetch")], "2, id f", "fault prefetch"],
-        ["an async component that does not load", [faulty("f", "loader")], "2, id f", "fault loader"],
-        ["a component inside a block", [faulty("f", "child")], "2, id f", NULL_READ],
-        ["an async component inside a block", [faulty("f", "asyncChild")], "2, id f", "fault async setup"],
-        ["a block in a slot", [nested([prose("l", "<p>LEFT</p>"), faulty("f", "template")])], "2.left.2, id f", NULL_READ],
-      ])("keeps the file, the search entry and names the block for %s, while a visitor gets the page without it", async (name, blocks, place, cause) => {
+      it.each<[string, Json[], string, string, string]>([
+        ["a block whose setup throws", [faulty("f", "setup")], "2, id f", "Error", "fault setup"],
+        ["a block whose template throws", [faulty("f", "template")], "2, id f", "TypeError", NULL_READ],
+        ["a block whose server prefetch rejects", [faulty("f", "prefetch")], "2, id f", "Error", "fault prefetch"],
+        ["an async component that does not load", [faulty("f", "loader")], "2, id f", "Error", "fault loader"],
+        ["a component inside a block", [faulty("f", "child")], "2, id f", "TypeError", NULL_READ],
+        ["an async component inside a block", [faulty("f", "asyncChild")], "2, id f", "Error", "fault async setup"],
+        ["a block in a slot", [nested([prose("l", "<p>LEFT</p>"), faulty("f", "template")])], "2.left.2, id f", "TypeError", NULL_READ],
+      ])("keeps the file, the search entry and names the block for %s, while a visitor gets the page without it", async (name, blocks, place, code, message) => {
         const slug = `fault-${name.replaceAll(" ", "-")}`;
         const path = `/${slug}`;
         const id = await create(slug, [prose("a", "<p>BEFORE</p>")]);
@@ -512,8 +513,9 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
 
         await change(id, { body: [prose("a", "<p>AFTER</p>"), ...blocks, prose("z", "<p>LAST</p>")] });
         const status = await inState(id, "error");
-        expect(status.error).toContain(`${path}: Block "faulty" (position ${place}) failed to render: ${cause}`);
-        expect(status.error).not.toMatch(/\.mjs|\n\s+at /);
+        expect(status.error).toContain(`${path}: Block "faulty" (position ${place}) failed to render: ${code}; the server log has the message`);
+        expect(status.error).not.toContain(message);
+        expect(serverLog()).toContain(`kestrel: block "faulty" (position ${place}) on ${path} failed to render, the page leaves the block out: ${message}`);
         expect(html(path)).toBe(kept);
         expect(searchText(path)).toContain("BEFORE");
 
@@ -525,7 +527,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(main).toContain("AFTER");
         expect(main).toContain("LAST");
         expect(main).not.toContain("block-faulty");
-        expect(shown).not.toContain(cause);
+        expect(shown).not.toContain(message);
         for (const [header, value] of visitor.headers) expect(`${header}: ${value}`).not.toContain("fault");
 
         await change(id, { body: [prose("a", "<p>AFTER</p>")] });
@@ -543,9 +545,9 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       }, 180_000);
 
       it.each<[string, Json, string]>([
-        ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, `Page failed to render outside its blocks: ${NULL_READ}`],
-        ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page could not read a data source outside its blocks: the menu service is closed"],
-        ["a page title that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "head")] }, `Page failed to render outside its blocks: ${NULL_READ}`],
+        ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
+        ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page could not read a data source outside its blocks: HTTP 503; the server log has the message"],
+        ["a page title that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "head")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
       ])("names %s as a failure outside the blocks and keeps the file", async (name, broken, reason) => {
         const path = `/fault-${name.replaceAll(" ", "-")}`;
         const id = await create(path.slice(1), [prose("a", "<p>BEFORE</p>")]);
@@ -569,6 +571,37 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect((await fetch(`${base}/faulty-editable`)).headers.get("x-kestrel-render-problems")).toBe("5");
       });
 
+      it("tells no visitor the address, the key and the message of a failed request, on an exported page and on one rendered on request", async () => {
+        const INTERNAL = /internal-feed|SECRETKEY|65099|no response|fetch failed|menu service/;
+        const handled = await create("fault-feed", [faulty("f", "feed")]);
+        await until("the export", () => html("/fault-feed").includes("FEED-closed"));
+        expect(await inState(handled, "live")).toMatchObject({ error: null });
+        expect(html("/fault-feed")).toContain("Internal Server Error");
+        expect(html("/fault-feed")).not.toMatch(INTERNAL);
+
+        const passedOn = await create("fault-feed-passed-on", [faulty("f", "feedPassedOn")]);
+        expect((await inState(passedOn, "error")).error).toBe('/fault-feed-passed-on: Block "faulty" (position 1, id f) could not read its data source: ECONNREFUSED; the server log has the message');
+        const layout = await create("fault-feed-layout", [prose("a", "<p>AFTER</p>")], { layout: "feed" });
+        expect((await inState(layout, "error")).error).toBe("/fault-feed-layout: Page could not read a data source outside its blocks: ECONNREFUSED; the server log has the message");
+        const closed = await create("fault-closed", [prose("a", "<p>AFTER</p>")], { layout: "closed" });
+        await inState(closed, "error");
+
+        const answers: [string, number][] = [["/fault-feed", 200], ["/fault-feed-passed-on", 200], ["/fault-feed-layout", 500], ["/fault-closed", 503], ["/faulty-feed", 200], ["/faulty-feed?fail=1", 500]];
+        for (const [path, status] of answers) {
+          for (const accept of ["text/html", "application/json"]) {
+            const response = await fetch(`${base}${path}`, { headers: { accept } });
+            const shown = await response.text();
+            expect(response.status, path).toBe(status);
+            expect(`${response.statusText} ${[...response.headers].flat().join(" ")}`, path).not.toMatch(INTERNAL);
+            expect(shown, `${path} as ${accept}`).not.toMatch(INTERNAL);
+          }
+          expect(await (await fetch(`${base}${path.split("?", 1)[0] ?? ""}/_payload.json`)).text(), path).not.toMatch(INTERNAL);
+        }
+        expect(serverLog()).toContain("SECRETKEY");
+        for (const id of [passedOn, layout, closed]) await change(id, { status: "draft" });
+        await settled(admin(), mode);
+      }, 180_000);
+
       it("publishes a page whose block handles its own failed request", async () => {
         const id = await create("fault-handled", [faulty("f", "handled")]);
         await until("the export", () => html("/fault-handled").includes("BLOCK-handled"));
@@ -589,7 +622,8 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         for (const id of ids) {
           const { error } = await inState(id, "error");
           expect(renderFailureOf(String(error))?.blocks).toEqual([{ kind: "source", type: "faulty", id: "f", position: "2" }]);
-          expect(error).toContain("connect ECONNREFUSED");
+          expect(error).toContain("could not read its data source: ECONNREFUSED");
+          expect(error).not.toContain("127.0.0.1");
         }
         expect(slugs.map((slug) => html(`/${slug}`))).toEqual(kept);
 

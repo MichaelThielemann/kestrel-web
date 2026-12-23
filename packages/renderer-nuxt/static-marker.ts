@@ -20,7 +20,8 @@ export interface RenderProblem {
   id?: string;
   /** Where the block sits among the blocks of its list, from 1; a block in a slot follows its parent and the slot, as in `2.left.1`. */
   position?: string;
-  message?: string;
+  /** What is known of the error without its message: a system code (`ECONNREFUSED`), `HTTP` with a status, or the name of the error class. Anything of another form is left out of the reason. */
+  code?: string;
   /** `source`: a data source did not answer or refused to; absent for an error of the code itself. A failed `request` is always one. */
   cause?: "source";
 }
@@ -41,62 +42,30 @@ export interface RenderFailure {
 }
 
 const NAMED_PROBLEMS = 10;
-const MESSAGE_LENGTH = 200;
-const READ_LENGTH = 5 * MESSAGE_LENGTH;
-const PLACES = /(?:file:\/\/)?(?:[A-Za-z]:)?(?:[\\/][^\s\\/:'"()?]+)+(?::\d+)*|(?<=")[A-Za-z][A-Za-z\d+.-]{0,15}:\/\/[^"]*(?=")|\b[A-Za-z][A-Za-z\d+.-]{0,15}:\/\/[^\s"<>]+/g;
-const TO_SERVER_FILE = /^.*\.(?:[cm]?[jt]sx?|vue|json|sqlite|db)(?![A-Za-z\d])(?::\d+)*/;
-const QUERY = /\?[^\s"=?]*=[^\s"]*/g;
+const CODE = /^(?:HTTP [1-5]\d\d|[A-Za-z_$][\w$]{0,63})$/;
+const IN_LOG = "; the server log has the message";
 const COUNTED_REASON = /^renderer\/nuxt: .* rendered without (\d+) (?:part\(s\) of the page|block\(s\) that threw or have no component in app\/blocks\/)[ ;]/;
 const BLOCK_LINE = /^(?:\S+: )?Block ("(?:[^"\\]|\\.)*")(?: \(position ([^,()]+)(?:, id ([^()]+))?\))? (failed to render|could not read its data source|has no component)/;
 const PAGE_LINE = /^(?:\S+: )?Page (failed to render|could not read a data source) outside its blocks/;
 const REQUEST_LINE = /^(?:\S+: )?Request for ([^":]+?)(?: "[^"]*")? failed/;
-const MORE_LINE = /^(\d+) more$/;
-
-function shortAddress(text: string): string {
-  if (!URL.canParse(text)) return "[address]";
-  const { protocol, host, pathname, username, password, search, hash } = new URL(text);
-  return username + password + search + hash === "" ? text : `${protocol}//${host}${pathname}`;
-}
-
-function shortPlace(place: string): string {
-  if (/^(?!file:)[^\\/]{2,}:\/\//i.test(place)) return shortAddress(place);
-  return place.replace(TO_SERVER_FILE, "[server file]");
-}
-
-function firstWords(message: string): string {
-  const line = message.split(/[\r\n]/, 1)[0] ?? "";
-  if (line.length <= READ_LENGTH) return line;
-  const head = line.slice(0, READ_LENGTH);
-  return head.slice(0, head.lastIndexOf(" ") + 1) || head;
-}
-
-/** The first line of an error's message, shortened for a status: without paths of server files, and without the user info, query and fragment of addresses. */
-export function shortMessage(message: string | undefined): string {
-  const line = firstWords(message ?? "").replace(PLACES, shortPlace).replace(QUERY, "").trim();
-  if (line === "") return "no message";
-  return line.length > MESSAGE_LENGTH ? `${line.slice(0, MESSAGE_LENGTH - 1)}…` : line;
-}
+const MORE_LINE = /^(\d+) more(?:;|$)/;
 
 function problemText(problem: RenderProblem): string {
-  const cause = shortMessage(problem.message);
+  const code = problem.code !== undefined && CODE.test(problem.code) ? `: ${problem.code}` : "";
   const source = problem.cause === "source";
-  if (problem.kind === "page") {
-    return source
-      ? `Page could not read a data source outside its blocks: ${cause}`
-      : `Page failed to render outside its blocks: ${cause}`;
-  }
-  if (problem.kind === "request") return `Request for ${problem.type} failed: ${cause}`;
+  if (problem.kind === "page") return `Page ${source ? "could not read a data source" : "failed to render"} outside its blocks${code}`;
+  if (problem.kind === "request") return `Request for ${problem.type} failed${code}`;
   const place = problem.position === undefined ? "" : ` (position ${problem.position}${problem.id === undefined ? "" : `, id ${problem.id}`})`;
   const block = `Block ${JSON.stringify(problem.type)}${place}`;
   if (problem.kind === "unknown") return `${block} has no component in app/blocks/`;
-  return source ? `${block} could not read its data source: ${cause}` : `${block} failed to render: ${cause}`;
+  return `${block} ${source ? "could not read its data source" : "failed to render"}${code}`;
 }
 
-/** The reason the renderer gives for a page it refuses because its render left parts out: one line for each of the first ten problems, with what failed and the cause. */
+/** The reason the renderer gives for a page it refuses because its render left parts out: one line for each of the first ten problems, with what failed and its {@link RenderProblem.code}, never an error message. */
 export function renderProblemsReason(path: string, problems: readonly RenderProblem[]): string {
   const lines = problems.slice(0, NAMED_PROBLEMS).map(problemText);
   if (problems.length > NAMED_PROBLEMS) lines.push(`${problems.length - NAMED_PROBLEMS} more`);
-  return `${path}: ${lines.join("\n")}`;
+  return `${path}: ${lines.join("\n")}${problems.some(({ kind }) => kind !== "unknown") ? IN_LOG : ""}`;
 }
 
 /** The reason for a page whose response carries {@link RENDER_PROBLEMS_HEADER} while the target reported no problem. */

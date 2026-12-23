@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { createApp, createError, eventHandler, toNodeListener } from "h3";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RenderReporter } from "../../app/utils/render-report";
+import { markPageError, type RenderReporter } from "../../app/utils/render-report";
 import { reportPageFailure } from "./page-failure";
 
 describe("a page render that ends in an error", () => {
@@ -13,9 +13,12 @@ describe("a page render that ends in an error", () => {
     log.mockClear();
   });
 
-  async function answer(error: Error, onProblem?: RenderReporter): Promise<number> {
+  async function respond(error: Error, onProblem?: RenderReporter, ofPage = true): Promise<Response> {
     const app = createApp({ onError: (failure, event) => reportPageFailure(failure, event, log) });
-    app.use(eventHandler(() => { throw error; }));
+    app.use(eventHandler((event) => {
+      if (ofPage) markPageError(event.context);
+      throw error;
+    }));
     const listener = toNodeListener(app);
     server = createServer((request, response) => {
       if (onProblem !== undefined) Reflect.set(request, "__unenv__", { onProblem });
@@ -23,26 +26,40 @@ describe("a page render that ends in an error", () => {
     });
     await new Promise<void>((done) => server?.listen(0, "127.0.0.1", done));
     const address = server.address();
-    return (await fetch(`http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/team`)).status;
+    return fetch(`http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/team?token=abc`);
   }
 
-  it.each<[string, Error, string, "source"?]>([
-    ["an error the page did not expect", new TypeError("nav is undefined"), "nav is undefined"],
-    ["an error thrown as 503", createError({ statusCode: 503, message: "the feed is closed" }), "the feed is closed", "source"],
-    ["an error with a status and no word", createError({ statusCode: 503 }), "answered 503", "source"],
-  ])("names %s to the target that asked for the page and in the server log", async (_name, error, message, cause) => {
+  const answer = async (...args: Parameters<typeof respond>): Promise<number> => (await respond(...args)).status;
+
+  it.each<[string, Error, string, string, "source"?]>([
+    ["an error the page did not expect", new TypeError("nav is undefined"), "TypeError", "nav is undefined"],
+    ["an error thrown as 503", createError({ statusCode: 503, message: "the feed is closed" }), "HTTP 503", "the feed is closed", "source"],
+    ["an error with a status and no word", createError({ statusCode: 503 }), "HTTP 503", "answered 503", "source"],
+  ])("names the code of %s to the target that asked for the page, and the message in the server log alone", async (_name, error, code, message, cause) => {
     const report = vi.fn();
     expect(await answer(error, report)).toBeGreaterThanOrEqual(500);
-    expect(report.mock.calls).toEqual([[{ kind: "page", type: "", message, ...(cause === undefined ? {} : { cause }) }]]);
-    expect(log.mock.calls).toEqual([[`kestrel: /team failed to render outside its blocks: ${message}`]]);
+    expect(report.mock.calls).toEqual([[{ kind: "page", type: "", code, ...(cause === undefined ? {} : { cause }) }]]);
+    expect(log.mock.calls).toEqual([[`kestrel: /team failed to render outside its blocks: ${message}`, error]]);
   });
 
-  it("says nothing about a page that is not there, and nothing for a visitor", async () => {
+  it("says nothing about a page that is not there, and leaves an unexpected error of a visitor's page to the server's own log", async () => {
     const report = vi.fn();
     expect(await answer(createError({ statusCode: 404, message: "Page not found" }), report)).toBe(404);
     server?.close();
     await answer(new Error("boom"));
     expect(report).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it("answers a visitor with the status and its standard text, and keeps the message in the log", async () => {
+    const error = () => createError({ statusCode: 503, statusMessage: "Feed node 4 down", message: "http://10.0.0.7/feed?key=abc", data: { host: "10.0.0.7", requestId: "r-1" } });
+    const response = await respond(error());
+    expect(response.statusText).toBe("Service Unavailable");
+    const body = await response.text();
+    expect(body).not.toMatch(/10\.0\.0\.7|node 4/);
+    expect(body).toContain("r-1");
+    expect(log.mock.calls[0]?.[0]).toBe("kestrel: /team failed to render outside its blocks: http://10.0.0.7/feed?key=abc");
+    server?.close();
+    expect(await (await respond(error(), undefined, false)).text()).toContain("10.0.0.7");
   });
 });

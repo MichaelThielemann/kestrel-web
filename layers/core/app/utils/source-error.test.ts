@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createError } from "h3";
 import { ApiError } from "./api-error";
-import { isSourceError } from "./source-error";
+import { errorCode, isSourceError } from "./source-error";
 
 const coded = (code: string): Error => Object.assign(new Error("connect failed"), { code });
 const named = (name: string): Error => Object.assign(new Error("failed"), { name });
@@ -35,5 +35,18 @@ describe("isSourceError", () => {
     const error = new Error("loop");
     error.cause = error;
     expect(isSourceError(error)).toBe(false);
+  });
+});
+
+describe("the code told of an error", () => {
+  it.each<[string, unknown, string | undefined]>([
+    ["the class of an error of the code", new TypeError("props.items is undefined"), "TypeError"],
+    ["the class behind an error wrapped with status 500", Object.assign(createError(new TypeError("nav is undefined")), { unhandled: true }), "TypeError"],
+    ["the system code of a failed connection, also below other errors", createError(new TypeError("fetch failed", { cause: coded("ECONNREFUSED") })), "ECONNREFUSED"],
+    ["the status of an answer", createError({ statusCode: 503, message: "the feed at 10.0.0.7 is closed" }), "HTTP 503"],
+    ["nothing of a code of another form", Object.assign(new Error("x"), { code: "http://10.0.0.7", name: "feed 10.0.0.7" }), undefined],
+    ["nothing of a thrown text", "ECONNREFUSED", undefined],
+  ])("is %s", (_name, error, code) => {
+    expect(errorCode(error)).toBe(code);
   });
 });

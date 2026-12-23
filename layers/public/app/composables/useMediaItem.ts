@@ -7,7 +7,7 @@ import { useApi } from '#kestrel-core/app/composables/useApi'
 
 function onMediaError(nuxtApp: NuxtApp, path: string, mediaId: string, e: unknown): null {
   if (apiErrorStatus(e) === 404) return null
-  if (import.meta.server) reportRequestProblem(nuxtApp, `media "${mediaId}"`, path, requestFailure(e))
+  if (import.meta.server) reportRequestProblem(nuxtApp, `media "${mediaId}"`, path, requestFailure(e), e)
   else console.error(`useMediaItem: media "${mediaId}" could not be loaded: ${requestFailure(e)}`)
   throw e
 }

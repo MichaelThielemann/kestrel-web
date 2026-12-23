@@ -1,15 +1,17 @@
 import { RENDER_PROBLEMS_HEADER, type RenderProblem as ReportedProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { isSourceError } from '#kestrel-core/app/utils/source-error'
+import { errorCode, isSourceError } from '#kestrel-core/app/utils/source-error'
 
 /**
  * Something the server render left out of the page: a block that threw while rendering (`error`), a block whose type
  * has no component in `app/blocks/` (`unknown`), or data a request failed to load, such as a media item or the site
- * settings (`request`). `type` is the block type, or the subject of the failed request.
+ * settings (`request`). `type` is the block type, or the subject of the failed request; `message` is for the server log
+ * alone.
  */
 export interface RenderProblem extends ReportedProblem {
   kind: Exclude<ReportedProblem['kind'], 'page'>
   path: string
+  message?: string
 }
 
 /** The block a problem is about: its type, its id in the stored document and its place among the visible blocks. */
@@ -50,7 +52,7 @@ export function renderProblemLine(problem: RenderProblem): string {
 /** Records a problem for the server render of `app` and writes its log line. */
 export function reportRenderProblem(app: object, problem: RenderProblem, cause?: unknown, log: (...args: unknown[]) => void = console.error): void {
   renderProblems(app).push(problem)
-  const { path: _path, ...reported } = problem
+  const { path: _path, message: _message, ...reported } = problem
   reportersByApp.get(app)?.(reported)
   if (cause === undefined) log(renderProblemLine(problem))
   else log(renderProblemLine(problem), cause)
@@ -60,9 +62,14 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+function codeOf(error: unknown): { code?: string } {
+  const code = errorCode(error)
+  return code === undefined ? {} : { code }
+}
+
 /** Records a block that threw while rendering on `path`. */
 export function reportBlockError(app: object, block: BlockPlace, path: string, error: unknown, log?: (...args: unknown[]) => void): void {
-  reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
+  reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error), ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
 }
 
 /** What a failed read says about itself: the server's message, or the status of an answer without one. */
@@ -74,7 +81,7 @@ export function requestFailure(error: unknown): string {
 /** Records data a request failed to load while the server rendered `path`; `subject` names it, for example `media "m1"`. A subject already recorded for the render is not recorded again, since a failed read runs again for every component that asks for it. */
 export function reportRequestProblem(app: object, subject: string, path: string, message: string, cause?: unknown, log?: (...args: unknown[]) => void): void {
   if (renderProblems(app).some((problem) => problem.kind === 'request' && problem.type === subject && problem.path === path)) return
-  reportRenderProblem(app, { kind: 'request', type: subject, path, message }, cause, log)
+  reportRenderProblem(app, { kind: 'request', type: subject, path, message, ...codeOf(cause) }, cause, log)
 }
 
 /** Records every node among `nodes` whose type has no entry in `components`; the nodes of their slots are not visited, since the page renders none of them. `within` is the place of a list in a slot. */

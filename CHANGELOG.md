@@ -13,6 +13,13 @@
   `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and `onErrorCaptured()` do not help, see "When a block cannot
   render" in `docs/consuming-kestrel-web.md`), and for a retired block type to keep a component or to remove the stored
   blocks by a migration. A page rendered on request still answers `200` without the part. Upgrade rule: none, by hand.
+- In a production build the browser learns only the status of an error and its standard text. The `error` of
+  `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own after
+  hydration, and an error a page or a layout throws reaches the error page (`error.vue`), the status line and a JSON
+  answer in the same form; `data.requestId` stays there. Before, the exported page and the page data held the message with the address
+  asked, its query and `data`. The way out for a text that depends on more than the status: decide it during the server
+  render and hand it over in the data or in `useState()`, see "What the browser learns of an error" in
+  `docs/consuming-kestrel-web.md`. Upgrade rule: none, by hand.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -1416,8 +1423,9 @@
   disappeared from the published page without a word while the response stayed `200`. The page still renders
   without them, and the editor preview shows them as before.
 - A failed render names what failed and the cause: the stored delivery status, and with it System → Events, reads
-  `Block "quote" (position 3, id b7) failed to render: <message>`, one line for each of the first ten problems,
-  without paths of server files and without the user info and query of addresses. A data source that did not answer
+  `Block "quote" (position 3, id b7) failed to render: TypeError`, one line for each of the first ten problems, with a
+  system code, the status of an answer or the error class as the cause. The error message, which can carry internal
+  addresses, stands in the server log alone, with the page path and the block. A data source that did not answer
   reads `could not read its data source` instead, an error outside the blocks is named instead of `responded 500`,
   and a position counts hidden blocks, as the editor does. The editor status lists every failed block by its label
   and its place in the form, with the cause and the fix but without the message; a click on a block shows it in the

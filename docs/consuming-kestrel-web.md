@@ -2807,11 +2807,14 @@ the response stays `200`. A block that throws is left out whole, also when the e
 `onServerPrefetch`, from an async component or from a component inside it; a block in a slot takes only itself out,
 not the block around it. Every preview names the block and the cause in its place: an error in the
 block, a data source that is not reachable or an unknown block type. The error message stands there only in
-development; a production build writes it to the browser's console. A visitor sees nothing there. The browser tries a block the server left out once more after the page has loaded, so a
-block that failed only on the server appears then. On the server render each such block writes one error line to the
+development; a production build writes it to the browser's console. A visitor sees nothing there. The browser tries a
+block the server left out once more after the page has loaded, so a block that failed only on the server appears then;
+one that fails again writes one line to the browser's console. Content such a block put into a `<Teleport>` on the
+server stays in the page, so it stands there twice once the block appears. On the server render each such block writes one error line to the
 server log with the block type, its place and the page path, and the page carries the response header
-`x-kestrel-render-problems` with the number of parts of the page left out, and nothing else about them. The page data
-names the places of the blocks left out, for example `2.left.1`, without a type or a message.
+`x-kestrel-render-problems` with the number of parts of the page left out, and nothing else about them. In the HTML
+the comment `<!--kestrel:left-out-->` stands in the place of the block, without a type or a message. An HTML minifier
+that removes comments breaks the hydration of such a page, as it does for the comments of Vue.
 
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
 the site settings answer with an error other than `404`, the server log names the item or the settings and the page
@@ -2829,15 +2832,16 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
   says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
   the structure, where each failed block is marked. After the last attempt a user with the right to re-render pages finds the
   button for it there. The status never quotes the error message, not to an administrator either.
-- The stored delivery status holds one line per failure, up to ten, with the first line of the error message; paths of
-  server files are taken out, and user info, query and fragment are cut from addresses. With `eventsQueue`,
-  System → Events shows it on the failed delivery:
+- The stored delivery status holds one line per failure, up to ten, with what failed, its place and a short cause: a
+  system code such as `ECONNREFUSED`, the status of an answer or the name of the error class. The error message is not
+  part of it, because it can carry internal addresses and keys. With `eventsQueue`, System → Events shows the same
+  text on the failed delivery:
 
   ```text
-  /team: Block "quote" (position 3, id b7) failed to render: Cannot read properties of undefined (reading 'text')
+  /team: Block "quote" (position 3, id b7) failed to render: TypeError
   Block "banner" (position 4.left.1, id c2) has no component in app/blocks/
-  Block "offers" (position 5, id d9) could not read its data source: connect ECONNREFUSED 127.0.0.1:4000
-  Request for media "m1" failed: fetch failed
+  Block "offers" (position 5, id d9) could not read its data source: ECONNREFUSED
+  Request for media "m1" failed: HTTP 503; the server log has the message
   ```
 
   The position counts the blocks from 1 as the editor does, hidden ones included; a block in a slot follows its parent
@@ -2846,7 +2850,8 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
 - A data source counts as unreachable when the error is a failed connection (`ECONNREFUSED`, `ETIMEDOUT` and the like), a failed
   `fetch`, a timeout, or an answer or a thrown `createError()` with a status from 500. The editor names it as the cause
   then, and not the block.
-- The server log has the full error with its stack. Its position counts the visible blocks only.
+- The server log has the message and the stack, on a line with the page path, the block type, its position and its id.
+  That position counts the visible blocks only, so the id is the sure way to the block.
 
 When an update breaks a block many pages use, all of them keep their exported files, and each one names the block.
 A deployment that repairs it renders every page again, also the ones that had used up their attempts.
@@ -2865,7 +2870,7 @@ inside it fails, so a fallback has to be decided before the template runs:
 - `try`/`catch` around the call in `setup`, with a `ref` the template reads;
 - the `error` of `useFetch()` or `useAsyncData()`, read in the template.
 
-These three do not work in a static export:
+These do not work in a static export:
 
 - `errorComponent` of `defineAsyncComponent()`: Vue still reports the loader's error, and the page is refused.
 - `<NuxtErrorBoundary>` around a child that throws: it catches errors in the browser only, and the page is refused.
@@ -2873,6 +2878,8 @@ These three do not work in a static export:
   reported and the page goes live with neither the child nor the fallback. Let the error pass, or handle it in the child.
   The same holds for a layout of your own that captures errors this way: it hides the failure of every component of its
   own from the export.
+- A server component (`.server.vue`) that fails: Nuxt renders it in a request of its own and puts an empty `<div>` in its place,
+  so nothing is reported and the page goes live without it. Handle the error inside the server component.
 
 A block that reads data has to say when the read failed. `useFetch()` and `useAsyncData()` do not throw, so a block that
 ignores their `error` goes live with a gap. Where the block has no fallback, throw it:
@@ -2881,6 +2888,31 @@ ignores their `error` goes live with a gap. Where the block has no fallback, thr
 const { data, error } = await useFetch<Offer[]>("/api/offers");
 if (error.value) throw error.value;
 ```
+
+**What the browser learns of an error.** Nuxt writes the `error` of `useFetch()` and `useAsyncData()` into the page, and
+its message holds the address that was asked, with the query. In a production build the layer reduces it before the page
+is written, on an exported page and on one rendered on request: `error.value` keeps `statusCode` and the standard text
+of that status as `statusMessage` and `message` (`503`, `Service Unavailable`). `data`, `cause`, the message and a
+status text of your own are gone after hydration. The same holds for an error a page or a layout throws, in the error
+page, in the status line and in a JSON answer; `data.requestId` stays there, because the error page shows it as the
+support reference. The answers of API routes are not changed. In development everything stays.
+
+During the server render `error.value` is still complete, so a text that depends on more than the status is decided
+there and handed to the browser as data:
+
+```ts
+const { data } = await useAsyncData("offers", async () => {
+  try {
+    return { offers: await $fetch<Offer[]>("/api/offers"), notice: "" };
+  } catch (error) {
+    console.error("offers could not be read:", error);
+    return { offers: [], notice: "The offers are not available at the moment." };
+  }
+});
+```
+
+`useState()` carries such a text as well; a plain `ref` does not, because the browser computes it anew. A handled error is
+written to no log unless the block does it.
 
 The preview's error notice names the block by its label and takes its colours from `--color-danger` and
 `--color-surface`. A site with its own layout tokens, and especially a light-only site, defines both itself, because

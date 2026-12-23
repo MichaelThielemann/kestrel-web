@@ -12,7 +12,7 @@ describe('render problems of a server render', () => {
     expect(log).toHaveBeenCalledTimes(1)
     expect(log.mock.calls[0]?.[0]).toBe('kestrel: block "hero" (position 2.left.1, id b1) on /kontakt failed to render, the page leaves the block out: props.items is undefined')
     expect(log.mock.calls[0]?.[1]).toBe(error)
-    expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', id: 'b1', position: '2.left.1', path: '/kontakt', message: 'props.items is undefined' }])
+    expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', id: 'b1', position: '2.left.1', path: '/kontakt', message: 'props.items is undefined', code: 'Error' }])
   })
 
   it('says that a data source did not answer, for a block that failed on one', () => {
@@ -60,7 +60,7 @@ describe('the problems of a render that somebody asked for', () => {
     reportBlockError(app, { type: 'hero', id: 'b1', position: '1' }, '/a', new Error('boom'), vi.fn())
     reportBlockError({}, { type: 'teaser', position: '1' }, '/b', new Error('other'), vi.fn())
 
-    expect(report.mock.calls).toEqual([[{ kind: 'error', type: 'hero', id: 'b1', position: '1', message: 'boom' }]])
+    expect(report.mock.calls).toEqual([[{ kind: 'error', type: 'hero', id: 'b1', position: '1', code: 'Error' }]])
   })
 })
 
@@ -81,7 +81,7 @@ describe('a request that failed during a server render', () => {
     expect(log).toHaveBeenCalledTimes(1)
     expect(log.mock.calls[0]?.[0]).toBe('kestrel: media "m1" on /kontakt could not be loaded, the page renders without it: fetch failed')
     expect(log.mock.calls[0]?.[1]).toBe(error)
-    expect(renderProblems(app)).toEqual([{ kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed' }])
+    expect(renderProblems(app)).toEqual([{ kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed', code: 'Error' }])
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
   })
 })
