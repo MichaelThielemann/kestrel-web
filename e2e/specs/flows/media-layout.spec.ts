@@ -1,0 +1,166 @@
+import type { Locator, Page } from "@playwright/test";
+import { idOf, type Api } from "../../support/api.ts";
+import { ADMIN_STATE } from "../../support/env.ts";
+import { expect, test } from "../../support/fixtures.ts";
+import { blankPng } from "../../support/png.ts";
+
+test.use({ storageState: ADMIN_STATE });
+
+const LONG = [
+  "Layoutdateinameohnebindestricheabersehrlangundohnejedenumbruchundnochlaenger2026.png",
+  "Layout-langer-Dateiname-fuer-die-Mediathek-mit-vielen-Bindestrichen-und-einem-Satz.png",
+];
+const FOLDER = "Layoutordnernameohnejedentrennstrichundsehrlang";
+
+async function withFiles(adminApi: Api, names: readonly string[], folder: string | undefined, run: (ids: string[]) => Promise<void>): Promise<void> {
+  const ids: string[] = [];
+  try {
+    for (const name of names) ids.push(idOf(await adminApi.upload(name, blankPng(20, 20), folder)));
+    await run(ids);
+  } finally {
+    await adminApi.raw("POST", "/media/trash", { ids });
+    await adminApi.raw("POST", "/media/trash/purge", { ids });
+  }
+}
+
+const box = async (locator: Locator) => {
+  const found = await locator.boundingBox();
+  if (!found) throw new Error(`no box for ${String(locator)}`);
+  return found;
+};
+
+async function overflow(scope: Locator): Promise<number> {
+  return scope.evaluate((el) => el.scrollWidth - el.clientWidth);
+}
+
+async function brokenWords(cell: Locator): Promise<string[]> {
+  return cell.evaluate((el) => {
+    const found: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of (node.textContent ?? "").matchAll(/[^\s-]+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (range.getClientRects().length > 1) found.push(match[0]);
+      }
+    }
+    return found;
+  });
+}
+
+async function cutBy(label: Locator): Promise<number> {
+  return label.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().width - el.getBoundingClientRect().width;
+  });
+}
+
+const table = async (page: Page, width: number, height: number) => {
+  await page.setViewportSize({ width, height });
+  await page.goto("/admin/media");
+  await page.getByRole("button", { name: "Tabelle", exact: true }).click();
+  await page.getByRole("searchbox").fill("Layout");
+  await expect(page.locator(".media-table__name")).toHaveCount(2);
+};
+
+test("the media table fits its column without breaking folder names, and lines its marks up with the name", async ({ page, adminApi }) => {
+  await withFiles(adminApi, LONG, undefined, async () => {
+    for (const [width, height] of [[1440, 900], [1100, 900], [390, 844], [320, 640]] as const) {
+      const where = `${width}px`;
+      await table(page, width, height);
+      const items = page.locator(".media-library__items");
+      await expect.poll(() => overflow(items), { message: where }).toBeLessThanOrEqual(0);
+      const row = page.locator(".media-table__row").filter({ hasText: "Layout-langer" });
+      if (width > 640) expect(await brokenWords(row.locator(".media-table__col-folder")), where).toEqual([]);
+      const size = row.getByText("69 B", { exact: true }).locator("visible=true");
+      await expect(size, where).toBeVisible();
+      const [name, badge] = [await box(row.locator(".media-table__name")), await box(row.locator(".media-alt-missing"))];
+      expect(Math.round(badge.x - name.x), where).toBe(0);
+    }
+  });
+});
+
+test("the preview of the file viewer keeps replace and crop apart on a phone", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-Ausschnitt.png"], undefined, async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/admin/media");
+    await page.getByRole("button", { name: /^Layout-Ausschnitt\.png/ }).dblclick();
+    const viewer = page.getByRole("dialog");
+    const [replace, crop] = [viewer.locator('[data-test="viewer-replace"]'), viewer.locator(".media-viewer__crop")];
+    const [one, two] = [await box(replace), await box(crop)];
+    const apart = one.x + one.width <= two.x || two.x + two.width <= one.x || one.y + one.height <= two.y || two.y + two.height <= one.y;
+    expect(apart, JSON.stringify({ one, two })).toBe(true);
+    for (const button of [one, two]) expect(button.x + button.width).toBeLessThanOrEqual(320);
+  });
+});
+
+test("the narrow selection bar cuts no label and names select all in short", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/admin/media");
+    for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
+    const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
+    const all = bar.getByRole("button", { name: /^Alle auswählen/ });
+    await expect(all).toBeVisible();
+    await expect(all).toContainText("Alle auswählen");
+    for (const button of await bar.locator(".ui-button:visible").filter({ has: page.locator(".ui-button__label") }).all()) {
+      expect(await cutBy(button.locator(".ui-button__label")), await button.innerText()).toBeLessThanOrEqual(0.01);
+    }
+  });
+});
+
+test("select all from the selection bar by keyboard passes focus to the next action", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
+    await page.goto("/admin/media");
+    for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
+    const bar = page.getByRole("toolbar", { name: /ausgewählt/ });
+    await bar.getByRole("button", { name: /auswählen/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(bar.getByRole("button", { name: /^(In den Papierkorb|Löschen)/ })).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/media");
+    await page.getByRole("checkbox", { name: "Layout-eins.png auswählen" }).check({ force: true });
+    await bar.getByRole("button", { name: "Mehr Aktionen" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: /auswählen/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(bar.getByRole("button", { name: /^(In den Papierkorb|Löschen)/ })).toBeFocused();
+  });
+});
+
+test("a long folder name stays whole in its tile or ends in an ellipsis, and the message of an empty type filter stands above the folders", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-im-Ordner.png"], FOLDER, async () => {
+    await page.goto("/admin/media");
+    const name = page.locator(`[data-test="folder-${FOLDER}"] .media-grid__name .ui-clipped`);
+    const [shown, line] = [await box(name), await name.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))];
+    expect(Math.round(shown.height)).toBe(Math.round(line));
+    await expect(name).toHaveCSS("text-overflow", "ellipsis");
+    await name.hover();
+    await expect(page.getByRole("tooltip")).toContainText(FOLDER);
+
+    await page.getByRole("button", { name: "Filter" }).click();
+    await page.getByRole("button", { name: "Videos", exact: true }).click();
+    await page.keyboard.press("Escape");
+    const reset = page.getByRole("button", { name: "Filter zurücksetzen" });
+    await expect(reset).toBeVisible();
+    expect((await box(reset)).y).toBeLessThan((await box(page.locator(`[data-test="folder-${FOLDER}"]`))).y);
+  });
+});
+
+test("the desktop toolbar and file details take the measures of the design", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-Details.png"], undefined, async () => {
+    await page.goto("/admin/media");
+    expect(Math.round((await box(page.locator(".media-toolbar__search"))).width)).toBe(170);
+    expect(Math.round((await box(page.getByRole("button", { name: "Filter" }))).height)).toBe(28);
+    await page.getByRole("button", { name: /^Layout-Details\.png/ }).click();
+    const details = page.locator(".media-detail");
+    const remove = details.locator('[data-test="media-detail-delete"]');
+    await expect(remove).toContainText(/Papierkorb|Löschen/);
+    const [download, button] = [await box(details.locator('[data-test="media-detail-download"]')), await box(remove)];
+    expect(Math.round(button.y + button.height / 2)).toBe(Math.round(download.y + download.height / 2));
+  });
+});
