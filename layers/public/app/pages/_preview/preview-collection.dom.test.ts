@@ -115,6 +115,38 @@ describe('the preview of a mounted collection\'s document', () => {
     })
   })
 
+  describe('for an editor whose admin speaks another language than the page', () => {
+    const body = [
+      { id: 'a', type: 'boom', props: {} },
+      { id: 'b', type: 'banner', props: {} },
+      { id: 'c', type: 'hero', props: { heading: 'Geheim' }, hidden: true },
+    ]
+    const blockNames = { lang: 'en', byType: { boom: 'Error block' }, byId: { a: 'Error block – Contact' } }
+
+    async function shown(route: string, page: Record<string, unknown> = { body }) {
+      const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [], seo: null, layout: null, ...page }
+      sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'de', blockNames }))
+      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      const wrapper = await mountSuspended(PreviewPage, { route })
+      await vi.waitFor(() => expect(wrapper.find('.preview-page').exists()).toBe(true))
+      return wrapper
+    }
+    const inEnglish = (nodes: { text(): string, attributes(name: string): string | undefined }[]) => nodes.map((node) => [node.text(), node.attributes('lang')])
+
+    it('marks a failed block, an unknown type and a hidden block in that language, and by the name the status gives', async () => {
+      const wrapper = await shown('/_preview/b1?embed=1')
+      await vi.waitFor(() => expect(wrapper.findAll('.block-marker__error')).toHaveLength(2))
+      expect(inEnglish(wrapper.findAll('.block-marker__error > strong'))).toEqual([['Error block – Contact', 'en'], ['Banner', 'en']])
+      expect(inEnglish(wrapper.findAll('.block-marker__error > span'))).toEqual([['Block could not be rendered:', 'en'], ['Error in the block.', 'en'], ['Block could not be rendered: Unknown block type.', 'en']])
+      expect(inEnglish(wrapper.findAll('.block-marker__hidden'))).toEqual([['Hidden', 'en']])
+    })
+
+    it('writes the notes of the preview tab in it', async () => {
+      const wrapper = await shown('/_preview/b1')
+      expect(inEnglish(wrapper.findAll('.preview-page__banner'))).toContainEqual(['1 hidden block is not shown.', 'en'])
+    })
+  })
+
   describe('a read-only snapshot in the embedded view', () => {
     const body = [{ id: 'a', type: 'hero', props: { heading: 'Visible' } }]
 

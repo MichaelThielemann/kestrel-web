@@ -16,7 +16,7 @@ const props = defineProps<{
 
 const previewMark = inject(BLOCK_ERROR_MARK, null)
 const mark = computed<BlockErrorMark | null>(() => previewMark?.value ?? (props.editable ? { label: props.label, lang: props.labelLang } : null))
-const name = computed(() => markedBlockName(mark.value?.names, props.type))
+const name = computed(() => markedBlockName(mark.value?.names, props.type, props.nodeId))
 const failure = ref<BlockFailure | null>(null)
 const cause = computed(() => (failure.value === null ? undefined : mark.value?.causes?.[failure.value.cause]))
 const server = import.meta.server ? { app: useNuxtApp(), path: useRoute().path } : undefined

@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { useSiteTexts } from '../composables/useSiteTexts'
 import { useSiteLocale } from '../composables/useSite'
+import { MISSING_IMAGE_LANG } from '../utils/missing-image'
+import { siteTextLang } from '../utils/site-texts'
 
 const props = defineProps<{ width?: number; height?: number }>()
 
-const texts = useSiteTexts(useSiteLocale())
+const pageLocale = useSiteLocale()
+const { resolve } = useSiteTexts(inject(MISSING_IMAGE_LANG, pageLocale))
+const text = computed(() => resolve('previewMissingImage'))
 const box = computed(() => (props.width && props.height ? { '--kestrel-missing-width': `${props.width}px`, '--kestrel-missing-ratio': `${props.width} / ${props.height}` } : undefined))
 </script>
 
 <template>
-  <span class="kestrel-missing-image" :class="{ 'kestrel-missing-image--sized': box }" :style="box" :lang="texts.lang('previewMissingImage')">{{ texts.text('previewMissingImage') }}</span>
+  <span class="kestrel-missing-image" :class="{ 'kestrel-missing-image--sized': box }" :style="box" :lang="siteTextLang(text, pageLocale)">{{ text.text }}</span>
 </template>
 
 <style lang="scss">

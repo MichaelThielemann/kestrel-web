@@ -117,7 +117,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
         </template>
       </component>
     </BlockBoundary>
-    <p v-else-if="unknownLabel" class="block-marker__unknown"><strong v-if="namesOf" :lang="namesOf.lang">{{ markedBlockName(namesOf, node.type) }}</strong><span :lang="unknownLang">{{ unknownLabel(node.type) }}</span></p>
+    <p v-else-if="unknownLabel" class="block-marker__error block-marker__unknown"><strong v-if="namesOf" :lang="namesOf.lang">{{ markedBlockName(namesOf, node.type, node.id) }}</strong><span :lang="unknownLang">{{ unknownLabel(node.type) }}</span></p>
   </div>
 </template>
 
@@ -240,19 +240,6 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @media (prefers-color-scheme: dark) {
       --_danger: var(--color-danger, #f87171);
       --_surface: var(--color-surface, var(--site-bg, #14161b));
-    }
-  }
-
-  &__unknown {
-    margin: 0;
-    padding: calc(12px / var(--kestrel-preview-zoom, 1)) calc(16px / var(--kestrel-preview-zoom, 1));
-    font-size: calc(14px / var(--kestrel-preview-zoom, 1));
-    line-height: 1.5;
-    color: var(--color-text-muted);
-    background: var(--color-surface-2);
-
-    strong {
-      display: block;
     }
   }
 }

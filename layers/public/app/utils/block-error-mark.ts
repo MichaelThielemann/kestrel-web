@@ -18,7 +18,7 @@ export interface BlockErrorMark {
   lang?: string
   /** The text of each cause; without it the label stands alone. */
   causes?: Readonly<Record<BlockFailureCause, { text: string, lang?: string }>>
-  /** The labels of the block types, shown above the text. */
+  /** The names of the blocks, shown above the text. */
   names?: PreviewBlockNames
 }
 
@@ -31,8 +31,10 @@ export function blockFailure(error: unknown, dev: boolean): BlockFailure {
   return dev ? { cause, message: error instanceof Error ? error.message : String(error) } : { cause }
 }
 
-/** The name a preview gives a block of `type`: its label, or a readable form of the type when no block of the site has it. */
-export function markedBlockName(names: PreviewBlockNames | undefined, type: string): string | undefined {
+/** The name a preview gives a block: the one of the block `id` where the editor sent it, else the label of its type, or a readable form of the type when no block of the site has it. */
+export function markedBlockName(names: PreviewBlockNames | undefined, type: string, id?: string): string | undefined {
   if (names === undefined) return undefined
+  const own = id !== undefined && names.byId !== undefined && Object.hasOwn(names.byId, id) ? names.byId[id] : undefined
+  if (own !== undefined) return own
   return Object.hasOwn(names.byType, type) ? names.byType[type] : humanizeName(type)
 }

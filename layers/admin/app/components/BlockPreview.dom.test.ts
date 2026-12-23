@@ -65,6 +65,15 @@ describe('BlockPreview', () => {
     expect(titles()).toEqual(['Startabcd'])
   })
 
+  it('sends the name the editor gives each block, nested ones too, in the language of the admin', async () => {
+    const { values } = await mountPreview([{ id: 'a', type: 'columns', props: {}, slots: { left: [{ id: 'b', type: 'hero', props: { heading: 'Opening hours' } }] } }])
+    await type(values, 'x', 300)
+    const names = published.snapshots.map((snapshot) => boundaryCast<PreviewSnapshot>(snapshot, 'json').blockNames).at(-1)
+    expect(names?.lang).toBe('en')
+    expect(names?.byId?.b).toBe(`${names?.byType.hero} – Opening hours`)
+    expect(names?.byId?.a).toBe(names?.byType.columns)
+  })
+
   it('keeps updating the preview while typing goes on, and renders the last state when it stops', async () => {
     const { values } = await mountPreview()
 

@@ -20,5 +20,8 @@ describe('what a preview shows about a failed block', () => {
     expect(markedBlockName(names, 'quote')).toBe('Quotation')
     expect(markedBlockName(names, 'newsTeaser')).toBe('News Teaser')
     expect(markedBlockName(undefined, 'quote')).toBeUndefined()
+    const byId = { b1: 'Quotation – To be' }
+    expect(markedBlockName({ ...names, byId }, 'quote', 'b1')).toBe('Quotation – To be')
+    expect(markedBlockName({ ...names, byId }, 'quote', 'b2')).toBe('Quotation')
   })
 })

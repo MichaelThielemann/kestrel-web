@@ -4,12 +4,13 @@ import type { LayoutKey } from '#app'
 import { defaultLocale } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
 import { countHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
-import { fillSiteText } from '../../utils/site-texts'
+import { fillSiteText, siteTextLang } from '../../utils/site-texts'
 import { withoutHiddenBlocks } from '../../utils/public-shapes'
 import { previewBannerOf } from '../../utils/site-model-defaults'
 import { resolvePageLayout } from '../../utils/page-layout'
 import type { PublicPageDocument } from '#kestrel-core/app/types/api'
 import { metaDescription } from '../../utils/site-settings'
+import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
 import { parsePreviewMessage, readyMessage, selectMessage } from '#kestrel-core/app/utils/preview-messages'
 import { previewPageDocument, readPreviewSnapshot, subscribePreview } from '#kestrel-core/app/utils/preview-channel'
 import { siteTitleTemplate } from '../../utils/site-title'
@@ -18,7 +19,7 @@ import { usePreviewSiteLocale, useSitePage, useSiteSettings } from '../../compos
 import { useSiteTexts } from '../../composables/useSiteTexts'
 import { BLOCK_ERROR_MARK } from '../../utils/block-error-mark'
 import { isEventError } from '../../utils/event-error'
-import { MISSING_IMAGE_PLACEHOLDER } from '../../utils/missing-image'
+import { MISSING_IMAGE_LANG, MISSING_IMAGE_PLACEHOLDER } from '../../utils/missing-image'
 
 definePageMeta({ key: (route) => route.fullPath, layout: false })
 
@@ -36,7 +37,13 @@ const selectedId = ref<string | null>(null)
 const selectedLabel = ref<string | undefined>(undefined)
 
 const previewLocale = computed(() => snapshot.value?.locale ?? defaultLocale)
-const texts = useSiteTexts(previewLocale)
+const editorLang = computed(() => snapshot.value?.blockNames?.lang ?? previewLocale.value)
+const { resolve } = useSiteTexts(editorLang)
+const texts = {
+  text: (textKey: SiteTextKey): string => resolve(textKey).text,
+  lang: (textKey: SiteTextKey): string | undefined => siteTextLang(resolve(textKey), previewLocale.value),
+}
+provide(MISSING_IMAGE_LANG, editorLang)
 const layoutLocale = usePreviewSiteLocale()
 watchEffect(() => {
   layoutLocale.value = previewLocale.value
