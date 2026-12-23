@@ -1769,6 +1769,8 @@
   active filters. The view switch shows icons only. In the multi-pick the selection bar takes the place of path and
   count. `MediaFilterControls.vue` is new, the path bar sits inside `.media-toolbar`, and `ButtonGroup.vue` has a prop
   `iconOnly`.
+- The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
+  `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

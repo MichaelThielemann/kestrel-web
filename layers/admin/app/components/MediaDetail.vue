@@ -45,9 +45,9 @@ function submit() {
 </script>
 
 <template>
-  <div class="media-detail" data-test="media-detail">
+  <div class="media-detail" :class="{ 'media-detail--titled': hideName }" data-test="media-detail">
     <div v-if="!hideName" class="media-detail__head">
-      <h2 class="media-detail__name">{{ file.filename }}</h2>
+      <h2 class="media-detail__name"><KestrelMediaFolderName :name="file.filename" /></h2>
       <KestrelUiTooltip v-if="showDelete">
         <KestrelUiButton variant="icon" size="sm" class="media-detail__delete" :aria-label="deleteLabel" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><KestrelUiIcon name="trash" :size="16" /></KestrelUiButton>
         <template #content>{{ deleteLabel }}</template>
@@ -61,35 +61,37 @@ function submit() {
       <KestrelUiButton size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
       <KestrelUiButton v-if="hideName && showDelete" size="sm" variant="danger-ghost" icon="trash" class="media-detail__delete-text" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')">{{ deleteLabel }}</KestrelUiButton>
     </div>
-    <div class="media-detail__preview">
-      <KestrelMediaThumb :path="file.path" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
-    </div>
-    <dl class="media-detail__facts">
-      <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
-      <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
-      <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensionsLabel(file) }}</dd></div>
-      <div><dt>{{ t('media.colUploaded') }}</dt><dd>{{ uploaded }}</dd></div>
-    </dl>
-    <form class="media-detail__form" novalidate @submit.prevent="submit">
-      <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
-        <template #default="f">
-          <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!canSave" v-bind="f" />
-        </template>
-      </KestrelUiField>
-      <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
-        <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
-        <template #default="f">
-          <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!canSave" v-bind="f" />
-        </template>
-      </KestrelUiField>
-      <KestrelUiAlert v-if="diverged" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-      <div v-if="canSave" class="media-detail__save">
-        <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
-        <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
+    <div class="media-detail__body">
+      <div class="media-detail__preview">
+        <KestrelMediaThumb :path="file.path" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
       </div>
-    </form>
-    <KestrelMediaUsageSection :file-id="file.id" :open="true" />
+      <dl class="media-detail__facts">
+        <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
+        <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
+        <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensionsLabel(file) }}</dd></div>
+        <div><dt>{{ t('media.colUploaded') }}</dt><dd>{{ uploaded }}</dd></div>
+      </dl>
+      <form class="media-detail__form" novalidate @submit.prevent="submit">
+        <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
+          <template #default="f">
+            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!canSave" v-bind="f" />
+          </template>
+        </KestrelUiField>
+        <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
+          <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
+          <template #default="f">
+            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!canSave" v-bind="f" />
+          </template>
+        </KestrelUiField>
+        <KestrelUiAlert v-if="diverged" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+        <div v-if="canSave" class="media-detail__save">
+          <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+          <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
+        </div>
+      </form>
+      <KestrelMediaUsageSection :file-id="file.id" :open="true" />
+    </div>
   </div>
 </template>
 
@@ -97,21 +99,26 @@ function submit() {
 .media-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--k-space-10);
   min-width: 0;
 }
+.media-detail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); min-block-size: var(--k-h-panel-head); padding-inline: var(--k-space-12) var(--k-space-6); }
 .media-detail__name {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  font-size: var(--k-text-lg);
-  line-height: var(--k-leading-lg);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
   font-weight: var(--k-weight-semibold);
-  overflow-wrap: anywhere;
 }
-.media-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-4); }
-.media-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--k-space-6); }
-.media-detail__head .media-detail__name { flex: 1 1 auto; min-width: 0; }
+.media-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-2); padding: 0 var(--k-space-6) var(--k-space-6) var(--k-space-10); border-block-end: var(--k-line) solid var(--k-border); }
 .media-detail__delete { flex: none; color: var(--k-danger-text); }
 .media-detail__delete-text { margin-inline-start: auto; }
+.media-detail__body { display: flex; flex-direction: column; gap: var(--k-space-8); padding: var(--k-space-8) var(--k-space-10); min-width: 0; }
+.media-detail--titled {
+  .media-detail__actions,
+  .media-detail__body { padding-inline: 0; }
+}
 .media-detail__preview {
   display: grid;
   place-items: center;
@@ -123,9 +130,9 @@ function submit() {
   :deep(img) { width: 100%; height: 100%; object-fit: contain; }
 }
 .media-detail__facts { display: flex; flex-direction: column; gap: var(--k-space-4); margin: 0; }
-.media-detail__facts > div { display: flex; justify-content: space-between; gap: var(--k-space-8); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
-.media-detail__facts dt { flex: 0 0 auto; color: var(--k-text-secondary); }
-.media-detail__facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-detail__facts > div { display: flex; justify-content: space-between; gap: var(--k-space-12); font-size: var(--k-text-md); line-height: var(--k-leading-md); min-width: 0; }
+.media-detail__facts dt { flex: 0 0 auto; color: var(--k-text-muted); }
+.media-detail__facts dd { margin: 0; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--k-weight-medium); }
 .media-detail__form { display: flex; flex-direction: column; gap: var(--k-space-8); }
 .media-detail__save { display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
 </style>

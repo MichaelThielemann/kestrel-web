@@ -11,7 +11,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const LABELLED = 20
 
-const props = defineProps<{ refs: ReferenceTo[]; limit?: number; label?: string }>()
+const props = defineProps<{ refs: ReferenceTo[]; limit?: number; label?: string; variant?: 'chips' | 'rows' }>()
 const pages = computed(() => uniquePages(props.refs).sort((a, b) => referrerKey(a).localeCompare(referrerKey(b))))
 const labelled = computed(() => (props.limit === undefined ? pages.value : pages.value.slice(0, LABELLED)))
 const { collections } = useCollections()
@@ -44,5 +44,5 @@ const items = computed(() => labelled.value
 </script>
 
 <template>
-  <KestrelUiReferenceList :items="items" :limit="limit" :label="label" :extra="pages.length - labelled.length" />
+  <KestrelUiReferenceList :items="items" :limit="limit" :label="label" :variant="variant" :extra="pages.length - labelled.length" />
 </template>

@@ -257,8 +257,9 @@ describe('MediaViewer use section', () => {
       if (!found?.querySelector('a')) throw new Error('no usage links yet')
       return found
     })
-    expect(section.querySelector('h3')?.textContent).toBe(en['media.usage.column'])
-    expect(section.querySelector('[data-test="media-usage-count"]')?.textContent).toBe(text('media.usage.countPlural', 2))
+    expect(section.querySelector('h3')?.textContent).toBe(text('media.usage.countPlural', 2))
+    expect(section.querySelector('h3')?.getAttribute('data-test')).toBe('media-usage-count')
+    expect(section.querySelector('.ui-reference-list')?.classList).toContain('ui-reference-list--rows')
     expect(Array.from(section.querySelectorAll('a')).map((a) => a.getAttribute('href')).sort()).toEqual(['/admin/pages/p1', '/admin/pages/p2'])
     expect(singleLookups).toEqual(['f1'])
   })

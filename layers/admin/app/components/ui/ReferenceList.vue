@@ -19,6 +19,7 @@ const props = defineProps<{
   limit?: number
   label?: string
   extra?: number
+  variant?: 'chips' | 'rows'
 }>()
 
 const { t } = useT()
@@ -29,13 +30,14 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 </script>
 
 <template>
-  <ul class="ui-reference-list" role="list">
+  <ul class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" role="list">
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
-        <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
+        <KestrelUiIcon v-if="variant !== 'rows'" :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
         <span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span>
+        <KestrelUiIcon v-if="variant === 'rows' && item.to" name="chevron-right" :size="16" class="ui-reference-list__arrow" />
       </component>
     </li>
     <li v-if="hidden > 0" class="ui-reference-list__more">
@@ -90,11 +92,13 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
       background-color var(--k-duration) var(--k-ease),
       border-color var(--k-duration) var(--k-ease);
 
-    @include mixins.hover {
-      border-color: var(--k-border-strong);
-      background: var(--k-bg-subtle);
-      color: var(--k-accent-hover);
-      text-decoration: underline;
+    &:where(a) {
+      @include mixins.hover {
+        border-color: var(--k-border-strong);
+        background: var(--k-bg-subtle);
+        color: var(--k-accent-hover);
+        text-decoration: underline;
+      }
     }
 
     &:active {
@@ -137,6 +141,40 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   .ui-reference-list__more-tip {
     text-decoration: underline dotted;
     text-underline-offset: var(--k-space-4);
+  }
+
+  .ui-reference-list--rows {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--k-space-2);
+
+    .ui-reference-list__chip {
+      display: flex;
+      min-block-size: var(--k-h-control);
+      margin-inline: calc(-1 * var(--k-space-6));
+      max-width: none;
+      border: 0;
+      border-radius: var(--k-radius-md);
+      background: transparent;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+
+      &:where(a) {
+        @include mixins.hover {
+          background: var(--k-bg-subtle);
+        }
+      }
+    }
+
+    .ui-reference-list__item {
+      display: grid;
+    }
+
+    .ui-reference-list__arrow {
+      flex: none;
+      margin-inline-start: auto;
+      color: var(--k-text-muted);
+    }
   }
 
   .ui-reference-list__lead,

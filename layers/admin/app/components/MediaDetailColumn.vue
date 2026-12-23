@@ -66,12 +66,12 @@ function onOpenViewer() {
   width: 18rem;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--k-space-12);
   border-inline-start: var(--k-line) solid var(--k-border);
   background: var(--k-bg-surface);
 }
 .media-detail-column__empty {
   margin: 0;
+  padding: var(--k-space-12);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);

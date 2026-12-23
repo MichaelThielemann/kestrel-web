@@ -20,6 +20,16 @@ describe('KestrelUiReferenceList', () => {
     expect(links[0]?.attributes('title')).toBeUndefined()
   })
 
+  it('draws each entry as a full-width row with an arrow instead of a chip in the rows variant', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, variant: 'rows' } })
+
+    expect(wrapper.get('ul').classes()).toContain('ui-reference-list--rows')
+    const link = wrapper.get('a.ui-reference-list__chip')
+    expect(link.text()).toBe('Startseite')
+    expect(link.findAll('[data-icon]').map((icon) => icon.attributes('data-icon'))).toEqual(['chevron-right'])
+    expect(link.element.lastElementChild?.getAttribute('data-icon')).toBe('chevron-right')
+  })
+
   it('collapses entries past the limit into a count', async () => {
     const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 2 } })
 

@@ -1395,7 +1395,8 @@ Kit inventory:
   text as the title, and a link to its target, in a list without bullets. Entries are plain `{ key, label, to }`;
   past `limit` the rest collapses into "+N more", whose title names the hidden entries; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the
   wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
-  sorted by title; it loads titles for the first 20 pages only.
+  sorted by title; it loads titles for the first 20 pages only. `variant="rows"` on both draws full-width rows with
+  a trailing arrow instead of chips.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar, one row: the block type and the everyday formats first, the formats that do not fit in a "More" menu; a word count sits above the toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape. A last button, outside the row that overflows into the menu, switches the editor to full screen: the same editor, with its content, selection and undo history, moves into a screen-sized `KestrelUiDialog` (a `Teleport` that is disabled again on leaving, so nothing remounts), takes the focus there and gives it back to the button on leaving. Escape closes an open link panel first and leaves full screen with the next press; the dialog frees the page scroll when it closes or the editor unmounts.
 - `RowList.vue` — a `ul`, or an `ol` with `ordered`, of `li` rows with a line between them.
 - `Select.vue` — a dropdown field that opens a `role="listbox"` popover (30 px options, the chosen one in semibold
