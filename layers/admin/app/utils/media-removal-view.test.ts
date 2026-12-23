@@ -18,6 +18,12 @@ function deleteState(entries: RemovalEntry[], init: Partial<RemovalDialogState> 
 }
 
 describe('removalView before a final delete', () => {
+  it('promises no refusal for used files while nothing is known of a delete guard, only that the delete is final', () => {
+    const hint = removalView(t, deleteState([entry('a')], { checking: true, deletable: null })).hint
+
+    expect(hint).toBe('This cannot be undone.')
+  })
+
   it('offers to delete a file in use that the server would not refuse, and says what breaks', () => {
     const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1 }))
 

@@ -1541,7 +1541,7 @@ export const de: Record<CatalogKey, string> = {
   'media.folderFallbackName': 'Ordner',
   'media.folderNameInvalid': 'Nur a–z, A–Z, 0–9, Punkt, Bindestrich und Unterstrich – keine Umlaute, kein ß, keine Leerzeichen.',
   'media.folderNameSuggestion': '„{name}“ verwenden',
-  'media.deleteHint': 'Dateien, die noch verwendet werden, können nicht gelöscht werden.',
+  'media.deleteHint': 'Das kann nicht rückgängig gemacht werden.',
   'media.deleteBlocked': '{name}: {reason}',
   'media.deleted_one': '1 Datei gelöscht.',
   'media.deleted_other': '{n} Dateien gelöscht.',

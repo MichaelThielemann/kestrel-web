@@ -523,6 +523,8 @@
 
 ### Added
 
+- The delete dialog of the media library no longer says that used files cannot be deleted, which is not true without
+  `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names the files in use.
 - The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so
   an earlier render no longer ends the wait, and a correction saved after a failed render is not reported as failed
   while it is still queued.

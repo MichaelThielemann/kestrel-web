@@ -1539,7 +1539,7 @@ export const en = {
   'media.folderFallbackName': 'folder',
   'media.folderNameInvalid': 'Use only a–z, A–Z, 0–9, dot, dash or underscore – no umlauts, accents or spaces.',
   'media.folderNameSuggestion': 'Use “{name}”',
-  'media.deleteHint': 'Files that are still in use cannot be deleted.',
+  'media.deleteHint': 'This cannot be undone.',
   'media.deleteBlocked': '{name}: {reason}',
   'media.deleted_one': '1 file deleted.',
   'media.deleted_other': '{n} files deleted.',
