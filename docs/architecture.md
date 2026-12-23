@@ -3283,8 +3283,12 @@ them into the message (`renderProblemsReason()`), which the admin reads back wit
 A problem carries a `code` (`errorCode()` in `layers/core/app/utils/source-error.ts`) and never the error message, which
 goes to the server log alone. `BlockBoundary` captures the error and `utils/block-guard.ts` keeps the half-written
 markup of the block out of the page; the comment it writes instead tells the hydrating `BlockBoundary` to start empty.
-In a production build `public-errors.server.ts` reduces the errors in the payload to `publicError()` before it is
-written, and `reportPageFailure()` does the same for the answer of a page render that ended in an error.
+In a production build `public-errors.server.ts` puts `reducedErrors()` in place of the payload's store of read errors, so
+the `error` of `useFetch()` and `useAsyncData()` is a `publicError()` from the start; `originOf()` gives the whole error
+behind it to the server log and to `errorCode()`. The core plugin marks every request that renders a page in Nitro's
+`render:before`, the public one a server component's too, and `reportPageFailure()` reduces the answer of a marked
+request that ended in an error at any moment, the head and the `render:*` hooks after `app:rendered` included. API
+routes are never marked.
 A redirect with a `Location` header is answered
 as `withheld`/`redirected`, a 410 as `withheld`/`gone`; neither is a failure and neither syncs the build assets.
 `pnpm test` runs the `renderer2.contract.test` against it.

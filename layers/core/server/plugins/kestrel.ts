@@ -28,6 +28,7 @@ import { bootWithAdminBootstrapCheck } from "../utils/admin-bootstrap";
 import { withFieldGrantHint } from "../utils/field-grant-hint";
 import { withPipelineEntryHint } from "../utils/pipeline-entry-hint";
 import { reportBootFailure, stopAfterFailedBoot, type KestrelState, type KestrelStatus } from "../utils/boot-failure";
+import { markPageRender } from "../../app/utils/render-report";
 import { reportPageFailure } from "../utils/page-failure";
 import { rendererTarget } from "../utils/renderer-target";
 import { checkDeliveryBuild, siteUrlMismatch } from "../utils/build-check";
@@ -154,6 +155,7 @@ export default defineNitroPlugin((nitro) => {
   runningBuild = app.buildId;
   runningSiteUrl = runtime.public.siteUrl;
   setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev, async (document, ids) => storedPositions(await getKestrel(), { types: contentTypes, locales }, document, ids)));
+  if (!import.meta.dev) nitro.hooks.hook("render:before", ({ event }) => { markPageRender(event.context); });
   nitro.hooks.hook("error", (error, { event }) => {
     if (event !== undefined) reportPageFailure(error, event);
   });

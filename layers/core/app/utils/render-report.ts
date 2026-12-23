@@ -24,14 +24,14 @@ export function renderReporterOf(request: object): RenderReporter | undefined {
   return typeof report === "function" ? (...reported) => { Reflect.apply(report, undefined, reported); } : undefined;
 }
 
-const PAGE_ERROR = "kestrelPageError";
+const PAGE_RENDER = "kestrelPageRender";
 
-/** Notes in a request's context that the render of its page ended in an error, as opposed to an error of an API route. */
-export function markPageError(context: Record<string, unknown>): void {
-  context[PAGE_ERROR] = true;
+/** Notes in a request's context that it renders a page, so an error it ends in is one of the page, as opposed to an error of an API route. */
+export function markPageRender(context: Record<string, unknown>): void {
+  context[PAGE_RENDER] = true;
 }
 
-/** Whether {@link markPageError} noted an error of the page render. */
-export function isPageError(context: Record<string, unknown>): boolean {
-  return context[PAGE_ERROR] === true;
+/** Whether {@link markPageRender} noted that the request renders a page. */
+export function isPageRender(context: Record<string, unknown>): boolean {
+  return context[PAGE_RENDER] === true;
 }

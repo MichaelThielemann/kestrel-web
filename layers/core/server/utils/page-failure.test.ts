@@ -1,7 +1,8 @@
 import { createServer, type Server } from "node:http";
 import { createApp, createError, eventHandler, toNodeListener } from "h3";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { markPageError, type RenderReporter } from "../../app/utils/render-report";
+import { reducedErrors } from "../../app/utils/public-error";
+import { markPageRender, type RenderReporter } from "../../app/utils/render-report";
 import { reportPageFailure } from "./page-failure";
 
 describe("a page render that ends in an error", () => {
@@ -16,7 +17,7 @@ describe("a page render that ends in an error", () => {
   async function respond(error: Error, onProblem?: RenderReporter, ofPage = true): Promise<Response> {
     const app = createApp({ onError: (failure, event) => reportPageFailure(failure, event, log) });
     app.use(eventHandler((event) => {
-      if (ofPage) markPageError(event.context);
+      if (ofPage) markPageRender(event.context);
       throw error;
     }));
     const listener = toNodeListener(app);
@@ -49,6 +50,14 @@ describe("a page render that ends in an error", () => {
     await answer(new Error("boom"));
     expect(report).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it("logs the whole error behind a reduced one a page throws on", async () => {
+    const origin = createError({ statusCode: 503, message: "http://10.0.0.7/feed?key=abc" });
+    const errors = reducedErrors<Record<string, Error | undefined>>({}, createError, vi.fn());
+    errors.feed = origin;
+    expect(await (await respond(errors.feed ?? new Error("none"))).text()).not.toContain("10.0.0.7");
+    expect(log.mock.calls).toEqual([["kestrel: /team failed to render outside its blocks: http://10.0.0.7/feed?key=abc", origin]]);
   });
 
   it("answers a visitor with the status and its standard text, and keeps the message in the log", async () => {

@@ -1308,7 +1308,7 @@ nested locations inherit:
     proxy_cache_key $host$uri;
     proxy_cache_valid 200 301 302 10s;
     proxy_cache_bypass $kestrel_skip_cache;
-    proxy_no_cache $kestrel_skip_cache;
+    proxy_no_cache $kestrel_skip_cache $upstream_http_x_kestrel_render_problems;
     proxy_cache_lock on;
     proxy_cache_use_stale error timeout updating http_502 http_503 http_504;
 
@@ -1338,6 +1338,9 @@ What to know before relying on it:
   after it, and 10 s is the value to start from. A page that was unpublished or deleted answers 404 to the
   first request after that time has passed; a request that arrives while that one is still being answered
   receives the old copy. A signed-in editor bypasses the cache and sees it at once.
+- **An incomplete page is not stored.** A page whose render left out a block or data answers `200` with the header
+  `x-kestrel-render-problems`, and `proxy_no_cache` names that header, so such an answer never takes the place of a
+  complete copy.
 - **Only pages that look the same to everyone belong in it.** The pages of this layer do not depend on the
   session: a request with a valid session cookie or bearer token gets byte for byte the HTML an anonymous one
   gets, a draft is a 404 for both, and the layer sets no cookie on a page. The bypass for the session

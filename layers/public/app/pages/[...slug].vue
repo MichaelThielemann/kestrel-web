@@ -13,6 +13,7 @@ import { toPublicSiteResponse } from '../utils/public-shapes'
 import type { PublicPageDocument, PublicSiteResponse, SiteResponse } from '#kestrel-core/app/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { apiErrorRequestId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { originOf } from '#kestrel-core/app/utils/error-origin'
 import { collectionOf, useCollectionView } from '../composables/useCollectionView'
 import { metaDescription } from '../utils/site-settings'
 import { siteTitleTemplate } from '../utils/site-title'
@@ -63,11 +64,12 @@ const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as Layou
 const navigatedAway = abandoned && !data.value && !error.value && gone()
 
 if (!redirectHit && !page.value && !navigatedAway) {
-  const status = apiErrorStatus(error.value)
+  const failure = originOf(error.value)
+  const status = apiErrorStatus(failure)
   throw createError({
     statusCode: status >= 400 ? status : 404,
     statusMessage: status >= 500 ? 'Site unavailable' : 'Page not found',
-    ...(status >= 500 ? { data: { requestId: apiErrorRequestId(error.value?.cause) } } : {}),
+    ...(status >= 500 ? { data: { requestId: apiErrorRequestId(failure instanceof Error ? failure.cause : undefined) } } : {}),
     fatal: true,
   })
 }

@@ -1,5 +1,6 @@
 import { RENDER_PROBLEMS_HEADER, type RenderProblem as ReportedProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { originOf } from '#kestrel-core/app/utils/error-origin'
 import { errorCode, isSourceError } from '#kestrel-core/app/utils/source-error'
 
 /**
@@ -68,7 +69,8 @@ function codeOf(error: unknown): { code?: string } {
 }
 
 /** Records a block that threw while rendering on `path`. */
-export function reportBlockError(app: object, block: BlockPlace, path: string, error: unknown, log?: (...args: unknown[]) => void): void {
+export function reportBlockError(app: object, block: BlockPlace, path: string, thrown: unknown, log?: (...args: unknown[]) => void): void {
+  const error = originOf(thrown)
   reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error), ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
 }
 

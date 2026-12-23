@@ -13,13 +13,15 @@
   `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and `onErrorCaptured()` do not help, see "When a block cannot
   render" in `docs/consuming-kestrel-web.md`), and for a retired block type to keep a component or to remove the stored
   blocks by a migration. A page rendered on request still answers `200` without the part. Upgrade rule: none, by hand.
-- In a production build the browser learns only the status of an error and its standard text. The `error` of
-  `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own after
-  hydration, and an error a page or a layout throws reaches the error page (`error.vue`), the status line and a JSON
-  answer in the same form; `data.requestId` stays there. Before, the exported page and the page data held the message with the address
-  asked, its query and `data`. The way out for a text that depends on more than the status: decide it during the server
-  render and hand it over in the data or in `useState()`, see "What the browser learns of an error" in
-  `docs/consuming-kestrel-web.md`. Upgrade rule: none, by hand.
+- In a production build a page learns only the status of an error and its standard text. The `error` of
+  `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own, during
+  the server render and after hydration, and an error a page render ends in reaches the error page (`error.vue`), the
+  status line and a JSON answer in the same form, whether a page, a layout, a getter of `useHead()` or a `render:*` hook
+  throws it; `data.requestId` stays there. Before, the exported page, the page data, the search index and
+  `llms-full.txt` could hold the message with the address asked, its query and `data`. The server log has the whole
+  error. The way out for a text that depends on more than the status: decide it inside the read, in a `try`/`catch` of
+  the `useAsyncData()` handler, and hand it over in the data or in `useState()`, see "What the browser learns of an
+  error" in `docs/consuming-kestrel-web.md`. Upgrade rule: none, by hand.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -2926,6 +2928,9 @@
   deleted for the record itself, only that the history keeps every version.
 - A slug that still follows its source field is dimmed and selected as a whole on focus, so typing replaces it instead
   of being appended to it, and a hint below the field says that it follows its source field. The field looked up its
+- The nginx example with a proxy cache in `docs/deployment.md` no longer stores a page whose render left something out:
+  `proxy_no_cache` also names `$upstream_http_x_kestrel_render_problems`. Before, the incomplete answer took the place
+  of the complete copy for the time of `proxy_cache_valid`. Add the variable to a configuration of your own.
   state under the label instead of the field's key and never found it. The slug field shows the focus ring around its
   whole box.
 - A datetime field with the option `range` renders and stores one point in time like every other datetime field. The

@@ -2877,6 +2877,24 @@ These do not work in a static export:
 - `onErrorCaptured()` that returns `false`, with a fallback behind `v-if`: the error stops there, so nothing is
   reported and the page goes live with neither the child nor the fallback. Let the error pass, or handle it in the child.
   The same holds for a layout of your own that captures errors this way: it hides the failure of every component of its
+Print a text of your own there, or the status, never the message of an error you caught yourself: a page whose block
+handles its error is exported as live, and everything the block prints is in the page, in the search index and in
+`llms-full.txt`. The message of a failed request holds the address with its query.
+
+```vue
+<script setup lang="ts">
+const { data, error } = await useFetch<Offer[]>("https://feed.example/offers?key=…");
+</script>
+
+<template>
+  <p v-if="error">The offers are not available at the moment ({{ error.statusCode }}).</p>
+  <ul v-else><li v-for="offer in data" :key="offer.id">{{ offer.name }}</li></ul>
+</template>
+```
+
+The `error` of the two composables is safe by itself in a production build, because the layer has reduced it before the
+template sees it (see "What the browser learns of an error"). An error from your own `try`/`catch` is not.
+
   own from the export.
 - A server component (`.server.vue`) that fails: Nuxt renders it in a request of its own and puts an empty `<div>` in its place,
   so nothing is reported and the page goes live without it. Handle the error inside the server component.
@@ -2890,15 +2908,18 @@ if (error.value) throw error.value;
 ```
 
 **What the browser learns of an error.** Nuxt writes the `error` of `useFetch()` and `useAsyncData()` into the page, and
-its message holds the address that was asked, with the query. In a production build the layer reduces it before the page
-is written, on an exported page and on one rendered on request: `error.value` keeps `statusCode` and the standard text
-of that status as `statusMessage` and `message` (`503`, `Service Unavailable`). `data`, `cause`, the message and a
-status text of your own are gone after hydration. The same holds for an error a page or a layout throws, in the error
-page, in the status line and in a JSON answer; `data.requestId` stays there, because the error page shows it as the
+its message holds the address that was asked, with the query. In a production build the layer reduces it as soon as the
+read has failed, during the server render already, on an exported page and on one rendered on request: `error.value` keeps
+`statusCode` and the standard text of that status as `statusMessage` and `message` (`503`, `Service Unavailable`).
+`data`, `cause`, the stack, the message and a status text of your own are gone, so a template can print none of them.
+The server log gets the whole error of a read that failed with a status from 500, and of one a component throws on. The
+same holds for an error a page render ends in, wherever it is thrown: in a page or a layout, in a getter of
+`useHead()`, in a hook of Nuxt or in one of the `render:*` hooks of Nitro. The error page, the status line and a JSON
+answer show the status with its standard text; `data.requestId` stays there, because the error page shows it as the
 support reference. The answers of API routes are not changed. In development everything stays.
 
-During the server render `error.value` is still complete, so a text that depends on more than the status is decided
-there and handed to the browser as data:
+A text that depends on more than the status is decided inside the read, where the error is complete, and handed on as
+data:
 
 ```ts
 const { data } = await useAsyncData("offers", async () => {
@@ -2911,8 +2932,8 @@ const { data } = await useAsyncData("offers", async () => {
 });
 ```
 
-`useState()` carries such a text as well; a plain `ref` does not, because the browser computes it anew. A handled error is
-written to no log unless the block does it.
+`useState()` carries such a text as well; a plain `ref` does not, because the browser computes it anew. An error caught
+in your own `try`/`catch` is written to no log unless the block does it.
 
 The preview's error notice names the block by its label and takes its colours from `--color-danger` and
 `--color-surface`. A site with its own layout tokens, and especially a light-only site, defines both itself, because

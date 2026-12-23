@@ -1,4 +1,5 @@
 import { STATUS_CODES } from "node:http";
+import { originOf, withOrigin } from "./error-origin";
 
 const REQUEST_ID = /^[\w-]{1,64}$/;
 
@@ -21,4 +22,24 @@ export function publicError(error: unknown): PublicError {
   const text = STATUS_CODES[statusCode] ?? "Error";
   const requestId = field(field(error, "data"), "requestId");
   return { statusCode, statusMessage: text, message: text, ...(typeof requestId === "string" && REQUEST_ID.test(requestId) ? { data: { requestId } } : {}) };
+}
+
+function reduce(error: unknown, create: (reduced: PublicError) => Error): Error {
+  const reduced = create(publicError(error));
+  Object.defineProperty(reduced, "stack", { value: `${reduced.name}: ${reduced.message}` });
+  return withOrigin(reduced, error);
+}
+
+/**
+ * The store `errors` that reduces every error written to it to its {@link publicError}, built with `create`, so that a
+ * component that prints one shows neither an address nor a key. `log` gets the whole error.
+ */
+export function reducedErrors<T extends Record<string, Error | undefined>>(errors: T, create: (reduced: PublicError) => Error, log: (error: unknown) => void): T {
+  return new Proxy(errors, {
+    set(target, key, value: unknown) {
+      if (!value || originOf(value) !== value) return Reflect.set(target, key, value);
+      log(value);
+      return Reflect.set(target, key, reduce(value, create));
+    },
+  });
 }

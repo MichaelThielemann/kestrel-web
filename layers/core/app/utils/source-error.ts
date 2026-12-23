@@ -1,3 +1,5 @@
+import { originOf } from "./error-origin";
+
 const NETWORK_CODE = /^(?:E(?:CONN(?:REFUSED|RESET|ABORTED)|HOSTUNREACH|HOSTDOWN|NETUNREACH|NETDOWN|TIMEDOUT|PIPE|NOTFOUND|AI_[A-Z]+)|UND_ERR_[A-Z_]+|ERR_(?:TLS|SSL)_[A-Z_]+|CERT_[A-Z_]+)$/;
 const NETWORK_ERRORS: ReadonlySet<unknown> = new Set(["FetchError", "TimeoutError"]);
 const DEPTH = 5;
@@ -14,7 +16,8 @@ function isSource(error: object): boolean {
  * Whether a render failed because a data source did not answer or refused to: a network error, a failed fetch or an
  * answer with a status from 500, also as the cause of another error. An error of the code itself is none.
  */
-export function isSourceError(error: unknown, depth = 0): boolean {
+export function isSourceError(thrown: unknown, depth = 0): boolean {
+  const error = originOf(thrown);
   if (typeof error !== "object" || error === null || depth > DEPTH) return false;
   if (isSource(error)) return true;
   const inner: unknown[] = error instanceof AggregateError ? error.errors : [];
@@ -24,7 +27,8 @@ export function isSourceError(error: unknown, depth = 0): boolean {
 const SYSTEM_CODE = /^(?:E[A-Z][A-Z0-9_]{1,40}|(?:UND_ERR|ERR|CERT)_[A-Z0-9_]{1,40})$/;
 const CLASS_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
 
-function chainOf(error: unknown, depth = 0): object[] {
+function chainOf(thrown: unknown, depth = 0): object[] {
+  const error = originOf(thrown);
   if (typeof error !== "object" || error === null || depth > DEPTH) return [];
   const inner: unknown[] = error instanceof AggregateError ? error.errors : [];
   return [error, ...[Reflect.get(error, "cause"), ...inner].flatMap((next) => chainOf(next, depth + 1))];

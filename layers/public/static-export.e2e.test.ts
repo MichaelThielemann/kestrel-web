@@ -477,6 +477,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
 
     describe("a page whose render leaves a part out", () => {
       const NULL_READ = "Cannot read properties of undefined (reading 'text')";
+      const exported = (file: string) => (existsSync(join(siteRoot(), file)) ? readFileSync(join(siteRoot(), file), "utf8") : "");
       const html = (path: string) => (existsSync(page(path)) ? readFileSync(page(path), "utf8") : "");
       const create = async (slug: string, body: Json[], extra: Json = {}): Promise<string> => String((await admin().call("POST", "/pages", { locale: "de", slug, title: slug, status: "published", body, ...extra })).id);
       const change = (id: string, body: Json) => admin().write("PATCH", `/pages/${id}`, { locale: "de", ...body });
@@ -572,12 +573,14 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       });
 
       it("tells no visitor the address, the key and the message of a failed request, on an exported page and on one rendered on request", async () => {
-        const INTERNAL = /internal-feed|SECRETKEY|65099|no response|fetch failed|menu service/;
+        const INTERNAL = /internal-feed|SECRETKEY|65099|no response|fetch failed|menu service|\.mjs:\d|node:internal/;
         const handled = await create("fault-feed", [faulty("f", "feed")]);
         await until("the export", () => html("/fault-feed").includes("FEED-closed"));
         expect(await inState(handled, "live")).toMatchObject({ error: null });
-        expect(html("/fault-feed")).toContain("Internal Server Error");
+        expect(html("/fault-feed")).toContain("PRINTED Internal Server Error");
         expect(html("/fault-feed")).not.toMatch(INTERNAL);
+        await until("the text export", () => exported("_search/de.json").includes("PRINTED") && exported("llms-full.txt").includes("PRINTED"));
+        for (const file of ["_search/de.json", "llms-full.txt"]) expect(exported(file), file).not.toMatch(INTERNAL);
 
         const passedOn = await create("fault-feed-passed-on", [faulty("f", "feedPassedOn")]);
         expect((await inState(passedOn, "error")).error).toBe('/fault-feed-passed-on: Block "faulty" (position 1, id f) could not read its data source: ECONNREFUSED; the server log has the message');
@@ -586,9 +589,10 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         const closed = await create("fault-closed", [prose("a", "<p>AFTER</p>")], { layout: "closed" });
         await inState(closed, "error");
 
-        const answers: [string, number][] = [["/fault-feed", 200], ["/fault-feed-passed-on", 200], ["/fault-feed-layout", 500], ["/fault-closed", 503], ["/faulty-feed", 200], ["/faulty-feed?fail=1", 500]];
+        const moments = ["setup", "template", "head", "headEntry", "attribute", "prefetch", "rendered", "before", "route", "html", "response"];
+        const answers: [string, number][] = [...moments.map((at): [string, number] => [`/faulty-moment?at=${at}`, 503]), ["/fault-feed", 200], ["/fault-feed-passed-on", 200], ["/fault-feed-layout", 500], ["/fault-closed", 503], ["/faulty-feed", 200], ["/faulty-feed?fail=1", 500]];
         for (const [path, status] of answers) {
-          for (const accept of ["text/html", "application/json"]) {
+          for (const accept of ["text/html", "application/json", "*/*"]) {
             const response = await fetch(`${base}${path}`, { headers: { accept } });
             const shown = await response.text();
             expect(response.status, path).toBe(status);
@@ -598,6 +602,8 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
           expect(await (await fetch(`${base}${path.split("?", 1)[0] ?? ""}/_payload.json`)).text(), path).not.toMatch(INTERNAL);
         }
         expect(serverLog()).toContain("SECRETKEY");
+        expect((await fetch(`${base}/faulty-moment?at=api`)).status).toBe(200);
+        expect(serverLog()).toMatch(/api answered .*none-such/);
         for (const id of [passedOn, layout, closed]) await change(id, { status: "draft" });
         await settled(admin(), mode);
       }, 180_000);
