@@ -94,4 +94,15 @@ describe('SystemUsers status columns', () => {
     expect(wrapper.text()).not.toContain(en['users.colSecondFactor'])
     wrapper.unmount()
   })
+
+  it('keeps the table in a region that can scroll, with each username in an element that cuts it', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    expect(wrapper.findAll('.ui-table-scroll tbody .clipped-text').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
+    wrapper.unmount()
+  })
 })

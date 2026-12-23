@@ -219,35 +219,37 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphanedSummary', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
         </div>
         <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
-        <KestrelUiTable v-else :sticky="false" stack class="images__table">
-          <template #head>
-            <th scope="col">{{ t('images.colName') }}</th>
-            <th scope="col">{{ t('images.colSize') }}</th>
-            <th scope="col">{{ t('images.colSource') }}</th>
-            <th scope="col">{{ t('images.colUsed') }}</th>
-            <th scope="col" class="images__num">{{ t('images.colReady') }}</th>
-            <th scope="col" class="images__num">{{ t('images.colPending') }}</th>
-            <th scope="col" class="images__num">{{ t('images.colRetrying') }}</th>
-            <th scope="col" class="images__num">{{ t('images.colFailed') }}</th>
-          </template>
-          <template #body>
-            <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
-              <td>
-                <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
-                {{ row.name }}
-              </td>
-              <td>{{ dimensions(row) }}</td>
-              <td>{{ t(`images.source.${row.source}`) }}</td>
-              <td>
-                <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{ row.used ? t('images.usedYes') : t('images.usedNo') }}</KestrelUiBadge>
-              </td>
-              <td class="images__num">{{ row.variants.done }}</td>
-              <td class="images__num">{{ row.variants.pending }}</td>
-              <td class="images__num">{{ row.variants.error }}</td>
-              <td class="images__num">{{ row.variants.failed }}</td>
-            </tr>
-          </template>
-        </KestrelUiTable>
+        <KestrelUiTableScroll v-else :label="t('images.title')">
+          <KestrelUiTable :sticky="false" stack class="images__table">
+            <template #head>
+              <th scope="col">{{ t('images.colName') }}</th>
+              <th scope="col">{{ t('images.colSize') }}</th>
+              <th scope="col">{{ t('images.colSource') }}</th>
+              <th scope="col">{{ t('images.colUsed') }}</th>
+              <th scope="col" class="images__num">{{ t('images.colReady') }}</th>
+              <th scope="col" class="images__num">{{ t('images.colPending') }}</th>
+              <th scope="col" class="images__num">{{ t('images.colRetrying') }}</th>
+              <th scope="col" class="images__num">{{ t('images.colFailed') }}</th>
+            </template>
+            <template #body>
+              <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
+                <td>
+                  <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
+                  <KestrelClippedText :text="row.name" />
+                </td>
+                <td>{{ dimensions(row) }}</td>
+                <td>{{ t(`images.source.${row.source}`) }}</td>
+                <td>
+                  <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{ row.used ? t('images.usedYes') : t('images.usedNo') }}</KestrelUiBadge>
+                </td>
+                <td class="images__num">{{ row.variants.done }}</td>
+                <td class="images__num">{{ row.variants.pending }}</td>
+                <td class="images__num">{{ row.variants.error }}</td>
+                <td class="images__num">{{ row.variants.failed }}</td>
+              </tr>
+            </template>
+          </KestrelUiTable>
+        </KestrelUiTableScroll>
       </KestrelUiPanel>
 
       <KestrelUiPanel :title="t('images.failedTitle')" flush>
@@ -308,10 +310,6 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-    }
-
-    &__table {
-      flex: 0 0 auto;
     }
 
     &__row--orphaned td:first-child {

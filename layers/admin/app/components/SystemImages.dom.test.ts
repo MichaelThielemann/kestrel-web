@@ -319,6 +319,7 @@ describe('SystemImages retry of failed variants', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages)
+    expect(wrapper.findAll('.ui-table-scroll .images__table tbody .clipped-text').map((name) => name.text())).toEqual(['banner', 'banner-old'])
     const pills = wrapper.findAll('tbody .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
     expect(pills).toEqual([[en['images.usedYes'], 'success'], [en['images.usedNo'], 'muted']])
     expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(2)

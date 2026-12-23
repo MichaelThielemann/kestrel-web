@@ -137,6 +137,10 @@ defineExpose({ focusTitle })
           }
         }
 
+        > .ui-table-scroll > .ui-table-scroll__hint {
+          padding: var(--k-space-4) var(--k-space-12) 0;
+        }
+
         .ui-empty {
           margin: var(--k-space-8) var(--k-space-12);
         }

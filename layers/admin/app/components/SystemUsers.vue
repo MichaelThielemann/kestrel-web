@@ -107,39 +107,41 @@ const { formatDateTime } = useAdminFormat()
 
       <template v-else>
       <KestrelUiAlert v-if="factorsFailed" variant="info" band>{{ t('users.secondFactorLoadFailed') }}</KestrelUiAlert>
-      <KestrelUiTable stack class="users__table">
-        <template #head>
-          <th scope="col">{{ t('users.colUsername') }}</th>
-          <th scope="col">{{ t('users.colRoles') }}</th>
-          <th scope="col">{{ t('users.colActive') }}</th>
-          <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
-          <th scope="col">{{ t('users.colCreated') }}</th>
-          <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-        </template>
-        <template #body>
-          <tr v-for="u in users" :key="u.id">
-            <td>{{ u.username }}</td>
-            <td>{{ u.roles.join(', ') || '—' }}</td>
-            <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
-            <td v-if="factors !== null">
-              <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
-              <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
-            </td>
-            <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
-            <td class="ui-table__col--actions">
-              <div class="ui-table__actions">
-                <KestrelUiActionMenu
-                  :items="rowMenu(u)"
-                  :label="t('users.rowActions', { username: u.username })"
-                  :disabled="busyId === u.id"
-                  trigger-class="ui-button--icon ui-button--icon-sm"
-                  @select="(action) => onSelect(u, action)"
-                ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
-              </div>
-            </td>
-          </tr>
-        </template>
-      </KestrelUiTable>
+      <KestrelUiTableScroll :label="t('system.tabs.users')">
+        <KestrelUiTable stack class="users__table">
+          <template #head>
+            <th scope="col">{{ t('users.colUsername') }}</th>
+            <th scope="col">{{ t('users.colRoles') }}</th>
+            <th scope="col">{{ t('users.colActive') }}</th>
+            <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+            <th scope="col">{{ t('users.colCreated') }}</th>
+            <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+          </template>
+          <template #body>
+            <tr v-for="u in users" :key="u.id">
+              <td><KestrelClippedText :text="u.username" /></td>
+              <td>{{ u.roles.join(', ') || '—' }}</td>
+              <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
+              <td v-if="factors !== null">
+                <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
+                <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
+              </td>
+              <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
+              <td class="ui-table__col--actions">
+                <div class="ui-table__actions">
+                  <KestrelUiActionMenu
+                    :items="rowMenu(u)"
+                    :label="t('users.rowActions', { username: u.username })"
+                    :disabled="busyId === u.id"
+                    trigger-class="ui-button--icon ui-button--icon-sm"
+                    @select="(action) => onSelect(u, action)"
+                  ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </KestrelUiTable>
+      </KestrelUiTableScroll>
       </template>
     </KestrelUiPanel>
 

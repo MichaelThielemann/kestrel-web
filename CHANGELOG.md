@@ -1595,6 +1595,8 @@
   `redirects-auto__title` and `redirects-auto__desc` are gone).
 - A selected row of a collection list and of the trash has a tint and a 4px accent bar (SCSS mixin `selected-row`, class
   `is-selected` on the row), and forced colours keep the bar. An empty trash has no action bar.
+- System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size
+  name shows in full on hover and focus.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
