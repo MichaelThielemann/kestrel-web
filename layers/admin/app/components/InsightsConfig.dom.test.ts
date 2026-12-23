@@ -56,6 +56,13 @@ describe('InsightsConfig', () => {
     expect(optional.find('.insights-config-table__required').exists()).toBe(false)
   })
 
+  it('marks a default in force as neutral, not as a notice', async () => {
+    const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
+
+    const row = wrapper.findAll('tbody tr').find((r) => r.get('code').text() === 'sessionTtlSeconds')!
+    expect(row.get('.insights-config-table__status .ui-badge').attributes('data-variant')).toBe('muted')
+  })
+
   it('shows the effective value and never a redacted one', async () => {
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
 

@@ -67,6 +67,15 @@
   vertical-align: top;
 }
 
+#{$root} .insights-table td > a {
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
 #{$root} :where(.insights-badge) {
   display: inline-block;
   margin-inline-start: var(--k-space-4);

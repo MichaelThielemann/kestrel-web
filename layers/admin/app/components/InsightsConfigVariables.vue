@@ -8,10 +8,10 @@ import UiTableScroll from './ui/TableScroll.vue'
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()
 
-function statusVariant(v: InsightsConfigVariable): 'success' | 'info' | 'danger' | 'muted' {
+function statusVariant(v: InsightsConfigVariable): 'success' | 'danger' | 'muted' {
   const status = effectiveConfigStatus(v)
   if (status === 'set') return 'success'
-  if (status === 'default') return 'info'
+  if (status === 'default') return 'muted'
   return v.required ? 'danger' : 'muted'
 }
 

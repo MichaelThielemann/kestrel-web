@@ -102,8 +102,8 @@ function onCopy(): void {
       overflow-wrap: anywhere;
       vertical-align: bottom;
       font-family: var(--k-font-mono);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__part--whole {

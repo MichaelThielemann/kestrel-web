@@ -26,7 +26,7 @@ describe('InsightsConfigVariables', () => {
     expect(pill(rows[0]!).attributes('data-variant')).toBe('success')
     expect(rows[0]!.text()).toContain(en['insights.set'])
 
-    expect(pill(rows[1]!).attributes('data-variant')).toBe('info')
+    expect(pill(rows[1]!).attributes('data-variant')).toBe('muted')
     expect(rows[1]!.text()).toContain(en['insights.default'])
     expect(pill(rows[1]!).attributes('title')).toBeUndefined()
     expect(pill(rows[1]!).attributes('tabindex')).toBe('0')
@@ -106,7 +106,7 @@ describe('InsightsConfigVariables', () => {
     expect(region?.getAttribute('aria-label')).toBe(en['insights.configScrollRegion'])
   })
 
-  it('names the source of a value a preset supplied, in the same info pill as any other default', async () => {
+  it('names the source of a value a preset supplied, in the same neutral pill as any other default', async () => {
     const fromPreset: InsightsConfigVariable[] = [
       { path: 'dependencies.render', type: 'enum', required: false, secret: false, set: false, status: 'default', source: 'preset', default: 'background' },
     ]
@@ -114,7 +114,7 @@ describe('InsightsConfigVariables', () => {
     const row = wrapper.findAll('tbody tr')[0]!
     const pill = row.get('.insights-config__status .ui-badge')
 
-    expect(pill.attributes('data-variant')).toBe('info')
+    expect(pill.attributes('data-variant')).toBe('muted')
     expect(row.text()).toContain('Default · Preset')
     await pill.trigger('focus')
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'))

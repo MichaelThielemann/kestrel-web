@@ -14,7 +14,7 @@ const label = computed(() => {
   return props.variable.set ? t('insights.config.statusOk') : t('insights.config.statusEmpty')
 })
 
-const variant = computed(() => (props.category === 'notOk' ? 'danger' : props.category === 'default' ? 'info' : props.variable.set ? 'success' : 'muted'))
+const variant = computed(() => (props.category === 'notOk' ? 'danger' : props.category === 'default' ? 'muted' : props.variable.set ? 'success' : 'muted'))
 </script>
 
 <template>
