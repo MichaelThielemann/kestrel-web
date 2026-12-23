@@ -1612,7 +1612,8 @@
   name shows in full on hover and focus.
 - Toolbar and menu separators come from one primitive (`KestrelUiSeparator`, SCSS mixin `separator-line`): 20px high in
   page heads and 18px in block toolbars, with the same space on both sides, hidden where nothing stands before or after
-  them.
+  them. With content in its default slot it keeps that content together as a group whose line is cut off where the
+  group starts a wrapped row, as in the toolbar of the media picker.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index

@@ -23,6 +23,19 @@ type Story = StoryObj<typeof meta>;
 
 export const PageHead: Story = {};
 export const BlockToolbar: Story = { args: { size: "sm" } };
+export const BeforeAGroup: Story = {
+  render: (args) => ({
+    components: { Separator, Button },
+    setup: () => ({ args }),
+    template: `<div style="display: flex; flex-wrap: wrap; align-items: center; --ui-bar-gap: var(--k-space-4); gap: var(--ui-bar-gap); max-inline-size: 22rem">
+      <Button size="sm" variant="ghost" icon="history">Versionen</Button>
+      <Separator v-bind="args">
+        <Button size="sm" icon="upload">Hochladen</Button>
+        <Button size="sm" icon="folder-plus">Neuer Ordner</Button>
+      </Separator>
+    </div>`,
+  }),
+};
 export const Horizontal: Story = {
   render: () => ({
     components: { Separator },

@@ -53,7 +53,9 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <span v-if="$slots.default" class="ui-separator-group" :class="`ui-separator-group--${size}`"><slot /></span>
   <span
+    v-else
     ref="line"
     class="ui-separator"
     :class="[`ui-separator--${orientation}`, `ui-separator--${size}`]"
@@ -94,6 +96,43 @@ onUnmounted(() => {
 
   &[data-dangling] {
     display: none;
+  }
+}
+
+#{$root} .ui-separator-group {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-bar-gap);
+  min-inline-size: 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * (var(--ui-separator-space) + var(--k-line)));
+    margin-block: auto;
+    @include mixins.separator-line(vertical);
+  }
+
+  &--md {
+    --ui-separator-space: var(--k-space-8);
+
+    &::before { block-size: 20px; }
+  }
+
+  &--sm {
+    --ui-separator-space: var(--k-space-6);
+
+    &::before { block-size: 18px; }
+  }
+}
+
+@each $size, $space in (md: var(--k-space-8), sm: var(--k-space-6)) {
+  #{$root} :has(> .ui-separator-group.ui-separator-group--#{$size}) {
+    column-gap: calc(2 * #{$space} + var(--k-line));
+    clip-path: inset(calc(-1 * var(--k-space-4)));
   }
 }
 </style>

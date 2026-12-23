@@ -138,19 +138,20 @@ const fileInput = ref<{ open: () => void } | null>(null)
       </div>
 
       <div class="media-toolbar__actions">
-        <span v-if="usageFilter != null" class="media-toolbar__usage">
-          <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
-        </span>
-        <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
-        <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
-        <template v-if="!hideActions && (canUpload || canCreateFolder)">
-          <KestrelUiSeparator />
+        <div class="media-toolbar__views">
+          <span v-if="usageFilter != null" class="media-toolbar__usage">
+            <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageUnavailable ? 'media-usage-failed' : usageFilter !== 'all' ? 'media-toolbar-count' : undefined" data-test="media-usage-filter" />
+          </span>
+          <span v-if="sort" class="media-toolbar__sort"><KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" /></span>
+          <KestrelUiButtonGroup v-model="viewModel" :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
+        </div>
+        <KestrelUiSeparator v-if="!hideActions && (canUpload || canCreateFolder)">
           <template v-if="canUpload">
             <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
             <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
           </template>
           <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
-        </template>
+        </KestrelUiSeparator>
       </div>
     </div>
     <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
@@ -198,6 +199,14 @@ const fileInput = ref<{ open: () => void } | null>(null)
     --ui-bar-gap: var(--k-space-6);
     gap: var(--ui-bar-gap);
     margin-inline-start: auto;
+  }
+
+  &__views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-bar-gap);
+    min-inline-size: 0;
   }
 
   &__usage {
