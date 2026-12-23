@@ -201,6 +201,61 @@ describe('SystemTransfer after the confirmation', () => {
   })
 })
 
+describe('SystemTransfer late answers', () => {
+  const routeNames: (keyof typeof routes)[] = ['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']
+
+  function heldAnswer() {
+    const gate: { asked: number, answered: number, release: () => void, wait: Promise<void> } = { asked: 0, answered: 0, release: () => {}, wait: Promise.resolve() }
+    gate.wait = new Promise<void>((resolve) => { gate.release = resolve })
+    const handler = (current: TransferJob) => async () => {
+      gate.asked += 1
+      await gate.wait
+      gate.answered += 1
+      return current
+    }
+    return { gate, handler }
+  }
+
+  async function answerAfterAnotherImport(path: string, method: 'GET' | 'POST', current: TransferJob, act?: () => Promise<void>) {
+    const { gate, handler } = heldAnswer()
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(routeNames) }))
+    if (act) {
+      unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({}) }))
+      unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+    }
+    unregisterAll.push(registerEndpoint(path, { method, handler: handler(current) }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
+    await act?.()
+    await vi.waitFor(() => expect(gate.asked).toBe(1))
+    useTransferTracker().track(null)
+    useTransferTracker().track('job-2')
+    gate.release()
+    await vi.waitFor(() => expect(gate.answered).toBe(1))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    wrapper.unmount()
+  }
+
+  it('does not write a read that answers after another import was started', async () => {
+    await answerAfterAnotherImport('/api/admin/transfer/jobs/job-1', 'GET', job({}))
+    expect(useTransferTracker().job.value).toBeNull()
+  })
+
+  it('does not write the answer of a cancel after another import was started', async () => {
+    await answerAfterAnotherImport('/api/admin/transfer/jobs/job-1/cancel', 'POST', job({ phase: 'cancelled' }), async () => {
+      const button = (scope: string, label: string) => [...document.body.querySelectorAll<HTMLButtonElement>(scope)].find((candidate) => candidate.textContent?.trim() === label)
+      const open = () => button('.transfer button', en['transfer.cancel.discard.open'])
+      await vi.waitFor(() => expect(open()).toBeDefined())
+      open()?.click()
+      const confirm = () => button('[role="dialog"] button, [role="alertdialog"] button', en['transfer.cancel.discard.confirm'])
+      await vi.waitFor(() => expect(confirm()).toBeDefined())
+      confirm()?.click()
+    })
+    expect(useTransferTracker().job.value).toBeNull()
+  })
+})
+
 describe('SystemTransfer overwrite and stop', () => {
   const replace: NonNullable<TransferReportItem['overwrite']> = { action: 'replace', reason: null, requires: [] }
   const counts = (neither: number, includeBroken: number) => ({ neither, includeBroken, removeHiddenBlocks: neither, both: includeBroken })

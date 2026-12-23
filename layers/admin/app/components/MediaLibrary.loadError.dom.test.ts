@@ -24,6 +24,7 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 const down = { list: false, folders: false }
+let heldList: Promise<void> | null = null
 const folders: { folder: string, count: number }[] = []
 let held: Promise<void> | null = null
 const unregisterAll: (() => void)[] = []
@@ -36,7 +37,8 @@ beforeEach(async () => {
     setResponseStatus(event, 500)
     return { error: 'boom', code: 'INTERNAL' }
   } }))
-  unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: (event) => {
+  unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: async (event) => {
+    await heldList
     if (!down.list) return { items: [], total: 0 }
     setResponseStatus(event, 500)
     return { error: 'boom', code: 'INTERNAL' }
@@ -49,6 +51,7 @@ afterEach(() => {
   down.folders = false
   folders.length = 0
   held = null
+  heldList = null
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
@@ -102,6 +105,25 @@ describe('MediaLibrary when loading fails', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.element))
+  })
+
+  it('keeps focus on the library when a folder opened before the first file list fails to load', async () => {
+    folders.push({ folder: 'team', count: 1 })
+    let answer: () => void = () => {}
+    heldList = new Promise<void>((resolve) => { answer = resolve })
+    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-team"]').exists()).toBe(true))
+    const tile = wrapper.get('[data-test="folder-team"]')
+    const opener = tile.element.querySelector('button') ?? tile.element
+    if (!(opener instanceof HTMLElement)) throw new Error('expected a focusable folder')
+    down.list = true
+    opener.focus()
+    opener.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    answer()
+
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.element), { timeout: 3000 })
   })
 
   it('shows the retry as busy while the folders are asked for again', async () => {

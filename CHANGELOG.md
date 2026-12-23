@@ -2247,6 +2247,10 @@
 - A failed render or withdrawal names in the editor's status what visitors see and what to do, and the status follows
   one outside change once. A withdrawal or deletion whose failure the server reports says that the page is still online
   only where the page was online before; a delete the file store refuses is not reported.
+- An answer that arrives late no longer overwrites newer state: a transfer import that was discarded or replaced by
+  another one does not come back, and insights of the previous account are not shown after a change of account.
+- In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in
+  the library.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls

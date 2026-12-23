@@ -1,5 +1,5 @@
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, InsightsManifest } from '#kestrel-admin/types/api'
 import { useAuth } from './useAuth'
 import { useInsights } from './useInsights'
@@ -41,6 +41,33 @@ describe('insights cache on identity change', () => {
     expect(useInsights().availability.value).toBe('ok')
 
     useAuth().reset()
+
+    expect(useInsights().manifest.value).toBeNull()
+    expect(useInsights().availability.value).toBe('unknown')
+  })
+})
+
+describe('insights answers after an identity change', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+  })
+
+  it('does not keep a manifest that answers after the signed-in user reset', async () => {
+    let asked = false
+    let answer: () => void = () => {}
+    const held = new Promise<void>((resolve) => { answer = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    await useSchema().load()
+    unregisterAll.push(registerEndpoint('/api/insights', { method: 'GET', handler: async () => { asked = true; await held; return manifest } }))
+
+    const loading = useInsights().loadManifest()
+    await vi.waitFor(() => expect(asked).toBe(true))
+    useAuth().reset()
+    answer()
+    await loading
 
     expect(useInsights().manifest.value).toBeNull()
     expect(useInsights().availability.value).toBe('unknown')

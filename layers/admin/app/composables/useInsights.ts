@@ -45,26 +45,31 @@ export function useInsights() {
 
   async function loadManifest(force = false): Promise<InsightsManifest | null> {
     if (state.value.manifest && !force) return state.value.manifest
+    const asked = state.value
     try {
       const m = await api<InsightsManifest>(capabilities.route('insightsManifest'))
+      if (state.value !== asked) return null
       state.value.manifest = m
       state.value.availability = 'ok'
       state.value.error = null
       return m
     } catch (e) {
-      fail(e)
+      if (state.value === asked) fail(e)
       return null
     }
   }
 
   async function loadStats(options: { background?: boolean } = {}): Promise<InsightsStats | null> {
     if (!capabilities.has('insightsStats')) return null
+    const asked = state.value
     try {
       const s = await api<InsightsStats>(capabilities.route('insightsStats'), { background: options.background === true })
+      if (state.value !== asked) return null
       state.value.stats = s
       state.value.statsError = null
       return s
     } catch (e) {
+      if (state.value !== asked) return null
       if (state.value.availability !== 'ok') {
         fail(e)
       } else {

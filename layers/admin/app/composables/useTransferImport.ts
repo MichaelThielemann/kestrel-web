@@ -68,9 +68,23 @@ export function useTransferImport(areaOf: (area: string) => string) {
     timer = null
   }
 
+  function apply(answer: TransferJob) {
+    if (id.value === answer.id) job.value = answer
+  }
+
   async function read(background = false): Promise<void> {
-    if (id.value === null) return
-    job.value = await deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: id.value }), { background })
+    const asked = id.value
+    if (asked === null) return
+    const before = job.value
+    const outdated = () => disposed || id.value !== asked || job.value !== before
+    let answer: TransferJob
+    try {
+      answer = await deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), { background })
+    } catch (e) {
+      if (outdated()) return
+      throw e
+    }
+    if (!outdated()) job.value = answer
   }
 
   function poll() {
@@ -121,8 +135,10 @@ export function useTransferImport(areaOf: (area: string) => string) {
     sent.value = 0
     error.value = null
     abort = new AbortController()
+    const followed = id.value
     try {
       const created = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), { body: { size: chosen.size, sha256: await sha256(chosen) } })
+      if (id.value !== followed) return
       track(created.id)
       job.value = created
       await uploadLimit.ensure()
@@ -138,7 +154,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
         sent.value = part.end
       }
       uploading.value = false
-      job.value = await deps.api<TransferJob>(deps.capabilities.route('stageTransfer', { id: created.id }))
+      apply(await deps.api<TransferJob>(deps.capabilities.route('stageTransfer', { id: created.id })))
     } catch (e) {
       const status = toApiError(e).status
       if (status === 413) error.value = t('transfer.error.tooLarge')
@@ -156,13 +172,13 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const check = (mode: TransferMode, omitHiddenBlocks: boolean) => run(async () => {
     if (id.value === null) return
-    job.value = await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } })
+    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } }))
     poll()
   }, t('transfer.error.check'))
 
   const confirm = (choice: ImportChoice) => run(async () => {
     if (id.value === null) return
-    job.value = await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } })
+    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } }))
     items.value = []
     poll()
   }, t('transfer.error.confirm'))
@@ -170,13 +186,13 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const cancel = () => run(async () => {
     if (id.value === null) return
     stopPolling()
-    job.value = await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value })))
     await loadProblems()
   }, t('transfer.error.cancel'))
 
   const retry = () => run(async () => {
     if (id.value === null) return
-    job.value = await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value })))
     items.value = []
     poll()
   }, t('transfer.error.retry'))
