@@ -563,6 +563,12 @@
 
 ### Added
 
+- The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
+  in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
+  administrator.
+- System → Delivery lists failed and withheld outputs by cause, says how many failures the lists leave out, and names
+  failures of content types the model no longer knows and addresses with files no page owns. Every content type has a
+  `<type>TypeStatus` route (`pageTypeStatus` for pages), `GET /admin/delivery-status/<type>`, for whoever manages it.
 - The admin UI kit has `KestrelUiRowList`, `KestrelUiFactList`, `KestrelUiLoadingText`, `KestrelUiDisclosure`,
   `KestrelUiCode` and `KestrelUiStatusDot` for custom field components and admin pages, `KestrelUiBadge` has
   `variant="outline"`, and `KestrelUiActionMenu` draws its own button when it gets no content for one
