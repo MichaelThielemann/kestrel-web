@@ -1,6 +1,8 @@
 import { nextTick, onUnmounted, watch, type Ref } from 'vue'
 import { focusLost } from './useMediaKeyboard'
 
+const EVERY = Symbol('every')
+
 export interface UseListFocusReturnOptions {
   /** The view that holds the table; its row checkboxes stand in the order of `ids` unless `row` names another control. */
   root: Ref<HTMLElement | null>
@@ -14,9 +16,9 @@ export interface UseListFocusReturnOptions {
   heading: () => HTMLElement | null
 }
 
-/** Where focus goes in a list once an action or clearing the selection has taken its control away: the row ticked last if it is still listed, else the next row, else the heading. */
+/** Where focus goes in a list once an action or clearing the selection has taken its control away: the row ticked last if it is still listed, else the next row, else the heading. After several rows were ticked at once it is the box in the table head. */
 export function useListFocusReturn(opts: UseListFocusReturnOptions) {
-  let last: string | null = null
+  let last: string | typeof EVERY | null = null
   let order: readonly string[] = []
   let pending = false
   let mounted = true
@@ -26,17 +28,22 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     if (timer) clearTimeout(timer)
   })
 
-  function note(id: string) {
+  function note(id: string | typeof EVERY) {
     last = id
     order = [...opts.ids()]
   }
 
-  function target(): HTMLElement | null {
-    const listed = opts.ids()
+  function rowTarget(listed: readonly string[]): HTMLElement | null | undefined {
+    if (last === EVERY) return listed.length ? opts.root.value?.querySelector<HTMLElement>('thead input[type="checkbox"]') : undefined
     const at = last === null ? -1 : order.indexOf(last)
     const id = last !== null && listed.includes(last) ? last : (order.slice(at + 1).find((other) => listed.includes(other)) ?? listed[Math.max(0, Math.min(at, listed.length - 1))])
-    const box = id === undefined ? undefined : (opts.row?.(id) ?? opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)])
-    if (box) return box
+    if (id === undefined) return undefined
+    return opts.row?.(id) ?? opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)]
+  }
+
+  function target(): HTMLElement | null {
+    const row = rowTarget(opts.ids())
+    if (row) return row
     const heading = opts.heading()
     if (heading && !heading.hasAttribute('tabindex')) heading.tabIndex = -1
     return heading
@@ -45,7 +52,7 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
   function returnFocus() {
     if (!pending || opts.holding() || !focusLost()) return
     pending = false
-    target()?.focus()
+    target()?.focus({ preventScroll: last === EVERY })
   }
 
   function schedule() {
@@ -57,10 +64,11 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
   }
 
   watch(() => [...opts.selected], (now, earlier) => {
-    const ticked = now.filter((id) => !earlier.includes(id)).at(-1)
-    if (ticked === undefined) return
+    const ticked = now.filter((id) => !earlier.includes(id))
+    const [first] = ticked
+    if (first === undefined) return
     pending = false
-    note(ticked)
+    note(ticked.length > 1 ? EVERY : first)
   })
   watch(opts.holding, (holding) => { if (!holding) schedule() })
 
@@ -76,7 +84,8 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     acted: (ids: readonly string[]) => {
       const first = ids[0]
       if (first === undefined) return
-      note(last !== null && ids.includes(last) ? last : first)
+      const kept = last === EVERY ? ids.length > 1 : last !== null && ids.includes(last)
+      note(kept && last !== null ? last : first)
       settle()
     },
     /** When the selection is cleared by its button or key. */

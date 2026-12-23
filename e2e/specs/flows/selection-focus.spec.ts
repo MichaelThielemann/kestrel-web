@@ -55,3 +55,19 @@ for (const width of [1440, 390]) {
     }
   });
 }
+
+for (const [name, view] of [["list", LIST], ["trash", TRASH]] as const) {
+  test(`clearing a select-all of the ${name} puts focus on its box without scrolling`, async ({ page, adminApi }) => {
+    await withRows(adminApi, async () => {
+      await page.setViewportSize({ width: 1440, height: 420 });
+      await page.goto(view.url);
+      const all = page.locator("thead").getByRole("checkbox");
+      await all.check();
+      const scrolled = () => page.evaluate(() => Array.from(document.querySelectorAll("main, main *"), (node) => node.scrollTop).reduce((sum, top) => sum + top, 0));
+      const before = await scrolled();
+      await page.locator(`${BAR} .ui-bulkbar__clear`).click();
+      await expect(all).toBeFocused();
+      expect(await scrolled()).toBe(before);
+    });
+  });
+}
