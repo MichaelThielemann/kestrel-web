@@ -2202,6 +2202,8 @@
 
 ### Fixed
 
+- A failed first read of the running imports and exports no longer hides them until the next navigation: the admin
+  asks again with a growing delay, stops after 401 or 403 and asks nothing while the tab is hidden.
 - A failed render or withdrawal names in the editor's status what visitors see and what to do, and the status follows
   one outside change once. A withdrawal or deletion whose failure the server reports says that the page is still online
   only where the page was online before; a delete the file store refuses is not reported.

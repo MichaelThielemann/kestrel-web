@@ -2,12 +2,15 @@
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useTransferTracker } from '#kestrel-admin/composables/useTransferTracker'
 import type { TransferRunning, TransferRunningJob } from '#kestrel-admin/types/api'
 
 type RunningPhase = TransferRunningJob['phase']
 
 const POLL_MS = 10_000
+const FIRST_RETRY_MS = 5000
+const MAX_RETRY_MS = 300_000
 const SHOWN = 3
 const LINES: Record<RunningPhase, string> = {
   uploading: 'transfer.notice.uploading',
@@ -31,6 +34,9 @@ const tracker = useTransferTracker()
 const answered = ref<{ phases: RunningPhase[], total: number } | null>(null)
 let timer: ReturnType<typeof setTimeout> | null = null
 let disposed = false
+let latest = 0
+let retryMs = FIRST_RETRY_MS
+let nextMs: number | null = null
 
 const onTransferTab = computed(() => route.path === '/admin/system' && route.query.tab === 'transfer')
 const phases = computed<RunningPhase[]>(() => {
@@ -44,32 +50,59 @@ const dismissed = ref<string | null>(null)
 
 const NONE: TransferRunning = { items: [], total: 0 }
 
-async function refresh() {
+function stopTimer() {
   if (timer !== null) clearTimeout(timer)
   timer = null
+}
+
+function schedule() {
+  stopTimer()
+  if (disposed || nextMs === null || document.hidden) return
+  timer = setTimeout(() => { void refresh() }, nextMs)
+}
+
+async function refresh() {
+  stopTimer()
+  nextMs = null
+  const mine = ++latest
   try {
     const [imports, exports] = await Promise.all([
       capabilities.has('readRunningTransferJobs') ? api<TransferRunning>(capabilities.route('readRunningTransferJobs'), { background: true }) : NONE,
       capabilities.has('readRunningTransferExports') ? api<TransferRunning>(capabilities.route('readRunningTransferExports'), { background: true }) : NONE,
     ])
+    if (mine !== latest) return
     const items = [...imports.items, ...exports.items].sort((a, b) => a.createdAt - b.createdAt)
     answered.value = { phases: items.map((item) => item.phase), total: imports.total + exports.total }
-  } catch {
-    answered.value ??= { phases: [], total: 0 }
+    retryMs = FIRST_RETRY_MS
+    if (answered.value.total > 0) nextMs = POLL_MS
+  } catch (e) {
+    if (mine !== latest || [401, 403].includes(apiErrorStatus(e))) return
+    if (answered.value === null) {
+      nextMs = retryMs
+      retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
+    } else if (answered.value.total > 0) nextMs = POLL_MS
   }
-  if (!disposed && answered.value.total > 0) timer = setTimeout(() => { void refresh() }, POLL_MS)
+  schedule()
+}
+
+function onVisibility() {
+  if (document.hidden) stopTimer()
+  else if (nextMs !== null) void refresh()
 }
 
 const stopRoute = watch(() => route.path, () => { void refresh() })
 const stopTracker = watch(tracker.id, () => { void refresh() })
 
-onMounted(() => { void refresh() })
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility, { passive: true })
+  void refresh()
+})
 onUnmounted(() => {
   disposed = true
   stopRoute()
   stopTracker()
-  if (timer !== null) clearTimeout(timer)
-  timer = null
+  document.removeEventListener('visibilitychange', onVisibility)
+  stopTimer()
 })
 </script>
 
