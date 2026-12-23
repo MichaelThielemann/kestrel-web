@@ -32,7 +32,7 @@ const short = computed(() => (props.count === null ? '' : props.count === 0 ? t(
   white-space: nowrap;
 }
 .media-usage-mark--unused,
-.media-usage-mark--pending { color: var(--k-text-muted); font-style: italic; }
+.media-usage-mark--pending { color: var(--k-text-muted); }
 .media-usage-mark__icon { flex: none; color: var(--k-accent); }
 .media-usage-mark__text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .media-usage-mark__full { @include mixins.sr-only; }

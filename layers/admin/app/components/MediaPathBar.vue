@@ -182,7 +182,7 @@ function onFocusOut(event: FocusEvent) {
     margin: var(--k-space-4) 0 0;
     padding: var(--k-space-4);
     background: var(--k-bg-surface);
-    border: 1px solid var(--k-border);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     min-width: 18rem;
