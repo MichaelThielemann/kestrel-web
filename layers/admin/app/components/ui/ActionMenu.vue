@@ -1,18 +1,33 @@
 <script lang="ts">
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
+import UiButton from './Button.vue'
+import UiIcon from './Icon.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 export interface ActionMenuSlots {
+  /** Content of a button the caller styles through `triggerClass`. Without this and `trigger`, the menu draws its own icon button with three dots, sized by `size`. */
   default?: () => unknown
   /** Custom trigger element in place of the default button. With it `label`, `busy`, `disabled`, `triggerClass` and `triggerTabindex` have no effect; set `aria-label` and `aria-busy` on the element. */
   trigger?: () => unknown
 }
+
+export interface ActionMenuProps {
+  items: MenuItem[]
+  selection?: 'single' | 'multiple'
+  label: string
+  disabled?: boolean
+  busy?: boolean
+  size?: 'xs' | 'sm' | 'md'
+  /** Class of the button around the default slot. Ignored without that slot: the menu's own icon button takes no caller class. */
+  triggerClass?: string
+  triggerTabindex?: number
+}
 </script>
 
 <script setup lang="ts">
-const props = defineProps<{ items: MenuItem[]; selection?: 'single' | 'multiple'; label: string; disabled?: boolean; busy?: boolean; triggerClass?: string; triggerTabindex?: number }>()
+const props = defineProps<ActionMenuProps>()
 const emit = defineEmits<{ select: [string] }>()
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
@@ -27,9 +42,12 @@ function choose(event: Event, value: string) {
   <DropdownMenuRoot>
     <DropdownMenuTrigger as-child>
       <slot name="trigger">
-        <button type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
+        <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
           <slot />
         </button>
+        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
+          <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
+        </UiButton>
       </slot>
     </DropdownMenuTrigger>
     <DropdownMenuPortal :to="portalTarget">

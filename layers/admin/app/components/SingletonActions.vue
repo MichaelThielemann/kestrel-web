@@ -55,9 +55,8 @@ function onHistorySelect(value: string) {
         v-if="isPhone"
         :items="historyItems"
         :label="t('editor.moreActions')"
-        trigger-class="ui-button--icon ui-button--icon-sm"
         @select="onHistorySelect"
-      ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+      />
     </template>
   </div>
 </template>

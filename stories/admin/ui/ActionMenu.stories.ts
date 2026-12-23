@@ -1,7 +1,6 @@
 import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import ActionMenu from "#kestrel-admin/components/ui/ActionMenu.vue";
-import Icon from "#kestrel-admin/components/ui/Icon.vue";
 import { forced } from "../../support/states";
 
 const ITEMS = [
@@ -14,11 +13,11 @@ const ITEMS = [
 const meta = {
   title: "Admin/UI/ActionMenu",
   component: ActionMenu,
-  args: { items: ITEMS, label: "Aktionen für Über uns", disabled: false, busy: false, triggerClass: "ui-button--icon ui-button--icon-sm" },
+  args: { items: ITEMS, label: "Aktionen für Über uns", disabled: false, busy: false, size: "sm" },
   render: (args) => ({
-    components: { ActionMenu, Icon },
+    components: { ActionMenu },
     setup: () => ({ args }),
-    template: '<ActionMenu v-bind="args"><Icon name="more-horizontal" :size="16" /></ActionMenu>',
+    template: '<ActionMenu v-bind="args" />',
   }),
 } satisfies Meta<typeof ActionMenu>;
 
@@ -37,6 +36,8 @@ export const Open: Story = {
 };
 export const Disabled: Story = { args: { disabled: true } };
 export const Busy: Story = { args: { busy: true } };
+export const Small: Story = { args: { size: "xs" } };
+export const Large: Story = { args: { size: "md" } };
 export const ManyItems: Story = {
   args: { items: Array.from({ length: 16 }, (_, i) => ({ label: `Aktion ${i + 1}`, value: `action-${i + 1}` })) },
   play: Open.play,

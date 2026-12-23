@@ -130,3 +130,42 @@ describe('ActionMenu with a selection', () => {
     expect(document.querySelector('.ui-menu')).not.toBeNull()
   })
 })
+
+describe('ActionMenu without a trigger of the caller', () => {
+  const props = { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions' }
+
+  async function mountWithHost(extra: { busy?: boolean; size?: 'xs' | 'md' } = {}) {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, { props: { ...props, ...extra }, attachTo: document.body })
+    onTestFinished(() => menu.unmount())
+    return menu
+  }
+
+  it('draws a small named icon button with the three dots and opens the menu from it', async () => {
+    const menu = await mountWithHost()
+    const button = menu.get('button')
+
+    expect(button.classes()).toEqual(expect.arrayContaining(['ui-button--icon', 'ui-button--icon-sm']))
+    expect(button.attributes('aria-label')).toBe('Actions')
+    expect(button.attributes('aria-haspopup')).toBe('menu')
+    expect(menu.find('.ui-icon').exists()).toBe(true)
+
+    button.element.focus()
+    await button.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    expect(button.attributes('aria-expanded')).toBe('true')
+    document.querySelector('.ui-menu')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(button.element))
+  })
+
+  it('takes a size and shows a spinner in place of the dots while busy', async () => {
+    const menu = await mountWithHost({ busy: true, size: 'xs' })
+    const button = menu.get('button')
+
+    expect(button.classes()).toContain('ui-button--icon-xs')
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(menu.find('.ui-spinner').exists()).toBe(true)
+    expect(menu.find('.ui-icon').exists()).toBe(false)
+  })
+})

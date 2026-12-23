@@ -35,9 +35,7 @@ function choose(value: string): void {
       </KestrelUiButton>
       <span class="bell-row__time"><KestrelUiRelativeTime :at="message.createdAt" /></span>
     </div>
-    <KestrelUiActionMenu :items="actions" :label="t('inbox.rowActions')" trigger-class="ui-button--icon ui-button--icon-sm" @select="choose">
-      <KestrelUiIcon name="more-horizontal" :size="16" />
-    </KestrelUiActionMenu>
+    <KestrelUiActionMenu :items="actions" :label="t('inbox.rowActions')" @select="choose" />
   </li>
 </template>
 
