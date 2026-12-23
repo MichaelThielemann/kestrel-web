@@ -152,6 +152,11 @@ describe("projectFiles", () => {
     expect(block).not.toContain("clip-path: polygon");
   });
 
+  it("marks found words with the system's mark colours under forced colours", () => {
+    const block = text(files({}), "app/blocks/Search.vue");
+    expect(block).toMatch(/@media \(forced-colors: active\) \{\s+background: Mark;\s+color: MarkText;/);
+  });
+
   it("limits the starter Prose block to H2 to H4 and a narrow set of formats", () => {
     const block = text(files({}), "app/blocks/Prose.vue");
     expect(block).toContain("headings: [2, 3, 4],");

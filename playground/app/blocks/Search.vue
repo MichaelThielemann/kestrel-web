@@ -237,6 +237,11 @@ async function more(): Promise<void> {
     background: color-mix(in srgb, var(--color-accent) 22%, transparent);
     color: inherit;
     font-weight: var(--weight-bold);
+
+    @media (forced-colors: active) {
+      background: Mark;
+      color: MarkText;
+    }
   }
   input:focus-visible,
   &__button:focus-visible,
