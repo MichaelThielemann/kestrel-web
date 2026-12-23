@@ -1769,6 +1769,8 @@
   active filters. The view switch shows icons only. In the multi-pick the selection bar takes the place of path and
   count. `MediaFilterControls.vue` is new, the path bar sits inside `.media-toolbar`, and `ButtonGroup.vue` has a prop
   `iconOnly`.
+- The media trash sits flush like the other trash views, the table view of the media library has no padding around it,
+  and the open folder list of the path bar has the strong border.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a

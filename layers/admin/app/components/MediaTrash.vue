@@ -61,7 +61,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       </KestrelUiBulkBar>
       <KestrelUiButton v-else-if="trash.canEmpty.value && total > 0" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="!loading && !items.length" icon="trash" :title="t('media.trash.empty')" />
     <div v-else class="media-trash__table">
       <KestrelMediaTrashTable
@@ -76,25 +76,29 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
   </section>
 </template>
 
-<style lang="scss" scoped>
-.media-trash {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-10);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+<style lang="scss">
+@use '../assets/scss/mixins';
+@use '../assets/scss/scope' as *;
+
+#{$root} .media-trash {
+  @include mixins.list-body;
 }
+</style>
+
+<style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-trash__lede {
+  flex-shrink: 0;
   margin: 0;
+  padding: var(--k-space-8) var(--k-space-10);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 }
 .media-trash__bar {
-  display: flex;
-  align-items: center;
-  min-height: 2.5rem;
+  @include mixins.list-bar;
+  min-height: calc(var(--k-h-control) + 2 * var(--k-space-4) + var(--k-line));
 }
-.media-trash__table { overflow-x: auto; }
+.media-trash__table { flex-shrink: 0; overflow-x: auto; }
 </style>

@@ -31,14 +31,6 @@ useAdminTitle(() => (showTrash.value ? `${t('media.trash.title')} · ${t('media.
   .media-page {
     @include mixins.page-frame;
 
-    > .media-trash {
-      padding: 0 var(--k-space-12) var(--k-space-12);
-
-      > .admin-bar {
-        margin-inline: calc(-1 * var(--k-space-12));
-      }
-    }
-
     &__missing {
       padding: var(--k-space-12);
       color: var(--k-text-secondary);

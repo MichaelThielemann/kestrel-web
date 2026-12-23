@@ -88,7 +88,6 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
 .media-trash-table__file { overflow-wrap: anywhere; }
 @media (hover: hover) {
-  .media-trash-table tbody tr:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
   .media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
 }
 .media-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
