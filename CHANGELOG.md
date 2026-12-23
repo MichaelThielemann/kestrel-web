@@ -1797,6 +1797,7 @@
   `ui/ActionMenu.vue` takes a `tooltip`; the icon `arrow-up-down` is new.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows
   with a line between them. `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
+- German says "Alternativtext" everywhere in the media area.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.

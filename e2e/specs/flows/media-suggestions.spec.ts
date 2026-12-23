@@ -39,7 +39,7 @@ async function upload(adminApi: Api, name: string): Promise<string> {
 
 const escaped = (name: string) => name.replace(/[.-]/g, "\\$&");
 
-async function openViewer(page: Page, name: string, alt = "Alt-Text") {
+async function openViewer(page: Page, name: string, alt = "Alternativtext") {
   await page.goto("/admin/media");
   await page.getByRole("button", { name: new RegExp(escaped(name)) }).dblclick();
   const viewer = page.getByRole("dialog", { name });
@@ -48,7 +48,7 @@ async function openViewer(page: Page, name: string, alt = "Alt-Text") {
   return viewer;
 }
 
-const de = { request: "Texte vorschlagen", retry: "Erneut versuchen", go: "Herunterladen", cancel: "Abbrechen", alt: "Alt-Text", ai: "KI-Text", mixed: "KI-Text, bearbeitet" };
+const de = { request: "Texte vorschlagen", retry: "Erneut versuchen", go: "Herunterladen", cancel: "Abbrechen", alt: "Alternativtext", ai: "KI-Text", mixed: "KI-Text, bearbeitet" };
 const en = { request: "Suggest texts", retry: "Try again", go: "Download", cancel: "Cancel", alt: "Alt text", ai: "AI text", mixed: "AI text, edited" };
 
 async function ask(viewer: Locator, words = de): Promise<void> {
@@ -110,7 +110,7 @@ test("a filled text is only replaced when the editor takes the suggestion, with 
   const viewer = await openViewer(page, name);
 
   await ask(viewer);
-  const offer = viewer.getByRole("group", { name: "Vorschlag für Alt-Text" });
+  const offer = viewer.getByRole("group", { name: "Vorschlag für Alternativtext" });
   await expect(offer).toBeVisible();
   await expect(viewer.getByRole("group", { name: /^Vorschlag für/ })).toHaveCount(3);
   await expect(viewer.getByRole("textbox", { name: de.alt })).toHaveValue("Ein Hafen");
@@ -124,7 +124,7 @@ test("a filled text is only replaced when the editor takes the suggestion, with 
   await expect(viewer.getByRole("textbox", { name: de.alt })).toHaveValue(/^Testvorschlag: several long offers/);
   await expect(viewer.getByRole("textbox", { name: de.alt })).toBeFocused();
   await expect(viewer.getByText("Vorschlag übernommen. Bitte prüfen Sie den Text.")).toBeAttached();
-  await expect(viewer.getByRole("group", { name: "Vorschlag für Alt-Text" })).toHaveCount(0);
+  await expect(viewer.getByRole("group", { name: "Vorschlag für Alternativtext" })).toHaveCount(0);
   await shoot(page, testInfo, "offers-taken");
 });
 
