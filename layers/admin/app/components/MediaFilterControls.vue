@@ -87,6 +87,7 @@ const usageDescribedBy = computed(() => {
 }
 .media-toolbar__usage,
 .media-toolbar__sort {
+  --ui-select-slim-height: var(--k-h-row);
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -95,7 +96,6 @@ const usageDescribedBy = computed(() => {
 .media-toolbar__usage :deep(.ui-select),
 .media-toolbar__sort :deep(.ui-select) {
   inline-size: auto;
-  min-block-size: var(--k-h-row);
 }
 .media-filter__label {
   display: block;

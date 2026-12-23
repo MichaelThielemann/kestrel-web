@@ -1361,8 +1361,8 @@ export const de: Record<CatalogKey, string> = {
   'richtext.loss.links_one': 'Dieser Link hat eine Adresse, die nicht gespeichert werden kann: {links}. Beim Speichern entfällt der Link, seine Wörter bleiben erhalten.',
   'richtext.loss.links_other': 'Diese Links haben Adressen, die nicht gespeichert werden können: {links}. Beim Speichern entfallen die Links, ihre Wörter bleiben erhalten.',
 
-  'mediaToolbar.searchPlaceholder': 'In allen Ordnern suchen…',
-  'mediaToolbar.searchAriaLabel': 'Medien in allen Ordnern durchsuchen',
+  'mediaToolbar.searchPlaceholder': 'Dateien suchen',
+  'mediaToolbar.searchAriaLabel': 'Dateien suchen in allen Ordnern',
   'mediaToolbar.viewGrid': 'Raster',
   'mediaToolbar.viewTable': 'Tabelle',
   'mediaToolbar.viewAriaLabel': 'Ansicht',

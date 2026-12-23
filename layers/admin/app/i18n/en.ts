@@ -1359,8 +1359,8 @@ export const en = {
   'richtext.loss.links_one': 'This link has an address that cannot be saved: {links}. When you save, the link is removed and its words stay.',
   'richtext.loss.links_other': 'These links have addresses that cannot be saved: {links}. When you save, the links are removed and their words stay.',
 
-  'mediaToolbar.searchPlaceholder': 'Search all folders…',
-  'mediaToolbar.searchAriaLabel': 'Search media in all folders',
+  'mediaToolbar.searchPlaceholder': 'Search files',
+  'mediaToolbar.searchAriaLabel': 'Search files in all folders',
   'mediaToolbar.viewGrid': 'Grid',
   'mediaToolbar.viewTable': 'Table',
   'mediaToolbar.viewAriaLabel': 'View',
