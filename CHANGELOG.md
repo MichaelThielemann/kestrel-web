@@ -1607,7 +1607,7 @@
   narrowest screens the buttons drop their icons before the first label is cut.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
-  media table do.
+  media table do. In a folded row of a collection list the state chip stands on the line of the path and the date.
 - The trash table scrolls sideways like the other tables, folds below 48rem like the collection list, and keeps the
   deletion date on one line.
 - System → Users and System → Images scroll their table sideways when it is wider than its panel, and a cut user or size

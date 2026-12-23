@@ -79,6 +79,17 @@ test("the cells of a table row share one middle line, and folded rows keep their
         await page.waitForLoadState("networkidle");
         found.push(...(await offCentre(page, view.table)).map((line) => `${view.name} ${width}: ${line}`));
       }
+      if (width < 1440) {
+        await page.goto(views[0]?.url ?? "");
+        await expect(page.locator(".list-table__status--card").first()).toBeVisible();
+        const off = await page.locator(".list-table__sub").first().evaluate((sub) => {
+          const middle = (rect: DOMRect | undefined) => (rect ? rect.top + rect.height / 2 : Number.NaN);
+          const range = document.createRange();
+          range.selectNodeContents(sub.firstElementChild ?? sub);
+          return middle(sub.querySelector(".list-table__status--card .ui-badge")?.getBoundingClientRect()) - middle(range.getClientRects()[0]);
+        });
+        if (Math.abs(off) > 0.75) found.push(`list ${width}: the state chip sits ${Math.round(off * 100) / 100} off the line of the path`);
+      }
     }
     expect(found).toEqual([]);
   } finally {

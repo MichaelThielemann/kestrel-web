@@ -229,6 +229,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     .list-table__sub {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 0 var(--k-space-8);
       margin-top: var(--k-space-4);
       color: var(--k-text-secondary);
