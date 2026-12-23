@@ -22,7 +22,7 @@ const props = defineProps<{
 }>()
 const { t, lang } = useT()
 
-const { diff, fieldChanges, blockEntries, aliasEntries } = useRevisionComparison({
+const { diff, absentFields, equalButAbsent, fieldChanges, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.snapshot,
   values: () => props.values,
   emptyValues: () => props.emptyValues,
@@ -48,9 +48,11 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
   <div class="history-compare">
     <p class="history-compare__range">{{ against === 'editor' ? t('revisions.differencesRangeEditor', { from: fromLabel }) : t('revisions.differencesRange', { from: fromLabel, to: toLabel }) }}</p>
     <p v-if="!snapshot" class="history-compare__muted">{{ t('revisions.noSnapshot') }}</p>
-    <p v-else-if="diff?.equal" class="history-compare__muted">{{ t('revisions.differencesNone') }}</p>
+    <p v-else-if="diff?.equal && !equalButAbsent" class="history-compare__muted">{{ t('revisions.differencesNone') }}</p>
     <template v-else>
-      <p class="history-compare__legend">{{ t('revisions.differencesLegend') }}</p>
+      <p v-if="!equalButAbsent" class="history-compare__legend">{{ t('revisions.differencesLegend') }}</p>
+      <p v-if="absentFields.here" class="history-compare__muted">{{ t('revisions.differencesNotIn', { version: fromLabel, fields: absentFields.here }) }}</p>
+      <p v-if="absentFields.other" class="history-compare__muted">{{ t('revisions.differencesNotIn', { version: toLabel, fields: absentFields.other }) }}</p>
 
       <section v-if="fieldDiffs.length || aliasLabel" class="history-compare__section" :aria-label="t('revisions.differencesFields')">
         <h4 class="history-compare__heading">{{ t('revisions.differencesFields') }}</h4>

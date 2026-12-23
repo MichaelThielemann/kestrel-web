@@ -545,10 +545,21 @@
   property of the value (`model.value.x`) never met `null`; now it fails when such an entry opens. The way out is to
   read it as empty (`model.value?.x`). `empty` still fills a new entry, a new translation and a new row of a repeater.
   Upgrade rule: none, by hand.
-- A condition `is: false` on a boolean field of a collection no longer matches an entry in which that field is stored
-  empty. The form read empty as "No" before, unless the field had a `default`; a field shown by such a condition is now
-  hidden in these entries until "No" is chosen, and its stored value stays as it is. The way out for a field that is to
-  show in both cases is `op: { ne: true }`. Upgrade rule: none, by hand.
+- A condition on a field of a collection no longer takes the value a new entry starts with for a field that is stored
+  empty. The form filled that value in before: the `default`, the first choice of a required choice, "No" of a boolean,
+  the `empty` value of an own field type. So `is: false`, `is: true` with `default: true`, `is: "calm"` with
+  `default: "calm"` and `is: "low"` with `low` as the first choice matched such an entry; now a field shown by one of them
+  is hidden in it until the value is chosen, and its stored value stays as it is. The other way round, a field with
+  `op: { ne: … }` or `op: { empty: true }` shows now. The way out for a field that is to show in both cases is
+  `or: [{ field: "tone", is: "calm" }, { field: "tone", op: { empty: true } }]`. Upgrade rule: none, by hand.
+- A required field that is stored empty now refuses saves which went through before, because the form filled in a value
+  and took the field for complete: a required choice, a required boolean, and any required field with a `default` or with
+  `empty` in its own type. Refused is every save, also one that changes only another field, of a single entry, of an entry
+  in a collection without a workflow and of a published entry in a collection without working copies, and the publishing of
+  a draft or a working copy. The save of a draft or a working copy goes through. The API answers `null` for a field that
+  was added to the collection later as well, so all entries from before are concerned. The form leads to the field; the way
+  out is to choose its value once in the entry, or for many entries a content migration that stores it
+  (`docs/migrations.md`). Upgrade rule: none, by hand.
 
 ### Added
 
@@ -2531,8 +2542,11 @@
   entries, as the site gets it. A version loaded into the editor no longer replaces a field the version does not have.
 - Admin: a required field that is stored empty no longer keeps a draft or a working copy from being saved, as long as the
   editor did not empty it now; after the save the field says "Required for publishing.". A save that publishes the entry
-  or changes a published one is refused as before and leads to the field, and so is applying a working copy, which went
-  through without a check when the form held no changes. A field component of your own gets the text as `gap`.
+  or changes a published one is refused and leads to the field (see "Breaking" for the fields this is new for), and so is
+  applying a working copy, which went through without a check when the form held no changes. A field component of your own
+  gets the text as `gap`.
+- Admin: applying a working copy leads to the field that refuses the save before it, such as a text that is too long. The
+  save was refused, but the focus stayed on the button.
 - Admin: a refused "Publish" from the "More" menu, where it always is on a phone, leads to the field that needs a value.
   The menu took the focus back to its button when it closed; it does so now only when the chosen action did not move it.
 - Admin: the version history lists the block aliases only when an alias changed, and names each block with its old and its
@@ -2540,8 +2554,8 @@
   content" for both. A block of another language is named with its language, where the version holds a block with that
   id. The field has a name in the admin language now, unless the site gives it one with `fieldLabels`; the text of unsaved
   changes uses the same name and lists the aliases by block instead of by id.
-- Admin: the version history names the fields a version does not have in a line of their own, "Not in this version". It
-  listed them as changed, although a restore or loading the version leaves them as they are.
+- Admin: the version history and its differences dialog name the fields a version does not have in a line of their own,
+  "Not in this version". They were listed as changed, although a restore or loading the version leaves them as they are.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

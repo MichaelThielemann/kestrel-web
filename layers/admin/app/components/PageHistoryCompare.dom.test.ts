@@ -160,6 +160,17 @@ describe('PageHistoryCompare', () => {
     }
   })
 
+  it('names the fields one of the versions does not have, and no change of them', async () => {
+    const wrapper = await show({ title: 'Old', slides: [{ title: 'One' }] }, { title: 'New', count: 3 })
+    expect(wrapper.findAll('.history-compare__label').map((label) => label.text())).toEqual(['Title'])
+    expect(wrapper.text()).toContain('Not in the version of Monday: Count')
+    expect(wrapper.text()).toContain('Not in the version of Tuesday: Slides')
+    const alone = await show({ title: 'Old' }, { title: 'Old', count: 3 })
+    expect(alone.text()).toContain('Not in the version of Monday: Count')
+    expect(alone.text()).not.toContain(en['revisions.differencesNone'])
+    expect(alone.text()).not.toContain(en['revisions.differencesLegend'])
+  })
+
   it('says so when both versions are equal', async () => {
     const wrapper = await show({ title: 'Same' }, { title: 'Same' })
     expect(wrapper.text()).toContain(en['revisions.differencesNone'])

@@ -92,7 +92,7 @@ describe('useWorkingCopy: applying', () => {
   it('sends the updatedAt of the copy, announces it and reads the entry again', async () => {
     const { state, calls, toast, reload } = setup([copy, { id: 'a1' }])
     await state.overlay(liveRow, false)
-    await state.apply()
+    expect(await state.apply()).toBe(true)
     expect(calls[1]).toMatchObject({ route: { method: 'POST', path: '/admin/blog/a1/working-copy/apply' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
     expect(toast.success).toHaveBeenCalledWith('workingCopy.applied')
     expect(reload).toHaveBeenCalledTimes(1)
@@ -102,7 +102,7 @@ describe('useWorkingCopy: applying', () => {
     const withEdits = setup([copy], true)
     await withEdits.state.overlay(liveRow, false)
     withEdits.save.mockResolvedValueOnce(false)
-    await withEdits.state.apply()
+    expect(await withEdits.state.apply()).toBe(false)
     expect(withEdits.save).toHaveBeenCalledTimes(1)
     expect(withEdits.calls).toHaveLength(1)
   })
@@ -110,7 +110,7 @@ describe('useWorkingCopy: applying', () => {
   it('blocks the button after a refusal because the person saved into the copy', async () => {
     const { state, reload } = setup([copy, error(409, 'CONFLICT', { reason: 'sameActor' })])
     await state.overlay(liveRow, false)
-    await state.apply()
+    expect(await state.apply()).toBe(false)
     expect(state.view.value.blocked).toBe('sameActor')
     expect(reload).not.toHaveBeenCalled()
   })
@@ -162,7 +162,7 @@ describe('useWorkingCopy: applying', () => {
   it('does nothing without a copy or while the entry is offline', async () => {
     const offline = setup([copy])
     await offline.state.overlay(offlineRow, false)
-    await offline.state.apply()
+    expect(await offline.state.apply()).toBe(false)
     expect(offline.calls).toHaveLength(1)
   })
 })

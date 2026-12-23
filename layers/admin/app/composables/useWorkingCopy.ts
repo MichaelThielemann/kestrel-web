@@ -134,14 +134,14 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     return shown
   }
 
-  async function apply(): Promise<void> {
+  async function apply(): Promise<boolean> {
     const current = copy.value
-    if (!canApply.value || current === null || applying.value) return
+    if (!canApply.value || current === null || applying.value) return false
     applying.value = true
     let saved = current
     try {
-      if (opts.dirty() && !(await opts.save())) return
-      if (copy.value === null) return
+      if (opts.dirty() && !(await opts.save())) return false
+      if (copy.value === null) return false
       saved = copy.value
       await opts.hold(async () => {
         await opts.applying()
@@ -149,20 +149,22 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         deps.toast.success(t('workingCopy.applied'))
         await opts.applied(answer)
       })
+      return true
     } catch (e) {
       const details = apiErrorDetails(e)
       const refusal = applyRefusal({ code: apiErrorCode(e), details })
       if (refusal === 'sameActor') {
         blocked.value = 'sameActor'
-        return
+        return false
       }
       if (refusal === null) throw e
       if (refusal === 'pageChanged') {
         await opts.pageChanged(saved, details?.base)
-        return
+        return false
       }
       await opts.sync()
       opts.warn(t('workingCopy.applyCopyChanged'))
+      return false
     } finally {
       applying.value = false
     }

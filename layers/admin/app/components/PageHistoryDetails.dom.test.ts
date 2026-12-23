@@ -145,12 +145,28 @@ describe('PageHistoryDetails', () => {
       }
       const later = await mount({ title: 'Old' }, { title: 'Old', accent: '#2266cc' })
       expect(later).toContain('Not in this version: Accent')
-      expect(later).toContain(en['revisions.diffEqual'])
+      expect(later).toContain('Apart from the following fields, identical to what the editor holds right now.')
+      expect(later).not.toContain(en['revisions.diffEqual'])
       const both = await mount({ title: 'Old' }, { title: 'New', accent: '#2266cc' })
       expect(both).toContain('Changed fields: Title')
       expect(both).not.toContain('Title, Accent')
-      expect(await mount({ title: 'Old', accent: '#2266cc' }, { title: 'Old' }, 'version')).toContain('Not in the other version: Accent')
+      const versions = await mount({ title: 'Old', accent: '#2266cc' }, { title: 'Old' }, 'version')
+      expect(versions).toContain('Apart from the following fields, both versions hold the same content.')
+      expect(versions).not.toContain(en['revisions.compareEqual'])
+      expect(versions).toContain('Not in the other version: Accent')
       expect(await mount({ title: 'Old' }, { title: 'New', accent: null })).not.toContain('Accent')
+    })
+
+    it('offers the differences where a field is missing on one side only, and not where nothing differs', async () => {
+      const button = async (values: Record<string, unknown>) => {
+        const wrapper = await mountSuspended(PageHistoryDetails, {
+          props: { ...baseProps, canRestore: false, detail: boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old' } }, 'json'), values, fieldKeys: ['title', 'accent'], blocksField: '' },
+        })
+        onTestFinished(() => wrapper.unmount())
+        return wrapper.findAll('button').find((entry) => entry.text() === en['revisions.showDifferences'])
+      }
+      expect((await button({ title: 'Old', accent: '#2266cc' }))?.attributes('disabled')).toBeUndefined()
+      expect((await button({ title: 'Old', accent: null }))?.attributes('disabled')).toBeDefined()
     })
 
     describe('of the block aliases', () => {

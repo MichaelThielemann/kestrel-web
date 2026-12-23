@@ -49,7 +49,7 @@ watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?
 
 const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
 
-const { diff, changedFields, absentFields, blockEntries, aliasEntries } = useRevisionComparison({
+const { diff, changedFields, absentFields, equalButAbsent, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.detail?.snapshot ?? null,
   values: () => props.values,
   emptyValues: () => props.emptyValues,
@@ -118,6 +118,7 @@ useUnsavedInput(() => labelDirty.value)
         <p v-if="loading || compareLoading" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
         <KestrelUiAlert v-else-if="compareError" variant="error"><KestrelUiMessageLines :text="compareError" /></KestrelUiAlert>
         <p v-else-if="!diff" class="history-details__muted">{{ t('revisions.noSnapshot') }}</p>
+        <p v-else-if="equalButAbsent" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqualExcept' : 'revisions.diffEqualExcept') }}</p>
         <p v-else-if="diff.equal" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}</p>
         <template v-else>
           <p v-if="changedFields.length" class="history-details__diff">{{ t('revisions.diffFields', { fields: changedFields.join(', ') }) }}</p>
@@ -138,10 +139,11 @@ useUnsavedInput(() => labelDirty.value)
           </ul>
         </template>
         <template v-if="diff && !loading && !compareLoading && !compareError">
-          <p v-for="line in absentFields" :key="line" class="history-details__muted">{{ line }}</p>
+          <p v-if="absentFields.here" class="history-details__muted">{{ t('revisions.fieldsNotInVersion', { fields: absentFields.here }) }}</p>
+          <p v-if="absentFields.other" class="history-details__muted">{{ t('revisions.fieldsNotInOther', { fields: absentFields.other }) }}</p>
         </template>
         <div class="history-details__buttons">
-          <KestrelUiButton variant="secondary" size="sm" icon="columns" :disabled="busyCompare || !!compareError || !diff || diff.equal" @click="emit('showDiff')">{{ t('revisions.showDifferences') }}</KestrelUiButton>
+          <KestrelUiButton variant="secondary" size="sm" icon="columns" :disabled="busyCompare || !!compareError || !diff || (diff.equal && !equalButAbsent)" @click="emit('showDiff')">{{ t('revisions.showDifferences') }}</KestrelUiButton>
           <KestrelUiButton v-if="canPreview" variant="secondary" size="sm" icon="eye" :disabled="loading || !detail?.snapshot" @click="emit('preview')">{{ t('revisions.previewAction') }}</KestrelUiButton>
         </div>
       </section>

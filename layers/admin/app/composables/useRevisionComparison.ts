@@ -93,10 +93,11 @@ export function useRevisionComparison(source: ComparisonSource) {
 
   const changedFields = computed(() => fieldNames(diff.value?.fields, source.fieldLabels()))
 
-  const absentFields = computed(() => {
-    const line = (key: string, names: string[] | undefined) => (names?.length ? [t(key, { fields: fieldNames(names, source.fieldLabels()).join(', ') })] : [])
-    return [...line('revisions.fieldsNotInVersion', diff.value?.notInVersion), ...line('revisions.fieldsNotInOther', diff.value?.notInCurrent)]
-  })
+  const absentFields = computed(() => ({
+    here: fieldNames(diff.value?.notInVersion, source.fieldLabels()).join(', '),
+    other: fieldNames(diff.value?.notInCurrent, source.fieldLabels()).join(', '),
+  }))
+  const equalButAbsent = computed(() => diff.value?.equal === true && (absentFields.value.here !== '' || absentFields.value.other !== ''))
 
   const fieldChanges = computed(() => (diff.value?.fields ?? []).map((name) => ({
     name,
@@ -146,5 +147,5 @@ export function useRevisionComparison(source: ComparisonSource) {
     }
   }))
 
-  return { diff, changedFields, absentFields, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
+  return { diff, changedFields, absentFields, equalButAbsent, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
 }

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { Condition, SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { registerFieldEmpty } from '../utils/field-empty'
@@ -25,7 +25,7 @@ const { schema } = vi.hoisted(() => {
     level: field('choice', { required: true, options: choices('low', 'high') }),
     done: field('boolean', { default: true }),
     accent: field('swatch'),
-    note: field('text', { default: 'News' }),
+    note: field('text', { default: 'News', options: { maxLength: 40 } }),
     period: field('dateRange'),
     abroad: field('boolean'),
     reason: field('text', { condition: { field: 'abroad', is: false } }),
@@ -57,6 +57,7 @@ const { schema } = vi.hoisted(() => {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
     collections: [
       collection('events', {}),
+      collection('checked', { fields: Object.fromEntries(Object.entries(fields).map(([name, def]) => [name, { ...def, required: name !== 'period' && name !== 'reason' }])) }),
       collection('reviewed', {
         fields: { ...fields, status: field('choice', { required: true, localized: true, options: choices('draft', 'published') }) },
         workflow: { field: 'status', live: 'published', draft: 'draft' },
@@ -213,37 +214,37 @@ describe('an entry whose fields are stored as null', () => {
   })
 })
 
+function reviewed(over: Fields, stored: Fields | null = null) {
+  const sent: { path: string, body?: Fields }[] = []
+  let page = entry(over)
+  let copy = stored === null ? null : { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: stored, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
+  serve('/api/admin/reviewed/e1', { method: 'GET', handler: () => page })
+  serve('/api/admin/reviewed/e1/publish-status', { method: 'GET', handler: () => [] })
+  serve('/api/admin/reviewed/e1/working-copy', { method: 'GET', handler: () => copy })
+  serve('/api/admin/reviewed/e1/working-copy', {
+    method: 'PUT',
+    handler: async (event) => {
+      const { locale: _locale, ...body } = await readBody<Fields>(event)
+      sent.push({ path: 'copy', body })
+      copy = { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: { ...page, ...body }, updatedAt: 31, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
+      return copy
+    },
+  })
+  serve('/api/admin/reviewed/e1/working-copy/apply', { method: 'POST', handler: () => { sent.push({ path: 'apply' }); return page } })
+  serve('/api/reviewed/e1', {
+    method: 'PATCH',
+    handler: async (event) => {
+      const { locale: _locale, ...body } = await readBody<Fields>(event)
+      sent.push({ path: 'page', body })
+      page = { ...page, ...body, updatedAt: Number(page.updatedAt) + 1 }
+      return page
+    },
+  })
+  return sent
+}
+
 describe('a required field that is stored empty', () => {
   const GAP = { level: en['validation.requiredLive'] }
-
-  function reviewed(over: Fields, stored: Fields | null = null) {
-    const sent: { path: string, body?: Fields }[] = []
-    let page = entry(over)
-    let copy = stored === null ? null : { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: stored, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
-    serve('/api/admin/reviewed/e1', { method: 'GET', handler: () => page })
-    serve('/api/admin/reviewed/e1/publish-status', { method: 'GET', handler: () => [] })
-    serve('/api/admin/reviewed/e1/working-copy', { method: 'GET', handler: () => copy })
-    serve('/api/admin/reviewed/e1/working-copy', {
-      method: 'PUT',
-      handler: async (event) => {
-        const { locale: _locale, ...body } = await readBody<Fields>(event)
-        sent.push({ path: 'copy', body })
-        copy = { collection: 'reviewed', documentId: 'e1', locale: 'de', snapshot: { ...page, ...body }, updatedAt: 31, baseUpdatedAt: 1, baseRevisionId: null, mine: true }
-        return copy
-      },
-    })
-    serve('/api/admin/reviewed/e1/working-copy/apply', { method: 'POST', handler: () => { sent.push({ path: 'apply' }); return page } })
-    serve('/api/reviewed/e1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        const { locale: _locale, ...body } = await readBody<Fields>(event)
-        sent.push({ path: 'page', body })
-        page = { ...page, ...body, updatedAt: Number(page.updatedAt) + 1 }
-        return page
-      },
-    })
-    return sent
-  }
 
   it('is marked by the save of a draft, which goes through without writing it', async () => {
     const sent = reviewed({ status: 'draft' })
@@ -322,6 +323,15 @@ describe('a required field that is stored empty', () => {
     expect(single.errors.level).toBe(en['validation.required'])
   })
 
+  it('refuses the save whatever a new entry would start with: a choice, a boolean, a default or the empty value of its type', async () => {
+    const server = backend('/api/admin/checked/e1', { path: '/api/checked/e1', method: 'PATCH' }, entry())
+    const form = await open('checked')
+    form.setField('title', 'Autumn fair')
+    expect((await form.submit()).ok).toBe(false)
+    expect(server.bodies).toEqual([])
+    expect(Object.keys(form.errors).filter((name) => form.errors[name]).sort()).toEqual(['abroad', 'accent', 'done', 'due', 'level', 'note', 'tone'])
+  })
+
   it('is marked by the save of a working copy, and refuses to take that copy live', async () => {
     const sent = reviewed({ ...STARTED, status: 'published' }, { title: 'Fair', ...EMPTIED, status: 'published' })
     const form = await open('reviewed')
@@ -339,6 +349,20 @@ describe('a required field that is stored empty', () => {
   })
 })
 
+describe('applying a working copy whose save is refused', () => {
+  it('reports it, so the editor leads to the field', async () => {
+    const sent = reviewed({ ...STARTED, status: 'published' }, { title: 'Fair', ...STARTED, status: 'published' })
+    const form = await open('reviewed')
+    form.setField('note', 'x'.repeat(41))
+    expect(await form.applyWorkingCopy()).toBe(false)
+    expect(sent).toEqual([])
+    expect(form.errors.note).toBe(en['validation.maxLength'].replace('{max}', '40'))
+    form.setField('note', 'Bring a coat')
+    expect(await form.applyWorkingCopy()).toBe(true)
+    expect(sent.map((entry) => entry.path)).toEqual(['copy', 'apply'])
+  })
+})
+
 describe('a field shown while another one is off', () => {
   it('is hidden while that one has no value', async () => {
     const shown = async (abroad: boolean | null) => {
@@ -349,6 +373,22 @@ describe('a field shown while another one is off', () => {
     expect(await shown(false)).toBe(true)
     expect(await shown(true)).toBe(false)
     expect(await shown(null)).toBe(false)
+  })
+})
+
+describe('a field shown for the value a new entry starts with', () => {
+  const START: [string, unknown][] = [['tone', 'calm'], ['level', 'low'], ['done', true], ['abroad', false], ['note', 'News'], ['accent', '#2266cc']]
+
+  it.each(START)('is hidden while %s is stored empty, unless its condition names that too', async (name, start) => {
+    const is = boundaryCast<string | boolean>(start, 'json')
+    const shown = async (stored: unknown, condition: Condition) => {
+      events(entry({ [name]: stored }))
+      return isFieldVisible({ condition }, (await open('events')).values)
+    }
+    expect(await shown(start, { field: name, is })).toBe(true)
+    expect(await shown(null, { field: name, is })).toBe(false)
+    expect(await shown(null, { field: name, op: { ne: is } })).toBe(true)
+    expect(await shown(null, { or: [{ field: name, is }, { field: name, op: { empty: true } }] })).toBe(true)
   })
 })
 

@@ -266,8 +266,8 @@ A component receives `FieldComponentProps` (`field`, `name`, `fieldKey?`, `local
 of the field, which the component shows below the input and ties to it with `aria-describedby`; `fieldKey` is the
 field's key in the record, set by the renderer. A component of your own receives `hint` like `fieldKey`: it is
 passed whenever the field declares one, so show it and reference it from the input with `aria-describedby`. A component
-whose template has several root nodes does not inherit the passed `field-key` or `hint` attribute and Vue warns about it
-in development; declare the props or set `inheritAttrs: false`.
+whose template has several root nodes does not inherit the passed `field-key`, `hint` or `gap` attribute and Vue warns
+about it in development; declare the props or set `inheritAttrs: false`.
 
 `gap` says that a required field is stored empty and that the entry cannot go live without it. A draft or a working copy
 is saved all the same, so it is no `error`: pass it to `KestrelUiField` or `KestrelUiFieldset` as `warning`, which shows

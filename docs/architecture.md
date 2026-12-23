@@ -2214,7 +2214,7 @@ went with its block is no change of its own. The aliases of the other languages 
 with the block and its language where one of the two trees holds the id, with the language alone where none does. Only they
 make the confirmation name the field among those of every language. The admin's own word for the field stands in
 `fieldLabel()` (`utils/field-label.ts`). A field one side does not have at all (`notInVersion`, `notInCurrent`) is no
-change: the details pane names it in a line of its own, and a restore keeps its value. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
+change: the details pane and the differences dialog name it in a line of its own, and a restore keeps its value. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
 selection and the detail fetch.
 

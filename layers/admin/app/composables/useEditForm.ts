@@ -674,8 +674,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       revealError()
       return false
     }
-    await workingCopy.apply()
-    return true
+    return workingCopy.apply()
   }
 
   const copyEqual = computed(() => {
