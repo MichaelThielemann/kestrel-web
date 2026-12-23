@@ -78,6 +78,7 @@ export const INDEPENDENT: Record<string, string> = {
   'composables/useStoredToggle.ts:localStorage(key)': 'browser preferences',
   'composables/useDialogLayer.ts:openedOver': 'open dialogs, removed when they close',
   'composables/useDialogLayer.ts:sessionDialogs': 'open dialogs about the session',
+  'composables/useInsertZone.ts:shared': 'the open divider of the mounted lists, reset when the last one is gone',
   'actions/media.ts:EMPTY_EACH_REPORT': 'an empty constant',
   'utils/edit-form.ts:RESERVED_FIELD_EMPTY': 'an empty constant',
   'composables/useStoredToggle.ts:toggles': 'browser preferences',

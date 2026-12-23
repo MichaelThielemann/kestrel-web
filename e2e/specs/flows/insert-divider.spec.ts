@@ -138,7 +138,7 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await page.mouse.move(add.x, add.y, { steps: 8 });
     await page.waitForTimeout(400);
     await expect(zoneAt(page, 2)).toHaveCSS("height", "40px");
-    await page.mouse.move(add.x, add.y + 300, { steps: 4 });
+    await page.mouse.move(add.x, 20, { steps: 4 });
     await expect(zoneAt(page, 2)).toHaveCSS("height", "4px");
   });
 }
@@ -148,6 +148,8 @@ test("a closed gap inserts nothing, and the edge of a row belongs to the row", a
   const gap = await centre(zoneAt(page, 1));
   await page.mouse.click(gap.x, gap.y);
   await expect(wraps(page)).toHaveCount(4);
+  await page.mouse.move(0, 0);
+  await expect(zoneAt(page, 1)).toHaveCSS("height", "4px");
   for (const row of [0, 1]) {
     const box = (await rowAt(page, row).boundingBox())!;
     for (const y of [box.y + 1.5, box.y + box.height - 1.5]) {

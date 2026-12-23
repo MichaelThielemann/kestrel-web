@@ -17,7 +17,7 @@ const emit = defineEmits<{ insert: [] }>()
 const touch = useMediaQuery('(hover: none)')
 const mode = computed(() => props.reveal ?? (touch.value ? 'always' : 'hover'))
 
-const { zone, handlers } = useInsertZone()
+const zone = useInsertZone()
 const root = ref<HTMLElement | null>(null)
 const open = computed(() => mode.value === 'hover' && !props.idle && root.value !== null && zone.open.value === root.value)
 const openable = computed(() => mode.value === 'hover' && !props.idle && !props.still)
@@ -39,7 +39,6 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
     class="ui-insert-divider"
     :class="[`ui-insert-divider--${mode}`, { 'ui-insert-divider--idle': idle, 'ui-insert-divider--open': open }]"
     :data-insert-gap="openable ? '' : undefined"
-    v-on="handlers"
   >
     <div v-if="!idle" class="ui-insert-divider__room">
       <span class="ui-insert-divider__line" aria-hidden="true" />
@@ -68,12 +67,13 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
     }
 
     &__line {
+      @include mixins.separator-line(horizontal);
       position: absolute;
       top: var(--k-space-20);
       right: 0;
       left: 0;
-      height: var(--k-line);
-      background: var(--k-border-strong);
+      margin-block: 0;
+      border-color: var(--k-border-strong);
     }
 
     &__button {
