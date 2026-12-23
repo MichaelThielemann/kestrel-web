@@ -3,6 +3,7 @@ import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
 import { isOnline, isRetrying } from '../utils/delivery-retry'
+import { renderFailedText } from '../utils/render-failure'
 
 export interface UseEditFormDeliveryOptions {
   deps: ActionDeps
@@ -143,16 +144,21 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
+  function failedText(withdrawing: boolean): string | null {
+    const entry = deliveryEntry()
+    return withdrawing || entry === null ? null : renderFailedText(deps.t, entry)
+  }
+
   function showRetrying(withdrawing: boolean): void {
     if (deliveryWait.value === 'retrying') return
     deliveryWait.value = 'retrying'
     settledEarly = true
     takeDownAnnouncement()
-    failureToast = deps.toast.error(deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'), RETRY_TOAST_MS)
+    failureToast = deps.toast.error(failedText(withdrawing) ?? deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'), RETRY_TOAST_MS)
   }
 
   function sayFailed(withdrawing: boolean): void {
-    deps.toast.error(deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    deps.toast.error(failedText(withdrawing) ?? deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false, ran = false): void {
@@ -241,18 +247,22 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     }
     const check = async (): Promise<void> => {
       timer = null
+      const read = delivery.value
       await readFor(true)
       if (mine !== follow) return
+      const answered = delivery.value !== read
       const entry = deliveryEntry()
-      if (entry !== null && entry.stale && !entry.staleFailed && Date.now() - startedAt < giveUpAfterMs) {
-        if (entry.staleError !== null) showRetrying(false)
+      if (Date.now() - startedAt < giveUpAfterMs && (!answered || (entry?.stale === true && !entry.staleFailed))) {
+        if (answered && entry !== null && entry.staleError !== null) showRetrying(false)
         next()
         return
       }
       stopFollowing()
-      if (entry?.staleFailed) sayFailed(false)
+      if (!answered || entry === null) return
+      if (entry.staleFailed || entry.state === 'error') sayFailed(false)
+      else if (!entry.stale && entry.state === 'live') deps.toast.success(deps.t('editorStatus.rerendered'))
     }
-    next()
+    void check()
   }
 
   if (getCurrentInstance() !== null) {

@@ -21,6 +21,7 @@ import {
   referencesRebuild,
   replicationRestore,
   replicationSnapshot,
+  rerenderRecord,
   retryStale,
   userCreate,
   userDelete,
@@ -151,6 +152,30 @@ describe('publishAll', () => {
     await runAction(publishAll, { deps, ops })
 
     expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.failed', 'error.id:{"id":"f0e1d2c3b4a5"}'), 0)
+  })
+})
+
+describe('rerenderRecord', () => {
+  it('renders the one record again and leaves it to the status to say how it went', async () => {
+    const { deps, calls, toast } = fakeDeps([{ id: 'p1' }])
+    const { ops, busyLog } = fakeOps()
+
+    const result = await runAction(rerenderRecord, { deps, ops, collection: 'pages', id: 'p1' })
+
+    expect(result.ok).toBe(true)
+    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/rerender/pages/p1' }, body: undefined, query: undefined }])
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(busyLog).toEqual([true, false])
+  })
+
+  it('says why when the request itself fails', async () => {
+    const { deps, toast } = fakeDeps([apiError(500, 'internal')])
+    const { ops } = fakeOps()
+
+    const result = await runAction(rerenderRecord, { deps, ops, collection: 'pages', id: 'p1' })
+
+    expect(result.ok).toBe(false)
+    expect(toast.error).toHaveBeenCalledTimes(1)
   })
 })
 

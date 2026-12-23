@@ -3,7 +3,7 @@ import { renderProblemsReason, type RenderProblem } from '@michaelthielemann/kes
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { BlockRow } from './block-tree'
-import { failedBlockName, failedBlockTexts, renderFailureView } from './render-failure'
+import { failedBlockName, failedBlockTexts, offersRender, renderFailedText, renderFailureView, repairStep, unmarkedFailures, type FailureOptions } from './render-failure'
 
 const t = catalogTranslate('en')
 
@@ -21,22 +21,26 @@ const ROWS: BlockRow[] = [
 const nameOf = failedBlockName(t, 'en', ROWS, DEFS)
 const threw = (id: string, position: string, type = 'prose'): RenderProblem => ({ kind: 'error', type, id, position, code: 'TypeError' })
 const unreached = (id: string, position: string): RenderProblem => ({ ...threw(id, position), code: 'ECONNREFUSED', cause: 'source' })
+const UNKNOWN: RenderProblem = { kind: 'unknown', type: 'banner', id: 'x', position: '3' }
 const LAYOUT: RenderProblem = { kind: 'page', type: '', code: 'TypeError' }
 const MEDIA: RenderProblem = { kind: 'request', type: 'media "m1"', code: 'HTTP 500' }
 
-interface Attempt { retried?: boolean, canRender?: boolean }
+interface Attempt extends Partial<FailureOptions> { retried?: boolean }
+const optionsOf = ({ retry = true, log = true, step = 'save' }: Attempt): FailureOptions => ({ retry, log, step })
 const entryOf = (problems: RenderProblem[], retried: boolean) => ({ error: renderProblemsReason('/a', problems), staleError: null, stale: retried, staleFailed: false })
-const view = (problems: RenderProblem[], { retried = false, canRender = true }: Attempt = {}) => renderFailureView(t, entryOf(problems, retried), canRender, nameOf)
+const view = (problems: RenderProblem[], attempt: Attempt = {}) => renderFailureView(t, entryOf(problems, attempt.retried === true), optionsOf(attempt), nameOf)
 
 const FIX = {
-  block: 'Hide the block (the page then shows without it) or correct its content, then publish again.',
-  hide: 'Hide the block (the page then shows without it), then publish again.',
-  layout: 'Choose another layout, then publish again.',
+  block: 'Hide the block (the page then shows without it) or correct its content, then save.',
+  hide: 'Hide the block (the page then shows without it), then save.',
+  layout: 'Choose another layout, then save.',
 }
+const FIX_SOURCE = 'Render again once the data source is reachable. Or hide the block (the page then shows without it), then save.'
+const IN_LOG = 'The cause is in the server log.'
 
 describe('what the editor says about a page its render left parts out of', () => {
   it('names the block by its label and its place in the form, and leads to it', () => {
-    expect(view([threw('b', '1')])).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'Error in the block.' }], fix: FIX.block })
+    expect(view([threw('b', '1')])).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'Error in the block.' }], where: IN_LOG, fix: FIX.block })
   })
 
   it('names the block and the slot a nested one sits in', () => {
@@ -52,8 +56,15 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(JSON.stringify(view([threw('b', '1'), unreached('c', '2'), LAYOUT, MEDIA]))).not.toMatch(/ECONNREFUSED|props\.items|nav is|fetch failed|m1/)
   })
 
+  it('says where the cause of an error is found: the server log for an administrator, an administrator for anyone else', () => {
+    expect(view([threw('b', '1')], { log: false })?.where).toBe('An administrator can look up the cause.')
+    expect(view([threw('b', '1'), threw('d', '2.left.1')])?.where).toBe('The causes are in the server log.')
+    expect(view([LAYOUT])?.where).toBe(IN_LOG)
+    expect(view([unreached('b', '1'), UNKNOWN])?.where).toBeUndefined()
+  })
+
   it('lists every block, each with its own fix where they differ', () => {
-    const rows = view([threw('b', '1'), threw('c', '2', 'columns'), threw('d', '2.left.1'), { kind: 'unknown', type: 'banner', id: 'x', position: '3' }])?.rows
+    const rows = view([threw('b', '1'), threw('c', '2', 'columns'), threw('d', '2.left.1'), UNKNOWN])?.rows
     expect(rows?.map((row) => row.cause)).toEqual(['Error in the block.', 'Error in the block.', 'Error in the block.', 'Unknown block type.'])
     expect(rows?.map((row) => row.fix)).toEqual([FIX.block, FIX.block, FIX.block, FIX.hide])
   })
@@ -64,20 +75,39 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(failure?.rows.every((row) => row.fix === undefined)).toBe(true)
   })
 
+  it.each([
+    ['save', 'then save.'],
+    ['publishCopy', 'then save and publish the working copy.'],
+    ['handOver', 'then save and have another person publish the working copy.'],
+  ] as const)('ends the fix with the step the header offers: %s', (step, ending) => {
+    expect(view([threw('b', '1')], { step })?.fix).toBe(`Hide the block (the page then shows without it) or correct its content, ${ending}`)
+    expect(view([UNKNOWN], { step })?.fix).toBe(`Hide the block (the page then shows without it), ${ending}`)
+    expect(view([LAYOUT], { step })?.fix).toBe(`Choose another layout, ${ending}`)
+  })
+
+  it('names an administrator to a person who may not change the page', () => {
+    expect(view([threw('b', '1'), LAYOUT], { step: 'none' })?.fix).toBe('Inform an administrator.')
+  })
+
   it('names no fix for a source that did not answer while the render is tried again', () => {
     expect(view([unreached('b', '1')], { retried: true })).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'Data source not reachable.' }] })
     expect(view([threw('b', '1')], { retried: true })?.fix).toBe(FIX.block)
   })
 
   it('offers to render again only to a person who may', () => {
-    expect(view([unreached('b', '1')])?.fix).toBe('Hide the block (the page then shows without it), or render again once the data source is reachable.')
-    expect(view([unreached('b', '1')], { canRender: false })?.fix).toBe(FIX.hide)
+    expect(view([unreached('b', '1')])?.fix).toBe(FIX_SOURCE)
+    expect(view([unreached('b', '1')], { retry: false })?.fix).toBe(FIX.hide)
     expect(view([MEDIA])?.fix).toBe('Render again once the data source is reachable.')
-    expect(view([MEDIA], { canRender: false })?.fix).toBe('Inform an administrator.')
+    expect(view([MEDIA], { retry: false })?.fix).toBe('Inform an administrator.')
+  })
+
+  it('does not name rendering again where another part of the page keeps it from helping', () => {
+    expect(view([unreached('b', '1'), UNKNOWN])?.fix).toBe(FIX.hide)
+    expect(view([MEDIA, LAYOUT])?.rows.map((row) => row.fix)).toEqual([FIX.layout, undefined])
   })
 
   it('names the layout, a failed request and the page itself', () => {
-    expect(view([LAYOUT])).toEqual({ rows: [{ key: 'layout', cause: 'The layout could not be rendered.' }], fix: FIX.layout })
+    expect(view([LAYOUT])).toEqual({ rows: [{ key: 'layout', cause: 'The layout could not be rendered.' }], where: IN_LOG, fix: FIX.layout })
     expect(view([MEDIA, { ...MEDIA, type: 'media "m2"' }, { ...MEDIA, type: 'site settings' }])?.rows).toEqual([
       { key: 'media', name: 'Media of the page', cause: 'Data source not reachable.' },
       { key: 'site settings', name: 'Website settings', cause: 'Data source not reachable.' },
@@ -85,32 +115,96 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(view([{ ...LAYOUT, cause: 'source' }])?.rows).toEqual([{ key: 'page', name: 'Page', cause: 'Data source not reachable.' }])
   })
 
-  it('counts the parts a reason does not name', () => {
-    expect(view(Array.from({ length: 12 }, () => threw('b', '1')))?.rows.at(-1)).toEqual({ key: 'others', cause: '2 more parts of the page could not be rendered. The causes are in the server log.' })
+  it('counts the parts a reason does not name beside the rows, which keep the fix they share', () => {
+    const failure = view(Array.from({ length: 12 }, () => threw('b', '1')))
+    expect(failure?.rows).toHaveLength(10)
+    expect(failure?.rows.every((row) => row.fix === undefined)).toBe(true)
+    expect(failure).toMatchObject({ more: '2 more parts of the page could not be rendered.', where: 'The causes are in the server log.', fix: FIX.block })
   })
 
   it('reads the last failed attempt rather than the delivery before it', () => {
     const entry = { error: renderProblemsReason('/a', [threw('c', '2', 'columns')]), staleError: renderProblemsReason('/a', [threw('b', '1')]), stale: true, staleFailed: true }
-    expect(renderFailureView(t, entry, true, nameOf)?.rows.map((row) => row.id)).toEqual(['b'])
+    expect(renderFailureView(t, entry, optionsOf({}), nameOf)?.rows.map((row) => row.id)).toEqual(['b'])
   })
 
   it('has nothing to say about any other failure', () => {
     const entry = { staleError: null, stale: false, staleFailed: false }
-    expect(renderFailureView(t, { ...entry, error: 'renderer/nuxt: /a responded 404' }, true, nameOf)).toBeUndefined()
-    expect(renderFailureView(t, { ...entry, error: null }, true, nameOf)).toBeUndefined()
+    expect(renderFailureView(t, { ...entry, error: 'renderer/nuxt: /a responded 404' }, optionsOf({}), nameOf)).toBeUndefined()
+    expect(renderFailureView(t, { ...entry, error: null }, optionsOf({}), nameOf)).toBeUndefined()
+  })
+})
+
+describe('whether the editor offers to render the page again', () => {
+  const failed = (problems: RenderProblem[]) => ({ ...entryOf(problems, true), staleFailed: true })
+
+  it('does for an error a new attempt can pass, to a person who may', () => {
+    expect(offersRender(failed([threw('b', '1'), unreached('d', '2.left.1'), MEDIA]), true)).toBe(true)
+    expect(offersRender(failed([threw('b', '1')]), false)).toBe(false)
+    expect(offersRender({ error: 'render timed out', staleError: null, stale: true, staleFailed: true }, true)).toBe(true)
+  })
+
+  it('does not for an unknown type or the layout, nor while the page is rendered again by itself', () => {
+    expect(offersRender(failed([threw('b', '1'), UNKNOWN]), true)).toBe(false)
+    expect(offersRender(failed([LAYOUT]), true)).toBe(false)
+    expect(offersRender(entryOf([threw('b', '1')], true), true)).toBe(false)
   })
 })
 
 describe('what the editor says at a block a render failed on', () => {
-  it('holds the cause and the fix by the id of the block', () => {
-    expect([...failedBlockTexts(t, entryOf([threw('b', '1'), LAYOUT, unreached('d', '2.left.1')], true))]).toEqual([
-      ['b', { cause: 'Error in the block.', fix: FIX.block }],
+  it('holds the cause, where it is found and the fix by the id of the block', () => {
+    expect([...failedBlockTexts(t, entryOf([threw('b', '1'), unreached('d', '2.left.1')], true), optionsOf({}))]).toEqual([
+      ['b', { cause: 'Error in the block.', where: IN_LOG, fix: FIX.block }],
       ['d', { cause: 'Data source not reachable.' }],
     ])
   })
 
+  it('offers to render again at a block whose source did not answer, as the status does', () => {
+    const texts = failedBlockTexts(t, entryOf([threw('b', '1'), unreached('d', '2.left.1')], false), optionsOf({}))
+    expect(texts.get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX_SOURCE, render: true })
+    expect(texts.get('b')?.render).toBeUndefined()
+    expect(failedBlockTexts(t, entryOf([unreached('d', '2.left.1')], false), optionsOf({ retry: false })).get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX.hide })
+  })
+
+  it('counts the failures no block can be marked for', () => {
+    expect(unmarkedFailures(entryOf(Array.from({ length: 25 }, () => threw('b', '1')), false))).toBe(15)
+    expect(unmarkedFailures(entryOf([threw('b', '1')], false))).toBe(0)
+    expect(unmarkedFailures(null)).toBe(0)
+  })
+
   it('is empty for a page without a failure', () => {
-    expect(failedBlockTexts(t, null).size).toBe(0)
-    expect(failedBlockTexts(t, { error: null, staleError: null, stale: false, staleFailed: false }).size).toBe(0)
+    expect(failedBlockTexts(t, null, optionsOf({})).size).toBe(0)
+    expect(failedBlockTexts(t, { error: null, staleError: null, stale: false, staleFailed: false }, optionsOf({})).size).toBe(0)
+  })
+})
+
+describe('the step that puts a repaired page online', () => {
+  const copy = { blocked: null, mayApply: true } as const
+
+  it('is saving, or publishing the working copy a save goes into', () => {
+    expect(repairStep({ canWrite: true, savesCopy: false, copy: undefined })).toBe('save')
+    expect(repairStep({ canWrite: true, savesCopy: true, copy })).toBe('publishCopy')
+  })
+
+  it('is left to another person where the own one may not publish the copy', () => {
+    expect(repairStep({ canWrite: true, savesCopy: true, copy: { ...copy, mayApply: false } })).toBe('handOver')
+    expect(repairStep({ canWrite: true, savesCopy: true, copy: { ...copy, blocked: 'sameActor' } })).toBe('handOver')
+    expect(repairStep({ canWrite: false, savesCopy: false, copy: undefined })).toBe('none')
+  })
+})
+
+describe('the message after a failed render', () => {
+  const said = (problems: RenderProblem[], publishedAt: number | null = 1) => renderFailedText(t, { ...entryOf(problems, true), state: 'error', publishedAt })
+
+  it('names the cause and what visitors see', () => {
+    expect(said(Array.from({ length: 6 }, () => threw('b', '1')))).toBe('Rendering the page failed: 6 blocks with errors. The previous version stays online.')
+    expect(said([threw('b', '1')], null)).toBe('Rendering the page failed: 1 block with an error. The page is not online yet.')
+    expect(said([unreached('b', '1'), MEDIA])).toBe('Rendering the page failed: data source not reachable. The previous version stays online.')
+    expect(said([LAYOUT])).toBe('Rendering the page failed: error in the layout. The previous version stays online.')
+    expect(said([threw('b', '1'), MEDIA])).toBe('Rendering the page failed: 2 parts of the page with errors. The previous version stays online.')
+    expect(said(Array.from({ length: 25 }, () => threw('b', '1')))).toBe('Rendering the page failed: 25 parts of the page with errors. The previous version stays online.')
+  })
+
+  it('names the effect alone where the reason says nothing an editor can use', () => {
+    expect(renderFailedText(t, { error: 'render timed out', staleError: null, stale: true, staleFailed: true, state: 'error', publishedAt: 1 })).toBe('Rendering the page failed. The previous version stays online.')
   })
 })

@@ -3,7 +3,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
-import { renderFailureView, type FailedBlockName, type RenderFailureView } from './render-failure'
+import { offersRender, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
 export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -27,22 +27,19 @@ export interface DeliveryLamp {
 }
 
 /** What the signed-in person may do about a failed render. */
-export interface RenderRights {
+export interface RenderRights extends FailureOptions {
   publishAll: boolean
-  retry: boolean
 }
 
 type KnownFailure = Pick<DeliveryLamp, 'failure' | 'reference'>
 
 /** What is known about a failed render: the parts it failed on, or the support reference of any other failure. */
 export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderRights, blockName?: FailedBlockName): KnownFailure {
-  const failure = renderFailureView(t, entry, rights.retry, blockName)
+  const failure = renderFailureView(t, entry, rights, blockName)
   if (failure !== undefined) return { failure }
   const reference = deliveryReference(entry.staleError ?? entry.error)
   return reference === undefined ? {} : { reference }
 }
-
-const visitorsNote = (t: Translate, entry: DeliveryEntry): string => t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
 
 /** The lamp of a page whose failed render is tried again by itself. */
 export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure): DeliveryLamp {
@@ -51,7 +48,7 @@ export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFai
 
 /** The lamp of a page whose failed render is not tried again. */
 export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure, rights: RenderRights): DeliveryLamp {
-  const retry = entry.staleFailed && rights.retry
+  const retry = offersRender(entry, rights.retry)
   const named = known.failure !== undefined && (known.failure.fix !== undefined || known.failure.rows.some((row) => row.fix !== undefined))
   return {
     tone: 'red',

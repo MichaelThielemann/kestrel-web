@@ -197,7 +197,7 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     await vi.advanceTimersByTimeAsync(1000)
     expect(deliveryWait.value).toBeNull()
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failededitorStatus.delivery.retryDelivery', 10_000)
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.live.error editorStatus.live.keepsPrevious', 10_000)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(api).toHaveBeenCalledTimes(2)
   })
@@ -448,7 +448,7 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(form.deliveryWait.value).toBe('retrying')
     await vi.advanceTimersByTimeAsync(20_000)
     expect(form.deliveryWait.value).toBe('retrying')
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('editorStatus.delivery.retrying', expect.any(Number))
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnlineYet)$/), expect.any(Number))
     expect(toast.info).not.toHaveBeenCalled()
   })
 
@@ -463,13 +463,13 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(form.deliveryWait.value).toBe('retrying')
     await vi.advanceTimersByTimeAsync(20_000)
     expect(form.deliveryWait.value).toBe('retrying')
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('editorStatus.delivery.retrying', expect.any(Number))
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnlineYet)$/), expect.any(Number))
     expect(toast.info).not.toHaveBeenCalled()
   })
 
   it.each([
-    ['a failure that is tried again', failedOnce, 'retrying', 'editorStatus.delivery.retrying'],
-    ['a failure that is not', { ...failedOnce, stale: false, staleError: null }, null, 'editorStatus.delivery.failed'],
+    ['a failure that is tried again', failedOnce, 'retrying', 'editorStatus.live.error'],
+    ['a failure that is not', { ...failedOnce, stale: false, staleError: null }, null, 'editorStatus.live.error'],
   ])('announces %s once for a delivery that ran within the save', async (_case, failed, wait, text) => {
     const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValue([failed])
     const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
@@ -503,6 +503,36 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(form.delivery.value).toEqual([last])
     expect(form.deliveryWait.value).toBeNull()
     expect(toast.error).toHaveBeenCalledTimes(errors)
+  })
+
+  it('reads the status at once after a render by hand and says it went through, or names the cause and what visitors see', async () => {
+    const reason = '/a: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
+    const handled = async (answer: PublishStatusEntry) => {
+      const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+      const form = useEditFormDelivery({ deps: deps({ api: vi.fn().mockResolvedValue([answer]), toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000 })
+      form.followRetry()
+      await vi.advanceTimersByTimeAsync(0)
+      return { form, toast }
+    }
+    const { form, toast } = await handled(entry({ updatedAt: 12 }))
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('editorStatus.rerendered')
+    expect(form.deliveryWait.value).toBeNull()
+    const refused = await handled({ ...failedOnce, staleFailed: true, staleError: reason })
+    expect(refused.toast.error).toHaveBeenCalledExactlyOnceWith('editorStatus.live.errorCause editorStatus.live.keepsPrevious', expect.any(Number))
+    expect(refused.toast.success).not.toHaveBeenCalled()
+  })
+
+  it('waits for an answer rather than calling the failure before the render a new one', async () => {
+    const api = vi.fn().mockResolvedValueOnce([{ ...failedOnce, staleFailed: true }]).mockRejectedValueOnce(new Error('offline')).mockResolvedValue([entry({ updatedAt: 12 })])
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000 })
+    await form.loadDelivery()
+    form.followRetry()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(toast.error).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('editorStatus.rerendered')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('stops waiting when the retry renders the page', async () => {

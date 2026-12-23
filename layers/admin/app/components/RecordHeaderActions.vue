@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FailedBlockName } from '../utils/render-failure'
+import { repairStep, type FailedBlockName } from '../utils/render-failure'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
@@ -11,6 +11,8 @@ import { useHeaderFold } from '#kestrel-admin/composables/useHeaderFold'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
+  collection?: string
+  recordId?: string
   showHistory: boolean
   saving: boolean
   canUndo: boolean
@@ -309,6 +311,9 @@ function onOverflowSelect(value: string) {
         :redirected="redirected"
         :delivery-wait="deliveryWait"
         :locale="locale"
+        :collection="collection"
+        :record-id="recordId"
+        :repair-step="repairStep({ canWrite, savesCopy: savesCopy === true, copy })"
         :block-name="blockName"
         :public-url="publicUrl"
         @show-block="emit('showBlock', $event)"

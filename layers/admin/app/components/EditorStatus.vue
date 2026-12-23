@@ -3,11 +3,12 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 import DeliveryRetry from './DeliveryRetry.vue'
 import EditorStatusDetail from './EditorStatusDetail.vue'
-import { givenUpLamp, knownFailure, retryingLamp, withdrawalLamp, type DeliveryLamp, type LiveTone, type RenderRights } from '../utils/delivery-lamp'
+import { givenUpLamp, knownFailure, retryingLamp, withdrawalLamp, type DeliveryLamp, type LiveTone } from '../utils/delivery-lamp'
 import { isRetrying } from '../utils/delivery-retry'
 import { overdueText } from '../actions/steps/delivery'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import type { FailedBlockName } from '../utils/render-failure'
+import { useRenderRights } from '../composables/useRenderRights'
+import { offersRender, type FailedBlockName, type RepairStep } from '../utils/render-failure'
 import { withheldStatus } from '../utils/withheld-messages'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -40,6 +41,11 @@ const props = defineProps<{
   deliveryWait?: 'pending' | 'overdue' | 'retrying' | null
 
   locale?: string
+
+  collection?: string
+  recordId?: string
+
+  repairStep?: RepairStep
 
   blockName?: FailedBlockName
 
@@ -154,7 +160,7 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.dirty) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
   if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
-  const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
+  const detail = deliveryFailed.value ? t('editorStatus.detail.savedOnly') : pill.value?.detail ?? t('editorStatus.detail.saved')
   if (props.workingCopy) {
     const detail = t('workingCopy.detail.saved')
     return savedNow.value
@@ -184,7 +190,7 @@ const publishedAtLabel = computed(() => {
 const deliveryEntry = computed<DeliveryEntry | null>(() => props.delivery?.find((d) => d.locale === props.locale) ?? null)
 const online = computed(() => deliveryEntry.value?.state === 'live' || (deliveryEntry.value?.state === 'error' && !!deliveryEntry.value.publishedAt))
 
-const rights = computed<RenderRights>(() => ({ publishAll: capabilities.has('publishAllPages'), retry: capabilities.has('retryStalePages') }))
+const rights = useRenderRights(() => ({ collection: props.collection, id: props.recordId, step: props.repairStep ?? 'save' }))
 const known = (entry: DeliveryEntry) => knownFailure(t, entry, rights.value, props.blockName)
 
 function withdrawalFailed(entry: DeliveryEntry): boolean {
@@ -211,7 +217,7 @@ const live = computed<DeliveryLamp | null>(() => {
   if (entry.withheld !== null && entry.state === 'withheld') {
     const waiting = entry.stale && !entry.staleFailed
     const { failure } = known(entry)
-    return { tone: 'amber', ...(waiting ? {} : { icon: noticeIcon.warning }), ...withheldStatus(t, entry, entry.withheld), retry: entry.staleFailed && rights.value.retry, ...(failure === undefined ? {} : { failure }) }
+    return { tone: 'amber', ...(waiting ? {} : { icon: noticeIcon.warning }), ...withheldStatus(t, entry, entry.withheld), retry: offersRender(entry, rights.value.retry), ...(failure === undefined ? {} : { failure }) }
   }
   if (entry.state !== 'draft' && props.redirected)
     return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected', { path: props.redirected }) }
@@ -227,6 +233,8 @@ const live = computed<DeliveryLamp | null>(() => {
     when: publishedAtLabel.value,
   }
 })
+
+const deliveryFailed = computed(() => live.value?.tone === 'red' || deliveryEntry.value?.staleFailed === true)
 
 const liveOpen = ref(false)
 const jumpId = ref<string | null>(null)
@@ -283,7 +291,7 @@ function onLiveClosed(event: Event): void {
             </KestrelUiButton>
           </template>
           <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="jump">
-            <DeliveryRetry v-if="live.retry" @retried="emit('retried')" />
+            <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" />
           </EditorStatusDetail>
         </KestrelUiPopover>
         <KestrelUiFieldHelp v-if="copyInfo" :name="t('workingCopy.badge')" side="bottom">{{ copyInfo }}</KestrelUiFieldHelp>

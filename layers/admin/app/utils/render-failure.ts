@@ -6,6 +6,7 @@ import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
+import type { WorkingCopyState } from './working-copy'
 
 /** A failed block as the editor lists it; `id` only while the form holds the block, so the editor can lead there. */
 export interface NamedBlock {
@@ -22,6 +23,14 @@ export interface FailureText {
   fix?: string
 }
 
+/** What the editor says at a failed block. */
+export interface FailedBlockText extends FailureText {
+  /** Where the cause of an error in the block is found. */
+  where?: string
+  /** Whether the editor offers to render the page again here. */
+  render?: true
+}
+
 /** One part a render failed on; `fix` only where the parts of a failure do not share one. */
 export interface RenderFailureRow extends Partial<NamedBlock>, FailureText {
   key: string
@@ -30,7 +39,23 @@ export interface RenderFailureRow extends Partial<NamedBlock>, FailureText {
 /** What the editor says about a page refused for parts its render left out; `fix` when one holds for every part. */
 export interface RenderFailureView {
   rows: RenderFailureRow[]
+  /** How many further parts failed, which the server does not name. */
+  more?: string
+  /** Where the causes of errors in the code are found. */
+  where?: string
   fix?: string
+}
+
+/** The step that puts a repaired page online: saving, publishing the working copy the save goes into, leaving that to another person, or none for a person who may not change the page. */
+export type RepairStep = 'save' | 'publishCopy' | 'handOver' | 'none'
+
+/** What the signed-in person may do about a failed render. */
+export interface FailureOptions {
+  /** May render the page again. */
+  retry: boolean
+  /** May read the server's state, and is told that the server log has the cause. */
+  log: boolean
+  step: RepairStep
 }
 
 type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'>
@@ -59,39 +84,112 @@ const REQUEST_NAMES: Readonly<Record<string, string>> = {
 
 const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)
 
-function sourceText(t: Translate, entry: FailedEntry, fix: string): FailureText {
+const isRetried = (entry: Omit<FailedEntry, 'error' | 'staleError'>): boolean => entry.stale && !entry.staleFailed
+
+/** The step of {@link RepairStep} the header offers for the form as it is. */
+export function repairStep(form: { canWrite: boolean, savesCopy: boolean, copy: Pick<WorkingCopyState, 'blocked' | 'mayApply'> | undefined }): RepairStep {
+  if (!form.canWrite) return 'none'
+  if (!form.savesCopy) return 'save'
+  return form.copy?.mayApply === false || (form.copy?.blocked ?? null) !== null ? 'handOver' : 'publishCopy'
+}
+
+/** Whether the editor offers to render the page again: to a person who may, once no attempt is left, unless a part failed that only a change of the page repairs. */
+export function offersRender(entry: FailedEntry, may: boolean): boolean {
+  if (!may || isRetried(entry)) return false
+  const failure = failureOf(entry)
+  if (failure === undefined) return entry.staleFailed
+  return failure.outside !== 'layout' && !failure.blocks.some(({ kind }) => kind === 'unknown')
+}
+
+function changeFix(t: Translate, key: string, step: RepairStep): string {
+  return step === 'none' ? t('editorStatus.delivery.askAdmin') : t(key, { step: t(`editorStatus.failure.step.${step}`) })
+}
+
+function sourceText(t: Translate, entry: FailedEntry, options: FailureOptions): FailureText {
   const cause = t('editorStatus.failure.source')
-  return entry.stale && !entry.staleFailed ? { cause } : { cause, fix: t(fix) }
+  if (isRetried(entry)) return { cause }
+  if (offersRender(entry, options.retry)) return { cause, fix: t('editorStatus.failure.fixSource') }
+  return options.retry ? { cause } : { cause, fix: t('editorStatus.delivery.askAdmin') }
 }
 
-function blockText(t: Translate, entry: FailedEntry, kind: FailedBlock['kind'], canRender: boolean): FailureText {
-  if (kind === 'source') return sourceText(t, entry, canRender ? 'editorStatus.failure.fixBlockSource' : 'editorStatus.failure.fixHide')
-  if (kind === 'unknown') return { cause: t('editorStatus.failure.unknown'), fix: t('editorStatus.failure.fixHide') }
-  return { cause: t('editorStatus.failure.block'), fix: t('editorStatus.failure.fixBlock') }
+function blockSourceText(t: Translate, entry: FailedEntry, options: FailureOptions): FailureText {
+  const cause = t('editorStatus.failure.source')
+  if (isRetried(entry)) return { cause }
+  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
+  return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixSource') : changeFix(t, 'editorStatus.failure.fixBlockSource', options.step) }
 }
 
-/** The parts a page was refused for, each with its cause and what repairs it; `canRender` for a person who may start the render again. The stored message stays out, since it is the server's English text. `undefined` for any other failure. */
-export function renderFailureView(t: Translate, entry: FailedEntry, canRender: boolean, nameOf: FailedBlockName = failedBlockName(t, '', [], {})): RenderFailureView | undefined {
+function blockText(t: Translate, entry: FailedEntry, kind: FailedBlock['kind'], options: FailureOptions): FailureText {
+  if (kind === 'source') return blockSourceText(t, entry, options)
+  if (kind === 'unknown') return { cause: t('editorStatus.failure.unknown'), fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
+  return { cause: t('editorStatus.failure.block'), fix: changeFix(t, 'editorStatus.failure.fixBlock', options.step) }
+}
+
+function whereText(t: Translate, errors: number, options: FailureOptions): string | undefined {
+  if (errors === 0) return undefined
+  return t(`editorStatus.failure.${options.log ? 'log' : 'admin'}${errors === 1 ? 'One' : ''}`)
+}
+
+function countedText(t: Translate, key: string, count: number): string {
+  return t(count === 1 ? `${key}One` : key, { count: String(count) })
+}
+
+/** The parts a page was refused for, each with its cause and what repairs it. The stored message stays out, since it is the server's English text. `undefined` for any other failure. */
+export function renderFailureView(t: Translate, entry: FailedEntry, options: FailureOptions, nameOf: FailedBlockName = failedBlockName(t, '', [], {})): RenderFailureView | undefined {
   const failure = failureOf(entry)
   if (failure === undefined) return undefined
-  const source = sourceText(t, entry, canRender ? 'editorStatus.failure.fixSource' : 'editorStatus.delivery.askAdmin')
-  const rows: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block.kind, canRender) }))
-  if (failure.outside === 'layout') rows.push({ key: 'layout', cause: t('editorStatus.failure.layout'), fix: t('editorStatus.failure.fixLayout') })
-  if (failure.outside === 'source') rows.push({ key: 'page', name: t('editorStatus.failure.page'), ...source })
-  for (const subject of failure.requests) rows.push({ key: subject, name: t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page'), ...source })
-  if (failure.others > 0) {
-    const key = `editorStatus.failure.${rows.length > 0 ? 'more' : 'parts'}${failure.others === 1 ? 'One' : ''}`
-    rows.push({ key: 'others', cause: t(key, { count: String(failure.others) }) })
+  const source = sourceText(t, entry, options)
+  const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block.kind, options) }))
+  if (failure.outside === 'layout') parts.push({ key: 'layout', cause: t('editorStatus.failure.layout'), fix: changeFix(t, 'editorStatus.failure.fixLayout', options.step) })
+  if (failure.outside === 'source') parts.push({ key: 'page', name: t('editorStatus.failure.page'), ...source })
+  for (const subject of failure.requests) parts.push({ key: subject, name: t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page'), ...source })
+  const errors = failure.blocks.filter(({ kind }) => kind === 'error').length + (failure.outside === 'layout' ? 1 : 0) + failure.others
+  const where = whereText(t, errors, options)
+  const [fix, ...otherFixes] = new Set(parts.map((row) => row.fix))
+  const shared = otherFixes.length === 0
+  return {
+    rows: shared ? parts.map(({ fix: _fix, ...row }) => row) : parts,
+    ...(failure.others === 0 ? {} : { more: countedText(t, `editorStatus.failure.${parts.length > 0 ? 'more' : 'parts'}`, failure.others) }),
+    ...(where === undefined ? {} : { where }),
+    ...(shared && fix !== undefined ? { fix } : {}),
   }
-  const [fix, ...otherFixes] = new Set(rows.map((row) => row.fix))
-  if (otherFixes.length > 0) return { rows }
-  return { rows: rows.map(({ fix: _fix, ...row }) => row), ...(fix === undefined ? {} : { fix }) }
 }
 
 /** What the editor says at each block the last render of the page failed on, by the block's id. */
-export function failedBlockTexts(t: Translate, entry: FailedEntry | null): Map<string, FailureText> {
-  const texts = new Map<string, FailureText>()
+export function failedBlockTexts(t: Translate, entry: FailedEntry | null, options: FailureOptions): Map<string, FailedBlockText> {
+  const texts = new Map<string, FailedBlockText>()
   if (entry === null) return texts
-  for (const { id, kind } of failureOf(entry)?.blocks ?? []) if (id !== undefined) texts.set(id, blockText(t, entry, kind, false))
+  const render = offersRender(entry, options.retry)
+  for (const { id, kind } of failureOf(entry)?.blocks ?? []) {
+    if (id === undefined) continue
+    const where = whereText(t, kind === 'error' ? 1 : 0, options)
+    texts.set(id, { ...blockText(t, entry, kind, options), ...(where === undefined ? {} : { where }), ...(render && kind === 'source' ? { render } : {}) })
+  }
   return texts
+}
+
+/** How many parts the last render failed on without the server naming them, so no block is marked for them. */
+export function unmarkedFailures(entry: FailedEntry | null): number {
+  return entry === null ? 0 : failureOf(entry)?.others ?? 0
+}
+
+function failureCause(t: Translate, failure: RenderFailure): string {
+  const { blocks, outside, requests, others } = failure
+  const elsewhere = requests.length + (outside === undefined ? 0 : 1)
+  if (others === 0 && outside !== 'layout' && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
+  if (others === 0 && elsewhere === 0) return countedText(t, 'editorStatus.failed.blocks', blocks.length)
+  if (outside === 'layout' && others + blocks.length + requests.length === 0) return t('editorStatus.failed.layout')
+  return countedText(t, 'editorStatus.failed.parts', blocks.length + elsewhere + others)
+}
+
+/** What visitors see of a page whose render failed. */
+export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'publishedAt'>): string {
+  return t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
+}
+
+/** The message after a failed render: the cause, as far as an editor can use it, and what visitors see. */
+export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'publishedAt' | 'state'>): string {
+  const failure = failureOf(entry)
+  const lead = failure === undefined ? t('editorStatus.live.error') : t('editorStatus.live.errorCause', { cause: failureCause(t, failure) })
+  return entry.state === 'withheld' ? lead : `${lead} ${visitorsNote(t, entry)}`
 }

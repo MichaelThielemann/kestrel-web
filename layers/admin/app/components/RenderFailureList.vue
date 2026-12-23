@@ -8,7 +8,7 @@ const emit = defineEmits<{ jump: [id: string] }>()
 
 <template>
   <div class="render-failure">
-    <ul class="render-failure__list">
+    <KestrelUiRowList v-if="failure.rows.length" class="render-failure__list">
       <li v-for="row in failure.rows" :key="row.key" class="render-failure__row" :class="{ 'render-failure__row--jump': row.id }">
         <KestrelUiIcon :name="noticeIcon.error" :size="14" class="render-failure__icon" />
         <div class="render-failure__text">
@@ -18,7 +18,9 @@ const emit = defineEmits<{ jump: [id: string] }>()
           <KestrelUiFixLine v-if="row.fix" :fix="row.fix" />
         </div>
       </li>
-    </ul>
+    </KestrelUiRowList>
+    <p v-if="failure.more" class="render-failure__more">{{ failure.more }}</p>
+    <p v-if="failure.where" class="render-failure__where">{{ failure.where }}</p>
     <KestrelUiFixLine v-if="failure.fix" :fix="failure.fix" />
   </div>
 </template>
@@ -36,20 +38,17 @@ const emit = defineEmits<{ jump: [id: string] }>()
     line-height: var(--k-leading-sm);
 
     &__list {
-      display: flex;
-      flex-direction: column;
-      gap: var(--k-space-8);
       max-block-size: min(20rem, 45vh);
-      margin: calc(-1 * var(--k-space-4));
-      padding: var(--k-space-4);
+      margin: 0 calc(-1 * var(--k-space-4));
+      padding-inline: var(--k-space-4);
       overflow-y: auto;
-      list-style: none;
     }
 
     &__row {
       display: flex;
       align-items: flex-start;
       gap: var(--k-space-6);
+      padding-block: var(--k-space-6);
     }
 
     &__icon {
@@ -88,6 +87,15 @@ const emit = defineEmits<{ jump: [id: string] }>()
       &:focus-visible {
         outline-offset: 0;
       }
+    }
+
+    &__more,
+    &__where {
+      margin: 0;
+    }
+
+    &__more {
+      font-weight: var(--k-weight-medium);
     }
 
     &__cause {

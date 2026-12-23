@@ -1,4 +1,4 @@
-import type { FailureText } from './render-failure'
+import type { FailedBlockText } from './render-failure'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -92,7 +92,11 @@ export interface EditorFormContext {
   /** The block the editor asked to show. */
   blockReveal?: Ref<BlockReveal | null>
   /** The blocks the last render of the page failed on, by id, with the cause and what repairs it. */
-  failedBlocks?: Ref<ReadonlyMap<string, FailureText>>
+  failedBlocks?: Ref<ReadonlyMap<string, FailedBlockText>>
+  /** How many parts of the page the last render failed on without the server naming them. */
+  unmarkedFailures?: Ref<number>
+  /** Reads the delivery status until a render started again by hand has ended. */
+  followRetry?: () => void
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
   /** The primary-language document of the record while a translation is open, else `null`. */

@@ -5,7 +5,8 @@ import type { BlockTreeCtx } from '../utils/block-tree'
 import { blockDisplayName, blockTypeLabel, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
 import { collectionLabel } from '../utils/referrer-label'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
-import type { FailureText } from '../utils/render-failure'
+import type { FailedBlockText } from '../utils/render-failure'
+import DeliveryRetry from './DeliveryRetry.vue'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
@@ -180,7 +181,7 @@ const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorId
 const errorMessages = computed(() => new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]])))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
-const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailureText>())
+const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
 const selectedFailure = computed(() => (selectedId.value === null ? undefined : failedBlocks.value.get(selectedId.value)))
 
 const stopRevealLimit = watch(() => ctx.blockReveal?.value, (request) => {
@@ -264,6 +265,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :error-messages="errorMessages"
         :limit-messages="limitMessages"
         :failed-blocks="failedBlocks"
+        :unmarked-failures="ctx.unmarkedFailures?.value"
         :ctx="treeCtx"
         :disabled="saving"
         :readonly="!ctx.canWrite.value"
@@ -298,8 +300,11 @@ function onTreeKeydown(e: KeyboardEvent): void {
       >
         <template v-if="selectedKept || selectedFailure" #notice>
           <KestrelUiAlert v-if="selectedFailure" variant="error" live="off" class="editor3__kept">
-            <p>{{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}</p>
-            <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
+            <div class="editor3__failure">
+              <p>{{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template></p>
+              <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
+              <DeliveryRetry v-if="selectedFailure.render" :collection="ctx.pageFieldsBindings.value.collection" :record-id="ctx.pageFieldsBindings.value.id" @retried="ctx.followRetry?.()" />
+            </div>
           </KestrelUiAlert>
           <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
         </template>
@@ -352,6 +357,12 @@ function onTreeKeydown(e: KeyboardEvent): void {
     &__fields {
       container-type: inline-size;
       border-inline-start: var(--k-line) solid var(--k-border);
+    }
+
+    &__failure {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-6);
     }
 
     &__pane-label {

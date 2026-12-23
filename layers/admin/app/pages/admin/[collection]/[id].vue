@@ -189,6 +189,8 @@ async function toList() {
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"
+        :collection="collection"
+        :record-id="id"
         :show-history="showHistory"
         :saving="saving"
         :can-undo="editorRef?.canUndo ?? false"

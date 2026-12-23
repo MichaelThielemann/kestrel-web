@@ -1428,7 +1428,7 @@ or a retry actually runs.
 | `sanitizeSvg` | kestrel-sanitize-svg | SVG sanitize step before the upload step in `uploadMedia`; only with this module configured does `layers/core` serve SVG inline (`inlineTypes`), otherwise SVGs are delivered as attachments. Required with `delivery` unless `image/svg+xml` is denied — see the note below the table |
 | `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, and a re-index step after the write of `setSettings`, `setRedirects` and each generic single |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
-| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
+| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `rerenderPage` and `rerender<Name>` per mounted collection, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
 | `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); with `delivery`, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
@@ -1605,7 +1605,7 @@ it like this:
 - Every pipeline that changes what the index files list asks for an export with `delivery.requestIndexes`
   instead of writing them in the request: `publishPage`, `unpublishPage`, the publish and unpublish
   pipelines of every mounted collection, `settingsDependents`, `publishAllPages` and each
-  `publishAll<Name>`, `retryStalePages`, `deliveryBuildCheck` and, with `migrations`,
+  `publishAll<Name>`, `retryStalePages`, `rerenderPage` and each `rerender<Name>`, `deliveryBuildCheck` and, with `migrations`,
   `rebuildPathsAfterMigrations`. With `eventsQueue`, `refreshIndexes` (`delivery.exportIndexes` on
   `delivery.indexesStale`) writes `sitemap.xml`, `robots.txt` and `llms.txt` in the `indexes` lane, and
   `refreshLlms` (`delivery.exportLlmsFull` on `delivery.llmsStale`) writes `llms-full.txt` in the `pages`
@@ -1630,6 +1630,10 @@ it like this:
   offline, which System → Delivery names by time, type and language; `orphans` is `{ at, count, paths }` of the last
   scan for page files no status row owns, or `null` before the first scan, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
   gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
+- `rerenderPage` (`POST /admin/rerender/pages/:id`) renders one stored page again within the request, in every delivered
+  language, and answers the page with `_delivery`, the publish status of each language; `404` for a page that does not
+  exist. It needs `pages.manage`. A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
+  `<name>.manage`. The editor uses it for its button **Render page again**.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
   (`NUXT_PUBLIC_SITE_URL`, normalised) as `<buildId>|<siteUrl>`. A new build or a changed site URL marks every page, so each deploy re-renders the
@@ -2827,11 +2831,14 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
   was never exported is not written, and is listed in none of the index files.
 - The render is repeated like any other failed one (see "Re-rendering in the background" in `docs/deployment.md`), so a block whose
   data source was down recovers by itself while attempts are left. After the last attempt a change of the page, a new
-  build or **Retry failed re-renders** under System → Delivery starts over.
+  build, **Render page again** in the editor or **Retry failed re-renders** under System → Delivery starts over.
 - The editor status lists the failed blocks by their label and their place in the form, with the cause and the fix, and
   says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
-  the structure, where each failed block is marked. After the last attempt a user with the right to re-render pages finds the
-  button for it there. The status never quotes the error message, not to an administrator either.
+  the structure, where each failed block is marked; of failures beyond the first ten both give the number. After the
+  last attempt a user who may manage the collection finds **Render page again** there, for this page alone, and at a block whose data
+  source did not answer. It is not offered for an unknown block type or a failed layout, which a new attempt cannot
+  repair. The status never quotes the error message, not to an administrator either, and names the server log to an
+  administrator only.
 - The stored delivery status holds one line per failure, up to ten, with what failed, its place and a short cause: a
   system code such as `ECONNREFUSED`, the status of an answer or the name of the error class. The error message is not
   part of it, because it can carry internal addresses and keys. With `eventsQueue`, System → Events shows the same
@@ -2870,13 +2877,6 @@ inside it fails, so a fallback has to be decided before the template runs:
 - `try`/`catch` around the call in `setup`, with a `ref` the template reads;
 - the `error` of `useFetch()` or `useAsyncData()`, read in the template.
 
-These do not work in a static export:
-
-- `errorComponent` of `defineAsyncComponent()`: Vue still reports the loader's error, and the page is refused.
-- `<NuxtErrorBoundary>` around a child that throws: it catches errors in the browser only, and the page is refused.
-- `onErrorCaptured()` that returns `false`, with a fallback behind `v-if`: the error stops there, so nothing is
-  reported and the page goes live with neither the child nor the fallback. Let the error pass, or handle it in the child.
-  The same holds for a layout of your own that captures errors this way: it hides the failure of every component of its
 Print a text of your own there, or the status, never the message of an error you caught yourself: a page whose block
 handles its error is exported as live, and everything the block prints is in the page, in the search index and in
 `llms-full.txt`. The message of a failed request holds the address with its query.
@@ -2895,6 +2895,13 @@ const { data, error } = await useFetch<Offer[]>("https://feed.example/offers?key
 The `error` of the two composables is safe by itself in a production build, because the layer has reduced it before the
 template sees it (see "What the browser learns of an error"). An error from your own `try`/`catch` is not.
 
+These do not work in a static export:
+
+- `errorComponent` of `defineAsyncComponent()`: Vue still reports the loader's error, and the page is refused.
+- `<NuxtErrorBoundary>` around a child that throws: it catches errors in the browser only, and the page is refused.
+- `onErrorCaptured()` that returns `false`, with a fallback behind `v-if`: the error stops there, so nothing is
+  reported and the page goes live with neither the child nor the fallback. Let the error pass, or handle it in the child.
+  The same holds for a layout of your own that captures errors this way: it hides the failure of every component of its
   own from the export.
 - A server component (`.server.vue`) that fails: Nuxt renders it in a request of its own and puts an empty `<div>` in its place,
   so nothing is reported and the page goes live without it. Handle the error inside the server component.
@@ -3179,7 +3186,8 @@ text of the placeholder for a deleted image), and those of the search block ("Si
 `searchMore`, `searchLoading`, `searchEmpty` (with `{query}`), `searchResults` and `searchResultsOne` (each with
 `{count}` and `{query}`), `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and
 `searchNoScript`; a key that does not exist is a
-type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
+type error. The preview shows its texts (`previewBanner` to `previewMissingImage`) in the language of the editor's
+admin, all others are in the page's. Each text is looked up on its own: the project's text for that language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another
 language than the page's carries that language as its `lang` attribute, so a screen reader pronounces it right; the

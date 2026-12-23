@@ -23,6 +23,7 @@ const props = withDefaults(
     errorMessages?: Map<string, string[]>
     limitMessages?: Map<string, string[]>
     failedBlocks?: ReadonlyMap<string, FailureText>
+    unmarkedFailures?: number
     ctx: BlockTreeCtx
     disabled?: boolean
     readonly?: boolean
@@ -39,7 +40,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), sectionLabel: '', focusRequest: null, depth: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), sectionLabel: '', focusRequest: null, depth: 0, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -142,6 +143,8 @@ function onKeydown(event: KeyboardEvent): void {
       <p v-if="sectionLabel" class="block-tree__section-text">{{ sectionLabel }}</p>
       <BlockTreeAdd v-if="!readonly" variant="header" :ctx="ctx" :disabled="disabled" />
     </div>
+
+    <p v-if="root && unmarkedFailures" class="block-tree__unmarked">{{ t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', { count: unmarkedFailures }) }}</p>
 
     <p v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</p>
 
@@ -330,6 +333,12 @@ function onKeydown(event: KeyboardEvent): void {
       padding: var(--k-space-4) var(--k-space-6);
       padding-inline-start: var(--block-tree-text-inset);
       color: var(--k-text-secondary);
+    }
+
+    &__unmarked {
+      margin: 0;
+      padding: 0 var(--k-space-6) var(--k-space-4) var(--block-tree-text-inset);
+      color: var(--k-danger-text);
     }
 
     &__list {

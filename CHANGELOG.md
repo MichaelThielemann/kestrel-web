@@ -1431,15 +1431,26 @@
   reads `could not read its data source` instead, an error outside the blocks is named instead of `responded 500`,
   and a position counts hidden blocks, as the editor does. The editor status lists every failed block by its label
   and its place in the form, with the cause and the fix but without the message; a click on a block shows it in the
-  structure, which marks the failed blocks too. Once the attempts are used up the status offers to render again, and
+  structure, which marks the failed blocks too, and both give the number of failures beyond the first ten. The fix ends
+  with the step the header offers: saving, or publishing the working copy. For an error in a block or in the layout an
+  administrator reads that the server log has the cause. After a failed render the save status says "Saved." instead
+  of "Saved and published.", and the toast names the cause and what visitors see. Once the attempts are used up the
+  status offers to render the page again, except for an unknown block type or a failed layout, and
   a failure of a delivery that ran within the save is announced like one from the queue. `NuxtTarget.fetch` takes a
   second argument for it, `onProblem`. A target of your own whose function takes only the path keeps working: its
   whole pages are exported as before, and a page with a part left out is refused with the number of parts instead of
   the block names.
-- The editor's preview names a block that fails to render by its label and gives the cause: an error in the block, a
-  data source that is not reachable (`previewBlockCause` and `previewBlockSource` in `shared/site-i18n.ts`) or an
-  unknown block type. The error message stands there only in development; a production build writes it to the
-  browser's console. The notice is shown on `--color-surface` and in a size that does not shrink with the preview's
+- `rerenderPage` (`POST /admin/rerender/pages/:id`) and `rerender<Name>` of each mounted collection
+  (`POST /admin/rerender/<name>/:id`) render one stored page again within the request and answer its publish status in
+  `_delivery`. They belong to the `delivery` feature and need `pages.manage` or `<name>.manage`. "Render page again" in
+  the editor calls them.
+- The editor's preview speaks to the editor in the language of the admin instead of the page's: the banner, the note on
+  hidden blocks, the mark of a hidden, a failed or an unknown block, a failed layout and the placeholder of a deleted
+  image. A preview opened without the editor keeps the page's language.
+- The editor's preview names a block that fails to render as the block structure does, by its label with its alias or
+  excerpt, and gives the cause: an error in the block, a data source that is not reachable (`previewBlockCause` and
+  `previewBlockSource` in `shared/site-i18n.ts`) or an unknown block type. The error message stands there only in
+  development; a production build writes it to the browser's console. The notice is shown on `--color-surface` and in a size that does not shrink with the preview's
   scale. A layout that fails is reported instead of leaving the preview blank (`previewLayoutError` and
   `previewLayoutFix`).
 - `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset whose
@@ -2917,6 +2928,9 @@
   sign-in link instead of the reference warning and offers no delete until the session is valid again.
 - System → Replication no longer fails as a whole when only the restore points cannot be loaded, for example while the
   blobstore is unreachable. The status stays visible and the points list shows its own error.
+- The nginx example with a proxy cache in `docs/deployment.md` no longer stores a page whose render left something out:
+  `proxy_no_cache` also names `$upstream_http_x_kestrel_render_problems`. Before, the incomplete answer took the place
+  of the complete copy for the time of `proxy_cache_valid`. Add the variable to a configuration of your own.
 - The nginx examples of `docs/deployment.md` §7.5 and `docs/consuming-kestrel-web.md` §8 for a filesystem blobstore
   served `.meta.json` sidecar files and `.kestrel-tmp` temporary files below `/media/`: `^~` on `/media/` made nginx
   skip the top-level rule that answers 404 for them, and the regex location for variants, which nginx tries first,
@@ -2928,9 +2942,6 @@
   deleted for the record itself, only that the history keeps every version.
 - A slug that still follows its source field is dimmed and selected as a whole on focus, so typing replaces it instead
   of being appended to it, and a hint below the field says that it follows its source field. The field looked up its
-- The nginx example with a proxy cache in `docs/deployment.md` no longer stores a page whose render left something out:
-  `proxy_no_cache` also names `$upstream_http_x_kestrel_render_problems`. Before, the incomplete answer took the place
-  of the complete copy for the time of `proxy_cache_valid`. Add the variable to a configuration of your own.
   state under the label instead of the field's key and never found it. The slug field shows the focus ring around its
   whole box.
 - A datetime field with the option `range` renders and stores one point in time like every other datetime field. The

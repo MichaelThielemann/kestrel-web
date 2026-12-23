@@ -21,6 +21,11 @@ export interface PublishAllInput extends WithDeps {
   collections?: readonly string[]
 }
 export interface RetryStaleInput extends WithDeps { ops: BusyPort }
+export interface RerenderRecordInput extends WithDeps {
+  ops: BusyPort
+  collection: string
+  id: string
+}
 export interface ExportMediaInput extends WithDeps { ops: BusyPort }
 
 export interface SnapshotInput extends WithDeps {
@@ -227,6 +232,24 @@ export const retryStale = defineAction<RetryStaleInput, RetryStaleReport>({
     }),
   ],
   always: [opsBusy<RetryStaleInput, RetryStaleReport>(false)],
+})
+
+/** Renders the page of one record again within the request; how it went is in the record's delivery status. */
+export const rerenderRecord = defineAction<RerenderRecordInput>({
+  name: 'rerenderRecord',
+  exclusive: true,
+  steps: [
+    opsBusy<RerenderRecordInput>(true),
+    apiRequest<RerenderRecordInput>('api.request', {
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'rerender', { id: ctx.input.id }) }),
+      onSuccess: () => undefined,
+      onError: (ctx, err) => {
+        toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('delivery.failed')), err)
+        ctx.fail(err.message || 'delivery.failed')
+      },
+    }),
+  ],
+  always: [opsBusy<RerenderRecordInput>(false)],
 })
 
 export const exportMedia = defineAction<ExportMediaInput, MediaExportReport>({

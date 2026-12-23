@@ -11,7 +11,7 @@ import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const rights = vi.hoisted(() => ({ all: false }))
 
-vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all }) }))
+vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all, hasVerb: () => rights.all }) }))
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -376,7 +376,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   describe('the popover of a refused publish or a failed re-render', () => {
     const HERO_THREW = '/about: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
 
-    async function opened(delivery: DeliveryEntry, extra: { blockName?: FailedBlockName } = {}) {
+    async function opened(delivery: DeliveryEntry, extra: { blockName?: FailedBlockName, collection?: string, recordId?: string } = {}) {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...extra }, attachTo: document.body })
       await wrapper.find('.editor-status-live').trigger('click')
       await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__text')).not.toBeNull())
@@ -417,7 +417,8 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       const { text } = await popoverOf(entry(failed))
       expect(text).toContain('“Hero”')
       expect(text).toContain(en['editorStatus.failure.block'])
-      expect(text).toContain(`${en['fix.label']}: ${en['editorStatus.failure.fixBlock']}`)
+      expect(text).toContain(`${en['fix.label']}: ${en['editorStatus.failure.fixBlock'].replace('{step}', en['editorStatus.failure.step.save'])}`)
+      expect(text).toContain(en['editorStatus.failure.adminOne'])
       expect(text).not.toContain('TypeError')
     })
 
@@ -433,13 +434,37 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     it('offers to render again once the attempts are used up, to a person who may', async () => {
       const failed = entry({ stale: true, staleFailed: true, staleError: HERO_THREW })
       const labels = () => [...document.body.querySelectorAll('button')].map((node) => node.textContent?.trim())
-      const without = await opened(failed)
-      expect(labels()).not.toContain(en['delivery.retryFailed'])
+      const record = { collection: 'pages', recordId: 'p1' }
+      const without = await opened(failed, record)
+      expect(labels()).not.toContain(en['editorStatus.rerender'])
       without.unmount()
       rights.all = true
       onTestFinished(() => { rights.all = false })
-      const wrapper = await opened(failed)
-      expect(labels()).toContain(en['delivery.retryFailed'])
+      const wrapper = await opened(failed, record)
+      expect(labels()).toContain(en['editorStatus.rerender'])
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['an unknown block type', '/about: Block "hero" (position 1, id b1) has no component in app/blocks/'],
+      ['the layout', '/about: Page failed to render outside its blocks: TypeError; the server log has the message'],
+    ])('does not offer to render again for %s, which a new attempt cannot repair', async (_name, staleError) => {
+      rights.all = true
+      onTestFinished(() => { rights.all = false })
+      const wrapper = await opened(entry({ stale: true, staleFailed: true, staleError }), { collection: 'pages', recordId: 'p1' })
+      expect(document.body.querySelector('.editor-status-detail button')).toBeNull()
+      expect(document.body.querySelector('.fix-line')).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('keeps the number of further failures outside the list that scrolls', async () => {
+      const lines = Array.from({ length: 10 }, (_, index) => `Block "hero" (position ${index + 1}, id b${index}) failed to render: TypeError`)
+      const wrapper = await opened(entry({ state: 'error', error: `/about: ${lines.join('\n')}\n15 more; the server log has the message` }))
+      const more = document.body.querySelector('.render-failure__more')
+      expect(more?.textContent).toBe(en['editorStatus.failure.more'].replace('{count}', '15'))
+      expect(more?.closest('.render-failure__list')).toBeNull()
+      expect(document.body.querySelectorAll('.render-failure__list > li')).toHaveLength(10)
+      expect(document.body.querySelectorAll('.render-failure .fix-line')).toHaveLength(1)
       wrapper.unmount()
     })
 
@@ -655,6 +680,29 @@ describe('EditorStatus without the delivery word', () => {
       wrapper.unmount()
     }
     expect(new Set(icons).size).toBe(states.length)
+  })
+})
+
+describe('EditorStatus after a save whose page did not get online', () => {
+  const workflow = { field: 'status', live: 'published', draft: 'draft' }
+  const said = async (delivery: DeliveryEntry, status = 'published') => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status, savedAt: 10, delivery: [delivery] } })
+    const result = [wrapper.get('.editor-status-sr').text(), wrapper.get('.editor-status').attributes('aria-label')?.split(' — ')[1]]
+    wrapper.unmount()
+    return result
+  }
+
+  it.each([
+    ['is refused', entry({ state: 'error', error: 'x', publishedAt: null }), 'published'],
+    ['is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'published'],
+    ['is given up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'published'],
+    ['cannot be taken offline', entry({ stale: true, staleSince: 11, staleError: 'x' }), 'draft'],
+  ])('says only that it is saved while the page %s', async (_case, delivery, status) => {
+    expect(await said(delivery, status)).toEqual([en['editorStatus.detail.savedOnly'], en['editorStatus.detail.savedOnly']])
+  })
+
+  it('says published once the page is delivered', async () => {
+    expect(await said(entry())).toEqual([en['editorStatus.detail.published'], en['editorStatus.detail.published']])
   })
 })
 

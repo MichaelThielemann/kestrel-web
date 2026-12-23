@@ -87,6 +87,14 @@ describe('BlockTree', () => {
     expect(wrapper.get('[data-block-id="c1"] > .block-tree__row .block-tree__error-dot').attributes('aria-label')).toBe(en['blocks.renderFailedInside'])
   })
 
+  it('says in its head how many failures of the page no block is marked for', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, unmarkedFailures: 15 } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.get('.block-tree__unmarked').text()).toBe(en['blocks.renderFailedUnmarked'].replace('{count}', '15'))
+    await wrapper.setProps({ unmarkedFailures: 0 })
+    expect(wrapper.find('.block-tree__unmarked').exists()).toBe(false)
+  })
+
   it('shows a problem of the input before a failed render', async () => {
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, errorIds: new Set(['b1']), errorMessages: new Map([['b1', ['x']]]), failedBlocks: new Map([['b1', { cause: 'y' }]]) } })
     onTestFinished(() => wrapper.unmount())
