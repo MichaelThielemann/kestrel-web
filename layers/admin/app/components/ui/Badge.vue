@@ -1,28 +1,40 @@
-<script setup lang="ts">
+<script lang="ts">
 import { computed, ref } from 'vue'
 import type { IconName } from '../../utils/icons'
 import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
 import { useOverflowing } from '../../composables/useOverflowing'
 
+export type BadgeProps = {
+  icon?: IconName
+  dot?: boolean
+  wrap?: boolean
+} & (
+  | { variant: 'counter'; tone?: 'accent' | 'danger' }
+  | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' }
+  | { variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'; tone?: never }
+)
+</script>
+
+<script setup lang="ts">
 const props = withDefaults(
-  defineProps<{
-    variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'counter' | 'chip'
-    tone?: 'danger' | 'accent'
-    icon?: IconName
-    dot?: boolean
-    wrap?: boolean
-  }>(),
-  { variant: 'muted', tone: 'danger', icon: undefined, dot: false, wrap: false },
+  defineProps<BadgeProps>(),
+  { tone: undefined, icon: undefined, dot: false, wrap: false },
 )
 
+const shape = computed(() => props.variant ?? 'muted')
 const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
 const dotTone = computed(() => {
-  const tone = tones[props.variant]
+  const tone = tones[shape.value]
   return tone === 'error' ? 'danger' : (tone ?? 'neutral')
 })
+const shownTone = computed(() => {
+  if (shape.value === 'counter') return props.tone ?? 'danger'
+  return shape.value === 'outline' ? (props.tone ?? 'neutral') : undefined
+})
+const marked = computed(() => shape.value !== 'counter' && shape.value !== 'chip' && shape.value !== 'outline')
 const glyph = computed<IconName | undefined>(() => {
-  if (props.dot) return undefined
-  const tone = tones[props.variant]
+  if (props.dot || !marked.value) return undefined
+  const tone = tones[shape.value]
   return props.icon ?? (tone === undefined ? undefined : noticeIcon[tone])
 })
 
@@ -31,9 +43,9 @@ const clipped = useOverflowing(labelEl)
 </script>
 
 <template>
-  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="variant" :data-tone="variant === 'counter' ? tone : undefined">
-    <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
-    <KestrelUiStatusDot v-else-if="variant !== 'counter' && variant !== 'chip'" :tone="dotTone" class="ui-badge__dot" />
+  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="shape" :data-tone="shownTone">
+    <KestrelUiIcon v-if="glyph" :name="glyph" :size="12" class="ui-badge__icon" />
+    <KestrelUiStatusDot v-else-if="marked" :tone="dotTone" class="ui-badge__dot" />
     <KestrelUiTooltip :disabled="!clipped" touch>
       <span ref="labelEl" class="ui-badge__label" :tabindex="clipped ? 0 : undefined"><slot /></span>
       <template #content><slot /></template>
@@ -118,6 +130,35 @@ const clipped = useOverflowing(labelEl)
       font-size: var(--k-text-md);
       font-weight: var(--k-weight-regular);
       line-height: var(--k-leading-md);
+    }
+
+    &[data-variant='outline'] {
+      --_tint: transparent;
+      --_text: var(--k-text);
+      min-block-size: 0;
+      padding-inline: var(--k-space-4);
+      border-color: var(--k-border);
+      font-weight: var(--k-weight-regular);
+
+      &[data-tone='accent'] {
+        --_text: var(--k-accent);
+        border-color: var(--k-accent);
+      }
+
+      &[data-tone='success'] {
+        --_text: var(--k-success-text);
+        border-color: var(--k-success);
+      }
+
+      &[data-tone='warning'] {
+        --_text: var(--k-warning-text);
+        border-color: var(--k-warning-icon);
+      }
+
+      &[data-tone='danger'] {
+        --_text: var(--k-danger-text);
+        border-color: var(--k-danger);
+      }
     }
 
     &[data-variant='counter'] {

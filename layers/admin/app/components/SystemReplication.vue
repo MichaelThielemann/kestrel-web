@@ -276,7 +276,7 @@ useUnsavedInput(() => restoreAt.value !== null)
             <template #body>
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
                 <td><KestrelUiRelativeTime :at="p.at" /></td>
-                <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
+                <td><KestrelUiBadge variant="outline" :tone="p.kind === 'snapshot' ? 'accent' : 'neutral'">{{ t(`replication.kind.${p.kind}`) }}</KestrelUiBadge></td>
                 <td><KestrelReplicationCode :value="p.generation" plain /></td>
                 <td class="ui-table__col--actions">
                   <div class="ui-table__actions">
@@ -364,21 +364,6 @@ useUnsavedInput(() => restoreAt.value !== null)
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);
-    }
-
-    &__badge {
-      display: inline-block;
-      padding: 0 var(--k-space-4);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-sm);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      letter-spacing: 0.03em;
-
-      &--snapshot {
-        border-color: var(--k-accent);
-        color: var(--k-accent);
-      }
     }
 
     &__result {

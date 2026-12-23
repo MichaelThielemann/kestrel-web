@@ -91,7 +91,7 @@ describe('KestrelUiBadge', () => {
     expect(plain.attributes('data-tone')).toBe('danger')
     const accent = await mountSuspended(Badge, { props: { variant: 'counter', tone: 'accent' }, slots: { default: '3' } })
     expect(accent.attributes('data-tone')).toBe('accent')
-    const chip = await mountSuspended(Badge, { props: { variant: 'info', tone: 'accent' }, slots: { default: 'x' } })
+    const chip = await mountSuspended(Badge, { props: { variant: 'info' }, attrs: { tone: 'accent' }, slots: { default: 'x' } })
     expect(chip.attributes('data-tone')).toBeUndefined()
   })
 
@@ -155,5 +155,23 @@ describe('KestrelUiBadge', () => {
       await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')).toBeNull())
       wrapper.unmount()
     })
+  })
+})
+
+describe('KestrelUiBadge as an outline', () => {
+  it('has neither dot nor icon and is neutral unless told otherwise', async () => {
+    const wrapper = await mountSuspended(Badge, { props: { variant: 'outline' }, slots: { default: () => 'WAL' } })
+
+    expect(wrapper.attributes('data-variant')).toBe('outline')
+    expect(wrapper.attributes('data-tone')).toBe('neutral')
+    expect(wrapper.find('.ui-badge__dot').exists()).toBe(false)
+    expect(wrapper.find('.ui-badge__icon').exists()).toBe(false)
+    expect(wrapper.text()).toBe('WAL')
+  })
+
+  it.each(['accent', 'success', 'warning', 'danger'] as const)('takes the %s tone', async (tone) => {
+    const wrapper = await mountSuspended(Badge, { props: { variant: 'outline', tone }, slots: { default: () => 'x' } })
+
+    expect(wrapper.attributes('data-tone')).toBe(tone)
   })
 })

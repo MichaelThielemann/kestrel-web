@@ -23,7 +23,7 @@
   font-family: inherit;
 }
 
-$tracked: '.replication__badge, .admin-account__avatar, .list__badge, .block-picker-details__heading, .block-picker__group-heading, .ui-tabs__item';
+$tracked: '.admin-account__avatar, .list__badge, .block-picker-details__heading, .block-picker__group-heading, .ui-tabs__item';
 
 #{$root} :where(*:not(#{$tracked})) {
   letter-spacing: inherit;

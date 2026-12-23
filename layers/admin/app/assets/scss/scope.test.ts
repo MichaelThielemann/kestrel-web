@@ -137,8 +137,8 @@ describe('admin stylesheet scope', () => {
       .map((name) => join(componentDir, name))
     const blanket = ['caret-color', 'word-spacing', 'text-indent', 'text-shadow', 'hyphens', 'font-variant', 'visibility']
     const allowedTracking = [
-      'replication__badge', 'admin-account__avatar', 'list__badge',
-      'ui-tabs__item', 'ui-stat__value',
+      'admin-account__avatar', 'list__badge',
+      'block-picker-details__heading', 'block-picker__group-heading', 'ui-tabs__item', 'ui-stat__value',
     ]
     const offenders: string[] = []
     for (const file of files) {

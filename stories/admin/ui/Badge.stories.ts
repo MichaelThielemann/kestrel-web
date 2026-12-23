@@ -6,7 +6,7 @@ const meta = {
   title: "Admin/UI/Badge",
   component: Badge,
   args: { variant: "muted" },
-  argTypes: { variant: { control: "inline-radio", options: ["muted", "info", "success", "warning", "danger", "counter", "chip"] } },
+  argTypes: { variant: { control: "inline-radio", options: ["muted", "info", "success", "warning", "danger", "counter", "chip", "outline"] } },
   render: (args) => ({
     components: { Badge },
     setup: () => ({ args }),
@@ -95,6 +95,19 @@ export const LongText: Story = {
     components: { Badge },
     setup: () => ({ args }),
     template: "<Badge v-bind=\"args\" style=\"max-width: 10rem\">Zur Veröffentlichung am 1. Januar 2027 vorgemerkt</Badge>",
+  }),
+};
+
+export const Outline: Story = {
+  render: () => ({
+    components: { Badge },
+    template: `<div style="display: flex; gap: var(--k-space-8)">
+      <Badge variant="outline">WAL</Badge>
+      <Badge variant="outline" tone="accent">Snapshot</Badge>
+      <Badge variant="outline" tone="success">Live</Badge>
+      <Badge variant="outline" tone="warning">lock-lost</Badge>
+      <Badge variant="outline" tone="danger">failed</Badge>
+    </div>`,
   }),
 };
 
