@@ -166,6 +166,94 @@ describe('useSiteSearch', () => {
     })
   })
 
+  describe('with entries that have no page', () => {
+    const team = (locale: string) => ({ name: 'team', label: 'Team', source: { data: `/_data/team/${locale}.json`, title: { path: 'name', kind: 'text' }, text: [{ path: 'role', kind: 'text' }], page: '/team', anchor: 'team-{id}', anchored: ['ada', 'ben', 'cem'] } })
+    const index = (locale: string) => ({ version: 1, locale, collections: [{ name: 'pages', label: 'Seiten' }, team(locale)], entries: [
+      { url: '/team', title: 'Wir', headings: [], text: 'Ada Planung Ben Hochbau', collection: 'pages' },
+      { url: '/bauen', title: 'Planung', headings: [], text: '', collection: 'pages' },
+    ] })
+    const PEOPLE = [{ id: 'ada', name: 'Ada', role: 'Planung' }, { id: 'ben', name: 'Ben', role: 'Hochbau' }, { id: 'cem', name: 'Cem', role: 'Planung' }]
+    let people: () => Promise<Response>
+    let clock = Date.now()
+
+    const part = (items: unknown[], revision = 'r1', files = 1) => file({ version: 1, collection: 'team', locale: 'de', total: items.length, files, revision, items })
+    const paths = (): string[] => requests.map(({ url }) => url)
+    const keys = (search: Search): string[] => search.hits.value.map((hit) => hit.key).sort()
+
+    beforeEach(() => {
+      clock += 60 * 60_000
+      vi.spyOn(Date, 'now').mockImplementation(() => clock)
+      people = () => part(PEOPLE)
+      vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+        const signal = init?.signal ?? undefined
+        requests.push({ url, signal })
+        const response = url.startsWith('/_data/') ? people() : file(index(/([^/]+)\.json$/.exec(url)?.[1] ?? ''))
+        return Promise.race([response, new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))])
+      }))
+    })
+
+    it('loads the data files with the first search and lists the entries beside the pages', async () => {
+      const locale = ownLocale()
+      const { search } = await mount({ locale })
+      expect(requests).toEqual([])
+      await searched(search, 'Planung')
+      expect(paths()).toEqual([`/_search/${locale}.json`, `/_data/team/${locale}.json`])
+      expect(keys(search)).toEqual(['/bauen', 'team/ada', 'team/cem'])
+      expect(search.hits.value.find((hit) => hit.key === 'team/ada')).toMatchObject({ url: '/team#team-ada', collection: { name: 'team', label: 'Team' }, title: [{ text: 'Ada', match: false }], excerpt: [{ text: 'Planung', match: true }] })
+      expect(search.collections.value).toEqual([{ name: 'pages', label: 'Seiten', count: 1 }, { name: 'team', label: 'Team', count: 2 }])
+      expect([search.total.value, search.totalOfAll.value, search.incomplete.value]).toEqual([3, 3, false])
+    })
+
+    it('reads every part of a split collection', async () => {
+      people = () => {
+        const second = requests.at(-1)?.url.endsWith('.2.json')
+        return file({ version: 1, collection: 'team', locale: 'de', total: 3, files: 2, revision: 'r1', items: second ? PEOPLE.slice(2) : PEOPLE.slice(0, 2) })
+      }
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Cem')
+      expect(keys(search)).toEqual(['team/cem'])
+    })
+
+    it('answers from what it has when a data file is missing, says so, and reads it again on retry()', async () => {
+      for (const respond of [status(503), status(404), () => Promise.reject(new TypeError('offline'))]) {
+        people = respond
+        const { search, wrapper } = await mount({ locale: ownLocale() })
+        await searched(search, 'Planung')
+        expect([search.status.value, search.incomplete.value, keys(search)]).toEqual(['ready', true, ['/bauen', '/team']])
+        people = () => part(PEOPLE)
+        search.retry()
+        expect(search.status.value).toBe('loading')
+        await vi.waitFor(() => expect(search.incomplete.value || search.status.value !== 'ready').toBe(false))
+        expect(keys(search)).toEqual(['/bauen', 'team/ada', 'team/cem'])
+        wrapper.unmount()
+        clock += 60 * 60_000
+      }
+    })
+
+    it('follows a data file that changed while the index did not', async () => {
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Planung')
+      people = () => part(PEOPLE.slice(1), 'r2')
+      clock += 6 * 60_000
+      search.query.value = 'Planun'
+      await vi.waitFor(() => expect(keys(search)).toEqual(['/bauen', 'team/cem']))
+    })
+
+    it('ends the requests for the data files when the last search is gone, and loads them for the next one', async () => {
+      const locale = ownLocale()
+      people = () => new Promise<Response>(() => {})
+      const first = await mount({ locale })
+      first.search.query.value = 'Planung'
+      await vi.waitFor(() => expect(requests).toHaveLength(2))
+      first.wrapper.unmount()
+      expect(requests[1]?.signal?.aborted).toBe(true)
+      people = () => part(PEOPLE)
+      const second = await mount({ locale })
+      await vi.waitFor(() => expect(second.search.status.value).toBe('ready'))
+      expect([second.search.incomplete.value, second.search.total.value]).toEqual([false, 3])
+    })
+  })
+
   it('names no collection for a file that lists none', async () => {
     const { search } = await mount({ locale: ownLocale() })
     await searched(search, 'Anfahrt')

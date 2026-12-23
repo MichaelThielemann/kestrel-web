@@ -1,4 +1,5 @@
 import type MiniSearch from 'minisearch'
+import type { SearchResult } from 'minisearch'
 
 /** A piece of a title or an excerpt; `match` says whether it is a word the query found. */
 export interface SearchSegment {
@@ -73,6 +74,10 @@ export interface SiteSearchMatch {
   terms: ReadonlySet<string>
   /** How many words of the query the entry does not hold. */
   missing: number
+  /** The words of the query it holds, by their place in the query. */
+  words: ReadonlySet<number>
+  /** Whether a word was found in its title or description. */
+  named: boolean
 }
 
 interface SiteSearchDocument {
@@ -96,7 +101,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isSitePath(url: string): boolean {
+/** Whether `url` is a path from the root of the site, which leads to no other host. */
+export function isSitePath(url: string): boolean {
   return url.startsWith('/') && url[1] !== '/' && url[1] !== '\\'
 }
 
@@ -160,7 +166,10 @@ interface WordMatch {
   score: number
   start: boolean
   terms: string[]
+  named: boolean
 }
+
+const isNamed = (result: SearchResult): boolean => Object.values(result.match).some((fields) => fields.includes('title') || fields.includes('description'))
 
 function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMatching): Map<number, WordMatch> {
   const prefix = matching.prefix && word.length >= PREFIX_FROM
@@ -168,7 +177,7 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
   const found = new Map<number, WordMatch>()
   for (const result of index.engine.search(word, { ...asIs, prefix, fuzzy: word.length >= FUZZY_FROM ? matching.fuzzy : false })) {
     const start = result.terms.some((term) => term === word || (prefix && term.startsWith(word)))
-    found.set(Number(result.id), { score: result.score, start, terms: [...result.terms] })
+    found.set(Number(result.id), { score: result.score, start, terms: [...result.terms], named: isNamed(result) })
   }
   if (!matching.infix || word.length < INFIX_FROM) return found
 
@@ -176,12 +185,12 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
     .filter((term) => term.indexOf(word) > 0)
     .sort((a, b) => a.length - b.length || (a < b ? -1 : 1))
     .slice(0, INFIX_WORDS)
-  const inside = new Map<number, { score: number, terms: string[] }>()
+  const inside = new Map<number, Omit<WordMatch, 'start'>>()
   for (const term of holding) {
     for (const result of index.engine.search(term, asIs)) {
       const id = Number(result.id)
       const known = inside.get(id)
-      inside.set(id, { score: Math.max(known?.score ?? 0, result.score), terms: [...(known?.terms ?? []), term] })
+      inside.set(id, { score: Math.max(known?.score ?? 0, result.score), terms: [...(known?.terms ?? []), term], named: known?.named === true || isNamed(result) })
     }
   }
   for (const [id, extra] of inside) {
@@ -190,13 +199,15 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
       score: (direct?.score ?? 0) + extra.score * INFIX_WEIGHT,
       start: direct?.start ?? false,
       terms: [...(direct?.terms ?? []), ...extra.terms],
+      named: direct?.named === true || extra.named,
     })
   }
   return found
 }
 
-function compareAddress(a: SiteSearchEntry, b: SiteSearchEntry): number {
-  if (a.url === b.url) return 0
+function comparePlace(a: SiteSearchEntry, b: SiteSearchEntry): number {
+  const listed = Number(a.key !== undefined) - Number(b.key !== undefined)
+  if (listed !== 0 || a.key !== undefined || a.url === b.url) return listed
   return a.url < b.url ? -1 : 1
 }
 
@@ -218,6 +229,8 @@ export function runSiteSearch(index: SiteSearchIndex, query: string, matching: S
       score: matches.reduce((sum, match) => sum + match.score, 0),
       terms: new Set(matches.flatMap((match) => match.terms)),
       missing: queried.length - matches.length,
+      words: new Set(perWord.flatMap((byId, word) => (byId.has(id) ? [word] : []))),
+      named: matches.some((match) => match.named),
       loose: matches.filter((match) => !match.start).length,
     }
   })
@@ -225,8 +238,8 @@ export function runSiteSearch(index: SiteSearchIndex, query: string, matching: S
   const partly = complete.length === 0
   const rank = (match: { loose: number, missing: number }): number => (partly ? Number(match.loose === queried.length - match.missing) : match.loose)
   return (partly ? all : complete)
-    .sort((a, b) => rank(a) - rank(b) || b.score - a.score || compareAddress(a.entry, b.entry) || a.position - b.position)
-    .map(({ entry, position, score, terms, missing }) => ({ entry, position, score, terms, missing }))
+    .sort((a, b) => rank(a) - rank(b) || b.score - a.score || comparePlace(a.entry, b.entry) || a.position - b.position)
+    .map(({ loose: _loose, ...match }) => match)
 }
 
 interface Span {

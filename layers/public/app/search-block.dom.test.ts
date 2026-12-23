@@ -105,7 +105,7 @@ describe('the search block', () => {
 
   it('says that not every word was found', async () => {
     const wrapper = await typed('Neubau Zeppelin')
-    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Keine Seite enthält alle Wörter.'))
+    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Kein Treffer enthält alle Wörter.'))
   })
 
   it('shortens a very long query in its messages', async () => {
@@ -278,6 +278,49 @@ describe('the search block', () => {
       const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/', props: { hideFilter: true } })
       await vi.waitFor(() => expect(count(wrapper)).toBe('12 Treffer für „Hafen“'))
       expect(wrapper.find('fieldset').exists()).toBe(false)
+    })
+  })
+
+  describe('with entries that have no page', () => {
+    const team = { name: 'team', label: 'Team', source: { data: '/_data/team/de.json', title: { path: 'name', kind: 'text' }, text: [{ path: 'role', kind: 'text' }], page: '/team', anchor: 'team-{id}', anchored: ['ada', 'ben'] } }
+    const index = { version: 1, locale: 'de', collections: [{ name: 'pages', label: 'Seiten' }, team], entries: [{ url: '/bauen', title: 'Planung', headings: [], text: 'Bauen', collection: 'pages' }, { url: '/team', title: 'Wir', headings: [], text: '', collection: 'pages' }] }
+    const people = { version: 1, collection: 'team', locale: 'de', total: 2, files: 1, items: [{ id: 'ada', name: 'Alex', role: 'Planung' }, { id: 'ben', name: 'Alex', role: 'Planung' }] }
+    let data: () => Promise<Response>
+    let revision = 0
+
+    beforeEach(() => {
+      data = file({ ...people, revision: `r${++revision}` })
+      vi.stubGlobal('fetch', vi.fn((url: string) => (url.startsWith('/_data/') ? data() : file({ ...index, revision })())))
+    })
+
+    it('links an entry to its element and shows the path without it', async () => {
+      const wrapper = await typed('Alex')
+      await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(2))
+      expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual(['/team#team-ada', '/team#team-ben'])
+      expect(wrapper.findAll('.block-search__path').map((path) => path.text())).toEqual(['/team', '/team'])
+      expect(wrapper.findAll('.block-search__collection').map((label) => label.text())).toEqual(['Team', 'Team'])
+      expect(wrapper.find('.block-search__button').exists()).toBe(false)
+    })
+
+    it('says that results are missing, announces it and loads them on request', async () => {
+      data = () => Promise.resolve(new Response('', { status: 404 }))
+      const wrapper = await typed('Planung')
+      await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
+      await vi.waitFor(() => expect(message(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      data = file({ ...people, revision: `r${++revision}` })
+      const again = wrapper.get('.block-search__button')
+      expect(again.text()).toBe('Erneut versuchen')
+      await again.trigger('click')
+      expect(document.activeElement).toBe(wrapper.get('input').element)
+      await vi.waitFor(() => expect(count(wrapper)).toBe('3 Treffer für „Planung“'))
+      expect(wrapper.find('.block-search__button').exists()).toBe(false)
+    })
+
+    it('says so beside no hits, too', async () => {
+      data = () => Promise.resolve(new Response('', { status: 404 }))
+      const wrapper = await typed('Alex')
+      await vi.waitFor(() => expect(count(wrapper)).toBe('Keine Treffer für „Alex“ Ein Teil der Ergebnisse fehlt.'))
     })
   })
 

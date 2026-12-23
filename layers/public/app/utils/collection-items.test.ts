@@ -23,7 +23,7 @@ describe('readEntries', () => {
 
   it('reads the parts that hold the wanted entries, and no more', async () => {
     const read = vi.fn((part: number) => Promise.resolve(parts('r1')[part - 1] ?? null))
-    expect(await readEntries(read, 2)).toEqual({ items: [{ id: '1a' }, { id: '1b' }], complete: false, total: 5 })
+    expect(await readEntries(read, 2)).toEqual({ items: [{ id: '1a' }, { id: '1b' }], complete: false, total: 5, revision: 'r1' })
     expect(read.mock.calls.map(([part]) => part)).toEqual([1])
     expect((await readEntries(read, 3))?.items).toHaveLength(4)
     const all = await readEntries(read, Number.POSITIVE_INFINITY)
@@ -47,7 +47,7 @@ describe('readEntries', () => {
   })
 
   it('reads an empty collection as one without entries', async () => {
-    expect(await readEntries(() => Promise.resolve(file({ total: 0, items: [] })), 10)).toEqual({ items: [], complete: true, total: 0 })
+    expect(await readEntries(() => Promise.resolve(file({ total: 0, items: [] })), 10)).toEqual({ items: [], complete: true, total: 0, revision: 'r1' })
   })
 })
 

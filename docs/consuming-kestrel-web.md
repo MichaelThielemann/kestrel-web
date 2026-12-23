@@ -3217,7 +3217,7 @@ hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenB
 note of the preview tab about the hidden blocks it leaves out; the second for exactly one), `previewMissingImage` (the
 text of the placeholder for a deleted image), and those of the search block ("Site search", §8.5): `searchLabel`,
 `searchMore`, `searchLoading`, `searchEmpty` (with `{query}`), `searchEmptyCollection` (with `{query}` and
-`{collection}`), `searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchPartial`,
+`{collection}`), `searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchPartial`, `searchIncomplete`,
 `searchHint`, `searchError`, `searchRetry`, `searchUnavailable`, `searchNoScript`, `searchFilter` and `searchAll`; a key
 that does not exist is a type error. The preview shows its texts (`previewBanner` to `previewMissingImage`) in the language of the editor's
 admin, all others are in the page's. Each text is looked up on its own: the project's text for that language, then the built-in text
@@ -4500,7 +4500,8 @@ request counts as an admin access (see "Forwarding paths to the origin").
 
 ### Site search
 
-`useSiteSearch()` searches the pages of a site in the visitor's browser. It reads one JSON file per language from the
+`useSiteSearch()` searches the pages of a site in the visitor's browser, and the entries of collections without pages
+that `shared/data.ts` offers with `search`. It reads one JSON file per language from the
 site itself, `/_search/<locale>.json` below `app.baseURL`, the file `kestrel-delivery-static` writes with its `search`
 option:
 
@@ -4513,13 +4514,21 @@ option:
 `delivery` feature; `search: { maxTextChars, warnBytes }` cuts the text per page and sets the size a warning is logged
 at. With hits from more than one collection the file carries a name for each, which visitors read: the plural in
 `shared/collections-ui.ts`, or your own in `search: { labels: { blog: { de: "Neuigkeiten", en: "News" } } }`. A name is needed
-in every language of the site; the start stops for one that has none. An entry without a page is named in
+in every language of the site; the start stops for one that has none. A collection without pages is named in
 `search.label` of `shared/data.ts`. `create-kestrel` sets it in a project with `delivery`. A page of the site opts out with `seo.noindex`, which also
 takes it out of search engines; a block that repeats other pages' teasers carries `data-kestrel-search="off"`.
 
+**Entries without a page.** With `search` in `shared/data.ts` ("Collections as data files"), the index file names the data
+files of the collection, and the search reads them after it: their texts are not written twice. A hit opens the page the
+entry has of its own (`pageField`), else the page that lists the entries (`page`), at the element `anchor` names. An entry
+is no hit without a title, and none while the page it would open is not in the index file, because it is not published
+or set to `noindex`. When the list starts with a part of its entries, let the block follow the address as in "A link to an
+entry", or the hit opens the top of the page. A page that lists an entry holds its words too; it is left out of the hits
+when such an entry holds every word the page was found by, unless a word is in the title or the description of the page.
+
 The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
 matching library, MiniSearch, is loaded with it: a site that does not use the composable ships none of it. The only
-request is the one for the file, the same for every visitor; the term is not sent, stored, logged or written into the
+requests are those for the files, the same for every visitor; the term is not sent, stored, logged or written into the
 address (unless `fragment` asks for it, below). The static host should answer the file with `Cache-Control: no-cache`, so that a withdrawn page does not live
 on in caches. The strict `script-src 'self'` and `connect-src 'self'` are enough.
 
@@ -4527,7 +4536,7 @@ Under `nuxt dev` no page is rendered, so no index is written: the search answers
 the same data directory exported, and is `unavailable` where there are none.
 
 ```ts
-const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
+const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, incomplete, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
 ```
 
 - `query` is shared by every user of the composable and survives a client-side navigation.
@@ -4541,7 +4550,8 @@ const { query, status, total, totalOfAll, hits, collections, collection, searche
   and `total` to one, and `null` for all of them. The counts and `totalOfAll` do not follow the choice, so a filter can
   show them beside each other. A choice stays for the next query and is not shared with other searches.
 - `searched` is the query `hits` and `total` answer; name it beside them, not `query`, which runs ahead until the next
-  search. `partial` says that no page holds every word, so the hits hold only some. `tooShort` says that `query` holds
+  search. `partial` says that no hit holds every word, so each holds only some. `incomplete` says that a data file is
+  missing or could not be fetched, so entries may be absent from the hits; `retry()` fetches it again. `tooShort` says that `query` holds
   something, but too little to search.
 - `submit()` searches without waiting. How many hits `showMore()` had revealed for a query is kept in memory, so
   going back shows as many again.
@@ -4580,7 +4590,7 @@ keeps the address, fragment included, in `sessionStorage` with the scroll positi
 reload after a deploy can keep it there too, and a script on the page that reads `location.href`, such as web
 analytics, sees it. Where such a script records addresses, have it drop the fragment, or leave the option off.
 
-A page has to hold every word of the query, or any word when no page holds all. A page that holds the words as they are
+A page or an entry has to hold every word of the query, or any word when none holds all. A page that holds the words as they are
 or as word starts ranks above one that holds them only inside a word or misspelt. Where no page holds every word, the
 score decides, behind which come the pages that hold none of the words as they are.
 
@@ -4593,7 +4603,7 @@ field, the number of hits, the hits as a list of links (with the path where two 
 more; the number is also announced to screen readers. Where the hits come from several collections, each says from which
 one, and radio buttons above the list narrow them: "All (12)", "Pages (8)", "Blog (4)". An editor can hide them in the
 block. It is a file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
-site texts ("The site's own frame texts", §5).
+site texts ("The site's own frame texts", §5). While `incomplete`, it says so beside the number and offers to try again.
 
 ### A rate limit of your own
 

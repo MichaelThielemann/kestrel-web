@@ -146,7 +146,7 @@ describe("projectFiles", () => {
   });
 
   it("describes the search block for the block picker in English and German", () => {
-    expect(text(files({}), "app/blocks/Search.vue")).toContain("description: { en: 'Search field with a list of hits. Finds published pages of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten dieser Website.' }");
+    expect(text(files({}), "app/blocks/Search.vue")).toContain("description: { en: 'Search field with a list of hits. Finds published pages and entries of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten und Einträge dieser Website.' }");
   });
 
   it("draws the clear button under forced colours too, in the field's own text colour", () => {

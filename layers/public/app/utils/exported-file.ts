@@ -9,8 +9,8 @@ export interface ExportedFile<T> {
   pending?: { promise: Promise<void>, controller: AbortController, users: Set<symbol> }
 }
 
-/** Turns the text of a fetched file into what is held of it, or `null` when it is not a file this version reads. */
-export type ExportedFileReader<T> = (text: string, known: T | null | undefined) => T | null | Promise<T | null>
+/** Turns the text of a fetched file into what is held of it, or `null` when it is not a file this version reads. `signal` is aborted when nobody waits for it any more. */
+export type ExportedFileReader<T> = (text: string, known: T | null | undefined, signal: AbortSignal) => T | null | Promise<T | null>
 
 /** The held files of `files` at `url`, an empty one when it was not asked for yet. */
 export function exportedFileAt<T>(files: Map<string, ExportedFile<T>>, url: string): ExportedFile<T> {
@@ -51,12 +51,13 @@ async function fetchFile<T>(url: string, known: T | null | undefined, read: Expo
   const response = await fetch(url, { signal, cache: 'no-cache' })
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`${url} could not be loaded: HTTP ${response.status}`)
-  return read(await readText(response, progress), known)
+  const text = await readText(response, progress)
+  return read(text, known, signal)
 }
 
 /**
  * Fetches `url` into `file`. Calls while a request is on its way share it, and it is aborted once the last user is
- * released or when it makes no progress for 30 seconds. A failure rejects only while the file holds nothing.
+ * released or when the file makes no progress for 30 seconds. A failure rejects only while the file holds nothing.
  */
 export function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
   if (file.pending) {
@@ -74,8 +75,13 @@ export function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: sy
     }, STALL_LIMIT_MS)
   }
   progress()
-  const promise = fetchFile(url, file.data, read, controller.signal, progress)
+  const readOnce: ExportedFileReader<T> = (text, known, signal) => {
+    clearTimeout(limit)
+    return read(text, known, signal)
+  }
+  const promise = fetchFile(url, file.data, readOnce, controller.signal, progress)
     .then((data) => {
+      controller.signal.throwIfAborted()
       file.data = data
       file.checkedAt = Date.now()
     })

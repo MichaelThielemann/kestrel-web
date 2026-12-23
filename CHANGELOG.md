@@ -666,6 +666,10 @@
   one, `collection` to narrow the hits to one (also an option, for a search in one collection alone), `totalOfAll`, and on
   each hit its `collection` and a `key`. The search block shows the collection on each hit and radio buttons with the
   numbers above the list; an editor can hide them. New site texts: `searchFilter`, `searchAll`, `searchEmptyCollection`.
+- Entries of a collection without pages are hits of the site search when `shared/data.ts` names their `search`: a hit opens
+  the page of the entry or its place in the list that shows it. `incomplete` says that a data file is missing;
+  `retry()` fetches it again, and the search block offers that. A page that only repeats an entry that was found is no
+  hit beside it. New site text: `searchIncomplete`; `searchPartial` now reads "No result contains all the words."
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.

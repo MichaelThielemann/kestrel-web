@@ -26,6 +26,12 @@ export interface CollectionEntries {
   total: number
 }
 
+/** What {@link readEntries} found. */
+export interface ReadEntries extends CollectionEntries {
+  /** Changes with the entries of the collection. */
+  revision: string
+}
+
 /** Reads one part of a collection, counted from 1; `renew` asks for it again although it is held. */
 export type ReadPart = (part: number, renew: boolean) => Promise<DataFile | null>
 
@@ -33,14 +39,14 @@ export type ReadPart = (part: number, renew: boolean) => Promise<DataFile | null
  * Reads as many parts of a collection as hold its first `count` entries, or `null` when it has no data file. Parts of
  * two exports do not belong together, so it starts over once when it meets both. `again` asks for parts that are held too.
  */
-export async function readEntries(read: ReadPart, count: number, again = false): Promise<CollectionEntries | null> {
+export async function readEntries(read: ReadPart, count: number, again = false): Promise<ReadEntries | null> {
   for (const renew of [again, true]) {
     const first = await read(1, renew)
     if (first === null) return null
     const wanted = Math.min(Math.max(1, first.files), Math.max(1, Math.ceil(count / Math.max(1, first.items.length))))
     const rest = await Promise.all(Array.from({ length: wanted - 1 }, (_, index) => read(index + 2, renew)))
     const parts = [first, ...rest].filter((part): part is DataFile => part?.revision === first.revision)
-    if (parts.length === wanted) return { items: parts.flatMap((part) => part.items), complete: wanted >= first.files, total: first.total }
+    if (parts.length === wanted) return { items: parts.flatMap((part) => part.items), complete: wanted >= first.files, total: first.total, revision: first.revision }
   }
   throw new Error('the data files of the collection changed twice while they were read')
 }

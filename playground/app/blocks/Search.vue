@@ -4,7 +4,7 @@ const props = defineProps({
 })
 defineBlock({
   label: { en: 'Search', de: 'Suche' },
-  description: { en: 'Search field with a list of hits. Finds published pages of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten dieser Website.' },
+  description: { en: 'Search field with a list of hits. Finds published pages and entries of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten und Einträge dieser Website.' },
   icon: 'search',
 })
 
@@ -14,7 +14,7 @@ const QUERY_SHOWN_CHARACTERS = 60
 const locale = useSiteLocale()
 const texts = useSiteTexts(locale)
 const choice = useState<string | null>('site-search-collection', () => null)
-const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.hideFilter ? {} : { collection: choice })
+const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, incomplete, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.hideFilter ? {} : { collection: choice })
 
 const fieldId = `site-search-${useId()}`
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -23,7 +23,7 @@ const serverField = import.meta.client ? document.getElementById(fieldId) : null
 const typedEarly = serverField && serverField instanceof HTMLInputElement ? serverField.value : ''
 
 interface Line {
-  key: 'searchHint' | 'searchLoading' | 'searchEmpty' | 'searchEmptyCollection' | 'searchResults' | 'searchResultsOne' | 'searchPartial' | 'searchUnavailable'
+  key: 'searchHint' | 'searchLoading' | 'searchEmpty' | 'searchEmptyCollection' | 'searchResults' | 'searchResultsOne' | 'searchPartial' | 'searchIncomplete' | 'searchUnavailable'
   text: string
 }
 
@@ -54,9 +54,10 @@ const lines = computed<Line[]>(() => {
   if (status.value === 'loading') return [line('searchLoading')]
   if (status.value === 'unavailable') return [line('searchUnavailable')]
   if (status.value !== 'ready') return []
-  if (total.value === 0) return [line(chosen.value && totalOfAll.value > 0 ? 'searchEmptyCollection' : 'searchEmpty')]
+  const missing = incomplete.value ? [line('searchIncomplete')] : []
+  if (total.value === 0) return [line(chosen.value && totalOfAll.value > 0 ? 'searchEmptyCollection' : 'searchEmpty'), ...missing]
   const count = line(total.value === 1 ? 'searchResultsOne' : 'searchResults')
-  return partial.value ? [count, line('searchPartial')] : [count]
+  return partial.value ? [count, line('searchPartial'), ...missing] : [count, ...missing]
 })
 
 const sharedTitles = computed(() => {
@@ -132,6 +133,8 @@ async function more(): Promise<void> {
       <template v-for="(line, index) in lines" :key="line.key">{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template>
     </p>
 
+    <button v-if="status === 'ready' && incomplete" type="button" class="block-search__button" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</button>
+
     <div v-if="status === 'error'" class="block-search__error" role="alert">
       <p :lang="texts.lang('searchError')">{{ texts.text('searchError') }}</p>
       <button type="button" class="block-search__button" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</button>
@@ -152,7 +155,7 @@ async function more(): Promise<void> {
           <template v-if="!hit.title.length">{{ hit.url }}</template>
         </NuxtLink>
         <p v-if="hit.collection && collections.length > 1" class="block-search__collection">{{ hit.collection.label }}</p>
-        <p v-if="sharedTitles.has(hit.key)" class="block-search__path">{{ hit.url }}</p>
+        <p v-if="sharedTitles.has(hit.key)" class="block-search__path">{{ hit.url.split('#')[0] }}</p>
         <p v-if="hit.excerpt.length" class="block-search__excerpt">
           <template v-for="(segment, index) in hit.excerpt" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><span v-else>{{ segment.text }}</span></template>
         </p>

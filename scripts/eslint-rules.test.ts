@@ -89,7 +89,7 @@ describe("project-specific eslint rules have a violating fixture", () => {
   });
 
   it("kestrel/no-backend-in-ui-layers: allows the dependency-free subpaths of delivery-static, and only those", async () => {
-    for (const source of ['import { pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";\n', 'import { dataFilePath } from "@michaelthielemann/kestrel-delivery-static/data-format";\n']) {
+    for (const source of ['import { pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";\n', 'import { dataFilePath } from "@michaelthielemann/kestrel-delivery-static/data-format";\n', 'import { searchTargetsOf } from "@michaelthielemann/kestrel-delivery-static/search-format";\n']) {
       const messages = await lintVirtual(source, "layers/public/app/probe.ts");
       expect(messages.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports"), source).toBe(false);
     }

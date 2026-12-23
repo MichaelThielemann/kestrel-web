@@ -1,16 +1,14 @@
 import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { NuxtApp } from '#app'
-import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, type ExportedFile } from '../utils/exported-file'
-import { loadSearchEngine, type SearchEngine } from '../utils/search-engine'
+import { isFreshFile, releaseExportedFile, type ExportedFile } from '../utils/exported-file'
+import { dropIndex, holdIndex, loadSearchData, searchDataAt, type HeldIndex, type SearchData } from '../utils/search-data'
+import { withoutRepeatedPages } from '../utils/search-sources'
 import {
-  createSiteSearchIndex,
   normalizeSearchToken,
-  parseSiteSearchFile,
   runSiteSearch,
   siteSearchHit,
   type SiteSearchBoost,
   type SiteSearchCollection,
-  type SiteSearchFile,
   type SiteSearchHit,
   type SiteSearchIndex,
   type SiteSearchMatch,
@@ -54,22 +52,10 @@ export interface SiteSearchCollectionCount extends SiteSearchCollection {
 /** `idle`: no search; `unavailable`: the site serves no index file this version reads; `error`: it could not be fetched. */
 export type SiteSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
 
-interface HeldIndex {
-  built: Promise<SiteSearchIndex>
-  ready?: SiteSearchIndex
-  users: Set<symbol>
-}
-
-interface Loaded {
-  raw: string
-  file: SiteSearchFile
-  Engine: SearchEngine
-  indexes: Map<SiteSearchNormalize, HeldIndex>
-}
-
 interface Result {
   index: SiteSearchIndex
   collections: readonly SiteSearchCollection[]
+  incomplete: boolean
   matches: readonly SiteSearchMatch[]
 }
 
@@ -78,47 +64,12 @@ interface Memory {
   revealed: { key: string, count: number }
 }
 
-const files = new WeakMap<NuxtApp, Map<string, ExportedFile<Loaded>>>()
 const memories = new WeakMap<NuxtApp, Memory>()
 
 function memoryOf(nuxtApp: NuxtApp): Memory {
   const memory = memories.get(nuxtApp) ?? { query: ref(''), revealed: { key: '', count: 0 } }
   memories.set(nuxtApp, memory)
   return memory
-}
-
-function sourceOf(nuxtApp: NuxtApp, url: string): ExportedFile<Loaded> {
-  const byUrl = files.get(nuxtApp) ?? new Map<string, ExportedFile<Loaded>>()
-  files.set(nuxtApp, byUrl)
-  return exportedFileAt(byUrl, url)
-}
-
-function load(source: ExportedFile<Loaded>, url: string, user: symbol): Promise<void> {
-  const loading = loadSearchEngine()
-  loading.catch(() => {})
-  return loadExportedFile(source, url, user, async (raw, known) => {
-    if (known?.raw === raw) return known
-    const file = parseSiteSearchFile(jsonObject(raw))
-    return file && { raw, file, Engine: await loading, indexes: new Map<SiteSearchNormalize, HeldIndex>() }
-  })
-}
-
-function holdIndex(data: Loaded, locale: string, normalize: SiteSearchNormalize, user: symbol): HeldIndex {
-  let held = data.indexes.get(normalize)
-  if (!held) {
-    const built = createSiteSearchIndex(data.Engine, data.file.entries, locale, normalize)
-    const fresh: HeldIndex = { built, users: new Set() }
-    built.then((index) => { fresh.ready = index }, () => data.indexes.delete(normalize))
-    data.indexes.set(normalize, fresh)
-    held = fresh
-  }
-  held.users.add(user)
-  return held
-}
-
-function dropIndex(data: Loaded, normalize: SiteSearchNormalize, user: symbol): void {
-  const held = data.indexes.get(normalize)
-  if (held?.users.delete(user) && held.users.size === 0 && normalize !== normalizeSearchToken) data.indexes.delete(normalize)
 }
 
 /**
@@ -155,11 +106,11 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const query = memory.query
 
   const user = Symbol('site-search')
-  let source: ExportedFile<Loaded> | undefined
+  let source: ExportedFile<SearchData> | undefined
   let failed = false
   let run = 0
   let timer: ReturnType<typeof setTimeout> | undefined
-  let holding: Loaded | undefined
+  let holding: SearchData | undefined
   let disposed = false
 
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
@@ -189,13 +140,15 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     shown.value = memory.revealed.key === resultKey() ? Math.max(limit, memory.revealed.count) : limit
   }
 
-  function hold(data: Loaded): HeldIndex {
+  const load = (file: ExportedFile<SearchData>, target: string): Promise<void> => loadSearchData(file, target, user, nuxtApp, baseURL)
+
+  function hold(data: SearchData): HeldIndex {
     if (holding && holding !== data) dropIndex(holding, normalize, user)
     holding = data
     return holdIndex(data, locale.value, normalize, user)
   }
 
-  async function show(data: Loaded | null, current: number): Promise<void> {
+  async function show(data: SearchData | null, current: number): Promise<void> {
     if (data === null) return settle('unavailable')
     const held = hold(data)
     if (!held.ready) {
@@ -209,26 +162,26 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
       }
     }
     const index = held.ready!
-    result.value = { index, collections: data.file.collections, matches: runSiteSearch(index, query.value, matching) }
+    result.value = { index, collections: data.collections, incomplete: data.incomplete, matches: withoutRepeatedPages(runSiteSearch(index, query.value, matching)) }
     searched.value = query.value
     startOfList()
     status.value = 'ready'
   }
 
-  function use(next: string): ExportedFile<Loaded> {
-    const found = sourceOf(nuxtApp, next)
+  function use(next: string): ExportedFile<SearchData> {
+    const found = searchDataAt(nuxtApp, next)
     if (source && source !== found) releaseExportedFile(source, user)
     source = found
     return found
   }
 
-  async function revalidate(wanted: ExportedFile<Loaded>, target: string, current: number): Promise<void> {
+  async function revalidate(wanted: ExportedFile<SearchData>, target: string, current: number): Promise<void> {
     const before = wanted.data
-    await load(wanted, target, user).catch(() => {})
+    await load(wanted, target).catch(() => {})
     if (current === run && wanted.data !== before) await show(wanted.data ?? null, current)
   }
 
-  async function search(): Promise<void> {
+  async function search(again = false): Promise<void> {
     clearTimeout(timer)
     const current = ++run
     if (!searchable()) {
@@ -238,10 +191,10 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     if (failed) return settle('error')
     const target = url.value
     const wanted = use(target)
-    if (!isFreshFile(wanted) && !wanted.data) {
+    if (again || (!isFreshFile(wanted) && !wanted.data)) {
       settle('loading')
       try {
-        await load(wanted, target, user)
+        await load(wanted, target)
       } catch {
         if (current !== run) return
         failed = true
@@ -293,6 +246,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     searched,
     /** Whether no page holds every word, so that `hits` lists the pages that hold some. */
     partial: computed(() => (result.value?.matches[0]?.missing ?? 0) > 0),
+    /** Whether entries of a collection without pages could not be loaded, so that `hits` may lack some; `retry()` loads them again. */
+    incomplete: computed(() => result.value?.incomplete ?? false),
     /** Whether `query` holds something, but too little to search. */
     tooShort: computed(() => query.value.trim() !== '' && !searchable()),
     /** Shows the next `limit` hits. */
@@ -313,12 +268,12 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
         if (wanted.data && !disposed) void hold(wanted.data).built.catch(() => {})
       }
       if (isFreshFile(wanted)) prepare()
-      else load(wanted, target, user).then(prepare, () => {})
+      else load(wanted, target).then(prepare, () => {})
     },
-    /** Searches again after `error`. */
+    /** Loads what is missing after `error` or while `incomplete`, and searches again. */
     retry(): void {
       failed = false
-      void search()
+      void search(result.value?.incomplete)
     },
     clear(): void {
       query.value = ''

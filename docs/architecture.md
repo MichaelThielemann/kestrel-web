@@ -42,7 +42,7 @@ Every layer has one named entry; relative paths never cross a layer.
 or an absolute `~~/layers/...` import that does the same;
 `kestrel/no-admin-from-public-or-core` refuses `#kestrel-admin/*` outside `layers/admin`;
 `kestrel/no-backend-in-ui-layers` refuses `@michaelthielemann/kestrel*`, including as `import type`, in
-`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and nine
+`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and ten
 dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url` and `data-format`, contracts'
 `helpers/html-allowlist`, whose lists and attribute rules `useSanitizedHtml()` shares with the backend's
 HTML sanitizer, contracts' `helpers/mediaType`, whose matching the media picker shares with the
@@ -3211,7 +3211,7 @@ cut) and, with `eventsQueue`, `refreshSearch` on `delivery.searchStale` in the `
 files at the site root answers it, `asset-404` lets `/_search/<name>.json` pass, and System → Delivery lists
 `exports.search`. `e2e/specs/flows/site-search.spec.ts` follows a page from the export to a search and out again.
 
-`app/composables/useSiteSearch.ts` (`layers/public`) holds the loading and the state: one file per URL and tab, shared
+`app/composables/useSiteSearch.ts` (`layers/public`) holds the state, `app/utils/search-data.ts` the loading: one file per URL and tab, shared
 by its users, the request aborted when the last one unmounts (`app/utils/exported-file.ts`). `app/utils/site-search.ts` is the pure part: parsing the
 file, normalisation, matching, ranking and the highlight segments. MiniSearch is imported with `import()` in the
 composable only, in the browser only, and `layers/public/nuxt.config.ts` turns prefetch and preload off for its
@@ -3219,6 +3219,14 @@ chunk; `layers/public/site-search-bundle.e2e.test.ts` builds a site with and wit
 The choice of a collection filters the matches after the ranking, so the counts of all collections come from one search.
 It belongs to one use of the composable, unlike `query`: a second search on the page that has no filter would otherwise be
 narrowed without a word. The block keeps it in `useState()` for the way back from a hit.
+
+`utils/search-data.ts` loads what a search looks through: the index file, then the data files its `collections[].source`
+name, over the reader `useCollectionData()` uses, so a file both need is fetched once. The entries become part of one
+MiniSearch index with the pages (`utils/search-sources.ts`); the address of a hit comes from `searchTargetsOf()` of
+`delivery-static/search-format`. `anchored` in the file tells whether the delivered page has elements with the anchor at
+all: if it has one, every hit names its own, since the list shows the others on request. A data file that fails leaves
+the search working without its entries, `incomplete`. A page repeats the entries it lists, so `withoutRepeatedPages()`
+drops it before anything is counted. A heading counts as text there, because a list shows its entries' names as headings.
 With the `fragment` option, `utils/sync-search-fragment.ts` keeps the term in `#<name>=…` through
 `history.replaceState`, not the router, whose navigation would scroll; `playground/app/pages/search-link.vue` uses it.
 The layer renders no search interface: `playground/app/blocks/Search.vue` and the block of the `create-kestrel`

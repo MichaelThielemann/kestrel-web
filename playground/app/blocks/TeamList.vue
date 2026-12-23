@@ -211,5 +211,8 @@ onUnmounted(() => stop?.())
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+  &__member:focus {
+    outline-offset: var(--space-2);
+  }
 }
 </style>

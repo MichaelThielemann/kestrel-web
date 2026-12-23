@@ -31,6 +31,7 @@ export const SITE_TEXT_KEYS = [
   "searchResults",
   "searchResultsOne",
   "searchPartial",
+  "searchIncomplete",
   "searchHint",
   "searchError",
   "searchRetry",

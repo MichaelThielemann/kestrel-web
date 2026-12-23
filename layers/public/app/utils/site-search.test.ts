@@ -135,6 +135,11 @@ describe('matching', () => {
     expect(await urls('Hafen', {}, entries)).toEqual(['/c', '/a', '/b'])
   })
 
+  it('breaks a tie of entries without a page by their place in the data file, after the pages', async () => {
+    const listed = (id: string) => ({ ...entry(`/team#${id}`, 'Hafen', 'Kai'), key: `team/${id}` })
+    expect(await urls('Hafen', {}, [entry('/z', 'Hafen', 'Kai'), listed('c'), listed('a'), listed('b')])).toEqual(['/z', '/team#c', '/team#a', '/team#b'])
+  })
+
   it('asks for every word and settles for any word only when none has all', async () => {
     expect(await urls('Bürgerbüro Säcke')).toEqual(['/umwelt/muellabfuhr'])
     expect((await urls('Neubau Säcke')).sort()).toEqual(['/bauen/baugenehmigung', '/umwelt/muellabfuhr'])
