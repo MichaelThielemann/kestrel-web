@@ -20,8 +20,8 @@ const box = computed(() => (props.width && props.height ? { '--kestrel-missing-w
   justify-content: center;
   inline-size: 100%;
   max-inline-size: 100%;
-  min-block-size: 8rem;
-  padding: var(--space-4);
+  min-block-size: auto;
+  padding: var(--space-1);
   border: 1px dashed var(--color-text-muted);
   background: var(--color-surface-2);
   color: var(--color-text-muted);
@@ -31,7 +31,6 @@ const box = computed(() => (props.width && props.height ? { '--kestrel-missing-w
 
 :where(.kestrel-missing-image--sized) {
   inline-size: var(--kestrel-missing-width);
-  min-block-size: 0;
   aspect-ratio: var(--kestrel-missing-ratio);
 }
 </style>

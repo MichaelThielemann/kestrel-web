@@ -556,7 +556,8 @@
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
-- The preview of a stored version shows a placeholder for an image the media library no longer has. Projects replace it
+- The preview of a stored version shows a placeholder where `<KestrelImage>` has an image the media library no longer
+  has. Projects replace it
   with their own `KestrelMissingImage`, and its text is the site text `previewMissingImage`.
 - A start that applies `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` leaves an audit entry under the
   identity `recovery` and, with `inbox`, a message for the account.
