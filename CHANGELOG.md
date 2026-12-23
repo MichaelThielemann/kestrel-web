@@ -2251,6 +2251,7 @@
   another one does not come back, and insights of the previous account are not shown after a change of account.
 - A transfer upload that was left or discarded is no longer followed, and one started after it is. A check started
   just before leaving the page is followed on return.
+- A late status of a cancelled export no longer replaces the export started after it.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in
   the library.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message

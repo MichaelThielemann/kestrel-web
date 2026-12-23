@@ -67,13 +67,18 @@ export function useTransferExport(areaOf: (area: string) => string) {
   }
 
   async function tick(current: string) {
+    const asked = job.value
+    if (asked?.id !== current) return
+    let answer: TransferExportJob
     try {
-      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), { background: true })
+      answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), { background: true })
     } catch (e) {
-      error.value = apiErrorDisplay(t, e, t('transfer.error.load'))
+      if (job.value === asked) error.value = apiErrorDisplay(t, e, t('transfer.error.load'))
       return
     }
-    if (isTransferRunning(job.value.phase)) poll()
+    if (job.value !== asked) return
+    job.value = answer
+    if (isTransferRunning(answer.phase)) poll()
   }
 
   function fail(e: unknown, lead: string) {

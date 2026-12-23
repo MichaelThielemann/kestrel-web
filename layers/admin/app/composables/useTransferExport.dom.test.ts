@@ -1,7 +1,31 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { useTransferExport } from './useTransferExport'
+import { boundaryCast } from '#kestrel/cast'
+import type { AdminSchema, TransferExportJob } from '#kestrel-admin/types/api'
+import { useSchema } from './useSchema'
+import { useTransferExport, type ExportChoice } from './useTransferExport'
+
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: {
+    startTransferExport: { method: 'POST', path: '/admin/transfer/exports' },
+    readTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id' },
+    cancelTransferExport: { method: 'POST', path: '/admin/transfer/exports/:id/cancel' },
+  },
+}
+
+const choice: ExportChoice = { content: ['pages'], media: false, users: false, locales: [], omitHiddenBlocks: false }
+const job = (id: string, phase: string) => boundaryCast<TransferExportJob>({ id, phase }, 'host')
+
+const unregister: (() => void)[] = []
+
+afterEach(() => {
+  unregister.splice(0).forEach((stop) => stop())
+  useSchema().clear()
+})
 
 describe('useTransferExport', () => {
   it('releases the address of a saved file right after the click, not during it', async () => {
@@ -27,4 +51,38 @@ describe('useTransferExport', () => {
 
     expect(revoke).toHaveBeenCalledWith('blob:saved')
   })
+})
+
+describe('useTransferExport late poll', () => {
+  it('does not put a cancelled export back after the next one started', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    let polls = 0
+    let started = 0
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => job(`export-${++started}`, 'exporting') }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports/export-1', { method: 'GET', handler: async () => { polls += 1; await gate; return job('export-1', 'exporting') } }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports/export-2', { method: 'GET', handler: () => job('export-2', 'exporting') }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports/export-1/cancel', { method: 'POST', handler: () => job('export-1', 'cancelled') }))
+    await useSchema().load()
+
+    let api: ReturnType<typeof useTransferExport> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        api = useTransferExport((area) => area)
+        return () => h('div')
+      },
+    }))
+    if (!api) throw new Error('expected the composable to run during setup')
+    await api.start(choice)
+    await vi.waitFor(() => expect(polls).toBe(1), { timeout: 4000 })
+    await api.cancel()
+    api.reset()
+    await api.start(choice)
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(api.job.value?.id).toBe('export-2')
+    wrapper.unmount()
+  }, 10000)
 })
