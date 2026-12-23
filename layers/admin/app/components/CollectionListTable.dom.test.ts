@@ -34,6 +34,13 @@ function stubMatchMedia() {
 describe('CollectionListTable', () => {
   beforeEach(stubMatchMedia)
 
+  it('marks the selected rows for their styling', async () => {
+    const rows = [{ id: 'a', title: 'Hello', _translations: { en: true } }, { id: 'b', title: 'World', _translations: { en: true } }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, selected: new Set(['b']) } })
+    expect(wrapper.findAll('tbody tr').map((row) => row.classes('is-selected'))).toEqual([false, true])
+    wrapper.unmount()
+  })
+
   it('says in words that a row has no translation when no fallback title can be offered', async () => {
     const rows = [
       { id: 'a', title: null, _translations: { en: false } },

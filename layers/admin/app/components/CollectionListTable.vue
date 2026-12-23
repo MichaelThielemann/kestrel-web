@@ -125,7 +125,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
       </th>
     </template>
     <template #body>
-      <tr v-for="row in rows" :key="String(row.id)" :class="{ 'ui-table__row--muted': untranslated(row) }">
+      <tr v-for="row in rows" :key="String(row.id)" :class="{ 'ui-table__row--muted': untranslated(row), 'is-selected': selected.has(String(row.id)) }">
         <td class="ui-table__col--select">
           <KestrelUiCheckbox
             standalone
@@ -185,6 +185,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -238,6 +239,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     .list-table__sub > span {
       overflow-wrap: break-word;
     }
+  }
+
+  .list-table tbody tr.is-selected {
+    @include mixins.selected-row;
   }
 
   .list-table__untitled {

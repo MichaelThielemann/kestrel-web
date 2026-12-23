@@ -99,6 +99,8 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .collection-trash-table__name {
   hyphens: auto;
   overflow-wrap: break-word;
@@ -113,8 +115,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
   text-decoration: underline dotted;
   text-underline-offset: var(--k-space-4);
 }
-.collection-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
-.collection-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset var(--k-space-4) 0 0 var(--k-accent); }
+.collection-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .collection-trash-table__line {
   display: none;
   align-items: center;
