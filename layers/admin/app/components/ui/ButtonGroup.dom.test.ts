@@ -10,4 +10,12 @@ describe('KestrelUiButtonGroup', () => {
     expect(items.map((i) => i.text().replace(/\s+/g, ' '))).toEqual(['All 17', 'None 0', 'Plain'])
     expect(items[2]!.find('.ui-btngroup__count').exists()).toBe(false)
   })
+
+  it('draws segment icons at 16px and the check of a pill at 14px', async () => {
+    const segments = await mountSuspended(ButtonGroup, { props: { modelValue: 'a', checkmark: true, options: [{ label: 'Grid', value: 'a' }, { label: 'List', value: 'b', icon: 'list' }] } })
+    expect(segments.findAll('.ui-icon').map((icon) => icon.attributes('width'))).toEqual(['16px', '16px'])
+
+    const pills = await mountSuspended(ButtonGroup, { props: { modelValue: ['a'], multiple: true, options: [{ label: 'One', value: 'a' }, { label: 'Two', value: 'b' }] } })
+    expect(pills.findAll('.ui-icon').map((icon) => icon.attributes('width'))).toEqual(['14px'])
+  })
 })

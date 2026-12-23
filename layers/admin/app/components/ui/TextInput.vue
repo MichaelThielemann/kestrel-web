@@ -37,7 +37,7 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
 
 <template>
   <div class="ui-input-wrap">
-    <KestrelUiIcon v-if="icon" :name="icon" :size="14" class="ui-input__icon" />
+    <KestrelUiIcon v-if="icon" :name="icon" :size="slim ? 14 : 16" class="ui-input__icon" />
     <KestrelUiTooltip v-if="isReadonly && !revealable" touch :disabled="!clipped">
       <input
         ref="readonlyInput"
@@ -100,6 +100,10 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     }
 
     &--icon {
+      padding-inline-start: calc(var(--k-space-8) + var(--k-icon-md) + var(--k-space-6));
+    }
+
+    &--slim.ui-input--icon {
       padding-inline-start: calc(var(--k-space-8) + var(--k-icon-sm) + var(--k-space-6));
     }
   }

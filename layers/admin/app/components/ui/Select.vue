@@ -169,7 +169,7 @@ function onCloseAutoFocus(event: Event) {
     max-block-size: min(20rem, var(--reka-select-content-available-height, 20rem));
     overflow: hidden;
     background: var(--k-bg-surface);
-    border: var(--k-line) solid var(--k-border);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
 

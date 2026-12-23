@@ -137,7 +137,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-8);
     border: var(--k-line) solid transparent;
     border-radius: var(--k-radius-md);
     font-weight: var(--k-weight-medium);

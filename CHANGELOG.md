@@ -1586,6 +1586,9 @@
   filter row closed by a line. `--ui-table-sticky-top`, `--ui-table-end-line` and the SCSS mixins `list-body` and
   `list-bar` describe that layout. Table heads and sticky columns take the colour of the table, and panels draw a line
   under their head.
+- Controls follow one set of sizes: field labels are secondary text in a 24px row, open menus, selects and date
+  popovers have the strong border, the combobox is 30px high, buttons keep 8px between icon and text, button switches
+  and the page search draw 16px icons, tabs in the header are medium weight without gaps, and empty states are smaller.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

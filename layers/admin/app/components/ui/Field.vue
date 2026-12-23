@@ -70,20 +70,25 @@ const slotProps = computed(() => ({
       hyphens: auto;
       hyphenate-limit-chars: 10 4 4;
       overflow-wrap: break-word;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
 
       .ui-field-help {
-        margin-inline-start: var(--k-space-6);
+        margin-inline-start: var(--k-space-2);
+        vertical-align: top;
       }
     }
     &__label {
+      color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
     }
     &__head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: var(--k-space-6);
+      min-block-size: var(--k-h-target-min);
     }
     &__counter {
       flex: 0 0 auto;

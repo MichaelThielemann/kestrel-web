@@ -128,8 +128,8 @@ function onKeydown(e: KeyboardEvent) {
       align-items: center;
       padding-inline: var(--k-space-8) var(--k-space-8);
       color: var(--k-text-muted);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
       white-space: nowrap;
     }
   }

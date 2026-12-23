@@ -8,7 +8,7 @@
       flex-wrap: nowrap;
       align-items: center;
       gap: 0;
-      padding-block: var(--k-space-4);
+      padding-block: var(--k-space-2);
       padding-inline: var(--k-space-8) var(--k-space-4);
 
       &[data-invalid]:has(.ui-combobox__trigger:focus-visible) {
@@ -17,7 +17,6 @@
       &[data-multiple] {
         flex-wrap: wrap;
         gap: var(--k-space-4);
-        padding-block: var(--k-space-2);
       }
     }
     &__chips {
@@ -159,7 +158,7 @@
       overflow: hidden;
       background: var(--k-bg-surface);
       color: var(--k-text);
-      border: var(--k-line) solid var(--k-border);
+      border: var(--k-line) solid var(--k-border-strong);
       border-radius: var(--k-radius-md);
       box-shadow: var(--k-shadow-popover);
 

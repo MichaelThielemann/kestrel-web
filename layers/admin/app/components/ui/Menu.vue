@@ -69,7 +69,7 @@ function choose(event: Event, value: string) {
     max-inline-size: min(24rem, calc(100vw - 2 * var(--k-space-8)), var(--reka-context-menu-content-available-width, 100vw), var(--reka-dropdown-menu-content-available-width, 100vw));
     overflow-wrap: anywhere;
     background: var(--k-bg-surface);
-    border: var(--k-line) solid var(--k-border);
+    border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     padding: var(--k-space-4);
@@ -86,6 +86,7 @@ function choose(event: Event, value: string) {
     flex: 0 0 auto;
     inline-size: var(--k-icon-md);
     margin-inline-start: auto;
+    color: var(--k-accent);
   }
   .ui-menu__label { flex: 1; min-inline-size: 0; }
   .ui-menu__hint {

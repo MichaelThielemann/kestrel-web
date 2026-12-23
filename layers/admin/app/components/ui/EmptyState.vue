@@ -25,7 +25,7 @@ defineProps<{ icon?: IconName; title: string; description?: string; illustration
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: var(--k-space-24) var(--k-space-12);
+    padding: calc(var(--k-space-12) + var(--k-space-2)) var(--k-space-10);
     text-align: center;
     border: var(--k-line-strong) dashed var(--k-border-strong);
     border-radius: var(--k-radius-md);
@@ -42,16 +42,11 @@ defineProps<{ icon?: IconName; title: string; description?: string; illustration
       display: flex;
       flex-direction: column;
       align-items: inherit;
-      gap: var(--k-space-6);
-    }
-    &__icon {
-      margin-bottom: var(--k-space-4);
+      gap: var(--k-space-8);
     }
     &__title {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      color: var(--k-text);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
     &__desc {
       font-size: var(--k-text-sm);
@@ -59,10 +54,6 @@ defineProps<{ icon?: IconName; title: string; description?: string; illustration
       color: inherit;
       max-width: 40ch;
     }
-    &__action {
-      margin-top: var(--k-space-6);
-    }
-
     &--page {
       container-type: inline-size;
       position: relative;
@@ -72,7 +63,7 @@ defineProps<{ icon?: IconName; title: string; description?: string; illustration
       padding: var(--k-space-24) var(--k-space-20);
       overflow: hidden;
       border: 0;
-      background: var(--k-bg-canvas);
+      background: transparent;
       text-align: start;
 
       .ui-empty__body {
@@ -86,6 +77,7 @@ defineProps<{ icon?: IconName; title: string; description?: string; illustration
         font-size: var(--k-text-lg);
         line-height: var(--k-leading-lg);
         font-weight: var(--k-weight-semibold);
+        color: var(--k-text);
       }
       .ui-empty__desc {
         font-size: var(--k-text-md);

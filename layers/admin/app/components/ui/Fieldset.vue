@@ -69,8 +69,10 @@ const slotProps = computed(() => ({
 
     &__legend {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: var(--k-space-6);
+      min-block-size: var(--k-h-target-min);
+      color: var(--k-text-secondary);
       inline-size: 100%;
       padding: 0;
       margin-block-end: var(--k-space-4);
@@ -89,7 +91,8 @@ const slotProps = computed(() => ({
       overflow-wrap: break-word;
 
       .ui-field-help {
-        margin-inline-start: var(--k-space-6);
+        margin-inline-start: var(--k-space-2);
+        vertical-align: top;
       }
     }
     &__counter {

@@ -47,8 +47,8 @@ function onUpdate(v: unknown) {
       :disabled="disabled || o.disabled"
       class="ui-btngroup__item"
     >
-      <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="14" />
-      <UiIcon v-else-if="o.icon" :name="o.icon" :size="14" />
+      <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="multiple ? 14 : 16" />
+      <UiIcon v-else-if="o.icon" :name="o.icon" :size="multiple ? 14 : 16" />
       {{ o.label }}
       <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
     </ToggleGroupItem>
@@ -76,7 +76,7 @@ function onUpdate(v: unknown) {
       flex: 1 1 auto;
       align-items: center;
       justify-content: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-6);
       min-block-size: var(--k-h-control-sm);
       padding: 0 var(--k-space-10);
       border: 0;
@@ -149,6 +149,7 @@ function onUpdate(v: unknown) {
         &[aria-pressed='true'] {
           background: var(--k-accent-tint);
           box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
+          font-weight: var(--k-weight-semibold);
 
           &:active:not([data-disabled], :disabled) {
             background: var(--k-accent-tint-active);

@@ -91,6 +91,7 @@ const value = computed<number>({
 
     &__label {
       grid-column: 1 / -1;
+      color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);

@@ -321,7 +321,7 @@ export type { TabListItem } from '../../utils/tab-list'
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
-  font-weight: var(--k-weight-regular);
+  font-weight: var(--k-weight-medium);
   letter-spacing: normal;
   text-transform: none;
   cursor: pointer;
@@ -449,7 +449,6 @@ export type { TabListItem } from '../../utils/tab-list'
 
     position: absolute;
     inset-block: 0;
-    margin-inline-start: var(--k-space-4);
 
     &[data-current],
     &[data-state='open'] {
@@ -510,7 +509,7 @@ export type { TabListItem } from '../../utils/tab-list'
 
   .ui-tabs__more-reserve {
     justify-self: start;
-    font-weight: var(--k-weight-regular);
+    font-weight: var(--k-weight-medium);
     block-size: 0;
     overflow: hidden;
     padding-inline-end: calc(var(--k-icon-md) + var(--k-space-4));
@@ -531,7 +530,6 @@ export type { TabListItem } from '../../utils/tab-list'
 #{$root} .ui-tabs--segmented {
   display: flex;
   flex-wrap: nowrap;
-  gap: 0 var(--k-space-4);
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
