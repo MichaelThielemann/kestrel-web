@@ -128,7 +128,7 @@ function rowUpdatedAt(id: string): number | null {
   return row && typeof row.updatedAt === 'number' ? row.updatedAt : null
 }
 const {
-  busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
+  busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, checking, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
   steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState)
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
@@ -154,6 +154,7 @@ const searchLabel = computed(() => {
 const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value))
 const srStatus = computed(() => {
   if (duplicating.value) return t('duplicate.running')
+  if (checking.value) return t('list.checkingDelete')
   return selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value
 })
 
@@ -167,7 +168,7 @@ const focus = useListFocusReturn({
   holding: () => asking.value || opsBusy.value || deleteOpen.value || publishOpen.value,
   heading: () => root.value?.querySelector<HTMLElement>('.admin-bar__title') ?? null,
 })
-function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void askDelete(ids).finally(() => { asking.value = false }) }
+function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void askDelete(ids, props.locale).finally(() => { asking.value = false }) }
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
 function stepRows(name: string) { focus.acted([...selected]); void askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
@@ -288,6 +289,7 @@ await fetchRows()
         :can-update="canBulkUpdate"
         :can-delete="canBulkDelete"
         :busy="opsBusy"
+        :checking="checking"
         :steps="bulkSteps"
         @set-status="setRowsStatus"
         @step="stepRows"

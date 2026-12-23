@@ -79,6 +79,7 @@ const summary = computed(() => {
     if (trash.value) return t(rest === 1 ? 'list.trashSummaryPartOne' : 'list.trashSummaryPart', values)
     return t(rest === 1 ? 'list.deleteSummaryPartOne' : 'list.deleteSummaryPart', values)
   }
+  if (trash.value && count === 1 && props.translation && props.translation.others.length === 0) return t('list.trashSummaryOnly')
   if (trash.value) return count === 1 ? t('list.trashSummary') : t('list.trashSummaryPlural', { n: count })
   if (count === 1) return props.name ? t('list.deleteSummaryIrreversible') : t('list.deleteSummary')
   return t('list.deleteSummaryPlural', { n: count })
@@ -105,7 +106,8 @@ const caution = computed(() => {
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
 const disabled = computed(() => props.busy || signedOut.value)
-const choicesInBody = computed(() => props.workflow === true && props.report !== null && canDeleteTranslationOnly.value && !closeOnly.value)
+const goingOffline = computed(() => (props.report?.offline ?? 0) > 0 || (props.report?.unknownState ?? 0) > 0)
+const choicesInBody = computed(() => (props.workflow === true || goingOffline.value) && props.report !== null && canDeleteTranslationOnly.value && !closeOnly.value)
 
 const RECHECK_INTERVAL_MS = 5000
 let lastRecheck = 0
@@ -141,25 +143,26 @@ onUnmounted(() => {
       <template v-if="translation">
         <p v-if="translationRefused && !onlyTranslation && !reasonUnnamed">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <p v-else-if="canDeleteTranslationOnly && !translationRefused">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-        <KestrelUiAlert v-else-if="!canDeleteTranslationOnly && !blocked" variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+        <p v-else-if="!canDeleteTranslationOnly && !blocked">{{ t('list.deleteLastTranslationNote') }}</p>
         <KestrelCollectionDeleteTranslationReasons v-if="translationRefused && report?.translation" :refusals="report.translation" :locale="translation.locale" />
         <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
         <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
-      <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" />
+      <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineElsewhere" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
           <KestrelUiButton variant="danger-primary" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
-          <p>{{ t('list.deleteWorkflowTranslation') }}</p>
+          <p v-if="workflow">{{ t('list.deleteWorkflowTranslation') }}</p>
+          <KestrelUiAlert v-if="report?.shownLive && !translationBlocked" variant="warning">{{ t('list.offlineTranslation', { locale: localeLabel }) }}</KestrelUiAlert>
         </li>
         <li v-if="canDeleteAll" class="collection-delete__choice">
           <KestrelUiButton variant="danger-ghost" :disabled="disabled || allBlocked" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
-          <p>{{ t('list.deleteWorkflowAll') }}</p>
-          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" />
+          <p v-if="workflow">{{ t('list.deleteWorkflowAll') }}</p>
+          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineElsewhere" />
         </li>
       </ul>
 

@@ -19,6 +19,22 @@ vi.mock('./useSchema', () => ({
 }))
 
 describe('useRecordDelete of an entry published in another language', () => {
+  it('is busy while it reads and does not read again for a second click', async () => {
+    const { deps, calls } = fakeDeps([{ status: 'draft' }, { status: 'draft' }])
+    current.deps = deps
+    const form = useRecordDelete({
+      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+    })
+
+    const first = form.onDelete()
+    expect(form.deleting.value).toBe(true)
+    await Promise.all([first, form.onDelete()])
+
+    expect(calls).toHaveLength(2)
+    expect(form.deleting.value).toBe(false)
+  })
+
   it('counts it among those that leave the public site', async () => {
     const { deps } = fakeDeps([{ status: 'draft' }, { status: 'published' }])
     current.deps = deps

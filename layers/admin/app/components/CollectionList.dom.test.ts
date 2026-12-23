@@ -218,13 +218,14 @@ describe('CollectionList bulk bar', () => {
       expect(attempts).toBe(2)
       expect(refusals).toBe(1)
       expect(dialog()?.querySelector('.collection-publish__reason')?.getAttribute('data-tone')).toBe('warning')
-      expect(useToast().items.map((toast) => toast.message)).toContain(en['list.publishDone'].replace('{n}', '1'))
+      expect(useToast().items.map((toast) => toast.message)).not.toContain(en['list.publishDone'].replace('{n}', '1'))
       dialogButton(en['common.close'])?.click()
       await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(useToast().items.map((toast) => toast.message)).toContain(en['list.publishDone'].replace('{n}', '1'))
       wrapper.unmount()
     })
 
-    it('keeps the dialog open after a partial publish with only the failed entries, and toasts the number that went live', async () => {
+    it('keeps the dialog open after a partial publish with only the failed entries, and toasts the total once the dialog closes', async () => {
       useToast().clear()
       let attempts = 0
       unregisterAll.push(registerEndpoint('/api/admin/widgets', {
@@ -259,7 +260,7 @@ describe('CollectionList bulk bar', () => {
       expect(document.body.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(en['list.publishResultTitle'].replace('{n}', '2').replace('{total}', '3'))
       expect(dialog()?.querySelector('.collection-publish__heading')?.textContent).toBe(en['list.publishRefusedHeading'])
       expect([...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))).toEqual(['error', 'warning'])
-      expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['list.publishDone'].replace('{n}', '1')]])
+      expect(useToast().items).toEqual([])
 
       dialogButton(en['list.publishRetryCount'].replace('{n}', '1'))?.click()
       await vi.waitFor(() => expect(rowNames()).toEqual(['Three']))
@@ -269,6 +270,7 @@ describe('CollectionList bulk bar', () => {
       expect(dialog()?.querySelector('.collection-publish__heading')?.textContent).toBe(en['list.publishRefusedHeading'])
       dialogButton(en['common.close'])?.click()
       await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', en['list.publishDone'].replace('{n}', '2')]])
       wrapper.unmount()
     })
 

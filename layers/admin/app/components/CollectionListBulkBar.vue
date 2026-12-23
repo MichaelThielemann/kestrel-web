@@ -10,6 +10,7 @@ const props = defineProps<{
   canUpdate: boolean
   canDelete: boolean
   busy: boolean
+  checking?: boolean
   steps?: readonly BulkStep[]
 }>()
 const emit = defineEmits<{ setStatus: [live: boolean]; step: [name: string]; delete: []; clear: [] }>()
@@ -31,7 +32,7 @@ const actions = computed<BulkAction[]>(() => [
     icon: step.toLive ? 'upload' as const : step.offLive ? 'undo' as const : undefined,
     run: () => emit('step', step.transition.name),
   })),
-  ...(props.canDelete ? [{ key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, run: () => emit('delete') }] : []),
+  ...(props.canDelete ? [{ key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, loading: props.checking === true, run: () => emit('delete') }] : []),
 ])
 </script>
 

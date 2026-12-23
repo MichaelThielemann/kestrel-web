@@ -1,4 +1,4 @@
-import { computed, ref, type ComputedRef } from 'vue'
+import { computed, ref, watch, type ComputedRef } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
@@ -59,16 +59,30 @@ export function useListBatchActions(
 
   const deleteName = computed(() => (deleteIds.value.length === 1 && deleteIds.value[0] !== undefined ? names?.(deleteIds.value[0]) : undefined))
 
-  async function askDelete(ids: string[]) {
-    if (!ids.length) return
+  const checking = ref(false)
+
+  async function askDelete(ids: string[], locale?: string) {
+    if (!ids.length || busy.value) return
     deleteIds.value = ids
     deleteConflicts.value = []
     deleteOutcome.value = null
     const capabilities = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities
-    const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany, live: liveProbe(schema.value, collection.value) })
-    toastUnexpected(deps, r)
-    deleteReport.value = r.ok ? (r.result ?? null) : null
-    deleteOpen.value = true
+    const live = liveProbe(schema.value, collection.value)
+    ops.setBusy(true)
+    checking.value = true
+    try {
+      const r = await runAction(previewBulkDelete, {
+        deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany,
+        live, locales: schema.value?.locales.all, shown: locale,
+        knownPublic: (id) => live !== undefined && stateOf(id) === live.state,
+      })
+      toastUnexpected(deps, r)
+      deleteReport.value = r.ok ? (r.result ?? null) : null
+      deleteOpen.value = true
+    } finally {
+      ops.setBusy(false)
+      checking.value = false
+    }
   }
 
   async function confirmDelete() {
@@ -91,6 +105,15 @@ export function useListBatchActions(
   const publishDone = ref(0)
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
+
+  watch(publishOpen, (isOpen) => {
+    const n = publishDone.value
+    if (isOpen || n === 0) return
+    publishDone.value = 0
+    const chosen = step.value
+    deps.toast.success(chosen === null ? t(publishLive.value ? 'list.publishDone' : 'list.unpublishDone', { n }) : t('list.stepDone', { action: chosen.label, n }))
+  })
+
 
   const publishLive = ref(true)
 
@@ -125,7 +148,7 @@ export function useListBatchActions(
     return [
       ...staying,
       ...(hidden > 0 ? [t(`list.notPublic_${pluralRule(lang.value, hidden)}`, { n: hidden, state: label(target) })] : []),
-      ...(unknown > 0 ? [t(`list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: unknown })] : []),
+      ...(unknown > 0 ? [t(publishIds.value.length === 1 ? 'list.stateUnknown_single' : `list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: unknown })] : []),
     ]
   })
 
@@ -209,7 +232,7 @@ export function useListBatchActions(
   }
 
   return {
-    busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
+    busy, error, errorTone, deleteOpen, deleteReport, deleteName, checking, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
     steps, step, notes, offline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
   }
 }

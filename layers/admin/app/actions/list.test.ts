@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
-import { fakeDeps, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
+import { capabilityResolver } from '../utils/capabilities'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
@@ -138,13 +139,13 @@ describe('bulkSetStatus', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('toasts only the number published when the dialog lists the failures', async () => {
+  it('toasts nothing under a dialog that lists the failures', async () => {
     const { deps, toast } = englishDeps([null, unavailable(), apiError(403, 'forbidden')])
     deps.toast.warning = vi.fn()
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, inline: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith('1 published')
+    expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(deps.toast.warning).not.toHaveBeenCalled()
   })
@@ -313,6 +314,53 @@ describe('previewBulkDelete and the entries that leave the public site', () => {
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: pagesReferrers, live })
 
     expect(result).toMatchObject({ ok: true, result: { offline: 0 } })
+  })
+})
+
+describe('previewBulkDelete and the languages an entry is public in', () => {
+  const live = { field: 'status', state: 'published', locales: ['de', 'en'] }
+
+  it('names the languages the list does not show', async () => {
+    const { deps } = fakeDeps([{ status: 'draft' }, { status: 'published' }])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live, shown: 'de' })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineElsewhere: ['en'], shownLive: false } })
+  })
+
+  it('reads nothing for an entry the list already shows as public', async () => {
+    const { deps, calls } = fakeDeps([])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live, shown: 'de', knownPublic: () => true })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineElsewhere: [], shownLive: true } })
+    expect(calls).toEqual([])
+  })
+
+  it('counts every entry of a routed collection without a publishing step by the addresses the tree has', async () => {
+    const node = (id: string, de: string | null, en: string | null) => ({ id, parent: null, label: id, paths: { de, en }, live: { de: true, en: true } })
+    const { deps } = fakeDeps([[node('a', '/a', '/en/a'), node('b', null, '/en/b'), node('c', null, null)]])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a', 'b', 'c'], capability: undefined, locales: ['de', 'en'], shown: 'de' })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineElsewhere: ['en'] } })
+  })
+
+  it('counts every entry of a routed collection without a publishing step or a tree', async () => {
+    const { deps, calls } = fakeDeps([], capabilityResolver({ ...fullAccessSchema, collections: [{ ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { previewPath: { method: 'POST', path: '/admin/pages/path' }, delete: { method: 'DELETE', path: '/pages/:id' } } }] }))
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a', 'b'], capability: undefined, locales: ['de', 'en'], shown: 'de' })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineElsewhere: [] } })
+    expect(calls).toEqual([])
+  })
+
+  it('says nothing for a collection without a route', async () => {
+    const { deps } = fakeDeps([], capabilityResolver({ ...fullAccessSchema, collections: [{ ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { delete: { method: 'DELETE', path: '/pages/:id' } } }] }))
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, locales: ['de', 'en'], shown: 'de' })
+
+    expect(result.ok && result.result?.offline).toBeFalsy()
   })
 })
 

@@ -116,7 +116,7 @@ function toastStatusOutcome() {
 function toastStatusDone() {
   return defineUiStep<BulkStatusInput, EachReport<unknown>>('toast.summary', (ctx) => {
     const report = eachReport(ctx, 'toast.summary')
-    if (report.succeeded === 0 || (report.failed > 0 && !ctx.input.inline)) return
+    if (report.succeeded === 0 || report.failed > 0 || ctx.input.inline) return
     const { t, toast } = ctx.input.deps
     const { action, live } = ctx.input
     toast.success(action === undefined ? t(live ? 'list.publishDone' : 'list.unpublishDone', { n: report.succeeded }) : t('list.stepDone', { action, n: report.succeeded }))

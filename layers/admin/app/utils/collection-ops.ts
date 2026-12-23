@@ -36,6 +36,10 @@ export interface BatchDeleteReport {
   offline?: number
   /** How many of them could not be read, so that whether they are public is not known. */
   unknownState?: number
+  /** The languages in which entries are public that are not public in the shown one. */
+  offlineElsewhere?: string[]
+  /** Whether an entry is public in the shown language. */
+  shownLive?: boolean
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])

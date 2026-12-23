@@ -59,7 +59,7 @@ const title = computed(() => {
     if (step !== undefined) return t('list.stepResultTitle', { action: step.action, n: props.failures.length, total: props.entries.length })
     return t(props.live ? 'list.publishResultTitle' : 'list.unpublishResultTitle', { n: props.failures.length, total: props.entries.length })
   }
-  if (shown.value.length === 0) return t('list.impossibleTitle', { action: action.value })
+  if (shown.value.length === 0) return t(`list.nothing.${step === undefined ? (props.live ? 'publish' : 'unpublish') : (step.verb ?? 'other')}`, { action: action.value })
   const question = step === undefined ? QUESTIONS[props.live ? 'publish' : 'unpublish'] : QUESTIONS[step.verb ?? '']
   const single = shown.value.length === 1 && first.value !== undefined
   const params = { name: first.value?.name ?? '', n: shown.value.length, action: action.value }
@@ -107,7 +107,7 @@ function close(): void {
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => (v ? emit('update:open', v) : close())">
     <div class="ui-dialog__stack">
       <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
-      <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" />
+      <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" :single="entries.length === 1" />
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
       <KestrelUiAlert v-if="notes.length && !failures.length" variant="info">
         <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>

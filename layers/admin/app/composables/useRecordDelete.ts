@@ -46,13 +46,25 @@ export function useRecordDelete(input: RecordDeleteInput) {
   }
 
   async function onDelete() {
+    if (deleting.value) return
     deleteError.value = null
     deleteConflicts.value = []
     deleteSessionExpired.value = false
-    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(), translationLocale: input.others().length > 0 ? input.locale() : undefined, live: liveProbe(schema.value, input.collection) })
-    toastUnexpected(deps, r)
-    deleteReport.value = r.ok ? (r.result ?? null) : null
-    deleteOpen.value = true
+    const live = liveProbe(schema.value, input.collection)
+    deleting.value = true
+    try {
+      const r = await runAction(previewDeleteRecord, {
+        deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
+        translationLocale: input.others().length > 0 ? input.locale() : undefined,
+        live, locales: schema.value?.locales.all, shown: input.locale(),
+        knownPublic: () => live !== undefined && input.editor()?.savedStatus === live.state,
+      })
+      toastUnexpected(deps, r)
+      deleteReport.value = r.ok ? (r.result ?? null) : null
+      deleteOpen.value = true
+    } finally {
+      deleting.value = false
+    }
   }
 
   async function confirmDelete() {

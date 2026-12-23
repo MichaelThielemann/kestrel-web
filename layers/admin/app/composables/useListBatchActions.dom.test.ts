@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
@@ -190,5 +190,46 @@ describe('useListBatchActions', () => {
 
     expect(actions!.publishName('a')).toBe('Hafen')
     expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: en['list.entryGone'], refused: true, gone: true }])
+  })
+
+  it('is busy while it reads what a delete takes offline, and reads it once for two clicks', async () => {
+    const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { a: [] } }, { status: 'draft' }])
+    current.deps = deps
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow))
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+
+    const first = actions!.askDelete(['a'])
+    expect(actions!.busy.value).toBe(true)
+    await Promise.all([first, actions!.askDelete(['a'])])
+
+    expect(calls).toHaveLength(2)
+    expect(actions!.busy.value).toBe(false)
+  })
+
+  it('says how many it published once, when the dialog closes after a retry', async () => {
+    const { deps, toast } = fakeDeps([{}, Object.assign(new ApiError(503, 'busy', 'TRANSIENT', true)), {}])
+    current.deps = deps
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1, undefined, () => 'draft')
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+
+    await actions!.setStatus(['a', 'b'], true)
+    await actions!.confirmPublish()
+    expect(toast.success).not.toHaveBeenCalled()
+    await actions!.confirmPublish()
+    await nextTick()
+
+    expect(toast.success.mock.calls).toEqual([[en['list.publishDone'].replace('{n}', '2')]])
   })
 })

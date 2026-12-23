@@ -39,12 +39,23 @@ describe('CollectionPublishDialog', () => {
     expect(title()).toBe(en['list.stepTitle'].replace('{n}', '2').replace('{action}', 'Send back'))
   })
 
+  it('says there is nothing to unpublish without a step', async () => {
+    await open({ entries: [], live: false })
+    expect(title()).toBe(en['list.nothing.unpublish'])
+  })
+
+  it('keeps the name of a step of the project when there is nothing to do', async () => {
+    await open({ entries: [], step: { ...step, action: 'Send back', verb: undefined } })
+    expect(title()).toBe(en['list.nothing.other'].replace('{action}', 'Send back'))
+  })
+
   it.each([
-    ['without a step', { live: false }, 'Unpublish'],
-    ['for a step', { step: { ...step, verb: 'approve', action: 'Approve' } }, 'Approve'],
-  ])('says in its title that nothing can be done %s', async (_case, props, action) => {
-    await open({ entries: [], ...props })
-    expect(title()).toBe(en['list.impossibleTitle'].replace('{action}', action))
+    ['publish', 'list.nothing.publish'],
+    ['unpublish', 'list.nothing.unpublish'],
+    ['approve', 'list.nothing.approve'],
+  ] as const)('says there is nothing to %s', async (verb, key) => {
+    await open({ entries: [], step: { ...step, verb } })
+    expect(title()).toBe(en[key])
   })
 
   it('lists refused and retried entries as rows', async () => {

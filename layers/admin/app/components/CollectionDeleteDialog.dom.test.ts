@@ -20,6 +20,44 @@ const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 describe('CollectionDeleteDialog', () => {
   const offlineText = (n: number) => (n === 1 ? en['list.offline_one'] : en['list.offline_other']).replace('{n}', String(n))
 
+  const render = async (props: Record<string, unknown>) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({}), ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    return document.body.textContent ?? ''
+  }
+  const translation = { locale: 'de', others: ['en'], defaultLocale: 'de' }
+
+  it('keeps the sentence to the delete of all languages without a publishing step too', async () => {
+    await render({ report: reportOf({ offline: 1, offlineElsewhere: ['en'], shownLive: false }), translation, canDeleteAll: true })
+
+    const [only, all] = [...document.body.querySelectorAll('.collection-delete__choice')]
+    expect(all?.textContent).toContain('(EN)')
+    expect(only?.querySelector('.ui-alert')).toBeNull()
+  })
+
+  it('says of the translation button that the language goes offline when it is live', async () => {
+    await render({ report: reportOf({ offline: 1, offlineElsewhere: [], shownLive: true }), translation, canDeleteAll: true })
+
+    const [only] = [...document.body.querySelectorAll('.collection-delete__choice')]
+    expect(only?.textContent).toContain(en['list.offlineTranslation'].replace('{locale}', 'DE'))
+  })
+
+  it('speaks of the one entry without a number', async () => {
+    expect(await render({ report: reportOf({ count: 1, offline: 1 }) })).toContain(en['list.offline_single'])
+  })
+
+  it('says an unknown state of the one entry without a number', async () => {
+    expect(await render({ report: reportOf({ count: 1, unknownState: 1 }) })).toContain(en['list.stateUnknown_single'])
+  })
+
+  it('keeps the note about the only translation plain and speaks of no translations after it', async () => {
+    const text = await render({ translation: { locale: 'de', others: [], defaultLocale: 'de' }, collection: 'pages', report: reportOf({ offline: 1 }) })
+    const note = [...document.body.querySelectorAll('.ui-dialog__body p')].find((p) => p.textContent === en['list.deleteLastTranslationNote'])
+
+    expect(note?.closest('.ui-alert')).toBeNull()
+    expect(text).not.toContain(en['list.trashSummary'])
+  })
+
   it.each([1, 2])('says that %i published entries are no longer reachable afterwards', async (offline) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ count: 3, offline }) },
@@ -65,8 +103,8 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     const [only, all] = [...document.body.querySelectorAll('.collection-delete__choice')]
-    expect(all?.textContent).toContain(offlineText(1))
-    expect(only?.textContent).not.toContain(offlineText(1))
+    expect(all?.textContent).toContain(en['list.offline_single'])
+    expect(only?.textContent).not.toContain(en['list.offline_single'])
   })
 
   it('warns about unverified references only when the collection has a referrers route', async () => {
