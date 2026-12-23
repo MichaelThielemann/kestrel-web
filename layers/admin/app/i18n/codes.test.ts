@@ -63,7 +63,7 @@ async function codesOf(name: string, list: string): Promise<string[]> {
 
 const catalogs = { en: Object.keys(en), de: Object.keys(de) }
 
-describe('the codes of the installed kestrel packages', () => {
+describe('the code lists the installed kestrel packages export under a name ending in _CODES or _REASONS', () => {
   it('finds the lists the admin words', () => {
     expect(lists.map(({ list }) => list)).toEqual(expect.arrayContaining(Object.keys(wordings)))
   })
