@@ -89,4 +89,30 @@ describe('MediaLibrary with nothing in it', () => {
     expect(type(en['mediaToolbar.filterAll'])?.attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(false)
   })
+
+  it('puts the message of an empty type filter above the folders', async () => {
+    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'brand', count: 0 }] }))
+    const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-brand"]').exists()).toBe(true))
+    const video = wrapper.findAll('.media-toolbar__filter .ui-btngroup__item').find((item) => item.text() === en['mediaToolbar.filterVideos'])
+
+    await video?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.ui-empty.media-library__empty').exists()).toBe(true))
+
+    const html = wrapper.get('.media-library__items').html()
+    expect(html.indexOf('media-library__empty')).toBeLessThan(html.indexOf('data-test="folder-brand"'))
+  })
+
+  it('shows the loading line of the UI kit while the listing is on its way', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: async () => { await gate; return { items: [], total: 0 } } }))
+    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(wrapper.find('.media-library__items .ui-loading-text').exists()).toBe(true))
+    expect(wrapper.get('.media-library__items .ui-loading-text').text()).toBe(en['media.loading'])
+    release()
+  })
 })

@@ -165,6 +165,26 @@ describe('MediaTable origin label', () => {
   })
 })
 
+describe('MediaTable marks of a file', () => {
+  it('stands the marks together in one row below the name', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [libraryItem(file({ alt: null, provenance: { origin: 'ai' } }))], isSelected: () => false },
+    })
+
+    const marks = wrapper.get('.media-table__marks')
+    expect(marks.find('.media-alt-missing').exists()).toBe(true)
+    expect(marks.find('.media-table__ai').exists()).toBe(true)
+  })
+
+  it('gives a folder name the tooltip of clipped text', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [{ type: 'folder', folder: { path: 'brand', name: 'brand', count: 1 } }], isSelected: () => false },
+    })
+
+    expect(wrapper.get('[data-test="row-folder-brand"] .ui-clipped--wrap').text()).toBe('brand')
+  })
+})
+
 describe('MediaTable double click', () => {
   it('selects on the first click of a double click and ignores the second, so the dblclick opens a selected file', async () => {
     const wrapper = await mountSuspended(MediaTable, {

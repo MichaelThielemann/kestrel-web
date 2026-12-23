@@ -56,6 +56,7 @@ const mediaLibraryRef = ref<HTMLElement | null>(null)
 const usageHidesAll = computed(() => usage.filter.value !== 'all' && !usagePending.value && files.value.length > 0 && !items.value.some((item) => item.type === 'file'))
 const defaultType = acceptTypeFilter(lib.acceptPatterns)
 const typeChosen = computed(() => lib.typeFilter.value !== defaultType)
+const typeEmpty = computed(() => typeChosen.value && !files.value.length && !loading.value && !error.value && !(view.value === 'grid' && gridTileUploads.value.length))
 function onResetFilters() {
   lib.setTypeFilter(defaultType)
   usage.setFilter('all')
@@ -257,6 +258,8 @@ defineExpose({ clearSelection: selection.clearListed })
           <span class="media-library__alert-row"><KestrelUiMessageLines :text="error" /><KestrelUiButton v-if="lib.loadFailed.value" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></span>
         </KestrelUiAlert>
         <template v-else>
+        <KestrelMediaNoResults v-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable data-test="media-usage-empty" @reset="onResetFilters" />
+        <KestrelMediaNoResults v-else-if="typeEmpty" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable @reset="onResetFilters" />
         <KestrelMediaGrid v-if="showList && view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :search-term="searchActive && searchListed ? search : ''" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection" :tile-menu="tileMenu" :usage-of="usageOf" :usage-pending="usagePending"
@@ -265,11 +268,10 @@ defineExpose({ clearSelection: selection.clearListed })
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection"
           :all-selected="selection.allSelected.value" :some-selected="selection.someSelected.value" :tile-menu="tileMenu" :usage-of="usageOf" :usage-pending="usagePending"
           @tile-menu="onTileMenu" @navigate="lib.navigate" @select="onSelect" @select-all="(on) => (on ? selection.selectAll() : selection.deselectAll())" @open="onOpenItem" @sort="lib.setSort" @dragstart="onItemDragStart" @dragend="onItemDragEnd" />
-        <p v-if="loading && !files.length" class="media-library__empty" :class="{ 'media-library__empty--after': showList }" role="status">{{ t('media.loading') }}</p>
-        <p v-else-if="!items.length && listedItems.length && usagePending" class="media-library__empty" role="status">{{ t('media.usage.loading') }}</p>
-        <KestrelMediaNoResults v-else-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable data-test="media-usage-empty" @reset="onResetFilters" />
+        <KestrelUiLoadingText v-if="loading && !files.length" class="media-library__empty" :class="{ 'media-library__empty--after': showList }">{{ t('media.loading') }}</KestrelUiLoadingText>
+        <KestrelUiLoadingText v-else-if="!items.length && listedItems.length && usagePending" class="media-library__empty">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
         <KestrelMediaEmpty v-else-if="libraryEmpty" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :accept="lib.accept" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
-        <KestrelMediaNoResults v-else-if="(!items.length || (typeChosen && !files.length)) && !(view === 'grid' && gridTileUploads.length)" :type-filter="lib.typeFilter.value" :searching="searchActive" :resettable="typeChosen" @reset="onResetFilters" />
+        <KestrelMediaNoResults v-else-if="!items.length && !usageHidesAll && !typeEmpty && !(view === 'grid' && gridTileUploads.length)" :type-filter="lib.typeFilter.value" :searching="searchActive" :resettable="false" />
         </template>
       </div>
     </KestrelUiMenu>
@@ -358,6 +360,7 @@ defineExpose({ clearSelection: selection.clearListed })
   .media-library__main--tree :deep(.media-pathbar__segments) { display: none; }
 }
 .media-library__items {
+  container: media-items / inline-size;
   --media-library-pad: var(--k-space-8);
   --ui-table-sticky-top: calc(-1 * var(--media-library-pad));
   flex: 1 1 auto;
@@ -373,5 +376,5 @@ defineExpose({ clearSelection: selection.clearListed })
 .media-library__dismissible { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 p.media-library__empty--after { padding-block: var(--k-space-16); }
-p.media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; }
+p.media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; justify-content: center; }
 </style>

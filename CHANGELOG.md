@@ -1798,10 +1798,16 @@
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that, and `RowList.vue` takes `plain` for rows
   without lines between them. A wrapped usage row has room above and below, and its language stays with its title.
+- The media table follows the width of its column, not the width of the screen: dimensions move out first, then the
+  other columns into the name cell, and at the narrowest the size too. The marks of a file stand in one row below its
+  name. A folder name breaks between words or at a hyphen, else it ends in an ellipsis and shows in full on hover, in
+  the table and on the tiles. `ui/Clipped.vue` takes `wrap` and `focusable`.
 - The replace and crop buttons over the viewer's preview wrap instead of covering each other.
 - A narrow selection bar says "Select all" and keeps the label of the delete button whole (`BulkAction.short`;
   `media.selection.selectAllShort` and `selectAllShortName` are new). An action that leaves a selection bar after it has
   run passes focus to the next one.
+- A type or use filter that empties a media listing says so above the folders, and the loading lines of the listing are
+  `KestrelUiLoadingText`.
 - German says "Alternativtext" everywhere in the media area.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,

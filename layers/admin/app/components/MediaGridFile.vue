@@ -60,7 +60,7 @@ const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchT
   <KestrelMediaAltMissing v-if="altMissing" />
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
   <span v-if="hit" class="media-grid__hit" data-test="text-hit">{{ t(`media.search.hit.${hit}`) }}</span>
-  <span v-if="showFolder" class="media-grid__folder"><bdi>{{ folderLabel }}</bdi></span>
+  <span v-if="showFolder" class="media-grid__folder"><KestrelUiClipped wrap :focusable="false" :text="folderLabel"><bdi>{{ folderLabel }}</bdi></KestrelUiClipped></span>
   <KestrelMediaUsageMark v-if="usage !== undefined" class="media-grid__usage" :count="usage" :pending="usagePending" />
 </template>
 
@@ -115,5 +115,5 @@ const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchT
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }
 .media-grid__hit { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
-.media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); overflow-wrap: anywhere; margin-block-start: calc(var(--k-space-4) * -1); }
+.media-grid__folder { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); margin-block-start: calc(var(--k-space-4) * -1); }
 </style>

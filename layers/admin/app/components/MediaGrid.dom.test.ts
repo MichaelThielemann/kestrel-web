@@ -305,6 +305,18 @@ describe('MediaGrid double click', () => {
   })
 })
 
+describe('MediaGrid long folder names', () => {
+  it('clips the name of a folder tile between words, without a tab stop inside the tile', async () => {
+    const wrapper = await mountSuspended(MediaGrid, {
+      props: { items: [{ type: 'folder', folder: { path: 'brand', name: 'brand', count: 1 } }], isSelected: () => false },
+    })
+
+    const name = wrapper.get('[data-test="folder-brand"] .media-grid__name .ui-clipped')
+    expect(name.classes()).toContain('ui-clipped--wrap')
+    expect(name.attributes('tabindex')).toBeUndefined()
+  })
+})
+
 describe('MediaGrid folder line', () => {
   const nested = file({ id: 'nested-file', filename: 'logo.png', folder: 'brand/2026' })
   const top = file({ id: 'top-file', filename: 'top.png', folder: '' })

@@ -114,7 +114,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           <span class="media-grid__thumb-wrap">
             <span class="media-grid__thumb media-grid__thumb--folder" aria-hidden="true"><KestrelUiIcon name="folder" :size="40" /></span>
           </span>
-          <span class="media-grid__name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></span>
+          <span class="media-grid__name"><KestrelUiClipped wrap :focusable="false" :text="item.folder.name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></KestrelUiClipped></span>
         </KestrelUiButton>
       </li>
     </template>
@@ -192,7 +192,6 @@ function uploadProcessing(upload: UploadItem): boolean {
   .media-grid__tile:hover :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line) var(--k-border-strong); }
 }
 .media-grid__tile[aria-pressed='true'] :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line-strong) var(--k-bg-surface), 0 0 0 calc(2 * var(--k-line-strong)) var(--k-accent); }
-.media-grid__tile[aria-pressed='true'] :deep(.media-grid__name) { font-weight: var(--k-weight-semibold); }
 .media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: var(--k-space-6); }
 .media-grid__tile.is-drop-target :deep(.media-grid__thumb-wrap) { outline: var(--k-line-strong) dashed var(--k-accent); outline-offset: calc(-1 * var(--k-line-strong)); background: var(--k-accent-tint); }
 .media-grid__tile[aria-disabled='true'] { cursor: not-allowed; }
