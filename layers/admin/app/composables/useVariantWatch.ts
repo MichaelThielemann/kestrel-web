@@ -61,18 +61,12 @@ export function useVariantWatch() {
       if (disposed) return
       let changed = false
       for (const item of page.items) {
+        if (!tracked.value.has(item.id)) continue
         const previous = results.value.get(item.id)
         if (!previous || previous.variantCounts.pending !== item.variantCounts.pending || previous.available !== item.available) changed = true
         results.value.set(item.id, { variants: item.variants, variantCounts: item.variantCounts, available: item.available })
         const settled = item.available !== false && item.variantCounts.pending === 0
-        if (settled) {
-          tracked.value.delete(item.id)
-          const cbs = callbacks.get(item.id)
-          callbacks.delete(item.id)
-          const counts = item.variantCounts
-          if (counts.error + counts.failed > 0) cbs?.onFailed?.()
-          else cbs?.onReady?.()
-        }
+        if (settled) finish(item.id, item.variantCounts)
       }
       if (changed) { step = 0; lastChangeAt = Date.now() }
     } catch (e) {
@@ -85,6 +79,24 @@ export function useVariantWatch() {
       return
     }
     schedule(nextDelay())
+  }
+
+  function finish(id: string, counts: MediaVariantCounts) {
+    tracked.value.delete(id)
+    const cbs = callbacks.get(id)
+    callbacks.delete(id)
+    if (counts.error + counts.failed > 0) cbs?.onFailed?.()
+    else cbs?.onReady?.()
+  }
+
+  function settle(id: string, counts: MediaVariantCounts) {
+    results.value.delete(id)
+    stalled.value.delete(id)
+    if (tracked.value.has(id)) finish(id, counts)
+  }
+
+  function isAwaited(id: string): boolean {
+    return callbacks.has(id)
   }
 
   function track(id: string, cbs?: VariantTrackCallbacks) {
@@ -132,5 +144,5 @@ export function useVariantWatch() {
     if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler)
   })
 
-  return { track, pause, release, entryFor, isStalled, hasPending, results, stalled }
+  return { track, settle, isAwaited, pause, release, entryFor, isStalled, hasPending, results, stalled }
 }

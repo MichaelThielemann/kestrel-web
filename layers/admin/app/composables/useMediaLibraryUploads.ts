@@ -25,8 +25,22 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   const { folder, view, files, listedIds, fetchLibrary, t, root } = options
   const preview = useUploadPreview()
   const variantWatch = useVariantWatch()
+  const followed = new Set<string>()
   watch(files, (list) => {
-    for (const file of list) if ((file.variantCounts?.pending ?? 0) > 0) variantWatch.track(file.id)
+    const present = new Set<string>()
+    for (const { id, variantCounts, available } of list) {
+      present.add(id)
+      if (!variantCounts) continue
+      if (variantCounts.pending > 0) {
+        followed.add(id)
+        variantWatch.track(id)
+      } else if (available !== false) variantWatch.settle(id, variantCounts)
+    }
+    for (const id of followed) {
+      if (present.has(id)) continue
+      followed.delete(id)
+      if (!variantWatch.isAwaited(id)) variantWatch.release(id)
+    }
   }, { immediate: true })
   const { message: announcement, announce } = useLiveAnnouncer<VariantResult>((results) => variantAnnouncement(results, t))
 

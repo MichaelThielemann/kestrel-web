@@ -37,6 +37,11 @@ export function storedVariantChip(file: { variantCounts?: MediaVariantCounts }) 
   return { state: 'failed' as const, stalled: false, done: counts.done, total: variantTotal(counts) }
 }
 
+/** The chip of a listed file: from what was polled for it or its delayed mark, else from its list entry. */
+export function fileChip(file: { variantCounts?: MediaVariantCounts }, polled: { variantCounts: MediaVariantCounts; available?: boolean } | undefined, stalled: boolean) {
+  return polled || stalled ? variantChip(polled, stalled) : storedVariantChip(file)
+}
+
 export function pickVariantThumb(variants: readonly MediaVariant[]): MediaVariant | null {
   let best: MediaVariant | null = null
   for (const variant of variants) {

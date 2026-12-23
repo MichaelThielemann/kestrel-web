@@ -557,6 +557,8 @@
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
 - The media library shows the progress of the listed images that are still being rendered, also after a reload. The crop
+- The media library shows the progress of the listed images that are still being rendered, in the grid and in the table,
+  also after a reload. The crop
   editor says that the crop is saved while it waits, and its notice of a slow rendering stays until it is dismissed.
 - The preview of a stored version shows a placeholder where `<KestrelImage>` has an image the media library no longer
   has. Projects replace it

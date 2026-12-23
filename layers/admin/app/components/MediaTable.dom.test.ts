@@ -268,3 +268,21 @@ describe('MediaTable alternative text warning', () => {
     expect(wrapper.find('[data-test="row-file-s"] [data-test="media-alt-missing"]').exists()).toBe(false)
   })
 })
+
+describe('MediaTable with images still being rendered', () => {
+  const polled: VariantWatchEntry = { variants: [], variantCounts: { done: 7, pending: 6, error: 0, failed: 0 }, available: true }
+
+  it('shows the progress in the row of a followed file', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [libraryItem(file())], isSelected: () => false, variantOverride: new Map([['f1', polled]]) },
+    })
+    expect(wrapper.get('[data-test="row-file-f1"] .media-variant-chip').text()).toContain('7/13')
+  })
+
+  it('marks a file whose variants are delayed', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [libraryItem(file())], isSelected: () => false, variantOverride: new Map([['f1', polled]]), stalledIds: new Set(['f1']) },
+    })
+    expect(wrapper.find('[data-test="row-file-f1"] .media-variant-chip--stalled').exists()).toBe(true)
+  })
+})

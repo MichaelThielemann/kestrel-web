@@ -5,7 +5,7 @@ import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin, provenanceShortKey } from '../utils/provenance'
 import { altTextMissing, folderOrigin, typeLabel } from '../utils/library'
 import { textHit } from '../utils/text-hit'
-import { storedVariantChip, variantChip } from '../utils/variant-state'
+import { fileChip } from '../utils/variant-state'
 import { dimensionsLabel } from '../utils/media-crop'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -16,7 +16,7 @@ const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
-const chip = computed(() => (props.fresh || props.stalled ? variantChip(props.fresh, props.stalled === true) : storedVariantChip(props.file)))
+const chip = computed(() => fileChip(props.file, props.fresh, props.stalled === true))
 const chipText = useVariantChipText(() => chip.value ?? { state: 'pending' })
 const chipNote = computed(() => (chip.value && (chip.value.state === 'failed' || chip.value.stalled) ? chipText.fullText.value : null))
 const folderLabel = computed(() => folderOrigin(props.file.folder, t('media.topLevel')))

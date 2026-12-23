@@ -3,6 +3,7 @@ import { nameParts } from '../utils/name-parts'
 import { altTextMissing, folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
 import { isPickGated } from '../utils/media-insert'
+import { fileChip } from '../utils/variant-state'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { dimensionsLabel } from '../utils/media-crop'
 import type { MediaItem } from '#kestrel-admin/types/api'
@@ -25,6 +26,7 @@ const props = defineProps<{
   upLabel?: string
   pick?: boolean
   variantOverride?: ReadonlyMap<string, VariantWatchEntry>
+  stalledIds?: ReadonlySet<string>
   storedIds?: ReadonlySet<string>
   acceptPatterns?: readonly string[] | null
   typeRefusedLabel?: string
@@ -70,6 +72,7 @@ function onFileOpen(item: LibraryItem, pointer = false) {
   if (blockedFile(item)) return
   emit('open', item, pointer)
 }
+const chipFor = (f: MediaItem) => fileChip(f, props.variantOverride?.get(f.id), props.stalledIds?.has(f.id) === true)
 const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
 const { formatDateTime } = useAdminFormat()
 const uploaded = (f: MediaItem) => formatDateTime(f.createdAt)
@@ -137,6 +140,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
             <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
             <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
+            <KestrelMediaVariantChip v-else-if="chipFor(item.file)" class="media-table__variant-chip" v-bind="chipFor(item.file)!" />
           </td>
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder"><bdi>{{ folderLabel(item.file) }}</bdi></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
@@ -156,7 +160,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 
 <style lang="scss" scoped>
 .media-table__ai,
-.media-table__alt { margin-inline-start: var(--k-space-6); }
+.media-table__alt,
+.media-table__variant-chip { margin-inline-start: var(--k-space-6); }
 .media-table__row { cursor: pointer; }
 @media (hover: hover) {
   .media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
