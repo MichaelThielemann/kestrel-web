@@ -63,6 +63,23 @@ describe('MediaFolderTree rows', () => {
   })
 })
 
+describe('MediaFolderTree row layout', () => {
+  it('draws all media with a picture icon and every folder with a folder icon', async () => {
+    const wrapper = await mountTree()
+
+    expect(wrapper.get('[data-test="tree-root"] .media-folders__icon').attributes('data-icon')).toBe('image')
+    expect(wrapper.get('[data-test="tree-brand"] .media-folders__icon').attributes('data-icon')).toBe('folder')
+  })
+
+  it('starts every row with its icon and puts the chevron of a folder with subfolders after the name', async () => {
+    const wrapper = await mountTree()
+
+    for (const row of wrapper.findAll('[role="treeitem"]')) expect(row.element.firstElementChild?.classList.contains('media-folders__icon')).toBe(true)
+    expect(wrapper.get('[data-test="tree-brand"] .media-folder-name').element.nextElementSibling?.getAttribute('data-test')).toBe('tree-toggle')
+    expect(wrapper.find('[data-test="tree-events"] [data-test="tree-toggle"]').exists()).toBe(false)
+  })
+})
+
 describe('MediaFolderTree actions', () => {
   it('navigates to the folder of a clicked row, and to the top level for all media', async () => {
     const wrapper = await mountTree({ folder: 'events' })

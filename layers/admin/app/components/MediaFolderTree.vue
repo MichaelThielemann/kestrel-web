@@ -151,11 +151,11 @@ onUnmounted(() => { items.clear() })
           @keydown="onKeydown($event, row, index)"
           @focusin="focusedPath = row.path"
         >
-          <span class="media-folders__chevron" aria-hidden="true" data-test="tree-toggle" @click.stop="row.hasChildren && setExpanded(row.path, !row.expanded)">
-            <KestrelUiIcon v-if="row.hasChildren" :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
-          </span>
-          <KestrelUiIcon name="folder" :size="16" class="media-folders__icon" aria-hidden="true" />
+          <KestrelUiIcon :name="row.root ? 'image' : 'folder'" :size="16" class="media-folders__icon" aria-hidden="true" />
           <KestrelMediaFolderName :name="row.name" />
+          <span v-if="row.hasChildren" class="media-folders__chevron" aria-hidden="true" data-test="tree-toggle" @click.stop="setExpanded(row.path, !row.expanded)">
+            <KestrelUiIcon :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
+          </span>
           <template v-if="countOf(row) !== null">
             <span class="media-folders__count" aria-hidden="true">{{ formatCount(countOf(row) ?? 0) }}</span>
             <span class="media-folders__vh">{{ t(countOf(row) === 1 ? 'media.folders.fileCount' : 'media.folders.fileCountPlural', { n: formatCount(countOf(row) ?? 0) }) }}</span>
@@ -196,8 +196,8 @@ onUnmounted(() => { items.clear() })
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-block-size: var(--k-h-control);
-    padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-12);
+    min-block-size: var(--k-h-panel-head);
+    padding: 0 var(--k-space-6) 0 var(--k-space-12);
     border-block-end: var(--k-line) solid var(--k-border);
   }
 
@@ -224,7 +224,7 @@ onUnmounted(() => { items.clear() })
     gap: var(--k-space-8);
     min-block-size: var(--k-h-row);
     padding-block: 0;
-    padding-inline: calc(var(--k-space-4) + var(--depth, 0) * var(--k-space-16)) var(--k-space-8);
+    padding-inline: calc(var(--k-space-8) + var(--depth, 0) * var(--k-space-16)) var(--k-space-8);
     border-radius: var(--k-radius-md);
     color: var(--k-text);
     font-size: var(--k-text-md);
@@ -274,7 +274,7 @@ onUnmounted(() => { items.clear() })
     }
   }
 
-  &__icon { flex: none; color: var(--k-text-secondary); }
+  &__icon { flex: none; color: var(--k-text-muted); }
 
   &__count {
     flex: none;
