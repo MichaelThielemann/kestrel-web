@@ -1732,8 +1732,10 @@
   `insights.graph.legend`, `legendContract`, `legendOptional`, `legendEvent`, `legendPipeline` and `legendTrigger`.
   Event connections are drawn in the visited link colour, pipeline connections dash-dot, the nodes have larger names,
   and the details panel is 288 px wide.
-- In Insights a default in force is marked in neutral grey instead of blue, configuration values are set in 14 px,
-  and a link that stands alone in a table cell is underlined only on hover and focus.
+- In Insights a default in force reads "Default active" on a module's page as in the configuration table (the admin
+  strings `insights.default` and `insights.defaultFromSource` are gone), is marked in neutral grey instead of blue,
+  configuration values are set in 14 px, and a link that stands alone in a table cell is underlined only on hover and
+  focus.
 - The count on System in the collapsed rail and on a phone sits above its icon inside the rail instead of being cut at
   the rail's edge, and reads `99+` above 99.
 - Page heads behave alike at every width: title, the page's buttons, then search, bell and account stay in the first

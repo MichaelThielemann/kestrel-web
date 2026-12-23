@@ -27,7 +27,7 @@ describe('InsightsConfigVariables', () => {
     expect(rows[0]!.text()).toContain(en['insights.set'])
 
     expect(pill(rows[1]!).attributes('data-variant')).toBe('muted')
-    expect(rows[1]!.text()).toContain(en['insights.default'])
+    expect(rows[1]!.text()).toContain(en['insights.config.statusDefault'])
     expect(pill(rows[1]!).attributes('title')).toBeUndefined()
     expect(pill(rows[1]!).attributes('tabindex')).toBe('0')
     expect(pill(rows[0]!).attributes('tabindex')).toBeUndefined()
@@ -80,6 +80,8 @@ describe('InsightsConfigVariables', () => {
     expect(pills[0]!.find('.ui-badge__dot').exists()).toBe(true)
     expect(pills[0]!.text()).toBe(en['insights.set'])
     expect(pills[2]!.find('.ui-badge__icon').exists()).toBe(true)
+    expect(pills[1]!.find('.ui-badge__icon').exists()).toBe(true)
+    expect(pills[1]!.find('.ui-badge__dot').exists()).toBe(false)
   })
 
   it('keeps a short scalar value (number, boolean, enum) on one line instead of breaking it apart', async () => {
@@ -115,7 +117,7 @@ describe('InsightsConfigVariables', () => {
     const pill = row.get('.insights-config__status .ui-badge')
 
     expect(pill.attributes('data-variant')).toBe('muted')
-    expect(row.text()).toContain('Default · Preset')
+    expect(row.text()).toContain(en['insights.config.statusDefaultFrom'].replace('{source}', en['insights.source.preset']))
     await pill.trigger('focus')
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'))
     wrapper.unmount()

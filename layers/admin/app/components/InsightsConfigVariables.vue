@@ -16,10 +16,7 @@ function statusVariant(v: InsightsConfigVariable): 'success' | 'danger' | 'muted
 }
 
 function statusLabel(v: InsightsConfigVariable): string {
-  const status = effectiveConfigStatus(v)
-  if (status === 'set') return t('insights.set')
-  if (status === 'default') return v.source === undefined ? t('insights.default') : t('insights.defaultFromSource', { source: configSourceLabel(v.source, t) })
-  return t('insights.notSet')
+  return effectiveConfigStatus(v) === 'set' ? t('insights.set') : t('insights.notSet')
 }
 
 function statusHint(v: InsightsConfigVariable): string | undefined {
@@ -61,7 +58,8 @@ const wrapper = computed(() => (props.scroll
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
             <td class="insights-config__status">
               <KestrelUiTooltip touch :disabled="!statusHint(v)">
-                <KestrelUiBadge :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'" :tabindex="statusHint(v) ? 0 : undefined">{{ statusLabel(v) }}</KestrelUiBadge>
+                <KestrelInsightsConfigStatus v-if="effectiveConfigStatus(v) === 'default'" :variable="v" category="default" tabindex="0" />
+                <KestrelUiBadge v-else :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'">{{ statusLabel(v) }}</KestrelUiBadge>
                 <template #content>{{ statusHint(v) }}</template>
               </KestrelUiTooltip>
             </td>
