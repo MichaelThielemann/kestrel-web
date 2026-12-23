@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
@@ -117,5 +117,22 @@ describe('WorkflowDialog', () => {
     await nextTick()
     expect(wrapper.emitted('cancel')).toHaveLength(1)
     expect(wrapper.emitted('run')).toBeUndefined()
+  })
+
+  it.each([false, true])('asks before closing drops a typed comment (discard: %s)', async (discard) => {
+    const confirm = vi.fn(() => discard)
+    vi.stubGlobal('confirm', confirm)
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const wrapper = await open({ kind: 'run', action: 'Approve', comment: 'optional' })
+    const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
+    area.value = 'why'
+    area.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    button(en['common.cancel'])?.click()
+    await nextTick()
+
+    expect(confirm).toHaveBeenCalledWith(en['editor.discardConfirm'])
+    expect(wrapper.emitted('cancel')).toEqual(discard ? [[]] : undefined)
   })
 })

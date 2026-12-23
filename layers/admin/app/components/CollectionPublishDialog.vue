@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   busy?: boolean
   failures?: readonly PublishFailure[]
   done?: number
-  step?: { action: string, toLive: boolean, comment: 'none' | 'optional' | 'required' }
+  step?: { action: string, toLive: boolean, offLive?: boolean, verb?: string, comment: 'none' | 'optional' | 'required' }
   live?: boolean
   notes?: readonly string[]
   offline?: number
@@ -39,24 +39,39 @@ function confirm(): void {
 }
 
 const { t } = useT()
+
+const QUESTIONS: Readonly<Record<string, readonly [string, string]>> = {
+  publish: ['list.publishTitle', 'list.publishTitlePlural'],
+  unpublish: ['list.unpublishTitle', 'list.unpublishTitlePlural'],
+  finish: ['list.finishTitle', 'list.finishTitlePlural'],
+  reopen: ['list.reopenTitle', 'list.reopenTitlePlural'],
+  submit: ['list.submitTitle', 'list.submitTitlePlural'],
+  approve: ['list.approveTitle', 'list.approveTitlePlural'],
+  reject: ['list.rejectTitle', 'list.rejectTitlePlural'],
+}
 const { formatDateTime } = useAdminFormat()
 
 const shown = computed(() => (props.failures.length ? props.entries.filter((entry) => props.failures.some((failure) => failure.id === entry.id)) : props.entries))
 const first = computed(() => shown.value[0])
 const title = computed(() => {
   const step = props.step
-  if (step !== undefined) {
-    if (props.failures.length) return t('list.stepResultTitle', { action: step.action, n: props.failures.length, total: props.entries.length })
-    if (shown.value.length === 0) return t('workflow.runTitle', { action: step.action })
-    return shown.value.length === 1 && first.value ? t('list.stepTitleOne', { name: first.value.name, action: step.action }) : t('list.stepTitle', { n: shown.value.length, action: step.action })
+  if (props.failures.length) {
+    if (step !== undefined) return t('list.stepResultTitle', { action: step.action, n: props.failures.length, total: props.entries.length })
+    return t(props.live ? 'list.publishResultTitle' : 'list.unpublishResultTitle', { n: props.failures.length, total: props.entries.length })
   }
-  if (props.failures.length) return t(props.live ? 'list.publishResultTitle' : 'list.unpublishResultTitle', { n: props.failures.length, total: props.entries.length })
-  if (shown.value.length === 0) return t('workflow.runTitle', { action: action.value })
-  if (shown.value.length === 1 && first.value) return t(props.live ? 'list.publishTitle' : 'list.unpublishTitle', { name: first.value.name })
-  return t(props.live ? 'list.publishTitlePlural' : 'list.unpublishTitlePlural', { n: shown.value.length })
+  if (shown.value.length === 0) return t('list.impossibleTitle', { action: action.value })
+  const question = step === undefined ? QUESTIONS[props.live ? 'publish' : 'unpublish'] : QUESTIONS[step.verb ?? '']
+  const single = shown.value.length === 1 && first.value !== undefined
+  const params = { name: first.value?.name ?? '', n: shown.value.length, action: action.value }
+  if (question !== undefined) return t(question[single ? 0 : 1], params)
+  return t(single ? 'list.stepTitleOne' : 'list.stepTitle', params)
 })
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
+const icon = computed(() => {
+  if (props.step === undefined) return props.live ? 'upload' as const : 'undo' as const
+  return props.step.toLive ? 'upload' as const : props.step.offLive ? 'undo' as const : undefined
+})
 const confirmLabel = computed(() => (props.step !== undefined && shown.value.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: shown.value.length })))
 const failedSummary = computed(() => {
   const params = { done: props.done, n: props.failures.length }
@@ -82,11 +97,14 @@ const refusedRows = computed(() => rows.value.filter((row) => row.refused))
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.value, props.failures])
 
-useUnsavedInput(() => props.open && comment.value.trim() !== '')
+const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '')
+function close(): void {
+  if (mayClose()) emit('update:open', false)
+}
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
+  <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => (v ? emit('update:open', v) : close())">
     <div class="ui-dialog__stack">
       <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
       <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" />
@@ -99,24 +117,24 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
         <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
           <template v-if="failures.length">
-            <ul v-if="retryRows.length" class="collection-publish__rows" role="list">
+            <KestrelUiRowList v-if="retryRows.length">
               <li v-for="row in retryRows" :key="row.item.key" class="collection-publish__row">
                 <KestrelUiReferenceList :items="[row.item]" />
                 <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
                   <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
                 </p>
               </li>
-            </ul>
+            </KestrelUiRowList>
             <template v-if="refusedRows.length">
               <h3 class="collection-publish__heading" :class="{ 'collection-publish__heading--after': retryRows.length }">{{ t('list.publishRefusedHeading') }}</h3>
-              <ul class="collection-publish__rows" role="list">
+              <KestrelUiRowList>
                 <li v-for="row in refusedRows" :key="row.item.key" class="collection-publish__row">
                   <KestrelUiReferenceList :items="[row.item]" />
                   <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
                     <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
                   </p>
                 </li>
-              </ul>
+              </KestrelUiRowList>
             </template>
           </template>
           <KestrelUiReferenceList v-else :items="items" />
@@ -129,9 +147,9 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
       <KestrelUiAlert v-if="failures.length" :variant="tone">{{ failedSummary }}</KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('update:open', false)">{{ t(allRefused || entries.length === 0 ? 'common.close' : 'common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t(allRefused || entries.length === 0 ? 'common.close' : 'common.cancel') }}</KestrelUiButton>
       <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: retryRows.length }) }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="step ? undefined : live ? 'upload' : 'undo'" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="icon" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -155,13 +173,8 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
   overscroll-behavior: contain;
 }
 
-.collection-publish__rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.collection-publish__row {
+  padding-block: var(--k-space-6);
 }
 
 .collection-publish__heading {

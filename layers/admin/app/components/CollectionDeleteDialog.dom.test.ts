@@ -30,6 +30,17 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).toContain(offlineText(offline))
   })
 
+  it('names the entries whose state could not be read instead of counting them', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, offline: 0, unknownState: 1 }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).toContain(en['list.stateUnknown_one'].replace('{n}', '1'))
+    expect(document.body.textContent).not.toContain('no longer publicly reachable')
+  })
+
   it('says nothing about the public site when no published entry is deleted', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ count: 3, offline: 0 }) },

@@ -22,17 +22,17 @@ export interface PreviewDeleteInput extends WithDeps {
 
 const PARALLEL_READS = 6
 
-async function isPublic(input: PreviewDeleteInput, live: LiveProbe, id: string): Promise<boolean> {
+async function visibility(input: PreviewDeleteInput, live: LiveProbe, id: string): Promise<'public' | 'hidden' | 'unknown'> {
   const { api, capabilities } = input.deps
   for (const locale of live.locales) {
     try {
       const entry = await api<Record<string, unknown>>(capabilities.verbRoute(input.collection, 'readAny', { id }), locale === undefined ? {} : { query: { locale } })
-      if (entry[live.field] === live.state) return true
+      if (entry[live.field] === live.state) return 'public'
     } catch {
-      return true
+      return 'unknown'
     }
   }
-  return false
+  return 'hidden'
 }
 
 function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
@@ -42,12 +42,11 @@ function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     if (live === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'readAny')) return
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const going = ids.filter((id) => !staying.has(id))
-    let offline = 0
+    const found: string[] = []
     for (let from = 0; from < going.length; from += PARALLEL_READS) {
-      const found = await Promise.all(going.slice(from, from + PARALLEL_READS).map((id) => isPublic(ctx.input, live, id)))
-      offline += found.filter(Boolean).length
+      found.push(...await Promise.all(going.slice(from, from + PARALLEL_READS).map((id) => visibility(ctx.input, live, id))))
     }
-    ctx.result = { ...report, offline }
+    ctx.result = { ...report, offline: found.filter((answer) => answer === 'public').length, unknownState: found.filter((answer) => answer === 'unknown').length }
   })
 }
 

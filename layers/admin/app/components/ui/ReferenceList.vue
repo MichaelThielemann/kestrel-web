@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, resolveComponent } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
 export interface ReferenceListItem {
   key: string
   label: string
-  to: string
+  /** Where the entry opens; without it, as for one that no longer exists, the entry is no link. */
+  to?: string
   icon?: string
   /** A short second text after the label, such as the locales of a use. */
   detail?: string
@@ -21,6 +22,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const NuxtLink = resolveComponent('NuxtLink')
 const shown = computed(() => (props.limit === undefined ? props.items : props.items.slice(0, props.limit)))
 const rest = computed(() => props.items.slice(shown.value.length))
 const hidden = computed(() => rest.value.length + (props.extra ?? 0))
@@ -30,11 +32,11 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   <ul class="ui-reference-list" role="list">
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
-      <NuxtLink :to="item.to" class="ui-reference-list__chip">
+      <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
         <KestrelUiIcon :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
         <span class="ui-reference-list__label">{{ item.label }}</span>
         <span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span>
-      </NuxtLink>
+      </component>
     </li>
     <li v-if="hidden > 0" class="ui-reference-list__more">
       <KestrelUiTooltip touch :disabled="rest.length === 0">

@@ -34,6 +34,8 @@ export interface BatchDeleteReport {
   translation?: TranslationRefusal[]
   /** How many of the entries that can go are public now; absent for a collection without a publishing step. */
   offline?: number
+  /** How many of them could not be read, so that whether they are public is not known. */
+  unknownState?: number
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])

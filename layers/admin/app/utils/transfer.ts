@@ -101,14 +101,14 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 }
 
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
-export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined): string {
+export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false): string {
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
     const fields = code === 'VALIDATION' ? refusedFields(item.failure.fields, t, labelOf) : []
     if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
     return t(`transfer.failure.${code}`, { area: areaLabel })
   }
-  const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : 'transfer.reason.unknownCheck'
+  const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
   if (item.reason !== null) {
     const reason = item.reason === 'differs' ? 'changed' : item.reason
     return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })

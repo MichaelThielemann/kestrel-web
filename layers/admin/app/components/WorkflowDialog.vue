@@ -85,11 +85,14 @@ function confirm(): void {
 }
 
 
-useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null))
+const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null))
+function close(): void {
+  if (!props.busy && mayClose()) emit('cancel')
+}
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value && !busy) emit('cancel') }" @open-auto-focus="focusFirstField">
+  <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value) close() }" @open-auto-focus="focusFirstField">
     <div v-if="request" ref="body" class="ui-dialog__stack">
       <template v-if="scheduling">
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>
@@ -125,7 +128,7 @@ useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !
       </template>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
       <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="confirmWithoutInput">{{ t('workflow.withoutInput') }}</KestrelUiButton>
       <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
     </template>

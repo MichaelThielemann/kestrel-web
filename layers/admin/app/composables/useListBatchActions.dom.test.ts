@@ -4,6 +4,7 @@ import { computed, defineComponent, h } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useListBatchActions } from './useListBatchActions'
 import { en } from '../i18n/en'
 
@@ -146,5 +147,48 @@ describe('useListBatchActions', () => {
     const { actions, ids } = await listOf('news', { a: 'published', b: 'published', c: 'draft' })
     await actions.askStep(ids, 'unpublish')
     expect(actions.offline.value).toBe(2)
+  })
+
+  it.each([true, false])('sends nothing for a single entry that is already there and says so (live: %s)', async (live) => {
+    const { actions, calls, ids } = await listOf('pages', { a: live ? 'published' : 'draft' })
+    await actions.setStatus(ids, live)
+    expect(calls).toEqual([])
+    expect(actions.publishOpen.value).toBe(true)
+    expect(actions.publishIds.value).toEqual([])
+    expect(actions.notes.value).toEqual([filled('list.stepAlready_one', { n: 1, state: live ? published : draft })])
+  })
+
+  it('says of an entry it takes back that was never public what it becomes', async () => {
+    const { actions, ids } = await listOf('pages', { a: 'published', b: 'finished' })
+    await actions.setStatus(ids, false)
+    expect(actions.offline.value).toBe(1)
+    expect(actions.notes.value).toEqual([filled('list.notPublic_one', { n: 1, state: draft })])
+  })
+
+  it('does not count an entry of unknown state as going offline, and names it', async () => {
+    const { actions, ids } = await listOf('pages', { a: 'published', b: undefined })
+    await actions.setStatus(ids, false)
+    expect(actions.offline.value).toBe(1)
+    expect(actions.notes.value).toEqual([filled('list.stateUnknown_one', { n: 1 })])
+  })
+
+  it('keeps the names the dialog opened with and says an entry was deleted meanwhile', async () => {
+    const names: Record<string, string> = { a: 'Hafen', b: 'Kai' }
+    const { deps } = fakeDeps([Object.assign(new ApiError(404, 'gone', 'NOT_FOUND', true)), {}])
+    current.deps = deps
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => { delete names.a }, computed(() => workflow), (id) => names[id], () => 1, undefined, () => 'draft')
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+
+    await actions!.setStatus(['a', 'b'], true)
+    await actions!.confirmPublish()
+
+    expect(actions!.publishName('a')).toBe('Hafen')
+    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: en['list.entryGone'], refused: true, gone: true }])
   })
 })

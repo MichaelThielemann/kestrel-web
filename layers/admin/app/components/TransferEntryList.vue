@@ -6,7 +6,7 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { contentArea, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
-const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string }>()
+const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean }>()
 
 const { t, lang } = useT()
 const { collections } = useCollections()
@@ -29,7 +29,7 @@ function title(item: TransferReportItem): string {
 
 function reasonOf(item: TransferReportItem): string {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
-  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value))
+  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing)
 }
 
 function hasReason(item: TransferReportItem): boolean {

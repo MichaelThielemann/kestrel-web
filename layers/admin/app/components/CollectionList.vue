@@ -129,12 +129,13 @@ function rowUpdatedAt(id: string): number | null {
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-  steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+  steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState)
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
 const publishEntries = computed(() => publishIds.value.map((id) => {
-  return { id, name: rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), to: `/admin/${collection.value}/${id}${localeQuery.value}` }
+  const gone = publishFailures.value.some((failure) => failure.id === id && failure.gone)
+  return { id, name: publishName(id) ?? rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), ...(gone ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` }) }
 }))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
@@ -326,7 +327,7 @@ await fetchRows()
         :busy="opsBusy"
         :failures="publishFailures"
         :done="publishDone"
-        :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, comment: bulkStep.transition.comment } : undefined"
+        :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, offLive: bulkStep.offLive, verb: bulkStep.verb, comment: bulkStep.transition.comment } : undefined"
         :live="publishLive"
         :notes="bulkNotes"
         :offline="bulkOffline"

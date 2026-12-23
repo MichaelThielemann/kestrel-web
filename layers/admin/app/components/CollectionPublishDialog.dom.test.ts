@@ -1,0 +1,86 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
+import CollectionPublishDialog from './CollectionPublishDialog.vue'
+
+const entry = (id: string) => ({ id, name: `Entry ${id}`, updatedAt: 0, to: `/admin/blog/${id}` })
+
+async function open(props: Record<string, unknown>) {
+  const wrapper = await mountSuspended(CollectionPublishDialog, { props: { open: true, entries: [entry('a'), entry('b')], ...props }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  await nextTick()
+  return wrapper
+}
+
+const title = () => document.querySelector('.ui-dialog__title')?.textContent?.trim()
+const button = (text: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((el) => el.textContent?.trim() === text)
+
+async function type(text: string) {
+  const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
+  area.value = text
+  area.dispatchEvent(new Event('input'))
+  await nextTick()
+}
+
+const step = { action: 'Unpublish', toLive: false, offLive: true, comment: 'optional' as const, verb: 'unpublish' }
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('CollectionPublishDialog', () => {
+  it('asks a step with one of the admin\'s own verbs as it asks without steps, with its icon', async () => {
+    await open({ step, live: false })
+    expect(title()).toBe(en['list.unpublishTitlePlural'].replace('{n}', '2'))
+    expect(button('Unpublish (2)')?.querySelector('svg')).not.toBeNull()
+  })
+
+  it('keeps the form of a label of the project', async () => {
+    await open({ step: { ...step, action: 'Send back', verb: undefined }, live: false })
+    expect(title()).toBe(en['list.stepTitle'].replace('{n}', '2').replace('{action}', 'Send back'))
+  })
+
+  it.each([
+    ['without a step', { live: false }, 'Unpublish'],
+    ['for a step', { step: { ...step, verb: 'approve', action: 'Approve' } }, 'Approve'],
+  ])('says in its title that nothing can be done %s', async (_case, props, action) => {
+    await open({ entries: [], ...props })
+    expect(title()).toBe(en['list.impossibleTitle'].replace('{action}', action))
+  })
+
+  it('lists refused and retried entries as rows', async () => {
+    await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }, { id: 'b', reason: 'Busy', refused: false }] })
+    expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)
+  })
+
+  it('shows an entry deleted meanwhile without a link', async () => {
+    await open({ entries: [{ id: 'a', name: 'Hafen', updatedAt: 0 }], failures: [{ id: 'a', reason: 'Gone', refused: true }] })
+    expect(document.querySelector('.ui-reference-list a')).toBeNull()
+    expect(document.querySelector('.ui-reference-list')?.textContent).toContain('Hafen')
+  })
+
+  it.each([
+    ['the cancel button', () => button(en['common.cancel'])!.click()],
+    ['the close button', () => document.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
+    ['Escape', () => document.querySelector('.ui-dialog__content textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
+  ])('asks before %s drops a typed comment', async (_case, close) => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const wrapper = await open({ step, live: false })
+    await type('because')
+
+    close()
+    await nextTick()
+
+    expect(confirm).toHaveBeenCalledWith(en['editor.discardConfirm'])
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+  })
+
+  it('closes without a question while nothing is typed', async () => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const wrapper = await open({ step, live: false })
+    button(en['common.cancel'])!.click()
+    expect(confirm).not.toHaveBeenCalled()
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+  })
+})

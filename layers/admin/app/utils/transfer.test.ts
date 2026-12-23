@@ -41,6 +41,7 @@ describe('transfer texts', () => {
     expect(transferEntryReason(item({ outcome: 'failed', failure: { code: 'VALIDATION', fields: 'nope' } }), t, 'Blog')).toBe(en['transfer.failure.VALIDATION'])
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'missing-target' }), t, 'Pages')).toBe(en['transfer.reason.missing-target'])
     expect(transferEntryReason(item({ outcome: 'failed', reason: 'whatever' }), t, 'Pages')).toBe(en['transfer.reason.other'])
+    expect(transferEntryReason(item({ outcome: null, check: 'changed', reason: 'whatever' }), t, 'Pages', undefined, true)).toBe(en['transfer.reason.replacing'])
   })
 
   const checkVerdicts = [

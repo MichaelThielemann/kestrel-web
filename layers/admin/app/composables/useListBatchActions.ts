@@ -20,7 +20,7 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 export interface DeleteConflict { id: string; refs: ReferenceTo[] }
 
 /** An entry the publish dialog could not publish: why, and whether that is an expected refusal such as a missing permission. */
-export interface PublishFailure { id: string; reason: DisplayText; refused: boolean }
+export interface PublishFailure { id: string; reason: DisplayText; refused: boolean; gone?: boolean }
 
 const isRefused = (item: EachItemResult<unknown>): boolean => isAnsweredRefusal(item) || isVersionUnknown(item)
 
@@ -94,11 +94,12 @@ export function useListBatchActions(
 
   const publishLive = ref(true)
 
-  const offline = computed(() => {
-    const live = workflow.value?.live
-    if (step.value === null ? publishLive.value : step.value.offLive !== true) return 0
-    return publishIds.value.filter((id) => stateOf(id) === undefined || stateOf(id) === live).length
-  })
+  const publishNames = ref<Record<string, string | undefined>>({})
+  const publishName = (id: string): string | undefined => publishNames.value[id]
+
+  const withdraws = computed(() => (step.value === null ? !publishLive.value : step.value.offLive === true))
+  const statesGoing = computed(() => (withdraws.value ? publishIds.value.map((id) => stateOf(id)) : []))
+  const offline = computed(() => statesGoing.value.filter((state) => state !== undefined && state === workflow.value?.live).length)
 
   const notes = computed(() => {
     const collectionDef = def.value
@@ -112,13 +113,20 @@ export function useListBatchActions(
       .reduce((all, next) => (all === '' ? next : t('list.stateChoice', { first: all, next })), '')
     const counts = new Map<string, number>()
     for (const state of kept.value) counts.set(state, (counts.get(state) ?? 0) + 1)
-    return [...counts]
+    const hidden = statesGoing.value.filter((state) => state !== undefined && state !== current.live).length
+    const unknown = statesGoing.value.filter((state) => state === undefined).length
+    const staying = [...counts]
       .sort(([a], [b]) => Number(b === target) - Number(a === target))
       .map(([state, n]) => {
         const params = { n, state: label(state) }
         if (chosen === null || state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
         return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
       })
+    return [
+      ...staying,
+      ...(hidden > 0 ? [t(`list.notPublic_${pluralRule(lang.value, hidden)}`, { n: hidden, state: label(target) })] : []),
+      ...(unknown > 0 ? [t(`list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: unknown })] : []),
+    ]
   })
 
   async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, inDialog: boolean, comment = ''): Promise<EachReport<unknown> | null> {
@@ -136,6 +144,7 @@ export function useListBatchActions(
   function openDialog(ids: string[], locale: string | undefined) {
     publishIds.value = ids
     publishVersions.value = Object.fromEntries(ids.map((id) => [id, updatedAtOf(id)]))
+    publishNames.value = Object.fromEntries(ids.map((id) => [id, names?.(id)]))
     publishLocale.value = locale
     publishFailures.value = []
     publishDone.value = 0
@@ -172,11 +181,12 @@ export function useListBatchActions(
     if (!current || !ids.length) return
     step.value = null
     publishLive.value = live
-    if (ids.length === 1) {
-      await runSetStatus(ids, live, locale, false)
+    const changeable = sortOut(ids, (state) => state !== (live ? current.live : current.draft))
+    if (ids.length === 1 && changeable.length === 1) {
+      await runSetStatus(changeable, live, locale, false)
       return
     }
-    openDialog(sortOut(ids, (state) => state !== (live ? current.live : current.draft)), locale)
+    openDialog(changeable, locale)
   }
 
   async function confirmPublish(comment = '') {
@@ -188,7 +198,9 @@ export function useListBatchActions(
     publishDone.value += report.succeeded
     const failed = report.results
       .filter((item) => !item.ok)
-      .map((item) => ({ id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isRefused(item) }))
+      .map((item) => (item.code === 'NOT_FOUND'
+        ? { id: item.id, reason: t('list.entryGone'), refused: true, gone: true }
+        : { id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isRefused(item) }))
     if (!failed.length && !refused.length) {
       publishOpen.value = false
       return
@@ -198,6 +210,6 @@ export function useListBatchActions(
 
   return {
     busy, error, errorTone, deleteOpen, deleteReport, deleteName, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    steps, step, notes, offline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, confirmPublish,
+    steps, step, notes, offline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
   }
 }

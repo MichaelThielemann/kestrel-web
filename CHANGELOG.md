@@ -1613,6 +1613,8 @@
 
 ### Changed
 
+- The dialog of a workflow step of the admin's own words asks like publishing and withdrawing do ("Approve 2
+  entries?"). Closing a workflow dialog that holds a typed comment or a chosen time asks first.
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and
   withdrawing each open one dialog, whose button carries the number of entries it changes.
 - Deleting published entries of a collection with a workflow says how many are not publicly reachable afterwards, as
@@ -2393,6 +2395,9 @@
 - Admin: the block structure, the conflict dialog, the source text beside a translation and the text of unsaved changes
   show the default of a block field that is not stored; the conflict dialog called it empty.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
+- Admin: publishing or withdrawing a single entry that already has the wanted status reported it as changed and
+  moved its date. Nothing is sent now, and a dialog says why.
+- Admin: an entry deleted while the list's dialog was open keeps its name and is reported as deleted.
 - Admin: when selected entries could not take a workflow step, drafts among them were reported as "already published".
   The note names the entries by their own state.
 - Admin: the check of an import said "could not be imported" for entries before anything was imported.

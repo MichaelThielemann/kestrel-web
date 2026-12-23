@@ -103,7 +103,7 @@ describe('bulkSetStatus', () => {
     await runAction(bulkSetStatus, { updatedAtOf: (id) => listed[id] ?? null, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     expect(calls.map((c) => c.query)).toEqual([{ expectedUpdatedAt: 11 }, { expectedUpdatedAt: 22 }])
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 taken back, 1 not taken back – “Page b”: ${en['list.statusStale']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']}`)
   })
 
   it('offers to open the one entry saved elsewhere meanwhile on the toast that names it', async () => {
@@ -119,7 +119,7 @@ describe('bulkSetStatus', () => {
     expect(warning).not.toHaveBeenCalled()
     expect(withAction).toHaveBeenCalledOnce()
     const [message, action, timeout] = withAction.mock.calls[0] ?? []
-    expect([message, action?.label, timeout]).toEqual([`1 taken back, 1 not taken back – “Page b”: ${en['list.statusStale']}`, en['list.openEntry'], 10_000])
+    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']}`, en['list.openEntry'], 10_000])
     action?.run()
     expect(open).toHaveBeenCalledExactlyOnceWith('b')
   })
@@ -134,7 +134,7 @@ describe('bulkSetStatus', () => {
 
     expect(calls.map((c) => [c.route.path, c.query])).toEqual([['/pages/a', { expectedUpdatedAt: 11 }]])
     expect(result.ok && result.result?.results[1]).toMatchObject({ id: 'b', ok: false, code: 'VERSION_UNKNOWN', reached: false })
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 taken back, 1 not taken back – “Page b”: ${en['list.statusVersionUnknown']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusVersionUnknown']}`)
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -178,7 +178,7 @@ describe('bulkSetStatus', () => {
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c', 'd'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('1 taken back, 3 not taken back – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again (error ID a1b2c3d4e5f6)', 0)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('1 unpublished, 3 not unpublished – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again (error ID a1b2c3d4e5f6)', 0)
   })
 
   it('toasts a run that only met refusals as a warning, naming at most three entries', async () => {
@@ -290,12 +290,12 @@ describe('previewBulkDelete and the entries that leave the public site', () => {
     expect(calls).toEqual(expect.arrayContaining([read('de', 'a'), read('de', 'b'), read('de', 'c'), read('en', 'b'), read('en', 'c')]))
   })
 
-  it('counts an entry whose state cannot be read', async () => {
+  it('names an entry whose state cannot be read, without counting it', async () => {
     const { deps } = fakeDeps([apiError(503, 'busy')])
 
     const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live })
 
-    expect(result).toMatchObject({ ok: true, result: { offline: 1 } })
+    expect(result).toMatchObject({ ok: true, result: { offline: 0, unknownState: 1 } })
   })
 
   it('reads nothing for a collection without a publishing step', async () => {
