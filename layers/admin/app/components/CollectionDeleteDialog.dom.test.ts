@@ -5,7 +5,18 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
-const site = vi.hoisted((): { locales: string[] } => ({ locales: [] }))
+const site = vi.hoisted((): { locales: string[], trash: boolean } => ({ locales: [], trash: false }))
+
+vi.mock('#kestrel-admin/composables/useCapabilities', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#kestrel-admin/composables/useCapabilities')>()
+  return {
+    ...actual,
+    useCapabilities: () => {
+      const capabilities = actual.useCapabilities()
+      return { ...capabilities, hasVerb: (...args: Parameters<typeof capabilities.hasVerb>) => (site.trash && args[1] === 'trash') || capabilities.hasVerb(...args) }
+    },
+  }
+})
 
 vi.mock('#kestrel-admin/composables/useContentLocales', () => ({ useContentLocales: () => ({ locales: { value: site.locales }, primary: { value: '' }, prefixPrimary: { value: false } }) }))
 
@@ -47,8 +58,8 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('speaks of no other languages where the site has one only', async () => {
-    site.locales = ['de']
-    onTestFinished(() => { site.locales = [] })
+    Object.assign(site, { locales: ['de'], trash: true })
+    onTestFinished(() => { Object.assign(site, { locales: [], trash: false }) })
 
     expect(await render({ collection: 'pages', report: reportOf({}) })).toContain(en['list.trashSummaryOnly'])
   })
@@ -62,10 +73,13 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('keeps the note about the only translation plain and speaks of no translations after it', async () => {
+    site.trash = true
+    onTestFinished(() => { site.trash = false })
     const text = await render({ translation: { locale: 'de', others: [], defaultLocale: 'de' }, collection: 'pages', report: reportOf({ offline: 1 }) })
     const note = [...document.body.querySelectorAll('.ui-dialog__body p')].find((p) => p.textContent === en['list.deleteLastTranslationNote'])
 
     expect(note?.closest('.ui-alert')).toBeNull()
+    expect(text).toContain(en['list.trashSummaryOnly'])
     expect(text).not.toContain(en['list.trashSummary'])
   })
 
