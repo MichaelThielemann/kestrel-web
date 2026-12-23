@@ -586,6 +586,9 @@ Points that matter:
   to the `site/` prefix of the same origin, or let them through to the Node server. With a base path in
   `NUXT_PUBLIC_SITE_URL`, `robots.txt` stays at the host's root and the other three move below the base path
   (`location = /site/sitemap.xml { alias /srv/mysite/data/blobs/site/sitemap.xml; charset utf-8; expires -1; }`).
+  The search index is asked for below the app's base URL (`NUXT_APP_BASE_URL`). With one set, nginx answers it from
+  the same files with `location ~ ^/site/(_search/[A-Za-z0-9_-]+\.json)$ { alias /srv/mysite/data/blobs/site/$1; charset utf-8; expires -1; }`,
+  and a static host or CDN maps `/site/_search/` to `site/_search/` of the export.
   With `robots: false` or `sitemap: false` and the location kept, take `robots\.txt` or `sitemap\.xml` out of
   the regex: otherwise nginx answers 404 there, or keeps serving the file an earlier start exported, and the
   request never reaches the Node server and your `public/` file.
