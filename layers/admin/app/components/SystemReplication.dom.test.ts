@@ -209,15 +209,17 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication)
     const alert = wrapper.get('.replication__note')
     expect(alert.findAll('dt').map((term) => term.text())).toEqual([en['replication.generation'], en['replication.note.keptUntil']])
+    expect(alert.attributes('role')).toBe('note')
+    expect(wrapper.get('.replication__announce[role="status"]').text()).toBe(en['replication.errorTitle_one'])
     expect(alert.get('dd code').text()).toBe(generation)
     expect(alert.get('h3').text()).toBe(en['replication.replicaUnused.title'])
     expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
-    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([3, 2])
+    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([3, 3])
     expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
     expect(alert.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(alert.text().indexOf(en['replication.note.sameDisk']))
     expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(expect.arrayContaining([
       en['replication.note.copy'].replace('{name}', en['replication.generation']),
-      en['replication.note.copy'].replace('{name}', en['replication.note.command']),
+      en['replication.note.copy'].replace('{name}', en['replication.note.commandFor'].replace('{title}', en['replication.replicaUnused.title'])),
     ]))
     wrapper.unmount()
   })

@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import type { ReplicationNoteBody } from '../utils/replication-note-body'
-import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ body: ReplicationNoteBody, summaryId?: string, compact?: boolean }>()
 
-const { t } = useT()
 const brief = computed(() => props.compact && props.body.brief)
+const paragraphs = computed(() => (brief.value ? [props.body.lead] : [props.body.lead, ...props.body.more]))
 const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !fact.copy) : props.body.facts))
 </script>
 
 <template>
   <div :id="brief ? summaryId : undefined" class="replication-body">
     <div :id="brief ? undefined : summaryId" class="replication-note__summary">
-      <p><KestrelInlineCodeText :text="body.lead" /></p>
-      <template v-if="!brief">
-        <template v-for="(text, n) in body.more" :key="n">{{ ' ' }}<p><KestrelInlineCodeText :text="text" /></p></template>
-      </template>
+      <p v-for="(text, n) in paragraphs" :key="n"><KestrelInlineCodeText :text="text" />{{ n < paragraphs.length - 1 ? ' ' : '' }}</p>
     </div>
     <dl v-if="facts.length" class="replication-body__facts">
       <div v-for="fact in facts" :key="fact.label" class="replication-body__fact">
-        <dt>{{ fact.label }}</dt>
+        <dt>{{ brief ? fact.briefLabel ?? fact.label : fact.label }}</dt>
         <dd>
           <template v-if="fact.copy">
             <KestrelReplicationCode :value="fact.value" />
@@ -29,6 +25,7 @@ const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !f
         </dd>
       </div>
     </dl>
+    <p v-if="brief && body.briefWarning" class="replication-body__warning">{{ body.briefWarning }}</p>
     <template v-if="!brief">
       <p v-if="body.factsWarning" class="replication-body__warning">{{ body.factsWarning }}</p>
       <template v-if="body.procedure">
@@ -41,7 +38,7 @@ const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !f
               <KestrelInlineCodeText :text="step.text" />
               <div v-if="step.command" class="replication-body__command">
                 <KestrelReplicationCommand :command="step.command" />
-                <KestrelReplicationCopy :value="step.command" :name="t('replication.note.command')" />
+                <KestrelReplicationCopy :value="step.command" :name="body.procedure.name" />
               </div>
             </li>
           </ol>
@@ -64,6 +61,12 @@ const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !f
   dl,
   dd {
     margin: 0;
+  }
+
+  .replication-note__summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-6);
   }
 
   &__facts {

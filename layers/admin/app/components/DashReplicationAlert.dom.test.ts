@@ -101,7 +101,7 @@ describe('DashReplicationAlert', () => {
     expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--error')
     expect(wrapper.get('svg').attributes('data-icon')).toBe('circle-x')
     expect(wrapper.get('a').text()).toBe(en['replication.errorTitle_one'])
-    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'].split('. ')[0] + '.', en['replication.notes.database-size']])
+    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'], en['replication.notes.database-size']])
     wrapper.unmount()
   })
 
@@ -111,7 +111,8 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const detail = wrapper.get(`[id="${wrapper.get('a').attributes('aria-describedby') ?? 'missing'}"]`)
-    expect(detail.text()).toContain(en['replication.note.keptUntil'])
+    expect(detail.text()).toContain(en['replication.note.replicaKeptUntil'])
+    expect(detail.text()).toContain(en['replication.note.openFirst'])
     expect(wrapper.text()).not.toContain('20261223T104816Z-ab')
     for (const selector of ['ol', 'h3', 'details', 'button']) expect(wrapper.find(selector).exists()).toBe(false)
     wrapper.unmount()

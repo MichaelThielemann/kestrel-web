@@ -535,7 +535,8 @@
   included, shows to who may change the system; others read how to replace the file where the fault can be in it,
   else that an administrator can fix it. The note on an unused replica names the generation to restore and how long it is
   kept, and the notes that ask for steps list them under headings, numbered, with each command to copy; the overview
-  shows their first sentence and how long the data is kept.
+  shows their first sentence and how long the data is kept; notes that warn against losing data stay whole there.
+  A restore of the backup offers the way back only when the note names the kept database.
 - While image variants have finally failed, the overview shows their number, the most frequent cause and a link to
   System, Images to who may open it.
 - `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.

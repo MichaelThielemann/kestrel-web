@@ -20,6 +20,8 @@ export interface ReplicationNoteView {
   summaryKey: string
   /** What the server text of an unused replica states beyond its code. */
   replica?: UnusedReplica
+  /** The database a restore of the backup replaced, where its note names the file it is kept as. */
+  previous?: string
   tone: ReplicationNoteTone
   text: string
 }
@@ -61,6 +63,8 @@ function readUnusedReplica(text: string): UnusedReplica {
   return replica
 }
 
+const KEPT_AS = /the database that was there is kept as (.+?)\. This note goes away/
+
 const ALONE_SUMMARY = 'replication.noteAction'
 const UNKNOWN_SUMMARY = 'replication.notes.unknown'
 
@@ -69,6 +73,7 @@ export function replicationNoteView(code: string | null, text: string): Replicat
   if (code === null) return { code, summaryKey: ALONE_SUMMARY, tone: 'warning', text }
   if (!isNoteCode(code)) return { code, summaryKey: UNKNOWN_SUMMARY, tone: 'warning', text }
   const tone = REPLICATION_NOTE_TONES[code]
+  if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
   if (code !== 'replica-unused') return { code, summaryKey: `replication.notes.${code}`, tone, text }
   const replica = readUnusedReplica(text)
   const suffix = replica.dataAt === undefined ? '' : '.at'
@@ -77,10 +82,13 @@ export function replicationNoteView(code: string | null, text: string): Replicat
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
+/** A moment without its milliseconds, which a note has no use for. */
+export const wholeSecond = (ms: number): number => ms - (ms % 1000)
+
 /** The first sentence of a note in the admin language: what happened, and why. */
 export function replicationNoteLabel(t: Translate, view: ReplicationNoteView, formatMoment: (ms: number) => string): string {
   const dataAt = view.replica?.dataAt
-  return dataAt === undefined ? t(view.summaryKey) : t(view.summaryKey, { at: formatMoment(dataAt) })
+  return dataAt === undefined ? t(view.summaryKey) : t(view.summaryKey, { at: formatMoment(wholeSecond(dataAt)) })
 }
 
 /** The hints of a replication status by their codes; a status without `notes` but with a `note` yields that text alone. */
