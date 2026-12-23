@@ -8,7 +8,8 @@ interface GuardProps {
   report: (error: unknown) => void
 }
 
-const LEFT_OUT = '<!---->'
+const LEFT_OUT_MARK = 'kestrel:left-out'
+const LEFT_OUT = `<!--${LEFT_OUT_MARK}-->`
 
 function isPending(part: unknown): boolean {
   return part instanceof Promise || (Array.isArray(part) && part.some(isPending))
@@ -33,10 +34,15 @@ function ssrRender(ctx: GuardProps & { $slots: { default: ServerSlot } }, push: 
   }))
 }
 
+/** Whether `node`, where a component is about to hydrate, is the mark of a block the server left out. */
+export function isLeftOut(node: unknown): boolean {
+  return node instanceof Comment && node.data === LEFT_OUT_MARK
+}
+
 /**
- * Renders its slot and, on the server, puts nothing in its place when the slot failed: Vue keeps what a component wrote
- * before it threw, with its elements left open. `failed` tells whether an error was captured below, `report` takes one
- * that escaped the capture.
+ * Renders its slot and, on the server, leaves it out when the slot failed: Vue keeps what a component wrote
+ * before it threw, with its elements left open. A comment marks the place, see {@link isLeftOut}. `failed` tells
+ * whether an error was captured below, `report` takes one that escaped the capture.
  */
 export default Object.assign(
   defineComponent((_props: GuardProps, { slots }) => () => slots.default?.({})[0], { name: 'BlockGuard', props: ['failed', 'report'] }),

@@ -45,19 +45,19 @@ describe('the guard around a block on the server', () => {
   })
 
   it('leaves out a block that threw halfway, with the elements it had opened', async () => {
-    expect(await render((push, parent) => { push(ssrRenderComponent(throwing, null, null, parent)) })).toBe('<main><!----></main>')
+    expect(await render((push, parent) => { push(ssrRenderComponent(throwing, null, null, parent)) })).toBe('<main><!--kestrel:left-out--></main>')
   })
 
   it('leaves out a block whose later part threw', async () => {
     expect(await render((push, parent) => {
       push(ssrRenderComponent(later('<p>b</p>'), null, null, parent))
       push(ssrRenderComponent(throwing, null, null, parent))
-    })).toBe('<main><!----></main>')
+    })).toBe('<main><!--kestrel:left-out--></main>')
   })
 
   it('leaves out a block whose rendering was rejected past the capture, and reports it', async () => {
     const report = vi.fn()
-    expect(await render((push) => { push(Promise.reject(new Error('late'))) }, report)).toBe('<main><!----></main>')
+    expect(await render((push) => { push(Promise.reject(new Error('late'))) }, report)).toBe('<main><!--kestrel:left-out--></main>')
     expect(report).toHaveBeenCalledWith(new Error('late'))
   })
 })

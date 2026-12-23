@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, onErrorCaptured, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, inject, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { BLOCK_ERROR_MARK, blockFailure, markedBlockName, type BlockErrorMark, type BlockFailure } from '../utils/block-error-mark'
-import BlockGuard from '../utils/block-guard'
-import { noteLeftOut, wasLeftOut } from '../utils/left-out-blocks'
+import BlockGuard, { isLeftOut } from '../utils/block-guard'
 import { reportBlockError } from '../utils/render-problems'
 
 const props = defineProps<{
@@ -20,17 +19,16 @@ const mark = computed<BlockErrorMark | null>(() => previewMark?.value ?? (props.
 const name = computed(() => markedBlockName(mark.value?.names, props.type))
 const failure = ref<BlockFailure | null>(null)
 const cause = computed(() => (failure.value === null ? undefined : mark.value?.causes?.[failure.value.cause]))
-const app = useNuxtApp()
-const server = import.meta.server ? { path: useRoute().path } : undefined
-const leftOut = ref(import.meta.client && wasLeftOut(app, props.position))
+const server = import.meta.server ? { app: useNuxtApp(), path: useRoute().path } : undefined
+const leftOut = ref(import.meta.client && isLeftOut(getCurrentInstance()?.vnode.el))
 
 const isFailed = (): boolean => failure.value !== null
 
 function fail(err: unknown): void {
-  if (server !== undefined && !isFailed()) {
-    noteLeftOut(app, props.position)
-    reportBlockError(app, { type: props.type, position: props.position, ...(props.nodeId === undefined ? {} : { id: props.nodeId }) }, server.path, err)
-  } else if (server === undefined && mark.value !== null) console.error(`kestrel: block ${JSON.stringify(props.type)} (position ${props.position}) failed to render:`, err)
+  if (!isFailed()) {
+    if (server === undefined) console.error(`kestrel: block ${JSON.stringify(props.type)} (position ${props.position}) failed to render:`, err)
+    else reportBlockError(server.app, { type: props.type, position: props.position, ...(props.nodeId === undefined ? {} : { id: props.nodeId }) }, server.path, err)
+  }
   failure.value = blockFailure(err, import.meta.dev)
 }
 

@@ -1,10 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import { useNuxtApp } from '#imports'
 import BlockRenderer from './BlockRenderer.vue'
 import { BLOCK_ERROR_MARK } from '../utils/block-error-mark'
-import { noteLeftOut } from '../utils/left-out-blocks'
 
 vi.mock('#kestrel/blocks', async () => {
   const { defineComponent, h } = await import('vue')
@@ -70,31 +69,54 @@ describe('BlockRenderer', () => {
     expect(marker(wrapper, 'banner').element.children).toHaveLength(0)
   })
 
-  it('hydrates without a mismatch where the server left a block out, and shows the block once the page is mounted', async () => {
-    const app = useNuxtApp()
-    const plain = [{ id: 'a', type: 'plain', props: { text: 'Hello' } }]
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const Page = defineComponent({ setup: () => () => h(BlockRenderer, { nodes: plain }) })
-    const host = document.createElement('div')
-    host.innerHTML = '<!--[--><div class="block-marker" data-type="plain"><!----><!----><!----></div><!--]-->'
-    const page = createSSRApp(Page)
-    Object.assign(page._context, { provides: { ...app.vueApp._context.provides }, config: app.vueApp.config })
-    noteLeftOut(app, '1')
-    app.isHydrating = true
-    try {
+  describe('where the server left a block out', () => {
+    const LEFT_OUT = '<!--kestrel:left-out-->'
+    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!----><!---->${inner}</div>`
+    const listHtml = (...markers: string[]) => `<!--[-->${markers.join('')}<!--]-->`
+    const healthy = '<!--[--><p class="plain">Hello</p><!--]-->'
+
+    async function hydrate(html: string, render: () => VNode | VNode[]) {
+      const app = useNuxtApp()
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const host = document.createElement('div')
+      host.innerHTML = html
+      const page = createSSRApp(defineComponent({ setup: () => render }))
+      Object.assign(page._context, { provides: { ...app.vueApp._context.provides }, config: app.vueApp.config })
+      const kept = [...host.querySelectorAll('.plain')]
       app.vueApp.runWithContext(() => page.mount(host))
-      app.isHydrating = false
+      const first = [...host.querySelectorAll('.plain')]
       await nextTick()
-      expect(host.querySelector('.plain')?.textContent).toBe('Hello')
-      expect([...warn.mock.calls, ...error.mock.calls].flat().filter((text) => /hydration/i.test(String(text)))).toEqual([])
-    } finally {
+      const said = [...warn.mock.calls, ...error.mock.calls].map((call) => String(call[0]))
+      const result = { kept, first, shown: [...host.querySelectorAll('.plain')], mismatches: said.filter((text) => /hydration/i.test(text)), failures: said.filter((text) => text.startsWith('kestrel:')) }
       page.unmount()
-      app.isHydrating = false
-      delete app.payload.kestrelLeftOut
       error.mockRestore()
       warn.mockRestore()
+      return result
     }
+
+    it('hydrates without a mismatch and shows the block once the page is mounted', async () => {
+      const { first, shown, mismatches } = await hydrate(listHtml(markerHtml('plain', LEFT_OUT)), () => h(BlockRenderer, { nodes: nodes.slice(0, 1) }))
+      expect(first).toEqual([])
+      expect(shown.map((node) => node.textContent)).toEqual(['Hello'])
+      expect(mismatches).toEqual([])
+    })
+
+    it('leaves the block at the same place of another list alone', async () => {
+      const html = `<!--[-->${listHtml(markerHtml('plain', LEFT_OUT))}${listHtml(markerHtml('plain', healthy))}<!--]-->`
+      const { kept, first, shown, mismatches } = await hydrate(html, () => [h(BlockRenderer, { nodes: nodes.slice(0, 1) }), h(BlockRenderer, { nodes: nodes.slice(0, 1) })])
+      expect(kept).toHaveLength(1)
+      expect(first).toEqual(kept)
+      expect(shown).toHaveLength(2)
+      expect(shown[1]).toBe(kept[0])
+      expect(mismatches).toEqual([])
+    })
+
+    it('logs one line when the block fails in the browser as well', async () => {
+      const { failures, mismatches } = await hydrate(listHtml(markerHtml('boom', LEFT_OUT)), () => h(BlockRenderer, { nodes: nodes.slice(1, 2) }))
+      expect(failures).toEqual(['kestrel: block "boom" (position 1) failed to render:'])
+      expect(mismatches).toEqual([])
+    })
   })
 
   it('skips a hidden block and everything inside it for a visitor and keeps a slot whose children are all hidden empty', async () => {
