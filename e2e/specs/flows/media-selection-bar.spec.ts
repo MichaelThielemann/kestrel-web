@@ -156,3 +156,27 @@ test("every action of the selection bar in the media trash is hit at its centre 
     await adminApi.raw("POST", "/media/trash/purge", { ids: trashed });
   }
 });
+
+test("the media library keeps its selection while the bell closes on Escape, and Escape on a ticked file clears it", async ({ page, adminApi }) => {
+  const names = ["glocke-eins.png", "glocke-zwei.png"];
+  const ids: string[] = [];
+  try {
+    for (const name of names) ids.push(idOf(await adminApi.upload(name, blankPng(20, 20))));
+    await page.goto("/admin/media");
+    const boxes = names.map((name) => page.getByRole("checkbox", { name: `${name} auswählen` }));
+    const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
+    for (const box of boxes) await box.check({ force: true });
+    await page.locator('[data-test="inbox-bell"]').click();
+    await expect(page.locator(".ui-popover")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".ui-popover")).toHaveCount(0);
+    await expect(bar).toBeVisible();
+    await boxes[0]!.focus();
+    await page.keyboard.press("Escape");
+    await expect(bar).toBeHidden();
+    for (const box of boxes) await expect(box).not.toBeChecked();
+  } finally {
+    await adminApi.raw("POST", "/media/trash", { ids });
+    await adminApi.raw("POST", "/media/trash/purge", { ids });
+  }
+});
