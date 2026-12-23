@@ -102,7 +102,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadTranslationContext, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
-  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
+  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
@@ -376,6 +376,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     snapshotDelivery,
     trackDelivery,
     noteDeliveryToast,
+    wasOnline,
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
@@ -643,7 +644,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function followDelivery(record: (Document & { _events?: EventRelayStatus }) | null): Promise<void> {
     const events = record?._events
     await followWrite({ deliveryEnabled: deliveryEnabled.value, hasDelivery: hasDelivery.value, workflow: () => workflow.value, loadDelivery, trackDelivery }, record, events)
-    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t, isWithdrawn(workflow.value, record), deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t, isWithdrawn(workflow.value, record) && wasOnline(), deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
   let followedOutside = ''

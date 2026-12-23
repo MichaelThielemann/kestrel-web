@@ -58,6 +58,7 @@ export interface UseEditFormActionsOptions {
   snapshotDelivery: EditFormPort['snapshotDelivery']
   trackDelivery: EditFormPort['trackDelivery']
   noteDeliveryToast: EditFormPort['noteDeliveryToast']
+  wasOnline: EditFormPort['wasOnline']
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
   onTranslationCopied: () => void
   recheckSession: () => Promise<void>
@@ -75,7 +76,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -167,6 +168,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       snapshotDelivery,
       trackDelivery,
       noteDeliveryToast,
+      wasOnline,
       revealError,
       expectedUpdatedAt: () => loadedUpdatedAt.value,
       readStored,

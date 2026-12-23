@@ -147,6 +147,8 @@ export interface EditFormPort {
   trackDelivery: (savedAt: number | null, queued: boolean, withdrawing?: boolean) => void
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
+  /** Whether the record had a public page before the write that is being followed. */
+  wasOnline: () => boolean
   revealError: () => void
   /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
   expectedUpdatedAt: () => number | null

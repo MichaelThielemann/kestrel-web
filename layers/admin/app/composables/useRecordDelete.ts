@@ -3,6 +3,7 @@ import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { deleteRecord, deleteTranslation, previewDeleteRecord } from '#kestrel-admin/actions/editor'
+import { isOnline } from '../utils/delivery-retry'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -58,6 +59,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       ids: [input.id],
       confirmed: true,
       hasDelivery: input.editor()?.hasDelivery ?? false,
+      online: input.editor()?.delivery?.some(isOnline) ?? false,
       names: () => input.recordName() || undefined,
       onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
       ops,

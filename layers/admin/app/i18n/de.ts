@@ -626,6 +626,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.delivery.pending': 'Gespeichert. Die Website wird in wenigen Sekunden aktualisiert.',
   'editorStatus.delivery.overdue': 'Das Rendern dauert länger als erwartet. Stand unter System → {tab} prüfen.',
   'editorStatus.delivery.deleteFailed': 'Die Seite wurde gelöscht, ist aber weiterhin online.',
+  'editorStatus.delivery.deleteUpdateFailed': 'Die Seite wurde gelöscht, aber die Website zu aktualisieren ist fehlgeschlagen.',
   'editorStatus.delivery.retryQueue': ' Wiederholen unter System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Neu rendern unter System → {tab}.',
   'editorStatus.delivery.retrying': 'Rendern der Seite fehlgeschlagen. Neuer Versuch läuft automatisch.',

@@ -68,6 +68,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     snapshotDelivery: () => Promise.resolve(),
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
+    wasOnline: () => false,
     revealError: () => {},
     ...noConflict(),
   }

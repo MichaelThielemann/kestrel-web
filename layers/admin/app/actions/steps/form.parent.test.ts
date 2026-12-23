@@ -48,6 +48,7 @@ function run(failure: SaveFailure) {
     snapshotDelivery: () => Promise.resolve(),
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
+    wasOnline: () => false,
     revealError: () => {},
     ...noConflict(),
   }

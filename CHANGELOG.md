@@ -2202,9 +2202,9 @@
 
 ### Fixed
 
-- A failed render or withdrawal names in the editor's status what visitors see and what to do, a withdrawal whose
-  failure the server reports says that the page is still online (a delete the file store refuses is not reported),
-  and the status follows one outside change once.
+- A failed render or withdrawal names in the editor's status what visitors see and what to do, and the status follows
+  one outside change once. A withdrawal or deletion whose failure the server reports says that the page is still online
+  only where the page was online before; a delete the file store refuses is not reported.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls

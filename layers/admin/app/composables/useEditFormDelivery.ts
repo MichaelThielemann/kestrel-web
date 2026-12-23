@@ -2,7 +2,7 @@ import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
-import { isRetrying } from '../utils/delivery-retry'
+import { isOnline, isRetrying } from '../utils/delivery-retry'
 
 export interface UseEditFormDeliveryOptions {
   deps: ActionDeps
@@ -106,6 +106,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     held = false
   }
 
+  const wasOnline = (): boolean => !!before && isOnline(before)
+
   async function followChange(load: () => Promise<{ savedAt: number | null, withdrawing: boolean } | null>): Promise<void> {
     const loaded = delivery.value === null ? undefined : deliveryEntry()
     const change = await load()
@@ -159,14 +161,15 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const locale = opts.locale?.() ?? ''
     const known = before
     const stale = held
+    const takesOffline = withdrawing && wasOnline()
     const current = verdictOf(entryIn(delivery.value, locale), savedAt, known, withdrawing, stale)
     if (current !== null && current !== 'retrying') {
       settledEarly = true
-      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) sayFailed(withdrawing)
+      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) sayFailed(takesOffline)
       return
     }
     deliveryWait.value = 'pending'
-    if (current === 'retrying') showRetrying(withdrawing)
+    if (current === 'retrying') showRetrying(takesOffline)
     const mine = follow
     const startedAt = Date.now()
     let step = 0
@@ -191,11 +194,11 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       if (mine !== follow) return
       const entry = entryIn(delivery.value, locale)
       const verdict = verdictOf(entry, savedAt, known, withdrawing, stale)
-      if (verdict === 'retrying') showRetrying(withdrawing)
+      if (verdict === 'retrying') showRetrying(takesOffline)
       else if (verdict !== null) {
         const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
         stopFollowing()
-        if (failed) sayFailed(withdrawing)
+        if (failed) sayFailed(takesOffline)
         return
       }
       if (deliveryWait.value === 'overdue' || (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)) {
@@ -205,7 +208,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       if (Date.now() - startedAt >= giveUpAfterMs) {
         if (known === undefined && entry !== null && (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))) {
           stopFollowing()
-          if (entry.state !== 'draft') sayFailed(withdrawing)
+          if (entry.state !== 'draft') sayFailed(takesOffline)
           return
         }
         deliveryWait.value = 'overdue'
@@ -233,5 +236,5 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     })
   }
 
-  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast }
+  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast, wasOnline }
 }

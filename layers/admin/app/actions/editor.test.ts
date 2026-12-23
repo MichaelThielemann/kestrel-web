@@ -102,6 +102,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     snapshotDelivery: () => Promise.resolve(),
     trackDelivery: (savedAt, queued) => { state.tracked.push([savedAt, queued]) },
     noteDeliveryToast: () => {},
+    wasOnline: () => false,
     revealError: () => { state.revealed++ },
     ...noConflict(2),
     ...overrides,
@@ -819,9 +820,18 @@ describe('deleteRecord', () => {
     const { deps, toast } = fakeDeps([{ _events: { status: 'error', pipelines: [{ event: 'page.deleted', pipeline: 'unpublishPage', status: 'error', attempts: 1, dead: true, error: 'boom' }] } }])
     const { input } = deleteInput(deps, ['p1'])
 
-    await runAction(deleteRecord, { ...input, hasDelivery: true })
+    await runAction(deleteRecord, { ...input, hasDelivery: true, online: true })
 
     expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+  })
+
+  it('claims nothing about visitors when the deleted record had no public page', async () => {
+    const { deps, toast } = fakeDeps([{ _events: { status: 'error', pipelines: [relayEntry('unpublishPage', 'error')] } }])
+    const { input } = deleteInput(deps, ['p1'])
+
+    await runAction(deleteRecord, { ...input, hasDelivery: true, online: false })
+
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteUpdateFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
   })
 
   it('does not toast when only marking the pages that showed the deleted page failed', async () => {

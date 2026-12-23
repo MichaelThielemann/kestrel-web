@@ -624,6 +624,7 @@ export const en = {
   'editorStatus.delivery.pending': 'Saved. The website updates in a few seconds.',
   'editorStatus.delivery.overdue': 'Rendering is taking longer than expected. Check the status under System → {tab}.',
   'editorStatus.delivery.deleteFailed': 'The page was deleted, but it is still online.',
+  'editorStatus.delivery.deleteUpdateFailed': 'The page was deleted, but updating the website failed.',
   'editorStatus.delivery.retryQueue': ' Retry under System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Re-render under System → {tab}.',
   'editorStatus.delivery.retrying': 'Rendering the page failed. It is retried automatically.',

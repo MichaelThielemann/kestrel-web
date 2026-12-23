@@ -220,8 +220,14 @@ describe('CollectionEditor hearing of an outside change while it holds unsaved i
   })
 })
 
-describe('CollectionEditor after a status step whose delivery failed in the answer', () => {
-  it('says the withdrawal failed, not that the page was saved', async () => {
+describe('CollectionEditor after a draft save whose delivery failed in the answer', () => {
+  const entry = { type: 'posts', docId: 'p1', locale: 'en', path: '/a', error: null, stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: 1 }
+
+  it.each([
+    ['was never published', [], 'editorStatus.delivery.failed'],
+    ['was withdrawn earlier', [{ ...entry, state: 'draft', publishedAt: 1 }], 'editorStatus.delivery.failed'],
+    ['is withdrawn right now', [{ ...entry, state: 'live', publishedAt: 1 }], 'editorStatus.delivery.withdrawFailed'],
+  ] as const)('names what failed for a page that %s', async (_case, entries, key) => {
     const posts = schema.collections[0]
     if (posts === undefined) throw new Error('no collection')
     const { published, capabilities } = posts
@@ -229,12 +235,15 @@ describe('CollectionEditor after a status step whose delivery failed in the answ
     posts.capabilities = { ...capabilities, publishStatus: { method: 'GET', path: '/admin/posts/:id/publish-status' } }
     onTestFinished(() => { Object.assign(posts, { published, capabilities }) })
     serve([])
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => { reads += 1; return entries } }))
     const { editor } = await mountEditor()
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
+    await editor().snapshotDelivery()
     useToast().clear()
 
     await editor().followDelivery({ ...record(), _events: { status: 'error', pipelines: [{ event: 'page.updated', pipeline: 'publishPage', status: 'error', attempts: 1, dead: false, error: null }] } })
 
-    expect(useToast().items.map((item) => String(item.message))).toEqual([`${en['editorStatus.delivery.withdrawFailed']} ${en['editorStatus.delivery.askAdmin']}`])
+    expect(useToast().items.map((item) => String(item.message))).toEqual([`${en[key]} ${en['editorStatus.delivery.askAdmin']}`])
   })
 })

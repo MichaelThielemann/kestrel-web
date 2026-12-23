@@ -49,6 +49,8 @@ export interface DeleteRecordInput extends WithDeps {
   ids: readonly string[]
   confirmed: boolean
   hasDelivery?: boolean
+  /** Whether the record has a public page. */
+  online?: boolean
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
   /** Called with the id of a record the server refused to delete, and the records that refer to it, in place of an error. */
@@ -215,13 +217,13 @@ function worstDeliveryStatus(report: DeleteReport): EventRelayStatus['status'] |
   return statuses[0]
 }
 
-function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean }>(): ActionStep<I, DeleteReport> {
+function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean, online?: boolean }>(): ActionStep<I, DeleteReport> {
   return defineUiStep<I, DeleteReport>('delivery.deleteToast', (ctx) => {
     if (!ctx.input.hasDelivery || ctx.result === undefined) return
     const status = worstDeliveryStatus(ctx.result)
     if (status !== 'error') return
     const { t, toast } = ctx.input.deps
-    toast.error(`${t('editorStatus.delivery.deleteFailed')}${retrySuffix(t, isQueuedDelivery(status))}`)
+    toast.error(`${t(ctx.input.online === true ? 'editorStatus.delivery.deleteFailed' : 'editorStatus.delivery.deleteUpdateFailed')}${retrySuffix(t, isQueuedDelivery(status))}`)
   })
 }
 

@@ -44,6 +44,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     snapshotDelivery: () => Promise.resolve(),
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
+    wasOnline: () => false,
     revealError: () => {},
     ...noConflict(),
   }
@@ -181,11 +182,11 @@ describe('followWrite', () => {
 })
 
 describe('a withdrawal whose delivery the save answer reports as failed', () => {
-  async function toastOfWithdrawal(canRerender: boolean) {
+  async function toastOfWithdrawal(canRerender: boolean, online = true) {
     const { deps, toast } = fakeDeps()
     deps.capabilities = { ...deps.capabilities, has: () => canRerender }
     const ctx: ActionContext<Input, SaveOutcome> = {
-      input: { deps, form: { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }) } },
+      input: { deps, form: { ...fakeForm(true), wasOnline: () => online, workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }) } },
       result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('error'), failure: null, failed: false },
       fail: () => { throw new Error('unexpected fail') },
       done: () => { throw new Error('unexpected done') },
@@ -202,5 +203,10 @@ describe('a withdrawal whose delivery the save answer reports as failed', () => 
   it('names an administrator instead of the tab to someone who cannot re-render', async () => {
     const toast = await toastOfWithdrawal(false)
     expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.withdrawFailed editorStatus.delivery.askAdmin', 10_000)
+  })
+
+  it('says only what failed when no public page existed before the save', async () => {
+    const toast = await toastOfWithdrawal(true, false)
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
   })
 })
