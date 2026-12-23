@@ -83,7 +83,7 @@ describe('useMediaLibraryUploads and a newer list', () => {
 
     await list([file('a', counts(13, 0))])
     expect(api.stalledIds.value.has('a')).toBe(false)
-    expect(api.variantResults.value.has('a')).toBe(false)
+    expect(api.variantResults.value.get('a')?.variantCounts).toEqual(counts(13, 0))
     wrapper.unmount()
   })
 
@@ -94,8 +94,9 @@ describe('useMediaLibraryUploads and a newer list', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(api.variantResults.value.has('a')).toBe(true)
 
-    await list([file('a', counts(13, 0), 3)])
-    expect(api.variantResults.value.has('a')).toBe(false)
+    const newer = file('a', counts(13, 0), 3)
+    await list([newer])
+    expect(api.variantResults.value.get('a')).toEqual({ variants: newer.variants, variantCounts: newer.variantCounts, available: true })
     wrapper.unmount()
   })
 
@@ -109,6 +110,21 @@ describe('useMediaLibraryUploads and a newer list', () => {
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.announcement.value).not.toBe('')
     expect(api.followUp.value).not.toBe('media.upload.processing')
+    wrapper.unmount()
+  })
+
+  it('announces an upload marked delayed that the list later reports as rendered', async () => {
+    vi.useFakeTimers()
+    server.items = [file('u', counts(7, 6))]
+    const { wrapper, api, list } = await mountProbe([])
+    uploads.onReady?.({ filename: 'u.jpg', result: file('u', counts(7, 6)) })
+    await vi.advanceTimersByTimeAsync(11 * 60 * 1000)
+    expect(api.stalledIds.value.has('u')).toBe(true)
+
+    await list([file('u', counts(13, 0))])
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(api.stalledIds.value.has('u')).toBe(false)
+    expect(api.announcement.value).not.toBe('')
     wrapper.unmount()
   })
 

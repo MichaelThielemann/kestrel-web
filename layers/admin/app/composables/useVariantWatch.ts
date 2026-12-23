@@ -33,6 +33,7 @@ export function useVariantWatch() {
   let visibilityHandler: (() => void) | null = null
   let disposed = false
   let paused = false
+  let listGeneration = 0
 
   function nextDelay(): number {
     const delay = BACKOFF_STEPS_MS[step] ?? STEADY_POLL_MS
@@ -56,16 +57,17 @@ export function useVariantWatch() {
     if (paused || tracked.value.size === 0) return
     if (!capabilities.has('listMedia')) return
     const ids = [...tracked.value].slice(0, MAX_IDS_PER_CALL)
+    const askedAt = listGeneration
     try {
       const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: ids.join(','), locale: primary.value }, background: true })
       if (disposed) return
       let changed = false
       for (const item of page.items) {
-        if (!tracked.value.has(item.id)) continue
+        const settled = item.available !== false && item.variantCounts.pending === 0
+        if (!tracked.value.has(item.id) || (settled && askedAt !== listGeneration)) continue
         const previous = results.value.get(item.id)
         if (!previous || previous.variantCounts.pending !== item.variantCounts.pending || previous.available !== item.available) changed = true
         results.value.set(item.id, { variants: item.variants, variantCounts: item.variantCounts, available: item.available })
-        const settled = item.available !== false && item.variantCounts.pending === 0
         if (settled) finish(item.id, item.variantCounts)
       }
       if (changed) { step = 0; lastChangeAt = Date.now() }
@@ -89,10 +91,15 @@ export function useVariantWatch() {
     else cbs?.onReady?.()
   }
 
-  function settle(id: string, counts: MediaVariantCounts) {
-    results.value.delete(id)
+  function settle(id: string, entry: VariantWatchEntry) {
+    const followed = tracked.value.has(id) || callbacks.has(id)
+    if (followed || results.value.has(id)) results.value.set(id, entry)
     stalled.value.delete(id)
-    if (tracked.value.has(id)) finish(id, counts)
+    if (followed) finish(id, entry.variantCounts)
+  }
+
+  function outdate() {
+    listGeneration++
   }
 
   function isAwaited(id: string): boolean {
@@ -144,5 +151,5 @@ export function useVariantWatch() {
     if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler)
   })
 
-  return { track, settle, isAwaited, pause, release, entryFor, isStalled, hasPending, results, stalled }
+  return { track, settle, outdate, isAwaited, pause, release, entryFor, isStalled, hasPending, results, stalled }
 }

@@ -27,14 +27,15 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   const variantWatch = useVariantWatch()
   const followed = new Set<string>()
   watch(files, (list) => {
+    variantWatch.outdate()
     const present = new Set<string>()
-    for (const { id, variantCounts, available } of list) {
+    for (const { id, variants, variantCounts, available } of list) {
       present.add(id)
       if (!variantCounts) continue
       if (variantCounts.pending > 0) {
         followed.add(id)
         variantWatch.track(id)
-      } else if (available !== false) variantWatch.settle(id, variantCounts)
+      } else if (available !== false) variantWatch.settle(id, { variants, variantCounts, available })
     }
     for (const id of followed) {
       if (present.has(id)) continue
