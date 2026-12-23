@@ -78,7 +78,7 @@ describe('MediaViewer crop entry', () => {
     document.body.querySelector('.ui-rect-select__surface')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     await nextTick()
 
-    await expect(collectLeaveItems()).resolves.toContainEqual({ kind: 'lost', what: `harbour.jpg: ${en['mediaCrop.open']}` })
+    await expect(collectLeaveItems()).resolves.toContainEqual({ kind: 'lost', what: en['mediaCrop.title'].replace('{name}', 'harbour.jpg') })
     wrapper.unmount()
   })
 

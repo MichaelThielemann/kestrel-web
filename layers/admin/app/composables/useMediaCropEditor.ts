@@ -44,7 +44,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const misses = computed<Record<string, FocusMiss | null>>(() => Object.fromEntries(ratios.value.map((ratio) => [ratio.key, focusMiss(draft.value, ratio.key, width.value, height.value)])))
 
   const stopReporting = beforeAccountLeave(() => Promise.resolve(open.value && dirty.value && item.value
-    ? [{ kind: 'lost' as const, what: `${item.value.filename}: ${t('mediaCrop.open')}` }]
+    ? [{ kind: 'lost' as const, what: t('mediaCrop.title', { name: item.value.filename }) }]
     : []))
   onUnmounted(stopReporting)
 

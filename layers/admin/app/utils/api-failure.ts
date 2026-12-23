@@ -87,6 +87,11 @@ export interface FailureTextOptions {
   idApart?: boolean
 }
 
+const FIX_KEYS: Readonly<Record<string, CatalogKey>> = {
+  SIGNED_OUT: 'account.write.signedOutFix',
+  ACCOUNT_UNCHECKED: 'account.write.uncheckedFix',
+}
+
 /**
  * A failure message for an editor, as its sentence and its technical segments. An answered 4xx refusal reads as its message alone, with a generic sentence when
  * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
@@ -101,7 +106,10 @@ export interface FailureTextOptions {
  */
 export function failureParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
-  if (isAnsweredRefusal(trace)) return { message: message || t('error.refused') }
+  if (isAnsweredRefusal(trace)) {
+    const fix = trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
+    return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
+  }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
   const id = options.idApart && options.id !== false ? errorIdPart(t, trace) : undefined
   if (id) return { message: failureSentence(t, message, trace, { ...options, id: false }), technical: [id] }

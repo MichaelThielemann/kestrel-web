@@ -9,7 +9,7 @@ import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorCode, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '../utils/api-failure'
+import { answeredMessage, apiErrorText } from '../utils/api-failure'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -132,7 +132,8 @@ export function useAuth() {
       const code = apiErrorCode(e)
       if (code === 'ACCOUNT_CHANGED') return
       if (code === 'ACCOUNT_UNCHECKED') {
-        toastFailure({ toast, t }, t('toast.logoutFailed'), toApiError(e))
+        const failure = toApiError(e)
+        toastFailure({ toast, t }, answeredMessage(t, failure, t('toast.logoutFailed')), failure)
         return
       }
     }

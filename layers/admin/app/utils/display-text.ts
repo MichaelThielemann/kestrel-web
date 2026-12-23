@@ -4,9 +4,10 @@ export interface TechnicalPart {
   errorId?: string
 }
 
-/** A failure text for an editor and, apart from it, the technical segments a report to support needs. */
+/** A failure text for an editor and, apart from it, what to do about it and the technical segments a report to support needs. */
 export interface FailureParts {
   message: string
+  fix?: string
   technical?: readonly TechnicalPart[]
 }
 
@@ -19,8 +20,11 @@ export const messageOf = (text: DisplayText): string => (typeof text === 'string
 /** The technical segments of `text`; none for a plain string. */
 export const technicalOf = (text: DisplayText): readonly TechnicalPart[] => (typeof text === 'string' ? [] : text.technical ?? [])
 
-/** `parts` as a plain string when it has no technical segment, so that a plain failure stays plain. */
-export const compactText = (parts: FailureParts): DisplayText => (parts.technical?.length ? parts : parts.message)
+/** What to do about `text`; undefined for a plain string. */
+export const fixOf = (text: DisplayText): string | undefined => (typeof text === 'string' ? undefined : text.fix)
+
+/** `parts` as a plain string when it has neither a fix nor a technical segment, so that a plain failure stays plain. */
+export const compactText = (parts: FailureParts): DisplayText => (parts.technical?.length || parts.fix ? parts : parts.message)
 
 /** `text` with its sentence changed by `change` and its technical line kept. */
 export const withMessage = (text: DisplayText, change: (message: string) => string): DisplayText =>
@@ -32,13 +36,15 @@ export function joinTexts(texts: readonly DisplayText[]): DisplayText {
   for (const part of texts.flatMap(technicalOf)) {
     if (part.errorId || !technical.some((kept) => !kept.errorId && kept.text === part.text)) technical.push(part)
   }
-  return compactText({ message: texts.map(messageOf).join(' '), technical })
+  const fixes = [...new Set(texts.flatMap((text) => fixOf(text) ?? []))]
+  return compactText({ message: texts.map(messageOf).join(' '), technical, ...(fixes.length ? { fix: fixes.join(' ') } : {}) })
 }
 
-/** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the technical segments. */
+/** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the fix and the technical segments. */
 export function plainText(text: DisplayText): string {
   const technical = technicalOf(text)
-  return technical.length ? `${messageOf(text)} ${technical.map((part) => part.text).join(' · ')}` : messageOf(text)
+  const said = [messageOf(text), ...(fixOf(text) ? [fixOf(text)] : [])].join(' ')
+  return technical.length ? `${said} ${technical.map((part) => part.text).join(' · ')}` : said
 }
 
 /** The error id `text` names, in its technical line or, for a plain string, `id` when the string contains it. */

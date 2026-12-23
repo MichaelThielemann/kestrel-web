@@ -14,8 +14,16 @@ export function useAccountGuard() {
   const change = useAccountChange()
   const { t } = useT()
 
-  const refusal = (key: 'account.write.changed' | 'account.write.signedOut' | 'account.write.unchecked', code: string) => new ApiError(400, t(key), code)
-  const changedRefusal = () => refusal('account.write.changed', 'ACCOUNT_CHANGED')
+  const refusal = (key: 'account.write.signedOut' | 'account.write.unchecked', code: string) => new ApiError(400, t(key), code)
+  function changedRefusal(): ApiError {
+    const items = change.pending.value?.items ?? []
+    const said = [
+      t('account.write.changed'),
+      ...(items.some((item) => item.kind === 'kept') ? [t('account.write.kept')] : []),
+      ...(items.some((item) => item.kind !== 'kept' && !(item.kind === 'upload' && item.done?.())) ? [t('account.write.lost')] : []),
+    ]
+    return new ApiError(400, said.join(' '), 'ACCOUNT_CHANGED')
+  }
 
   async function ask(): Promise<Identity | null> {
     const before = publishedAccount(site)

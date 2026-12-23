@@ -4,6 +4,8 @@ import { defineComponent, h } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { useAuth } from './useAuth'
+import { useToast } from './useToast'
+import { plainText } from '../utils/display-text'
 import { useSchema } from './useSchema'
 import { useAccountChange } from './useAccountChange'
 
@@ -92,6 +94,7 @@ describe('useAuth login', () => {
     await wrapper.vm.auth.logout()
 
     expect(logouts).toBe(0)
+    expect(useToast().items.map((toast) => plainText(toast.message)).join()).toContain('did not say who is signed in')
     localStorage.clear()
     wrapper.unmount()
   })

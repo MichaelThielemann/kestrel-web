@@ -3,7 +3,7 @@ import { setResponseStatus } from 'h3'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { beforeAccountLeave } from '../utils/account-state'
 import { useAccountChange } from './useAccountChange'
 import { useAccountWatch } from './useAccountWatch'
@@ -225,5 +225,25 @@ describe('a change nobody announced', () => {
     await refused
 
     expect(useAccountChange().pending.value).toBeNull()
+  })
+})
+
+describe('what a refused write says about unsaved input', () => {
+  const messageOfRefusal = (run: Promise<unknown>) => run.then(() => 'sent', (e: unknown) => toApiError(e).message)
+
+  it.each([
+    ['a kept copy', [{ kind: 'kept' as const, what: 'Page' }], ['backup is kept'], ['discards']],
+    ['input a reload loses', [{ kind: 'lost' as const, what: 'Folder' }], ['discards unsaved input'], ['kept']],
+    ['both', [{ kind: 'kept' as const, what: 'Page' }, { kind: 'lost' as const, what: 'Folder' }], ['backup is kept', 'discards unsaved input'], []],
+    ['nothing unsaved', [], [], ['kept', 'discards']],
+  ])('matches the dialog with %s', async (_, items, said, unsaid) => {
+    const { write } = await signedIn()
+    stops.push(beforeAccountLeave(() => Promise.resolve(items)))
+    otherTabSignsIn('u2')
+
+    const message = await messageOfRefusal(write())
+
+    for (const part of said) expect(message).toContain(part)
+    for (const part of unsaid) expect(message).not.toContain(part)
   })
 })

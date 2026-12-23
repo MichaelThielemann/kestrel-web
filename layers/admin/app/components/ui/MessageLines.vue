@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
+import { fixOf, messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
 import { breakParts } from '../../utils/break-parts'
 
 const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean }>(), { text: null, copyId: true, keepNames: false })
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
 const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
+const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
 const technical = computed(() => (props.text ? technicalOf(props.text) : []))
 </script>
 
@@ -16,6 +17,7 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
       <template v-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>
+    <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
     <span v-if="technical.length" class="ui-message-lines__technical">
       <template v-for="(part, i) in technical" :key="i">
         <template v-if="i > 0">{{ ' ' }}</template>

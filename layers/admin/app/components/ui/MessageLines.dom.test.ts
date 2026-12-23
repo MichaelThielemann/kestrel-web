@@ -58,4 +58,11 @@ describe('KestrelUiMessageLines', () => {
 
     expect(wrapper.find('.ui-message-lines__name').exists()).toBe(false)
   })
+
+  it('shows the fix on a line of its own', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: { message: 'Nothing was sent.', fix: 'Sign in again.' } } })
+
+    expect(wrapper.get('.ui-message-lines__message').text()).toBe('Nothing was sent.')
+    expect(wrapper.get('.fix-line').text()).toContain('Sign in again.')
+  })
 })
