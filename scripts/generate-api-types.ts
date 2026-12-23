@@ -75,7 +75,7 @@ async function main(): Promise<void> {
     const generated = execFileSync(
       resolve(repoRoot, "node_modules/.bin/openapi-typescript"),
       [docPath, "--root-types", "--alphabetize"],
-      { encoding: "utf8" },
+      { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
     );
 
     const header = [
