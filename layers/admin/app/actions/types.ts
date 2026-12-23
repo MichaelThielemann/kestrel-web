@@ -57,6 +57,8 @@ export interface ActionDeps {
   capabilities: CapabilityResolver
   /** The admin language, read when a message is built so that an action started before a language switch writes in the new one. */
   lang?: () => string
+  /** The name an editor reads for a collection. */
+  collectionLabel?: (name: string) => string
 }
 
 export interface WithDeps { deps: ActionDeps }

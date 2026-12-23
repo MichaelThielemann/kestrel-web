@@ -9,6 +9,7 @@ import { humanizeFieldName } from '../utils/humanize'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
+import { localizedPathProblems } from './path-problems'
 import { inBlocks } from '../utils/in-blocks'
 import { dataReload } from './steps/route'
 import type { ActionDeps, RefreshPort, WithDeps } from './types'
@@ -86,15 +87,22 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>): string[] {
+function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>): { lines: string[], worded: boolean } {
   const labels = [...new Set((details?.refs ?? []).map((ref) => resolveLocalized(fields[ref.field]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(ref.field)))]
-  return [...restoreProblems(details === undefined ? undefined : { ...details, refs: [] }, {}), ...labels]
+  const problems = localizedPathProblems(deps, details)
+  const names = Object.fromEntries(Object.entries(fields).flatMap(([key, field]) => {
+    const label = resolveLocalized(field.label, deps.lang?.() ?? 'en')
+    return label === undefined ? [] : [[key, label]]
+  }))
+  const worded = problems.texts.length > 0
+  const lines = [...problems.texts, ...restoreProblems(details === undefined ? undefined : { ...details, refs: [], fields: worded ? problems.rest : details.fields }, names), ...labels]
+  return { lines, worded }
 }
 
 function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
   const err = toApiError(e)
-  const lines = problemLines(deps, err.details, fields)
-  const message = apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
+  const { lines, worded } = problemLines(deps, err.details, fields)
+  const message = worded ? deps.t('trash.refusal.other') : apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
   if (err.status === 404) return { refusal: 'gone', lines, message }
   if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
   const reason = err.details?.reason

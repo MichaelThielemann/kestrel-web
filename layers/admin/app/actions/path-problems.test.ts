@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest'
+import { de } from '../i18n/de'
+import { en } from '../i18n/en'
+import type { ApiFieldError } from '../types/api'
+import { fullAccessCapabilities } from './__fixtures__/fake-deps'
+import { localizedPathProblems } from './path-problems'
+import type { ActionDeps } from './types'
+
+function deps(catalog: Record<string, string>): ActionDeps {
+  return {
+    api: vi.fn(),
+    t: (key, params = {}) => (catalog[key] ?? key).replace(/\{(\w+)\}/g, (all, name: string) => String(params[name] ?? all)),
+    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+    capabilities: fullAccessCapabilities,
+    collectionLabel: () => 'Blog',
+  }
+}
+
+const words = (catalog: Record<string, string>, field: Partial<ApiFieldError> & { field: string }) =>
+  localizedPathProblems(deps(catalog), { fields: [{ message: 'server text', ...field }] }).texts
+
+describe('the sentences for a save that would make the page tree invalid', () => {
+  it.each([
+    [{ field: 'slug', reason: 'homeHasSubpages', count: 1 }, 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseite.'],
+    [{ field: 'slug', reason: 'homeHasSubpages', count: 3 }, 'Diese Seite hat 3 Unterseiten und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseiten.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, 'Hier läge diese Seite zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Wählen Sie eine höhere Seite.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Unter der Startseite dürfen keine Seiten liegen. Wählen Sie eine andere übergeordnete Seite.'],
+    [{ field: 'parent', reason: 'homeHasNoParent' }, 'Die Startseite kann keine übergeordnete Seite haben. Entfernen Sie die übergeordnete Seite.'],
+    [{ field: 'slug', reason: 'homeHoldsMount', collection: 'blog' }, 'An dieser Seite ist die Sammlung „Blog“ eingehängt, deshalb kann sie nicht die Startseite werden. Hängen Sie die Sammlung in den Einstellungen zuerst an eine andere Seite.'],
+    [{ field: 'mounts', reason: 'homeHoldsMount', collection: 'blog' }, 'Die Sammlung „Blog“ lässt sich nicht an der Startseite einhängen. Wählen Sie eine andere Seite.'],
+  ])('words %o in German', (field, sentence) => {
+    expect(words(de, field)).toEqual([sentence])
+  })
+
+  it('words every reason in English without a key, a brace or the server text', () => {
+    for (const field of [
+      { field: 'slug', reason: 'homeHasSubpages', count: 1 }, { field: 'slug', reason: 'homeHasSubpages', count: 3 },
+      { field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, { field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, { field: 'parent', reason: 'tooDeep', count: 4, maxDepth: 3 },
+      { field: 'parent', reason: 'homeHasNoChildren' }, { field: 'parent', reason: 'homeHasNoParent' },
+      { field: 'slug', reason: 'homeHoldsMount', collection: 'blog' }, { field: 'mounts', reason: 'homeHoldsMount', collection: 'blog' },
+    ]) {
+      const [text, ...more] = words(en, field)
+      expect(more).toEqual([])
+      expect(text).not.toMatch(/\{|field\.|server text/)
+    }
+  })
+
+  it('says a general sentence when the values are missing', () => {
+    expect(words(de, { field: 'parent', reason: 'tooDeep' })).toEqual([de['field.parent.reason.unknown']])
+    expect(words(de, { field: 'slug', reason: 'homeHasSubpages' })).toEqual([de['field.slug.reason.unknown']])
+  })
+})

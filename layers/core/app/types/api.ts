@@ -40,6 +40,12 @@ export interface ApiFieldError {
   reservedPath?: string
   /** The collection and locale of each published document below that would lose its path, for reason `publishedBelowLosePath`. */
   affected?: { type: string; locale: string }[]
+  /** How many pages below the saved one are concerned, for the page tree reasons. */
+  count?: number
+  /** The most levels the page tree may have, for reason `tooDeep`. */
+  maxDepth?: number
+  /** The mounted collection, for reason `homeHoldsMount`. */
+  collection?: string
 }
 
 /** A reference a write refused: the field that holds it and the target; a media file of a type its field does not accept also carries where it sits in the value (`path`), its `contentType` and the media types the field `accept`s. */

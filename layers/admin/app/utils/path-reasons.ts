@@ -12,6 +12,39 @@ export function parentReasonText(t: Translate, code: 'parentWithoutSlug' | 'pare
   return t(code === 'parentMissing' ? 'field.slug.reason.parentMissing' : 'field.slug.reason.parentWithoutSlug')
 }
 
+type TreeReason = { field: string, reason?: string, count?: number, maxDepth?: number, collection?: string }
+
+/** Whether `reason` says a save would make the page tree invalid. */
+export function isTreeReason(reason: string | undefined): boolean {
+  return reason !== undefined && ['homeHasSubpages', 'homeHoldsMount', 'tooDeep', 'homeHasNoChildren', 'homeHasNoParent'].includes(reason)
+}
+
+/** The sentence for a page tree reason, `undefined` when the values it names are missing. */
+export function treeReasonText(t: Translate, field: TreeReason, collectionLabel: (name: string) => string): string | undefined {
+  const { reason, count, maxDepth, collection } = field
+  switch (reason) {
+    case 'homeHasNoChildren':
+      return t('field.parent.reason.homeHasNoChildren')
+    case 'homeHasNoParent':
+      return t('field.parent.reason.homeHasNoParent')
+    case 'homeHasSubpages':
+      if (count === undefined) return undefined
+      return count === 1 ? t('field.slug.reason.homeHasSubpagesOne') : t('field.slug.reason.homeHasSubpagesMany', { count })
+    case 'homeHoldsMount': {
+      if (collection === undefined) return undefined
+      return t(field.field === 'slug' ? 'field.slug.reason.homeHoldsMount' : 'field.mounts.homeHoldsMount', { collection: collectionLabel(collection) })
+    }
+    case 'tooDeep': {
+      if (count === undefined || maxDepth === undefined) return undefined
+      const depth = maxDepth === 1 ? t('field.parent.reason.depthOne') : t('field.parent.reason.depthMany', { depth: maxDepth })
+      if (count === 0) return t('field.parent.reason.tooDeepSelf', { depth })
+      return count === 1 ? t('field.parent.reason.tooDeepOne', { depth }) : t('field.parent.reason.tooDeepMany', { depth, count })
+    }
+    default:
+      return undefined
+  }
+}
+
 /**
  * The admin-language sentence for why `site-default`'s path preview says a path is not served, from the preview's
  * `reasonDetail` code and the values it carries; a code this admin does not know reads as an address that cannot be used.

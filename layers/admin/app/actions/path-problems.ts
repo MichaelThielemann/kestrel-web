@@ -1,7 +1,8 @@
 import type { ApiErrorDetails, ApiFieldError, ApiPathConflict } from '#kestrel-admin/types/api'
 import type { ActionDeps } from './types'
 import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
-import { isParentCode, parentReasonText } from '../utils/path-reasons'
+import { isParentCode, isTreeReason, parentReasonText, treeReasonText } from '../utils/path-reasons'
+import { humanizeFieldName } from '../utils/humanize'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -27,6 +28,7 @@ function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: read
   const { reason, path, locale } = field
   const parentField = field.field === PARENT_FIELD
   const pathReason = reason !== undefined && PATH_REASONS.includes(reason)
+  if (isTreeReason(reason)) return treeReasonText(deps.t, field, deps.collectionLabel ?? humanizeFieldName) ?? deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (!parentField && field.field !== SLUG_FIELD && !pathReason) return undefined
   const unknown = deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (reason === undefined) return parentField ? unknown : undefined
@@ -42,7 +44,8 @@ function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: read
 
 /**
  * Words the path problems of a rejected write (a taken path, a reserved path, a locale code as a path, a page above
- * that has no slug or does not exist) in the admin language. Only the slug and parent fields are read. A problem is
+ * that has no slug or does not exist, a page tree that would become invalid) in the admin language. The slug and
+ * parent fields are read, and a tree reason on any field. A problem is
  * recognised by the field error's `reason` with its `path`, `locale`, `segment` or `reservedPath`; a reason this admin
  * does not know, or one without its values, and any error of the parent field without a reason read as a general
  * sentence, never as the server text. A reason of a path problem is recognised on any field, and each conflict of

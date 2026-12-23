@@ -523,6 +523,9 @@
 
 ### Added
 
+- A save that would make the page tree invalid (a home page with subpages or a mounted collection, a parent chain
+  deeper than allowed, a page below the home page, a parent for the home page) is worded in the admin language, in
+  the editor, at the mounts field of the settings and when an entry is restored from the trash.
 - The delete dialog of an entry says before anything is sent whether one translation can be removed, and why not:
   it is the only one, it is live, published pages below would lose their address (up to five named by title, the rest
   counted), or the entry would be left without a valid address or parent. The referrer pipeline of one entry asks
