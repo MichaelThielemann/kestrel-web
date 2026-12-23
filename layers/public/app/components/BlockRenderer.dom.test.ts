@@ -1,8 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { useNuxtApp } from '#imports'
 import BlockRenderer from './BlockRenderer.vue'
 import { BLOCK_ERROR_MARK } from '../utils/block-error-mark'
+import { noteLeftOut } from '../utils/left-out-blocks'
 
 vi.mock('#kestrel/blocks', async () => {
   const { defineComponent, h } = await import('vue')
@@ -59,6 +61,33 @@ describe('BlockRenderer', () => {
     expect(marker(wrapper, 'plain').text()).toBe('Hello')
     expect(marker(wrapper, 'boom').element.children).toHaveLength(0)
     expect(marker(wrapper, 'banner').element.children).toHaveLength(0)
+  })
+
+  it('hydrates without a mismatch where the server left a block out, and shows the block once the page is mounted', async () => {
+    const app = useNuxtApp()
+    const plain = [{ id: 'a', type: 'plain', props: { text: 'Hello' } }]
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const Page = defineComponent({ setup: () => () => h(BlockRenderer, { nodes: plain }) })
+    const host = document.createElement('div')
+    host.innerHTML = '<!--[--><div class="block-marker" data-type="plain"><!----><!----><!----></div><!--]-->'
+    const page = createSSRApp(Page)
+    Object.assign(page._context, { provides: { ...app.vueApp._context.provides }, config: app.vueApp.config })
+    noteLeftOut(app, '1')
+    app.isHydrating = true
+    try {
+      app.vueApp.runWithContext(() => page.mount(host))
+      app.isHydrating = false
+      await nextTick()
+      expect(host.querySelector('.plain')?.textContent).toBe('Hello')
+      expect([...warn.mock.calls, ...error.mock.calls].flat().filter((text) => /hydration/i.test(String(text)))).toEqual([])
+    } finally {
+      page.unmount()
+      app.isHydrating = false
+      delete app.payload.kestrelLeftOut
+      error.mockRestore()
+      warn.mockRestore()
+    }
   })
 
   it('skips a hidden block and everything inside it for a visitor and keeps a slot whose children are all hidden empty', async () => {

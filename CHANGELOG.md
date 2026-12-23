@@ -2956,7 +2956,8 @@
   gives and the editor's status now speak of "parts of the page" instead of blocks; publish errors stored with the old
   wording are still recognised.
 - A block whose template or inner component throws on the server is left out whole. Its elements up to the error stayed in
-  the page unclosed, so the blocks after it ended up inside them.
+  the page unclosed, so the blocks after it ended up inside them. The browser hydrates such a page without a mismatch and
+  tries the block once more after the page has loaded.
 - The preview tab, the preview of a stored version and the preview of a mounted collection show the error in the place of
   a block that failed to render, as the editor canvas does.
 - The editor status of a publish that failed no longer prints the renderer's English reason under its translated text.

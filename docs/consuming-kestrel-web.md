@@ -2806,9 +2806,11 @@ was renamed, moved into a subfolder or deleted), are left out of a page that is 
 the response stays `200`. A block that throws is left out whole, also when the error comes from its template, from
 `onServerPrefetch`, from an async component or from a component inside it; a block in a slot takes only itself out,
 not the block around it. Every preview shows the error or "unknown block type" in the block's place; a
-visitor sees nothing there. On the server render each such block writes one error line to the server log
-with the block type, its place and the page path, and the page carries the response header `x-kestrel-render-problems`
-with the number of parts of the page left out, and nothing else about them.
+visitor sees nothing there. The browser tries a block the server left out once more after the page has loaded, so a
+block that failed only on the server appears then. On the server render each such block writes one error line to the
+server log with the block type, its place and the page path, and the page carries the response header
+`x-kestrel-render-problems` with the number of parts of the page left out, and nothing else about them. The page data
+names the places of the blocks left out, for example `2.left.1`, without a type or a message.
 
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
 the site settings answer with an error other than `404`, the server log names the item or the settings and the page
