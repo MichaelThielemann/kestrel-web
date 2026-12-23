@@ -139,9 +139,24 @@ function measureCut() {
         -webkit-line-clamp: 2;
       }
 
+      &__line:has(.ui-repeater__summary) {
+        color: var(--k-text-muted);
+        font-weight: var(--k-weight-regular);
+      }
+
       &__title,
       &__summary {
         overflow: visible;
+      }
+
+      &__title {
+        margin-inline-end: var(--k-space-4);
+        color: var(--k-text);
+        font-weight: var(--k-weight-medium);
+      }
+
+      &__summary {
+        margin-inline-start: 0;
       }
     }
   }
