@@ -134,6 +134,32 @@ for (const how of ["added", "inserted"] as const) {
   });
 }
 
+test("Ctrl+Z in an untouched field takes back a change of the open panel only", async ({ page, adminApi }) => {
+  const { first } = await twoLists(page, adminApi, 1440);
+  const node = page.locator(".block-tree__node-label").filter({ hasText: "Zwei Listen" });
+  const root = page.locator(".block-tree__root");
+  const description = page.getByRole("textbox", { name: "Meta-Beschreibung" });
+  const field = (at: number) => first.locator(".ui-repeater__row").nth(at).locator("input").first();
+  const open = async (at: number) => {
+    if (!(await field(at).isVisible())) await first.locator(".ui-repeater__toggle").nth(at).click();
+    return field(at);
+  };
+
+  await root.click();
+  await description.fill("Getippt");
+  await node.click();
+  await (await open(0)).click();
+  await page.keyboard.press("Control+z");
+  await root.click();
+  await expect(description).toHaveValue("Getippt");
+
+  await node.click();
+  await (await open(0)).fill("neu");
+  await (await open(1)).click();
+  await page.keyboard.press("Control+z");
+  await expect(field(0)).toHaveValue("B1");
+});
+
 test("a wrapped row title starts its lines at one edge and cuts the summary in the summary's weight", async ({ page, adminApi }) => {
   await adminApi.write("PUT", "/redirects", { rules: [{ from: "/kontakt-und-anfahrt", to: "/neu/kontakt", status: "301" }, { from: "/a", to: "/neu/eine-sehr-lange-zieladresse-die-nicht-passt", status: "301" }] });
   await page.setViewportSize({ width: 320, height: 900 });

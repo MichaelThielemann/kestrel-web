@@ -4,6 +4,8 @@ export interface UseHistoryShortcutsOptions {
   enabled: () => boolean
   undo: () => void
   redo: () => void
+  /** Whether the next step, forward for a redo, changes what the panel marked `data-history-panel={panel}` shows. */
+  reaches: (panel: string, forward: boolean) => boolean
 }
 
 const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'])
@@ -35,8 +37,12 @@ export function useHistoryShortcuts(opts: UseHistoryShortcutsOptions) {
     const isRedo = k === 'y' || (k === 'z' && e.shiftKey)
     const isUndo = k === 'z' && !e.shiftKey
     if (!isUndo && !isRedo) return
-    if ((isTextEditingTarget(e.target) && e.target && typed.has(e.target)) || dialogOpen() || !opts.enabled()) return
+    const field = isTextEditingTarget(e.target) && e.target instanceof Element ? e.target : null
+    if ((field && typed.has(field)) || dialogOpen() || !opts.enabled()) return
+    const panel = field?.closest('[data-history-panel]')?.getAttribute('data-history-panel')
+    if (field && panel === undefined) return
     e.preventDefault()
+    if (typeof panel === 'string' && !opts.reaches(panel, isRedo)) return
     if (isRedo) opts.redo()
     else opts.undo()
   }

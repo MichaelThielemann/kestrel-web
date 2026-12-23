@@ -2041,16 +2041,18 @@
 - kestrel-web requires kestrel 6.1: every `@michaelthielemann/kestrel*` dependency is `^6.1.0`, and so are the
   ranges a project made with `create-kestrel` gets.
 - The editors show one undo/redo pair, in the header; the rich-text toolbar has no undo or redo buttons. Ctrl+Z,
-  Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo inside the text field or rich-text field that has the focus and undo
-  the whole record anywhere else, in every record and singleton editor, with or without blocks, but not while the
-  record saves or a dialog is open. A rich-text field forgets its own undo steps whenever its content is set from
+  Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo inside a text field that has been typed in and inside rich text, and
+  undo the whole record while the focus is on a button or on the page, in every record and singleton editor, with or
+  without blocks, but not while the record saves or a dialog is open. In a text field that has not been typed in they
+  take back a step of the record only when it changed the open panel, the selected block or the page's own fields, such
+  as a row just added; otherwise they do nothing there. A rich-text field forgets its own undo steps whenever its content is set from
   outside (loading, switching the language, undo or redo in the header, restoring a version or a draft, saving), so
   Ctrl+Z in it can no longer take back the loaded content.
   The header buttons name their shortcut in a tooltip ("Undo Ctrl/⌘ Z") and in `aria-keyshortcuts`, and a singleton
   editor on a phone moves them into a "More actions" menu, as the record editor does. The keys `history.keyUndo` and
   `history.keyRedo` are new; `richtext.undo` and `richtext.redo` stay in the catalogue but no longer appear anywhere.
-  A custom field with an undo of its own keeps the focus in a text input, textarea or `contenteditable` element, or
-  calls `preventDefault()` on the undo keys it handles; `docs/field-types.md` describes it.
+  A custom field that changes its content by code and has an undo of its own calls `preventDefault()` on the keys it
+  handles; `docs/field-types.md` describes it.
 - A field component writes by assigning a new value to its model, never into the object or array it received. The
   record and block editors hold fields to this rule with a read-only view of their values, so the undo history and
   the unsaved-changes warning see every edit. A write into the received value is ignored, with a
@@ -2380,8 +2382,6 @@
 - Adding, inserting, duplicating, moving, deleting and restoring a repeater row are each an undo step of their own.
   Done right after typing, the action and the typed text were one step: undoing a duplicate also removed the text, and
   redo after a delete did not bring it back.
-- Ctrl+Z (Cmd+Z) in a text field that has not been typed in undoes the last step of the record, so it takes back a row
-  just added or inserted. A field that has been typed in keeps its own undo.
 - Undo and redo keep the keyboard focus in the repeater: a moved row keeps it on the same control, and after a row
   disappears it goes to the row in its place.
 - The conflict dialog shows an apostrophe stored as `&#39;` in rich text as an apostrophe.

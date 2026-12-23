@@ -17,6 +17,7 @@ import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '
 import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useHistoryShortcuts } from './useHistoryShortcuts'
+import { panelChanged } from '../utils/history-reach'
 import { useValueVersions } from './useValueVersions'
 import type { ValueVersions } from './useValueVersions'
 import { useEditFormDelivery } from './useEditFormDelivery'
@@ -111,7 +112,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
   let edited: (depth: number) => void = () => {}
-  const { canUndo, canRedo, recordHistory, ownStep, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
+  const { canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
     values,
     versions,
     onRecord: (count) => edited(count),
@@ -245,7 +246,15 @@ export function useEditForm(opts: UseEditFormOptions) {
     return !stored.value || missingTranslation.value || dirty.value
   })
 
-  useHistoryShortcuts({ enabled: () => canWrite.value && !saving.value, undo, redo })
+  useHistoryShortcuts({
+    enabled: () => canWrite.value && !saving.value,
+    undo,
+    redo,
+    reaches: (panel, forward) => {
+      const next = peek(forward)
+      return next !== undefined && panelChanged(toRaw(values), next, blocksField.value, panel)
+    },
+  })
 
   function writeField(name: string, value: unknown) {
     values[name] = value

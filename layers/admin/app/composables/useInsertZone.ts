@@ -106,6 +106,7 @@ function createZone() {
     for (const type of EVENTS) document.removeEventListener(type, onPointer)
     rest(null)
     pointer = undefined
+    area = undefined
     open.value = null
   }
 

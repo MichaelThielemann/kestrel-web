@@ -52,6 +52,17 @@ async function mount(modelValue: Record<string, unknown>[], options: Options = {
   return wrapper
 }
 
+describe('a new row whose first field is rich text', () => {
+  it('puts the focus in the text, not on the toolbar', async () => {
+    const rich: FieldDef = { type: 'repeater', options: { fields: { text: { type: 'richtext' } } } }
+    const wrapper = await mount([], { field: rich })
+    await wrapper.get('.ui-repeater__add').trigger('click')
+    await wrapper.setProps({ modelValue: [{ text: '' }] })
+
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('contenteditable')).toBe('true'))
+  })
+})
+
 const toggles = (wrapper: VueWrapper) => wrapper.findAll('.ui-repeater__toggle')
 const bodies = (wrapper: VueWrapper) => wrapper.findAll('.ui-repeater__body')
 const shown = (wrapper: VueWrapper) => bodies(wrapper).map((body) => body.element instanceof HTMLElement && body.element.style.display !== 'none')

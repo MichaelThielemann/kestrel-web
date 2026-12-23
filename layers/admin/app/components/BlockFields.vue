@@ -79,7 +79,7 @@ function onHiddenChange(hidden: boolean): void {
 </script>
 
 <template>
-  <div class="block-fields">
+  <div class="block-fields" :data-history-panel="block.id">
     <div class="block-fields__head">
       <div class="block-fields__name">
         <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" /></span>

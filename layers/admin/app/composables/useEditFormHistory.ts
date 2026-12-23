@@ -53,6 +53,11 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = ''
   }
 
+  function peek(forward: boolean): Record<string, unknown> | undefined {
+    const snap = (forward ? future : past).value.at(-1)
+    return snap && readSnapshot(snap)
+  }
+
   function restore(snap: HistorySnapshot) {
     const fresh = readSnapshot(snap)
     for (const k of Object.keys(fresh)) values[k] = fresh[k]
@@ -85,5 +90,5 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = ''
   }
 
-  return { depth: () => past.value.length, restores, canUndo, canRedo, recordHistory, ownStep, undo, redo, resetHistory }
+  return { depth: () => past.value.length, restores, canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory }
 }

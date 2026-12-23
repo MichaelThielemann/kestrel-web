@@ -1,8 +1,9 @@
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import type { Ref } from 'vue'
 
 const HEAD = ':scope > .ui-sort-row__head'
-const CONTROLS = 'input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"]'
+const TEXT = '[contenteditable="true"]'
+const CONTROLS = `input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), ${TEXT}`
 const OTHER = 'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Puts the focus on the rows of a list, by their position, and reads what each is called. */
@@ -13,8 +14,26 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
 
   const toggle = (i: number) => inHead(i, '.ui-repeater__toggle')
 
+  let waiting: MutationObserver | undefined
+  const stopWaiting = () => waiting?.disconnect()
+  onBeforeUnmount(stopWaiting)
+
+  const pending = (cell: Element) => cell.childElementCount === 0
+    || (cell.querySelector('.ui-richtext') !== null && cell.querySelector(TEXT) === null)
+
   function body(i: number) {
+    stopWaiting()
     const inside = rowAt(i)?.querySelector<HTMLElement>(':scope > .ui-repeater__body')
+    const first = inside?.querySelector('.ui-field-cell')
+    if (inside && first && pending(first)) {
+      const parked = toggle(i)
+      parked?.focus()
+      waiting = new MutationObserver(() => {
+        if (!pending(first) && document.activeElement === parked) body(i)
+      })
+      waiting.observe(inside, { childList: true, subtree: true })
+      return
+    }
     const target = inside?.querySelector<HTMLElement>(CONTROLS)
       ?? inside?.querySelector<HTMLElement>(OTHER)
       ?? toggle(i)

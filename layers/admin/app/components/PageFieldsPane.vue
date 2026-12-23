@@ -22,7 +22,7 @@ const shownFields = computed(() => {
 </script>
 
 <template>
-  <div class="page-fields-pane u-stack">
+  <div class="page-fields-pane u-stack" data-history-panel="">
     <div v-if="translatable" class="ui-field">
       <span class="ui-field__label">{{ t('localeBar.fieldLabel') }}</span>
       <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :translations="translations" :stale="stale" :disabled="disabled" />

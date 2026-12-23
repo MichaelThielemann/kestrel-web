@@ -108,6 +108,17 @@ describe('CollectionEditor history keys', () => {
     expect(title().value).toBe('New title')
   })
 
+  it('takes back the last step from an untouched field of the same panel', async () => {
+    const { form, rich, title } = await openEditor()
+    rich().chain().focus('end', { scrollIntoView: false }).insertContent(' more').run()
+    await vi.waitFor(() => expect(form().values.body).toBe('<p>Stored body more</p>'))
+
+    const event = press(title(), 'z')
+
+    await vi.waitFor(() => expect(form().values.body).toBe('<p>Stored body</p>'))
+    expect(event.defaultPrevented).toBe(true)
+  })
+
   it('runs no page undo while the record is saving', async () => {
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => { release = resolve })

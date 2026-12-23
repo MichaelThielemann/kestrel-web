@@ -271,9 +271,12 @@ function addTag(tag: string) {
 `model.value.push(tag)` instead is ignored: the value and the form stay as they were, and in development Vue warns
 "target is readonly". The same holds for a property of an object value: assign `{ ...model.value, key: next }`.
 
-Ctrl+Z, Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo the whole record unless the focus is in a text input, a textarea
-or a `contenteditable` element, which keep their own undo. A field with an undo of its own keeps the focus in such an
-element, or calls `preventDefault()` on the undo keys it handles; otherwise the record's undo runs as well.
+Ctrl+Z, Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo and redo the whole record while the focus is on a button or on the
+page. A text input, textarea or `contenteditable` element keeps its own undo once it has fired `input`, and rich text
+keeps its history keys. In a text field that has fired no `input`, the keys act on the record only when the step changes
+what the open panel shows, the selected block or the page's own fields; otherwise they do nothing. A field that changes
+its content by code and has an undo of its own calls `preventDefault()` on the keys it handles; otherwise the record's
+undo can run as well.
 
 ### The date range field
 
