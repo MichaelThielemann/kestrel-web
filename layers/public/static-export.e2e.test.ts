@@ -546,9 +546,9 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       }, 180_000);
 
       it.each<[string, Json, string]>([
-        ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
-        ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page could not read a data source outside its blocks: HTTP 503; the server log has the message"],
-        ["a head hook that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "headHook")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
+        ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, "Page layout failed to render: TypeError; the server log has the message"],
+        ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page layout could not read a data source: HTTP 503; the server log has the message"],
+        ["a head hook that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "headHook")] }, "Page head failed to render: TypeError; the server log has the message"],
         ["a page title that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "head")] }, "Page failed to render outside its blocks: TypeError; the server log has the message"],
       ])("names %s as a failure outside the blocks and keeps the file", async (name, broken, reason) => {
         const path = `/fault-${name.replaceAll(" ", "-")}`;
@@ -586,7 +586,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         const passedOn = await create("fault-feed-passed-on", [faulty("f", "feedPassedOn")]);
         expect((await inState(passedOn, "error")).error).toBe('/fault-feed-passed-on: Block "faulty" (position 1, id f) could not read its data source: ECONNREFUSED; the server log has the message');
         const layout = await create("fault-feed-layout", [prose("a", "<p>AFTER</p>")], { layout: "feed" });
-        expect((await inState(layout, "error")).error).toBe("/fault-feed-layout: Page could not read a data source outside its blocks: ECONNREFUSED; the server log has the message");
+        expect((await inState(layout, "error")).error).toBe("/fault-feed-layout: Page layout could not read a data source: ECONNREFUSED; the server log has the message");
         const closed = await create("fault-closed", [prose("a", "<p>AFTER</p>")], { layout: "closed" });
         await inState(closed, "error");
 

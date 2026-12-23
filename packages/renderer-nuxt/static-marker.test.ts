@@ -24,10 +24,14 @@ describe("a render failure read back from its stored reason", () => {
     });
   });
 
-  it("tells an error of the layout from a source it could not read", () => {
+  it("tells an error of the layout, of the head and of another part outside the blocks from a source it could not read", () => {
     const outside = (problem: Partial<RenderProblem>) => renderFailureOf(renderProblemsReason("/a", [{ kind: "page", type: "", ...problem }]));
-    expect(outside({})).toEqual({ blocks: [], outside: "layout", requests: [], others: 0 });
-    expect(outside({ cause: "source" })).toEqual({ blocks: [], outside: "source", requests: [], others: 0 });
+    expect(outside({ part: "layout" })).toEqual({ blocks: [], outside: "layout", requests: [], others: 0 });
+    expect(outside({ part: "head", code: "TypeError" })).toEqual({ blocks: [], outside: "head", requests: [], others: 0 });
+    expect(outside({})).toEqual({ blocks: [], outside: "page", requests: [], others: 0 });
+    for (const part of ["layout", "head", undefined] as const) {
+      expect(outside({ ...(part === undefined ? {} : { part }), cause: "source" })).toEqual({ blocks: [], outside: "source", requests: [], others: 0 });
+    }
   });
 
   it("holds what failed and its code, and points to the server log for the message", () => {
@@ -39,6 +43,13 @@ describe("a render failure read back from its stored reason", () => {
       "Page failed to render outside its blocks; the server log has the message",
     ]);
     expect(renderProblemsReason("/a", [{ kind: "unknown", type: "old" }])).toBe('/a: Block "old" has no component in app/blocks/');
+  });
+
+  it("names the layout and the head as the part that failed", () => {
+    expect(renderProblemsReason("/a", [{ kind: "page", part: "layout", type: "", code: "TypeError" }, { kind: "page", part: "head", type: "", code: "HTTP 503", cause: "source" }]).split("\n")).toEqual([
+      "/a: Page layout failed to render: TypeError",
+      "Page head could not read a data source: HTTP 503; the server log has the message",
+    ]);
   });
 
   it("leaves out a code that has not the form of one", () => {

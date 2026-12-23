@@ -121,7 +121,7 @@ describe('a hook of the head that fails', () => {
 
     expect(callHook).toHaveBeenCalledExactlyOnceWith('tags:resolve', { tags: [] })
     expect(log).toHaveBeenCalledExactlyOnceWith('kestrel: the hook "tags:resolve" of the head on /kontakt failed: feed is undefined', error)
-    expect(report).toHaveBeenCalledExactlyOnceWith({ kind: 'page', type: '', code: 'TypeError' })
+    expect(report).toHaveBeenCalledExactlyOnceWith({ kind: 'page', part: 'head', type: '', code: 'TypeError' })
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
   })
 

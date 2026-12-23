@@ -1,7 +1,7 @@
 import { createError, type H3Event } from "h3";
 import { originOf } from "../../app/utils/error-origin";
 import { publicError } from "../../app/utils/public-error";
-import { isPageRender, markPageRender, renderReporterOf } from "../../app/utils/render-report";
+import { isComponentRender, isPageRender, markPageRender, renderReporterOf } from "../../app/utils/render-report";
 import { errorCode, isSourceError } from "../../app/utils/source-error";
 
 /** The hooks {@link markPageRenders} watches; every hook is called with its event as the last argument. */
@@ -38,7 +38,7 @@ export function reportPageFailure(thrown: Error, event: H3Event, log: (line: str
     const code = errorCode(error);
     const thrownOn = originOf(error);
     const origin = thrownOn instanceof Error ? thrownOn : error;
-    report?.({ kind: "page", type: "", ...(code === undefined ? {} : { code }), ...(isSourceError(error) ? { cause: "source" } : {}) });
+    report?.({ kind: "page", ...(isComponentRender(event.context) ? { part: "layout" } : {}), type: "", ...(code === undefined ? {} : { code }), ...(isSourceError(error) ? { cause: "source" } : {}) });
     log(`kestrel: ${event.path.split("?", 1)[0] ?? ""} failed to render outside its blocks: ${origin.message || `answered ${error.statusCode}`}`, origin.cause instanceof Error ? origin.cause : origin);
   }
   if (!ofPage) return;

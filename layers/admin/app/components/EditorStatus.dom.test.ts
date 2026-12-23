@@ -468,7 +468,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
     it.each([
       ['an unknown block type', '/about: Block "hero" (position 1, id b1) has no component in app/blocks/'],
-      ['the layout', '/about: Page failed to render outside its blocks: TypeError; the server log has the message'],
+      ['the layout', '/about: Page layout failed to render: TypeError; the server log has the message'],
     ])('does not offer to render again for %s, which a new attempt cannot repair', async (_name, staleError) => {
       rights.all = true
       onTestFinished(() => { rights.all = false })

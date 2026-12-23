@@ -5,14 +5,16 @@
 ### Breaking
 
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
-  component in `app/blocks/`, or a media item or the site settings that could not be loaded. The exported file stays as
-  it was, a page never exported is not written, the delivery status turns to failed and the render is repeated by the
-  rules of `delivery-static`; a deployment that repairs the block renders every such page again. Before, the page went
-  live with a gap over the previous file and its status said live. There is no switch. The ways out are to
-  fix the block, to hide or remove it on the page, to let it handle its own error in `setup` or through the `error` of
-  `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and `onErrorCaptured()` do not help, see "When a block cannot
-  render" in `docs/consuming-kestrel-web.md`), and for a retired block type to keep a component or to remove the stored
-  blocks by a migration. A page rendered on request still answers `200` without the part. Upgrade rule: none, by hand.
+  component in `app/blocks/`, a media item or the site settings that could not be loaded, or a hook of the head
+  (`entries:*`, `tags:*`, `ssr:*`), one of your own included, that threw. The exported file stays as it was, a page
+  never exported is not written, the delivery status turns to failed and the render is repeated by the rules of
+  `delivery-static`; a deployment that repairs the block renders every such page again. Before, the page went live with
+  a gap over the previous file and its status said live. There is no switch. The way out for a hook of the head is to
+  catch the error inside the hook. The ways out for a block are to fix it, to hide or remove it on the page, to let it
+  handle its own error in `setup` or through the `error` of `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and
+  `onErrorCaptured()` do not help, see "When a block cannot render" in `docs/consuming-kestrel-web.md`), and for a
+  retired block type to keep a component or to remove the stored blocks by a migration. A page rendered on request still
+  answers `200` without the part. Upgrade rule: none, by hand.
 - In a production build a page learns only the status of an error and its standard text. The `error` of
   `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own, during
   the server render and after hydration, and an error a page render ends in reaches the error page (`error.vue`), the
@@ -1104,8 +1106,8 @@
   `migrations` and `revisions` features and is on by default; `true` set without both features makes
   `definePreset()` warn with `preset/migrate-on-restore-unused`. `docs/migrations.md` ("Restoring an older revision") names what the step
   cannot repair.
-- `StaleStatus` carries `orphans` (`{ at, count, paths } | null`): the page outputs under the export prefix that no
-  status row owns, with the first 20 paths, as the last orphan scan of `delivery.resumeStale` found them.
+- `StaleStatus` carries `orphans` (`{ at, count } | null`): the page outputs under the export prefix that no
+  status row owns, whose first 20 paths the log names, as the last orphan scan of `delivery.resumeStale` found them.
 - The data model the upgrade plugin hands `kestrel upgrade data` gives each field of `shared/model.ts` the type
   `content-default` stores it as, so `data/column-type` names a field whose column holds the other kind of type, which
   `persistence-sqlite` of Kestrel 7 refuses to open.
@@ -1441,12 +1443,11 @@
   whole pages are exported as before, and a page with a part left out is refused with the number of parts instead of
   the block names.
 - A hook of the head (`entries:*`, `tags:*`, `ssr:*`) that fails during the server render is logged with the page path
-  and counted in `x-kestrel-render-problems`, and the static export refuses the page. Before, the error ended as an
-  unhandled rejection and the page went live.
+  and counted in `x-kestrel-render-problems`. Before, the error ended as an unhandled rejection.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) and `rerender<Name>` of each mounted collection
   (`POST /admin/rerender/<name>/:id`) render one stored page again within the request and answer its publish status. They
-  belong to the `delivery` feature and need `pages.write` or `<name>.write`. "Render page again" in
-  the editor calls them.
+  belong to the `delivery` feature and need `pages.write` and `pages.manage`, or the two rights of `<name>`. "Render page
+  again" in the editor calls them.
 - The editor's preview speaks to the editor in the language of the admin instead of the page's: the banner, the note on
   hidden blocks, the mark of a hidden, a failed or an unknown block, a failed layout and the placeholder of a deleted
   image. A preview opened without the editor keeps the page's language.

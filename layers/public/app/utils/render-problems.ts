@@ -77,7 +77,7 @@ export function reportBlockError(app: object, block: BlockPlace, path: string, t
 /** Records a hook of the head, such as `tags:resolve`, that failed while the server rendered `path`. */
 export function reportHeadError(app: object, hook: string, path: string, thrown: unknown, log?: (...args: unknown[]) => void): void {
   const error = originOf(thrown)
-  reportRenderProblem(app, { kind: 'page', type: '', path, message: `the hook ${JSON.stringify(hook)} of the head on ${path} failed: ${messageOf(error)}`, ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
+  reportRenderProblem(app, { kind: 'page', part: 'head', type: '', path, message: `the hook ${JSON.stringify(hook)} of the head on ${path} failed: ${messageOf(error)}`, ...codeOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
 }
 
 /** Tells `failed` of every hook called through `hooks` that throws or rejects. The head calls its hooks without looking at their outcome, so an error in one would reach nobody. */

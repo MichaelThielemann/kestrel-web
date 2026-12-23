@@ -1627,14 +1627,13 @@ it like this:
   the last index export and the last `llms-full.txt` export (`{ at, entries, error, skipped }` or `null`), which
   System → Delivery shows. `undelivered` is `{ at, outputs }`, the outputs taken offline because their type or
   locale is no longer delivered (`outputs` lists `{ type, locale, count }`), or `null` when the last change took none
-  offline, which System → Delivery names by time, type and language; `orphans` is `{ at, count, paths }` of the last
-  scan for page files no status row owns, or `null` before the first scan, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
+  offline, which System → Delivery names by time, type and language; `orphans` is `{ at, count }` of the last
+  scan for page files no status row owns, or `null` before the first scan; the log names the first 20 paths, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
   gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) renders one stored page again within the request, in every delivered
   language, and answers the publish status of each language, never the stored page; `404` for a page that does not
-  exist. It needs `pages.write`, as saving does, and the editor offers it only to a user who may read the status too
-  (`pages.manage`). A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
-  `<name>.write`. The editor uses it for its button **Render page again**.
+  exist. It needs `pages.write`, as saving does, and `pages.manage`, as reading the status does. A mounted collection has
+  the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with `<name>.write` and `<name>.manage`. The editor uses it for its button **Render page again**.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
   (`NUXT_PUBLIC_SITE_URL`, normalised) as `<buildId>|<siteUrl>`. A new build or a changed site URL marks every page, so each deploy re-renders the
@@ -2855,8 +2854,10 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
   ```
 
   The position counts the blocks from 1 as the editor does, hidden ones included; a block in a slot follows its parent
-  and the slot. An error in the layout or in another component outside the blocks reads `Page failed to render outside
-  its blocks: …`, or `Page could not read a data source outside its blocks: …`; a visitor gets the error page for it.
+  and the slot. An error in the layout or in another component outside the blocks reads `Page layout failed to render: …`,
+  one in a hook of the head `Page head failed to render: …`, and any other outside the blocks, such as one in a
+  `render:*` hook or in a getter of `useHead()`, `Page failed to render outside its blocks: …`. With a data source as the
+  cause it is `could not read a data source` instead. A visitor gets the error page, except for a failed hook of the head.
 - A data source counts as unreachable when the error is a failed connection (`ECONNREFUSED`, `ETIMEDOUT` and the like), a failed
   `fetch`, a timeout, or an answer or a thrown `createError()` with a status from 500. The editor names it as the cause
   then, and not the block.

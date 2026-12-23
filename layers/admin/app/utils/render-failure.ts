@@ -127,6 +127,12 @@ function blockText(t: Translate, entry: FailedEntry, kind: FailedBlock['kind'], 
   return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixError') : changeFix(t, 'editorStatus.failure.fixBlockError', options.step) }
 }
 
+type ErrorOutside = Exclude<RenderFailure['outside'], 'source' | undefined>
+
+function errorOutside(failure: RenderFailure): ErrorOutside | undefined {
+  return failure.outside === 'source' ? undefined : failure.outside
+}
+
 function whereText(t: Translate, errors: number, options: FailureOptions): string | undefined {
   if (errors === 0) return undefined
   return t(`editorStatus.failure.${options.log ? 'log' : 'admin'}${errors === 1 ? 'One' : ''}`)
@@ -141,13 +147,19 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
   const failure = failureOf(entry)
   if (failure === undefined) return undefined
   const source = sourceText(t, entry, options)
+  const unnamedFix = offersRender(entry, options.retry) ? t('editorStatus.failure.fixError') : undefined
   const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block.kind, options) }))
   if (failure.outside === 'layout') parts.push({ key: 'layout', cause: t('editorStatus.failure.layout'), fix: changeFix(t, 'editorStatus.failure.fixLayout', options.step) })
+  if (failure.outside === 'head' || failure.outside === 'page') {
+    const name = failure.outside === 'head' && options.log ? { name: t('editorStatus.failure.head') } : {}
+    parts.push({ key: 'page', ...name, cause: t('editorStatus.failure.outside'), ...(unnamedFix === undefined ? {} : { fix: unnamedFix }) })
+  }
   if (failure.outside === 'source') parts.push({ key: 'page', name: t('editorStatus.failure.page'), ...source })
   for (const subject of failure.requests) parts.push({ key: subject, name: t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page'), ...source })
-  const errors = failure.blocks.filter(({ kind }) => kind === 'error').length + (failure.outside === 'layout' ? 1 : 0) + failure.others
-  const where = whereText(t, errors, options)
-  const unnamedFix = offersRender(entry, options.retry) ? t('editorStatus.failure.fixError') : undefined
+  const outside = errorOutside(failure)
+  const errors = failure.blocks.filter(({ kind }) => kind === 'error').length + (outside === undefined ? 0 : 1) + failure.others
+  const onlyAdminRepairs = errors === 1 && outside !== undefined && outside !== 'layout' && !options.log
+  const where = onlyAdminRepairs ? t('editorStatus.failure.adminRepairs') : whereText(t, errors, options)
   const [fix, ...otherFixes] = new Set(parts.length > 0 ? parts.map((row) => row.fix) : [unnamedFix])
   const shared = otherFixes.length === 0
   return {
@@ -179,7 +191,7 @@ export function unmarkedFailures(entry: FailedEntry | null): number {
 function failureCause(t: Translate, failure: RenderFailure): string {
   const { blocks, outside, requests, others } = failure
   const elsewhere = requests.length + (outside === undefined ? 0 : 1)
-  if (others === 0 && outside !== 'layout' && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
+  if (others === 0 && errorOutside(failure) === undefined && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
   if (others === 0 && elsewhere === 0) return countedText(t, 'editorStatus.failed.blocks', blocks.length)
   if (outside === 'layout' && others + blocks.length + requests.length === 0) return t('editorStatus.failed.layout')
   return countedText(t, 'editorStatus.failed.parts', blocks.length + elsewhere + others)

@@ -78,7 +78,7 @@ Its value is the number of such parts and nothing else; the server log names eac
 The renderer answers such a page with `RENDER_FAILED`, so `delivery-static` keeps the previous export, records the
 error and repeats the render by its own rules. What failed reaches the renderer through the second argument of
 `NuxtTarget.fetch`: the app calls it with a `RenderProblem` for each part it leaves out, and with one of kind `page`
-when the render ended outside the blocks. The message then has one line for each of the first ten problems, with the
+when a part outside the blocks failed, whose `part` names the layout or the head where that is known. The message then has one line for each of the first ten problems, with the
 block type, its place and the `code` of the problem: a system code, `HTTP` with a status or the name of the error class
 (`renderProblemsReason()`). A `code` of another form is left out, and the error message has no field, because it can
 carry internal addresses: the app writes it to its own log. A problem with `cause: "source"` reads as a data source that did not answer. A target that ignores the argument is refused by the header alone, and the message names only

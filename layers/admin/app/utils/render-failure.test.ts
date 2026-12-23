@@ -22,7 +22,9 @@ const nameOf = failedBlockName(t, 'en', ROWS, DEFS)
 const threw = (id: string, position: string, type = 'prose'): RenderProblem => ({ kind: 'error', type, id, position, code: 'TypeError' })
 const unreached = (id: string, position: string): RenderProblem => ({ ...threw(id, position), code: 'ECONNREFUSED', cause: 'source' })
 const UNKNOWN: RenderProblem = { kind: 'unknown', type: 'banner', id: 'x', position: '3' }
-const LAYOUT: RenderProblem = { kind: 'page', type: '', code: 'TypeError' }
+const LAYOUT: RenderProblem = { kind: 'page', part: 'layout', type: '', code: 'TypeError' }
+const HEAD: RenderProblem = { ...LAYOUT, part: 'head' }
+const OUTSIDE: RenderProblem = { kind: 'page', type: '', code: 'TypeError' }
 const MEDIA: RenderProblem = { kind: 'request', type: 'media "m1"', code: 'HTTP 500' }
 
 interface Attempt extends Partial<FailureOptions> { retried?: boolean }
@@ -125,6 +127,19 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(view([{ ...LAYOUT, cause: 'source' }])?.rows).toEqual([{ key: 'page', name: 'Page', cause: 'Data source not reachable.' }])
   })
 
+  it('names no layout for the head or another part outside the blocks, and offers to render again', () => {
+    const cause = 'A part of the page outside the blocks could not be rendered.'
+    const fix = 'Render page again once the error is repaired.'
+    expect(view([HEAD])).toEqual({ rows: [{ key: 'page', name: 'Head of the page (<head>)', cause }], where: IN_LOG, fix })
+    expect(view([OUTSIDE])).toEqual({ rows: [{ key: 'page', cause }], where: IN_LOG, fix })
+    for (const problem of [HEAD, OUTSIDE]) {
+      expect(view([problem], { log: false })).toEqual({ rows: [{ key: 'page', cause }], where: 'An administrator can repair this.', fix })
+      expect(view([problem], { log: false, retry: false, step: 'none' })).toEqual({ rows: [{ key: 'page', cause }], where: 'An administrator can repair this.' })
+      expect(offersRender(entryOf([problem], false), true)).toBe(true)
+    }
+    expect(view([threw('b', '1'), HEAD], { log: false })?.where).toBe('An administrator can look up the causes.')
+  })
+
   it('counts the parts a reason does not name beside the rows, which keep the fix they share', () => {
     const failure = view(Array.from({ length: 12 }, () => threw('b', '1')))
     expect(failure?.rows).toHaveLength(10)
@@ -212,6 +227,8 @@ describe('the message after a failed render', () => {
     expect(said([threw('b', '1')], null)).toBe('Rendering the page failed: 1 block with an error. The page is not online yet.')
     expect(said([unreached('b', '1'), MEDIA])).toBe('Rendering the page failed: data source not reachable. The previous version stays online.')
     expect(said([LAYOUT])).toBe('Rendering the page failed: error in the layout. The previous version stays online.')
+    expect(said([HEAD])).toBe('Rendering the page failed: 1 part of the page with an error. The previous version stays online.')
+    expect(said([unreached('b', '1'), HEAD])).toBe('Rendering the page failed: 2 parts of the page with errors. The previous version stays online.')
     expect(said([threw('b', '1'), MEDIA])).toBe('Rendering the page failed: 2 parts of the page with errors. The previous version stays online.')
     expect(said(Array.from({ length: 25 }, () => threw('b', '1')))).toBe('Rendering the page failed: 25 parts of the page with errors. The previous version stays online.')
   })

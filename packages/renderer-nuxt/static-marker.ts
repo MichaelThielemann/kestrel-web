@@ -14,6 +14,8 @@ export const RENDER_PROBLEMS_HEADER = "x-kestrel-render-problems";
 export interface RenderProblem {
   /** `error`: the block threw; `unknown`: the block type has no component; `request`: data failed to load; `page`: the render ended outside the blocks. */
   kind: "error" | "unknown" | "request" | "page";
+  /** What failed of a `page`: the layout, or another component outside the blocks, while the components rendered; or the head. Absent for any other part, such as a render hook. */
+  part?: "layout" | "head";
   /** The block type, or what the request asked for, such as `media "m1"`; empty for `page`. */
   type: string;
   /** The block's id in the stored document. */
@@ -33,8 +35,8 @@ export type FailedBlock = Pick<RenderProblem, "type" | "id" | "position"> & { ki
 export interface RenderFailure {
   /** The blocks the reason names. */
   blocks: FailedBlock[];
-  /** Why the page failed outside its blocks: an error in the layout or another component, or a data source that did not answer. */
-  outside?: "layout" | "source";
+  /** Why the page failed outside its blocks: a data source that did not answer, or an error in the {@link RenderProblem.part} it names, `page` where it names none. */
+  outside?: "layout" | "head" | "page" | "source";
   /** What the failed requests asked for, such as `media`, each once. */
   requests: string[];
   /** How many parts the reason does not name. */
@@ -46,14 +48,17 @@ const CODE = /^(?:HTTP [1-5]\d\d|[A-Za-z_$][\w$]{0,63})$/;
 const IN_LOG = "; the server log has the message";
 const COUNTED_REASON = /^renderer\/nuxt: .* rendered without (\d+) (?:part\(s\) of the page|block\(s\) that threw or have no component in app\/blocks\/)[ ;]/;
 const BLOCK_LINE = /^(?:\S+: )?Block ("(?:[^"\\]|\\.)*")(?: \(position ([^,()]+)(?:, id ([^()]+))?\))? (failed to render|could not read its data source|has no component)/;
-const PAGE_LINE = /^(?:\S+: )?Page (failed to render|could not read a data source) outside its blocks/;
+const PAGE_LINE = /^(?:\S+: )?Page (?:(layout|head) )?(failed to render|could not read a data source)(?: outside its blocks)?/;
 const REQUEST_LINE = /^(?:\S+: )?Request for ([^":]+?)(?: "[^"]*")? failed/;
 const MORE_LINE = /^(\d+) more(?:;|$)/;
 
 function problemText(problem: RenderProblem): string {
   const code = problem.code !== undefined && CODE.test(problem.code) ? `: ${problem.code}` : "";
   const source = problem.cause === "source";
-  if (problem.kind === "page") return `Page ${source ? "could not read a data source" : "failed to render"} outside its blocks${code}`;
+  if (problem.kind === "page") {
+    const failed = source ? "could not read a data source" : "failed to render";
+    return problem.part === undefined ? `Page ${failed} outside its blocks${code}` : `Page ${problem.part} ${failed}${code}`;
+  }
   if (problem.kind === "request") return `Request for ${problem.type} failed${code}`;
   const place = problem.position === undefined ? "" : ` (position ${problem.position}${problem.id === undefined ? "" : `, id ${problem.id}`})`;
   const block = `Block ${JSON.stringify(problem.type)}${place}`;
@@ -75,6 +80,13 @@ export function countedProblemsReason(path: string, count: string): string {
 
 const KINDS: Readonly<Record<string, FailedBlock["kind"]>> = { "has no component": "unknown", "could not read its data source": "source" };
 
+function outsideOf(line: string): RenderFailure["outside"] {
+  const [, part, failed] = PAGE_LINE.exec(line) ?? [];
+  if (failed === undefined) return undefined;
+  if (failed !== "failed to render") return "source";
+  return part === "layout" || part === "head" ? part : "page";
+}
+
 function blockOf(line: string): FailedBlock | undefined {
   const [, type, position, id, verb] = BLOCK_LINE.exec(line) ?? [];
   if (type === undefined || verb === undefined) return undefined;
@@ -89,10 +101,10 @@ export function renderFailureOf(reason: string | null | undefined): RenderFailur
   const failure: RenderFailure = { blocks: [], requests: [], others: Number(count ?? 0) };
   for (const line of count === undefined ? reason.split("\n") : []) {
     const block = blockOf(line);
-    const page = PAGE_LINE.exec(line)?.[1];
+    const outside = outsideOf(line);
     const request = REQUEST_LINE.exec(line)?.[1];
     if (block !== undefined) failure.blocks.push(block);
-    else if (page !== undefined) failure.outside = page === "failed to render" ? "layout" : "source";
+    else if (outside !== undefined) failure.outside = outside;
     else if (request === undefined) failure.others += Number(MORE_LINE.exec(line)?.[1] ?? 0);
     else if (!failure.requests.includes(request)) failure.requests.push(request);
   }

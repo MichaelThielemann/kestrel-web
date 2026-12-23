@@ -3,7 +3,7 @@ import { Socket } from "node:net";
 import { createApp, createError, createEvent, eventHandler, toNodeListener } from "h3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reducedErrors } from "../../app/utils/public-error";
-import { isPageRender, markPageRender, type RenderReporter } from "../../app/utils/render-report";
+import { isPageRender, markComponentRender, markPageRender, type RenderReporter } from "../../app/utils/render-report";
 import { markPageRenders, reportPageFailure, type PageRenderHooks } from "./page-failure";
 
 describe("a page render that ends in an error", () => {
@@ -15,10 +15,11 @@ describe("a page render that ends in an error", () => {
     log.mockClear();
   });
 
-  async function respond(error: Error, onProblem?: RenderReporter, ofPage = true): Promise<Response> {
+  async function respond(error: Error, onProblem?: RenderReporter, ofPage = true, components: boolean[] = []): Promise<Response> {
     const app = createApp({ onError: (failure, event) => reportPageFailure(failure, event, log) });
     app.use(eventHandler((event) => {
       if (ofPage) markPageRender(event.context);
+      for (const running of components) markComponentRender(event.context, running);
       throw error;
     }));
     const listener = toNodeListener(app);
@@ -42,6 +43,15 @@ describe("a page render that ends in an error", () => {
     expect(await answer(error, report)).toBeGreaterThanOrEqual(500);
     expect(report.mock.calls).toEqual([[{ kind: "page", type: "", code, ...(cause === undefined ? {} : { cause }) }]]);
     expect(log.mock.calls).toEqual([[`kestrel: /team failed to render outside its blocks: ${message}`, error]]);
+  });
+
+  it("names the layout only for an error thrown while the components render", async () => {
+    for (const [components, part] of [[[true], { part: "layout" }], [[true, false], {}], [[], {}]] as const) {
+      const report = vi.fn();
+      await respond(new TypeError("nav is undefined"), report, true, [...components]);
+      server?.close();
+      expect(report.mock.calls).toEqual([[{ kind: "page", type: "", ...part, code: "TypeError" }]]);
+    }
   });
 
   it("says nothing about a page that is not there, and leaves an unexpected error of a visitor's page to the server's own log", async () => {

@@ -35,3 +35,15 @@ export function markPageRender(context: Record<string, unknown>): void {
 export function isPageRender(context: Record<string, unknown>): boolean {
   return context[PAGE_RENDER] === true;
 }
+
+const COMPONENT_RENDER = "kestrelComponentRender";
+
+/** Notes in a request's context whether the components of its page, the layout among them, are rendering. */
+export function markComponentRender(context: Record<string, unknown>, running: boolean): void {
+  context[COMPONENT_RENDER] = running;
+}
+
+/** Whether the error a request ended in was thrown while its components rendered, as {@link markComponentRender} noted. */
+export function isComponentRender(context: Record<string, unknown>): boolean {
+  return context[COMPONENT_RENDER] === true;
+}
