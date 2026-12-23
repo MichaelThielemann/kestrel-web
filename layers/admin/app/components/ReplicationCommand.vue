@@ -1,10 +1,12 @@
 <script setup lang="ts">
+const LONGEST_UNBROKEN = 30
+
 const props = defineProps<{ command: string }>()
 const words = computed(() => props.command.split(' '))
 </script>
 
 <template>
-  <code class="replication-command"><template v-for="(word, n) in words" :key="n"><template v-if="n > 0">{{ ' ' }}</template><span class="replication-command__word">{{ word }}</span></template></code>
+  <code class="replication-command"><template v-for="(word, n) in words" :key="n"><template v-if="n > 0">{{ ' ' }}</template><span class="replication-command__word" :class="{ 'replication-command__word--long': word.length > LONGEST_UNBROKEN }">{{ word }}</span></template></code>
 </template>
 
 <style lang="scss">
@@ -18,6 +20,11 @@ const words = computed(() => props.command.split(' '))
 
     &__word {
       white-space: nowrap;
+
+      &--long {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
     }
   }
 }
