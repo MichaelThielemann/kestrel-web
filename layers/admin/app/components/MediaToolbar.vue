@@ -187,9 +187,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
             <KestrelMediaFilterControls :show="['sort']" :compact="narrow" v-bind="filterProps" />
             <KestrelUiPopover v-if="hasFilters" v-model:open="filtersOpen" :label="t('list.filter')" :tooltip="t('list.filter')">
               <template #trigger>
-                <KestrelUiButton size="sm" icon="filter" data-test="media-filters">
+                <KestrelUiButton size="sm" icon="filter" class="media-toolbar__filters" data-test="media-filters">
                   <span class="ui-button__hideable media-toolbar__filters-label">{{ t('list.filter') }}</span>
-                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent">{{ activeFilters }}</KestrelUiBadge>
+                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent" class="media-toolbar__filters-count">{{ activeFilters }}</KestrelUiBadge>
                 </KestrelUiButton>
               </template>
               <KestrelMediaFilterControls :show="['type', 'usage']" labelled v-bind="filterProps" />
@@ -298,6 +298,16 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
     :deep(.ui-button--sm) {
       min-block-size: var(--k-h-row);
+    }
+
+    :deep(.media-toolbar__filters) {
+      position: relative;
+    }
+
+    :deep(.media-toolbar__filters .media-toolbar__filters-count) {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--k-space-6));
+      inset-inline-end: calc(-1 * var(--k-space-6));
     }
   }
 }

@@ -1813,6 +1813,7 @@
   `KestrelUiLoadingText`.
 - German says "Alternativtext" everywhere in the media area.
 - The media search is 170px wide on a desktop, and the filter and sort buttons are as high as the search field.
+- The number of set media filters sits on the corner of the filter button, so setting a filter moves nothing.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.
