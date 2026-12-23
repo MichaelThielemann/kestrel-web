@@ -198,6 +198,30 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it('gives the note of an unused replica headings, the facts to write down, and numbered steps with the command alone', async () => {
+    const generation = '20261223T104816Z-ab'
+    const text = `the backup holds the data of 2026-03-04T05:06:07.000Z; run kestrel restore --generation ${generation} of kestrel-ops; retention keeps it at least until 2026-03-07T00:00:00.000Z`
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+    const alert = wrapper.get('.replication__note')
+    expect(alert.findAll('dt').map((term) => term.text())).toEqual([en['replication.generation'], en['replication.note.keptUntil']])
+    expect(alert.get('dd code').text()).toBe(generation)
+    expect(alert.get('h3').text()).toBe(en['replication.replicaUnused.title'])
+    expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
+    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([3, 2])
+    expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
+    expect(alert.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(alert.text().indexOf(en['replication.note.sameDisk']))
+    expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(expect.arrayContaining([
+      en['replication.note.copy'].replace('{name}', en['replication.generation']),
+      en['replication.note.copy'].replace('{name}', en['replication.note.command']),
+    ]))
+    wrapper.unmount()
+  })
+
   it('shows a lost instance lock in an error box above a box with the warnings, each titled for its tone', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', {

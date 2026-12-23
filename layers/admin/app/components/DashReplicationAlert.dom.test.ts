@@ -105,6 +105,18 @@ describe('DashReplicationAlert', () => {
     wrapper.unmount()
   })
 
+  it('shows of an unused replica the first sentence and how long it is kept, and nothing to act on here', async () => {
+    const text = 'the database file x was missing; the backup holds the data of 2026-03-04T05:06:07.000Z; run kestrel restore --generation 20261223T104816Z-ab of kestrel-ops; retention keeps it at least until 2026-03-07T00:00:00.000Z'
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    const detail = wrapper.get(`[id="${wrapper.get('a').attributes('aria-describedby') ?? 'missing'}"]`)
+    expect(detail.text()).toContain(en['replication.note.keptUntil'])
+    expect(wrapper.text()).not.toContain('20261223T104816Z-ab')
+    for (const selector of ['ol', 'h3', 'details', 'button']) expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('renders nothing for an empty list of notes', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: null, notes: [] }) }))
 

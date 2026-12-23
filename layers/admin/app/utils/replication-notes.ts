@@ -83,15 +83,6 @@ export function replicationNoteLabel(t: Translate, view: ReplicationNoteView, fo
   return dataAt === undefined ? t(view.summaryKey) : t(view.summaryKey, { at: formatMoment(dataAt) })
 }
 
-/** The summary of a note in the admin language, followed for an unused replica by what to do about it. */
-export function replicationNoteSummary(t: Translate, view: ReplicationNoteView, formatMoment: (ms: number) => string): string {
-  const head = replicationNoteLabel(t, view, formatMoment)
-  const { replica } = view
-  if (!replica) return head
-  if (replica.held) return `${head} ${t('replication.replicaUnused.generation', { generation: replica.held.generation, until: formatMoment(replica.held.keptUntil) })}`
-  return `${head} ${t(replica.unchecked ? 'replication.replicaUnused.unchecked' : 'replication.replicaUnused.details')}`
-}
-
 /** The hints of a replication status by their codes; a status without `notes` but with a `note` yields that text alone. */
 export function replicationNotes(status: ReplicationStatusWithNote | null | undefined): ReplicationNoteView[] {
   if (!status) return []

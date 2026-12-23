@@ -533,8 +533,9 @@
   why and how to fix it; `render-crashed`, `render-over-memory`, `replica-unused`, `restore-applied` and
   `restore-superseded` are new. Under System, Images, a failed variant names its size; the fix, setting names
   included, shows to who may change the system; others read how to replace the file where the fault can be in it,
-  else that an administrator can fix it. The note on an unused replica names the generation to restore, how long it is
-  kept and the steps for a lasting and an ephemeral disk.
+  else that an administrator can fix it. The note on an unused replica names the generation to restore and how long it is
+  kept, and the notes that ask for steps list them under headings, numbered, with each command to copy; the overview
+  shows their first sentence and how long the data is kept.
 - While image variants have finally failed, the overview shows their number, the most frequent cause and a link to
   System, Images to who may open it.
 - `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.

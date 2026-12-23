@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { codeSegments } from '../utils/export-messages'
+import type { ReplicationNoteBody } from '../utils/replication-note-body'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ note: string; summaryId?: string; summary?: string; label?: string }>()
+defineProps<{ note: string; summaryId?: string; summary?: string; label?: string; body?: ReplicationNoteBody; compact?: boolean }>()
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
@@ -12,8 +13,9 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
 
 <template>
   <div class="replication-note">
-    <p :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
-    <details class="replication-note__details">
+    <KestrelReplicationNoteBody v-if="body" :body="body" :summary-id="summaryId" :compact="compact" />
+    <p v-else :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
+    <details v-if="!(compact && body?.brief)" class="replication-note__details">
       <summary class="replication-note__toggle" :aria-label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined">
         <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
         {{ t('replication.noteDetails') }}
@@ -43,6 +45,10 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
 
   &__summary {
     margin: 0;
+
+    p {
+      margin: 0;
+    }
   }
 
   &__toggle {

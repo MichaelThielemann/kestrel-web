@@ -3,7 +3,8 @@ import { unusedReplicaNote } from '../../../../node_modules/@michaelthielemann/k
 import { boundaryCast } from '#kestrel/cast'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView, type ReplicationNoteView } from './replication-notes'
+import { replicationNoteBody, type ReplicationNoteBody } from './replication-note-body'
+import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView, type ReplicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
@@ -59,51 +60,74 @@ describe('replication notes', () => {
     }
     const holding = () => Promise.resolve({ ok: true, value: [{ key: `database/gen/${generation}/snapshot.db` }] })
     const unreachable = () => Promise.resolve({ ok: false, error: { message: 'connect ECONNREFUSED' } })
-    const words = (view: ReplicationNoteView) => replicationNoteSummary((key, params) => [key, ...Object.values(params ?? {})].join(' '), view, (ms) => new Date(ms).toISOString())
+    const body = (view: ReplicationNoteView) => replicationNoteBody((key, params) => [key, ...Object.values(params ?? {})].join(' '), view, (ms) => new Date(ms).toISOString())
+    const steps = (b: ReplicationNoteBody) => (b.procedure?.lists ?? []).map((list) => [list.heading, list.steps.map((step) => step.command ?? step.text)])
 
-    it('names the moment of the data, the generation and how long it is kept', async () => {
-      const view = await note('2026-03-04T05:06:07.000Z', holding)
-      expect(words(view)).toBe(`replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z replication.replicaUnused.generation ${generation} 2026-03-07T00:00:00.000Z`)
+    it('states the moment of the data, then the generation and how long it is kept as facts to write down', async () => {
+      const b = body(await note('2026-03-04T05:06:07.000Z', holding))
+      expect(b.lead).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z')
+      expect(b.facts).toEqual([
+        { label: 'replication.generation', value: generation, copy: true },
+        { label: 'replication.note.keptUntil', value: '2026-03-07T00:00:00.000Z', copy: false },
+      ])
+      expect(b.factsWarning).toBe('replication.note.writeDown')
+      expect(b.brief).toBe(true)
     })
 
-    it('leaves out the moment where the backup records none', async () => {
-      const view = await note(null, holding)
-      expect(words(view)).toBe(`replication.notes.replica-unused replication.replicaUnused.generation ${generation} 2026-03-07T00:00:00.000Z`)
+    it('gives one numbered list for the same disk and one for an ephemeral disk, the command on its own', async () => {
+      const b = body(await note(null, holding))
+      expect(b.lead).toBe('replication.notes.replica-unused')
+      expect(b.procedure?.losses).toEqual(['replication.replicaUnused.loses'])
+      expect(steps(b)).toEqual([
+        ['replication.note.sameDisk', ['replication.replicaUnused.same1', 'replication.replicaUnused.same2', 'replication.replicaUnused.same3']],
+        ['replication.note.ephemeralDisk', ['replication.replicaUnused.ephemeral1', `kestrel restore --generation ${generation}`]],
+      ])
     })
 
-    it('says that the replica could not be checked, without claiming what is missing', async () => {
-      const view = await note('2026-03-04T05:06:07.000Z', unreachable)
-      expect(words(view)).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z replication.replicaUnused.unchecked')
+    it('says that the replica could not be checked, without facts it does not have', async () => {
+      const b = body(await note('2026-03-04T05:06:07.000Z', unreachable))
+      expect(b.more).toEqual(['replication.replicaUnused.unchecked'])
+      expect(b.facts).toEqual([])
+      expect(steps(b)).toEqual([[undefined, ['replication.replicaUnused.check1', 'replication.replicaUnused.check2', 'replication.replicaUnused.check3']]])
     })
 
     it('points to the technical details for a note it cannot read', () => {
-      expect(words(replicationNoteView('replica-unused', 'something else'))).toBe('replication.notes.replica-unused replication.replicaUnused.details')
-    })
-
-    it('has every text in both catalogs', () => {
-      for (const catalog of [en, de]) {
-        const texts = new Map(Object.entries(catalog))
-        expect(texts.get('replication.replicaUnused.generation')).toContain('kestrel restore --generation {generation}')
-        expect(texts.get('replication.replicaUnused.generation')).toContain('{until}')
-        expect(texts.has('replication.replicaUnused.unchecked') && texts.has('replication.replicaUnused.details')).toBe(true)
-        expect(texts.get('replication.notes.replica-unused.at')).toContain('{at}')
-      }
+      const b = body(replicationNoteView('replica-unused', 'something else'))
+      expect([b.lead, ...b.more]).toEqual(['replication.notes.replica-unused', 'replication.replicaUnused.details'])
+      expect(b.procedure).toBeUndefined()
     })
   })
 
-  it.each([
-    ['en', en, ['move the database with its `-wal` and `-shm` somewhere else', '`.previous-<time>-wal`']],
-    ['de', de, ['verschieben Sie die Datenbank samt `-wal` und `-shm`', '`.previous-<Zeit>-wal`']],
-  ])('tells in %s to move the database away before the previous one takes its name', (_lang, catalog, steps) => {
-    for (const step of steps) expect(catalog['replication.notes.restore-applied']).toContain(step)
-  })
+  describe('the body of the other long notes', () => {
+    const body = (code: string, catalog: typeof en) => replicationNoteBody((key) => new Map(Object.entries(catalog)).get(key) ?? key, replicationNoteView(code, ''), String)
+    const all = (b: ReplicationNoteBody) => (b.procedure?.lists ?? []).flatMap((list) => list.steps.map((step) => `${step.text} ${step.command ?? ''}`.trim()))
 
-  it.each([['en', en, 'the one of the replication was applied', 'replaces everything written since'], ['de', de, 'angewendet wurde die der Replikation', 'ersetzt alles, was seit']])(
-    'tells in %s which restore was applied and what preparing the backup again costs',
-    (_lang, catalog, applied, cost) => {
-      for (const part of [applied, cost, '`backup.restore`', '`kestrel restore --backup <id>`']) expect(catalog['replication.notes.restore-superseded']).toContain(part)
-    },
-  )
+    it.each([
+      ['en', en, ['Stop the server.', 'Move the database with its `-wal` and `-shm` somewhere else.', 'Rename `.previous-<time>` and, if present, `.previous-<time>-wal` to the old names.', 'Start the server.']],
+      ['de', de, ['Stoppen Sie den Server.', 'Verschieben Sie die Datenbank samt `-wal` und `-shm` an einen anderen Ort.', 'Benennen Sie `.previous-<Zeit>` und, falls vorhanden, `.previous-<Zeit>-wal` auf die alten Namen um.', 'Starten Sie den Server.']],
+    ])('lists in %s how to go back to the previous database, the database moved away before the other takes its name', (_lang, catalog, expected) => {
+      const b = body('restore-applied', catalog)
+      expect(all(b)).toEqual(expected)
+      expect(b.procedure?.losses).toHaveLength(1)
+      expect(b.brief).toBe(true)
+    })
+
+    it.each([['en', en], ['de', de]])('says in %s which restore was applied and what preparing the backup again replaces', (_lang, catalog) => {
+      const b = body('restore-superseded', catalog)
+      expect(b.more.join(' ')).toContain('`.restore-superseded-<')
+      expect(all(b).join('\n')).toContain('`backup.restore`')
+      expect(all(b).at(-1)).toContain('kestrel restore --backup <id>')
+      expect(b.procedure?.losses).toHaveLength(1)
+    })
+
+    it('sets the first sentence of any other note apart and keeps the rest complete', () => {
+      const b = body('wal-lost', en)
+      expect(`${b.lead} ${b.more.join(' ')}`).toBe(en['replication.notes.wal-lost'])
+      expect(b.lead.endsWith('.')).toBe(true)
+      expect(b.more).toHaveLength(1)
+      expect([b.brief, b.procedure, b.facts]).toEqual([false, undefined, []])
+    })
+  })
 
   it('reads the lone note of an older kestrel with the generic summary', () => {
     expect(replicationNoteView(null, 'x').summaryKey).toBe('replication.noteAction')

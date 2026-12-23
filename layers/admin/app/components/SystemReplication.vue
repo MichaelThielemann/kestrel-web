@@ -10,7 +10,8 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { replicationNoteGroups, replicationNoteLabel, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, type ReplicationNoteView } from '../utils/replication-notes'
+import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, type ReplicationNoteView } from '../utils/replication-notes'
+import { replicationNoteBody } from '../utils/replication-note-body'
 import { pluralRule } from '../utils/validation-text'
 import { CODE_SLOTS, messageParts, restoreCommand, restoreInstant } from '../utils/replication-restore'
 
@@ -157,7 +158,7 @@ const confirmParts = computed(() => {
 })
 
 const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
-const summaryOf = (note: ReplicationNoteView) => replicationNoteSummary(t, note, formatDateTimeZone)
+const bodyOf = (note: ReplicationNoteView) => replicationNoteBody(t, note, formatDateTimeZone)
 const labelOf = (note: ReplicationNoteView) => replicationNoteLabel(t, note, formatDateTimeZone)
 function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
 function absolute(ms: number | null): string | undefined { return ms === null ? undefined : formatDateTime(ms) }
@@ -200,7 +201,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
 
           <KestrelUiAlert v-if="errorNotes.length" class="replication__note" variant="error">
             <template #title>{{ notesTitle('error', errorNotes.length) }}</template>
-            <KestrelReplicationNote v-for="(n, i) in errorNotes" :key="i" :note="n.text" :summary="summaryOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
+            <KestrelReplicationNote v-for="(n, i) in errorNotes" :key="i" :note="n.text" :body="bodyOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
           </KestrelUiAlert>
           <KestrelUiAlert v-if="warningCount" class="replication__note" variant="warning">
             <template #title>{{ notesTitle('warning', warningCount) }}</template>
@@ -211,7 +212,7 @@ function absoluteWithZone(ms: number | null): string { return ms === null ? '—
                 <template v-else>{{ part.text }}</template>
               </template>
             </p>
-            <KestrelReplicationNote v-for="(n, i) in warningNotes" :key="i" :note="n.text" :summary="summaryOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
+            <KestrelReplicationNote v-for="(n, i) in warningNotes" :key="i" :note="n.text" :body="bodyOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
           </KestrelUiAlert>
         </div>
 
