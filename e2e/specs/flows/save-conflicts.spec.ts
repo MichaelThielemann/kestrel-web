@@ -142,6 +142,43 @@ async function appendToBlock(page: Page, index: number, text: string): Promise<v
   await page.keyboard.type(text);
 }
 
+test("after the conflict dialog closes, focus is back where the save came from", async ({ page, browser, baseURL, csp, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "fokus-zurueck", title: "Ausgangstitel", status: "draft" }));
+  const other = await secondEditor(browser, baseURL, csp);
+  try {
+    await openPage(page, id);
+    await openPage(other, id);
+    await other.getByRole("textbox", { name: "Titel", exact: true }).fill("Titel aus Fenster B");
+    await save(other);
+
+    const title = page.getByRole("textbox", { name: "Titel", exact: true });
+    const saving = page.getByRole("button", { name: "Speichern" });
+    const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
+    const keep = dialog.getByRole("button", { name: "Weiter bearbeiten" });
+
+    await title.fill("Titel aus Fenster A");
+    await title.press("Enter");
+    await keep.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(title).toBeFocused();
+
+    await saving.click();
+    await keep.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(saving).toBeFocused();
+
+    await saving.click();
+    await dialog.getByRole("group", { name: "Fassung für Titel" }).getByRole("button", { name: "Ihre Fassung" }).click();
+    await page.route((url) => url.pathname === `/api/pages/${id}`, (route) => (route.request().method() === "PATCH" ? route.fulfill({ status: 500, json: { error: "failed", code: "INTERNAL" } }) : route.continue()));
+    await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(saving).toBeFocused();
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 test("two editors changing different blocks of one page both keep their change, without a question", async ({ page, browser, baseURL, csp, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "bloecke-verschieden", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>"), prose("b2", "<p>Zweiter Absatz.</p>")] }));
   const other = await secondEditor(browser, baseURL, csp);

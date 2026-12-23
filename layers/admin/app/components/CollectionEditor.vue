@@ -24,6 +24,7 @@ import { stateLabel } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { useEditorNotices } from '../composables/useEditorNotices'
+import { useFocusAfterQuestion } from '../composables/useFocusAfterQuestion'
 import type { DisplayText } from '../utils/display-text'
 
 type EditorExposeSource = {
@@ -184,6 +185,7 @@ await f.ready.catch((e: unknown) => {
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
 const { formEl, noticesEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
+useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 async function onSave(): Promise<boolean> {
   const held = f.heldSaves()
