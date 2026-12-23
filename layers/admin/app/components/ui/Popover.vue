@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
+import { useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string }>(), {
@@ -11,12 +12,13 @@ withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: '
 
 const open = defineModel<boolean>('open', { default: false })
 const { target: portalTarget } = useAdminPortal()
+const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
 </script>
 
 <template>
   <PopoverRoot v-model:open="open">
-    <KestrelUiTooltip v-if="tooltip !== undefined" side="bottom" :disabled="!tooltip">
-      <PopoverTrigger as-child>
+    <KestrelUiTooltip v-if="tooltip !== undefined" side="bottom" :disabled="!tooltip || open">
+      <PopoverTrigger ref="trigger" as-child>
         <slot name="trigger" />
       </PopoverTrigger>
       <template #content>{{ tooltip }}</template>
@@ -25,7 +27,7 @@ const { target: portalTarget } = useAdminPortal()
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :aria-label="label" :side="side" :align="align" :side-offset="6" :collision-padding="8">
+      <PopoverContent class="ui-popover u-stack" :aria-label="label" :reference="tooltip === undefined ? undefined : trigger?.$el" :side="side" :align="align" :side-offset="6" :collision-padding="8">
         <slot />
       </PopoverContent>
     </PopoverPortal>
