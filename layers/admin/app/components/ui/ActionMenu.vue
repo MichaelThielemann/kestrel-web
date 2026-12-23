@@ -5,6 +5,7 @@ import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import UiTooltip from './Tooltip.vue'
+import { useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
@@ -37,6 +38,7 @@ const open = ref(false)
 defineExpose({ isOpen: () => open.value, close: () => { open.value = false } })
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
+const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
 
 watch(() => props.busy, (busy) => {
   if (busy) open.value = false
@@ -55,7 +57,7 @@ function choose(event: Event, value: string) {
 <template>
   <DropdownMenuRoot :open="open" @update:open="setOpen">
     <component :is="tooltip ? UiTooltip : Primitive" v-bind="tooltip ? { side: 'bottom' } : { asChild: true }">
-      <DropdownMenuTrigger as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
+      <DropdownMenuTrigger ref="trigger" as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
         <slot name="trigger">
           <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
             <slot />
@@ -68,7 +70,7 @@ function choose(event: Event, value: string) {
       <template v-if="tooltip" #content>{{ tooltip }}</template>
     </component>
     <DropdownMenuPortal :to="portalTarget">
-      <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <DropdownMenuContent class="ui-menu" :reference="tooltip ? trigger?.$el : undefined" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
         <template v-for="it in items" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem
