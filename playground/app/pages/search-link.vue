@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: false })
 const { query, hits } = useSiteSearch({ fragment: 'suche', locale: 'de' })
 
 function typed(event: Event): void {
@@ -7,7 +8,7 @@ function typed(event: Event): void {
 </script>
 
 <template>
-  <main lang="de">
+  <main id="site-main" lang="de" tabindex="-1">
     <h1>Suche mit Link</h1>
     <label for="search-link">Suchbegriff</label>
     <input id="search-link" :value="query" type="search" autocomplete="off" @input="typed">
@@ -18,5 +19,8 @@ function typed(event: Event): void {
         </NuxtLink>
       </li>
     </ul>
+    <div style="height: 150vh" />
+    <h2 id="treffer">Ende der Seite</h2>
+    <div style="height: 100vh" />
   </main>
 </template>

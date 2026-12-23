@@ -241,7 +241,8 @@ A layout of your own needs:
   content cannot claim it a second time. The `tabindex="-1"` matters: after every client-side navigation the
   layer's route-focus plugin moves focus to this element, and it does nothing when the attribute is missing. A
   project that manages focus itself sets `runtimeConfig.public.kestrelRouteFocus` to `false`
-  (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS=false`) and the plugin moves no focus;
+  (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS=false`) and the plugin moves no focus; where a navigation scrolls to stays as
+  described below;
 - a label on every `<nav>` (`aria-label`, or `aria-labelledby` for a visible label), so a screen reader can tell
   the main navigation from the language switch;
 - `aria-current="page"` on the menu entry of the current page;
@@ -3002,8 +3003,13 @@ focus starts at its content. The layer's `app/app.vue` renders `<NuxtRouteAnnoun
 `document.title` once the new page is rendered, and a client plugin moves the focus to `#site-main` without scrolling.
 No focus moves on the first load, on a navigation that only changes the query, on a navigation to a hash that names an
 element of the page (also from another path, such as `/a` to `/b#team`), under `/admin`, or when the page has no
-`#site-main`. A hash that names no element, such as a search link, counts as none: the page also starts at the top,
-unless the route sets `scrollToTop: false`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
+`#site-main`. A hash that names no element, such as a search link, counts as none. With a page transition the plugin
+decides once the transition has ended.
+
+Scrolling is the router's. Where its `scrollBehavior` answers a navigation to another path with `{ el: to.hash }` and
+no element of the page has that id, the layer starts at the top instead; every other answer, a saved position of going
+back included, stays as it is, and so does a `scrollBehavior` of your own. This holds with
+`kestrelRouteFocus: false` too. The error page focuses its own `main` when it replaces a page after a client-side navigation.
 
 A project with its own `app/app.vue` replaces the layer's and needs `<NuxtRouteAnnouncer />` in it, outside
 `<NuxtLayout>`; a `<NuxtRouteAnnouncer />` rendered anywhere else, such as in a layout, must be removed, or every

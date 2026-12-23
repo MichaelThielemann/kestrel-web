@@ -14,9 +14,11 @@ describe('the route focus plugin', () => {
     await nuxtApp.runWithContext(() => routeFocus(nuxtApp))
   }
 
-  async function navigate(to: string): Promise<void> {
-    await useRouter().push(to)
+  function navigate(to: string): Promise<void> {
+    const router = useRouter()
+    Object.assign(router.currentRoute, { value: router.resolve(to) })
     finish()
+    return Promise.resolve()
   }
 
   beforeEach(async () => {
@@ -60,23 +62,58 @@ describe('the route focus plugin', () => {
     expect(document.activeElement).not.toBe(main)
   })
 
-  it('leaves focus and scroll position to the anchor when the hash names an element', async () => {
-    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+  it('leaves the focus to the anchor when the hash names an element', async () => {
     const team = document.createElement('h2')
     team.id = 'team'
     main.append(team)
     await install()
     await navigate('/en/about#team')
     expect(document.activeElement).not.toBe(main)
-    expect(scroll).not.toHaveBeenCalled()
   })
 
-  it('treats a hash that names no element as none: top of the page and focus on the main landmark', async () => {
-    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+  it('treats a hash that names no element as none', async () => {
     await install()
     await navigate('/en/about#suche=Anfahrt')
-    expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
     expect(document.activeElement).toBe(main)
+  })
+
+  describe('with a page transition', () => {
+    let end: () => void = () => undefined
+    let heading: HTMLElement
+
+    beforeEach(() => {
+      useNuxtApp()['~transitionPromise'] = new Promise<void>((resolve) => { end = resolve })
+      heading = document.createElement('h2')
+      heading.id = 'team'
+    })
+
+    afterEach(() => {
+      delete useNuxtApp()['~transitionPromise']
+      heading.remove()
+    })
+
+    async function finishTransition(): Promise<void> {
+      end()
+      await Promise.resolve()
+    }
+
+    it('leaves the focus to an anchor that only the new page has', async () => {
+      await install()
+      await navigate('/en/about#team')
+      expect(document.activeElement).not.toBe(main)
+      main.append(heading)
+      await finishTransition()
+      expect(document.activeElement).not.toBe(main)
+    })
+
+    it('focuses the main landmark for an anchor that only the old page had', async () => {
+      main.append(heading)
+      await install()
+      await navigate('/en/about#team')
+      heading.remove()
+      await finishTransition()
+      expect(document.activeElement).toBe(main)
+    })
   })
 
   it('leaves the focus alone on an admin path, and focuses once the visitor is back on the site', async () => {
@@ -105,13 +142,5 @@ describe('the route focus plugin', () => {
       expect(document.activeElement).not.toBe(main)
     })
 
-    it('still goes to the top for a hash that names no element', async () => {
-      const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
-      useRuntimeConfig().public.kestrelRouteFocus = false
-      await install()
-      await navigate('/en/about#suche=Anfahrt')
-      expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
-      expect(document.activeElement).not.toBe(main)
-    })
   })
 })

@@ -3070,8 +3070,11 @@ imported only there, so admin and site styles never mix. Locale comes from the p
 on every route change (`[...slug].vue` keys its page by path). The announced text is `document.title` after the render.
 `app/plugins/route-focus.client.ts` hooks `page:finish` and calls `focusMain()` (`app/utils/focus-main.ts`: `#site-main`,
 `preventScroll`) when `route.path` differs from the previous route's path. The previous path starts as the path at plugin
-setup, so the first `page:finish` after hydration is quiet; a query-only change, a target with a hash, a path under
-`/admin` and a missing `#site-main` do nothing. `app/error.vue` replaces `app.vue` while it shows, so neither the
+setup, so the first `page:finish` after hydration is quiet; a query-only change, a hash that names an element, a path
+under `/admin` and a missing `#site-main` do nothing. With a page transition the element is looked for once
+`~transitionPromise` has resolved. `app/plugins/unknown-anchor.client.ts` wraps `router.options.scrollBehavior` after
+`app:suspense:resolve` and answers the top of the page where the router would scroll to an anchor another path does not
+have. `app/error.vue` replaces `app.vue` while it shows, so neither the
 announcer nor the plugin reaches it: its `<main id="site-main" tabindex="-1">` takes the focus itself when it mounts
 after hydration. `#site-main:focus` has no outline: the landmark is no control, and the skip link keeps its own focus style.
 

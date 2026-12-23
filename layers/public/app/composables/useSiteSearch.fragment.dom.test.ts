@@ -115,6 +115,15 @@ describe('useSiteSearch with the term in the address fragment', () => {
     expect([search.query.value, address()]).toEqual(['Neubau', '/suche#kontakt'])
   })
 
+  it('takes a repeated link over what was typed within the debounce', async () => {
+    const { search } = await mount('/suche#suche=Anfahrt', { fragment: 'suche', debounceMs: 30 })
+    search.query.value = 'Neubau'
+    await nextTick()
+    await useRouter().push('/suche#suche=Anfahrt')
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect([search.query.value, address()]).toEqual(['Anfahrt', '/suche#suche=Anfahrt'])
+  })
+
   it('does not write the term onto the address of the page it is left for', async () => {
     const { search } = await mount('/suche', { fragment: 'suche', debounceMs: 30 })
     search.query.value = 'Neubau'

@@ -44,9 +44,8 @@ export function syncSearchFragment(query: Ref<string>, key: string, debounceMs: 
     if (!isNavigationFailure(failure, NavigationFailureType.duplicated)) return
     const at = to.fullPath.indexOf('#')
     const next = at < 0 ? '' : to.fullPath.slice(at)
-    if (window.location.hash === next) return
     clearTimeout(timer)
-    rewrite(next)
+    if (window.location.hash !== next) rewrite(next)
     const term = linked()
     if (term !== null) query.value = term
     else if (next === '') query.value = ''

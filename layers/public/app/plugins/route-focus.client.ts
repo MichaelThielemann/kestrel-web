@@ -4,17 +4,21 @@ import { focusMain } from '../utils/focus-main'
 export default defineNuxtPlugin({
   name: 'kestrel:route-focus',
   setup(nuxtApp) {
-    const focus = useRuntimeConfig().public.kestrelRouteFocus !== false
+    if (useRuntimeConfig().public.kestrelRouteFocus === false) return
     const router = useRouter()
     let previousPath = router.currentRoute.value.path
 
     nuxtApp.hook('page:finish', () => {
-      const { path, hash, meta } = router.currentRoute.value
+      const { path, hash } = router.currentRoute.value
       const changed = path !== previousPath
       previousPath = path
-      if (!changed || isAdminPath(path, '/') || document.getElementById(hash.slice(1))) return
-      if (hash !== '' && meta.scrollToTop !== false) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-      if (focus) focusMain()
+      if (!changed || isAdminPath(path, '/')) return
+      const move = (): void => {
+        if (!document.getElementById(hash.slice(1))) focusMain()
+      }
+      const transition = nuxtApp['~transitionPromise']
+      if (transition) void transition.then(move)
+      else move()
     })
   },
 })
