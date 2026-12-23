@@ -208,6 +208,19 @@ describe('BlockTree', () => {
     expect(nodeButtons[1]!.attributes('aria-pressed')).toBe('false')
   })
 
+  it('draws the page root as a row of the tree, selected the same way as a block row', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true } })
+    const root = wrapper.get('.block-tree__root')
+    const block = () => wrapper.get('[data-block-id="b1"] .block-tree__row')
+    expect(root.classes()).toContain('block-tree__row')
+    expect(root.classes()).toContain('block-tree__row--selected')
+    expect(block().classes()).not.toContain('block-tree__row--selected')
+
+    await wrapper.setProps({ selectedId: 'b1' })
+    expect(root.classes()).not.toContain('block-tree__row--selected')
+    expect(block().classes()).toContain('block-tree__row--selected')
+  })
+
   it('selects the page root by clicking it', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: 'b1', ctx, root: true } })

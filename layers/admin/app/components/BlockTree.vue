@@ -123,8 +123,8 @@ function onKeydown(event: KeyboardEvent): void {
     <KestrelUiButton
       v-if="root"
       variant="bare"
-      class="block-tree__root"
-      :class="{ 'block-tree__root--selected': selectedId === null }"
+      class="block-tree__row block-tree__root"
+      :class="{ 'block-tree__row--selected': selectedId === null }"
       :aria-pressed="selectedId === null"
       @click="ctx.ops.select(null)"
     >
@@ -241,7 +241,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 #{$root} {
   .block-tree {
-    --block-tree-gutter: calc(20px + var(--k-space-2) + var(--k-line));
+    --block-tree-gutter: calc(var(--k-line) + var(--k-space-4) + 20px + var(--k-space-2));
     --block-tree-text-inset: calc(var(--block-tree-gutter) + var(--k-space-6));
 
     display: flex;
@@ -252,21 +252,20 @@ function onKeydown(event: KeyboardEvent): void {
 
     &__root {
       @include mixins.focus-ring;
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-2);
       width: 100%;
       min-width: 0;
-      min-height: var(--k-h-row);
-      padding: 0 0 0 var(--k-line);
-      border: 0;
-      border-radius: var(--k-radius-md);
+      padding-block: 0;
+      padding-inline-end: 0;
       background: transparent;
       font: inherit;
       font-weight: var(--k-weight-medium);
       text-align: left;
       color: var(--k-text);
       cursor: pointer;
+
+      &.block-tree__row--selected {
+        font-weight: var(--k-weight-semibold);
+      }
     }
 
     &__root-icon {
@@ -285,31 +284,7 @@ function onKeydown(event: KeyboardEvent): void {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      padding: var(--k-space-4) var(--k-space-8) var(--k-space-4) var(--k-space-10);
-      border-radius: var(--k-radius-md);
-      transition: background-color var(--k-duration) var(--k-ease);
-    }
-
-    &__root {
-      @include mixins.hover {
-        .block-tree__root-label {
-          background: var(--k-bg-subtle);
-        }
-      }
-    }
-
-    &__root[aria-pressed='true'] .block-tree__root-label {
-      background: var(--k-accent-tint);
-      box-shadow: inset 4px 0 0 var(--k-accent);
-      font-weight: var(--k-weight-semibold);
-    }
-
-    &__root[aria-pressed='true'] {
-      @include mixins.hover {
-        .block-tree__root-label {
-          background: var(--k-accent-tint-hover);
-        }
-      }
+      padding: 0 var(--k-space-8) 0 var(--k-space-6);
     }
 
     &__section {
@@ -317,7 +292,7 @@ function onKeydown(event: KeyboardEvent): void {
       align-items: center;
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
-      padding-inline-start: var(--k-line);
+      padding-inline-start: calc(var(--k-line) + var(--k-space-4));
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-medium);
     }

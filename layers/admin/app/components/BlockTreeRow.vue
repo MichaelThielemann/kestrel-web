@@ -78,7 +78,7 @@ function onMenu(action: string): void {
 <template>
   <div
     class="block-tree__row"
-    :class="{ 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone }"
+    :class="{ 'block-tree__row--selected': selected, 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone }"
     :style="{ '--block-tree-depth': depth }"
   >
     <KestrelUiTooltip v-if="!readonly" touch>
@@ -372,12 +372,12 @@ function onMenu(action: string): void {
         pointer-events: none;
       }
     }
-    &__node--selected > .block-tree__row {
+    &__row.block-tree__row--selected {
       background: var(--k-accent-tint);
       box-shadow: inset 4px 0 0 var(--k-accent);
     }
     @media (hover: hover) {
-      &__node--selected > .block-tree__row:hover {
+      &__row.block-tree__row--selected:hover {
         background: var(--k-accent-tint-hover);
       }
     }

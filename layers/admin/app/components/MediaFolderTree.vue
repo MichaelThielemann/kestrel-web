@@ -212,18 +212,16 @@ onUnmounted(() => { items.clear() })
     flex: 1 1 auto;
     min-block-size: 0;
     overflow-y: auto;
-    padding: var(--k-space-6);
+    padding: var(--k-space-4);
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-2);
   }
 
   &__row {
     @include mixins.focus-ring;
-    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-8);
     min-block-size: var(--k-h-row);
     padding-block: 0;
     padding-inline: calc(var(--k-space-4) + var(--depth, 0) * var(--k-space-16)) var(--k-space-8);
@@ -241,20 +239,14 @@ onUnmounted(() => { items.clear() })
 
     &[aria-selected='true'] {
       background: var(--k-accent-tint);
+      box-shadow: inset 4px 0 0 var(--k-accent);
       font-weight: var(--k-weight-semibold);
 
-      &::before {
-        content: '';
-        position: absolute;
-        inset-block: var(--k-space-4);
-        inset-inline-start: 0;
-        inline-size: var(--k-space-4);
-        border-radius: var(--k-radius-sm);
-        background: var(--k-accent);
-      }
+      .media-folders__icon { color: var(--k-accent); }
 
       @media (hover: hover) {
         &:hover { background: var(--k-accent-tint-hover); }
+        &:hover .media-folders__count { color: var(--k-text-secondary); }
       }
     }
 

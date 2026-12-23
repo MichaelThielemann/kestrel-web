@@ -1558,6 +1558,9 @@
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.
+- In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
+  stands in the column of the drag handles. In the folder tree of the media library the selected folder has a bar over
+  the whole height of its row and an icon in the accent colour.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
