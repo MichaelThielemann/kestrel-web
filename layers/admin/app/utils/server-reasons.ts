@@ -5,9 +5,16 @@ export interface ServerReasonKeys {
   cause: CatalogKey
   fix?: CatalogKey
   adminFix?: CatalogKey
+  /** The cause that names what the answer states under `param`. */
+  named?: { param: 'field' | 'path', cause: CatalogKey }
 }
 
 const REASONS = {
+  replication: {
+    'wal-index-missing': { cause: 'reason.replication.wal-index-missing', adminFix: 'reason.replication.wal-index-missing.adminFix' },
+    'wal-index-invalid': { cause: 'reason.replication.wal-index-invalid', adminFix: 'reason.replication.wal-index-invalid.adminFix' },
+    'restored-image-damaged': { cause: 'reason.replication.restored-image-damaged', adminFix: 'reason.replication.restored-image-damaged.adminFix' },
+  },
   authn: {
     exists: { cause: 'reason.authn.exists', fix: 'reason.authn.exists.fix' },
     username: { cause: 'reason.authn.username', fix: 'reason.authn.username.fix' },
@@ -20,14 +27,14 @@ const REASONS = {
   content: {
     exists: { cause: 'reason.content.exists' },
     stale: { cause: 'reason.content.stale' },
-    unique: { cause: 'reason.content.unique', fix: 'reason.content.unique.fix' },
+    unique: { cause: 'reason.content.unique', named: { param: 'field', cause: 'reason.content.unique.named' }, fix: 'reason.content.unique.fix' },
     path: { cause: 'reason.content.path' },
     conflict: { cause: 'reason.content.conflict' },
     confirm: { cause: 'reason.content.confirm' },
     lastTranslation: { cause: 'reason.content.lastTranslation' },
-    'invalid-filter-value': { cause: 'reason.content.invalid-filter-value', fix: 'reason.content.invalid-filter-value.fix' },
-    'unsupported-filter-operator': { cause: 'reason.content.unsupported-filter-operator', fix: 'reason.content.unsupported-filter-operator.fix' },
-    'conflicting-filter-operators': { cause: 'reason.content.conflicting-filter-operators', fix: 'reason.content.conflicting-filter-operators.fix' },
+    'invalid-filter-value': { cause: 'reason.content.invalid-filter-value', named: { param: 'field', cause: 'reason.content.invalid-filter-value.named' }, fix: 'reason.content.invalid-filter-value.fix' },
+    'unsupported-filter-operator': { cause: 'reason.content.unsupported-filter-operator', named: { param: 'field', cause: 'reason.content.unsupported-filter-operator.named' }, fix: 'reason.content.unsupported-filter-operator.fix' },
+    'conflicting-filter-operators': { cause: 'reason.content.conflicting-filter-operators', named: { param: 'field', cause: 'reason.content.conflicting-filter-operators.named' }, fix: 'reason.content.conflicting-filter-operators.fix' },
     unknown: { cause: 'reason.content.unknown' },
   },
   storage: {
@@ -53,8 +60,8 @@ const REASONS = {
     unknown: { cause: 'reason.revisions.unknown' },
   },
   site: {
-    taken: { cause: 'reason.site.taken', fix: 'reason.site.taken.fix' },
-    reserved: { cause: 'reason.site.reserved', fix: 'reason.site.reserved.fix' },
+    taken: { cause: 'reason.site.taken', named: { param: 'path', cause: 'reason.site.taken.named' }, fix: 'reason.site.taken.fix' },
+    reserved: { cause: 'reason.site.reserved', named: { param: 'path', cause: 'reason.site.reserved.named' }, fix: 'reason.site.reserved.fix' },
     locale: { cause: 'reason.site.locale', fix: 'reason.site.locale.fix' },
     'claimed-concurrently': { cause: 'reason.site.claimed-concurrently', fix: 'reason.site.claimed-concurrently.fix' },
     ownParent: { cause: 'reason.site.ownParent', fix: 'reason.site.ownParent.fix' },
@@ -68,7 +75,7 @@ const REASONS = {
     publishedBelowLosePath: { cause: 'reason.site.publishedBelowLosePath', fix: 'reason.site.publishedBelowLosePath.fix' },
     cascadeTooLarge: { cause: 'reason.site.cascadeTooLarge', adminFix: 'reason.site.cascadeTooLarge.adminFix' },
     ownSlugMissing: { cause: 'reason.site.ownSlugMissing', fix: 'reason.site.ownSlugMissing.fix' },
-    translationIncomplete: { cause: 'reason.site.translationIncomplete', fix: 'reason.site.translationIncomplete.fix' },
+    translationIncomplete: { cause: 'reason.site.translationIncomplete', named: { param: 'field', cause: 'reason.site.translationIncomplete.named' }, fix: 'reason.site.translationIncomplete.fix' },
     notMountable: { cause: 'reason.site.notMountable' },
     mountNotAPageId: { cause: 'reason.site.mountNotAPageId', fix: 'reason.site.mountNotAPageId.fix' },
     mountTargetMissing: { cause: 'reason.site.mountTargetMissing', fix: 'reason.site.mountTargetMissing.fix' },

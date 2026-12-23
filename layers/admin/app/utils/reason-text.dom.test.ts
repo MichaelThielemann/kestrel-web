@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { en } from '../i18n/en'
+import { interpolate } from '../i18n/translate'
+import { apiErrorDisplay } from './api-failure'
+import { holdSystemManager, reasonText } from './reason-text'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { plainText } from './display-text'
+
+const t = (key: string, params?: Record<string, unknown>) => interpolate(new Map(Object.entries(en)).get(key) ?? key, params)
+
+const storage = { step: 'content.update', details: { reason: 'storage-io-failed' } }
+
+afterEach(() => holdSystemManager(false))
+
+describe('reasonText', () => {
+  it('refers somebody who may not manage the system to an administrator', () => {
+    expect(reasonText(t, storage)).toEqual({ message: en['reason.storage.storage-io-failed'], fix: en['reason.askAdministrator'] })
+  })
+
+  it('names the database check to an administrator only where the database failed', () => {
+    holdSystemManager(true)
+
+    expect(reasonText(t, storage)?.fix).toBe(`${en['reason.storage.storage-io-failed.adminFix']} ${en['reason.databaseCheck']}`)
+    expect(reasonText(t, { ...storage, step: 'media.upload' })?.fix).toBe(en['reason.storage.storage-io-failed.adminFix'])
+  })
+
+  it('names the field and the path the answer states', () => {
+    expect(reasonText(t, { step: 'content.create', details: { reason: 'unique', field: 'slug' } })?.message).toContain('“slug”')
+    expect(reasonText(t, { step: 'site.claimPaths', details: { reason: 'taken', path: '/a' } })?.message).toContain('“/a”')
+    expect(reasonText(t, { step: 'content.create', details: { reason: 'unique' } })?.message).toBe(en['reason.content.unique'])
+  })
+
+  it('shows the name of an unknown reason to an administrator only', () => {
+    const source = { step: 'content.update', details: { reason: 'sideways' } }
+    expect(reasonText(t, source)?.message).toBe(`${en['reason.unknownCause']} ${en['reason.details.editor']}`)
+
+    holdSystemManager(true)
+
+    expect(reasonText(t, source)?.message).toContain('“sideways”')
+    expect(reasonText(t, source)?.message).toContain(en['reason.details.admin'])
+  })
+
+  it('leaves a failure alone that names no reason of a module', () => {
+    expect(reasonText(t, { step: 'other.step', details: { reason: 'sideways' } })).toBeNull()
+    expect(reasonText(t, { step: 'content.update' })).toBeNull()
+  })
+
+  it('reaches the message a failed request shows', () => {
+    const error = new ApiError(503, 'blobstore: could not write', 'TRANSIENT', false, undefined, 'media.upload', { reason: 'storage-full' }, { requestId: 'a1b2c3d4e5f6' })
+
+    const shown = plainText(apiErrorDisplay(t, error, 'Upload failed'))
+
+    expect(shown).toContain(en['reason.storage.storage-full'])
+    expect(shown).toContain(en['reason.askAdministrator'])
+    expect(shown).not.toContain('blobstore')
+  })
+})

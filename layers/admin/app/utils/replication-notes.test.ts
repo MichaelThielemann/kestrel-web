@@ -36,6 +36,7 @@ describe('replication notes', () => {
       'database-size': 'warning',
       'lock-check-failed': 'warning',
       'lock-lost': 'error',
+      'write-back-failed': 'error',
     })
   })
 
@@ -56,8 +57,8 @@ describe('replication notes', () => {
     const now = Date.UTC(2026, 2, 5, 0, 0, 0)
     const note = async (backedUpAt: string | null, list: () => Promise<unknown>) => {
       const config = boundaryCast<Parameters<typeof unusedReplicaNote>[0]>({ file: '/srv/kestrel.db', prefix: 'database/', retentionSeconds: 172_800 }, 'host')
-      const text = await unusedReplicaNote(config, boundaryCast<Parameters<typeof unusedReplicaNote>[1]>({ list }, 'host'), backedUpAt, now)
-      return replicationNoteView('replica-unused', text ?? '')
+      const made = await unusedReplicaNote(config, boundaryCast<Parameters<typeof unusedReplicaNote>[1]>({ list }, 'host'), backedUpAt, now)
+      return replicationNoteView('replica-unused', made?.note.text ?? '')
     }
     const holding = () => Promise.resolve({ ok: true, value: [{ key: `database/gen/${generation}/snapshot.db` }] })
     const unreachable = () => Promise.resolve({ ok: false, error: { message: 'connect ECONNREFUSED' } })
@@ -234,5 +235,24 @@ describe('replication notes', () => {
     expect(replicationNotes({ ...base, note: 'ignored', notes: [] })).toEqual([])
     expect(replicationNotes(null)).toEqual([])
     expect(replicationNotesTone([])).toBe('warning')
+  })
+})
+
+describe('a failed write-back', () => {
+  it('has a fix only while writing fails and where the cause says what helps', () => {
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-full', failing: true }).fixKey).toBe('replication.notes.write-back-failed.fix.storage-full')
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-full', failing: false }).fixKey).toBeUndefined()
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-io-failed', failing: true }).fixKey).toBeUndefined()
+  })
+
+  const note = (facts: { reason: string, failing: boolean }) => replicationNoteView('write-back-failed', 'server text', facts)
+
+  it.each(['storage-full', 'storage-read-only', 'storage-access-denied', 'storage-io-failed'])('names the cause of %s', (reason) => {
+    expect(note({ reason, failing: true }).summaryKey).toBe(`replication.notes.write-back-failed.${reason}`)
+  })
+
+  it('says that the cause is unknown for any other reason, and names the held log once writing works again', () => {
+    expect(note({ reason: 'storage-unknown', failing: true }).summaryKey).toBe('replication.notes.write-back-failed')
+    expect(note({ reason: 'storage-full', failing: false }).summaryKey).toBe('replication.notes.write-back-failed.held')
   })
 })

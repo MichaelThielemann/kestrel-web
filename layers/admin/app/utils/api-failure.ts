@@ -4,6 +4,7 @@ import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { compactText, plainText, type DisplayText, type FailureParts, type TechnicalPart } from './display-text'
+import { reasonText } from './reason-text'
 import { referrersOf } from './references'
 import { blockText } from './workflow-transitions'
 
@@ -20,7 +21,7 @@ export interface FailureTrace {
   code?: string
   /** The step that ran when the request failed. */
   step?: string
-  details?: Pick<ApiErrorDetails, 'reason' | 'pipeline'>
+  details?: Pick<ApiErrorDetails, 'reason' | 'pipeline' | 'field' | 'path'>
 }
 
 /** Whether the request failed because no answer came in time: a 504, or a browser timeout with status 0. A 408 is not one: there the request body did not arrive in time. */
@@ -105,6 +106,13 @@ const FIX_KEYS: Readonly<Record<string, CatalogKey>> = {
  * technical segments apart from it; no other failure has any.
  */
 export function failureParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
+  const parts = referenceParts(t, message, trace, options)
+  const worded = trace.reached === false || parts.fix !== undefined ? null : reasonText(t, trace)
+  if (worded?.fix === undefined || !parts.message.includes(withoutFinalPeriod(worded.message))) return parts
+  return { ...parts, fix: worded.fix }
+}
+
+function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (isAnsweredRefusal(trace)) {
     const fix = trace.code !== undefined && Object.hasOwn(FIX_KEYS, trace.code) ? FIX_KEYS[trace.code] : undefined
@@ -170,7 +178,7 @@ export function serverDetail(message: string): string {
  * status of 401, 403, 404, 413, 415 or 429 and no known reason reads as the catalog's sentence for that status
  * in place of the English text of the server.
  */
-export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
+export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, step?: string, details?: ApiErrorDetails }, lead: string): string {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   if (reason === 'blocked' && err.details?.code !== undefined) {
@@ -179,6 +187,8 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: t(key) }) : t(key)
+  const worded = reasonText(t, err)
+  if (worded) return withDetail(t, lead, worded.message)
   const status = err.status ?? 0
   if (status === 409) {
     const referrers = uniqueReferrers(referrersOf(err.details))

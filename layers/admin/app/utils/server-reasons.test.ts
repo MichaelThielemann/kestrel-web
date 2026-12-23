@@ -37,3 +37,9 @@ describe('the wording of a reason the server names', () => {
     expect(storage.filter(([, text]) => /backup|restore|sicherung|wiederherstell/i.test(text))).toEqual([])
   })
 })
+
+describe('the reasons of the replication', () => {
+  it.each(['wal-index-missing', 'wal-index-invalid', 'restored-image-damaged'])('has a cause and the fix of an administrator for %s', (reason) => {
+    expect(serverReasonKeys('replication', reason)).toEqual({ cause: `reason.replication.${reason}`, adminFix: `reason.replication.${reason}.adminFix` })
+  })
+})

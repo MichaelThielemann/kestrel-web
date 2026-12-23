@@ -69,6 +69,7 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'database-size': {},
   'lock-check-failed': { fix: true, cut: true },
   'lock-lost': { fix: true },
+  'write-back-failed': {},
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
@@ -140,7 +141,8 @@ export function replicationNoteBody(t: Translate, view: ReplicationNoteView, for
   if (view.code === 'restore-applied') return restoreApplied(t, view, lead)
   if (view.code === 'restore-superseded') return restoreSuperseded(t, lead)
   const parts = partsOf(view.code)
-  const fix = parts === undefined ? t('replication.fix.support') : parts.fix ? t(`replication.fix.${view.code}`) : undefined
+  const own = view.fixKey === undefined ? undefined : t(view.fixKey)
+  const fix = parts === undefined ? t('replication.fix.support') : parts.fix ? t(`replication.fix.${view.code}`) : own
   const effects = parts?.effect ? [t(`replication.effect.${view.code}`)] : []
   return { ...bare(lead), more: rest.length ? [rest.join(' ')] : [], effects, fix, brief: parts?.cut === true }
 }

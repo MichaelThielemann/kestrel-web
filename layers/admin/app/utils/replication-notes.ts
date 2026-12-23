@@ -22,6 +22,8 @@ export interface ReplicationNoteView {
   replica?: UnusedReplica
   /** The database a restore of the backup replaced, where its note names the file it is kept as. */
   previous?: string
+  /** The catalog key of a fix that follows from the facts of the note rather than from its code. */
+  fixKey?: string
   tone: ReplicationNoteTone
   text: string
 }
@@ -40,6 +42,7 @@ export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code
   'sync-behind': 'warning',
   'other-writer': 'warning',
   'database-size': 'warning',
+  'write-back-failed': 'error',
   'lock-check-failed': 'warning',
   'lock-lost': 'error',
 }
@@ -65,14 +68,45 @@ function readUnusedReplica(text: string): UnusedReplica {
 
 const KEPT_AS = /the database that was there is kept as (.+?)\. This note goes away/
 
+/** The fix of a write-back failure, where its reason has one. */
+export const WRITE_BACK_FIXES: Readonly<Partial<Record<string, string>>> = {
+  'storage-full': 'replication.notes.write-back-failed.fix.storage-full',
+  'storage-read-only': 'replication.notes.write-back-failed.fix.storage-read-only',
+  'storage-access-denied': 'replication.notes.write-back-failed.fix.storage-access-denied',
+}
+
+const WRITE_BACK_SUMMARY = 'replication.notes.write-back-failed'
+
+const WRITE_BACK_SUMMARIES: Readonly<Partial<Record<string, string>>> = {
+  'storage-full': 'replication.notes.write-back-failed.storage-full',
+  'storage-read-only': 'replication.notes.write-back-failed.storage-read-only',
+  'storage-access-denied': 'replication.notes.write-back-failed.storage-access-denied',
+  'storage-io-failed': 'replication.notes.write-back-failed.storage-io-failed',
+}
+
+/** What a note states beside its code and text. */
+export interface ReplicationNoteFacts {
+  reason?: string
+  failing?: boolean
+}
+
+function writeBackSummary({ reason = '', failing }: ReplicationNoteFacts): string {
+  if (failing === false) return 'replication.notes.write-back-failed.held'
+  return WRITE_BACK_SUMMARIES[reason] ?? WRITE_BACK_SUMMARY
+}
+
 const ALONE_SUMMARY = 'replication.noteAction'
 const UNKNOWN_SUMMARY = 'replication.notes.unknown'
 
 /** The summary key and tone of a note: `null` stands for the lone `note` of an older kestrel, a code this admin does not know reads as a neutral further hint; both in the warning tone. */
-export function replicationNoteView(code: string | null, text: string): ReplicationNoteView {
+export function replicationNoteView(code: string | null, text: string, facts: ReplicationNoteFacts = {}): ReplicationNoteView {
   if (code === null) return { code, summaryKey: ALONE_SUMMARY, tone: 'warning', text }
   if (!isNoteCode(code)) return { code, summaryKey: UNKNOWN_SUMMARY, tone: 'warning', text }
   const tone = REPLICATION_NOTE_TONES[code]
+  if (code === 'write-back-failed') {
+    const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[facts.reason ?? '']
+    return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), tone, text }
+  }
   if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
   if (code !== 'replica-unused') return { code, summaryKey: `replication.notes.${code}`, tone, text }
   const replica = readUnusedReplica(text)
@@ -94,8 +128,13 @@ export function replicationNoteLabel(t: Translate, view: ReplicationNoteView, fo
 /** The hints of a replication status by their codes; a status without `notes` but with a `note` yields that text alone. */
 export function replicationNotes(status: ReplicationStatusWithNote | null | undefined): ReplicationNoteView[] {
   if (!status) return []
-  if (Array.isArray(status.notes)) return status.notes.map((n) => replicationNoteView(typeof n.code === 'string' ? n.code : '', n.text))
+  if (Array.isArray(status.notes)) return status.notes.map((n) => replicationNoteView(typeof n.code === 'string' ? n.code : '', n.text, noteFacts(n)))
   return typeof status.note === 'string' && status.note !== '' ? [replicationNoteView(null, status.note)] : []
+}
+
+function noteFacts(note: ReplicationStatusNote): ReplicationNoteFacts {
+  if (note.code !== 'write-back-failed') return {}
+  return { ...('reason' in note ? { reason: note.reason } : {}), ...('failing' in note ? { failing: note.failing } : {}) }
 }
 
 /** The strongest tone among the hints. */

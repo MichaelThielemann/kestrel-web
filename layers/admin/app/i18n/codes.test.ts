@@ -20,9 +20,9 @@ interface Wording {
 
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {
-    const { cause, fix, adminFix } = serverReasonKeys(area, code)
+    const { cause, fix, adminFix, named } = serverReasonKeys(area, code)
     if (cause !== `reason.${area}.${code}`) return []
-    return [cause, fix, adminFix].filter((key) => key !== undefined)
+    return [cause, fix, adminFix, named?.cause].filter((key) => key !== undefined)
   },
   belongs: (key) => key.startsWith(`reason.${area}.`),
 })
@@ -46,8 +46,12 @@ const wordings: Record<string, Wording> = {
     belongs: (key) => key.startsWith('images.failure.') || key.startsWith('images.fix.') || key.startsWith('images.fixEditor.'),
   },
   REPLICATION_NOTE_CODES: {
-    keysOf: (code) => [...new Set([replicationNoteView(code, '').summaryKey, replicationNoteView(code, DATA_TIME).summaryKey])].filter((key) => key === `replication.notes.${code}` || key === `replication.notes.${code}.at`),
-    belongs: (key) => key.startsWith('replication.notes.') && key !== 'replication.notes.unknown',
+    keysOf: (code) => {
+      const facts = [{}, { failing: false }, ...['storage-full', 'storage-read-only', 'storage-access-denied', 'storage-io-failed', 'storage-unknown'].map((reason) => ({ reason, failing: true }))]
+      const keys = facts.flatMap((fact) => [replicationNoteView(code, '', fact).summaryKey, replicationNoteView(code, DATA_TIME, fact).summaryKey])
+      return [...new Set(keys)].filter((key) => key.startsWith(`replication.notes.${code}`))
+    },
+    belongs: (key) => key.startsWith('replication.notes.') && key !== 'replication.notes.unknown' && !key.startsWith('replication.notes.write-back-failed.fix.'),
   },
   REDIRECT_RULE_REASONS: {
     keysOf: (code) => {

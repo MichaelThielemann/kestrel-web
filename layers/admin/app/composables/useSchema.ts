@@ -4,6 +4,7 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { ApiClient, ApiRequestOptions, Translate } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorText } from '../utils/api-failure'
+import { holdSystemManager } from '../utils/reason-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -47,6 +48,7 @@ export function loadSchemaInto(state: { value: SchemaState }, api: ApiClient, sc
   const load = fetchSchema(api).then((result) => {
     if (state.value.generation !== generation) return 'ok' as const
     const error = result.outcome === 'failed' ? apiErrorText(t, result.failure, t('bootFailure.schemaLoadError')) : null
+    holdSystemManager(result.schema?.capabilities?.eventsDeliveryStatus !== undefined)
     state.value = { schema: result.schema, error, generation, forbidden: result.outcome === 'forbidden' }
     return result.outcome
   }).finally(() => { if (loadInFlight.get(scope)?.answer === load) loadInFlight.delete(scope) })
@@ -75,7 +77,10 @@ export function refreshSchemaInto(state: { value: SchemaState }, api: ApiClient,
     lastRefreshedAt.set(scope, Date.now())
     if (state.value.generation !== generation) return 'ok' as const
     if (result.outcome === 'unauthenticated') state.value = { schema: null, error: null, generation }
-    else if (result.outcome === 'ok') state.value = { schema: result.schema, error: null, generation }
+    else if (result.outcome === 'ok') {
+      holdSystemManager(result.schema?.capabilities?.eventsDeliveryStatus !== undefined)
+      state.value = { schema: result.schema, error: null, generation }
+    }
     return result.outcome
   }).finally(() => { if (refreshInFlight.get(scope)?.answer === refresh) refreshInFlight.delete(scope) })
   refreshInFlight.set(scope, { generation, answer: refresh })
