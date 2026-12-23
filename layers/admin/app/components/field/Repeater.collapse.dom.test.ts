@@ -292,10 +292,16 @@ describe('Repeater rows that are deleted', () => {
     expect(inner()).toEqual(['One', 'Two'])
   })
 
-  it('takes the offer back once the list shows another language or the form stepped through its history', async () => {
-    const wrapper = await mount(rowsOf(...FOUR))
+  it('takes the offer back once the list shows another language, the form steps through its history or the list leaves', async () => {
+    const restores = ref(0)
+    const context = boundaryCast<EditorFormContext>({ markInvalid: vi.fn(), restores: computed(() => restores.value) }, 'host')
+    const wrapper = await mount(rowsOf(...FOUR), { provide: { [editorFormContextKey as symbol]: context } })
     await deleteRow(wrapper, 0)
     await wrapper.setProps({ locale: 'de' })
+    expect(useToast().items).toHaveLength(0)
+    await deleteRow(wrapper, 0)
+    restores.value++
+    await press()
     expect(useToast().items).toHaveLength(0)
     await deleteRow(wrapper, 0)
     wrapper.unmount()
