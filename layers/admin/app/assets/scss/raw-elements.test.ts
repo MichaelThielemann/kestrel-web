@@ -209,7 +209,6 @@ const KIT_TAGS: Record<string, string> = { code: 'KestrelUiCode', dl: 'KestrelUi
 
 const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = [
   { file: 'components/InsightsGraphPanel.vue', tag: 'dl', reason: 'temporary: to be moved to KestrelUiFactList' },
-  { file: 'components/MediaDetail.vue', tag: 'dl', reason: 'temporary: to be moved to KestrelUiFactList' },
 ]
 
 function elementsOfTheKit(source: string): { tag: string; line: number }[] {
