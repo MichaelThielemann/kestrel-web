@@ -19,6 +19,11 @@ export interface UseEditFormFreshnessOptions {
   /** Whether a check may run now: the record is stored and no save, conflict or load is under way. */
   enabled: () => boolean
   dirty: () => boolean
+  /**
+   * Whether the form holds a step to undo or redo, having been edited since it was last read or saved. Whether a text
+   * field can redo its own undo cannot be asked, so a step to undo counts too.
+   */
+  hasSteps: () => boolean
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
   /** The locale being edited; the block aliases count only in it. */
@@ -49,9 +54,9 @@ export interface UseEditFormFreshnessOptions {
 
 /**
  * Checks, whenever the editor's tab becomes visible again, whether the record was stored anew elsewhere. A form
- * without edits loads the stored record and says so; a form with edits keeps them and offers to load the stored
- * record when a field differs from what the form was read from. When no field differs, the form's edits still
- * apply to the stored record, which becomes the version the form was read from.
+ * without edits and without a step to undo or redo loads the stored record and says so. Any other form keeps what it
+ * holds and offers to load the stored record when a field differs from what the form was read from. When no field
+ * differs, the stored record becomes the version the form was read from.
  */
 export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   const change = ref<StoredChange | null>(null)
@@ -80,10 +85,11 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
         }
       }
       opts.changed?.(stored)
-      if (!opts.dirty()) {
+      const dirty = opts.dirty()
+      if (!dirty && !opts.hasSteps()) {
         opts.apply(stored)
         change.value = { at: stored.updatedAt, author: null, reloaded: true }
-      } else if (opts.follow?.(stored) === true) {
+      } else if (dirty && opts.follow?.(stored) === true) {
         return
       } else if (differs(stored)) {
         const status = opts.statusChange?.(stored)

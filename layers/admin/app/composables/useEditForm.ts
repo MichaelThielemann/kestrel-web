@@ -674,6 +674,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const freshness = useEditFormFreshness({
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,
+    hasSteps: () => canUndo.value || canRedo.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
     locale: () => locale.value,

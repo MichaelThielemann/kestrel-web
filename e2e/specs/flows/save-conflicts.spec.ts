@@ -34,6 +34,40 @@ function withoutResolvedPaths(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !(internal && (key === "path" || key === "broken"))).map(([key, entry]) => [key, withoutResolvedPaths(entry)]));
 }
 
+test("an edit taken back while the stored version is still being read can be redone, and that version is only offered", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zurueckgenommen", title: "Ursprünglich", status: "draft" }));
+  try {
+    await openPage(page, id);
+    const title = page.getByRole("textbox", { name: "Titel", exact: true });
+    await title.fill("Eigene Fassung");
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Fremde Fassung" });
+
+    const record = new RegExp(`/api/admin/pages/${id}\\?`);
+    let release = (): void => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(record, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const asked = page.waitForRequest(record);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await asked;
+    await title.focus();
+    await page.keyboard.press("Control+z");
+    await expect(title).toHaveValue("Ursprünglich");
+    release();
+
+    await expect(page.getByText("Das Formular zeigt noch die Fassung, die Sie geöffnet haben.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gespeicherte Fassung laden" })).toBeVisible();
+    await expect(title).toHaveValue("Ursprünglich");
+    await title.focus();
+    await page.keyboard.press("Control+Shift+z");
+    await expect(title).toHaveValue("Eigene Fassung");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 test("two editors changing different fields of one page both keep their change, without a question", async ({ page, browser, baseURL, csp, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zwei-fenster", title: "Ausgangstitel", status: "draft" }));
   const other = await secondEditor(browser, baseURL, csp);

@@ -349,12 +349,10 @@ test("stays one row when a draft shows an older version than the stored one", as
   await title.fill("Eigene Fassung");
   await admin.call("PATCH", `/pages/${id}?expectedUpdatedAt=${String(await admin.versionOf(`/pages/${id}?locale=de`))}`, { locale: "de", title: "Fremde Fassung" });
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator(".stored-change")).toBeVisible();
   await title.focus();
-  const status = page.locator(".record-actions .editor-status");
-  await expect(async () => {
-    await page.keyboard.press("Control+z");
-    await expect(status).toHaveAttribute("data-state", "behind", { timeout: 500 });
-  }).toPass();
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".record-actions .editor-status")).toHaveAttribute("data-state", "behind");
   for (const width of [1100, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await oneRow(page, `older version at ${width}`);

@@ -17,6 +17,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
   const options: UseEditFormFreshnessOptions = {
     enabled: () => true,
     dirty: () => false,
+    hasSteps: () => false,
     loadedUpdatedAt: () => 2,
     fieldKeys: () => ['title', 'teaser', 'blockAliases'],
     locale: () => 'de',
@@ -66,6 +67,36 @@ describe('useEditFormFreshness', () => {
 
     await vi.waitFor(() => expect(api.change.value).toEqual({ at: 9, author: 'Alex', reloaded: true }))
     expect(apply).toHaveBeenCalledWith(stored({ title: 'New', teaser: 'Short' }))
+  })
+
+  it('offers the stored record instead of loading it when the edit was taken back while it was being read', async () => {
+    let answer: (record: StoredRecord) => void = () => {}
+    let takenBack = false
+    const { api, apply, adopt } = await mountProbe({
+      hasSteps: () => takenBack,
+      readStored: () => new Promise((resolve) => { answer = resolve }),
+    })
+
+    const checked = api.check()
+    takenBack = true
+    answer(stored({ title: 'New', teaser: 'Short' }))
+    await checked
+
+    expect(api.change.value).toEqual({ at: 9, author: 'Alex', reloaded: false })
+    expect(apply).not.toHaveBeenCalled()
+    expect(adopt).not.toHaveBeenCalled()
+  })
+
+  it('takes the newer version for a form with steps and no edits when no field it was read with differs', async () => {
+    const follow = vi.fn(() => true)
+    const { api, apply, adopt } = await mountProbe({ hasSteps: () => true, follow, readStored: () => Promise.resolve(stored(BASELINE)) })
+
+    await api.check()
+
+    expect(api.change.value).toBeNull()
+    expect(apply).not.toHaveBeenCalled()
+    expect(follow).not.toHaveBeenCalled()
+    expect(adopt).toHaveBeenCalledExactlyOnceWith(9)
   })
 
   it('takes the newer version for a changed form when only the block aliases of another language were stored', async () => {

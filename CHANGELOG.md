@@ -1092,8 +1092,9 @@
   changed its type, or both sides moved or added blocks at the same place, nothing is merged or saved, and the dialog
   offers to load the stored version, keeping the editor's own as a draft in the browser, or to save the own version
   after saying what it replaces and whether the version history keeps it. A record deleted meanwhile keeps the form
-  and can be created again from it. When the editor's tab becomes visible again, an unchanged form loads a record
-  stored elsewhere and says so; a changed form keeps its edits and offers to load the stored version.
+  and can be created again from it. When the editor's tab becomes visible again, an unchanged form with nothing to
+  undo or redo loads a record stored elsewhere and says so; any other form keeps what it holds and offers to load the
+  stored version.
 - `<KestrelUiButtonGroup checkmark>` marks the chosen option with a check icon, for a choice that must not rest on
   colour alone. While an option is chosen the check takes the place of its own icon.
 - `KestrelUiTable` takes `stack`: below 40rem each row becomes a card whose cells carry their column header as a
