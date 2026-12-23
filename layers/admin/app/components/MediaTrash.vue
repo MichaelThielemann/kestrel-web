@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref } from 'vue'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
 import { countMessage } from '../utils/media-removal'
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
+import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
 import { useMediaTrash } from '#kestrel-admin/composables/useMediaTrash'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -42,13 +43,11 @@ function onClear() {
   focus.cleared()
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && selection.selected.size && !dialog.value) onClear()
-}
+useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onClear)
 </script>
 
 <template>
-  <section ref="root" class="media-trash" :aria-busy="loading || undefined" @keydown="onKeydown">
+  <section ref="root" class="media-trash" :aria-busy="loading || undefined">
     <KestrelAdminBar class="media-trash__head">
       <template #title>
         <KestrelRecordTitle ref="title" :heading="t('media.trash.title')" :list-path="back" :plural="t('media.trash.back')" focusable />

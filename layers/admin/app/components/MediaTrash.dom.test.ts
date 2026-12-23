@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery, getRequestHeader, readBody } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
@@ -188,6 +188,29 @@ describe('MediaTrash', () => {
     expect(dialog()?.textContent).toContain('b.png')
     expect(dialog()?.textContent).toContain(en['media.trash.reason.referenced'])
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
+  })
+
+  it('clears the selection on Escape with focus nowhere, not from the title bar and not under an open dialog', async () => {
+    const wrapper = await mountTrash()
+    const ticked = () => wrapper.findAll<HTMLInputElement>('tbody input[type="checkbox"]').filter((box) => box.element.checked).length
+    const escape = async (target: Element) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await nextTick()
+    }
+    await select(wrapper, 'a.png')
+
+    await escape(wrapper.get('.admin-bar').element)
+    expect(ticked()).toBe(1)
+
+    const overlay = document.body.appendChild(document.createElement('div'))
+    overlay.setAttribute('role', 'dialog')
+    onTestFinished(() => overlay.remove())
+    await escape(document.body)
+    expect(ticked()).toBe(1)
+
+    overlay.remove()
+    await escape(document.body)
+    expect(ticked()).toBe(0)
   })
 
   it('empties the trash after a dialog', async () => {

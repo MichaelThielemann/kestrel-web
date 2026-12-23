@@ -8,7 +8,7 @@ import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTras
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
-import { clearsSelection } from '#kestrel-admin/utils/selection-keys'
+import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
 
 const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: AdminCollection }>()
 
@@ -54,13 +54,11 @@ const actions = computed<BulkAction[]>(() => [
   ...(trash.canPurge.value ? [{ key: 'purge', label: t('trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
 ])
 
-function onKeydown(e: KeyboardEvent) {
-  if (clearsSelection(e) && selection.selected.size && !dialog.value) onClear()
-}
+useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onClear)
 </script>
 
 <template>
-  <section ref="root" class="collection-trash" :aria-busy="loading || undefined" @keydown="onKeydown">
+  <section ref="root" class="collection-trash" :aria-busy="loading || undefined">
     <KestrelAdminBar class="collection-trash__head">
       <template #title>
         <KestrelRecordTitle ref="title" :heading="t('trash.title')" :list-path="back" :plural="plural" focusable />

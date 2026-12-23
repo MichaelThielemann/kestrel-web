@@ -12,7 +12,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
-import { clearsSelection } from '#kestrel-admin/utils/selection-keys'
+import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
 import { useListSchedules } from '#kestrel-admin/composables/useListSchedules'
 import { useListRows } from '#kestrel-admin/composables/useListRows'
 import { useListSearch } from '#kestrel-admin/composables/useListSearch'
@@ -170,9 +170,7 @@ function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
 function stepRows(name: string) { focus.acted([...selected]); askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
-function onKeydown(event: KeyboardEvent) {
-  if (clearsSelection(event) && selected.size && !deleteOpen.value && !publishOpen.value) clearRows()
-}
+useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, clearRows)
 
 watch([sort, page, perPage], fetchRows)
 
@@ -180,7 +178,7 @@ await fetchRows()
 </script>
 
 <template>
-  <div ref="root" class="list" @keydown="onKeydown">
+  <div ref="root" class="list">
     <KestrelAdminBar :title="title ?? pluralLabel">
       <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" size="sm" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
     </KestrelAdminBar>

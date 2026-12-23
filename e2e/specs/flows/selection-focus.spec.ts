@@ -1,9 +1,23 @@
-import { idOf } from "../../support/api.ts";
+import { idOf, type Api } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { gradientPng } from "../../support/png.ts";
 import { BAR, LIST, TRASH, tick, withRows } from "../../support/selection.ts";
 
 test.use({ storageState: ADMIN_STATE });
+
+const MEDIA_TRASH = { url: "/admin/media?trash=1", rows: ".media-trash-table tbody tr" };
+
+async function withTrashedFiles(api: Api, run: () => Promise<void>): Promise<void> {
+  const ids: string[] = [];
+  try {
+    for (const n of [1, 2]) ids.push(idOf(await api.upload(`weg-${Date.now().toString(36)}-${n}.png`, gradientPng(80, 60, [40, 100, 60], [200, 220, 90]))));
+    await api.call("POST", "/media/trash", { ids });
+    await run();
+  } finally {
+    await api.raw("POST", "/media/trash/purge", { ids });
+  }
+}
 
 for (const [name, view, confirm] of [["list", LIST, "Löschen"], ["trash", TRASH, "Endgültig löschen"]] as const) {
   test(`after clearing and after deleting, the ${name} puts focus on a row`, async ({ page, adminApi }) => {
@@ -105,3 +119,21 @@ test("after a failed delete, focus is back on the button that was pressed", asyn
     await expect(confirm).toBeFocused();
   });
 });
+
+for (const [name, view, seed] of [["list", LIST, withRows], ["trash", TRASH, withRows], ["media trash", MEDIA_TRASH, withTrashedFiles]] as const) {
+  test(`in the ${name}, Escape clears after a click on an empty area, but not from the title bar`, async ({ page, adminApi }) => {
+    await seed(adminApi, async () => {
+      await tick(page, view);
+      const bell = page.locator('[data-test="inbox-bell"]');
+      await bell.click();
+      await expect(page.locator(".ui-popover")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".ui-popover")).toHaveCount(0);
+      await expect(page.locator(BAR)).toBeVisible();
+      await page.locator(view.rows).first().getByRole("checkbox").focus();
+      await page.mouse.click(700, 600);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(BAR)).toBeHidden();
+    });
+  });
+}
