@@ -1,8 +1,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { readableValues } from '../utils/readable-values'
 import type { Ref } from 'vue'
 import { beforeAccountLeave, type LeaveItem } from '../utils/account-state'
-import { browserDraftStore, draftKey, noDraftStore, type DraftEntry, type DraftStore } from '../utils/draft-store'
+import { browserDraftStore, draftKey, noDraftStore, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
 
 const WRITE_DELAY_MS = 500
@@ -24,9 +23,10 @@ export interface UseEditDraftOptions {
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
-  /** What the person calls the record, and each of its fields; named when the page says what a reload keeps or loses. */
+  /** What the person calls the record; named when the page says what a reload keeps or loses. */
   label?: () => string
-  fieldLabel?: (name: string) => string
+  /** The changed values as text a person can read and copy. */
+  describe?: (changed: Record<string, unknown>) => Promise<string>
   /** Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. */
   apply: (name: string, value: unknown) => void
   store?: DraftStore
@@ -87,11 +87,13 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     if (!started || opts.dirtyKeys().length === 0) return []
     const what = opts.label?.() ?? opts.collection
     const changed = Object.fromEntries(opts.dirtyKeys().map((name) => [name, values[name]]))
-    const text = readableValues(changed, opts.fieldLabel ?? ((name) => name))
-    if (offer.value !== null) return [{ kind: 'older-draft', what, text, replace: async () => { offer.value = null; writeNow(); await queue } }]
+    const describe = opts.describe ?? ((entries) => Promise.resolve(Object.entries(entries).map(([name, value]) => `${name}: ${String(value)}`).join('\n')))
+    const text = await describe(changed)
+    const older = offer.value
+    if (older !== null) return [{ kind: 'older-draft', what, text, savedAt: older.savedAt, replace: async () => { offer.value = null; writeNow(); await within(queue) } }]
     writeNow()
-    await queue
-    const stored = await readWithin(store.get(key()))
+    await within(queue)
+    const stored = await within(store.get(key()))
     return stored !== undefined && valuesEqual(stored.values, snapshotValues(changed)) ? [{ kind: 'kept', what }] : [{ kind: 'lost', what, text }]
   }
   const stopReporting = beforeAccountLeave(leaveReport)
@@ -103,18 +105,18 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     timer = null
   })
 
-  async function readWithin(read: Promise<DraftEntry | undefined>): Promise<DraftEntry | undefined> {
+  async function within<T>(answer: Promise<T>): Promise<T | undefined> {
     let giveUp: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<undefined>((resolve) => { giveUp = setTimeout(() => resolve(undefined), READ_TIMEOUT_MS) })
     try {
-      return await Promise.race([read.catch(() => undefined), timeout])
+      return await Promise.race([answer.catch(() => undefined), timeout])
     } finally {
       clearTimeout(giveUp)
     }
   }
 
   async function begin(): Promise<void> {
-    const stored = await readWithin(store.get(key()))
+    const stored = await within(store.get(key()))
     if (stored) {
       const changes: Record<string, unknown> = {}
       for (const name of opts.fieldKeys()) {

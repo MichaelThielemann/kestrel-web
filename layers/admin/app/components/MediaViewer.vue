@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
+import { ref, computed, nextTick, onUnmounted, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
 import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
@@ -183,6 +184,22 @@ const saveStatus = computed(() => {
     : { word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
 })
 const confirmDiscard = () => confirm(t('editor.discardConfirm'))
+
+function unsavedText(): string {
+  const lines: string[] = []
+  const labels: Record<string, string> = { alt: t('mediaViewer.alt'), title: t('mediaViewer.titleLabel'), description: t('mediaViewer.descriptionLabel') }
+  for (const [name, value] of Object.entries(metaFields.value)) lines.push(`${labels[name] ?? name}: ${value ?? ''}`)
+  if (provenanceDirty.value) {
+    lines.push(`${t('mediaViewer.originLabel')}: ${t(`media.provenance.${origin.value}`)}`)
+    if (tool.value.trim()) lines.push(`${t('mediaViewer.tool')}: ${tool.value.trim()}`)
+    if (model.value.trim()) lines.push(`${t('mediaViewer.model')}: ${model.value.trim()}`)
+  }
+  return lines.join('\n')
+}
+const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dirty.value && props.file
+  ? [{ kind: 'lost' as const, what: props.file.filename, text: unsavedText() }]
+  : []))
+onUnmounted(stopReporting)
 
 function switchLocale(value: unknown) {
   if (typeof value !== 'string' || !value || value === metaLocale.value) return

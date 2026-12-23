@@ -5,7 +5,7 @@ export type LeaveItem =
   | { kind: 'kept', what: string }
   | { kind: 'lost', what: string, text?: string }
   | { kind: 'upload', what: string }
-  | { kind: 'older-draft', what: string, text: string, replace: () => Promise<void> }
+  | { kind: 'older-draft', what: string, text: string, savedAt: number, replace: () => Promise<void> }
 
 export type LeaveReport = () => Promise<LeaveItem[]>
 
@@ -94,6 +94,12 @@ export function publishedAccount(site: string): string | undefined {
   } catch {
     return undefined
   }
+}
+
+/** Whether another tab has stored a sign-in of another account, or a sign-out, than the one this page holds. */
+export function isOtherAccountStored(site: string): boolean {
+  const stored = publishedAccount(site)
+  return held.value !== null && stored !== undefined && stored !== held.value
 }
 
 /** Registers state of a module that a change of account empties. */

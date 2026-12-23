@@ -1,4 +1,5 @@
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
 import { imageSizes } from '#kestrel/image-sizes'
 import { blockDefinitions, imageSizeLabels } from '#kestrel/blocks'
 import type { MediaItem, MediaRect, ReferrersAnswer } from '#kestrel-admin/types/api'
@@ -21,7 +22,7 @@ function draftOf(item: MediaItem | null): FramingDraft {
 /** State of the crop editor for one image: the draft framing, whether it differs from the stored one, how many records use the image, what each ratio's sizes are used for, why the focus misses a ratio, the oriented dimensions (measured in the browser when the server has none), and the save. */
 export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolean>) {
   const deps = useActionDeps()
-  const { lang } = useT()
+  const { lang, t } = useT()
   const draft = ref<FramingDraft>(draftOf(null))
   const stored = ref<FramingDraft>(draftOf(null))
   const busy = ref(false)
@@ -41,6 +42,11 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const sizes = ref<CropSize[]>(coverSizesOf(imageSizes))
   const dirty = computed(() => !sameFraming(draft.value, stored.value))
   const misses = computed<Record<string, FocusMiss | null>>(() => Object.fromEntries(ratios.value.map((ratio) => [ratio.key, focusMiss(draft.value, ratio.key, width.value, height.value)])))
+
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(open.value && dirty.value && item.value
+    ? [{ kind: 'lost' as const, what: `${item.value.filename}: ${t('mediaCrop.open')}` }]
+    : []))
+  onUnmounted(stopReporting)
 
   async function loadUsage(id: string): Promise<void> {
     usage.value = null

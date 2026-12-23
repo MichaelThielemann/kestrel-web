@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { User } from '#kestrel-admin/types/api'
 import { userErrorMessage } from '../utils/user-errors'
+import { beforeAccountLeave } from '../utils/account-state'
 import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -27,6 +28,11 @@ watch(() => props.user, (user) => { if (user !== null) resetsFactor.value = prop
 const text = computed(() => resetsFactor.value
   ? { operation: 'resetFactor', title: 'users.resetSecondFactorTitle', confirm: 'users.resetSecondFactorConfirm', action: 'users.resetSecondFactor', done: 'users.resetSecondFactorDone' } as const
   : { operation: 'issueEnrollmentCode', title: 'users.issueEnrollmentCodeTitle', confirm: 'users.issueEnrollmentCodeConfirm', action: 'users.issueEnrollmentCode', done: 'users.issueEnrollmentCodeDone' } as const)
+
+const stopReporting = beforeAccountLeave(() => Promise.resolve(enrollmentCode.value === null
+  ? []
+  : [{ kind: 'lost' as const, what: t('account.change.enrollmentCode', { name: props.user?.username ?? '' }), text: enrollmentCode.value }]))
+onUnmounted(stopReporting)
 
 function close() {
   error.value = null

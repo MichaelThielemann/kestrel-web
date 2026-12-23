@@ -51,7 +51,6 @@ export const INDEPENDENT: Record<string, string> = {
   'kestrel-min-password-length-settled': 'a server setting',
   'kestrel-admin-search-apple': 'the platform',
   'actions/define.ts:registeredUiStepNames': 'registered code',
-  'composables/useAccountChange.ts:sessionStorage(ACCOUNT_CHANGED_NOTE)': 'read once after the reload',
   'composables/useAdminLang.ts:langCookies': 'a browser preference',
   'composables/useAdminPortal.ts:hostElement': 'a DOM element',
   'composables/useBlockClipboard.ts:localStorage(storageKey())': 'stored per account',

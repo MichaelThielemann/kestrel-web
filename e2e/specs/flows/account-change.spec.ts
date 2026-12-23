@@ -41,13 +41,18 @@ test("a save after another account signed in in a second tab writes nothing, kee
   await page.getByRole("button", { name: "Speichern" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Anderes Konto angemeldet" });
-  await expect(dialog).toContainText("In diesem Browser ist jetzt editor angemeldet.");
-  await expect(dialog).toContainText("Entwurf für admin behalten: Kontowechsel, von admin.");
+  await expect(dialog).toContainText("In diesem Browser ist jetzt „editor“ angemeldet.");
+  await expect(dialog).toContainText("Lokale Sicherung für „admin“ behalten: Kontowechsel, von admin.");
   expect(writes).toEqual([]);
   expect((await api.call("GET", `/admin/pages/${id}?locale=de`)).title).toBe("Kontowechsel");
 
+  await page.waitForTimeout(700);
+  await dialog.getByRole("button", { name: "Noch nicht" }).click();
+  await expect(page.getByRole("button", { name: "Speichern" })).toBeFocused();
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  await page.waitForTimeout(700);
   await dialog.getByRole("button", { name: "Neu laden" }).click();
-  await expect(page.getByRole("region", { name: "Benachrichtigungen" })).toContainText("Seite neu geladen: In diesem Browser ist jetzt editor angemeldet.");
   await expect(title).toHaveValue("Kontowechsel");
   await expect(page.getByRole("button", { name: "Wiederherstellen" })).toHaveCount(0);
 

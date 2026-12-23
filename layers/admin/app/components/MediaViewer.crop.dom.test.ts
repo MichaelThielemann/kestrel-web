@@ -4,6 +4,7 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
+import { collectLeaveItems } from '../utils/account-state'
 
 function stubMatchMedia(matches: boolean) {
   const base: MediaQueryList = {
@@ -67,6 +68,17 @@ describe('MediaViewer crop entry', () => {
     await nextTick()
     await vi.waitFor(() => expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(2))
     expect(document.body.textContent).toContain(en['mediaCrop.title'].replace('{name}', 'harbour.jpg'))
+    wrapper.unmount()
+  })
+
+  it('names an unsaved crop before the page is left', async () => {
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    cropButton()?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-rect-select__surface')).not.toBeNull())
+    document.body.querySelector('.ui-rect-select__surface')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await nextTick()
+
+    await expect(collectLeaveItems()).resolves.toContainEqual({ kind: 'lost', what: `harbour.jpg: ${en['mediaCrop.open']}` })
     wrapper.unmount()
   })
 

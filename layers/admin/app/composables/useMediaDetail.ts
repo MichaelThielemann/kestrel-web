@@ -11,6 +11,7 @@ import type { MediaSelection } from './useMediaSelection'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useT } from '#kestrel-admin/composables/useT'
 import { originsForSave, storedOriginsOf } from '../utils/text-origin'
 
 export interface UseMediaDetailOptions {
@@ -134,8 +135,9 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     restoring = false
   }
 
+  const { t } = useT()
   const stopReporting = beforeAccountLeave(() => Promise.resolve(opts.enabled && dirty.value
-    ? [{ kind: 'lost' as const, what: file.value?.filename ?? '', text: [draft.value.filename, draft.value.alt].join('\n') }]
+    ? [{ kind: 'lost' as const, what: file.value?.filename ?? '', text: `${t('mediaDetail.name')}: ${draft.value.filename}\n${t('mediaViewer.alt')}: ${draft.value.alt}` }]
     : []))
   if (getCurrentScope()) onScopeDispose(stopReporting)
 

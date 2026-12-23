@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import { readableValues, type ReadableContext } from './readable-values'
+
+const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
+
+const fields: Record<string, SerializedField> = {
+  body: field('richtext', { label: 'Text' }),
+  featured: field('boolean', { label: 'Hervorgehoben' }),
+  parent: field('relation', { label: 'Übergeordnete Seite', relation: { collection: 'pages', many: false } }),
+  cta: field('repeater', { label: 'Knöpfe', options: { fields: { caption: field('text', { label: 'Beschriftung' }), big: field('boolean', { label: 'Groß' }) } } }),
+}
+
+const blocks: SerializedBlock[] = [{ name: 'hero', label: 'Kopfbereich', fields: { headline: field('text', { label: 'Überschrift' }) } }]
+
+const context: ReadableContext = {
+  t: (key) => key,
+  lang: 'de',
+  fields,
+  blocksField: 'content',
+  blocks,
+  titleOf: (id) => (id === 'a17f3e56-0000-4000-8000-000000000001' ? 'Über uns' : undefined),
+}
+
+describe('readableValues', () => {
+  it('writes rich text as plain lines, one per paragraph', () => {
+    expect(readableValues({ body: '<p>Text der <strong>ersten</strong> Fassung.</p><p>Zweiter &lt;b&gt;.</p>' }, context))
+      .toBe('Text:\n  Text der ersten Fassung.\n  Zweiter <b>.')
+  })
+
+  it('says yes or no, and names a related record instead of showing its id', () => {
+    expect(readableValues({ featured: true, parent: 'a17f3e56-0000-4000-8000-000000000001' }, context))
+      .toBe('Hervorgehoben: field.boolean.yes\n\nÜbergeordnete Seite: Über uns')
+  })
+
+  it('never shows an id it cannot name', () => {
+    expect(readableValues({ parent: 'b27f3e56-0000-4000-8000-000000000002' }, context))
+      .toBe('Übergeordnete Seite: account.change.reference')
+  })
+
+  it('names the fields inside repeated entries and blocks', () => {
+    const text = readableValues({
+      cta: [{ id: 'x', caption: 'Los', big: false }],
+      content: [{ id: 'b1', type: 'hero', props: { headline: 'Hallo' } }],
+    }, context)
+
+    expect(text).toBe('Knöpfe:\n  1.\n    Beschriftung: Los\n    Groß: field.boolean.no\n\neditor.conflictBlocks:\n  Kopfbereich\n    Überschrift: Hallo')
+  })
+
+  it('names the parts of the search settings', () => {
+    expect(readableValues({ seo: { title: 'Titel', noindex: true } }, context))
+      .toBe('seo.sectionLabel:\n  seo.metaTitle: Titel\n  seo.noindexLabel: field.boolean.yes')
+  })
+})

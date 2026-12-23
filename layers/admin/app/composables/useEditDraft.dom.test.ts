@@ -70,7 +70,7 @@ describe('useEditDraft', () => {
 
     const [item] = await collectLeaveItems()
     expect(entries.get(KEY)?.values).toEqual({ title: 'Old draft', teaser: '' })
-    expect(item).toMatchObject({ kind: 'older-draft', what: 'pages', text: 'title: New text' })
+    expect(item).toMatchObject({ kind: 'older-draft', what: 'pages', text: 'title: New text', savedAt: 1 })
     if (item?.kind === 'older-draft') await item.replace()
 
     expect(entries.get(KEY)?.values).toEqual({ title: 'New text' })
@@ -89,6 +89,23 @@ describe('useEditDraft', () => {
     expect(report).toEqual([{ kind: 'kept', what: 'pages' }])
     expect(entries.get(KEY)?.values).toEqual({ title: 'Typed' })
     wrapper.unmount()
+  })
+
+  it('reports the text as lost when the browser store never answers', async () => {
+    const { store } = memoryStore()
+    store.put = () => new Promise<void>(() => {})
+    const { wrapper, values, draft } = await mountDraft({ store, delayMs: 60_000 })
+    await draft.begin()
+    values.title = 'Typed'
+    await nextTick()
+
+    vi.useFakeTimers()
+    const report = collectLeaveItems()
+    await vi.advanceTimersByTimeAsync(2500)
+
+    await expect(report).resolves.toEqual([{ kind: 'lost', what: 'pages', text: 'title: Typed' }])
+    wrapper.unmount()
+    vi.useRealTimers()
   })
 
   beforeEach(() => vi.useFakeTimers())

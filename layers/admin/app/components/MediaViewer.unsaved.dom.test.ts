@@ -4,6 +4,7 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
+import { collectLeaveItems } from '../utils/account-state'
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -71,6 +72,14 @@ describe('MediaViewer unsaved texts', () => {
     api.answer = (_route, opts) => Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null })
   })
   afterEach(() => vi.restoreAllMocks())
+
+  it('names the typed texts under their field names before the page is left', async () => {
+    const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+    await type(altInput(), 'Hafen im Nebel')
+
+    await expect(collectLeaveItems()).resolves.toContainEqual({ kind: 'lost', what: 'f1.pdf', text: `${en['mediaViewer.alt']}: Hafen im Nebel` })
+    wrapper.unmount()
+  })
 
   describe('switching the content language', () => {
     it('asks before a typed text is dropped and keeps language, text and dialog when declined', async () => {

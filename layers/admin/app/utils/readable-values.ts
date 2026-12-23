@@ -1,14 +1,121 @@
-const HIDDEN_KEYS = new Set(['id', 'type'])
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import type { Translate } from '../actions/types'
+import { conflictValueText } from './conflict-values'
+import { humanizeFieldName } from './humanize'
+import { resolveLocalized } from './localized'
 
-function textsOf(value: unknown): string[] {
-  if (typeof value === 'string') return value.trim() === '' ? [] : [value]
-  if (typeof value === 'number' || typeof value === 'boolean') return [String(value)]
-  if (Array.isArray(value)) return value.flatMap(textsOf)
-  if (typeof value !== 'object' || value === null) return []
-  return Object.entries(value).flatMap(([key, part]) => (HIDDEN_KEYS.has(key) ? [] : textsOf(part)))
+/** What `readableValues` needs to name fields, blocks and related things as the editor shows them. */
+export interface ReadableContext {
+  t: Translate
+  lang: string
+  fields: Record<string, SerializedField>
+  blocksField: string
+  blocks: readonly SerializedBlock[]
+  /** What the person calls the record or file behind an id, where the page knows it. */
+  titleOf: (id: string) => string | undefined
 }
 
-/** The texts in the values of a form as lines a person can copy, each field under its name; block ids and types are left out. */
-export function readableValues(values: Record<string, unknown>, nameOf: (field: string) => string): string {
-  return Object.entries(values).map(([field, value]) => `${nameOf(field)}: ${textsOf(value).join('\n')}`).join('\n\n')
+const HIDDEN_KEYS = new Set(['id', 'type'])
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': '\'', '&nbsp;': ' ' }
+const LINK_PARTS = ['url', 'email', 'tel', 'hash', 'label']
+const SEO_LABELS: Readonly<Record<string, string>> = { title: 'seo.metaTitle', description: 'seo.metaDescription', noindex: 'seo.noindexLabel' }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function plainLines(html: string): string {
+  return html
+    .replace(/<li[^>]*>/g, '- ')
+    .replace(/<\/(p|h[1-6]|li|blockquote)>|<br\s*\/?>/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+}
+
+function indented(text: string): string {
+  return text.split('\n').map((line) => `  ${line}`).join('\n')
+}
+
+function named(label: string, text: string): string {
+  return text.includes('\n') || text.startsWith(' ') ? `${label}:\n${indented(text)}` : `${label}: ${text}`
+}
+
+function labelOf(context: ReadableContext, name: string, field: SerializedField | undefined): string {
+  return resolveLocalized(field?.label, context.lang) ?? humanizeFieldName(name)
+}
+
+function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
+  const raw: unknown = field?.options?.fields
+  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isRecord(entry[1]) && typeof entry[1].type === 'string')) : {}
+}
+
+function entries(context: ReadableContext, value: Record<string, unknown>, fields: Record<string, SerializedField>): string[] {
+  return Object.entries(value)
+    .filter(([name, part]) => !HIDDEN_KEYS.has(name) && part !== null && part !== undefined && part !== '')
+    .map(([name, part]) => named(labelOf(context, name, fields[name]), valueText(context, fields[name], part)))
+}
+
+function reference(context: ReadableContext, id: string): string {
+  return context.titleOf(id) ?? context.t('account.change.reference')
+}
+
+function isLink(value: Record<string, unknown>): boolean {
+  return value.type === 'internal' || value.type === 'external' || value.type === 'email' || value.type === 'tel'
+}
+
+function linkText(context: ReadableContext, value: Record<string, unknown>): string {
+  const target = value.type === 'internal' && typeof value.id === 'string' ? [reference(context, value.id)] : []
+  return [...target, ...LINK_PARTS.flatMap((part) => (typeof value[part] === 'string' && value[part] !== '' ? [value[part]] : []))].join(', ')
+}
+
+function valueText(context: ReadableContext, field: SerializedField | undefined, value: unknown): string {
+  const type = field?.type
+  if (typeof value === 'string') {
+    if (type === 'relation' || type === 'media' || ID.test(value)) return value === '' ? '' : reference(context, value)
+    if (type === 'richtext' || /^\s*<(p|h[1-6]|ul|ol|blockquote)[\s>]/.test(value)) return plainLines(value)
+    return type === 'choice' || type === 'time' ? conflictValueText(context.t, context.lang, field, value) : value
+  }
+  if (Array.isArray(value)) {
+    if (value.every((item) => typeof item === 'string')) return value.map((item) => valueText(context, field, item)).join(', ')
+    const fields = subFields(field)
+    return value.map((item, index) => (isRecord(item) ? `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}` : valueText(context, undefined, item))).join('\n')
+  }
+  if (isRecord(value) && isLink(value)) return linkText(context, value)
+  if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFields(field)).join('\n')
+  return conflictValueText(context.t, context.lang, field, value)
+}
+
+function seoText(context: ReadableContext, value: Record<string, unknown>): string {
+  return Object.entries(value)
+    .filter(([name, part]) => name in SEO_LABELS && part !== '' && part !== null && part !== undefined)
+    .map(([name, part]) => named(context.t(SEO_LABELS[name] ?? name), valueText(context, undefined, part)))
+    .join('\n')
+}
+
+function blocksText(context: ReadableContext, value: unknown): string {
+  if (!Array.isArray(value)) return ''
+  return value.filter(isRecord).map((node) => {
+    const definition = context.blocks.find((block) => block.name === node.type)
+    const name = resolveLocalized(definition?.label, context.lang) ?? humanizeFieldName(String(node.type))
+    const lines = entries(context, isRecord(node.props) ? node.props : {}, definition?.fields ?? {})
+    for (const nested of Object.values(isRecord(node.slots) ? node.slots : {})) {
+      const inner = blocksText(context, nested)
+      if (inner !== '') lines.push(inner)
+    }
+    return lines.length ? `${name}\n${indented(lines.join('\n'))}` : name
+  }).join('\n')
+}
+
+/** The values of a form as lines a person can read and copy: each field under its name, rich text as plain lines and no ids. */
+export function readableValues(values: Record<string, unknown>, context: ReadableContext): string {
+  return Object.entries(values).map(([name, value]) => {
+    if (name === context.blocksField) return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
+    const field = context.fields[name]
+    if (name === 'seo' && field === undefined && isRecord(value)) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
+    const text = value === null || value === undefined || value === '' ? context.t('editor.conflictValueEmpty') : valueText(context, field, value)
+    return named(labelOf(context, name, field), text)
+  }).join('\n\n')
 }

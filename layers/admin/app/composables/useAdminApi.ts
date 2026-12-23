@@ -41,7 +41,7 @@ export function useAdminApi(): ApiClient {
   const once = async <T>(route: ApiRoute, { background, keepalive, ...options }: ApiRequestOptions): Promise<T> => {
     try {
       if (route.method !== 'GET') {
-        const wait = guard.check()
+        const wait = guard.check(background === true)
         if (wait !== null) {
           if (keepalive === true) {
             wait.catch(() => {})

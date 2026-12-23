@@ -7,7 +7,7 @@ export interface SharedRecordList {
   records: Promise<ListedRecord[]>
 }
 
-type Entry = SharedRecordList & { generation: number; settledAt: number | null }
+type Entry = SharedRecordList & { generation: number; settledAt: number | null; all: ListedRecord[] }
 
 const FRESH_MS = 30_000
 const lists = new Map<string, Entry>()
@@ -24,6 +24,15 @@ export function clearRecordLists(): void {
   generation += 1
 }
 
+/** A record of any list loaded so far, without loading anything. */
+export function listedRecord(id: string): ListedRecord | undefined {
+  for (const entry of lists.values()) {
+    const found = entry.all.find((record) => record.id === id)
+    if (found !== undefined) return found
+  }
+  return undefined
+}
+
 /**
  * The record list under `key`: a running load, or one that finished less than 30 seconds ago with no admin write
  * since, is shared; otherwise `load` runs. A failed load is not kept.
@@ -36,11 +45,12 @@ export function sharedRecordList(key: string, load: (onFirstPage: (records: List
     firstPageArrived = resolve
   })
   const records = load(firstPageArrived)
-  const entry: Entry = { firstPage, records, generation, settledAt: null }
+  const entry: Entry = { firstPage, records, generation, settledAt: null, all: [] }
   lists.set(key, entry)
   records.then(
     (all) => {
       firstPageArrived(all)
+      entry.all = all
       entry.settledAt = Date.now()
     },
     () => {

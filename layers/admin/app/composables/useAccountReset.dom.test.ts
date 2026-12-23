@@ -5,6 +5,8 @@ import { useAuth } from './useAuth'
 import { useToast } from './useToast'
 import { TRANSFER_IMPORT_KEY, useTransferTracker } from './useTransferTracker'
 
+import { useAccountChange } from './useAccountChange'
+
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
 mockNuxtImport('reloadNuxtApp', () => reload)
 
@@ -60,7 +62,7 @@ describe('a change of account', () => {
     expect(useState<number>('kestrel-admin-dead-letter-count').value).toBe(0)
   })
 
-  it('loads the page again, without taking on the new account, when the session belongs to another one', async () => {
+  it('asks to load the page again, without taking on the new account, when the session belongs to another one', async () => {
     server()
     await signIn('u1')
     const auth = useAuth()
@@ -68,8 +70,8 @@ describe('a change of account', () => {
 
     await auth.checkSession()
 
-    expect(reload).toHaveBeenCalledOnce()
+    expect(reload).not.toHaveBeenCalled()
+    expect(useAccountChange().pending.value).toMatchObject({ name: 'u2', open: true })
     expect(auth.identity.value?.id).toBe('u1')
-    expect(sessionStorage.getItem('kestrel-admin-account-changed')).toBe('u2')
   })
 })

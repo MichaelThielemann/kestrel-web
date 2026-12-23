@@ -25,6 +25,8 @@ import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
 import { useEditDraft } from './useEditDraft'
+import { readableValues } from '../utils/readable-values'
+import { knownTitles } from '../utils/known-titles'
 import { useEditFormFreshness } from './useEditFormFreshness'
 import { useWorkingCopy } from './useWorkingCopy'
 import { useCopyLoad } from './useCopyLoad'
@@ -310,7 +312,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     fieldKeys,
     apply: (name, value) => setField(name, value, 'draft:restore'),
     label: () => recordTitle(fields.value, values) || (resolveLocalized(findCollection(schema.value, collection)?.label?.singular, deps.lang?.() ?? 'en') ?? humanizeFieldName(collection)),
-    fieldLabel: (name) => resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
+    describe: async (changed) => readableValues(changed, {
+      t: deps.t,
+      lang: deps.lang?.() ?? 'en',
+      fields: fields.value,
+      blocksField: blocksField.value,
+      blocks: useBlocks().blocks.value,
+      titleOf: await knownTitles(changed, fields.value, capabilities.has('listMedia') ? (ids) => lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value) : undefined),
+    }),
   })
 
   function applySaved(saved: Document) {

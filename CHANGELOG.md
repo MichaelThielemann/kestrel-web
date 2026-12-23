@@ -2256,9 +2256,9 @@
 - A schema load or refresh started for the previous account no longer answers for the next one.
 - When another account signs in in the same browser, the admin writes nothing more from a page of the first one:
   every request that changes something, uploads included, is refused without being sent, and so is one for which the
-  server cannot say who is signed in. A dialog names the new account, the draft that was kept, and what a reload would
-  lose or abort, with the text to copy; an older draft is replaced only on request. With nothing unsaved the page loads
-  again at once and says so.
+  server cannot say who is signed in. A dialog names the new account and says that a reload loses whatever is not saved
+  on the page; it lists the local backup that was kept, what would be lost or aborted, with readable text to copy, and
+  replaces an older backup only on request. The page is loaded again only when the person asks for it.
 - Copied blocks, the last media folder and the followed transfer import are kept per account. Toasts, the search, the
   notifications and the failed-event count of the previous account are emptied.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in

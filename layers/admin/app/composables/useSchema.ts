@@ -1,5 +1,5 @@
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
-import { isAccountChanged } from '../utils/account-state'
+import { isAccountChanged, isOtherAccountStored } from '../utils/account-state'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { ApiClient, ApiRequestOptions, Translate } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
@@ -87,6 +87,7 @@ export function useSchema() {
   const rawApi = useApi()
   const api: ApiClient = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
   const scope = useNuxtApp()
+  const site = useRuntimeConfig().app.baseURL
   const { t } = useT()
 
   function clear(): void {
@@ -99,6 +100,6 @@ export function useSchema() {
     forbidden: computed(() => state.value.forbidden === true),
     load: () => loadSchemaInto(state, api, scope, t),
     clear,
-    refresh: (): Promise<SchemaOutcome> => (isAccountChanged() ? Promise.resolve('ok') : refreshSchemaInto(state, api, scope)),
+    refresh: (): Promise<SchemaOutcome> => (isAccountChanged() || isOtherAccountStored(site) ? Promise.resolve('ok') : refreshSchemaInto(state, api, scope)),
   }
 }

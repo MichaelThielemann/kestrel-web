@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { holdAccount, isAccountChanged, isOtherAccount, publishAccount } from '../utils/account-state'
+import { holdAccount, isAccountChanged, isOtherAccount, publishAccount, publishedAccount } from '../utils/account-state'
 import { useAccountChange } from './useAccountChange'
 import { useAccountGuard } from './useAccountGuard'
 import { useAccountReset } from './useAccountReset'
@@ -84,8 +84,9 @@ export function useAuth() {
 
   async function checkSession() {
     try {
+      const stored = publishedAccount(site)
       const me = await api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me)
-      publishAccount(site, me.id)
+      if (publishedAccount(site) === stored) publishAccount(site, me.id)
       if (isOtherAccount(me.id)) {
         await change.notice(me)
         return false

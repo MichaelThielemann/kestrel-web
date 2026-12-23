@@ -1,7 +1,7 @@
 import { ApiError, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { Identity } from '#kestrel-admin/types/api'
 import { heldAccount, isAccountChanged, isAccountSuspected, publishAccount, publishedAccount, suspectAccount } from '../utils/account-state'
-import { useAccountChange } from './useAccountChange'
+import { useAccountChange, type AccountNotice } from './useAccountChange'
 import { useSessionProbe } from './useAuth'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -18,9 +18,10 @@ export function useAccountGuard() {
   const changedRefusal = () => refusal('account.write.changed', 'ACCOUNT_CHANGED')
 
   async function ask(): Promise<Identity | null> {
+    const before = publishedAccount(site)
     try {
       const me = await probe.me({ [BACKGROUND_HEADER]: '1' })
-      publishAccount(site, me.id)
+      if (publishedAccount(site) === before) publishAccount(site, me.id)
       return me
     } catch (e) {
       if (apiErrorStatus(e) === 401) return null
@@ -28,37 +29,41 @@ export function useAccountGuard() {
     }
   }
 
-  async function compare(me: Identity | null): Promise<void> {
-    if (me === null || heldAccount.value === null) return
+  async function compare(me: Identity, notice: AccountNotice): Promise<void> {
+    if (heldAccount.value === null) return
     if (me.id === heldAccount.value) {
       suspectAccount(false)
       if (isAccountChanged()) change.returned()
       return
     }
-    await change.notice(me)
+    await change.notice(me, notice)
     throw changedRefusal()
   }
 
-  async function refuseOther(): Promise<void> {
-    const me = await ask().catch(() => null)
-    if (me !== null) await compare(me)
-    throw changedRefusal()
+  async function decide(notice: AccountNotice): Promise<void> {
+    const before = publishedAccount(site)
+    const me = await ask()
+    const now = publishedAccount(site)
+    if (me === null) {
+      if (now !== undefined && now !== heldAccount.value) throw refusal('account.write.signedOut', 'SIGNED_OUT')
+      return
+    }
+    await compare(me, notice)
+    if (now !== before && now !== undefined && now !== heldAccount.value) await decide(notice)
   }
 
-  function check(): Promise<void> | null {
+  function check(quiet = false): Promise<void> | null {
     const held = heldAccount.value
     if (held === null) return null
-    const published = publishedAccount(site)
-    if (published === '') return Promise.reject(refusal('account.write.signedOut', 'SIGNED_OUT'))
-    if (published !== undefined && published !== held) return refuseOther()
-    if (published === held && !isAccountSuspected() && !isAccountChanged()) return null
-    return ask().then(compare)
+    if (publishedAccount(site) === held && !isAccountSuspected() && !isAccountChanged()) return null
+    return decide({ quiet })
   }
 
   async function recheck(): Promise<void> {
     if (heldAccount.value === null) return
     try {
-      await compare(await ask())
+      const me = await ask()
+      if (me !== null) await compare(me, { quiet: true })
     } catch {
       return
     }
