@@ -12,7 +12,7 @@ export interface PublishEntry {
   id: string
   name: string
   updatedAt: number | null
-  to: string
+  to?: string
 }
 
 const props = withDefaults(defineProps<{

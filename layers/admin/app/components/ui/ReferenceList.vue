@@ -103,6 +103,13 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     }
   }
 
+  span.ui-reference-list__chip {
+    border-color: var(--k-border);
+    background: var(--k-bg-surface);
+    color: var(--k-text);
+    text-decoration: none;
+  }
+
   .ui-reference-list__icon {
     flex: none;
     color: var(--k-text-secondary);
