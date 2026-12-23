@@ -21,4 +21,9 @@ describe('inline code text', () => {
     expect(wrapper.findAll('.inline-code-text__option').map((option) => option.text())).toEqual(['--generation'])
     expect(wrapper.get('code').text()).toBe('kestrel restore --generation 2026')
   })
+
+  it('marks code as no language, so a name is never hyphenated', async () => {
+    const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Raise `memoryLimitMb`.' } })
+    expect(wrapper.get('code').attributes('lang')).toBe('zxx')
+  })
 })
