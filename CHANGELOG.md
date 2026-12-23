@@ -1797,6 +1797,7 @@
   `ui/ActionMenu.vue` takes a `tooltip`; the icon `arrow-up-down` is new.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows
   with a line between them. `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
+- The replace and crop buttons over the viewer's preview wrap instead of covering each other.
 - A narrow selection bar says "Select all" and keeps the label of the delete button whole (`BulkAction.short`;
   `media.selection.selectAllShort` and `selectAllShortName` are new). An action that leaves a selection bar after it has
   run passes focus to the next one.

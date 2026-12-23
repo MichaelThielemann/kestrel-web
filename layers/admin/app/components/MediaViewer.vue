@@ -240,8 +240,10 @@ function save() {
         <img v-if="isImage && mediaUrl" :src="mediaUrl" :alt="file.alt ?? file.filename" :class="{ 'media-viewer__img--vector': isSvg }">
         <a v-else-if="mediaUrl" class="media-viewer__ext" :href="mediaUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('mediaViewer.openPreview', { type: ext, name: file.filename })"><span>{{ ext }}</span><KestrelUiIcon name="external-link" :size="20" aria-hidden="true" /></a>
         <span v-else class="media-viewer__ext" aria-hidden="true"><KestrelUiIcon name="file-text" :size="32" /></span>
-        <KestrelUiButton v-if="canReplace" size="sm" icon="upload" class="media-viewer__replace" :disabled="busy" data-test="viewer-replace" @click="replaceOpen = true">{{ t('mediaReplace.open') }}</KestrelUiButton>
-        <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
+        <div v-if="canReplace || canCrop" class="media-viewer__tools">
+          <KestrelUiButton v-if="canReplace" size="sm" icon="upload" class="media-viewer__replace" :disabled="busy" data-test="viewer-replace" @click="replaceOpen = true">{{ t('mediaReplace.open') }}</KestrelUiButton>
+          <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
+        </div>
       </div>
       <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
         <KestrelUiFactList class="media-viewer__info" values="end">
@@ -375,8 +377,8 @@ function save() {
 }
 .media-viewer__preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .media-viewer__preview .media-viewer__img--vector { position: absolute; inset: 0; width: 100%; height: 100%; padding: var(--k-space-8); box-sizing: border-box; }
-.media-viewer__crop { position: absolute; right: var(--k-space-6); bottom: var(--k-space-6); }
-.media-viewer__replace { position: absolute; left: var(--k-space-6); bottom: var(--k-space-6); }
+.media-viewer__tools { position: absolute; inset-inline: var(--k-space-6); inset-block-end: var(--k-space-6); display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
+.media-viewer__crop { margin-inline-start: auto; }
 a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-space-6); }
 .media-viewer__ext { padding: calc(var(--k-space-24) * 2); font-size: var(--k-text-xl); line-height: var(--k-leading-xl); font-weight: var(--k-weight-bold); color: var(--k-text-secondary); }
 .media-viewer__details {
