@@ -42,6 +42,45 @@
   --ui-table-sticky-top: calc(-1 * var(--k-space-12));
 }
 
+@mixin list-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--k-bg-surface);
+  --ui-table-sticky-top: 0px;
+  --ui-table-end-line: var(--k-line);
+
+  .ui-table-scroll__hint {
+    padding: var(--k-space-4) var(--k-space-10) 0;
+  }
+
+  .list__pager {
+    padding: var(--k-space-8) var(--k-space-10);
+  }
+
+  .ui-empty:not(.ui-empty--page) {
+    margin: var(--k-space-8) var(--k-space-10);
+  }
+
+  @media (max-width: 40rem) {
+    .ui-table--stack tbody {
+      padding: var(--k-space-8) var(--k-space-10);
+    }
+  }
+}
+
+@mixin list-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--k-space-8);
+  padding: var(--k-space-4) var(--k-space-8);
+  border-block-end: var(--k-line) solid var(--k-border);
+}
+
 @mixin hover {
   @media (hover: hover) {
     &:hover {
@@ -70,15 +109,42 @@
 
 @mixin accent-slot {
   border: 0;
-  border-inline-start: 3px solid transparent;
-  border-radius: var(--k-radius-sm);
+  border-radius: var(--k-radius-md);
+}
+
+@mixin selected-mark {
+  box-shadow: inset var(--k-space-4) 0 0 var(--k-accent);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+
+  @media (forced-colors: active) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-inline-start: var(--k-space-4) solid Highlight;
+    }
+  }
 }
 
 @mixin selected-accent {
   background: var(--k-accent-tint);
-  border-inline-start-color: var(--k-accent);
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
+  @include selected-mark;
+
+  @media (forced-colors: active) {
+    position: relative;
+  }
+}
+
+@mixin selected-row {
+  > td {
+    background: var(--k-accent-tint);
+  }
+
+  > td:first-child {
+    @include selected-mark;
+  }
 }
 
 @mixin field-ring {

@@ -232,6 +232,7 @@ onUnmounted(() => { items.clear() })
     font-weight: var(--k-weight-medium);
     cursor: pointer;
     user-select: none;
+    position: relative;
 
     @media (hover: hover) {
       &:hover { background: var(--k-bg-subtle); }
@@ -239,7 +240,7 @@ onUnmounted(() => { items.clear() })
 
     &[aria-selected='true'] {
       background: var(--k-accent-tint);
-      box-shadow: inset 4px 0 0 var(--k-accent);
+      @include mixins.selected-mark;
       font-weight: var(--k-weight-semibold);
 
       .media-folders__icon { color: var(--k-accent); }

@@ -255,7 +255,7 @@ function onKeydown(event: KeyboardEvent): void {
       width: 100%;
       min-width: 0;
       padding-block: 0;
-      padding-inline-end: 0;
+      padding-inline-end: var(--k-line);
       background: transparent;
       font: inherit;
       font-weight: var(--k-weight-medium);
@@ -343,10 +343,14 @@ function onKeydown(event: KeyboardEvent): void {
 
       > .block-tree__row {
         translate: 0 calc(var(--k-h-row) / 2 + var(--k-space-8));
-        border-color: var(--k-accent);
+        outline: var(--k-line) solid var(--k-accent);
+        outline-offset: calc(-1 * var(--k-line));
         background: var(--k-bg-surface);
         box-shadow: var(--k-shadow-drag);
         cursor: grabbing;
+      }
+      > .block-tree__row.block-tree__row--selected {
+        box-shadow: inset var(--k-space-4) 0 0 var(--k-accent), var(--k-shadow-drag);
       }
     }
 

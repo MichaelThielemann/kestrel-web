@@ -123,7 +123,7 @@ function onMenu(action: string): void {
       >
         <KestrelUiIcon :name="icon" :size="16" class="block-tree__type-icon" />
         <span ref="nameEl" class="block-tree__node-name">{{ label }}</span>
-        <span v-if="excerpt" ref="excerptEl" class="block-tree__node-excerpt">{{ excerpt }}</span>
+        <span v-if="excerpt" class="block-tree__node-excerpt"><span ref="excerptEl" class="block-tree__node-excerpt-text">{{ excerpt }}</span></span>
         <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
         <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
@@ -184,8 +184,7 @@ function onMenu(action: string): void {
       align-items: center;
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
-      padding-inline-start: calc(var(--k-space-4) + var(--_indent));
-      border: var(--k-line) solid transparent;
+      padding-inline: calc(var(--k-space-4) + var(--k-line) + var(--_indent)) var(--k-line);
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }
@@ -201,14 +200,18 @@ function onMenu(action: string): void {
       }
     }
 
+    &__row:has(.block-tree__node-label:focus-visible) {
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
+    }
+
     &__node-label {
-      @include mixins.focus-ring;
       display: flex;
       align-items: center;
       gap: var(--k-space-6);
       flex: 1;
       min-width: 0;
-      min-height: calc(var(--k-h-row) - 2 * var(--k-line));
+      min-height: var(--k-h-row);
       padding: 0 calc(var(--_add) + var(--_more)) 0 var(--k-space-2);
       border: 0;
       border-radius: var(--k-radius-md);
@@ -221,6 +224,9 @@ function onMenu(action: string): void {
 
       &[aria-pressed='true'] {
         font-weight: var(--k-weight-semibold);
+      }
+      &:focus-visible {
+        outline: none;
       }
     }
 
@@ -244,13 +250,22 @@ function onMenu(action: string): void {
     }
 
     &__node-excerpt {
+      container-type: inline-size;
       flex: 1 1 0;
       min-width: 0;
+      font-weight: var(--k-weight-regular);
+      color: var(--k-text-muted);
+    }
+
+    &__node-excerpt-text {
+      display: block;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-weight: var(--k-weight-regular);
-      color: var(--k-text-muted);
+
+      @container (max-width: 2em) {
+        @include mixins.sr-only;
+      }
     }
 
     &__node-label:is(.block-tree__node-label--hidden, .block-tree__node-label--hidden-parent) :is(.block-tree__node-name, .block-tree__type-icon) {
@@ -349,7 +364,7 @@ function onMenu(action: string): void {
     &__actions {
       position: absolute;
       top: 0;
-      right: 0;
+      right: var(--k-line);
       bottom: 0;
       display: flex;
       align-items: center;
@@ -374,7 +389,7 @@ function onMenu(action: string): void {
     }
     &__row.block-tree__row--selected {
       background: var(--k-accent-tint);
-      box-shadow: inset 4px 0 0 var(--k-accent);
+      @include mixins.selected-mark;
     }
     @media (hover: hover) {
       &__row.block-tree__row--selected:hover {

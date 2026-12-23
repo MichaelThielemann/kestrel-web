@@ -1568,6 +1568,10 @@
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.
+- The bar of a selected row is a straight stripe over the full height of the row, whose two left corners are square; the
+  block tree, the folder tree and the version history keep it in forced colours. In the block tree the bar starts at the
+  edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for
+  its excerpt shows its name alone.
 - In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
   stands in the column of the drag handles. In the folder tree of the media library the selected folder has a bar over
   the whole height of its row and an icon in the accent colour.
