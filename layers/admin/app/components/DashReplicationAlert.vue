@@ -3,13 +3,16 @@ import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
-import { replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
+import { replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
 import { pluralRule } from '../utils/validation-text'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
+const { formatDateTimeZone } = useAdminFormat()
+const summaryOf = (note: ReplicationNoteView) => replicationNoteSummary(t, note, formatDateTimeZone)
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
@@ -45,9 +48,9 @@ try {
         v-for="(n, i) in ordered"
         :key="i"
         :note="n.text"
-        :summary="t(n.summaryKey)"
+        :summary="summaryOf(n)"
         :summary-id="summaryId(i)"
-        :label="notes.length > 1 ? t(n.summaryKey) : undefined"
+        :label="notes.length > 1 ? summaryOf(n) : undefined"
       />
     </div>
   </div>

@@ -323,6 +323,42 @@ nginx) and keep `UMask=0007`, which gives the socket mode 0770. The mask applies
 creates, the blobs and replica segments included, so they are group-writable and closed to everyone else;
 `UMask=0000` would open them to every local user.
 
+### Rendering images in a process of its own
+
+With the `images` feature, `images-default` decodes and renders in the server process. To render in child processes
+instead, set the option through `overrides`:
+
+```ts
+overrides: {
+  "@michaelthielemann/kestrel-images-default": { isolation: { process: true, memoryLimitMb: 400 } },
+},
+```
+
+A process that crashes, runs out of memory or exceeds `renderTimeoutMs` then ends alone: the variant records the
+failure (`render-crashed`, `render-over-memory` or `render-timeout`, shown under **System → Images**) and the server
+goes on. Use it when originals come from people you do not choose, or when a render has taken the server down.
+
+It does not save memory. Measured with 18 sizes of one 24-megapixel progressive JPEG, the server and its process
+together took 267–273 MB instead of 199–212 MB, about 60 MB more. Count the child processes into the memory limit of
+the service or container.
+
+`memoryLimitMb` (at least 128) is the most resident memory one process may use; without it a process has no limit of
+its own. Set it so that the server and `renderConcurrency` + 1 processes of that size fit into the limit of the
+service together, and leave about 60 MB per process for what it takes between two checks. The
+[README of images-default](https://www.npmjs.com/package/@michaelthielemann/kestrel-images-default) has the figures.
+
+Under systemd, add this line to the unit:
+
+```ini
+[Service]
+OOMPolicy=continue
+```
+
+With the default, `OOMPolicy=stop`, systemd stops the whole unit as soon as the kernel ends a child process for lack
+of memory, the server included. The line does not protect the server from the kernel in every case, `memoryLimitMb`
+does more. How Cloud Foundry and Kubernetes react when the kernel ends a child process in a container is not
+measured; either may stop the whole container.
+
 ## 6. Container
 
 ```dockerfile

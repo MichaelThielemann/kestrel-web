@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { codeSegments } from '../utils/export-messages'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -6,13 +7,14 @@ defineProps<{ note: string; summaryId?: string; summary?: string; label?: string
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
+const plain = (text: string) => codeSegments(text).map((run) => run.text).join('')
 </script>
 
 <template>
   <div class="replication-note">
-    <p :id="summaryId" class="replication-note__summary">{{ summary ?? t('replication.noteAction') }}</p>
+    <p :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
     <details class="replication-note__details">
-      <summary class="replication-note__toggle" :aria-label="label ? `${t('replication.noteDetails')}: ${label}` : undefined">
+      <summary class="replication-note__toggle" :aria-label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined">
         <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
         {{ t('replication.noteDetails') }}
       </summary>

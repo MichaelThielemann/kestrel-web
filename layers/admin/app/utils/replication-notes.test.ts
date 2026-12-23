@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView } from './replication-notes'
+import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNoteSummary, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
@@ -20,6 +20,9 @@ describe('replication notes', () => {
     expect(tones).toEqual({
       'restore-prepared': 'warning',
       'restore-rejected': 'warning',
+      'replica-unused': 'error',
+      'restore-applied': 'warning',
+      'restore-superseded': 'warning',
       'wal-lost': 'error',
       'earlier-loss': 'warning',
       'files-check-failed': 'warning',
@@ -42,6 +45,21 @@ describe('replication notes', () => {
       tone: 'warning',
       text: 'replication/sqlite: something new',
     })
+  })
+
+  it('reads from when the data of an unused replica is out of the server text, and words it with that moment', () => {
+    const view = replicationNoteView('replica-unused', 'replication/sqlite: restored from the backup, which holds the data of 2026-03-04T05:06:07.000Z; kept at least until 2026-03-09T00:00:00.000Z')
+    expect(view.dataAt).toBe(Date.UTC(2026, 2, 4, 5, 6, 7))
+    expect(view.summaryKey).toBe('replication.notes.replica-unused.at')
+    for (const catalog of [en, de]) expect(new Map(Object.entries(catalog)).get(view.summaryKey)).toContain('{at}')
+    expect(replicationNoteSummary((key, params) => `${key} ${String(params?.at)}`, view, (ms) => new Date(ms).toISOString())).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z')
+  })
+
+  it('words an unused replica without a moment where the backup records none', () => {
+    const view = replicationNoteView('replica-unused', 'the backup holds the data of a time the store does not record; kept at least until 2026-03-09T00:00:00.000Z')
+    expect(view.dataAt).toBeUndefined()
+    expect(view.summaryKey).toBe('replication.notes.replica-unused')
+    expect(replicationNoteSummary((key, params) => `${key} ${String(params?.at)}`, view, String)).toBe('replication.notes.replica-unused undefined')
   })
 
   it('reads the lone note of an older kestrel with the generic summary', () => {

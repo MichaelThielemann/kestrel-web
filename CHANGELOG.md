@@ -529,6 +529,14 @@
 - A failed render with attempts left is shown in the editor as failed and tried again, both while the editor follows
   it and in a newly opened tab. A caller without `publishStatus` follows no delivery. The second click of a double click
   on a step button no longer closes its dialog.
+- The admin words every failure code of the image variants and every replication note of Kestrel 7 with what failed,
+  why and how to fix it; `render-crashed`, `render-over-memory`, `replica-unused`, `restore-applied` and
+  `restore-superseded` are new. Under System, Images, a failed variant names its size; the fix, setting names
+  included, shows to who may change the system, others read that an administrator can fix it.
+- While picture sizes have finally failed, the overview shows their number, the most frequent cause and a link to
+  System, Images to who may open it.
+- `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.
+
 - The delete dialog of the media library no longer says that used files cannot be deleted, which is not true without
   `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names the files in use.
 - The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so

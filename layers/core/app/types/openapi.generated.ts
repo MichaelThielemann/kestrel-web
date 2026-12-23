@@ -7328,7 +7328,7 @@ export interface operations {
                                  * @description the stable code of error; unknown for a row stored before codes were recorded
                                  * @enum {string}
                                  */
-                                code: "undecodable" | "render-timeout" | "content-mismatch" | "render-failed" | "empty-render" | "storage-write-failed" | "attempts-exhausted" | "unknown";
+                                code: "undecodable" | "render-timeout" | "content-mismatch" | "render-crashed" | "render-over-memory" | "render-failed" | "empty-render" | "storage-write-failed" | "attempts-exhausted" | "unknown";
                                 error: string | null;
                                 mediaId: string;
                                 size: string;
@@ -13270,7 +13270,7 @@ export interface operations {
                         note: string | null;
                         notes: {
                             /** @enum {string} */
-                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "restore-prepared" | "restore-rejected" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
+                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "restore-prepared" | "replica-unused" | "restore-superseded" | "restore-applied" | "restore-rejected" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
                             text: string;
                         }[];
                         pendingRestore: string | null;

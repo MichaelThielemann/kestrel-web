@@ -72,7 +72,7 @@ interface ExpectedReplicationStatus {
   lastSyncAt: number | null
   lineage: number
   note: string | null
-  notes: { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'restore-prepared' | 'restore-rejected' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost', text: string }[]
+  notes: { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'restore-prepared' | 'replica-unused' | 'restore-superseded' | 'restore-applied' | 'restore-rejected' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost', text: string }[]
   pendingRestore: string | null
   segmentsSinceSnapshot: number
   shippedFrames: number
@@ -269,7 +269,7 @@ interface ExpectedImagesStatus {
   failed: {
     recent: {
       attempts: number
-      code: 'undecodable' | 'render-timeout' | 'content-mismatch' | 'render-failed' | 'empty-render' | 'storage-write-failed' | 'attempts-exhausted' | 'unknown'
+      code: 'undecodable' | 'render-timeout' | 'content-mismatch' | 'render-crashed' | 'render-over-memory' | 'render-failed' | 'empty-render' | 'storage-write-failed' | 'attempts-exhausted' | 'unknown'
       error: string | null
       mediaId: string
       size: string

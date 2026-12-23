@@ -126,6 +126,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
         <KestrelDashReplicationAlert v-if="capabilities.has('replicationStatus')" />
+        <KestrelDashImagesFailedAlert v-if="capabilities.has('imagesStatus')" />
       </div>
 
       <div v-if="!hasAnyCard" class="dash__empty">

@@ -8,6 +8,8 @@ export type ReplicationNoteTone = Extract<NoticeTone, 'warning' | 'error'>
 export interface ReplicationNoteView {
   code: string | null
   summaryKey: string
+  /** When the data the note speaks of was saved, in ms since the epoch; only on a note that states it. */
+  dataAt?: number
   tone: ReplicationNoteTone
   text: string
 }
@@ -16,6 +18,9 @@ export interface ReplicationNoteView {
 export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code'], ReplicationNoteTone>> = {
   'restore-prepared': 'warning',
   'restore-rejected': 'warning',
+  'replica-unused': 'error',
+  'restore-applied': 'warning',
+  'restore-superseded': 'warning',
   'wal-lost': 'error',
   'earlier-loss': 'warning',
   'files-check-failed': 'warning',
@@ -31,6 +36,8 @@ function isNoteCode(code: string): code is ReplicationStatusNote['code'] {
   return Object.hasOwn(REPLICATION_NOTE_TONES, code)
 }
 
+const DATA_TIME = /holds the data of (\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?Z)/
+
 const ALONE_SUMMARY = 'replication.noteAction'
 const UNKNOWN_SUMMARY = 'replication.notes.unknown'
 
@@ -38,7 +45,15 @@ const UNKNOWN_SUMMARY = 'replication.notes.unknown'
 export function replicationNoteView(code: string | null, text: string): ReplicationNoteView {
   if (code === null) return { code, summaryKey: ALONE_SUMMARY, tone: 'warning', text }
   if (!isNoteCode(code)) return { code, summaryKey: UNKNOWN_SUMMARY, tone: 'warning', text }
-  return { code, summaryKey: `replication.notes.${code}`, tone: REPLICATION_NOTE_TONES[code], text }
+  const tone = REPLICATION_NOTE_TONES[code]
+  const stated = code === 'replica-unused' ? Date.parse(DATA_TIME.exec(text)?.[1] ?? '') : Number.NaN
+  if (Number.isNaN(stated)) return { code, summaryKey: `replication.notes.${code}`, tone, text }
+  return { code, summaryKey: `replication.notes.${code}.at`, dataAt: stated, tone, text }
+}
+
+/** The summary of a note in the admin language, naming the moment of its data where it states one. */
+export function replicationNoteSummary(t: (key: string, params?: Record<string, unknown>) => string, view: ReplicationNoteView, formatMoment: (ms: number) => string): string {
+  return view.dataAt === undefined ? t(view.summaryKey) : t(view.summaryKey, { at: formatMoment(view.dataAt) })
 }
 
 /** The hints of a replication status by their codes; a status without `notes` but with a `note` yields that text alone. */
