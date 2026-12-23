@@ -89,10 +89,10 @@ function cancelRemoveAll(value: boolean): void {
   .admin-bell {
     position: relative;
 
-    &__count {
+    .admin-bell__count[data-variant='counter'] {
       position: absolute;
       inset-block-start: 0;
-      inset-inline-start: 50%;
+      inset-inline-end: 0;
       min-block-size: var(--k-space-16);
       min-inline-size: var(--k-space-16);
       line-height: 1;

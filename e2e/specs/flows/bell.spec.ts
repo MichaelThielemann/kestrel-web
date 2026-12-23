@@ -63,6 +63,22 @@ test("a change an administrator makes to an account reaches that account's bell,
   await signIn(page, READER);
   const bell = page.locator('[data-test="inbox-bell"]');
   await expect(bell).toHaveAccessibleName("Benachrichtigungen, 1 ungelesen");
+
+  const pageId = idOf(await api.call("POST", "/pages", { locale: "de", slug: "glocke", title: "Glocke", status: "draft" }));
+  await page.goto(`/admin/pages/${pageId}?locale=de`);
+  await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Glocke");
+  for (const width of [1440, 1100, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(async () => {
+      const count = await page.locator(".admin-bell__count").boundingBox();
+      const account = await page.locator(".admin-account__trigger").boundingBox();
+      if (!count || !account) throw new Error("the header tools are not laid out");
+      expect(count.x + count.width + 2, `the unread count stays off the account button at ${width} px`).toBeLessThanOrEqual(account.x);
+    }).toPass({ timeout: 5_000 });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/admin");
+  await api.call("DELETE", `/pages/${pageId}`);
   await bell.click();
 
   const panel = page.getByRole("dialog", { name: "Benachrichtigungen" });
