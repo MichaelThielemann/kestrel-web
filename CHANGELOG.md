@@ -561,8 +561,8 @@
 - The preview of a stored version shows a placeholder where `<KestrelImage>` has an image the media library no longer
   has. Projects replace it
   with their own `KestrelMissingImage`, and its text is the site text `previewMissingImage`.
-- A start that applies `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` leaves an audit entry under the
-  identity `recovery` and, with `inbox`, a message for the account.
+- A start that applies `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` leaves, with `audit`, an audit
+  entry under the identity `recovery` and, with `inbox`, a message for the account.
 - The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again
