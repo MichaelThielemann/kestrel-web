@@ -16,6 +16,7 @@ const props = defineProps<{
   nested?: boolean
   persistent?: boolean
   locked?: boolean
+  ignoreDoubleClick?: boolean
 }>()
 const emit = defineEmits<{
   'update:open': [boolean]
@@ -30,9 +31,13 @@ const bodyNeedsStop = useScrollStop(bodyEl)
 
 const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
 
+const DOUBLE_CLICK_MS = 500
+let openedAt = 0
 const returnTarget = shallowRef<HTMLElement | null>(null)
 const stopOpenWatch = watch(() => props.open, (open) => {
-  if (open) returnTarget.value = focusOrigin()
+  if (!open) return
+  openedAt = performance.now()
+  returnTarget.value = focusOrigin()
 }, { immediate: true, flush: 'sync' })
 onUnmounted(() => stopOpenWatch())
 
@@ -56,6 +61,7 @@ const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'rad
 
 function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
   const target = e.detail.originalEvent.target
+  if (props.ignoreDoubleClick && performance.now() - openedAt < DOUBLE_CLICK_MS) e.preventDefault()
   if (props.persistent || props.locked || (target instanceof Element && target.closest('.ui-toasts'))) e.preventDefault()
 }
 function onEscapeKeyDown(e: KeyboardEvent) {

@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
 
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
@@ -91,5 +92,62 @@ describe('CollectionEditor applying a working copy whose entry changed meanwhile
 
     await vi.waitFor(() => expect(state.deliveryReads).toBeGreaterThan(before))
     expect(editor.workflowSync).toBeGreaterThan(0)
+  })
+})
+
+describe('CollectionEditor applying a working copy', () => {
+  it('waits for the delivery the apply owes instead of still calling the entry live', async () => {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    posts.published = true
+    onTestFinished(() => { posts.published = false })
+    const state = { page: record(), applied: false }
+    const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
+    const delivered = { type: 'posts', docId: 'p1', locale: 'en', state: 'live', path: '/p', error: null, publishedAt: 1, stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: 1 }
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => state.page }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [delivered] }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => (state.applied ? null : copy) }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
+      method: 'POST',
+      handler: () => {
+        state.applied = true
+        state.page = record({ title: 'Copy title', updatedAt: 40 })
+        return { ...state.page, _events: { status: 'queued', pipelines: [{ pipeline: 'publishPost', status: 'queued' }] } }
+      },
+    }))
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+    await vi.waitFor(() => expect(editor.delivery).not.toBeNull())
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(editor.deliveryWait).toBe('pending'))
+  })
+
+  it('follows nothing after discarding the copy, which renders nothing', async () => {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    posts.published = true
+    onTestFinished(() => { posts.published = false })
+    const state = { discarded: false }
+    const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
+    const delivered = { type: 'posts', docId: 'p1', locale: 'en', state: 'live', path: '/p', error: null, publishedAt: 1, stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: null }
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => record() }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [delivered] }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => (state.discarded ? null : copy) }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'DELETE', handler: () => { state.discarded = true; return {} } }))
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+    await vi.waitFor(() => expect(editor.delivery).not.toBeNull())
+
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(state.discarded).toBe(true))
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(editor.deliveryWait).toBeNull()
   })
 })

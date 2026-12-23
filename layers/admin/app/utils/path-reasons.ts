@@ -33,7 +33,7 @@ export function treeReasonText(t: Translate, field: TreeReason, collectionLabel:
       if (record === undefined) return t('field.parent.reason.homeHasNoChildren')
       return record.parent ? t('trash.tree.homeHasNoChildren', { parent: parent() }) : t('trash.tree.homeHasNoChildrenUnnamed')
     case 'homeHasNoParent':
-      return t('field.parent.reason.homeHasNoParent')
+      return t(record === undefined ? 'field.parent.reason.homeHasNoParent' : 'trash.tree.homeHasNoParent')
     case 'homeHasSubpages':
       if (count === undefined) return undefined
       return count === 1 ? t('field.slug.reason.homeHasSubpagesOne') : t('field.slug.reason.homeHasSubpagesMany', { count })

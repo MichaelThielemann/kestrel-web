@@ -2,6 +2,7 @@ import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
+import { isRetrying } from '../utils/delivery-retry'
 
 export interface UseEditFormDeliveryOptions {
   deps: ActionDeps
@@ -21,14 +22,15 @@ const GIVE_UP_AFTER_MS = 120_000
 const OVERDUE_POLL_MS = 60_000
 const READ_LIMIT_MS = 2000
 
-/** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
-export type DeliveryWait = 'pending' | 'overdue' | null
+/** What the editor shows of a page's delivery: waiting for the queue, waiting longer than the editor follows it, or a failed render that is tried again. */
+export type DeliveryWait = 'pending' | 'overdue' | 'retrying' | null
 
-type Verdict = 'rendered' | 'failed' | 'withdrawn' | null
+type Verdict = 'rendered' | 'failed' | 'withdrawn' | 'retrying' | null
 
 function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, before: PublishStatusEntry | null | undefined, withdrawing: boolean, held: boolean): Verdict {
   if (entry === null) return null
   if (!withdrawing && savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
+  if (!withdrawing && savedAt !== null && entry.updatedAt >= savedAt && isRetrying(entry)) return 'retrying'
   if (before === undefined || entry.updatedAt === (before?.updatedAt ?? null)) return null
   if (held && (savedAt === null || entry.updatedAt < savedAt)) return null
   if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
@@ -53,22 +55,27 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let onVisible: (() => void) | null = null
   let before: PublishStatusEntry | null | undefined
   let held = false
+  let disposed = false
+  let shown = 0
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const mine = ++fetches
     if (!quiet) deliveryLoading.value = true
     const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet }).catch(() => null)
-    if (mine !== fetches) return
+    if (mine < shown) return
+    shown = mine
     if (answer !== null) delivery.value = answer
     deliveryLoading.value = false
   }
 
-  async function loadDelivery(): Promise<void> {
+  async function readFor(quiet: boolean): Promise<void> {
     let limit: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([fetchDelivery(false), new Promise<void>((resolve) => { limit = setTimeout(resolve, READ_LIMIT_MS) })])
+    await Promise.race([fetchDelivery(quiet), new Promise<void>((resolve) => { limit = setTimeout(resolve, READ_LIMIT_MS) })])
     clearTimeout(limit)
   }
+
+  const loadDelivery = (): Promise<void> => readFor(false)
 
   const entryIn = (entries: PublishStatusEntry[] | null, locale: string): PublishStatusEntry | null => entries?.find((entry) => entry.locale === locale) ?? null
 
@@ -124,19 +131,28 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
+  function showRetrying(): void {
+    if (deliveryWait.value === 'retrying') return
+    deliveryWait.value = 'retrying'
+    settledEarly = true
+    takeDownAnnouncement()
+    deps.toast.error(deps.t('editorStatus.delivery.retrying'), RETRY_TOAST_MS)
+  }
+
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false): void {
     stopFollowing()
-    if (!queued || (withdrawing && (before === null || before?.state === 'draft'))) return
+    if (disposed || !queued || !capabilities.hasVerb(collection, 'publishStatus') || (withdrawing && (before === null || before?.state === 'draft'))) return
     const locale = opts.locale?.() ?? ''
     const known = before
     const stale = held
     const current = verdictOf(entryIn(delivery.value, locale), savedAt, known, withdrawing, stale)
-    if (current !== null) {
+    if (current !== null && current !== 'retrying') {
       settledEarly = true
       if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
       return
     }
     deliveryWait.value = 'pending'
+    if (current === 'retrying') showRetrying()
     const mine = follow
     const startedAt = Date.now()
     let step = 0
@@ -153,17 +169,18 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       schedule(wait)
     }
     const check = async (): Promise<void> => {
-      await fetchDelivery(true)
+      await readFor(true)
       if (mine !== follow) return
       const entry = entryIn(delivery.value, locale)
       const verdict = verdictOf(entry, savedAt, known, withdrawing, stale)
-      if (verdict !== null) {
+      if (verdict === 'retrying') showRetrying()
+      else if (verdict !== null) {
         const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
         stopFollowing()
         if (failed) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
         return
       }
-      if (deliveryWait.value === 'overdue') {
+      if (deliveryWait.value === 'overdue' || (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)) {
         schedule(overduePollMs)
         return
       }
@@ -190,7 +207,12 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     next()
   }
 
-  if (getCurrentInstance() !== null) onUnmounted(stopFollowing)
+  if (getCurrentInstance() !== null) {
+    onUnmounted(() => {
+      disposed = true
+      stopFollowing()
+    })
+  }
 
   return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast }
 }

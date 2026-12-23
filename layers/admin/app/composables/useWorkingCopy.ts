@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { Document } from '#kestrel-admin/types/api'
+import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { apiErrorCode, apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
@@ -21,6 +21,10 @@ export interface UseWorkingCopyOptions {
   save: () => Promise<boolean>
   /** Reads the entry again in place of what the form holds. */
   reload: () => Promise<void>
+  /** Records what is delivered now, before the copy is applied. */
+  applying: () => Promise<void>
+  /** Reads the entry again after its copy was applied and follows the delivery its answer owes. */
+  applied: (answer: Document & { _events?: EventRelayStatus }) => Promise<void>
   /** Reads the entry again, keeping what the form holds unsaved. */
   sync: () => Promise<void>
   /** Runs `work`, holding the form's saves until it is done. */
@@ -140,9 +144,10 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       if (copy.value === null) return
       saved = copy.value
       await opts.hold(async () => {
-        await api(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt } })
+        await opts.applying()
+        const answer = await api<Document & { _events?: EventRelayStatus }>(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt } })
         deps.toast.success(t('workingCopy.applied'))
-        await opts.sync()
+        await opts.applied(answer)
       })
     } catch (e) {
       const details = apiErrorDetails(e)

@@ -526,6 +526,9 @@
 - After a workflow step, a restored version, an applied working copy and a change made elsewhere, the editor follows
   the delivery as after a save, so the status no longer keeps the earlier "Live" or "Not live" while a queue runs. After a change made elsewhere the
   step buttons follow the stored status too.
+- A failed render with attempts left is shown in the editor as failed and tried again, both while the editor follows
+  it and in a newly opened tab. A caller without `publishStatus` follows no delivery. The second click of a double click
+  on a step button no longer closes its dialog.
 - The delete dialog of the media library no longer says that used files cannot be deleted, which is not true without
   `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names the files in use.
 - The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so

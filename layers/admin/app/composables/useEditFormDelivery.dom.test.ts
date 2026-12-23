@@ -159,4 +159,38 @@ describe('useEditFormDelivery in a mounted editor', () => {
     await vi.advanceTimersByTimeAsync(5000)
     expect(api).toHaveBeenCalledTimes(calls)
   })
+
+  it('starts no follow when the editor was left while the status was being read', async () => {
+    let answer: (entries: PublishStatusEntry[]) => void = () => {}
+    const api = vi.fn().mockImplementation(() => new Promise<PublishStatusEntry[]>((resolve) => { answer = resolve }))
+    const deps: ActionDeps = {
+      api,
+      t: (key: string) => key,
+      toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+      capabilities: {
+        has: vi.fn(() => true),
+        route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasPipeline: vi.fn(() => true),
+        pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+        hasVerb: vi.fn(() => true),
+        verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+        maxLimit: vi.fn(() => undefined),
+        verbMaxLimit: vi.fn(() => undefined),
+      },
+    }
+    let followed: ReturnType<typeof useEditFormDelivery> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+        return () => h('div')
+      },
+    }))
+    const running = followed?.followChange(() => Promise.resolve({ savedAt: 5, withdrawing: false }))
+    await vi.advanceTimersByTimeAsync(0)
+    wrapper.unmount()
+    answer([entry])
+    await running
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(api).toHaveBeenCalledTimes(1)
+  })
 })

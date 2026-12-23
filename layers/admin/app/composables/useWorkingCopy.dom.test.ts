@@ -36,7 +36,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
   const state = useWorkingCopy({
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, sync: reload, warn, fourEyes: () => fourEyes, pageChanged,
+    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, fourEyes: () => fourEyes, pageChanged,
     savedStatus: () => status.value, hold: (work) => work(),
   })
   const read = state.overlay

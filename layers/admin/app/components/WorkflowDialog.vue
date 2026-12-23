@@ -86,7 +86,7 @@ function confirm(): void {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" @update:open="(value) => { if (!value && !busy) emit('cancel') }" @open-auto-focus="focusFirstField">
+  <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value && !busy) emit('cancel') }" @open-auto-focus="focusFirstField">
     <div v-if="request" ref="body" class="ui-dialog__stack">
       <template v-if="scheduling">
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>

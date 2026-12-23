@@ -110,6 +110,32 @@ describe('Dialog hooks', () => {
     await vi.waitFor(() => expect(open.value).toBe(false))
   })
 
+  it('ignores the second click of the double click that opened it, when asked to, and closes on a later press outside', async () => {
+    const open = ref(false)
+    const Host = defineComponent({
+      setup() {
+        return () => h(Dialog, { 'open': open.value, 'ignoreDoubleClick': true, 'title': 'Step', 'onUpdate:open': (v: boolean) => { open.value = v } }, () => h('p', 'body'))
+      },
+    })
+    const elsewhere = document.createElement('div')
+    document.body.append(elsewhere)
+    onTestFinished(() => elsewhere.remove())
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const press = () => elsewhere.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
+
+    open.value = true
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    press()
+    await nextTick()
+    expect(open.value).toBe(true)
+
+    await new Promise((resolve) => setTimeout(resolve, 550))
+    press()
+    await vi.waitFor(() => expect(open.value).toBe(false))
+  })
+
   it('stays open when a toast is pressed, and closes on a press anywhere else outside', async () => {
     const open = ref(true)
     const Host = defineComponent({

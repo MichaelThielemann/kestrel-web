@@ -202,6 +202,23 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['of a first render', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' })],
+    ['of a re-render', entry({ stale: true, staleError: 'x' })],
+  ])('says a failed render %s with retries due failed and is tried again', async (_name, delivered) => {
+    const lamp = await liveLamp(delivered)
+    expect(lamp.tone).toBe('red')
+    expect(lamp.word).toBe(en['editorStatus.word.error'])
+    expect(lamp.label).toContain(en['editorStatus.delivery.retrying'])
+  })
+
+  it('says the same while the editor follows that render', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', deliveryWait: 'retrying', delivery: [entry({ state: 'error', error: 'x', stale: true, staleError: 'x' })] } })
+    expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('red')
+    expect(wrapper.get('.editor-status-live').text()).toContain(en['editorStatus.word.error'])
+    wrapper.unmount()
+  })
+
   it('keeps a draft a draft even when it was marked', async () => {
     expect((await liveLamp(entry({ state: 'draft', path: null, stale: true }))).word).toBe(en['editorStatus.word.notLive'])
   })

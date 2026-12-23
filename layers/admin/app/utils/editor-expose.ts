@@ -1,3 +1,4 @@
+import type { DeliveryWait } from '../composables/useEditFormDelivery'
 import type { DisplayText } from './display-text'
 import type { DeliveryEntry, Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -53,8 +54,8 @@ export interface EditorExpose {
   /** The page's public path when a stored redirect rule sends it elsewhere, else null. */
   redirected: string | null
 
-  /** Whether the queue still owes the page's own delivery (`pending`, or `overdue` once it took longer than expected), so the editor shows it as waiting rather than live. */
-  deliveryWait: 'pending' | 'overdue' | null
+  /** Whether the queue still owes the page's own delivery (`pending`, `overdue` once it took longer than expected, or `retrying` after a failed render), so the editor does not show it as live. */
+  deliveryWait: DeliveryWait
 
   slug: string
 

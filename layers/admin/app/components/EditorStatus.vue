@@ -4,6 +4,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { deliveryReference } from '../utils/delivery-reference'
+import { isRetrying } from '../utils/delivery-retry'
 import { withheldStatus } from '../utils/withheld-messages'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -33,7 +34,7 @@ const props = defineProps<{
   deliveryLoading?: boolean
   redirected?: string | null
 
-  deliveryWait?: 'pending' | 'overdue' | null
+  deliveryWait?: 'pending' | 'overdue' | 'retrying' | null
 
   locale?: string
 
@@ -177,6 +178,12 @@ const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
   return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
 }
 
+function retryingLamp(entry: DeliveryEntry) {
+  const note = renderProblemsNote(entry)
+  const reference = note === undefined ? deliveryReference(entry.staleError ?? entry.error) : undefined
+  return { tone: 'red' as const, word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), ...(note === undefined ? {} : { note }), ...(reference === undefined ? {} : { reference }) }
+}
+
 const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: IconName; note?: string; when?: string; reference?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
@@ -189,6 +196,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
       : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
+  if (!(entry.state !== 'draft' && props.redirected) && isRetrying(entry)) return retryingLamp(entry)
   if (entry.withheld !== null && entry.state === 'withheld') {
     const waiting = entry.stale && !entry.staleFailed
     return { tone: 'amber', ...(waiting ? {} : { icon: noticeIcon.warning }), ...withheldStatus(t, entry, entry.withheld) }

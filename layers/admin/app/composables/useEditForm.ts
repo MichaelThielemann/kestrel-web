@@ -132,7 +132,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     dirty: () => dirty.value,
     savedStatus: knownStatus,
     save: async () => (await submit()).ok,
-    reload: () => followReload(),
+    reload: () => reload(),
+    applying: () => snapshotDelivery(),
+    applied: async (answer) => {
+      await sync()
+      await followDelivery(answer)
+    },
     sync: () => sync(),
     hold: (work) => holdSaves(work),
     warn: (message) => {

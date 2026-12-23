@@ -227,7 +227,6 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     ['shows an older version written just now', { updatedAt: 6, sourceUpdatedAt: 4 }],
     ['does not say which version it shows', { updatedAt: 6, sourceUpdatedAt: null }],
     ['still waits for the render of a correction saved after a failure', { updatedAt: 1, staleFailed: true, stale: true }],
-    ['failed and is queued for another attempt', { updatedAt: 6, state: 'error' as const, stale: true }],
   ])('keeps waiting while the entry %s', async (_case, over) => {
     const { deliveryWait, toast } = await followed([entry(over), entry(over)])
     await vi.advanceTimersByTimeAsync(1000)
@@ -399,5 +398,58 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(deliveryWait.value).toBeNull()
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useEditFormDelivery: a failed render that is tried again, and a caller without the status right', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const failedOnce = entry({ state: 'error', error: 'x', stale: true, staleError: 'x', updatedAt: 9, sourceUpdatedAt: 5 })
+
+  async function followedRetry(answers: PublishStatusEntry[]) {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValueOnce([entry()]).mockImplementation(() => Promise.resolve([answers.length > 1 ? answers.shift() : answers[0]]))
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000, overduePollMs: 1000 })
+    await form.snapshotDelivery()
+    await form.loadDelivery()
+    form.trackDelivery(5, true)
+    return { form, toast }
+  }
+
+  it('says it is being retried, once, never turns overdue,', async () => {
+    const { form, toast } = await followedRetry([failedOnce])
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(form.deliveryWait.value).toBe('retrying')
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(form.deliveryWait.value).toBe('retrying')
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('editorStatus.delivery.retrying', expect.any(Number))
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('stops waiting when the retry renders the page', async () => {
+    const { form } = await followedRetry([failedOnce, entry({ updatedAt: 12, sourceUpdatedAt: 5 })])
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(form.deliveryWait.value).toBeNull()
+  })
+
+  it('follows nothing for a caller who may not read the delivery status', async () => {
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const testDeps = deps({ toast })
+    testDeps.capabilities.hasVerb = vi.fn(() => false)
+    const form = useEditFormDelivery({ deps: testDeps, collection: 'pages', id: 'p1', pollMs: [1000], giveUpAfterMs: 2000 })
+    await form.followChange(() => Promise.resolve({ savedAt: 5, withdrawing: false }))
+    expect(form.deliveryWait.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('becomes overdue although the status route never answers', async () => {
+    const api = vi.fn().mockImplementation(() => new Promise(() => {}))
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000 })
+    form.trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(form.deliveryWait.value).toBe('overdue')
   })
 })
