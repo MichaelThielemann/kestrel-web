@@ -108,8 +108,8 @@ const UNDERNEATH: { name: string; origin: string; open: (page: Page, origin: str
   {
     name: "the new folder dialog", origin: BASE_URL, open: async (page, origin) => {
       await page.goto(`${origin}/admin/media`);
-      await page.getByRole("button", { name: "Neuer Ordner" }).first().click();
-      const dialog = page.getByRole("dialog", { name: "Neuer Ordner" });
+      await page.getByRole("button", { name: "Ordner anlegen" }).first().click();
+      const dialog = page.getByRole("dialog", { name: "Ordner anlegen" });
       await dialog.getByRole("textbox").fill("Sommer");
       return dialog;
     },

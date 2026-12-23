@@ -19,6 +19,7 @@ test("the type filter narrows the library to images or other files, and combines
   await expect(page.getByRole("button", { name: /gradient\.png/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /sheet\.pdf/ })).toBeVisible();
 
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
   await page.getByRole("button", { name: "Sonstige" }).click();
   await expect(page.getByRole("button", { name: /sheet\.pdf/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /gradient\.png/ })).toBeHidden();
