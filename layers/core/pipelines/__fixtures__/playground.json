@@ -67,6 +67,12 @@
       "authz.require:blog.manage",
       "revisions.list:blog"
     ],
+    "blogTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.manage",
+      "delivery.readTypeStatus:blog"
+    ],
     "brokenLinks": [
       "authn.requireUser",
       "authz.requireRole",
@@ -661,6 +667,12 @@
       "authz.require:pages.manage",
       "site.readTree:pages"
     ],
+    "pageTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "delivery.readTypeStatus:pages"
+    ],
     "pagesStaleStatus": [
       "authn.requireUser",
       "authz.requireRole",
@@ -874,6 +886,12 @@
       "authz.requireRole",
       "authz.require:media.manage",
       "media.reconcile"
+    ],
+    "redirectsTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:redirects.manage",
+      "delivery.readTypeStatus:redirects"
     ],
     "referencesReportScope": [
       "authn.requireUser",
@@ -1326,6 +1344,12 @@
     "settingsDependents": [
       "delivery.markDependents:settings",
       "delivery.requestIndexes"
+    ],
+    "settingsTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.manage",
+      "delivery.readTypeStatus:settings"
     ],
     "setupSecondFactor": [
       "ratelimit.check:login",
@@ -2111,6 +2135,22 @@
     {
       "http": "GET /llms-full.txt",
       "pipeline": "serveLlmsFullTxt"
+    },
+    {
+      "http": "GET /admin/delivery-status/settings",
+      "pipeline": "settingsTypeStatus"
+    },
+    {
+      "http": "GET /admin/delivery-status/redirects",
+      "pipeline": "redirectsTypeStatus"
+    },
+    {
+      "http": "GET /admin/delivery-status/pages",
+      "pipeline": "pageTypeStatus"
+    },
+    {
+      "http": "GET /admin/delivery-status/blog",
+      "pipeline": "blogTypeStatus"
     },
     {
       "http": "POST /admin/redirects/match",

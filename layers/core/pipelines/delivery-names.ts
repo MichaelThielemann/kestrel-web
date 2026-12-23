@@ -43,6 +43,11 @@ export function routedPipelineNames(collection: string): RoutedPipelineNames {
   };
 }
 
+/** The pipeline that lists the failed and withheld outputs of one content type: `pageTypeStatus` for `pages`, else `<name>TypeStatus`. */
+export function typeStatusPipeline(type: string): string {
+  return type === "pages" ? "pageTypeStatus" : `${type.charAt(0).toLowerCase()}${type.slice(1)}TypeStatus`;
+}
+
 /** Whether a pipeline is one of the per-document publish or unpublish pipelines a routed collection's write starts. */
 export function isOwnDeliveryPipeline(pipeline: string): boolean {
   return /^(?:un)?publish[A-Z]/.test(pipeline) && !pipeline.startsWith("publishAll");

@@ -1517,3 +1517,12 @@ describe("definePreset HTML fields outside body", () => {
     expect(steps.filter((entry) => typeof entry === "string" && entry.startsWith("validate."))).toEqual(["validate.check:pages.body", "validate.sanitize:pages.body", "validate.check:pages.body"]);
   });
 });
+
+describe("delivery status per content type", () => {
+  const preset = definePreset({ modules: [...baseModules, { use: "@michaelthielemann/kestrel-delivery-static" }, { use: "@michaelthielemann/kestrel-renderer-nuxt" }], features: ["delivery"], collections: { pages: { kind: "multi", fields: { title: { type: "string" } } }, posts: { kind: "multi", fields: { title: { type: "string" } } } } });
+
+  it.each([["pages", "pageTypeStatus"], ["posts", "postsTypeStatus"]])("answers %s only to who manages the type", (type, name) => {
+    expect(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps).toEqual(["authn.requireUser", "authz.requireRole", `authz.require:${type}.manage`, `delivery.readTypeStatus:${type}`]);
+    expect(preset.triggers).toContainEqual({ http: `GET /admin/delivery-status/${type}`, pipeline: name });
+  });
+});

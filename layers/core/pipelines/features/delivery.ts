@@ -6,7 +6,7 @@ import type { PresetContext, PresetModuleEntry } from "../base";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { PresetEntry } from "../compose";
-import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames, SEARCH_INDEX_PIPELINE, SEARCH_INDEX_ROUTE } from "../delivery-names";
+import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames, SEARCH_INDEX_PIPELINE, SEARCH_INDEX_ROUTE, typeStatusPipeline } from "../delivery-names";
 import type { FeatureModule } from "../index";
 import { mountedCollections, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
@@ -130,6 +130,17 @@ function mountedDelivery(collections: Record<string, CollectionModel>): { pipeli
   return { pipelines, triggers };
 }
 
+function typeStatus(collections: Record<string, CollectionModel>): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
+  const pipelines: Record<string, PresetEntry<PresetStep>[]> = {};
+  const triggers: TriggerConfig[] = [];
+  for (const name of Object.keys(collections)) {
+    const pipeline = typeStatusPipeline(name);
+    pipelines[pipeline] = ["authn.requireUser", `authz.require:${name}.manage`, `delivery.readTypeStatus:${name}`];
+    triggers.push({ http: `GET /admin/delivery-status/${name}`, pipeline });
+  }
+  return { pipelines, triggers };
+}
+
 function indexFiles(): { pipelines: Record<string, PresetEntry<PresetStep>[]>; triggers: TriggerConfig[] } {
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {};
   const triggers: TriggerConfig[] = [];
@@ -155,7 +166,8 @@ export default function delivery(context: PresetContext): FeatureModule {
   const marking = dependents(context.collections ?? DEFAULT_COLLECTIONS);
   const mounted = mountedDelivery(context.collections ?? DEFAULT_COLLECTIONS);
   const served = indexFiles();
-  triggers.push(...mounted.triggers, ...marking.triggers, ...served.triggers);
+  const listed = typeStatus(context.collections ?? DEFAULT_COLLECTIONS);
+  triggers.push(...mounted.triggers, ...marking.triggers, ...served.triggers, ...listed.triggers);
   const search = searchConfigured(context.modules);
   if (search) triggers.push({ http: SEARCH_INDEX_ROUTE, pipeline: SEARCH_INDEX_PIPELINE });
   const pipelines: FeatureModule["pipelines"] = {
@@ -174,6 +186,7 @@ export default function delivery(context: PresetContext): FeatureModule {
     ...mounted.pipelines,
     ...marking.pipelines,
     ...served.pipelines,
+    ...listed.pipelines,
     ...(search ? { [SEARCH_INDEX_PIPELINE]: ["delivery.readSearchIndex"] } : {}),
   };
   if (context.eventsQueued) {

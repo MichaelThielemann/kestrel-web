@@ -78,6 +78,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "events.abandon",
   "delivery.readStatus",
   "delivery.readStaleStatus",
+  "delivery.readTypeStatus",
   "authn.updateUser",
   "authn.deactivateUser",
   "authn.deleteUser",

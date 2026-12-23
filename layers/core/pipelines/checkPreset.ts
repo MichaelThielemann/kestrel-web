@@ -21,7 +21,7 @@ import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateR
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, routedCollections } from "./paths";
-import { routedPipelineNames } from "./delivery-names";
+import { routedPipelineNames, typeStatusPipeline } from "./delivery-names";
 import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGenericCollection, pipelinesByName, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel, CollectionPipelineName } from "./collections";
 import ratelimit from "./features/ratelimit";
@@ -939,7 +939,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   }
 
   let pipelines: Record<string, PresetEntry[]> = basePipelines(context, collections);
-  const composablePipelineNames = new Set<string>([...staticPipelineNames, ...RELAY_CANDIDATE_PIPELINES]);
+  const composablePipelineNames = new Set<string>([...staticPipelineNames, ...RELAY_CANDIDATE_PIPELINES, ...Object.keys(collections).map(typeStatusPipeline)]);
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name)) continue;
     const generated = collectionPipelines(name, model, options.collectionsUi?.[name], customFields[name], htmlFields[name]);

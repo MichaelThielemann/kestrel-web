@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { typeStatusPipeline } from "./delivery-names";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -83,6 +84,7 @@ describe("staticPipelineNames", () => {
     const generated = new Set(preset.pipelines.map((pipeline) => pipeline.name));
 
     for (const [name, model] of Object.entries(DEFAULT_COLLECTIONS)) {
+      generated.delete(typeStatusPipeline(name));
       if (KEEPS_HISTORICAL_NAMES.has(name) || !isGenericCollection(name)) continue;
       for (const pipelineName of Object.keys(pipelinesByName(collectionPipelines(name, model)))) generated.delete(pipelineName);
     }
