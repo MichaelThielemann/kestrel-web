@@ -10,7 +10,7 @@ test("a long user name is cut, shown in full on focus, and the row menu stays re
   const id = idOf(await adminApi.call("POST", "/users", { username: longName, password: "long-enough-phrase", roles: ["editor"] }));
   try {
     await page.goto("/admin/system?tab=users");
-    const name = page.locator(".users .clipped-text", { hasText: longName });
+    const name = page.locator(".users .ui-clipped", { hasText: longName });
     await expect(name).toHaveAttribute("tabindex", "0");
     await name.focus();
     await expect(page.getByRole("tooltip")).toHaveText(longName);

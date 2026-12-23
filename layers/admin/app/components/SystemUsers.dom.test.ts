@@ -102,7 +102,7 @@ describe('SystemUsers status columns', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemUsers)
-    expect(wrapper.findAll('.ui-table-scroll tbody .clipped-text').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
+    expect(wrapper.findAll('.ui-table-scroll tbody .ui-clipped').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
     wrapper.unmount()
   })
 })
