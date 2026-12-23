@@ -2202,6 +2202,8 @@
 
 ### Fixed
 
+- A failed render or withdrawal names in the editor's status what visitors see and what to do, a withdrawal that
+  failed says that the page is still online, and the status follows one outside change once.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls

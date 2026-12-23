@@ -192,7 +192,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect(await liveLamp(entry({ staleFailed: true, staleError: 'render timed out' }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.staleFailed'],
-      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed']}`,
+      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed']} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`,
     })
   })
 
@@ -228,7 +228,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect(await liveLamp(entry({ state: 'error', error: reason }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.error'],
-      label: `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblems'].replace('{count}', '2')} ${en['editorStatus.live.keepsPrevious']}`,
+      label: `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblems'].replace('{count}', '2')} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`,
     })
   })
 
@@ -313,12 +313,12 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   it('says a page refused for one left-out block on its first publish is not online yet', async () => {
     const reason = 'renderer/nuxt: /about rendered without 1 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
     expect((await liveLamp(entry({ state: 'error', error: reason, publishedAt: null }))).label).toBe(
-      `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblem']} ${en['editorStatus.live.notOnlineYet']}`,
+      `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblem']} ${en['editorStatus.live.notOnlineYet']} ${en['editorStatus.delivery.askAdmin']}`,
     )
   })
 
   it('keeps the plain error detail for any other publish failure', async () => {
-    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`)
+    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`)
   })
 
   it('offers the page while a failed publish leaves the previous version online, and not before a first publish', async () => {
@@ -372,7 +372,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     const node = wrapper.find('.editor-status-live')
     expect(node.attributes('data-tone')).toBe('amber')
     expect(node.find('.editor-status-live__word').text()).toBe(en['editorStatus.word.waiting'])
-    expect(node.attributes('aria-label')).toContain(en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']))
+    expect(node.attributes('aria-label')).toContain(en['editorStatus.delivery.overdueAdmin'])
     wrapper.unmount()
   })
 
@@ -564,5 +564,46 @@ describe('EditorStatus without the delivery word', () => {
       wrapper.unmount()
     }
     expect(new Set(icons).size).toBe(states.length)
+  })
+})
+
+describe('EditorStatus after a render or withdrawal that failed', () => {
+  async function open(delivery: DeliveryEntry, over: Record<string, unknown> = {}) {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...over } })
+    const label = wrapper.get('.editor-status-live').attributes('aria-label') ?? ''
+    const tone = wrapper.get('.editor-status-live').attributes('data-tone')
+    wrapper.unmount()
+    return { label, tone }
+  }
+
+  it.each([
+    ['a re-render that gave up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
+    ['a first render that failed', entry({ state: 'error', error: 'x', publishedAt: null }), 'editorStatus.live.notOnlineYet'],
+    ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
+  ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
+    expect((await open(delivered)).label).toContain(en[key])
+  })
+
+  it.each([
+    ['gave up', entry({ stale: true, staleFailed: true })],
+    ['failed', entry({ state: 'error', error: 'x' })],
+  ])('keeps the next step in the open status after a render %s', async (_case, delivered) => {
+    expect((await open(delivered)).label).toContain(en['editorStatus.delivery.askAdmin'])
+  })
+
+  const workflow = { field: 'status', live: 'published', draft: 'draft' }
+
+  it.each([
+    ['is tried again', entry({ stale: true, staleError: 'x' }), 'editorStatus.delivery.withdrawRetrying'],
+    ['gave up', entry({ state: 'error', error: 'x', stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.delivery.withdrawFailed'],
+  ] as const)('says a withdrawn page is still online when withdrawing it failed and %s', async (_case, delivered, key) => {
+    const lamp = await open(delivered, { workflow, status: 'draft' })
+    expect(lamp.tone).toBe('red')
+    expect(lamp.label).toContain(en[key])
+    expect(lamp.label).not.toContain(en['editorStatus.live.keepsPrevious'])
+  })
+
+  it('says overdue without naming a tab the person cannot open', async () => {
+    expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(en['editorStatus.delivery.overdueAdmin'])
   })
 })

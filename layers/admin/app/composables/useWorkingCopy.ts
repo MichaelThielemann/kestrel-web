@@ -211,5 +211,5 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discarding: discarding.value,
   }))
 
-  return { enabled, copy, live, view, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, apply, discard, discardOpen, askDiscard: () => { discardOpen.value = true } }
+  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, apply, discard, discardOpen, askDiscard: () => { discardOpen.value = true } }
 }

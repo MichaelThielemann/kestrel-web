@@ -1,6 +1,6 @@
 import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
-import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
+import { deliveryFailedText, nextStepText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
 import { isRetrying } from '../utils/delivery-retry'
 
@@ -31,6 +31,7 @@ function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, bef
   if (entry === null) return null
   if (!withdrawing && savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
   if (!withdrawing && savedAt !== null && entry.updatedAt >= savedAt && isRetrying(entry)) return 'retrying'
+  if (withdrawing && entry.state !== 'draft' && entry.stale && entry.staleError !== null && (!before?.stale || before.staleError !== entry.staleError)) return entry.staleFailed ? 'failed' : 'retrying'
   if (before === undefined || entry.updatedAt === (before?.updatedAt ?? null)) return null
   if (held && (savedAt === null || entry.updatedAt < savedAt)) return null
   if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
@@ -57,13 +58,18 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let held = false
   let disposed = false
   let shown = 0
+  let reading: AbortController | null = null
+  let failureToast: unknown = null
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const mine = ++fetches
+    reading?.abort()
+    const controller = new AbortController()
+    reading = controller
     if (!quiet) deliveryLoading.value = true
-    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet }).catch(() => null)
-    if (mine < shown) return
+    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet, signal: controller.signal }).catch(() => null)
+    if (controller.signal.aborted || mine < shown) return
     shown = mine
     if (answer !== null) delivery.value = answer
     deliveryLoading.value = false
@@ -87,12 +93,14 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const locale = opts.locale?.() ?? ''
     if (delivery.value !== null) before = entryIn(delivery.value, locale)
+    const controller = new AbortController()
     let limit: ReturnType<typeof setTimeout> | undefined
     const answer = await Promise.race([
-      api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true }).catch(() => null),
+      api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true, signal: controller.signal }).catch(() => null),
       new Promise<null>((resolve) => { limit = setTimeout(resolve, READ_LIMIT_MS, null) }),
     ])
     clearTimeout(limit)
+    controller.abort()
     if (answer === null) return
     before = entryIn(answer, locale)
     held = false
@@ -119,6 +127,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     timer = null
     deliveryWait.value = null
     settledEarly = false
+    if (typeof failureToast === 'number') deps.toast.dismiss?.(failureToast)
+    failureToast = null
     if (onVisible !== null) document.removeEventListener('visibilitychange', onVisible)
     onVisible = null
     takeDownAnnouncement()
@@ -131,12 +141,17 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
-  function showRetrying(): void {
+  function showRetrying(withdrawing: boolean): void {
     if (deliveryWait.value === 'retrying') return
     deliveryWait.value = 'retrying'
     settledEarly = true
     takeDownAnnouncement()
-    deps.toast.error(deps.t('editorStatus.delivery.retrying'), RETRY_TOAST_MS)
+    failureToast = deps.toast.error(deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'), RETRY_TOAST_MS)
+  }
+
+  function sayFailed(withdrawing: boolean): void {
+    const text = withdrawing ? `${deps.t('editorStatus.delivery.withdrawFailed')} ${nextStepText(deps.t, capabilities.has('publishAllPages'))}` : deliveryFailedText(deps.t)
+    deps.toast.error(text, RETRY_TOAST_MS)
   }
 
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false): void {
@@ -148,11 +163,11 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const current = verdictOf(entryIn(delivery.value, locale), savedAt, known, withdrawing, stale)
     if (current !== null && current !== 'retrying') {
       settledEarly = true
-      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) sayFailed(withdrawing)
       return
     }
     deliveryWait.value = 'pending'
-    if (current === 'retrying') showRetrying()
+    if (current === 'retrying') showRetrying(withdrawing)
     const mine = follow
     const startedAt = Date.now()
     let step = 0
@@ -169,15 +184,19 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       schedule(wait)
     }
     const check = async (): Promise<void> => {
+      if (!capabilities.hasVerb(collection, 'publishStatus')) {
+        stopFollowing()
+        return
+      }
       await readFor(true)
       if (mine !== follow) return
       const entry = entryIn(delivery.value, locale)
       const verdict = verdictOf(entry, savedAt, known, withdrawing, stale)
-      if (verdict === 'retrying') showRetrying()
+      if (verdict === 'retrying') showRetrying(withdrawing)
       else if (verdict !== null) {
         const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
         stopFollowing()
-        if (failed) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+        if (failed) sayFailed(withdrawing)
         return
       }
       if (deliveryWait.value === 'overdue' || (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)) {
@@ -187,12 +206,12 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       if (Date.now() - startedAt >= giveUpAfterMs) {
         if (known === undefined && entry !== null && (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))) {
           stopFollowing()
-          if (entry.state !== 'draft') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+          if (entry.state !== 'draft') sayFailed(withdrawing)
           return
         }
         deliveryWait.value = 'overdue'
         takeDownAnnouncement()
-        deps.toast.info(overdueText(deps.t), RETRY_TOAST_MS)
+        deps.toast.info(overdueText(deps.t, capabilities.has('eventsDeliveryStatus')), RETRY_TOAST_MS)
         if (typeof document !== 'undefined') {
           onVisible = () => {
             if (document.visibilityState === 'visible') schedule(0)
@@ -210,6 +229,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   if (getCurrentInstance() !== null) {
     onUnmounted(() => {
       disposed = true
+      reading?.abort()
       stopFollowing()
     })
   }

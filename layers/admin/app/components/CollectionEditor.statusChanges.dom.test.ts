@@ -190,3 +190,31 @@ describe('CollectionEditor hearing of a status set elsewhere', () => {
     await vi.waitFor(() => expect(editor().workflowSync).toBeGreaterThan(before))
   })
 })
+
+describe('CollectionEditor hearing of an outside change while it holds unsaved input', () => {
+  it('follows that stored version once, however often the tab becomes visible', async () => {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    const { published, capabilities } = posts
+    posts.published = true
+    posts.capabilities = { ...capabilities, publishStatus: { method: 'GET', path: '/admin/posts/:id/publish-status' } }
+    onTestFinished(() => { Object.assign(posts, { published, capabilities }) })
+    const server = serve([])
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => { reads += 1; return [] } }))
+    const { wrapper } = await mountEditor()
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
+    await wrapper.get('input').setValue('My title')
+    const loaded = reads
+    server.stored = record({ title: 'Theirs', updatedAt: 2 })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(loaded))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const first = reads
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(reads).toBe(first)
+  })
+})

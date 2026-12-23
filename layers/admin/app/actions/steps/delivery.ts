@@ -62,9 +62,14 @@ export function deliveryFailedText(t: Translate): string {
   return `${t('editorStatus.delivery.failed')}${retrySuffix(t, false)}`
 }
 
+/** What a person can do about a delivery that failed for good: re-render it, or tell an administrator. */
+export function nextStepText(t: Translate, canRerender: boolean): string {
+  return canRerender ? retrySuffix(t, false).trim() : t('editorStatus.delivery.askAdmin')
+}
+
 /** What the editor says once a delivery took longer than it follows it. */
-export function overdueText(t: Translate): string {
-  return t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') })
+export function overdueText(t: Translate, seesEvents: boolean): string {
+  return seesEvents ? t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) : t('editorStatus.delivery.overdueAdmin')
 }
 
 /** How long a toast that names a place to retry stays, long enough to read it and open that place. */

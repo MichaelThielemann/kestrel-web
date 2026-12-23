@@ -119,7 +119,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
     await followed?.loadDelivery()
     followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(1000)
-    expect(api.mock.calls.map((call: unknown[]) => call[1])).toEqual([{ background: false }, { background: true }])
+    expect(api.mock.calls.map((call: unknown[]) => call[1])).toMatchObject([{ background: false }, { background: true }])
     wrapper.unmount()
   })
 

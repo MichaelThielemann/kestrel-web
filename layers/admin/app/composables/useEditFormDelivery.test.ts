@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import type { ActionDeps } from '../actions/types'
@@ -451,5 +452,74 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     form.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(20_000)
     expect(form.deliveryWait.value).toBe('overdue')
+  })
+})
+
+describe('useEditFormDelivery: polls, rights and a withdrawal that failed', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const toasts = () => ({ success: vi.fn(), error: vi.fn(() => 7), info: vi.fn(), dismiss: vi.fn() })
+  const following = (api: unknown, over: Partial<ActionDeps> = {}) => {
+    const toast = toasts()
+    const testDeps = deps({ api: boundaryCast<ActionDeps['api']>(api, 'json'), toast, ...over })
+    const form = useEditFormDelivery({ deps: testDeps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000, overduePollMs: 1000 })
+    return { form, toast, testDeps }
+  }
+
+  it('aborts the previous read before the next one, so no more than one stays open on a route that never answers', async () => {
+    const signals: AbortSignal[] = []
+    const api = vi.fn((_route: unknown, options?: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+      if (options?.signal === undefined) return
+      signals.push(options.signal)
+      options.signal.addEventListener('abort', () => reject(new Error('aborted')))
+    }))
+    const { form } = following(api)
+    form.trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(api.mock.calls.length).toBeGreaterThan(3)
+    expect(signals).toHaveLength(api.mock.calls.length)
+    expect(signals.filter((signal) => !signal.aborted).length).toBeLessThanOrEqual(1)
+  })
+
+  it('says nothing and stops when the status right is lost during a follow', async () => {
+    const { form, toast, testDeps } = following(vi.fn().mockResolvedValue([entry()]))
+    form.trackDelivery(5, true)
+    testDeps.capabilities.hasVerb = vi.fn(() => false)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(form.deliveryWait.value).toBeNull()
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('names an administrator instead of the events tab to someone who cannot open it', async () => {
+    const { form, toast, testDeps } = following(vi.fn().mockResolvedValue([entry()]))
+    testDeps.capabilities.has = vi.fn(() => false)
+    form.trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith('editorStatus.delivery.overdueAdmin', expect.any(Number))
+  })
+
+  it('closes the red toast once a retry rendered the page', async () => {
+    const failedOnce = entry({ state: 'error', error: 'x', stale: true, staleError: 'x', updatedAt: 9 })
+    const api = vi.fn().mockResolvedValueOnce([failedOnce]).mockResolvedValue([entry({ updatedAt: 12, sourceUpdatedAt: 5 })])
+    const { form, toast } = following(api)
+    form.trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(form.deliveryWait.value).toBeNull()
+    expect(toast.dismiss).toHaveBeenCalledWith(7)
+  })
+
+  it.each([
+    ['is tried again', false, 'retrying', 'editorStatus.delivery.withdrawRetrying'],
+    ['gave up', true, null, 'editorStatus.delivery.withdrawFailed'],
+  ])('says the page is still online when a withdrawal failed and %s, although its entry did not change', async (_case, gaveUp, wait, text) => {
+    const failed = entry({ stale: true, staleError: 'x', staleFailed: gaveUp })
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockResolvedValue([failed])
+    const { form, toast } = following(api)
+    await form.snapshotDelivery()
+    form.trackDelivery(5, true, true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(form.deliveryWait.value).toBe(wait)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text), expect.any(Number))
   })
 })

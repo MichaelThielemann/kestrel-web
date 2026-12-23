@@ -5,6 +5,8 @@ import EditorStatusDetail from './EditorStatusDetail.vue'
 import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { deliveryReference } from '../utils/delivery-reference'
 import { isRetrying } from '../utils/delivery-retry'
+import { nextStepText, overdueText } from '../actions/steps/delivery'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { withheldStatus } from '../utils/withheld-messages'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -58,6 +60,7 @@ const props = defineProps<{
   hideLiveBadge?: boolean
 }>()
 const { t } = useT()
+const capabilities = useCapabilities()
 const { lang, formatDate, formatDateTime } = useAdminFormat()
 
 type Tone = 'amber' | 'green' | 'blue' | 'neutral'
@@ -178,17 +181,38 @@ const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
   return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
 }
 
+const visitorsNote = (entry: DeliveryEntry): string => t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
+const nextStep = (): string => nextStepText(t, capabilities.has('publishAllPages'))
+
 function retryingLamp(entry: DeliveryEntry) {
-  const note = renderProblemsNote(entry)
-  const reference = note === undefined ? deliveryReference(entry.staleError ?? entry.error) : undefined
-  return { tone: 'red' as const, word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), ...(note === undefined ? {} : { note }), ...(reference === undefined ? {} : { reference }) }
+  const problems = renderProblemsNote(entry)
+  const reference = problems === undefined ? deliveryReference(entry.staleError ?? entry.error) : undefined
+  return { tone: 'red' as const, word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: problems ?? visitorsNote(entry), ...(reference === undefined ? {} : { reference }) }
+}
+
+function withdrawalFailed(entry: DeliveryEntry): boolean {
+  if (props.workflow === undefined || props.status === undefined || props.status === props.workflow.live) return false
+  if (entry.state === 'draft' || entry.state === 'withheld' || !entry.publishedAt) return false
+  return entry.state === 'error' || (entry.stale && entry.staleError !== null)
+}
+
+function withdrawalLamp(entry: DeliveryEntry) {
+  const reference = deliveryReference(entry.staleError ?? entry.error)
+  const retried = entry.stale && !entry.staleFailed
+  return {
+    tone: 'red' as const,
+    word: t('editorStatus.word.error'),
+    detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
+    ...(retried ? {} : { note: nextStep() }),
+    ...(reference === undefined ? {} : { reference }),
+  }
 }
 
 const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: IconName; note?: string; when?: string; reference?: string } | null>(() => {
   if (props.deliveryEnabled !== true) return null
   const entry = deliveryEntry.value
   if (props.deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
-  if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), icon: noticeIcon.warning, detail: t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) }
+  if (props.deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), icon: noticeIcon.warning, detail: overdueText(t, capabilities.has('eventsDeliveryStatus')) }
   if (!entry) {
     if (props.deliveryLoading) return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
     if (!props.delivery) return null
@@ -196,6 +220,7 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
       : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
   }
+  if (withdrawalFailed(entry)) return withdrawalLamp(entry)
   if (!(entry.state !== 'draft' && props.redirected) && isRetrying(entry)) return retryingLamp(entry)
   if (entry.withheld !== null && entry.state === 'withheld') {
     const waiting = entry.stale && !entry.staleFailed
@@ -206,12 +231,12 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
   if (entry.state !== 'draft' && entry.staleFailed)
   {
     const reference = deliveryReference(entry.staleError)
-    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), ...(reference === undefined ? {} : { reference }) }
+    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), note: `${visitorsNote(entry)} ${nextStep()}`, ...(reference === undefined ? {} : { reference }) }
   }
   if (entry.state === 'error') {
-    const note = renderProblemsNote(entry)
-    const reference = note === undefined ? deliveryReference(entry.error) : undefined
-    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), ...(note === undefined ? {} : { note }), ...(reference === undefined ? {} : { reference }) }
+    const problems = renderProblemsNote(entry)
+    const reference = problems === undefined ? deliveryReference(entry.error) : undefined
+    return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.live.error'), note: `${problems ?? visitorsNote(entry)} ${nextStep()}`, ...(reference === undefined ? {} : { reference }) }
   }
   if (entry.state === 'draft')
     return { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }

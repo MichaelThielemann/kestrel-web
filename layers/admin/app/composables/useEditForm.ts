@@ -646,6 +646,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
   }
 
+  let followedOutside = ''
   const freshness = useEditFormFreshness({
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,
@@ -669,7 +670,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     changed: (record) => {
       const status = workflow.value === undefined ? undefined : record.row[workflow.value.field]
       if (status !== readStatus()) workflowSync.value += 1
-      if (!hasDelivery.value) return
+      const version = `${record.updatedAt}:${String(workingCopy.pageStamp(record.row))}`
+      if (!hasDelivery.value || version === followedOutside) return
+      followedOutside = version
       void followChange(() => Promise.resolve({ savedAt: record.updatedAt, withdrawing: !liveStatusOf(status) }))
     },
     adopt: (updatedAt) => {

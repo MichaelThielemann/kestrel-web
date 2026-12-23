@@ -17,6 +17,8 @@ export interface ApiRequestOptions {
   background?: boolean
   /** Lets the request outlive the page, for one sent while the tab closes; a 401 on it does not ask to sign in again. */
   keepalive?: boolean
+  /** Ends the request when aborted. */
+  signal?: AbortSignal
   /** Reads the answer as a `Blob` instead of JSON, for a route that answers a file. */
   responseType?: 'blob'
 }
