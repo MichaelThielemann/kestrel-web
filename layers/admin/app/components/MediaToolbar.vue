@@ -308,6 +308,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
       position: absolute;
       inset-block-start: calc(-1 * var(--k-space-6));
       inset-inline-end: calc(-1 * var(--k-space-6));
+      min-block-size: var(--k-space-16);
+      min-inline-size: var(--k-space-16);
+      line-height: 1;
     }
   }
 }

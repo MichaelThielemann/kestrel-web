@@ -62,7 +62,7 @@ onUnmounted(() => {
 
 #{$root} {
   .ui-tooltip {
-    max-width: 22rem;
+    max-width: min(22rem, calc(100vw - 2 * var(--k-space-8)));
     padding: var(--k-space-4) var(--k-space-10);
     background: var(--k-bg-inverse);
     color: var(--k-on-inverse);
