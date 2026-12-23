@@ -55,6 +55,7 @@ export interface UseEditFormActionsOptions {
   limitBlocked: Ref<boolean>
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
+  snapshotDelivery: EditFormPort['snapshotDelivery']
   trackDelivery: EditFormPort['trackDelivery']
   noteDeliveryToast: EditFormPort['noteDeliveryToast']
   setInFlightSnapshot: (snapshot: Record<string, unknown> | null) => void
@@ -74,7 +75,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -163,6 +164,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       marksInput: () => limitBlocked.value || Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
       loadDelivery,
+      snapshotDelivery,
       trackDelivery,
       noteDeliveryToast,
       revealError,

@@ -28,7 +28,7 @@ import { contentTypes } from "../../../playground/shared/model";
 import playgroundFieldTypes from "../../../playground/shared/field-types";
 import { EXPORT_DIR, allFeatures, allModules, fieldTypes, goldenCases, goldenOutput, queuedFeatures, queuedModules, syntheticFeatures, syntheticModules } from "./__fixtures__/golden-cases";
 
-const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails"]);
+const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails", "linksReportScope", "referencesReportScope"]);
 const EXPORT_READ_PIPELINES = new Set(["getAnySettings"]);
 
 interface Fixture {

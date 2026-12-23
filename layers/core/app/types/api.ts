@@ -343,7 +343,7 @@ export type PublishStatusEntry = ResponseOf<'pagePublishStatus', 200>[number]
 
 export type DeliveryState = PublishStatusEntry['state']
 
-export type DeliveryEntry = Omit<PublishStatusEntry, 'updatedAt'>
+export type DeliveryEntry = Omit<PublishStatusEntry, 'updatedAt' | 'sourceUpdatedAt'>
 
 export type EventRelayStatus = ResponseOf<'createPage', 200>['_events']
 

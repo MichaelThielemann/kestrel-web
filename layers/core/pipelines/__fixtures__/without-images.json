@@ -439,6 +439,11 @@
       "authz.require:settings.write",
       "presence.leave:settings"
     ],
+    "linksReportScope": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "links.reportScope"
+    ],
     "listAllBlog": [
       "authn.requireUser",
       "authz.requireRole",
@@ -840,6 +845,11 @@
       "authz.requireRole",
       "authz.require:media.manage",
       "media.reconcile"
+    ],
+    "referencesReportScope": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "references.reportScope"
     ],
     "removeAutoRedirect": [
       "authn.requireUser",

@@ -99,6 +99,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     marksInput: () => overrides.limitsBlock?.() === true || opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
+    snapshotDelivery: () => Promise.resolve(),
     trackDelivery: (savedAt, queued) => { state.tracked.push([savedAt, queued]) },
     noteDeliveryToast: () => {},
     revealError: () => { state.revealed++ },

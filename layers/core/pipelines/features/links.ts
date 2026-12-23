@@ -26,6 +26,7 @@ export default function links(context: PresetContext): FeatureModule {
       brokenLinks: ["authn.requireUser", "authz.require:pages.manage", "links.report"],
       rebuildLinks: ["authn.requireUser", "authz.require:pages.manage", "links.rebuild"],
       checkLinks: ["links.check"],
+      linksReportScope: ["authn.requireUser", "links.reportScope"],
     },
     patches: [
       { pipeline: "createPage", steps: ["links.extract:pages"], at: "before", anchor: ATOMIC_END },

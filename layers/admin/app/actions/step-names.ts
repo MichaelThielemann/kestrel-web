@@ -61,6 +61,7 @@ export const uiStepNames = [
   'user.active',
   'user.password',
   'user.delete',
+  'delivery.snapshot',
   'delivery.refresh',
   'delivery.toast',
   'delivery.deleteToast',

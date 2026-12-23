@@ -23,8 +23,14 @@ const OVERDUE_POLL_MS = 60_000
 /** What the editor shows of a page's delivery: waiting for the queue, or waiting longer than the editor follows it. */
 export type DeliveryWait = 'pending' | 'overdue' | null
 
-function writtenSince(entry: PublishStatusEntry | null, savedAt: number | null): boolean {
-  return entry !== null && savedAt !== null && entry.updatedAt >= savedAt
+type Verdict = 'rendered' | 'failed' | 'withdrawn' | null
+
+function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, before: number | null | undefined): Verdict {
+  if (entry === null) return null
+  if (savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
+  if (before === undefined || entry.updatedAt === before) return null
+  if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
+  return entry.state === 'draft' ? 'withdrawn' : null
 }
 
 export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
@@ -43,6 +49,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let announced: unknown = null
   let settledEarly = false
   let onVisible: (() => void) | null = null
+  let before: number | null | undefined
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
@@ -56,7 +63,17 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   const loadDelivery = (): Promise<void> => fetchDelivery(false)
 
-  const deliveryEntry = (): PublishStatusEntry | null => delivery.value?.find((entry) => entry.locale === (opts.locale?.() ?? '')) ?? null
+  const entryIn = (entries: PublishStatusEntry[] | null, locale: string): PublishStatusEntry | null => entries?.find((entry) => entry.locale === locale) ?? null
+
+  const deliveryEntry = (): PublishStatusEntry | null => entryIn(delivery.value, opts.locale?.() ?? '')
+
+  async function snapshotDelivery(): Promise<void> {
+    before = undefined
+    if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
+    const locale = opts.locale?.() ?? ''
+    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true }).catch(() => null)
+    if (answer !== null) before = entryIn(answer, locale)?.updatedAt ?? null
+  }
 
   function takeDownAnnouncement(): void {
     if (typeof announced === 'number') deps.toast.dismiss?.(announced)
@@ -84,10 +101,12 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   function trackDelivery(savedAt: number | null, queued: boolean): void {
     stopFollowing()
     if (!queued) return
-    const current = deliveryEntry()
-    if (writtenSince(current, savedAt)) {
+    const locale = opts.locale?.() ?? ''
+    const known = before
+    const current = verdictOf(entryIn(delivery.value, locale), savedAt, known)
+    if (current !== null) {
       settledEarly = true
-      if (current?.state === 'error') deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
+      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
       return
     }
     deliveryWait.value = 'pending'
@@ -109,9 +128,10 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const check = async (): Promise<void> => {
       await fetchDelivery(true)
       if (mine !== follow) return
-      const entry = deliveryEntry()
-      if (writtenSince(entry, savedAt) || entry?.staleFailed === true) {
-        const failed = entry?.state === 'error' || entry?.staleFailed === true
+      const entry = entryIn(delivery.value, locale)
+      const verdict = verdictOf(entry, savedAt, known)
+      if (verdict !== null) {
+        const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
         stopFollowing()
         if (failed) deps.toast.error(deliveryFailedText(deps.t), RETRY_TOAST_MS)
         return
@@ -140,5 +160,5 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   if (getCurrentInstance() !== null) onUnmounted(stopFollowing)
 
-  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, trackDelivery, noteDeliveryToast }
+  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, trackDelivery, noteDeliveryToast }
 }

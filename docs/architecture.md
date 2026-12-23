@@ -1872,7 +1872,8 @@ listed name is never registered.
 | `user.validate` | `actions/system.ts` | Field validation before the request; declared separately, under the same name, in `userCreate` (username + password) and `userUpdate` (username, plus the password only when one was typed). |
 | `user.patch` / `user.active` / `user.password` | `actions/system.ts` | The three halves of `userUpdate`: `PATCH /users/{id}` with only the changed fields, `POST /users/{id}/deactivate` or `/activate`, `PUT /users/{id}/password`. Each is a no-op when its part did not change, and each maps the failure through `utils/user-errors.ts` into the inline error. |
 | `user.delete` | `actions/system.ts` | `DELETE /users/{id}`, with the same error mapping. |
-| `delivery.refresh` | `steps/delivery.ts` | When the caller has the collection's `publishStatus` capability, reloads `GET /admin/publish-status/{collection}/{id}` after a successful save, so the live lamp reflects the authoritative per-locale state in both delivery modes. When the queue still owes the save's own delivery, `form.trackDelivery` shows it as waiting and reloads until the entry of the edited locale was written at or after the save's `updatedAt`; an entry written by an earlier delivery, such as one started elsewhere meanwhile, keeps it waiting. A save that answered no `updatedAt` passes `null`, and no entry ends the wait. The entry carries no version of the document it rendered, only when it was written, so a render of an earlier save that commits after this save ends the wait as well. |
+| `delivery.snapshot` | `steps/delivery.ts` | Before the write of a published collection, reads the edited locale's entry of the publish status, so that the follow of the save can tell what changed. |
+| `delivery.refresh` | `steps/delivery.ts` | When the caller has the collection's `publishStatus` capability, reloads `GET /admin/publish-status/{collection}/{id}` after a successful save, so the live lamp reflects the authoritative per-locale state in both delivery modes. When the queue still owes the save's own delivery and the save did not leave the locale unpublished, `form.trackDelivery` shows it as waiting and reloads by the waiting rule of `delivery-static`: rendered once the entry's `sourceUpdatedAt` is at least the save's `updatedAt` and it is not `stale`; failed (`staleFailed`, or `error` and not `stale`) or not published (`draft`) only when the entry changed since `delivery.snapshot`; otherwise it keeps waiting, and after the time limit says it is overdue. |
 | `delivery.toast` | `steps/delivery.ts` | For a collection the schema reports as `published` (independent of the caller's own access), toasts when the write response's `_events.status` is `"error"` or `"pending"`, naming the retry route for the active delivery mode. |
 | `delivery.deleteToast` | `actions/editor.ts` | For a collection the schema reports as `published`, toasts that the record was deleted but is still online when `_events.status` of the delete response is `"error"`. |
 | `api.request:register` | `actions/system.ts` | Inline step (not the `api.request` factory): a no-op when the declared size list is empty, otherwise `PUT /admin/images/sizes`; a 409 (name collision with a `source: "config"` size) returns silently, the same as the empty-list case — nothing is written to `ctx.result` either way. Used by `imagesRegisterAndSync`. |
@@ -1976,7 +1977,7 @@ These writes carry no token:
 ### Actions
 | action | file | steps | called from |
 |---|---|---|---|
-| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
+| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `delivery.snapshot`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
 | `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps; always `form.restoreStatus`, then `saveRecord`'s | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
@@ -3008,11 +3009,11 @@ An exported page is refreshed when content it shows changes. The recording and t
   the editor's delivery line. The save and delete messages fold only the `publishPage`/`unpublishPage`
   entries of `_events` (`ownDeliveryStatus()`), since a save now also queues marking work.
   The schema's `reports` (`{ links?: true, references?: true }`, absent when empty) names the report whose module
-  drops rows for the caller: `server/api/admin/schema.get.ts` reads each module's effective `reportVerb`
-  (`reportVerbsOf()`), takes the caller's identity from the `me` pipeline, and asks `authz@1` whether it holds
-  `<collection>.<reportVerb>` on every type of the model, singles included (`reportScopeOf()` in
-  `server/utils/report-scope.ts`), the question the module puts to each row; a report whose answer is missing counts
-  as scoped. The `me` run uses its own trigger name, `report scope`. System › Defekte Verweise words its
+  drops rows for the caller: `server/api/admin/schema.get.ts` runs the pipelines `linksReportScope`
+  (`links.reportScope`) and `referencesReportScope` (`references.reportScope`) with the caller's headers, under the
+  trigger name `report scope`, for each report that is composed (`reportScopesOf()` in
+  `server/utils/report-scope.ts`). Only an answer `{ filtered: false }` means nothing is left out; a failed run or a
+  missing scope pipeline counts as scoped. System › Defekte Verweise words its
   status chip and empty text per report from it (`SystemReferences.vue`).
 
 ## `NUXT_PUBLIC_SITE_URL`

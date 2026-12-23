@@ -1359,7 +1359,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without → With ?locale=, start result.translation: what deleteBlogTranslation refuses the removal of that blog translation for → Add "live" to result.translation where the blog translation is live, so workflow.guard of deleteBlogTranslation refuses to remove it → Add to result.translation what site.indexPath of deleteBlogTranslation refuses once that blog translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["blogReferrers"];
         put?: never;
         post?: never;
@@ -1427,7 +1427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without → With ?locale=, start result.translation: what deletePageTranslation refuses the removal of that pages translation for → Add "live" to result.translation where the pages translation is live, so workflow.guard of deletePageTranslation refuses to remove it → Add to result.translation what site.indexPath of deletePageTranslation refuses once that pages translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["pageReferrers"];
         put?: never;
         post?: never;
@@ -11589,6 +11589,7 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
@@ -11799,6 +11800,7 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
@@ -12319,9 +12321,15 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
-                                /** @description the id of the blocking document; absent for a mount */
+                                /** @description how many documents of this type the refusal stands for */
+                                count?: number;
+                                /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                                 id?: string;
-                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                /** @description a sample of them, the first in the order of their paths */
+                                ids?: string[];
+                                /** @description the locale concerned, for the delete of a translation */
+                                locale?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                                 reason: string;
                                 /** @description the step of the delete pipeline that refuses */
                                 step: string;
@@ -12383,7 +12391,9 @@ export interface operations {
     };
     blogReferrers: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12411,19 +12421,47 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
-                            /** @description the id of the blocking document; absent for a mount */
+                            /** @description how many documents of this type the refusal stands for */
+                            count?: number;
+                            /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                             id?: string;
-                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            /** @description a sample of them, the first in the order of their paths */
+                            ids?: string[];
+                            /** @description the locale concerned, for the delete of a translation */
+                            locale?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                             reason: string;
                             /** @description the step of the delete pipeline that refuses */
                             step: string;
                             /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                             type: string;
                         }[];
+                        /** @description what the delete of this translation is refused for; absent means unknown */
+                        translation?: {
+                            locale: string;
+                            refusals: {
+                                /** @description the mounted collection; present for a mount only */
+                                collection?: string;
+                                /** @description how many documents of this type the refusal stands for */
+                                count?: number;
+                                /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
+                                id?: string;
+                                /** @description a sample of them, the first in the order of their paths */
+                                ids?: string[];
+                                /** @description the locale concerned, for the delete of a translation */
+                                locale?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
+                                reason: string;
+                                /** @description the step of the delete pipeline that refuses */
+                                step: string;
+                                /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                                type: string;
+                            }[];
+                        };
                     };
                 };
             };
-            /** @description missing id */
+            /** @description unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12505,9 +12543,15 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
-                                /** @description the id of the blocking document; absent for a mount */
+                                /** @description how many documents of this type the refusal stands for */
+                                count?: number;
+                                /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                                 id?: string;
-                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                /** @description a sample of them, the first in the order of their paths */
+                                ids?: string[];
+                                /** @description the locale concerned, for the delete of a translation */
+                                locale?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                                 reason: string;
                                 /** @description the step of the delete pipeline that refuses */
                                 step: string;
@@ -12597,9 +12641,15 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
-                            /** @description the id of the blocking document; absent for a mount */
+                            /** @description how many documents of this type the refusal stands for */
+                            count?: number;
+                            /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                             id?: string;
-                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            /** @description a sample of them, the first in the order of their paths */
+                            ids?: string[];
+                            /** @description the locale concerned, for the delete of a translation */
+                            locale?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                             reason: string;
                             /** @description the step of the delete pipeline that refuses */
                             step: string;
@@ -12691,9 +12741,15 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
-                                /** @description the id of the blocking document; absent for a mount */
+                                /** @description how many documents of this type the refusal stands for */
+                                count?: number;
+                                /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                                 id?: string;
-                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                                /** @description a sample of them, the first in the order of their paths */
+                                ids?: string[];
+                                /** @description the locale concerned, for the delete of a translation */
+                                locale?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                                 reason: string;
                                 /** @description the step of the delete pipeline that refuses */
                                 step: string;
@@ -12755,7 +12811,9 @@ export interface operations {
     };
     pageReferrers: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12783,19 +12841,47 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
-                            /** @description the id of the blocking document; absent for a mount */
+                            /** @description how many documents of this type the refusal stands for */
+                            count?: number;
+                            /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
                             id?: string;
-                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), or a reason of another step */
+                            /** @description a sample of them, the first in the order of their paths */
+                            ids?: string[];
+                            /** @description the locale concerned, for the delete of a translation */
+                            locale?: string;
+                            /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
                             reason: string;
                             /** @description the step of the delete pipeline that refuses */
                             step: string;
                             /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                             type: string;
                         }[];
+                        /** @description what the delete of this translation is refused for; absent means unknown */
+                        translation?: {
+                            locale: string;
+                            refusals: {
+                                /** @description the mounted collection; present for a mount only */
+                                collection?: string;
+                                /** @description how many documents of this type the refusal stands for */
+                                count?: number;
+                                /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
+                                id?: string;
+                                /** @description a sample of them, the first in the order of their paths */
+                                ids?: string[];
+                                /** @description the locale concerned, for the delete of a translation */
+                                locale?: string;
+                                /** @description why the delete is refused: "reference" (a document refers to the entry), "child" (a page below it), "mount" (a collection mounted on it), "lastTranslation", "live", "publishedBelowLosePath", "ownSlugMissing", "translationIncomplete", "parentMissing", "cycle" and the other parent reasons, "taken", "reserved", "locale" (for a translation), or a reason of another step */
+                                reason: string;
+                                /** @description the step of the delete pipeline that refuses */
+                                step: string;
+                                /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
+                                type: string;
+                            }[];
+                        };
                     };
                 };
             };
-            /** @description missing id */
+            /** @description unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;

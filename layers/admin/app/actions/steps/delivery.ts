@@ -15,6 +15,14 @@ export function ownDeliveryStatus(events: EventRelayStatus | null | undefined): 
   return WORST_FIRST.find((status) => own.has(status))
 }
 
+export function deliverySnapshot<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
+  return defineUiStep<I, SaveOutcome>('delivery.snapshot', async (ctx) => {
+    const { form } = ctx.input
+    if (saveOutcome(ctx, 'delivery.snapshot').failed || !form.deliveryEnabled || !form.hasDelivery) return
+    await form.snapshotDelivery()
+  })
+}
+
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('delivery.refresh', async (ctx) => {
     const outcome = saveOutcome(ctx, 'delivery.refresh')
@@ -23,7 +31,10 @@ export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<
     await form.loadDelivery()
     const own = form.hasDelivery ? ownDeliveryStatus(outcome.events) : undefined
     const savedAt = outcome.record?.updatedAt
-    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own))
+    const workflow = form.workflow()
+    const state = workflow === undefined || outcome.record === null ? undefined : Reflect.get(outcome.record, workflow.field)
+    const withdrawn = typeof state === 'string' && state !== workflow?.live
+    form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, !withdrawn && own !== undefined && isQueuedDelivery(own))
   })
 }
 

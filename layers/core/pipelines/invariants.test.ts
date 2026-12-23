@@ -103,7 +103,7 @@ describe("HTTP triggers", () => {
 });
 
 describe("permission gates", () => {
-  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"];
+  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "linksReportScope", "referencesReportScope"];
 
   it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
     const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });

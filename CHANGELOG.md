@@ -523,6 +523,12 @@
 
 ### Added
 
+- The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so
+  an earlier render no longer ends the wait, and a correction saved after a failed render is not reported as failed
+  while it is still queued.
+- The pipelines `linksReportScope` and `referencesReportScope` answer whether a report leaves rows out for the
+  caller; the admin schema asks them instead of checking the permissions itself, and a failed answer counts as
+  filtered.
 - A save that would make the page tree invalid (a home page with subpages or a mounted collection, a parent chain
   deeper than allowed, a page below the home page, a parent for the home page) is worded in the admin language, in
   the editor, at the mounts field of the settings and when an entry is restored from the trash.

@@ -65,6 +65,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
+    snapshotDelivery: () => Promise.resolve(),
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},

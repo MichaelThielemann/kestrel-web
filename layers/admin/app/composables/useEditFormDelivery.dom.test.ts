@@ -7,7 +7,7 @@ import type { ActionDeps } from '../actions/types'
 
 const entry: PublishStatusEntry = {
   type: 'pages', docId: 'p1', locale: 'de', state: 'live', path: '/seite', error: null, publishedAt: 1,
-  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1,
+  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: 1,
 }
 
 describe('useEditFormDelivery in a mounted editor', () => {
@@ -47,7 +47,7 @@ describe('useEditFormDelivery in a mounted editor', () => {
   })
 
   it('checks at once when the tab becomes visible while overdue, and stops listening once the editor is left', async () => {
-    const changed: PublishStatusEntry = { ...entry, publishedAt: 9, updatedAt: 9 }
+    const changed: PublishStatusEntry = { ...entry, publishedAt: 9, updatedAt: 9, sourceUpdatedAt: 9 }
     const answers: PublishStatusEntry[][] = [[entry], ...Array.from({ length: 8 }, () => [entry]), [changed]]
     const api = vi.fn().mockImplementation(() => Promise.resolve(answers.shift() ?? [changed]))
     const deps: ActionDeps = {

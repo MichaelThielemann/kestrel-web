@@ -139,6 +139,8 @@ export interface EditFormPort {
    * until the entry of the locale being edited was written at or after `savedAt`, the `updatedAt` of the save; with
    * `savedAt` `null` no entry counts as written after the save. `false` ends any earlier follow.
    */
+  /** Reads the delivery status right before a save, so that the follow of the save knows what changed. */
+  snapshotDelivery: () => Promise<void>
   trackDelivery: (savedAt: number | null, queued: boolean) => void
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void

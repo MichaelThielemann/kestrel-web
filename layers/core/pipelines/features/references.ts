@@ -107,6 +107,7 @@ export default function references(context: PresetContext): FeatureModule {
       [MEDIA_REFERENCE_PIPELINES.referrersMany]: ["authn.requireUser", "authz.require:pages.manage", "references.referrersMany:media"],
       rebuildReferences: ["authn.requireUser", "authz.require:pages.manage", "references.rebuild"],
       scanReferences: ["references.scan"],
+      referencesReportScope: ["authn.requireUser", "references.reportScope"],
     },
     patches: [
       { pipeline: "createPage", steps: ["references.check:pages"], at: "before", anchor: "content.create:pages" },

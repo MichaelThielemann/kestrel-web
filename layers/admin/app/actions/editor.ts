@@ -8,7 +8,7 @@ import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
-import { deliveryOwed, deliveryRefresh, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
+import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
@@ -121,6 +121,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
     formReset<I>(),
     formValidate<I>(),
     formSaving<I, SaveOutcome>(true),
+    deliverySnapshot<I>(),
     apiWrite<I>(),
     formRebase<I>(publishing),
     deliveryRefresh<I>(),

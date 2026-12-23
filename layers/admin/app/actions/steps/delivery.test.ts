@@ -41,6 +41,7 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     marksInput: () => false,
     applySaved: () => {},
     loadDelivery: () => Promise.resolve(),
+    snapshotDelivery: () => Promise.resolve(),
     trackDelivery: () => {},
     noteDeliveryToast: () => {},
     revealError: () => {},
@@ -141,6 +142,22 @@ describe('deliveryRefresh', () => {
     await deliveryRefresh<Input>().run(ctx)
     return calls
   }
+
+  it('does not wait for a save that left the language unpublished', async () => {
+    const { deps } = fakeDeps()
+    const calls: Array<[number | null, boolean]> = []
+    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued) => { calls.push([savedAt, queued]) } }
+    const ctx: ActionContext<Input, SaveOutcome> = {
+      input: { deps, form },
+      result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('queued'), failure: null, failed: false },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    }
+
+    await deliveryRefresh<Input>().run(ctx)
+
+    expect(calls).toEqual([[42, false]])
+  })
 
   it('follows the delivery from the updatedAt of the save', async () => {
     expect(await tracked({ id: 'p1', createdAt: 1, updatedAt: 42 })).toEqual([[42, true]])

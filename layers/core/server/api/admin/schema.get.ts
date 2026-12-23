@@ -1,4 +1,3 @@
-import { AUTHZ } from "@michaelthielemann/kestrel-contracts/authz";
 import { requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
 import logger from "#kestrel/consumer-logger";
@@ -7,7 +6,7 @@ import { contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
-import { collectionsOfRun, identityOfRun, reportScopeOf, reportVerbsOf } from "../../utils/report-scope";
+import { reportScopesOf } from "../../utils/report-scope";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
 import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
@@ -46,7 +45,6 @@ export default defineEventHandler((event) => {
     }
 
     const described = kestrel.describe();
-    const identity = identityOfRun(await kestrel.run("me", { trigger: { kind: "http", name: REPORT_SCOPE_TRIGGER }, headers, ...(ip === undefined ? {} : { ip }) }));
     const schema = schemaFromRun(run, {
       collectionsUi,
       features,
@@ -68,7 +66,8 @@ export default defineEventHandler((event) => {
     });
 
     if (schema.status === 200) {
-      const reports = await reportScopeOf({ verbs: reportVerbsOf(config.modules), collections: collectionsOfRun(run.result, schema.body.collections.map((collection) => collection.name)), identity, authz: kestrel.contracts.find(AUTHZ) });
+      const scoped = new Set(described.pipelines.map((pipeline) => pipeline.name));
+      const reports = await reportScopesOf(scoped, (pipeline) => kestrel.run(pipeline, { trigger: { kind: "http", name: REPORT_SCOPE_TRIGGER }, headers, ...(ip === undefined ? {} : { ip }) }));
       if (reports !== undefined) schema.body.reports = reports;
     }
 

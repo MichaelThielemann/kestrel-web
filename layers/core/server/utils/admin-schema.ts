@@ -45,7 +45,7 @@ export interface AdminSchemaSources {
   robotsPolicy?: AdminRobotsPolicy | undefined;
   /** Whether delivery-static writes sitemap.xml (`sitemapOf`), so System → Delivery names it with the index files. */
   sitemap?: boolean;
-  /** Which broken-links and broken-references reports leave out the rows of collections the caller may not report on (`reportScopeOf`). */
+  /** Which broken-links and broken-references reports leave out the rows of collections the caller may not report on (`reportScopesOf`). */
   reports?: AdminReports | undefined;
   /** The expanded workflow definition of each collection under the `workflow` feature; without it no collection gets `transitions`. */
   workflows?: WorkflowDefinitions | undefined;
