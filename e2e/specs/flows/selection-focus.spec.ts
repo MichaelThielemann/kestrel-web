@@ -28,3 +28,30 @@ for (const [name, view, confirm] of [["list", LIST, "Löschen"], ["trash", TRASH
     });
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`after deleting a row of the page tree at ${width}, focus goes to the next row`, async ({ page, adminApi }) => {
+    const slug = `baum-${Date.now().toString(36)}-${width}`;
+    const made: string[] = [];
+    try {
+      for (const n of [1, 2, 3]) made.push(idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `${slug}-${n}`, title: `Baum ${slug}-${n}`, status: "draft", body: [] })));
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/admin/pages?locale=de");
+      const rows = page.locator(".collection-tree__grid tbody tr");
+      const row = rows.filter({ hasText: `Baum ${slug}-2` });
+      await expect(row).toBeVisible();
+      const titles = (await rows.locator(".collection-tree__label").allTextContents()).map((title) => title.trim());
+      const next = titles[titles.indexOf(`Baum ${slug}-2`) + 1];
+      if (width === 390) {
+        await row.locator(".collection-tree__actions button").last().click();
+        await page.getByRole("menuitem", { name: "Löschen" }).click();
+      } else await row.getByRole("button", { name: /löschen$/i }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+      await expect(row).toHaveCount(0);
+      await expect(next === undefined ? page.locator(".admin-bar__title") : rows.filter({ hasText: next })).toBeFocused();
+    } finally {
+      for (const id of made) await adminApi.raw("DELETE", `/pages/${id}`);
+      await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: made });
+    }
+  });
+}

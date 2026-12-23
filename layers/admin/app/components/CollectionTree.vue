@@ -130,7 +130,11 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
 
 onMounted(() => { void load() })
 onUnmounted(() => { items.clear() })
-defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefined) })
+defineExpose({
+  load: () => Promise.all([load(), loadTitles()]).then(() => undefined),
+  rowIds: () => nodeIds.value,
+  rowElement: (id: string) => items.get(id),
+})
 </script>
 
 <template>

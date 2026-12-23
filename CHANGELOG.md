@@ -1617,6 +1617,7 @@
   action or goes to "More actions" when the bar folds. After an action or clearing the selection, the collection list
   and both trashes put focus on the row ticked last, else the next row, else the heading. `KestrelUiActionMenu` emits
   `closeAutoFocus` and exposes `isOpen()` and `close()`.
+  The page tree does the same after a delete.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
   media table do. In a folded row of a collection list the state chip stands on the line of the path and the date.

@@ -92,7 +92,7 @@ const searchFailed = computed(() => searchScope.value === 'page' && !error.value
 const { selected, allSelected, headerIndeterminate, toggleRow, toggleAll, clear: clearSelection } =
   useListSelection(filteredRows)
 
-const treeRef = ref<{ load: () => Promise<void> } | null>(null)
+const treeRef = ref<{ load: () => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
 async function refresh() {
   invalidateSearch()
   await fetchRows()
@@ -137,7 +137,7 @@ const publishEntries = computed(() => publishIds.value.map((id) => {
 }))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
-  void askDelete(ids)
+  deleteRows(ids)
 }
 
 const { duplicating, duplicatingId, canDuplicate, duplicate } = useDuplicateRecord(() => collection.value, { locale: () => props.locale, onGone: refresh })
@@ -156,14 +156,16 @@ const srStatus = computed(() => {
 })
 
 const root = ref<HTMLElement | null>(null)
+const asking = ref(false)
 const focus = useListFocusReturn({
   root,
-  ids: () => filteredRows.value.map((row) => String(row.id)),
+  ids: () => (showTree.value ? treeRef.value?.rowIds() ?? [] : filteredRows.value.map((row) => String(row.id))),
+  row: (id) => (showTree.value ? treeRef.value?.rowElement(id) : undefined),
   selected,
-  holding: () => opsBusy.value || deleteOpen.value || publishOpen.value,
+  holding: () => asking.value || opsBusy.value || deleteOpen.value || publishOpen.value,
   heading: () => root.value?.querySelector<HTMLElement>('.admin-bar__title') ?? null,
 })
-function deleteRows(ids: string[]) { focus.acted(ids); void askDelete(ids) }
+function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void askDelete(ids).finally(() => { asking.value = false }) }
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
 function stepRows(name: string) { focus.acted([...selected]); askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }

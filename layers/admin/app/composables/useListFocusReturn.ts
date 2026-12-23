@@ -2,12 +2,14 @@ import { nextTick, onUnmounted, watch, type Ref } from 'vue'
 import { focusLost } from './useMediaKeyboard'
 
 export interface UseListFocusReturnOptions {
-  /** The view that holds the table; its row checkboxes stand in the order of `ids`. */
+  /** The view that holds the table; its row checkboxes stand in the order of `ids` unless `row` names another control. */
   root: Ref<HTMLElement | null>
   ids: () => readonly string[]
   selected: ReadonlySet<string>
   /** Whether an action is running or a dialog of one is open. */
   holding: () => boolean
+  /** The control of a row in a view without row checkboxes, such as a tree. */
+  row?: (id: string) => HTMLElement | null | undefined
   /** Focused when no row is left to take focus. */
   heading: () => HTMLElement | null
 }
@@ -33,7 +35,7 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     const listed = opts.ids()
     const at = last === null ? -1 : order.indexOf(last)
     const id = last !== null && listed.includes(last) ? last : (order.slice(at + 1).find((other) => listed.includes(other)) ?? listed[Math.max(0, Math.min(at, listed.length - 1))])
-    const box = id === undefined ? undefined : opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)]
+    const box = id === undefined ? undefined : (opts.row?.(id) ?? opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)])
     if (box) return box
     const heading = opts.heading()
     if (heading && !heading.hasAttribute('tabindex')) heading.tabIndex = -1
