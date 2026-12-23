@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
+import { badgeCount } from '../utils/inbox'
 import { pluralRule } from '../utils/validation-text'
 
 const { t, lang } = useT()
@@ -12,7 +13,7 @@ const tip = computed(() => (count.value > 0 ? `${t('nav.system')} · ${dead.valu
 <template>
   <KestrelAdminRailLink to="/admin/system" class="rail__item--system" icon="settings" :label="t('nav.system')" :tip="tip">
     <template v-if="count > 0">
-      <KestrelUiBadge variant="counter" class="rail__badge" aria-hidden="true">{{ count }}</KestrelUiBadge>
+      <KestrelUiBadge variant="counter" class="rail__badge" aria-hidden="true">{{ badgeCount(count) }}</KestrelUiBadge>
       <span class="rail__sr">{{ dead }}</span>
     </template>
   </KestrelAdminRailLink>

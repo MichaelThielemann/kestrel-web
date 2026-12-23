@@ -1734,6 +1734,8 @@
   and the details panel is 288 px wide.
 - In Insights a default in force is marked in neutral grey instead of blue, configuration values are set in 14 px,
   and a link that stands alone in a table cell is underlined only on hover and focus.
+- The count on System in the collapsed rail and on a phone sits above its icon inside the rail instead of being cut at
+  the rail's edge, and reads `99+` above 99.
 - The admin rail can be resized from 176 to 320 px with a handle at its right edge: drag it, or focus it and use the
   arrow keys (16 px steps), Home and End; a double click goes back to the standard width. The width is remembered in the
   cookie `kestrel-rail-width`. A collapsed rail and a phone have no handle. New admin string `a11y.railResize`.

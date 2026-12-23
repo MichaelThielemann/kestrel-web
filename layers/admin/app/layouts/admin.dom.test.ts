@@ -179,6 +179,16 @@ describe('the admin rail dead-letter count', () => {
     wrapper.unmount()
   })
 
+  it('caps the badge at 99+ and keeps the exact number in the name of the link', async () => {
+    delivery.status = { ...initial, dead: 140 }
+    const wrapper = await mountRailWithCount()
+    const link = wrapper.get('a[href="/admin/system"]')
+
+    expect(link.get('.ui-badge').text()).toBe('99+')
+    expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '140')}`)
+    wrapper.unmount()
+  })
+
   it('names the link after its label and the count and announces nothing by itself', async () => {
     const wrapper = await mountRailWithCount()
     const link = wrapper.get('a[href="/admin/system"]').element

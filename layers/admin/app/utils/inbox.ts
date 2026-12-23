@@ -26,7 +26,7 @@ export const INBOX_PAGE_LIMIT = 100
 
 const COUNT_CAP = 99
 
-/** The count on the bell: the number up to 99, then `99+`. */
+/** The count in a counter badge: the number up to 99, then `99+`. */
 export function badgeCount(unread: number): string {
   return unread > COUNT_CAP ? `${COUNT_CAP}+` : String(unread)
 }
