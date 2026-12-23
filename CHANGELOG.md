@@ -1795,8 +1795,9 @@
 - The sort order of the media library stays in the toolbar beside the filter menu, as an icon button that names the
   chosen order where the toolbar is phone-wide, and the menu clears the filters with "Clear all filters".
   `ui/ActionMenu.vue` takes a `tooltip`; the icon `arrow-up-down` is new.
-- The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows
-  with a line between them. `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
+- The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
+  `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that, and `RowList.vue` takes `plain` for rows
+  without lines between them. A wrapped usage row has room above and below, and its language stays with its title.
 - The replace and crop buttons over the viewer's preview wrap instead of covering each other.
 - A narrow selection bar says "Select all" and keeps the label of the delete button whole (`BulkAction.short`;
   `media.selection.selectAllShort` and `selectAllShortName` are new). An action that leaves a selection bar after it has

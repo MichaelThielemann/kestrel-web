@@ -31,13 +31,12 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 </script>
 
 <template>
-  <component :is="variant === 'rows' ? UiRowList : 'ul'" class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" role="list">
+  <component :is="variant === 'rows' ? UiRowList : 'ul'" class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" v-bind="variant === 'rows' ? { plain: true } : {}" role="list">
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
         <KestrelUiIcon v-if="variant !== 'rows'" :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
-        <span class="ui-reference-list__label">{{ item.label }}</span>
-        <span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span>
+        <span class="ui-reference-list__text"><span class="ui-reference-list__label">{{ item.label }}</span><span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span></span>
         <KestrelUiIcon v-if="variant === 'rows' && item.to" name="chevron-right" :size="16" class="ui-reference-list__arrow" />
       </component>
     </li>
@@ -120,19 +119,22 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     color: var(--k-text-secondary);
   }
 
-  .ui-reference-list__label {
+  .ui-reference-list__text {
     min-width: 0;
+  }
+
+  .ui-reference-list__label {
     overflow-wrap: anywhere;
   }
 
   .ui-reference-list__detail {
-    flex: none;
     color: var(--k-text-secondary);
     font-weight: var(--k-weight-regular);
+    white-space: nowrap;
   }
 
   .ui-reference-list__detail::before {
-    content: '·\00a0' / '';
+    content: '\00a0·\00a0' / '';
   }
 
   .ui-reference-list__sr {
@@ -152,6 +154,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     .ui-reference-list__chip {
       display: flex;
       min-block-size: var(--k-h-control);
+      padding-block: var(--k-space-4);
       margin-inline: calc(-1 * var(--k-space-6));
       max-width: none;
       border: 0;

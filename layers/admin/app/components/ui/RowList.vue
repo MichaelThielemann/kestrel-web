@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ ordered?: boolean }>()
+defineProps<{ ordered?: boolean; plain?: boolean }>()
 </script>
 
 <template>
-  <component :is="ordered ? 'ol' : 'ul'" class="ui-row-list" role="list">
+  <component :is="ordered ? 'ol' : 'ul'" class="ui-row-list" :class="{ 'ui-row-list--plain': plain }" role="list">
     <slot />
   </component>
 </template>
@@ -17,7 +17,7 @@ defineProps<{ ordered?: boolean }>()
   list-style: none;
 }
 
-#{$root-where} .ui-row-list > li + li {
+#{$root-where} .ui-row-list:not(.ui-row-list--plain) > li + li {
   border-block-start: var(--k-line) solid var(--k-border);
 }
 </style>

@@ -26,10 +26,19 @@ describe('KestrelUiReferenceList', () => {
 
     expect(wrapper.get('ul').classes()).toContain('ui-reference-list--rows')
     expect(wrapper.get('ul').classes()).toContain('ui-row-list')
+    expect(wrapper.get('ul').classes()).toContain('ui-row-list--plain')
     const link = wrapper.get('a.ui-reference-list__chip')
     expect(link.text()).toBe('Startseite')
     expect(link.findAll('[data-icon]').map((icon) => icon.attributes('data-icon'))).toEqual(['chevron-right'])
     expect(link.element.lastElementChild?.getAttribute('data-icon')).toBe('chevron-right')
+  })
+
+  it('keeps the detail of an entry in one line box with its label', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: 'Startseite', to: '/admin/pages/a', detail: 'DE' }], variant: 'rows' } })
+
+    const label = wrapper.get('.ui-reference-list__label')
+    expect(label.element.parentElement?.classList.contains('ui-reference-list__text')).toBe(true)
+    expect(wrapper.get('.ui-reference-list__detail').element.parentElement).toBe(label.element.parentElement)
   })
 
   it('collapses entries past the limit into a count', async () => {

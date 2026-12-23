@@ -26,4 +26,12 @@ describe('KestrelUiRowList', () => {
     expect(wrapper.attributes('tabindex')).toBe('0')
     expect(wrapper.attributes('aria-label')).toBe('Files')
   })
+
+  it('draws no line between its rows when plain', async () => {
+    const plain = await mountSuspended(RowList, { props: { plain: true }, slots: { default: rows } })
+    const lined = await mountSuspended(RowList, { slots: { default: rows } })
+
+    expect(plain.classes()).toContain('ui-row-list--plain')
+    expect(lined.classes()).not.toContain('ui-row-list--plain')
+  })
 })
