@@ -123,7 +123,7 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
   it("boots a references-default entry with targets alone and reports the missing schemas as a host warning naming the fix", async () => {
     const targetsOnly = [
       "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",
-      "  ? { use: entry.use, config: { targets: { pages: { content: \"pages\" }, blog: { content: \"blog\" }, media: { media: true } } } }",
+      "  ? { use: entry.use, config: { targets: { pages: { content: \"pages\" }, blog: { content: \"blog\" }, team: { content: \"team\" }, departments: { content: \"departments\" }, media: { media: true } } } }",
       "  : entry));",
       "export const preset = definePreset({ modules: listed,",
     ].join("\n");

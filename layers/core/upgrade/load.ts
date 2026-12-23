@@ -52,6 +52,7 @@ export interface LayerProjectData {
   presetOptions?: unknown;
   presetProblems: Array<{ code: string; pipeline?: string; message: string }>;
   presetWarnings?: Array<{ code: string; pipeline?: string; message: string }>;
+  presetNotes?: Array<{ code: string; pipeline?: string; message: string }>;
   siteModel?: SiteModel;
   collectionsUi?: Record<string, WorkflowUi>;
   /** The `fieldLayout` problems of `shared/collections-ui.ts` against `shared/model.ts`, which the server refuses to boot with. */
@@ -283,6 +284,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     const capture = await jiti.import<{ captured: { last?: CapturedPreset } }>(pathToFileURL(aliases["#kestrel/pipelines"]!).href);
     const presetProblems = capture.captured.last?.problems ?? [];
     const presetWarnings = capture.captured.last?.warnings ?? [];
+    const presetNotes = capture.captured.last?.notes ?? [];
 
     const moduleFiles = new Map<string, string>();
     for (const entry of config.modules) {
@@ -331,6 +333,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     const data: LayerProjectData = {
       presetProblems,
       presetWarnings,
+      presetNotes,
       collectionsUi: server.collectionsUi,
       layoutProblems: server.layoutProblems,
       blockLayoutProblems: server.blockLayoutProblems,

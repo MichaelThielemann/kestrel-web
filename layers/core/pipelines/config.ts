@@ -22,7 +22,10 @@ import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { delaysFor, lanesFor, presetSchemas, referenceAccept, referenceSchemas, relayPipelinesFor } from "./index";
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
-import { SEARCH_INDEX_PATH } from "./delivery-names";
+import { DATA_FILE_PATH, SEARCH_INDEX_PATH } from "./delivery-names";
+import { deliveryDataConfig, refuseSearchWhileOff, searchCollectionsConfig } from "./collection-data";
+import type { CollectionData } from "../collection-data/index";
+import type { Localized } from "../app/types/kestrel";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
@@ -103,8 +106,14 @@ export interface PresetRateLimit {
   deviceCookies?: { secretKey?: string; previousSecretKeys?: string[]; maxAgeSeconds?: number };
 }
 
-/** The limits of the search index files the `search` option writes; delivery-static's defaults apply to what is left out. */
+/** The names and limits of the search index files the `search` option writes; delivery-static's defaults apply to a limit that is left out. */
 export interface PresetSearch {
+  /**
+   * The name visitors read for the hits of a collection with pages, by collection: one text for every language, or one per
+   * language. The plural in `collectionsUi` stands for a name or language left out. A collection without pages is named in `search.label` of
+   * `shared/data.ts`.
+   */
+  labels?: Readonly<Record<string, Localized>>;
   /** Characters of a page's text the file keeps, cut at a word end; `null` (default) keeps all of it, `0` none. */
   maxTextChars?: number | null;
   /** A written file above this many bytes logs a warning; 4 MiB by default. */
@@ -255,7 +264,13 @@ export interface PresetModuleConfigOptions {
    */
   search?: boolean | PresetSearch;
   /**
-   * Public path prefixes whose pages sitemap.xml, llms.txt, llms-full.txt and the search index leave out, such as
+   * The collections published as JSON files under `/_data/`, as `shared/data.ts` declares them with
+   * `defineCollectionData()`; `useCollectionData()` reads them. Needs the `delivery` feature. Pass the same value to
+   * `definePreset()`, which checks what the files make public.
+   */
+  data?: CollectionData;
+  /**
+   * Public path prefixes whose pages sitemap.xml, llms.txt, llms-full.txt, the search index and the data files leave out, such as
    * `"/intern"`: every folder that only the web server protects belongs here.
    */
   unlistedPaths?: string[];
@@ -602,7 +617,7 @@ function contentLiveWhen(types: Record<string, CollectionModel>, collectionsUi: 
   };
 }
 
-function siteConfig(types: Record<string, CollectionModel>, options: PresetModuleConfigOptions, searchPaths: readonly string[]): Record<string, unknown> {
+function siteConfig(types: Record<string, CollectionModel>, options: PresetModuleConfigOptions, exportPaths: readonly string[]): Record<string, unknown> {
   const pages = types[PAGES_COLLECTION];
   if (pages === undefined) return {};
   const routes: Record<string, Record<string, unknown>> = {
@@ -619,7 +634,7 @@ function siteConfig(types: Record<string, CollectionModel>, options: PresetModul
     routes,
     ...(mounted.length === 0 ? {} : { mounts: { type: "settings", field: MOUNTS_FIELD } }),
     prefixPrimary: options.prefixPrimary ?? false,
-    reservedPaths: [...RESERVED_PATHS, ...searchPaths],
+    reservedPaths: [...RESERVED_PATHS, ...exportPaths],
     ...(options.paths?.maxCascade === undefined ? {} : { maxCascade: options.paths.maxCascade }),
   };
 }
@@ -799,9 +814,14 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
-  const search = options.search === undefined || options.search === false ? undefined : options.search === true ? {} : options.search;
+  const search: PresetSearch | undefined = options.search === undefined || options.search === false ? undefined : options.search === true ? {} : options.search;
   if (search !== undefined && !enabled.has("delivery")) throw new Error('presetModuleConfig: search needs the "delivery" feature, whose export writes the index files – add it to features, or remove the option');
-  const searchPaths = search === undefined ? [] : [SEARCH_INDEX_PATH];
+  const data = options.data !== undefined && Object.keys(options.data.collections).length > 0 ? options.data : undefined;
+  if (data !== undefined && !enabled.has("delivery")) throw new Error('presetModuleConfig: data names collections to publish, but the "delivery" feature is off, so nothing would write the files (fix: add "delivery" to features, or remove data)');
+  if (search === undefined) refuseSearchWhileOff(data);
+  const { labels: searchLabels, ...searchLimits } = search ?? {};
+  const searchCollections = search === undefined ? {} : searchCollectionsConfig({ types, locales: model.locales, collectionsUi: options.collectionsUi, labels: searchLabels, data });
+  const exportPaths = [...(search === undefined ? [] : [SEARCH_INDEX_PATH]), ...(data === undefined ? [] : [DATA_FILE_PATH])];
   const publicCopy = enabled.has("delivery") ? { publicCopy: { prefix: SITE_PREFIX } } : {};
   const mediaAllowedTypes = options.media?.allowedTypes ?? DEFAULT_MEDIA_ALLOWED_TYPES;
   const mediaDeniedTypes = options.media?.deniedTypes ?? DEFAULT_MEDIA_DENIED_TYPES;
@@ -848,7 +868,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: transferred ? withTransferRights(withMediaListing(roles.roles), bootstrap.roles ?? ["admin"]) : withMediaListing(roles.roles),
     anonymous: roles.anonymous,
-    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines, options.media?.replaceOriginals === true, options.search !== undefined && options.search !== false), roles.anonymousFields),
+    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines, options.media?.replaceOriginals === true, search !== undefined, data !== undefined), roles.anonymousFields),
     ...(roles.fields === undefined ? {} : { fields: roles.fields }),
     ...presetAuthzPipelines(features, options.pipelines),
   }));
@@ -863,7 +883,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...contentLiveWhen(types, options.collectionsUi),
     ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash), ...(options.trash?.recordActor === true ? { trashRecordsActor: true } : {}) } : {}),
   }));
-  modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options, searchPaths), {
+  modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options, exportPaths), {
     prefixPrimary: options.prefixPrimary,
     maxCascade: options.paths?.maxCascade,
     routes: { [PAGES_COLLECTION]: { home: options.homeSlug } },
@@ -891,8 +911,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }), { ...declaredLiveValues(types, options.collectionsUi), ...workflowLive }),
       prefix: SITE_PREFIX,
       prefixPrimary: options.prefixPrimary ?? false,
-      reservedPaths: [...RESERVED_PATHS, ...searchPaths],
-      ...(search === undefined ? {} : { search: { enabled: true, ...search } }),
+      reservedPaths: [...RESERVED_PATHS, ...exportPaths],
+      ...(search === undefined ? {} : { search: { enabled: true, ...searchLimits, ...(Object.keys(searchCollections).length === 0 ? {} : { collections: searchCollections }) } }),
+      ...(data === undefined ? {} : { data: deliveryDataConfig(data, { declared: declaredTypes, collectionsUi: options.collectionsUi, workflowLive }) }),
       ...(options.unlistedPaths === undefined ? {} : { unlistedPaths: [...options.unlistedPaths] }),
       ...(siteUrl === undefined ? {} : { siteUrl }),
       ...(options.sitemap === undefined ? {} : { sitemap: options.sitemap }),
@@ -903,7 +924,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
         headings: options.llms?.headings ?? llmsHeadings(types, options.collectionsUi),
       },
       dependencies: renderDependencies(enabled.has("eventsQueue"), eventsQueue),
-    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, redirectedFiles: options.redirectedFiles, robots: options.robots, llms: options.llms, search: options.search, unlistedPaths: options.unlistedPaths }));
+    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, redirectedFiles: options.redirectedFiles, robots: options.robots, llms: options.llms, search: options.search === true ? { enabled: true } : options.search, unlistedPaths: options.unlistedPaths, data: data === undefined ? undefined : { warnBytes: data.warnBytes, collections: data.collections } }));
   }
 
   if (options.revisions?.workingCopy !== undefined && options.revisions.workingCopy !== false && !enabled.has("revisions")) {
@@ -924,7 +945,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (workflowEntry !== undefined) modules.push(workflowEntry);
-  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: [...servedPathPrefixes(buildAssetsPath), ...searchPaths] }));
+  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: [...servedPathPrefixes(buildAssetsPath), ...exportPaths] }));
   for (const key of ["recordChanges", "recordTransferFailures"]) {
     if (options.audit !== undefined && Object.hasOwn(options.audit, key)) {
       throw new Error(`presetModuleConfig: audit.${key} is not a module setting – pass audit: { ${key} } to definePreset()`);
@@ -942,8 +963,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ? preset("@michaelthielemann/kestrel-events-queue", {
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
-          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
-          delayMs: delaysFor(features, { search: search !== undefined }),
+          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined, data: data !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
+          delayMs: delaysFor(features, { search: search !== undefined, data: data !== undefined }),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
   );

@@ -560,6 +560,8 @@ export interface AdminSchema {
   llmsFull?: boolean
   /** delivery-static writes the search index files (`search.enabled`); absent otherwise. */
   search?: boolean
+  /** delivery-static writes data files (`data.collections`); absent otherwise. */
+  data?: boolean
   /** delivery-static writes robots.txt (`robots` is not `false`); absent otherwise. */
   robots?: boolean
   /** The policy robots.txt carries and where it comes from; absent when `robots` is. */

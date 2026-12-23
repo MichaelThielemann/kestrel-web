@@ -25,12 +25,12 @@ describe("preset/media-text-origin-grant", () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ rule: "preset/media-text-origin-grant", severity: "warning", fix: { kind: "manual" }, where: { module: AUTHZ, file: FILE } });
     expect(findings[0]?.message).toContain("alt, title, description");
-    expect(findings[0]?.suggestion).toBe('add "textOrigin" to roles.anonymousFields.media');
+    expect(findings[0]?.suggestion).toBe('add "textOrigin.alt.kind", "textOrigin.title.kind", "textOrigin.description.kind" to roles.anonymousFields.media');
   });
 
   it("names only the origins of the texts the grant keeps when it keeps some of them", async () => {
     const [finding] = await mediaTextOriginGrantRule.check(contextFor({ grants: { media: ["id", "alt", "description", "textOrigin.alt"] } }));
-    expect(finding?.suggestion).toBe('add "textOrigin.description" to roles.anonymousFields.media');
+    expect(finding?.suggestion).toBe('add "textOrigin.description.kind" to roles.anonymousFields.media');
   });
 
   it("says nothing once every kept text has its origin, whole or per text", async () => {

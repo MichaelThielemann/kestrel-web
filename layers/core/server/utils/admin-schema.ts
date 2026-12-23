@@ -41,6 +41,8 @@ export interface AdminSchemaSources {
   llmsFull?: boolean;
   /** Whether delivery-static writes the search index files (`searchOf`), so System → Delivery lists their export. */
   search?: boolean;
+  /** Whether delivery-static writes data files (`dataOf`), so System → Delivery lists their export. */
+  data?: boolean;
   /** Whether delivery-static writes robots.txt (`robotsOf`), so System → Delivery names it with the index files. */
   robots?: boolean;
   /** The policy robots.txt carries and where it comes from (`robotsPolicyOf`), so System → Delivery can name it. */
@@ -124,7 +126,7 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -162,6 +164,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(search === true ? { search: true } : {}),
+    ...(data === true ? { data: true } : {}),
     ...(robots === true ? { robots: true } : {}),
     ...(robotsPolicy === undefined ? {} : { robotsPolicy }),
     ...(sitemap === true ? { sitemap: true } : {}),
@@ -232,6 +235,7 @@ export function llmsFullOf(modules: readonly { use: string; config?: unknown }[]
 }
 
 export { searchConfigured as searchOf } from "../../pipelines/features/delivery";
+export { dataConfigured as dataOf } from "../../pipelines/collection-data";
 
 /** Whether `delivery-static` in a module list writes robots.txt: always, unless its `robots` is `false`. */
 export function robotsOf(modules: readonly { use: string; config?: unknown }[]): boolean {

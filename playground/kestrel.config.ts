@@ -6,6 +6,7 @@ import type { PresetPipelineChanges, WorkflowEntry } from "#kestrel/pipelines";
 import { contentModel, contentTypes, features as modelFeatures, homeSlug, prefixPrimary } from "./shared/model";
 import collectionsUi from "./shared/collections-ui";
 import fieldTypes from "./shared/field-types";
+import data from "./shared/data";
 
 const dataDir = kestrelDataDir();
 const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
@@ -45,6 +46,7 @@ const modules = presetModuleConfig({
   prefixPrimary,
   fieldTypes,
   search: true,
+  data,
   audit: { retentionDays: 365 },
   ...(process.env.KESTREL_PLAYGROUND_TRASH_ACTOR === "1" ? { trash: { recordActor: true } } : {}),
   replication: { siteId: "playground" },
@@ -54,7 +56,7 @@ const modules = presetModuleConfig({
   ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), ...(workflowMode === "review" ? ["blog.submit"] : []), "blog.read", "blog.write", "blog.manage", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "settings.read", "media.read", "images.read"] },
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), ...(workflowMode === "review" ? ["blog.submit"] : []), "blog.read", "blog.write", "blog.manage", "team.*", "departments.*", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "team.read", "departments.read", "settings.read", "media.read", "images.read"] },
     anonymous: ["pages.read", "blog.read", "settings.read", "media.read"],
   },
   bootstrap: {
@@ -65,6 +67,6 @@ const modules = presetModuleConfig({
   overrides: { "@michaelthielemann/kestrel-links-default": { concurrency: 2 } },
 });
 
-export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...(recordChanges ? { audit: { recordChanges } } : {}), ...pipelineChanges });
+export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, data, ...(recordChanges ? { audit: { recordChanges } } : {}), ...pipelineChanges });
 
 export default defineConfig({ modules, stepLog: envStepLog(), triggers: preset.triggers, http: null });

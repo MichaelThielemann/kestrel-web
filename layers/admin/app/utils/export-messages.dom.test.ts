@@ -11,7 +11,7 @@ function tFor(catalog: Record<string, string>) {
 }
 
 const format = { time: (ms: number) => `<${ms}>`, list: (items: readonly string[]) => items.join(' + ') }
-const all = { sitemap: true, robots: true, llmsFull: true, search: false }
+const all = { sitemap: true, robots: true, llmsFull: true, search: false, data: false }
 const noLlmsFull = { ...all, llmsFull: false }
 
 function exports(over: Partial<StaleStatus['exports']> = {}): StaleStatus['exports'] {
@@ -54,7 +54,7 @@ describe('exportLines', () => {
   })
 
   it('names only the index files the site writes and claims no robots.txt on a skip while robots is off', () => {
-    const files = { sitemap: false, robots: false, llmsFull: false, search: false }
+    const files = { sitemap: false, robots: false, llmsFull: false, search: false, data: false }
     const [line] = exportLines(tFor(en), exports({ indexes: { at: 3, entries: 0, error: null, skipped: true } }), format, files)
     expect(line).toMatchObject({ name: 'llms.txt', text: 'Skipped at <3>: published pages have no rendered output yet, so llms.txt was left as it is.' })
     const [robotsOff] = exportLines(tFor(en), exports({ indexes: { at: 3, entries: 0, error: null, skipped: true } }), format, { ...files, sitemap: true })
@@ -73,6 +73,16 @@ describe('exportLines', () => {
     expect(of({ at: 7, entries: 0, error: null, skipped: true })).toMatchObject({ tone: 'skipped', text: 'Skipped at <7>: published pages have no rendered output yet, so the search index was left as it is.' })
     expect(of(null, de)).toMatchObject({ name: 'Suchindex' })
     expect(of({ at: 7, entries: 0, error: null, skipped: true }, de)).toMatchObject({ text: 'Am <7> übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.' })
+  })
+
+  it('adds one line for the data files of all collections only while the site writes any', () => {
+    const publishing = { ...noLlmsFull, data: true }
+    const of = (data: StaleStatus['exports']['data'], catalog = en) => exportLines(tFor(catalog), exports({ data }), format, publishing)[1]
+    expect(exportLines(tFor(en), exports({ data: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
+    expect(of(null)).toEqual({ id: 'data', name: 'Data files', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
+    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
+    expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'team: blobstore unavailable', hint: 'The site shows the last successful export; without one the entries are missing. Retried automatically.' })
+    expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false }, de)).toMatchObject({ name: 'Datendateien', hint: 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.' })
   })
 
   it('says under a failure that it is retried, and what visitors find only for the search', () => {

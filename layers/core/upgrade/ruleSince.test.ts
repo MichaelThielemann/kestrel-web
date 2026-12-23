@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createLayerPlugin } from "./plugin";
 
-const INDEPENDENT_OF_VERSION = ["preset/problem", "preset/override-drift"];
+const INDEPENDENT_OF_VERSION = ["preset/problem", "preset/override-drift", "preset/data-public-beyond-grants"];
 
 describe("the layer's rules and the layer version they arrived in", () => {
   const rules = createLayerPlugin().rules ?? [];

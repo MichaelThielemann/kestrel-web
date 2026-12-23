@@ -411,8 +411,9 @@ calls them before it has read a schema at all.
 | `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash"); `replaceOriginals: true` lets an editor replace a file by a new version of the same type under the same URL (§4, "Replacing a media file"), default `false` |
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
-| `search` | no | off — `true`, or `{ maxTextChars?, warnBytes? }`, writes the index files `useSiteSearch()` reads and serves them at `/_search/<locale>.json` (§8.5, "Site search"); needs the `delivery` feature |
-| `unlistedPaths` | no | none — public path prefixes, such as `"/intern"`, whose pages `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index leave out; every folder only the web server protects belongs here (§8, "Index files") |
+| `search` | no | off — `true`, or `{ labels?, maxTextChars?, warnBytes? }`, writes the index files `useSiteSearch()` reads and serves them at `/_search/<locale>.json` (§8.5, "Site search"); `labels` names the hits of a collection with pages where the plural in `collectionsUi` does not fit; needs the `delivery` feature |
+| `data` | no | none — your `shared/data.ts`, built with `defineCollectionData()`: the collections published as JSON files under `/_data/` and the fields everyone may read there (§8.5, "Collections as data files"); needs the `delivery` feature. Pass the same value to `definePreset()` |
+| `unlistedPaths` | no | none — public path prefixes, such as `"/intern"`, whose pages `sitemap.xml`, `llms.txt`, `llms-full.txt`, the search index and the data files leave out; every folder only the web server protects belongs here (§8, "Index files") |
 | `sitemap` | no | `true` — `false` writes no `sitemap.xml` |
 | `redirectedFiles` | no | `"keep"` — what static delivery does with the files of an address a redirect rule covers. `"keep"` leaves the last rendered page at the address, so nothing changes there until the host answers the rule. `"remove"` takes the files away; use it only with a host that answers rules at once (§9, "Redirects on a static host") |
 | `robots` | no | `{}` — `{ policy?: "allow" \| "disallow", extra?: string[] }` for `robots.txt`; without `policy`, the one `KESTREL_ROBOTS_POLICY` names, otherwise `allow` in a production build and `disallow` under `nuxt dev`, with a warning at boot. `extra` lines follow the policy verbatim. `false` leaves `robots.txt` to you. `envRobots()` from `#kestrel/config` reads the policy from `KESTREL_ROBOTS_POLICY` |
@@ -588,7 +589,7 @@ const modules = [
       anonymousFields: {
         settings: ["id", "title", "titlePosition", "titleSeparator", "description", "navigation", "_locales", "_translations", "_links"],
         pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "accent", "layout", "_locales", "_translations", "_locale", "_links", "redirect", "_paths", "route.type"],
-        media: ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance", "focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"],
+        media: ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance.origin", "textOrigin.alt.kind", "textOrigin.title.kind", "textOrigin.description.kind", "focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"],
         mediaFile: ["headers.cache-control", "headers.x-content-provenance", "headers.x-kestrel-variant"],
         redirectRules: ["from", "pattern", "target", "status"],
         indexFile: ["headers.cache-control", "headers.etag"],
@@ -1049,8 +1050,9 @@ replaced, answers a request that carries one with `400`, so the viewer offers no
 origin of the viewer ("Origin") is a separate record about the whole file. Nothing is recorded about the editor who took a
 suggestion.
 
-A project that replaced the derived `roles.anonymousFields.media` grant needs `textOrigin` in it, or visitors cannot
-tell such a text from one an editor wrote (§4, "What a visitor without a session receives"; the upgrade rule
+Visitors receive only the kind (`ai` or `mixed`), not the tool or the model. A project that replaced the derived
+`roles.anonymousFields.media` grant needs `textOrigin.alt.kind`, `textOrigin.title.kind` and
+`textOrigin.description.kind` in it, or visitors cannot tell such a text from one an editor wrote (§4, "What a visitor without a session receives"; the upgrade rule
 `preset/media-text-origin-grant` reports the gap).
 
 ## 4. Write the pipelines
@@ -1225,13 +1227,13 @@ only: `authz-roles` refuses to start with `*`, `<type>.*` or any permission othe
 | each content type | `id` and every field of the model (the workflow's status field included), plus `_locales` and `_translations` when the model has locales |
 | `pages`, additionally | `_locale` (with locales), `_links`, and `redirect` with the `redirects` feature |
 | `settings`, additionally | `_links` |
-| `media` | `id`, `path`, `filename`, `contentType`, `size`, `width`, `height`, `alt`, `title`, `description`, `provenance`, `textOrigin`; with `images` also `focus`, `variants[].size`, `.width`, `.height`, `.format`, `.path`, `.crop`, and `framing.width`, `.height` |
+| `media` | `id`, `path`, `filename`, `contentType`, `size`, `width`, `height`, `alt`, `title`, `description`, `provenance.origin`, `textOrigin.alt.kind`, `textOrigin.title.kind`, `textOrigin.description.kind`; with `images` also `focus`, `variants[].size`, `.width`, `.height`, `.format`, `.path`, `.crop`, and `framing.width`, `.height` |
 | `mediaFile` | the headers `cache-control` and `x-content-provenance`; with `images` also `x-kestrel-variant` |
 | `redirectRules` | `from`, `pattern`, `target`, `status` (with `redirects`) |
 | `indexFile` | the headers `etag` and `cache-control` (with `delivery`) |
 
 Everything else is cut for them: a document's `createdAt` and `updatedAt`, a media item's `folder`,
-timestamps, `available`, `variantCounts` and every member of `framing` but `width` and `height`, and a
+timestamps, the tool and the model behind the file or one of its texts, `available`, `variantCounts` and every member of `framing` but `width` and `height`, and a
 variant's `bytes` and `state`.
 
 `presetModuleConfig()` takes the `exclude` and `overrides` you give `definePreset()` as its `pipelines`
@@ -1262,7 +1264,7 @@ roles: {
   anonymous: ["pages.read", "settings.read", "media.read"],
   anonymousFields: {
     pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "_locales", "_translations", "_locale", "_links", "redirect"],
-    media: ["id", "path", "alt", "textOrigin.alt", "width", "height", "focus", "variants[].size", "variants[].path", "variants[].width", "variants[].height", "variants[].crop", "framing.width", "framing.height"],
+    media: ["id", "path", "alt", "textOrigin.alt.kind", "width", "height", "focus", "variants[].size", "variants[].path", "variants[].width", "variants[].height", "variants[].crop", "framing.width", "framing.height"],
   },
   fields: { reviewer: { pages: ["createdAt", "updatedAt"] } },
 },
@@ -1428,7 +1430,7 @@ or a retry actually runs.
 | `sanitizeSvg` | kestrel-sanitize-svg | SVG sanitize step before the upload step in `uploadMedia`; only with this module configured does `layers/core` serve SVG inline (`inlineTypes`), otherwise SVGs are delivered as attachments. Required with `delivery` unless `image/svg+xml` is denied — see the note below the table |
 | `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, and a re-index step after the write of `setSettings`, `setRedirects` and each generic single |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
-| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `rerenderPage` and `rerender<Name>` per mounted collection, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
+| `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `rerenderPage` and `rerender<Name>` per mounted collection, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, with the `data` option `serveData` at `GET /_data/:collection/:file` and, with `eventsQueue`, `refreshData`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
 | `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); with `delivery`, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
@@ -1667,7 +1669,7 @@ there (`preset/render-mode-needs-queue`) and a missing `rendererReadsDocument` o
 module's own defaults. A project whose own `dependencies` object leaves out `maxAgeSeconds` keeps the safety
 net off; the upgrade tool reports it. With `eventsQueue` it also
 gives the queue `delayMs: delaysFor(features)`, `{ refreshIndexes: 1000, refreshLlms: 3000 }`, with `search` also `refreshSearch: 3000`
-(`delaysFor(features, { search: true })`). Neither
+and with `data` also `refreshData: 1000` (`delaysFor(features, { search: true, data: true })`). Neither
 delay is an option of `presetModuleConfig()`, and `definePreset()` refuses a `delayMs` that leaves out or
 changes the delay of a pipeline it composes, or a background `indexesDelayMs` other than 1000, whether
 `overrides` or a hand-written entry sets it (`preset/index-export-delays`). An override replaces the whole
@@ -1707,7 +1709,7 @@ or unpublish therefore still completes before the write's response, while heavie
 never share the request's time budget. Page re-renders and image renders run in lanes of their own, set
 on the `eventsQueue` module's `lanes` by the exported `lanesFor(features)`: `republishOutput` and
 `refreshLlms` in `pages` and `refreshIndexes` in `indexes` (with `delivery`; with `search` also `refreshSearch` in
-`pages`, `lanesFor(features, { search: true })`), `generateImageVariants` in
+`pages` and with `data` `refreshData` in a lane `data`, `lanesFor(features, { search: true, data: true })`), `generateImageVariants` in
 `variants` (with `images`). Each lane
 has its own worker loop that runs one job at a time, so a site-wide re-render never delays an upload's
 placeholders, a relayed publish, the login audit or an image render, and the relay never claims a lane row
@@ -3920,6 +3922,7 @@ Next to the pages, `delivery-static` writes up to these files under its `prefix`
 | `llms.txt` | the index of https://llmstxt.org: H1 = `settings.title`, blockquote = `settings.description` (§3.5), then one section per delivered type with each page's `seo.title`/`title`, URL and `seo.description` | the database |
 | `llms-full.txt` | with `llms.full`, every page's `<main>` content as Markdown | the rendered HTML |
 | `_search/<locale>.json` | with `search`, every page's address, title, description, headings and `<main>` text, per language (§8.5, "Site search") | the rendered HTML |
+| `_data/<collection>/<locale>.json` | with `data`, the public entries of a collection with the fields you name, per language (§8.5, "Collections as data files") | the database |
 
 A page is listed while it serves a file: it has a path and its last render succeeded, or failed and still
 serves the previous output (after a failed blob write, a format written before the failure can already hold the new render). Drafts and pages whose `seo.noindex` is set are left out. A site with nothing
@@ -3930,7 +3933,7 @@ the export is recorded as skipped; `robots.txt` is still written.
 **These files name or contain every delivered page.** A folder that only the web server protects (basic auth, an
 address list) is open in them, `llms-full.txt` with its whole text. Put every such folder in `unlistedPaths` of
 `presetModuleConfig()`: `unlistedPaths: ["/intern"]` leaves `/intern` and everything below it, not `/internet`, out of
-`sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index. An entry is compared with the delivered path, locale
+`sitemap.xml`, `llms.txt`, `llms-full.txt`, the search index and the data files. An entry is compared with the delivered path, locale
 prefix included; a changed list takes effect after a start.
 
 **When they are written.** Never inside a save: every change that alters what they list asks for an
@@ -3940,7 +3943,7 @@ export (§4, the `delivery` notes), and the export runs on its own.
   one second after a save: `refreshIndexes` waits 1000 ms after the first request, so a burst of saves
   gives one export, and runs in the `indexes` lane, so a site-wide re-render never delays it.
   `llms-full.txt` and the search index wait 3000 ms and run in the `pages` lane after the re-renders queued before
-  them, since they read their HTML. A page that was withdrawn leaves the search index with the index export, ahead of
+  them, since they read their HTML. The data files wait 1000 ms and run in a lane of their own. A page that was withdrawn leaves the search index with the index export, ahead of
   those re-renders.
 - Without the queue, delivery-static's background loop writes `sitemap.xml`, `robots.txt` and `llms.txt` one
   second after the first request, before its next batch of renders, and `llms-full.txt` once no render is
@@ -3971,8 +3974,8 @@ Nuxt answers its public files before any server route and before the allowlist, 
 your own is what the Node server sends, to every address, while the export still writes its own `robots.txt`
 under the prefix unless `robots: false`. The Node server answers the four paths only while `app.baseURL` is
 `/`; below another base URL they answer 404.
-With `search`, the Node server answers `/_search/<locale>.json` the same way, through `serveSearchIndex`, and below
-`app.baseURL` where that is not `/`.
+With `search`, the Node server answers `/_search/<locale>.json` the same way, through `serveSearchIndex`, and with
+`data` `/_data/<collection>/<locale>.json` through `serveData`, both below `app.baseURL` where that is not `/`.
 The preset's pipelines behind the four paths are `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt` and
 `serveLlmsFullTxt`, each `delivery.readIndexFile:<file>`; they exist only with `delivery`, and without it the
 four paths answer 404. Under `nuxt dev` no page is rendered, so `sitemap.xml` and `llms.txt` are there only
@@ -4235,6 +4238,69 @@ locally with a 404 `ApiError` (code `STATIC_DELIVERY`) and sends no request (§8
 The static host serves the export and nothing else, so a request to `/api/…` from such a page reaches the origin only
 if the host forwards that path.
 
+### Collections as data files
+
+A collection without pages of its own (a team, opening hours, a price list) can be published as JSON files, which the
+static site reads, lists and searches without the origin. `shared/data.ts` names the collections, and per collection
+the fields everyone may read:
+
+```ts
+// shared/data.ts
+import { defineCollectionData } from "#kestrel/collections-ui";
+import { contentTypes } from "./model";
+
+export default defineCollectionData(contentTypes, {
+  team: {
+    fields: ["name", "role", "bio", "photo", "department.name"],
+    sort: ["name"],
+  },
+  departments: { fields: ["name"], sort: ["name"] },
+});
+```
+
+```ts
+// kestrel.config.ts
+import data from "./shared/data";
+
+const modules = presetModuleConfig({ …, data });
+export const preset = definePreset({ modules, …, data });
+```
+
+Pass it to both functions: the first writes the files, the second checks what they make public. The option needs the
+`delivery` feature. The export then writes `_data/team/de.json` and one file per further language beside the pages; the
+Node server answers the same address, and System → Delivery shows the last export as "Data files". The names are checked
+against the content types while you type them, and a field that is not named is in no file.
+
+| Option | |
+|---|---|
+| `fields` | required: a field by its name; `department.name` for a field of a referenced entry, whose collection must be published too; `openingHours[].day` for a member of a `json` field; `{ whole: "openingHours" }` for everything in it, also what is added later. A media field gives the object of the file, with address, size, alternative text and the variants |
+| `sort` | the order, `-date` for descending |
+| `where` | field values an entry needs besides its live state, such as `{ active: true }` |
+| `itemsPerFile` | splits a large collection into `de.json`, `de.2.json` and so on |
+| `fallback` | fills an empty field from the default language, while the entry is public there too |
+| `search` | offers the entries to the site search as hits; without it the file is only published |
+| `confirmPublic` | confirms what the files publish beyond the rights of a visitor, see below |
+
+The third argument sets `warnBytes`, the size of a file above which an export logs a warning.
+
+**Which entries are public.** With a workflow, those in its live state. A collection without a workflow has no such
+state, so every stored entry is in the file; name a yes/no field in `where` to hold one back. An entry with a page of
+its own is left out while its page is not delivered or lies under `unlistedPaths`; one whose page is `noindex` stays in
+the file, but is no hit of the site search. A collection whose content is blocks cannot publish them.
+
+**What the check compares.** The files are open to everyone. `definePreset()` compares them with what a visitor may read
+through the API (§4, "What a visitor without a session receives") and stops the start for anything beyond it:
+
+- a collection visitors have no `<name>.read` of: set `confirmPublic: true` on it. That opens the named fields in the
+  files only. Granting `<name>.read` instead opens every field of the collection through the API, also the internal
+  phone number, unless `roles.anonymousFields.<name>` limits them;
+- a field your grant leaves out: name it, `confirmPublic: ["phone"]`, take it out of `fields`, or grant it;
+- a media field, when your `roles.anonymousFields.media` leaves out something the file object has: the same, by the name of
+  the field.
+
+What you confirm is logged at every start and listed by `kestrel upgrade check`, so it can be reviewed in one place; a
+confirmation nothing needs is a warning.
+
 ### Forwarding paths to the origin
 
 **Hybrid: forwarding paths of the API to the origin.** A static host may forward the paths of the features of your
@@ -4331,7 +4397,10 @@ option:
 `search: true` in `presetModuleConfig()` turns it on: the export writes the files, the Node server answers
 `GET`/`HEAD /_search/:file` with them, and System → Delivery shows the last export as "Search index". It needs the
 `delivery` feature; `search: { maxTextChars, warnBytes }` cuts the text per page and sets the size a warning is logged
-at. `create-kestrel` sets it in a project with `delivery`. A page of the site opts out with `seo.noindex`, which also
+at. With hits from more than one collection the file carries a name for each, which visitors read: the plural in
+`shared/collections-ui.ts`, or your own in `search: { labels: { blog: { de: "Neuigkeiten", en: "News" } } }`. A name is needed
+in every language of the site; the start stops for one that has none. An entry without a page is named in
+`search.label` of `shared/data.ts`. `create-kestrel` sets it in a project with `delivery`. A page of the site opts out with `seo.noindex`, which also
 takes it out of search engines; a block that repeats other pages' teasers carries `data-kestrel-search="off"`.
 
 The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
@@ -4631,7 +4700,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem` and `preset/override-drift` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift` and `preset/data-public-beyond-grants` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -4936,11 +5005,11 @@ period your policy names. An entry written in `kestrel.config.ts` itself is Kest
 #### preset-media-text-origin-grant
 
 `preset/media-text-origin-grant` (warning, manual) reports a `roles.anonymousFields.media` grant of your own that keeps
-`alt`, `title` or `description` for visitors but not `textOrigin`. The origin records, per text and locale, that a tool
-suggested the text and an editor accepted it (`ai`) or changed it afterwards (`mixed`), with the tool and model. The
-derived grant keeps it; a grant that replaces the derived one without it leaves visitors unable to tell such a text
-from one an editor wrote. Nothing is changed: add `"textOrigin"` (or `"textOrigin.alt"`, `"textOrigin.title"` and
-`"textOrigin.description"` one by one) to the grant.
+`alt`, `title` or `description` for visitors but not `textOrigin.<text>.kind`. The origin records, per text and locale,
+that a tool suggested the text and an editor accepted it (`ai`) or changed it afterwards (`mixed`), with the tool and model. The
+derived grant keeps the kind; a grant that replaces the derived one without it leaves visitors unable to tell such a text
+from one an editor wrote. Nothing is changed: add `"textOrigin.alt.kind"`, `"textOrigin.title.kind"` and
+`"textOrigin.description.kind"` for the texts it keeps.
 
 #### preset-migrate-on-restore
 
@@ -4981,6 +5050,12 @@ block schema can state, then run `check` again. The same rule reports a `datetim
 `zoneField` the build refuses, under the same rule, with the code of the problem in the finding id
 (`zone-field-missing`, `zone-field-type`, `zone-field-localized-mismatch`, `zone-field-mode`): name a `timeZoneField` prop of the same block, or
 of the same repeater row, in `zoneField`.
+
+#### preset-data-public-beyond-grants
+
+`preset/data-public-beyond-grants` (information) lists, per collection, what the data files publish although a visitor
+may not read it through the API, and what `confirmPublic` in `shared/data.ts` therefore confirms (§8.5, "Collections as
+data files"). Nothing is changed: read the list when you review what the site makes public.
 
 #### preset-problem
 
@@ -5104,7 +5179,7 @@ A route of your own that answers a path ending in a file extension (`server/rout
 `/calendar.ics`) needs one more step. The layer's `asset-404` middleware answers every path with an extension other
 than `.html` with an empty 404 before the router runs, so scanner requests such as `/wp-login.php` or `/.env` never
 reach the renderer. It lets through `/api`, `/media`, the build assets, `/__nuxt`, `/__nuxt_island`, `/_ipx`,
-`/.well-known`, the four index files of §7 and the search index files `/_search/<locale>.json` below `app.baseURL`; below a non-root `app.baseURL`, the build assets, `/__nuxt`, `/__nuxt_island` and `/_ipx` sit under that base URL, while `/api`, `/media` and `/.well-known` stay at the origin root. Name your own paths in the runtime key `kestrel.serverRoutePrefixes`,
+`/.well-known`, the four index files of §7 and the search index files `/_search/<locale>.json` and data files `/_data/<collection>/<locale>.json` below `app.baseURL`; below a non-root `app.baseURL`, the build assets, `/__nuxt`, `/__nuxt_island` and `/_ipx` sit under that base URL, while `/api`, `/media` and `/.well-known` stay at the origin root. Name your own paths in the runtime key `kestrel.serverRoutePrefixes`,
 a comma or whitespace separated list with a leading slash on every entry, relative to `app.baseURL` (`/feed.xml` frees `/site/feed.xml` below `/site/`):
 
 ```ts

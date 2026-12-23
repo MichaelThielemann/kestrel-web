@@ -105,7 +105,7 @@ describe("the inbox feature", () => {
     expect(steps(compose([...CORE, "workflow"]))).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
     expect(steps(compose([...CORE, "inbox"]))).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
     const features: Feature[] = [...CORE, "workflow", "inbox"];
-    const none = definePreset({ modules: modulesFor(features, undefined, { pages: false, blog: false }), features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    const none = definePreset({ modules: modulesFor(features, undefined, { pages: false, blog: false, team: false }), features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
     expect(steps(none)).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
   });
 

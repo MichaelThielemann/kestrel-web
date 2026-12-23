@@ -8,7 +8,8 @@ import { generateOpenApi } from "@michaelthielemann/kestrel-openapi";
 import { definePreset, featureOrder, presetModuleConfig } from "../layers/core/pipelines/index.ts";
 import { defineFieldTypes } from "../layers/core/field-types.ts";
 import { layerBootInput } from "../layers/core/server/utils/boot-input.ts";
-import { contentModel, contentTypes } from "../playground/shared/model.ts";
+import { defineCollectionData } from "../layers/core/collection-data/index.ts";
+import { contentModel as playgroundModel } from "../playground/shared/model.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const targetFlagIndex = process.argv.indexOf("--target");
@@ -20,6 +21,11 @@ const fieldTypes = defineFieldTypes({
 });
 
 const collectionsUi = { pages: { editor: "blocks" as const }, blog: { editor: "blocks" as const } };
+
+const { settings, redirects, pages, blog } = playgroundModel.types;
+const contentTypes = { settings, redirects, pages, blog };
+const contentModel = { ...playgroundModel, types: contentTypes };
+const data = defineCollectionData(contentTypes, { blog: { fields: ["title"] } });
 
 const features = featureOrder;
 
@@ -39,7 +45,8 @@ async function main(): Promise<void> {
 
     const modules = [
       ...presetModuleConfig({
-        search: true,
+        search: { labels: { pages: "Pages", blog: "Blog" } },
+        data,
         dataDir,
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: join(dataDir, "blobs") } },
         model: contentModel,
@@ -60,7 +67,7 @@ async function main(): Promise<void> {
     ];
 
     const EXPORT_DIR = "/var/lib/kestrel/export";
-    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
+    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, data, exportDir: EXPORT_DIR });
 
     const { loadModules } = await import("@michaelthielemann/kestrel");
     const config = { modules, triggers: preset.triggers, http: null };

@@ -21,6 +21,7 @@ import { authnStorageMigrationsRule } from "./authnStorageMigrationsRule";
 import { deliveryDependenciesRule } from "./deliveryDependenciesRule";
 import { layerProjectData } from "./load";
 import { auditRetentionRule, restoreChecksumRule } from "./presetStorageRules";
+import { publicDataRule } from "./publicDataRule";
 import { robotsPolicyRule } from "./robotsPolicyRule";
 import { nuxtFloorRule, workspaceEntriesRule } from "./workspaceEntriesRule";
 import { workspaceReviewRule } from "./workspaceReviewRule";
@@ -101,7 +102,7 @@ export const overrideDriftRule: Rule = {
 /**
  * The layer's rules for `kestrel upgrade`. A rule carries the layer version in which the change it guards
  * against arrived, so a run that names the layer version the project comes from (`--from-host`) leaves out
- * the rules that version has already passed. `preset/problem` and `preset/override-drift` carry none: they
+ * the rules that version has already passed. `preset/problem`, `preset/override-drift` and `preset/data-public-beyond-grants` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, publicDataRule];

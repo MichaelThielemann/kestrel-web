@@ -21,7 +21,7 @@ function keepsOrigin(paths: readonly string[], field: string): boolean {
 
 /**
  * A media grant in `roles.anonymousFields` that keeps `alt`, `title` or `description` for visitors but not the origin
- * recorded for that text (`textOrigin`). The server starts and the public item still carries the texts, but a visitor
+ * recorded for that text (`textOrigin.<text>.kind`). The server starts and the public item still carries the texts, but a visitor
  * can no longer tell a text a tool suggested from one an editor wrote. The finding names the paths to add; the
  * grant is the project's own, so the rule never edits it.
  */
@@ -36,15 +36,15 @@ export const mediaTextOriginGrantRule: Rule = {
     if (media.length === 0) return [];
     const unmarked = TEXT_FIELDS.filter((field) => media.includes(field) && !keepsOrigin(media, field));
     if (unmarked.length === 0) return [];
-    const missing = unmarked.length === TEXT_FIELDS.length ? ["textOrigin"] : unmarked.map((field) => `textOrigin.${field}`);
+    const missing = unmarked.map((field) => `textOrigin.${field}.kind`);
     const finding: Finding = {
       id: RULE,
       rule: RULE,
       severity: "warning",
       tier: "source",
       where: { module: AUTHZ_ROLES_MODULE, file: ctx.project.configFile },
-      message: `roles.anonymousFields.media keeps ${unmarked.join(", ")} for visitors but not ${missing.join(", ")}, so a public media item no longer says which of those texts a tool suggested`,
-      suggestion: `add ${missing.map((path) => `"${path}"`).join(" and ")} to roles.anonymousFields.media`,
+      message: `roles.anonymousFields.media keeps ${unmarked.join(", ")} for visitors but not ${missing.join(", ")}, so a public media item no longer says which part an AI had in those texts`,
+      suggestion: `add ${missing.map((path) => `"${path}"`).join(", ")} to roles.anonymousFields.media`,
       fix: { kind: "manual" },
       docs: docsAnchor("preset-media-text-origin-grant"),
     };

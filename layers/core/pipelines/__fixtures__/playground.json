@@ -131,6 +131,21 @@
       "events.emit:blog.created",
       "events.relay"
     ],
+    "createDepartments": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      {
+        "atomic": [
+          "references.check:departments",
+          "content.create:departments",
+          "revisions.record:departments",
+          "references.index:departments"
+        ]
+      },
+      "events.emit:departments.created",
+      "events.relay"
+    ],
     "createMediaFolder": [
       "authn.requireUser",
       "authz.requireRole",
@@ -157,6 +172,22 @@
       },
       "site.announcePaths",
       "events.emit:page.created",
+      "events.relay"
+    ],
+    "createTeam": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "validate.sanitizeHtml:bio",
+      {
+        "atomic": [
+          "references.check:team",
+          "content.create:team",
+          "revisions.record:team",
+          "references.index:team"
+        ]
+      },
+      "events.emit:team.created",
       "events.relay"
     ],
     "createUser": [
@@ -217,6 +248,35 @@
       "events.emit:blog.translationRemoved",
       "events.relay"
     ],
+    "deleteDepartments": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.delete",
+      {
+        "atomic": [
+          "references.guard:departments",
+          "content.trash:departments",
+          "content.remove:departments",
+          "references.unindex:departments"
+        ]
+      },
+      "events.emit:departments.deleted",
+      "events.relay"
+    ],
+    "deleteDepartmentsTranslation": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.delete",
+      {
+        "atomic": [
+          "content.trashTranslation:departments",
+          "content.removeTranslation:departments?expectedUpdatedAt=required",
+          "references.index:departments"
+        ]
+      },
+      "events.emit:departments.translationRemoved",
+      "events.relay"
+    ],
     "deleteMedia": [
       "authn.requireUser",
       "authz.requireRole",
@@ -273,6 +333,35 @@
       "events.emit:page.translationRemoved",
       "events.relay"
     ],
+    "deleteTeam": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.delete",
+      {
+        "atomic": [
+          "references.guard:team",
+          "content.trash:team",
+          "content.remove:team",
+          "references.unindex:team"
+        ]
+      },
+      "events.emit:team.deleted",
+      "events.relay"
+    ],
+    "deleteTeamTranslation": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.delete",
+      {
+        "atomic": [
+          "content.trashTranslation:team",
+          "content.removeTranslation:team?expectedUpdatedAt=required",
+          "references.index:team"
+        ]
+      },
+      "events.emit:team.translationRemoved",
+      "events.relay"
+    ],
     "deleteUser": [
       "authn.requireUser",
       "authz.requireRole",
@@ -290,6 +379,40 @@
       "delivery.checkBuild",
       "delivery.requestIndexes"
     ],
+    "departmentsDependents": [
+      "delivery.markDependents:departments"
+    ],
+    "departmentsReferrers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "references.referrers:departments?deletedBy=deleteDepartments",
+      "content.translationRefusals:departments?deletedBy=deleteDepartmentsTranslation"
+    ],
+    "departmentsReferrersMany": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "references.referrersMany:departments?deletedBy=deleteDepartments"
+    ],
+    "departmentsRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "revisions.read:departments"
+    ],
+    "departmentsRevisions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "revisions.list:departments"
+    ],
+    "departmentsTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "delivery.readTypeStatus:departments"
+    ],
     "downloadMedia": [
       "authn.identifyUser",
       "authz.require:media.read",
@@ -305,6 +428,18 @@
         "atomic": [
           "revisions.removeTrashed:blog",
           "content.purgeTrash:blog"
+        ]
+      }
+    ],
+    "emptyDepartmentsTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.delete",
+      "content.selectAllTrash:departments",
+      {
+        "atomic": [
+          "revisions.removeTrashed:departments",
+          "content.purgeTrash:departments"
         ]
       }
     ],
@@ -328,6 +463,18 @@
         "atomic": [
           "revisions.removeTrashed:pages",
           "content.purgeTrash:pages"
+        ]
+      }
+    ],
+    "emptyTeamTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.delete",
+      "content.selectAllTrash:team",
+      {
+        "atomic": [
+          "revisions.removeTrashed:team",
+          "content.purgeTrash:team"
         ]
       }
     ],
@@ -429,17 +576,35 @@
       "authz.require:blog.write",
       "revisions.label:blog"
     ],
+    "labelDepartmentsRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "revisions.label:departments"
+    ],
     "labelPageRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
       "revisions.label:pages"
     ],
+    "labelTeamRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "revisions.label:team"
+    ],
     "leaveBlogPresence": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
       "presence.leave:blog"
+    ],
+    "leaveDepartmentsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "presence.leave:departments"
     ],
     "leavePagePresence": [
       "authn.requireUser",
@@ -459,6 +624,12 @@
       "authz.require:settings.write",
       "presence.leave:settings"
     ],
+    "leaveTeamPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "presence.leave:team"
+    ],
     "linksReportScope": [
       "authn.requireUser",
       "authz.requireRole",
@@ -471,12 +642,24 @@
       "content.list:blog",
       "site.attachPaths:blog"
     ],
+    "listAllDepartments": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "content.list:departments"
+    ],
     "listAllPages": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.list:pages",
       "site.attachPaths:pages"
+    ],
+    "listAllTeam": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "content.list:team"
     ],
     "listAssignableRoles": [
       "authn.requireUser",
@@ -509,6 +692,24 @@
       "authz.requireRole",
       "authz.require:blog.write",
       "content.listTrash:blog"
+    ],
+    "listDepartments": [
+      "authn.identifyUser",
+      "authz.require:departments.read",
+      "content.list:departments",
+      "authz.fields:departments?shape=list"
+    ],
+    "listDepartmentsTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "content.translationStates:departments"
+    ],
+    "listDepartmentsTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "content.listTrash:departments"
     ],
     "listImageSizes": [
       "authn.requireUser",
@@ -560,6 +761,24 @@
       "authz.require:pages.write",
       "content.listTrash:pages"
     ],
+    "listTeam": [
+      "authn.identifyUser",
+      "authz.require:team.read",
+      "content.list:team?status=published",
+      "authz.fields:team?shape=list"
+    ],
+    "listTeamTranslationStates": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "content.translationStates:team"
+    ],
+    "listTeamTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "content.listTrash:team"
+    ],
     "listUsers": [
       "authn.requireUser",
       "authz.requireRole",
@@ -588,6 +807,12 @@
       "authz.require:blog.write",
       "content.markTranslationCurrent:blog?expectedUpdatedAt=required"
     ],
+    "markDepartmentsTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "content.markTranslationCurrent:departments?expectedUpdatedAt=required"
+    ],
     "markInboxRead": [
       "authn.requireUser",
       "authz.requireRole",
@@ -598,6 +823,12 @@
       "authz.requireRole",
       "authz.require:pages.write",
       "content.markTranslationCurrent:pages?expectedUpdatedAt=required"
+    ],
+    "markTeamTranslationCurrent": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "content.markTranslationCurrent:team?expectedUpdatedAt=required"
     ],
     "matchRedirects": [
       "authn.requireUser",
@@ -755,6 +986,18 @@
         ]
       }
     ],
+    "purgeDepartmentsTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.delete",
+      "content.selectTrash:departments",
+      {
+        "atomic": [
+          "revisions.removeTrashed:departments",
+          "content.purgeTrash:departments"
+        ]
+      }
+    ],
     "purgeExpiredMedia": [
       "media.selectExpiredTrash",
       "references.dropReferenced:media",
@@ -776,6 +1019,20 @@
         "atomic": [
           "revisions.removeTrashed:blog",
           "content.purgeTrash:blog"
+        ]
+      },
+      "content.selectExpiredTrash:team",
+      {
+        "atomic": [
+          "revisions.removeTrashed:team",
+          "content.purgeTrash:team"
+        ]
+      },
+      "content.selectExpiredTrash:departments",
+      {
+        "atomic": [
+          "revisions.removeTrashed:departments",
+          "content.purgeTrash:departments"
         ]
       }
     ],
@@ -802,6 +1059,18 @@
         ]
       }
     ],
+    "purgeTeamTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.delete",
+      "content.selectTrash:team",
+      {
+        "atomic": [
+          "revisions.removeTrashed:team",
+          "content.purgeTrash:team"
+        ]
+      }
+    ],
     "readAnyBlog": [
       "authn.requireUser",
       "authz.requireRole",
@@ -809,12 +1078,24 @@
       "content.get:blog",
       "site.attachPaths:blog"
     ],
+    "readAnyDepartments": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "content.get:departments"
+    ],
     "readAnyPage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.get:pages",
       "site.attachPaths:pages"
+    ],
+    "readAnyTeam": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "content.get:team"
     ],
     "readBlog": [
       "authn.identifyUser",
@@ -830,6 +1111,18 @@
       "authz.require:blog.manage",
       "content.translationState:blog"
     ],
+    "readDepartments": [
+      "authn.identifyUser",
+      "authz.require:departments.read",
+      "content.get:departments",
+      "authz.fields:departments?shape=item"
+    ],
+    "readDepartmentsTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.manage",
+      "content.translationState:departments"
+    ],
     "readPage": [
       "authn.identifyUser",
       "authz.require:pages.read",
@@ -843,6 +1136,18 @@
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.translationState:pages"
+    ],
+    "readTeam": [
+      "authn.identifyUser",
+      "authz.require:team.read",
+      "content.get:team?status=published",
+      "authz.fields:team?shape=item"
+    ],
+    "readTeamTranslationState": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "content.translationState:team"
     ],
     "reassignRevisionAuthor": [
       "authn.verifyUser:result.reassignTo",
@@ -1123,6 +1428,60 @@
       "events.emit:blog.updated",
       "events.relay"
     ],
+    "restoreDepartmentsFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "content.loadTrash:departments?kind=document",
+      "content.planImport:departments",
+      "content.requireRestorable:departments",
+      {
+        "atomic": [
+          "references.check:departments",
+          "content.createWithId:departments",
+          "content.dropTrash:departments",
+          "revisions.record:departments",
+          "references.index:departments"
+        ]
+      },
+      "events.emit:departments.restoredFromTrash",
+      "events.relay"
+    ],
+    "restoreDepartmentsRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "revisions.restore:departments",
+      {
+        "atomic": [
+          "references.check:departments",
+          "content.update:departments?expectedUpdatedAt=required",
+          "revisions.record:departments",
+          "references.index:departments"
+        ]
+      },
+      "revisions.reportRestore",
+      "events.emit:departments.restored",
+      "events.relay"
+    ],
+    "restoreDepartmentsTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "content.loadTrash:departments?kind=translation",
+      "content.requireRestorable:departments",
+      {
+        "atomic": [
+          "references.check:departments",
+          "content.update:departments?expectedUpdatedAt=required",
+          "content.dropTrash:departments",
+          "revisions.record:departments",
+          "references.index:departments"
+        ]
+      },
+      "events.emit:departments.updated",
+      "events.relay"
+    ],
     "restoreMedia": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1206,6 +1565,63 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
+      "events.relay"
+    ],
+    "restoreTeamFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "content.loadTrash:team?kind=document",
+      "content.planImport:team",
+      "content.requireRestorable:team?liveField=status&live=published",
+      "validate.sanitizeHtml:bio",
+      {
+        "atomic": [
+          "references.check:team",
+          "content.createWithId:team",
+          "content.dropTrash:team",
+          "revisions.record:team",
+          "references.index:team"
+        ]
+      },
+      "events.emit:team.restoredFromTrash",
+      "events.relay"
+    ],
+    "restoreTeamRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "revisions.restore:team",
+      "validate.sanitizeHtml:bio",
+      {
+        "atomic": [
+          "references.check:team",
+          "content.update:team?expectedUpdatedAt=required",
+          "revisions.record:team",
+          "references.index:team"
+        ]
+      },
+      "revisions.reportRestore",
+      "events.emit:team.restored",
+      "events.relay"
+    ],
+    "restoreTeamTranslationFromTrash": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "content.loadTrash:team?kind=translation",
+      "content.requireRestorable:team?liveField=status&live=published",
+      "validate.sanitizeHtml:bio",
+      {
+        "atomic": [
+          "references.check:team",
+          "content.update:team?expectedUpdatedAt=required",
+          "content.dropTrash:team",
+          "revisions.record:team",
+          "references.index:team"
+        ]
+      },
+      "events.emit:team.updated",
       "events.relay"
     ],
     "resumeImages": [
@@ -1377,11 +1793,51 @@
       "media.syncPublic",
       "images.syncPublic"
     ],
+    "teamDependents": [
+      "delivery.markDependents:team"
+    ],
+    "teamReferrers": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "references.referrers:team?deletedBy=deleteTeam",
+      "content.translationRefusals:team?deletedBy=deleteTeamTranslation"
+    ],
+    "teamReferrersMany": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "references.referrersMany:team?deletedBy=deleteTeam"
+    ],
+    "teamRevision": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "revisions.read:team"
+    ],
+    "teamRevisions": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "revisions.list:team"
+    ],
+    "teamTypeStatus": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.manage",
+      "delivery.readTypeStatus:team"
+    ],
     "touchBlogPresence": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
       "presence.touch:blog"
+    ],
+    "touchDepartmentsPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "presence.touch:departments"
     ],
     "touchPagePresence": [
       "authn.requireUser",
@@ -1400,6 +1856,12 @@
       "authz.requireRole",
       "authz.require:settings.write",
       "presence.touch:settings"
+    ],
+    "touchTeamPresence": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "presence.touch:team"
     ],
     "trashMedia": [
       "authn.requireUser",
@@ -1453,6 +1915,21 @@
       "events.emit:blog.updated",
       "events.relay"
     ],
+    "updateDepartments": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      {
+        "atomic": [
+          "references.check:departments",
+          "content.update:departments?expectedUpdatedAt=required",
+          "revisions.record:departments",
+          "references.index:departments"
+        ]
+      },
+      "events.emit:departments.updated",
+      "events.relay"
+    ],
     "updateMedia": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1481,6 +1958,22 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
+      "events.relay"
+    ],
+    "updateTeam": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "validate.sanitizeHtml:bio",
+      {
+        "atomic": [
+          "references.check:team",
+          "content.update:team?expectedUpdatedAt=required",
+          "revisions.record:team",
+          "references.index:team"
+        ]
+      },
+      "events.emit:team.updated",
       "events.relay"
     ],
     "updateUser": [
@@ -1973,12 +2466,116 @@
       "pipeline": "deleteBlogTranslation"
     },
     {
+      "http": "GET /team",
+      "pipeline": "listTeam"
+    },
+    {
+      "http": "GET /admin/team",
+      "pipeline": "listAllTeam"
+    },
+    {
+      "http": "GET /admin/team/:id",
+      "pipeline": "readAnyTeam"
+    },
+    {
+      "http": "GET /team/:id",
+      "pipeline": "readTeam"
+    },
+    {
+      "http": "POST /team",
+      "pipeline": "createTeam"
+    },
+    {
+      "http": "PATCH /team/:id",
+      "pipeline": "updateTeam"
+    },
+    {
+      "http": "DELETE /team/:id",
+      "pipeline": "deleteTeam"
+    },
+    {
+      "http": "GET /admin/translations/of/team",
+      "pipeline": "listTeamTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/team/:id",
+      "pipeline": "readTeamTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/team/:id/:locale/current",
+      "pipeline": "markTeamTranslationCurrent"
+    },
+    {
+      "http": "DELETE /team/:id/translations/:locale",
+      "pipeline": "deleteTeamTranslation"
+    },
+    {
+      "http": "GET /departments",
+      "pipeline": "listDepartments"
+    },
+    {
+      "http": "GET /admin/departments",
+      "pipeline": "listAllDepartments"
+    },
+    {
+      "http": "GET /admin/departments/:id",
+      "pipeline": "readAnyDepartments"
+    },
+    {
+      "http": "GET /departments/:id",
+      "pipeline": "readDepartments"
+    },
+    {
+      "http": "POST /departments",
+      "pipeline": "createDepartments"
+    },
+    {
+      "http": "PATCH /departments/:id",
+      "pipeline": "updateDepartments"
+    },
+    {
+      "http": "DELETE /departments/:id",
+      "pipeline": "deleteDepartments"
+    },
+    {
+      "http": "GET /admin/translations/of/departments",
+      "pipeline": "listDepartmentsTranslationStates"
+    },
+    {
+      "http": "GET /admin/translations/of/departments/:id",
+      "pipeline": "readDepartmentsTranslationState"
+    },
+    {
+      "http": "POST /admin/translations/of/departments/:id/:locale/current",
+      "pipeline": "markDepartmentsTranslationCurrent"
+    },
+    {
+      "http": "DELETE /departments/:id/translations/:locale",
+      "pipeline": "deleteDepartmentsTranslation"
+    },
+    {
       "http": "GET /admin/references/to/blog",
       "pipeline": "blogReferrersMany"
     },
     {
       "http": "GET /admin/references/to/blog/:id",
       "pipeline": "blogReferrers"
+    },
+    {
+      "http": "GET /admin/references/to/team",
+      "pipeline": "teamReferrersMany"
+    },
+    {
+      "http": "GET /admin/references/to/team/:id",
+      "pipeline": "teamReferrers"
+    },
+    {
+      "http": "GET /admin/references/to/departments",
+      "pipeline": "departmentsReferrersMany"
+    },
+    {
+      "http": "GET /admin/references/to/departments/:id",
+      "pipeline": "departmentsReferrers"
     },
     {
       "event": "page.created",
@@ -2093,6 +2690,54 @@
       "pipeline": "blogDependents"
     },
     {
+      "event": "team.created",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "team.updated",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "team.deleted",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "team.restored",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "team.restoredFromTrash",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "team.translationRemoved",
+      "pipeline": "teamDependents"
+    },
+    {
+      "event": "departments.created",
+      "pipeline": "departmentsDependents"
+    },
+    {
+      "event": "departments.updated",
+      "pipeline": "departmentsDependents"
+    },
+    {
+      "event": "departments.deleted",
+      "pipeline": "departmentsDependents"
+    },
+    {
+      "event": "departments.restored",
+      "pipeline": "departmentsDependents"
+    },
+    {
+      "event": "departments.restoredFromTrash",
+      "pipeline": "departmentsDependents"
+    },
+    {
+      "event": "departments.translationRemoved",
+      "pipeline": "departmentsDependents"
+    },
+    {
       "event": "settings.updated",
       "pipeline": "settingsDependents"
     },
@@ -2151,6 +2796,14 @@
     {
       "http": "GET /admin/delivery-status/blog",
       "pipeline": "blogTypeStatus"
+    },
+    {
+      "http": "GET /admin/delivery-status/team",
+      "pipeline": "teamTypeStatus"
+    },
+    {
+      "http": "GET /admin/delivery-status/departments",
+      "pipeline": "departmentsTypeStatus"
     },
     {
       "http": "POST /admin/redirects/match",
@@ -2277,6 +2930,38 @@
       "pipeline": "restoreBlogRevision"
     },
     {
+      "http": "GET /admin/team/:id/revisions",
+      "pipeline": "teamRevisions"
+    },
+    {
+      "http": "GET /admin/team/:id/revisions/:revisionId",
+      "pipeline": "teamRevision"
+    },
+    {
+      "http": "PATCH /admin/team/:id/revisions/:revisionId",
+      "pipeline": "labelTeamRevision"
+    },
+    {
+      "http": "POST /admin/team/:id/revisions/:revisionId/restore",
+      "pipeline": "restoreTeamRevision"
+    },
+    {
+      "http": "GET /admin/departments/:id/revisions",
+      "pipeline": "departmentsRevisions"
+    },
+    {
+      "http": "GET /admin/departments/:id/revisions/:revisionId",
+      "pipeline": "departmentsRevision"
+    },
+    {
+      "http": "PATCH /admin/departments/:id/revisions/:revisionId",
+      "pipeline": "labelDepartmentsRevision"
+    },
+    {
+      "http": "POST /admin/departments/:id/revisions/:revisionId/restore",
+      "pipeline": "restoreDepartmentsRevision"
+    },
+    {
       "http": "GET /admin/pages/trash",
       "pipeline": "listPagesTrash"
     },
@@ -2317,6 +3002,46 @@
       "pipeline": "restoreBlogTranslationFromTrash"
     },
     {
+      "http": "GET /admin/team/trash",
+      "pipeline": "listTeamTrash"
+    },
+    {
+      "http": "POST /admin/team/trash/purge",
+      "pipeline": "purgeTeamTrash"
+    },
+    {
+      "http": "POST /admin/team/trash/empty",
+      "pipeline": "emptyTeamTrash"
+    },
+    {
+      "http": "POST /admin/team/trash/:entry/restore",
+      "pipeline": "restoreTeamFromTrash"
+    },
+    {
+      "http": "POST /admin/team/trash/:entry/restore-translation",
+      "pipeline": "restoreTeamTranslationFromTrash"
+    },
+    {
+      "http": "GET /admin/departments/trash",
+      "pipeline": "listDepartmentsTrash"
+    },
+    {
+      "http": "POST /admin/departments/trash/purge",
+      "pipeline": "purgeDepartmentsTrash"
+    },
+    {
+      "http": "POST /admin/departments/trash/empty",
+      "pipeline": "emptyDepartmentsTrash"
+    },
+    {
+      "http": "POST /admin/departments/trash/:entry/restore",
+      "pipeline": "restoreDepartmentsFromTrash"
+    },
+    {
+      "http": "POST /admin/departments/trash/:entry/restore-translation",
+      "pipeline": "restoreDepartmentsTranslationFromTrash"
+    },
+    {
       "event": "user.deleted",
       "pipeline": "anonymizeTrashActor"
     },
@@ -2355,6 +3080,22 @@
     {
       "http": "DELETE /blog/:id/presence",
       "pipeline": "leaveBlogPresence"
+    },
+    {
+      "http": "POST /team/:id/presence",
+      "pipeline": "touchTeamPresence"
+    },
+    {
+      "http": "DELETE /team/:id/presence",
+      "pipeline": "leaveTeamPresence"
+    },
+    {
+      "http": "POST /departments/:id/presence",
+      "pipeline": "touchDepartmentsPresence"
+    },
+    {
+      "http": "DELETE /departments/:id/presence",
+      "pipeline": "leaveDepartmentsPresence"
     },
     {
       "http": "POST /settings/presence",

@@ -232,6 +232,7 @@ function requestsFor(s: Seeded): Record<string, string[]> {
     "GET /llms.txt": ["/llms.txt"],
     "GET /llms-full.txt": ["/llms-full.txt"],
     "GET /_search/:file": ["/_search/de.json"],
+    "GET /_data/:collection/:file": ["/_data/team/de.json", "/_data/departments/en.json"],
   };
 }
 
@@ -290,7 +291,7 @@ describe("the playground preset: what a caller without a session receives", () =
     expect(anonymousPipelines(config, manifest).map((p) => p.name).sort()).toEqual(
       [
         "downloadMedia", "getMedia", "getSettings", "listBlog", "listMedia", "listPages", "readBlog", "readPage", "renderRedirects", "resolveBlog", "resolvePage",
-        "serveImageVariant", "serveLlmsFullTxt", "serveLlmsTxt", "serveMediaFile", "serveRobotsTxt", "serveSearchIndex", "serveSitemapXml",
+        "serveData", "serveImageVariant", "serveLlmsFullTxt", "serveLlmsTxt", "serveMediaFile", "serveRobotsTxt", "serveSearchIndex", "serveSitemapXml",
       ],
     );
   });

@@ -1231,6 +1231,477 @@
           "path": "/admin/blog/trash/empty"
         }
       }
+    },
+    {
+      "name": "team",
+      "mode": "multi",
+      "translatable": true,
+      "routed": false,
+      "published": false,
+      "hasSlug": false,
+      "seo": false,
+      "status": true,
+      "layoutField": false,
+      "blocks": {
+        "enabled": false
+      },
+      "editor": "fields",
+      "nav": true,
+      "placement": "rail",
+      "label": {
+        "singular": {
+          "en": "Person",
+          "de": "Person"
+        },
+        "plural": {
+          "en": "Team",
+          "de": "Team"
+        },
+        "new": {
+          "en": "New person",
+          "de": "Neue Person"
+        }
+      },
+      "icon": "users",
+      "fields": {
+        "name": {
+          "required": true,
+          "unique": false,
+          "localized": false,
+          "label": "Name",
+          "type": "text"
+        },
+        "role": {
+          "required": false,
+          "unique": false,
+          "localized": true,
+          "label": {
+            "en": "Role",
+            "de": "Funktion"
+          },
+          "type": "text"
+        },
+        "bio": {
+          "required": false,
+          "unique": false,
+          "localized": true,
+          "label": {
+            "en": "About",
+            "de": "Über die Person"
+          },
+          "type": "richtext"
+        },
+        "photo": {
+          "required": false,
+          "unique": false,
+          "localized": false,
+          "label": {
+            "en": "Photo",
+            "de": "Foto"
+          },
+          "type": "media",
+          "single": true,
+          "options": {
+            "accept": "image"
+          }
+        },
+        "department": {
+          "required": false,
+          "unique": false,
+          "localized": false,
+          "label": {
+            "en": "Department",
+            "de": "Abteilung"
+          },
+          "type": "relation",
+          "single": true,
+          "relation": {
+            "collection": "departments",
+            "many": false,
+            "labelField": "name"
+          }
+        },
+        "profile": {
+          "required": false,
+          "unique": false,
+          "localized": false,
+          "label": {
+            "en": "Own page",
+            "de": "Eigene Seite"
+          },
+          "type": "relation",
+          "single": true,
+          "relation": {
+            "collection": "pages",
+            "many": false,
+            "labelField": "title"
+          }
+        },
+        "phone": {
+          "required": false,
+          "unique": false,
+          "localized": false,
+          "label": {
+            "en": "Internal phone",
+            "de": "Interne Telefonnummer"
+          },
+          "type": "text"
+        },
+        "status": {
+          "required": true,
+          "unique": false,
+          "localized": true,
+          "label": "Status",
+          "type": "choice",
+          "options": {
+            "choices": [
+              {
+                "value": "draft",
+                "label": {
+                  "en": "Draft",
+                  "de": "Entwurf"
+                }
+              },
+              {
+                "value": "finished",
+                "label": {
+                  "en": "Finished",
+                  "de": "Fertig"
+                }
+              },
+              {
+                "value": "published",
+                "label": {
+                  "en": "Published",
+                  "de": "Veröffentlicht"
+                }
+              }
+            ],
+            "display": "select"
+          }
+        }
+      },
+      "fieldLayout": [
+        {
+          "kind": "row",
+          "fields": [
+            "name",
+            "status"
+          ],
+          "tracks": [
+            2,
+            1
+          ]
+        },
+        {
+          "kind": "row",
+          "fields": [
+            "role",
+            "department"
+          ],
+          "tracks": [
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "row",
+          "fields": [
+            "photo"
+          ],
+          "tracks": [
+            1
+          ]
+        },
+        {
+          "kind": "row",
+          "fields": [
+            "bio"
+          ],
+          "tracks": [
+            1
+          ]
+        },
+        {
+          "kind": "row",
+          "fields": [
+            "profile",
+            "phone"
+          ],
+          "tracks": [
+            1,
+            1
+          ]
+        }
+      ],
+      "workflow": {
+        "field": "status",
+        "live": "published",
+        "draft": "draft",
+        "done": "finished"
+      },
+      "actions": [],
+      "capabilities": {
+        "list": {
+          "method": "GET",
+          "path": "/team"
+        },
+        "listAll": {
+          "method": "GET",
+          "path": "/admin/team"
+        },
+        "read": {
+          "method": "GET",
+          "path": "/team/:id"
+        },
+        "readAny": {
+          "method": "GET",
+          "path": "/admin/team/:id"
+        },
+        "create": {
+          "method": "POST",
+          "path": "/team"
+        },
+        "update": {
+          "method": "PATCH",
+          "path": "/team/:id"
+        },
+        "delete": {
+          "method": "DELETE",
+          "path": "/team/:id"
+        },
+        "deleteTranslation": {
+          "method": "DELETE",
+          "path": "/team/:id/translations/:locale"
+        },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/team/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/team"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/team/:id/:locale/current"
+        },
+        "revisions": {
+          "method": "GET",
+          "path": "/admin/team/:id/revisions"
+        },
+        "revision": {
+          "method": "GET",
+          "path": "/admin/team/:id/revisions/:revisionId"
+        },
+        "labelRevision": {
+          "method": "PATCH",
+          "path": "/admin/team/:id/revisions/:revisionId"
+        },
+        "restoreRevision": {
+          "method": "POST",
+          "path": "/admin/team/:id/revisions/:revisionId/restore"
+        },
+        "referrers": {
+          "method": "GET",
+          "path": "/admin/references/to/team/:id"
+        },
+        "referrersMany": {
+          "method": "GET",
+          "path": "/admin/references/to/team"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/team/:id/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/team/:id/presence"
+        },
+        "trash": {
+          "method": "GET",
+          "path": "/admin/team/trash"
+        },
+        "restoreFromTrash": {
+          "method": "POST",
+          "path": "/admin/team/trash/:entry/restore"
+        },
+        "restoreTranslationFromTrash": {
+          "method": "POST",
+          "path": "/admin/team/trash/:entry/restore-translation"
+        },
+        "purgeTrash": {
+          "method": "POST",
+          "path": "/admin/team/trash/purge"
+        },
+        "emptyTrash": {
+          "method": "POST",
+          "path": "/admin/team/trash/empty"
+        }
+      }
+    },
+    {
+      "name": "departments",
+      "mode": "multi",
+      "translatable": true,
+      "routed": false,
+      "published": false,
+      "hasSlug": false,
+      "seo": false,
+      "status": false,
+      "layoutField": false,
+      "blocks": {
+        "enabled": false
+      },
+      "editor": "fields",
+      "nav": true,
+      "placement": "rail",
+      "label": {
+        "singular": {
+          "en": "Department",
+          "de": "Abteilung"
+        },
+        "plural": {
+          "en": "Departments",
+          "de": "Abteilungen"
+        },
+        "new": {
+          "en": "New department",
+          "de": "Neue Abteilung"
+        }
+      },
+      "icon": "folder",
+      "fields": {
+        "name": {
+          "required": true,
+          "unique": false,
+          "localized": true,
+          "label": "Name",
+          "type": "text"
+        },
+        "floor": {
+          "required": false,
+          "unique": false,
+          "localized": false,
+          "label": {
+            "en": "Floor",
+            "de": "Stockwerk"
+          },
+          "type": "number"
+        }
+      },
+      "fieldLayout": [
+        {
+          "kind": "row",
+          "fields": [
+            "name",
+            "floor"
+          ],
+          "tracks": [
+            2,
+            1
+          ]
+        }
+      ],
+      "actions": [],
+      "capabilities": {
+        "list": {
+          "method": "GET",
+          "path": "/departments"
+        },
+        "listAll": {
+          "method": "GET",
+          "path": "/admin/departments"
+        },
+        "read": {
+          "method": "GET",
+          "path": "/departments/:id"
+        },
+        "readAny": {
+          "method": "GET",
+          "path": "/admin/departments/:id"
+        },
+        "create": {
+          "method": "POST",
+          "path": "/departments"
+        },
+        "update": {
+          "method": "PATCH",
+          "path": "/departments/:id"
+        },
+        "delete": {
+          "method": "DELETE",
+          "path": "/departments/:id"
+        },
+        "deleteTranslation": {
+          "method": "DELETE",
+          "path": "/departments/:id/translations/:locale"
+        },
+        "translationState": {
+          "method": "GET",
+          "path": "/admin/translations/of/departments/:id"
+        },
+        "translationStates": {
+          "method": "GET",
+          "path": "/admin/translations/of/departments"
+        },
+        "markTranslationCurrent": {
+          "method": "POST",
+          "path": "/admin/translations/of/departments/:id/:locale/current"
+        },
+        "revisions": {
+          "method": "GET",
+          "path": "/admin/departments/:id/revisions"
+        },
+        "revision": {
+          "method": "GET",
+          "path": "/admin/departments/:id/revisions/:revisionId"
+        },
+        "labelRevision": {
+          "method": "PATCH",
+          "path": "/admin/departments/:id/revisions/:revisionId"
+        },
+        "restoreRevision": {
+          "method": "POST",
+          "path": "/admin/departments/:id/revisions/:revisionId/restore"
+        },
+        "referrers": {
+          "method": "GET",
+          "path": "/admin/references/to/departments/:id"
+        },
+        "referrersMany": {
+          "method": "GET",
+          "path": "/admin/references/to/departments"
+        },
+        "presence": {
+          "method": "POST",
+          "path": "/departments/:id/presence"
+        },
+        "leavePresence": {
+          "method": "DELETE",
+          "path": "/departments/:id/presence"
+        },
+        "trash": {
+          "method": "GET",
+          "path": "/admin/departments/trash"
+        },
+        "restoreFromTrash": {
+          "method": "POST",
+          "path": "/admin/departments/trash/:entry/restore"
+        },
+        "restoreTranslationFromTrash": {
+          "method": "POST",
+          "path": "/admin/departments/trash/:entry/restore-translation"
+        },
+        "purgeTrash": {
+          "method": "POST",
+          "path": "/admin/departments/trash/purge"
+        },
+        "emptyTrash": {
+          "method": "POST",
+          "path": "/admin/departments/trash/empty"
+        }
+      }
     }
   ],
   "homeSlug": "home",

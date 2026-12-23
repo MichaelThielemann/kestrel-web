@@ -63,6 +63,26 @@ export const contentTypes = {
       days: { type: "dateRange" },
     },
   },
+  team: {
+    kind: "multi",
+    fields: {
+      name: { type: "text", required: true },
+      role: { type: "text", localized: true },
+      bio: { type: "richtext", localized: true },
+      photo: { type: "ref", to: "media" },
+      department: { type: "ref", to: "departments" },
+      profile: { type: "ref", to: "pages" },
+      phone: { type: "text" },
+      status: { type: "enum", options: ["draft", "finished", "published"], required: true, localized: true },
+    },
+  },
+  departments: {
+    kind: "multi",
+    fields: {
+      name: { type: "text", required: true, localized: true },
+      floor: { type: "number" },
+    },
+  },
 } satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;
 
 export type ContentTypeName = keyof typeof contentTypes;

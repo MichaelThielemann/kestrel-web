@@ -2,6 +2,23 @@
 // Regenerate with `pnpm generate:api-types`.
 
 export interface paths {
+    "/_data/{collection}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Answer the data file params.file (`<locale>.json` or `<locale>.<part>.json`) of the collection params.collection as an export would write it now, built from the stored documents, as application/json with its sha256 as ETag and `cache-control: no-cache`; no permission check (the file is public) → Keep only the indexFile fields the caller may see: anonymousFields.indexFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for indexFile, else the union of its roles' grants and the anonymous one */
+        get: operations["serveData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_search/{file}": {
         parameters: {
             query?: never;
@@ -3076,11 +3093,8 @@ export interface components {
             path: string;
             /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
             provenance: {
-                at?: number;
-                model?: string;
                 /** @enum {string} */
                 origin: "human" | "ai" | "mixed" | "unknown";
-                tool?: string;
             };
             size: number;
             /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
@@ -3091,8 +3105,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
                 description: {
                     /**
@@ -3100,8 +3112,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
                 title: {
                     /**
@@ -3109,8 +3119,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
             };
             title: string | null;
@@ -3420,11 +3428,8 @@ export interface components {
                 path: string;
                 /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
                 provenance: {
-                    at?: number;
-                    model?: string;
                     /** @enum {string} */
                     origin: "human" | "ai" | "mixed" | "unknown";
-                    tool?: string;
                 };
                 size: number;
                 /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
@@ -3435,8 +3440,6 @@ export interface components {
                          * @enum {string}
                          */
                         kind: "ai" | "mixed";
-                        model: string;
-                        tool: string;
                     } | null;
                     description: {
                         /**
@@ -3444,8 +3447,6 @@ export interface components {
                          * @enum {string}
                          */
                         kind: "ai" | "mixed";
-                        model: string;
-                        tool: string;
                     } | null;
                     title: {
                         /**
@@ -3453,8 +3454,6 @@ export interface components {
                          * @enum {string}
                          */
                         kind: "ai" | "mixed";
-                        model: string;
-                        tool: string;
                     } | null;
                 };
                 title: string | null;
@@ -3956,11 +3955,8 @@ export interface components {
             path: string;
             /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
             provenance: {
-                at?: number;
-                model?: string;
                 /** @enum {string} */
                 origin: "human" | "ai" | "mixed" | "unknown";
-                tool?: string;
             };
             size: number;
             /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
@@ -3971,8 +3967,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
                 description: {
                     /**
@@ -3980,8 +3974,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
                 title: {
                     /**
@@ -3989,8 +3981,6 @@ export interface components {
                      * @enum {string}
                      */
                     kind: "ai" | "mixed";
-                    model: string;
-                    tool: string;
                 } | null;
             };
             title: string | null;
@@ -4044,6 +4034,67 @@ export type SchemaSetMediaFraming = components['schemas']['setMediaFraming'];
 export type SchemaSetMediaFramingAnonymous = components['schemas']['setMediaFraming.anonymous'];
 export type $defs = Record<string, never>;
 export interface operations {
+    serveData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description the file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description no field grant on indexFile for a caller without an identity or a configured role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the collection is not in `data.collections`, or it has no part of this name */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the documents could not be read */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     serveSearchIndex: {
         parameters: {
             query?: never;

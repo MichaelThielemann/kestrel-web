@@ -84,5 +84,14 @@ export const SEARCH_INDEX_PATH = "/_search";
 /** The route of a search index file, such as `GET /_search/de.json`, which the site root answers too. */
 export const SEARCH_INDEX_ROUTE = "GET /_search/:file";
 
+/** The pipeline that answers a data file, `delivery.readData`. */
+export const DATA_FILE_PIPELINE = "serveData";
+
+/** The folder the data files are served under; reserved for them while the preset writes any. */
+export const DATA_FILE_PATH = "/_data";
+
+/** The route of a data file, such as `GET /_data/team/de.json`, which the site root answers too. */
+export const DATA_FILE_ROUTE = "GET /_data/:collection/:file";
+
 /** The change an event name carries when a deleted entry is restored from the trash, as in `page.restoredFromTrash`; `restored` belongs to restoring a revision. */
 export const RESTORED_FROM_TRASH_CHANGE = "restoredFromTrash";

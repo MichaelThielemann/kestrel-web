@@ -5,7 +5,7 @@ import { BLOCK_ALIASES_FIELD } from "../collections-ui/serialize";
 import { isRoutedCollection } from "./capabilities";
 import { collectionPipelines, isGenericCollection } from "./collections";
 import { mountedCollections, parentFieldOf } from "./paths";
-import { INDEX_FILE_PIPELINES, routedPipelineNames, SEARCH_INDEX_PIPELINE } from "./delivery-names";
+import { DATA_FILE_PIPELINE, INDEX_FILE_PIPELINES, routedPipelineNames, SEARCH_INDEX_PIPELINE } from "./delivery-names";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import type { Feature } from "./checkPreset";
@@ -17,7 +17,7 @@ export type FieldCutShape = "item" | "list" | "array" | "file";
 /** Resource → field paths, the shape of `authz-roles`' `anonymousFields`. */
 export type FieldGrants = Record<string, string[]>;
 
-const MEDIA_FIELDS = ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance", "textOrigin"];
+const MEDIA_FIELDS = ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance.origin", "textOrigin.alt.kind", "textOrigin.title.kind", "textOrigin.description.kind"];
 const IMAGE_FIELDS = ["focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"];
 const FILE_HEADERS = ["headers.cache-control", "headers.x-content-provenance"];
 const FILE_ETAG = "headers.etag";
@@ -25,7 +25,7 @@ const VARIANT_HEADER = "headers.x-kestrel-variant";
 const REDIRECT_RULE_FIELDS = ["from", "pattern", "target", "status"];
 const INDEX_FILE_RESOURCE = "indexFile";
 const INDEX_FILE_HEADERS = ["headers.cache-control", "headers.etag"];
-const FILE_PIPELINES: readonly string[] = [...Object.values(INDEX_FILE_PIPELINES), SEARCH_INDEX_PIPELINE];
+const FILE_PIPELINES: readonly string[] = [...Object.values(INDEX_FILE_PIPELINES), SEARCH_INDEX_PIPELINE, DATA_FILE_PIPELINE];
 const LOCALE_MEMBERS = ["_locales", "_translations"];
 const MEDIA_READ = "media.read";
 const FIELD_STEP = "authz.fields:";
@@ -99,12 +99,12 @@ const FEATURE_READS: Readonly<Record<string, Feature>> = {
  * The resources the preset's public reads end with a cut for once `changes` apply: a read that is excluded
  * cuts nothing, an overridden one cuts what its last step cuts, and a read whose feature is off does not exist.
  */
-export function presetCutResources(collections: Record<string, CollectionModel>, features: readonly Feature[], changes: PipelineChanges = {}, search = false): Set<string> {
+export function presetCutResources(collections: Record<string, CollectionModel>, features: readonly Feature[], changes: PipelineChanges = {}, search = false, data = false): Set<string> {
   const excluded = new Set(changes.exclude ?? []);
   const resources = new Set<string>();
   for (const [name, step] of Object.entries(fieldCutSteps(collections))) {
     const feature = FEATURE_READS[name];
-    if (excluded.has(name) || (name === SEARCH_INDEX_PIPELINE && !search) || (feature !== undefined && !features.includes(feature))) continue;
+    if (excluded.has(name) || (name === SEARCH_INDEX_PIPELINE && !search) || (name === DATA_FILE_PIPELINE && !data) || (feature !== undefined && !features.includes(feature))) continue;
     const override = changes.overrides?.[name];
     const resource = fieldStepResource(override === undefined ? step : pipelineSteps(override).at(-1));
     if (resource !== undefined) resources.add(resource);
@@ -126,12 +126,13 @@ export interface FieldGrantModel {
  * its `id`, the locale members when the model has locales, the resolved links and the redirect hit on pages,
  * the public paths (`_paths`) on a routed collection, never the parent field of pages, never a `blockAliases`
  * field (the page builder's editor-only block aliases, on any collection that declares one);
- * the resolved links on settings; the public media fields, with the focus and the variant fields under `images`; the file
+ * the resolved links on settings; the public media fields, of a file's origin only who made it (`provenance.origin`) and the part an AI had in each
+ * text (`textOrigin.<text>.kind`), with the focus and the variant fields under `images`; the file
  * headers (with `fileEtag`, the `etag` that media-default sends once originals can be replaced); the redirect rules' fields; the index files' `etag` and `cache-control` headers. Only members a read declares are named, so every path passes
  * `authz-roles`' boot check.
  */
-export function anonymousFieldGrants(model: FieldGrantModel, features: readonly Feature[], anonymous: readonly string[], changes: PipelineChanges = {}, fileEtag = false, search = false): FieldGrants {
-  const cut = presetCutResources(model.types, features, changes, search);
+export function anonymousFieldGrants(model: FieldGrantModel, features: readonly Feature[], anonymous: readonly string[], changes: PipelineChanges = {}, fileEtag = false, search = false, data = false): FieldGrants {
+  const cut = presetCutResources(model.types, features, changes, search, data);
   const images = features.includes("images");
   const redirects = features.includes("redirects");
   const localized = model.locales !== undefined;

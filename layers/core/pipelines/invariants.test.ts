@@ -73,9 +73,9 @@ describe("featureOrder", () => {
 });
 
 const searchingModules = allModules.map((entry) => {
-  if (entry.use === "@michaelthielemann/kestrel-delivery-static") return { ...entry, config: { search: { enabled: true }, dependencies: { render: "events" } } };
+  if (entry.use === "@michaelthielemann/kestrel-delivery-static") return { ...entry, config: { search: { enabled: true }, data: { collections: { pages: { liveWhen: { status: "published" }, fields: ["title"] } } }, dependencies: { render: "events" } } };
   if (entry.use !== "@michaelthielemann/kestrel-events-queue") return entry;
-  return { ...entry, config: { lanes: { ...lanesFor(featureOrder, { search: true, replaceOriginals: true }), ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } };
+  return { ...entry, config: { lanes: { ...lanesFor(featureOrder, { search: true, data: true, replaceOriginals: true }), ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } };
 });
 
 describe("staticPipelineNames", () => {

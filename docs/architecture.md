@@ -641,7 +641,7 @@ today, so that granting `<name>.read` later needs nothing else:
 | `downloadMedia`, `serveMediaFile`, `serveImageVariant` | `authz.fields:mediaFile?shape=file` |
 | `renderRedirects` | `authz.fields:redirectRules?shape=array` |
 | `getRedirects` | `authz.fields:redirects?shape=item` |
-| `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` | `authz.fields:indexFile?shape=file` |
+| `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt`, `serveSearchIndex`, `serveData` | `authz.fields:indexFile?shape=file` |
 | each collection's `list<Name>`, `read<Name>`, `get<Name>` | `authz.fields:<name>?shape=list` / `item` / `item` |
 
 The step therefore follows `images.attach` and `redirects.lookup`. An override replaces the step list whole
@@ -655,13 +655,13 @@ permission `anonymous` holds (`<type>.read`, `media.read` for `media` and `media
 `_locales` and `_translations` when the model has locales; on `pages` also `_locale` (with locales),
 `_links` and, with `redirects`, `redirect` (the hit `resolvePage` can answer early); on `settings` also
 `_links`; the public media fields (`id`, `path`, `filename`, `contentType`, `size`, `width`, `height`,
-`alt`, `title`, `description`, `provenance`) and, with `images`, `focus`, `variants[].size`, `.width`, `.height`,
+`alt`, `title`, `description`, `provenance.origin` and `textOrigin.<text>.kind` of the three texts) and, with `images`, `focus`, `variants[].size`, `.width`, `.height`,
 `.format`, `.path` and `.crop`, and `framing.width` and `.height`; the file headers `cache-control`, `x-content-provenance` and, with `images`,
 `x-kestrel-variant`; with `redirects`, the redirect rules' `from`, `pattern`, `target` and `status`; with `delivery`, the
 index files' headers `etag` and `cache-control`, which no permission gates. It names only
 members a read declares, so every path passes kestrel's check. What it leaves out is cut for anonymous
-callers: a document's `createdAt` and `updatedAt`, a media item's `folder`, timestamps, `available`,
-`variantCounts` and the rest of `framing`, a variant's `bytes` and `state`, any other file header, and — on every collection,
+callers: a document's `createdAt` and `updatedAt`, a media item's `folder`, timestamps, the tool and the
+model behind it or its texts, `available`, `variantCounts` and the rest of `framing`, a variant's `bytes` and `state`, any other file header, and — on every collection,
 unconditionally — a field named `blockAliases` (see "Page builder"). `roles.anonymousFields`
 replaces the grant of a resource it names (an empty list removes it), and `roles.fields` is passed through.
 
@@ -2889,7 +2889,8 @@ answers every request with the full body; neither it nor kestrel's h3 adapter an
 304, so the `ETag` is informational. `asset-404` and the routes match the four unprefixed paths, so the files
 are answered only while `app.baseURL` is `/`; below another base URL they answer 404. The search index files are the
 exception: with `search`, the same handler answers `GET`/`HEAD /_search/:file` below `app.baseURL`, where the browser
-asks for them (`serveSearchIndex`, "Site search").
+asks for them (`serveSearchIndex`, "Site search"), and with `data` it answers `/_data/:collection/:file` the same way
+(`serveData`, "Collections as data files").
 
 Nitro serves the app's public assets (`public/`, and `.output/public` in a build) before any server handler,
 so a `public/robots.txt` of the consumer's own is what the Node server sends at `/robots.txt`. A static host
@@ -2992,7 +2993,7 @@ media field, no timestamp, no user or audit data. Five things keep it so.
    page without its timestamps; `site:locales:<id>:<locale>` is `{ locale, path, current }[]` of published
    siblings; `site:settings:<locale>` holds the five fields of `toSiteSettings`; `media:<id>:<locale>` holds
    what `toPublicMedia()` (`layers/public/app/utils/public-shapes.ts`) keeps: no library folder, no
-   timestamps, no variant counts, no variant state, and an empty `variants` list for an item a preset
+   timestamps, no tool or model behind the file or its texts, no variant counts, no variant state, and an empty `variants` list for an item a preset
    without `images` answers. On the export these transforms change nothing, since the render is
    anonymous; on the Node site, with the derived grants, they keep a signed-in editor's page data equal to
    a visitor's. A consumer who narrows the `pages` grant in `roles.anonymousFields` narrows only the
@@ -3168,6 +3169,22 @@ description field's placeholder and in the SERP preview (`useSiteDescription(loc
 `GET /settings` once per mount and locale; a failed request is not remembered and is retried on the next
 mount or locale change; the preview shows a note instead of the no-description text while the value is missing
 because of a failed request), so an empty field shows what will actually be delivered.
+
+## Collections as data files
+
+`shared/data.ts` is built with `defineCollectionData()` (`layers/core/collection-data/`), whose types know every field
+of the content types; the file imports nothing from the server. `presetModuleConfig({ data })` turns it into
+`data.collections` of `delivery-static` (`deliveryDataConfig`, `pipelines/collection-data.ts`): it adds the live state of
+the workflow, the target type of each referenced entry and the names of the search hits. `features/delivery.ts` reads
+the result off the module list and composes `serveData` (`GET /_data/:collection/:file`, ending in the `indexFile` field
+cut) and, with `eventsQueue`, `refreshData` on `delivery.dataStale` in the lane `data`. `/_data` is reserved like
+`/_search`.
+
+The files are public, and `authz.fields` never sees them. `definePreset({ data })` therefore compares every published
+path with the anonymous grants (`pipelines/collection-data-check.ts`) and stops for one beyond them that
+`confirmPublic` does not name. The names of the published fields come from `publishedDataFields()` of `delivery-static`,
+the function that also builds the files, so the check and the export cannot disagree. A confirmed path is a note of the
+composition: logged at the start and reported by the upgrade tool as `preset/data-public-beyond-grants`.
 
 ## Site search
 

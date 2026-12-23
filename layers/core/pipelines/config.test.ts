@@ -115,7 +115,7 @@ describe("presetModuleConfig with the playground inputs", () => {
           anonymousFields: {
             settings: ["id", "title", "titlePosition", "titleSeparator", "description", "navigation", "_locales", "_translations", "_links"],
             pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "accent", "layout", "_locales", "_translations", "_locale", "_links", "redirect", "_paths", "route.type"],
-            media: ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance", "textOrigin", "focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"],
+            media: ["id", "path", "filename", "contentType", "size", "width", "height", "alt", "title", "description", "provenance.origin", "textOrigin.alt.kind", "textOrigin.title.kind", "textOrigin.description.kind", "focus", "variants[].size", "variants[].width", "variants[].height", "variants[].format", "variants[].path", "variants[].crop", "framing.width", "framing.height"],
             mediaFile: ["headers.cache-control", "headers.x-content-provenance", "headers.x-kestrel-variant"],
             redirectRules: ["from", "pattern", "target", "status"],
             indexFile: ["headers.cache-control", "headers.etag"],
@@ -141,9 +141,9 @@ describe("presetModuleConfig with the playground inputs", () => {
       {
         use: "@michaelthielemann/kestrel-references-default",
         ...preset({
-          targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } },
+          targets: { pages: { content: "pages" }, blog: { content: "blog" }, team: { content: "team" }, departments: { content: "departments" }, media: { media: true } },
           reportVerb: "manage",
-          accept: { "pages.shareImage": ["image/*"] },
+          accept: { "pages.shareImage": ["image/*"], "team.photo": ["image/*"] },
           schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),

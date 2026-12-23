@@ -79,4 +79,35 @@ export default defineCollectionsUi({
       days: { options: { mode: "date", fromLabel: { en: "First day", de: "Erster Tag" }, toLabel: { en: "Last day", de: "Letzter Tag" } } },
     },
   },
+  team: {
+    label: { singular: { en: "Person", de: "Person" }, plural: { en: "Team", de: "Team" }, new: { en: "New person", de: "Neue Person" } },
+    icon: "users",
+    fieldLayout: [
+      { kind: "row", fields: ["name", "status"], tracks: [2, 1] },
+      { kind: "row", fields: ["role", "department"], tracks: [1, 1] },
+      { kind: "row", fields: ["photo"], tracks: [1] },
+      { kind: "row", fields: ["bio"], tracks: [1] },
+      { kind: "row", fields: ["profile", "phone"], tracks: [1, 1] },
+    ],
+    fieldLabels: { name: "Name", role: { en: "Role", de: "Funktion" }, bio: { en: "About", de: "Über die Person" }, photo: { en: "Photo", de: "Foto" }, department: { en: "Department", de: "Abteilung" }, profile: { en: "Own page", de: "Eigene Seite" }, phone: { en: "Internal phone", de: "Interne Telefonnummer" }, status: "Status" },
+    fieldOverrides: {
+      status: {
+        options: {
+          choices: [
+            { value: "draft", label: { en: "Draft", de: "Entwurf" } },
+            { value: "finished", label: { en: "Finished", de: "Fertig" } },
+            { value: "published", label: { en: "Published", de: "Veröffentlicht" } },
+          ],
+          display: "select",
+        },
+      },
+      photo: { options: { accept: "image" } },
+    },
+  },
+  departments: {
+    label: { singular: { en: "Department", de: "Abteilung" }, plural: { en: "Departments", de: "Abteilungen" }, new: { en: "New department", de: "Neue Abteilung" } },
+    icon: "folder",
+    fieldLayout: [{ kind: "row", fields: ["name", "floor"], tracks: [2, 1] }],
+    fieldLabels: { name: "Name", floor: { en: "Floor", de: "Stockwerk" } },
+  },
 }, contentTypes);

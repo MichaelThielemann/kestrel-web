@@ -8,6 +8,13 @@ describe("isMissingAsset", () => {
     for (const path of ["/_search/de.js", "/_search/nested/de.json", "/x/_search/de.json"]) expect(isMissingAsset(path), path).toBe(true);
   });
 
+  it("lets the data files pass to the route that answers them, and nothing else in their folder", () => {
+    expect(isMissingAsset("/_data/team/de.json")).toBe(false);
+    expect(isMissingAsset("/_data/team/de.2.json")).toBe(false);
+    expect(isMissingAsset("/site/_data/team/und.json", { baseURL: "/site/" })).toBe(false);
+    for (const path of ["/_data/de.json", "/_data/team/de.js", "/_data/team/nested/de.json", "/x/_data/team/de.json"]) expect(isMissingAsset(path), path).toBe(true);
+  });
+
   it("404s a path that looks like a static file with no route behind it", () => {
     expect(isMissingAsset("/favicon.png")).toBe(true);
     expect(isMissingAsset("/does-not-exist.css")).toBe(true);

@@ -6,8 +6,9 @@ import type { PresetContext, PresetModuleEntry } from "../base";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { PresetEntry } from "../compose";
-import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames, SEARCH_INDEX_PIPELINE, SEARCH_INDEX_ROUTE, typeStatusPipeline } from "../delivery-names";
+import { DATA_FILE_PIPELINE, DATA_FILE_ROUTE, INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames, SEARCH_INDEX_PIPELINE, SEARCH_INDEX_ROUTE, typeStatusPipeline } from "../delivery-names";
 import type { FeatureModule } from "../index";
+import { dataConfigured } from "../collection-data";
 import { mountedCollections, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
 export { PAGE_DELIVERY_PIPELINES } from "../delivery-names";
@@ -18,6 +19,7 @@ export const REPUBLISH_OUTPUT_PIPELINE = "republishOutput";
 export const REFRESH_LLMS_PIPELINE = "refreshLlms";
 export const REFRESH_INDEXES_PIPELINE = "refreshIndexes";
 export const REFRESH_SEARCH_PIPELINE = "refreshSearch";
+export const REFRESH_DATA_PIPELINE = "refreshData";
 const BUILD_CHECK_PIPELINE = "deliveryBuildCheck";
 const RESUME_STALE_PIPELINE = "resumeStalePages";
 
@@ -170,6 +172,8 @@ export default function delivery(context: PresetContext): FeatureModule {
   triggers.push(...mounted.triggers, ...marking.triggers, ...served.triggers, ...listed.triggers);
   const search = searchConfigured(context.modules);
   if (search) triggers.push({ http: SEARCH_INDEX_ROUTE, pipeline: SEARCH_INDEX_PIPELINE });
+  const data = dataConfigured(context.modules);
+  if (data) triggers.push({ http: DATA_FILE_ROUTE, pipeline: DATA_FILE_PIPELINE });
   const pipelines: FeatureModule["pipelines"] = {
     [PAGE_DELIVERY_PIPELINES.publish]: ["delivery.publish:pages", REQUEST_INDEXES_STEP],
     [PAGE_DELIVERY_PIPELINES.unpublish]: ["delivery.unpublish:pages", REQUEST_INDEXES_STEP],
@@ -188,6 +192,7 @@ export default function delivery(context: PresetContext): FeatureModule {
     ...served.pipelines,
     ...listed.pipelines,
     ...(search ? { [SEARCH_INDEX_PIPELINE]: ["delivery.readSearchIndex"] } : {}),
+    ...(data ? { [DATA_FILE_PIPELINE]: ["delivery.readData"] } : {}),
   };
   if (context.eventsQueued) {
     pipelines[REPUBLISH_OUTPUT_PIPELINE] = ["delivery.republishOutput"];
@@ -201,6 +206,10 @@ export default function delivery(context: PresetContext): FeatureModule {
     if (search) {
       pipelines[REFRESH_SEARCH_PIPELINE] = ["delivery.exportSearchIndex"];
       triggers.push({ event: "delivery.searchStale", pipeline: REFRESH_SEARCH_PIPELINE });
+    }
+    if (data) {
+      pipelines[REFRESH_DATA_PIPELINE] = ["delivery.exportData"];
+      triggers.push({ event: "delivery.dataStale", pipeline: REFRESH_DATA_PIPELINE });
     }
   }
   return {

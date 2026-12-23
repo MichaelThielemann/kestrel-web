@@ -45,7 +45,7 @@ export function useStaleStatus() {
   const announcement = ref('')
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
-  const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true, search: schema.value?.search === true }))
+  const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true, search: schema.value?.search === true, data: schema.value?.data === true }))
   const trailing = (): ExportId[] => (['llmsFull', 'search'] as const).filter((id) => files.value[id])
   const robotsPolicy = computed(() => (schema.value?.robots === true ? schema.value.robotsPolicy : undefined))
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import type { AnonymousOf, MediaItem, PageDocument } from '#kestrel-core/app/types/api'
 import { toPublicMedia, toPublicPage, toPublicSiteResponse, withoutHiddenBlocks } from './public-shapes'
 
@@ -51,6 +52,32 @@ describe('toPublicMedia', () => {
     expect(toPublicMedia(turned).framing).toEqual({ width: 900, height: 1200 })
     const { framing: _framing, ...withoutFraming } = stored
     expect(toPublicMedia(withoutFraming)).not.toHaveProperty('framing')
+  })
+
+  it('keeps of the origins only who made the file and what part an AI had in each text', () => {
+    const made: MediaItem = {
+      ...stored,
+      provenance: { origin: 'ai', tool: 'Sentinel Tool', model: 'sentinel-1', at: 1700000000000 },
+      textOrigin: { alt: { kind: 'ai', model: 'sentinel-1', tool: 'Sentinel Tool' }, title: null, description: { kind: 'mixed', model: 'sentinel-1', tool: 'Sentinel Tool' } },
+    }
+    const shaped = toPublicMedia(made)
+    expect(shaped.provenance).toEqual({ origin: 'ai' })
+    expect(shaped.textOrigin).toEqual({ alt: { kind: 'ai' }, title: null, description: { kind: 'mixed' } })
+    expect(JSON.stringify(shaped)).not.toMatch(/sentinel|1700000000000/i)
+  })
+
+  it('takes an answer whose own media grant leaves the origins out', () => {
+    const { provenance: _provenance, textOrigin: _textOrigin, ...withoutOrigins } = stored
+    const shaped = toPublicMedia(boundaryCast<MediaItem>(withoutOrigins, 'json'))
+    expect(shaped.provenance).toBeUndefined()
+    expect(shaped.textOrigin).toBeUndefined()
+  })
+
+  it('leaves out a variant whose dimensions are not known', () => {
+    const [known] = stored.variants
+    if (known === undefined) throw new Error('expected a variant')
+    const shaped = toPublicMedia({ ...stored, variants: [{ ...known, size: 'broken', width: 0, height: 0 }, known] })
+    expect(shaped.variants.map((variant) => variant.size)).toEqual(['content'])
   })
 
   it('keeps the crop a variant shows, and leaves it out when the answer has none', () => {

@@ -39,6 +39,16 @@ describe("indexFileRoutes", () => {
     expect(indexFileRoutes(routes).map((r) => `${r.method} ${r.pipeline}`)).toEqual(["GET serveSearchIndex", "HEAD serveSearchIndex"]);
   });
 
+  it("keeps the routes of the data files, and no other depth", () => {
+    const routes = [
+      route({ segments: ["_data", ":collection", ":file"], pipeline: "serveData" }),
+      route({ method: "HEAD", segments: ["_data", ":collection", ":file"], pipeline: "serveData" }),
+      route({ segments: ["_data", ":file"], pipeline: "shallow" }),
+      route({ method: "PUT", segments: ["_data", ":collection", ":file"], pipeline: "write" }),
+    ];
+    expect(indexFileRoutes(routes).map((r) => `${r.method} ${r.pipeline}`)).toEqual(["GET serveData", "HEAD serveData"]);
+  });
+
   it("drops every other route, a nested or differently cased file name and a write to an index path among them", () => {
     const routes = [
       route({ segments: ["media", ":id", ":name"], pipeline: "serveMediaFile" }),
@@ -69,10 +79,10 @@ describe("the index file names and types", () => {
   });
 });
 
-describe("the search index files below a base path", () => {
+describe("the search index and the data files below a base path", () => {
   const kestrel: Pick<Kestrel, "run" | "triggers"> = {
     run: (pipeline) => Promise.resolve(boundaryCast<RunResult>({ runId: "00000000-0000-4000-8000-000000000000", status: 200, result: binaryResult(new TextEncoder().encode(pipeline), "application/json; charset=utf-8", "de.json") }, "host")),
-    triggers: { http: [route({ segments: ["_search", ":file"], pipeline: "serveSearchIndex" }), route({ segments: ["llms.txt"], pipeline: "serveLlmsTxt" })], events: [], crons: [] },
+    triggers: { http: [route({ segments: ["_search", ":file"], pipeline: "serveSearchIndex" }), route({ segments: ["_data", ":collection", ":file"], pipeline: "serveData" }), route({ segments: ["llms.txt"], pipeline: "serveLlmsTxt" })], events: [], crons: [] },
   };
 
   async function statuses(baseURL: string, paths: string[]): Promise<number[]> {
@@ -92,5 +102,7 @@ describe("the search index files below a base path", () => {
   it("are answered where the site asks for them, and at the root without one", async () => {
     expect(await statuses("/site/", ["/site/_search/de.json", "/elsewhere/_search/de.json", "/llms.txt", "/site/llms.txt"])).toEqual([200, 404, 200, 404]);
     expect(await statuses("/", ["/_search/de.json", "/llms.txt"])).toEqual([200, 200]);
+    expect(await statuses("/site/", ["/site/_data/team/de.json", "/elsewhere/_data/team/de.json", "/_data/team/de.json"])).toEqual([200, 404, 200]);
+    expect(await statuses("/", ["/_data/team/de.2.json"])).toEqual([200]);
   });
 });

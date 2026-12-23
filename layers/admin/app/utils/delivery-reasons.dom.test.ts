@@ -39,7 +39,7 @@ describe('the reason of a failed delivery', () => {
   it('words a failed export', () => {
     holdSystemManager(true)
     const exports = { indexes: { at: 1, entries: 0, error: 'threw', reason: 'render-threw' as const, skipped: false }, llmsFull: null, search: null, data: null }
-    const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false })
+    const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false, data: false })
 
     expect(line).toMatchObject({ cause: en['reason.delivery.render-threw'], fix: en['reason.delivery.render-threw.adminFix'], error: 'threw' })
   })

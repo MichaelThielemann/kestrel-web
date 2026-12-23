@@ -26,6 +26,9 @@ export interface NavigationItem {
 /** What the public site does with a page that has no translation into the visited locale: answer 404, or redirect to its default-locale path. */
 export type UntranslatedPagesPolicy = 'notFound' | 'redirect'
 
+/** Any text; written this way, TypeScript keeps the literal a model declares, such as the `'team'` of `to: 'team'`. */
+export type ModelText = 'media' | (string & Record<never, never>)
+
 /**
  * A field of the content model in `shared/model`: a storage type, a field type kestrel-web builds in (`dateRange`), or one of `Custom`, the names of the
  * project's own field types (`keyof typeof fieldTypes`).
@@ -35,8 +38,8 @@ export interface ContentModelField<Custom extends string = never> {
   required?: boolean
   unique?: boolean
   localized?: boolean
-  options?: string[]
-  to?: string
+  options?: ModelText[]
+  to?: ModelText
 }
 
 /** A collection of the content model in `shared/model`; `mount: true` places a multi collection's documents under a page. */

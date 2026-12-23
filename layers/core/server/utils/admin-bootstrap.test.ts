@@ -10,6 +10,7 @@ import { definePreset } from "#kestrel/pipelines";
 import { contentTypes, features } from "../../../../playground/shared/model";
 import collectionsUi from "../../../../playground/shared/collections-ui";
 import fieldTypes from "../../../../playground/shared/field-types";
+import data from "../../../../playground/shared/data";
 import { adminBootstrapProblem, assertAdminBootstrapRoutes, bootWithAdminBootstrapCheck } from "./admin-bootstrap";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
@@ -73,7 +74,7 @@ describe("assertAdminBootstrapRoutes against a real boot", () => {
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../../pipelines/__fixtures__/pages.body.json", import.meta.url));
 
     const { default: config } = await import("../../../../playground/kestrel.config");
-    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes });
+    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes, data });
     const rerouted = preset.triggers.filter((trigger) => !("http" in trigger) || trigger.pipeline !== "login");
     rerouted.push({ http: "POST /signin", pipeline: "login" });
 
@@ -117,7 +118,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
 
   it("rejects with the boot-failure message in one call, so getKestrel() cannot get a Kestrel instance without passing the check", async () => {
     const { default: config } = await import("../../../../playground/kestrel.config");
-    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes });
+    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes, data });
     const rerouted = preset.triggers.filter((trigger) => !("http" in trigger) || trigger.pipeline !== "login");
     rerouted.push({ http: "POST /signin", pipeline: "login" });
 
@@ -136,7 +137,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
 
   it("stops the booted instance before it rejects", async () => {
     const { default: config } = await import("../../../../playground/kestrel.config");
-    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes });
+    const preset = definePreset({ modules: config.modules, features, collections: contentTypes, collectionsUi, fieldTypes, data });
     const rerouted = preset.triggers.filter((trigger) => !("http" in trigger) || trigger.pipeline !== "login");
     rerouted.push({ http: "POST /signin", pipeline: "login" });
     const modules = presetModules(config.modules, {

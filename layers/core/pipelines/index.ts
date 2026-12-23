@@ -42,6 +42,8 @@ export { presetTransferConfig, settingsExportSteps, transferQueueConfig, withTra
 export type { ExportRoute, PresetTransferConfig, PresetTransferOptions, TransferQueueConfig, TransferRoute } from "./transfer";
 export type { FieldCutShape, FieldGrantModel, FieldGrants, PipelineChanges } from "./field-grants";
 export { defineFieldTypes } from "../field-types";
+export { defineCollectionData } from "../collection-data/index";
+export type { CollectionData, CollectionDataOptions, CollectionDataSearch, DataField, DataFieldPath, DataItemOf } from "../collection-data/index";
 export type { CustomFieldTypes, FieldTypeDefinition, FieldTypes, StorageFieldType } from "../field-types";
 export type {
   ModuleEntry,

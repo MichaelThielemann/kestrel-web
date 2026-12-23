@@ -72,7 +72,8 @@ describe("a hand-written module list with the references feature", () => {
     const { contentTypes, features, homeSlug } = await import("../../../playground/shared/model");
     const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
     const { default: fieldTypes } = await import("../../../playground/shared/field-types");
-    presetOptions = { features, collections: contentTypes, collectionsUi, fieldTypes, homeSlug };
+    const { default: data } = await import("../../../playground/shared/data");
+    presetOptions = { features, collections: contentTypes, collectionsUi, fieldTypes, data, homeSlug };
     const validated = presetSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes });
     handWritten = (references) => playground.modules.map((entry) => {
       if (entry.use === REFERENCES) return references;
@@ -82,7 +83,7 @@ describe("a hand-written module list with the references feature", () => {
 
     const modules = handWritten({
       use: REFERENCES,
-      config: { targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: true },
+      config: { targets: { pages: { content: "pages" }, blog: { content: "blog" }, team: { content: "team" }, departments: { content: "departments" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: true },
     });
     const preset = definePreset({ ...presetOptions, modules });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
@@ -164,7 +165,7 @@ describe("a hand-written module list with the references feature", () => {
   });
 
   it("still composes through definePreset() and warns, naming the fix, when the references-default entry has targets but no schemas", () => {
-    const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, accept: referenceAccept({ collections: presetOptions?.collections }) } });
+    const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, team: { content: "team" }, departments: { content: "departments" }, media: { media: true } }, accept: referenceAccept({ collections: presetOptions?.collections }) } });
     if (presetOptions === undefined || kestrel === undefined) throw new Error("the hand-written list was not set up");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

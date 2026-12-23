@@ -33,7 +33,7 @@ describe('a refusal reaches its own sentence', () => {
 
   it('in the export line of an export the server could not write', () => {
     const exports = { indexes: { at: 1, entries: 0, error: 'late', reason: 'render-timeout' as const, skipped: false }, llmsFull: null, search: null, data: null }
-    const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false })
+    const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false, data: false })
 
     expect(line?.cause).toBe(en['reason.delivery.render-timeout'])
   })

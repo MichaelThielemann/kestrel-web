@@ -17,7 +17,7 @@ const OUTPUT = join(REPO_ROOT, "playground", ".output");
 const BOOT_TIMEOUT_MS = 120_000;
 const SUITE_TIMEOUT_MS = 1_200_000;
 
-const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-user", "SENTINEL-DE-DRAFT"];
+const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-user", "SENTINEL-DE-DRAFT", "sentinel-tool", "sentinel-model"];
 const PUBLISHED_PATHS = ["/", "/en", "/ueber-uns", "/en/about", "/kontakt", "/projekte", "/en/press"];
 const UNPUBLISHED_TRANSLATIONS: Record<string, string> = { "/projekte": "en", "/en/press": "de" };
 
@@ -141,6 +141,12 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const photo = await api.upload("landscape.png", gradientPng(1200, 700));
   const archive = await api.upload("archive.png", gradientPng(600, 400), "sentinel-folder");
   await waitForVariants(api, String(photo.id));
+  await api.call("PATCH", `/media/${String(photo.id)}`, {
+    locale: "de",
+    alt: "Ein Farbverlauf",
+    provenance: { origin: "mixed", tool: "sentinel-tool", model: "sentinel-model" },
+    textOrigin: { alt: { kind: "ai", tool: "sentinel-tool", model: "sentinel-model" } },
+  });
   await waitForVariants(api, String(archive.id));
 
   const create = (body: Json) => api.call("POST", "/pages", body);
@@ -212,6 +218,9 @@ function shapeProblems(key: string, value: unknown, unknown: string[]): string[]
     if (value === null) return [];
     const item = record(value, key);
     const problems = JSON.stringify(sorted(item)) === JSON.stringify(MEDIA_FIELDS) ? [] : [`${key}: ${sorted(item).join(",")}`];
+    const { origin: _origin, ...maker } = record(item.provenance, key);
+    const origins = Object.values(record(item.textOrigin, key)).filter(isRecord).flatMap(({ kind: _kind, ...rest }) => Object.keys(rest));
+    if (Object.keys(maker).length + origins.length > 0) problems.push(`${key} origin: ${[...Object.keys(maker), ...origins].join(",")}`);
     const variants = Array.isArray(item.variants) ? item.variants : [];
     for (const variant of variants) if (JSON.stringify(sorted(record(variant, key))) !== JSON.stringify(VARIANT_FIELDS)) problems.push(`${key} variant: ${sorted(record(variant, key)).join(",")}`);
     return problems;

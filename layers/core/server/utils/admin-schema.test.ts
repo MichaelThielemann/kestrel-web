@@ -8,7 +8,7 @@ import { checkPreset, definePreset, resolveWorkflowDefinitions } from "#kestrel/
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
+import { buildAdminSchema, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -139,7 +139,7 @@ describe("buildAdminSchema", () => {
     const composed = (overrides: Parameters<typeof checkPreset>[0]["overrides"]) => booted(checkPreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes, overrides }).preset);
 
     it("offers hiding for every block collection whose public reads leave hidden blocks out and whose editor reads keep them", () => {
-      expect(hideable(booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes })))).toEqual({ settings: false, redirects: false, pages: true, blog: true });
+      expect(hideable(booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes })))).toEqual({ settings: false, redirects: false, pages: true, blog: true, team: false, departments: false });
     });
 
     it("withdraws it when the read the editor loads from is not booted, and still says the public reads leave hidden blocks out", () => {
@@ -207,6 +207,15 @@ describe("buildAdminSchema", () => {
   it("reports llms-full.txt only when delivery-static writes it", () => {
     expect(buildAdminSchema({ ...sources, llmsFull: true }).llmsFull).toBe(true);
     expect(buildAdminSchema({ ...sources, llmsFull: false }).llmsFull).toBeUndefined();
+  });
+
+  it("reports the data files only when delivery-static writes any", () => {
+    expect(buildAdminSchema({ ...sources, data: true }).data).toBe(true);
+    expect(buildAdminSchema({ ...sources, data: false })).not.toHaveProperty("data");
+    const delivery = (config: Record<string, unknown>) => [{ use: "@michaelthielemann/kestrel-delivery-static", config }];
+    expect(dataOf(delivery({ data: { collections: { team: { liveWhen: {}, fields: ["name"] } } } }))).toBe(true);
+    expect(dataOf(delivery({ data: { collections: {} } }))).toBe(false);
+    expect(dataOf(delivery({}))).toBe(false);
   });
 
   it("reports the search index only when delivery-static writes it", () => {

@@ -24,6 +24,19 @@
   error. The way out for a text that depends on more than the status: decide it inside the read, in a `try`/`catch` of
   the `useAsyncData()` handler, and hand it over in the data or in `useState()`, see "What the browser learns of an
   error" in `docs/consuming-kestrel-web.md`. Upgrade rule: none, by hand.
+- A visitor receives of a media item's `provenance` only `origin`, and of its `textOrigin` only the `kind` of each
+  text. The tool and the model behind a file or a text no longer reach the media routes for visitors, the page data or
+  the exported pages; signed-in editors see them as before. A project that wants them public names them in
+  `roles.anonymousFields.media` (`provenance`, `textOrigin`), which concerns the media routes only: `toPublicMedia()`
+  and the data files keep `origin` and `kind`. `PublicMediaItem` is typed accordingly. A grant of your own that names
+  `textOrigin` whole keeps working. Upgrade rule: none, the grant comes from the preset; **Publish all** writes the
+  exported pages again.
+- `/_data` is a reserved path, like `/_search`: no page, no redirect source and no route of your own can lie there.
+  Upgrade rule: none, by hand.
+- With `search` and hits from more than one collection, every collection with pages needs a name in each language of
+  the site, which visitors read beside the hits. It is the plural in `shared/collections-ui.ts`; where that is missing
+  for a language, the start stops and names the collection. Add it there or in `search: { labels }` of
+  `presetModuleConfig()`. Upgrade rule: `preset/problem` where the configuration loads, otherwise the start error.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -626,6 +639,15 @@
   `application/json` belongs in the host's `gzip_types`, and `/_search/` in its rules. A host that adds the type and
   also proxies `/api/` needs `gzip off` in that location: compressing answers that hold tokens is how BREACH reads
   them.
+- Collections as data files: `shared/data.ts`, built with `defineCollectionData()` from `#kestrel/collections-ui`,
+  names per collection the fields everyone may read, and the export writes them as `_data/<collection>/<locale>.json`,
+  also for a collection without pages. The names are checked against the content types while you type them. Pass the
+  value to `presetModuleConfig({ data })` and `definePreset({ data })`; the start stops for a field that visitors may
+  not read through the API, unless `confirmPublic` names it, and the upgrade rule `preset/data-public-beyond-grants`
+  (information) lists what was confirmed. The Node server answers `GET /_data/:collection/:file`, and System →
+  Delivery shows the export as "Data files". A host needs a rule for `/_data/`. Off until a collection is named. See
+  "Collections as data files" in the consumer guide.
+- `search: { labels }` in `presetModuleConfig()` names the hits of a collection with pages, per language.
 - `unlistedPaths` in `presetModuleConfig()`. `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index files name
   or contain every delivered page, `llms-full.txt` with its whole text: a folder that only the web server protects is
   open in them unless it is listed here. This holds for existing sites with `llms-full.txt` too.
@@ -748,9 +770,9 @@
   admin schema); the viewer and the library's detail column show the mark beside the text, and the detail column keeps the
   origin as `mixed` when an editor changes a marked alt text. Without a provider nothing changes. The playground registers a test provider
   with canned texts. New icon `sparkles`.
-- `textOrigin` is part of the derived visitor grant of `media`, so the public media item carries the origin of its
-  texts. The upgrade rule `preset/media-text-origin-grant` (warning) reports a hand-written `roles.anonymousFields.media`
-  that keeps `alt`, `title` or `description` without it.
+- The `kind` of each `textOrigin` is part of the derived visitor grant of `media`, so the public media item says which of
+  its texts are machine-written. The upgrade rule `preset/media-text-origin-grant` (warning) reports a hand-written
+  `roles.anonymousFields.media` that keeps `alt`, `title` or `description` without it.
 - The admin has a search: the Search button at the top of the sidebar (in the page header on a phone), or Ctrl+K (Cmd+K on macOS), opens a dialog
   that finds entries by title or slug in every collection the role may list, media files by name, and admin
   sections, and jumps to the one picked. It is built from the kit's `Dialog` and `ComboboxList` (a combobox with a

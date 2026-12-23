@@ -75,10 +75,11 @@ describe("the preset without the search option", () => {
 describe("the preset with the search option", () => {
   it("turns the search of delivery-static on, with the limits given, and reserves its folder", () => {
     const modules = presetModuleConfig(options({ search: true }));
-    expect(configOf(modules, "delivery-static").search).toEqual({ enabled: true });
+    const collections = { pages: { label: { de: "Seiten", en: "Pages" } }, blog: { label: { de: "Blog", en: "Blog" } } };
+    expect(configOf(modules, "delivery-static").search).toEqual({ enabled: true, collections });
     for (const name of ["delivery-static", "site-default", "redirects-default"]) expect(configOf(modules, name).reservedPaths, name).toContain("/_search");
     const limited = presetModuleConfig(options({ search: { maxTextChars: 500, warnBytes: 1024 } }));
-    expect(configOf(limited, "delivery-static").search).toEqual({ enabled: true, maxTextChars: 500, warnBytes: 1024 });
+    expect(configOf(limited, "delivery-static").search).toEqual({ enabled: true, collections, maxTextChars: 500, warnBytes: 1024 });
   });
 
   it("serves the index files with the field cut and the headers of the other exported files", () => {

@@ -28,7 +28,8 @@ process environment instead. See `.env.example` for the full list.
 ## Site URL and robots.txt
 
 With the `delivery` feature, every published page is written as static HTML under `data/blobs/site/` (or the
-`site/` prefix of the S3 bucket), together with `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` and the search index `_search/<locale>.json`.
+`site/` prefix of the S3 bucket), together with `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` and the search index `_search/<locale>.json`,
+and the data files `_data/<collection>/<locale>.json` once `shared/data.ts` names a collection.
 These files name or contain every delivered page: list a folder that only your web server protects in `unlistedPaths`
 of `presetModuleConfig()` in `kestrel.config.ts`.
 
@@ -57,7 +58,7 @@ to the proxy to the Node server, for example with nginx and the filesystem blobs
 `KESTREL_DATA_DIR` or `data/` under the app root:
 
 ```nginx
-location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json)$ {
+location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json|_data/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(\.[0-9]+)?\.json)$ {
   root <data dir>/blobs/site;
   charset utf-8;
   expires -1;

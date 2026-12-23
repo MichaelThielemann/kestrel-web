@@ -36,12 +36,20 @@ export interface IndexFiles {
   robots: boolean
   llmsFull: boolean
   search: boolean
+  data: boolean
 }
 
 /** How times and lists of file names read in the admin's language. */
 export interface ExportFormat {
   time: (ms: number) => string
   list: (items: readonly string[]) => string
+}
+
+const FAILED_HINT_KEYS: Record<keyof StaleStatus['exports'], string> = {
+  indexes: 'delivery.indexExportFailedHint',
+  llmsFull: 'delivery.indexExportFailedHint',
+  search: 'delivery.searchExportFailedHint',
+  data: 'delivery.dataExportFailedHint',
 }
 
 function skippedText(t: Translate, at: string, kept: readonly string[], format: ExportFormat): string {
@@ -55,19 +63,19 @@ function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null
   return { ...worded, error: server }
 }
 
-function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
+function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped?: (at: string) => string): ExportLine {
   if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(id === 'search' ? 'delivery.searchExportFailedHint' : 'delivery.indexExportFailedHint') }
-  if (outcome.skipped) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
+  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(FAILED_HINT_KEYS[id]) }
+  if (outcome.skipped && skipped !== undefined) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }
 }
 
 /**
  * One line for the last export of the index files the site writes (sitemap.xml, robots.txt, llms.txt) and, while
- * `files.llmsFull` or `files.search` says the site writes it, one each for llms-full.txt and the search index: when,
- * how many entries, or why not. A skipped index export keeps sitemap.xml and llms.txt and still writes robots.txt.
+ * `files.llmsFull`, `files.search` or `files.data` says the site writes them, one each for llms-full.txt, the search index
+ * and the data files of all collections: when, how many entries, or why not. A skipped index export keeps sitemap.xml and llms.txt and still writes robots.txt.
  */
 export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles): ExportLine[] {
   const kept = [...(files.sitemap ? ['sitemap.xml'] : []), 'llms.txt']
@@ -82,7 +90,8 @@ export function exportLines(t: Translate, exports: StaleStatus['exports'], forma
   const search = files.search
     ? [line(t, 'search', t('delivery.searchIndexName'), exports.search, format, (at) => t('delivery.searchExportSkipped', { at }))]
     : []
-  return [indexes, ...llmsFull, ...search]
+  const data = files.data ? [line(t, 'data', t('delivery.dataFilesName'), exports.data, format)] : []
+  return [indexes, ...llmsFull, ...search, ...data]
 }
 
 /** A message split at its backtick pairs: the pieces between them are code. */

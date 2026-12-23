@@ -24,6 +24,8 @@ export type { Workflow };
 export { resolveWorkflow } from "./workflow";
 export { defineSiteI18n } from "../app/utils/site-i18n";
 export type { SiteI18n, SiteTextKey } from "../app/utils/site-i18n";
+export { defineCollectionData } from "../collection-data/index";
+export type { CollectionData, CollectionDataOptions, CollectionDataSearch, DataField, DataFieldPath, DataItemOf } from "../collection-data/index";
 
 export type CollectionPlacement = "rail" | "system" | "account";
 

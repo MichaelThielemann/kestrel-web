@@ -28,8 +28,11 @@ import ratelimit from "./features/ratelimit";
 import sanitizeSvg from "./features/sanitizeSvg";
 import references, { withDeleteRefusals } from "./features/references";
 import links from "./features/links";
-import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REFRESH_SEARCH_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, searchConfigured } from "./features/delivery";
+import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_DATA_PIPELINE, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REFRESH_SEARCH_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, searchConfigured } from "./features/delivery";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
+import { dataConfigured } from "./collection-data";
+import { checkCollectionData } from "./collection-data-check";
+import type { CollectionData } from "../collection-data/index";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
 import replication from "./features/replication";
@@ -55,7 +58,7 @@ import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSess
 import { mediaStripEnabled } from "./media-strip";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
-import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowPipelineNames, workflowProblems } from "./workflow";
+import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowLiveValues, workflowPipelineNames, workflowProblems } from "./workflow";
 import type { WorkflowDefinitions } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
@@ -98,8 +101,8 @@ export const staticPipelineNames = [
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences", "referencesReportScope",
   "brokenLinks", "rebuildLinks", "checkLinks", "linksReportScope",
   "publishPage", "unpublishPage", "pagePublishStatus", "publishAllPages",
-  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "refreshSearch", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "rerenderPage", "pagesStaleStatus",
-  "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt", "serveSearchIndex",
+  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "refreshSearch", "refreshData", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "rerenderPage", "pagesStaleStatus",
+  "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt", "serveSearchIndex", "serveData",
   "getRedirects", "setRedirects", "renderRedirects", "matchRedirects", "requeueRedirectCoverage",
   "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "refreshImageVariants", "resumeImages", "setMediaFraming",
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
@@ -142,6 +145,12 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
   collections?: C;
   collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }>; editor?: "fields" | "blocks"; hiddenBlocks?: boolean }>;
   fieldTypes?: FieldTypes;
+  /**
+   * The collections published as data files, as `shared/data.ts` declares them; the same value `presetModuleConfig()` takes. The
+   * preset refuses to start when a file would publish something visitors may not read through the API, unless
+   * `confirmPublic` there says so, and lists what was confirmed.
+   */
+  data?: CollectionData;
   overrides?: Partial<Record<PresetPipelineName<C>, readonly PresetEntry<NoInfer<S>>[]>>;
   /**
    * Steps inserted into composed pipelines, in the order given, after the features' own insertions and before
@@ -332,6 +341,7 @@ const EVENTS_DIRECT_MODULE = "@michaelthielemann/kestrel-events-direct";
 const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
 const PAGE_RENDER_LANE = "pages";
 const INDEX_EXPORT_LANE = "indexes";
+const DATA_EXPORT_LANE = "data";
 const IMAGE_VARIANT_LANE = "variants";
 const PUBLISH_LANE = "publish";
 const PUBLISH_PAGE_PIPELINE = "publishPage";
@@ -359,6 +369,8 @@ export interface QueueWiring {
   replaceOriginals?: boolean;
   /** `true` while delivery-static writes search index files (`search.enabled`), which adds `refreshSearch`. */
   search?: boolean;
+  /** `true` while delivery-static writes data files (`data.collections`), which adds `refreshData`. */
+  data?: boolean;
 }
 
 /**
@@ -375,7 +387,7 @@ export function relayPipelinesFor(features: readonly Feature[], wiring: QueueWir
 
 /**
  * The `lanes` that `presetModuleConfig()` gives the queue: with `eventsQueue`, `pages` (`republishOutput`,
- * `refreshLlms`) and `indexes` (`refreshIndexes`) when `features` includes `delivery`, and `variants`
+ * `refreshLlms`, with `search` `refreshSearch`), `indexes` (`refreshIndexes`) and with `data` `data` (`refreshData`) when `features` includes `delivery`, and `variants`
  * (`generateImageVariants`, and `refreshImageVariants` with `replaceOriginals`) when it includes `images`; `{}` otherwise. With `publishInLane` and `delivery`, `publish`
  * (`publishPage`) is added. Every pipeline it leaves out runs in the
  * queue's main lane. `definePreset()` checks the configured lanes against what it composes.
@@ -386,6 +398,7 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
   if (features.includes("delivery")) {
     lanes[PAGE_RENDER_LANE] = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE, ...(wiring.search === true ? [REFRESH_SEARCH_PIPELINE] : [])];
     lanes[INDEX_EXPORT_LANE] = [REFRESH_INDEXES_PIPELINE];
+    if (wiring.data === true) lanes[DATA_EXPORT_LANE] = [REFRESH_DATA_PIPELINE];
     if (wiring.publishInLane === true) lanes[PUBLISH_LANE] = [PUBLISH_PAGE_PIPELINE];
   }
   if (features.includes("images")) lanes[IMAGE_VARIANT_LANE] = wiring.replaceOriginals === true ? ["generateImageVariants", "refreshImageVariants"] : ["generateImageVariants"];
@@ -394,7 +407,7 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
 
 /**
  * The `delayMs` that `presetModuleConfig()` gives the queue: with `eventsQueue` and `delivery`,
- * `refreshIndexes` 1000 ms and `refreshLlms` 3000 ms (and with `search` `refreshSearch` 3000 ms), so one export
+ * `refreshIndexes` 1000 ms and `refreshLlms` 3000 ms (with `search` `refreshSearch` 3000 ms, with `data` `refreshData` 1000 ms), so one export
  * follows a burst of saves and llms-full.txt and the search index trail the re-renders a save marks; `{}` otherwise. `definePreset()` checks the configured names against what
  * it composes.
  */
@@ -404,6 +417,7 @@ export function delaysFor(features: readonly Feature[], wiring: QueueWiring = {}
     [REFRESH_INDEXES_PIPELINE]: INDEX_EXPORT_DELAYS.refreshIndexes,
     [REFRESH_LLMS_PIPELINE]: INDEX_EXPORT_DELAYS.refreshLlms,
     ...(wiring.search === true ? { [REFRESH_SEARCH_PIPELINE]: INDEX_EXPORT_DELAYS.refreshSearch } : {}),
+    ...(wiring.data === true ? { [REFRESH_DATA_PIPELINE]: INDEX_EXPORT_DELAYS.refreshData } : {}),
   };
 }
 
@@ -1437,6 +1451,16 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
         });
       }
     }
+    if (Object.hasOwn(pipelines, REFRESH_DATA_PIPELINE)) {
+      const dataLane = laneOf(REFRESH_DATA_PIPELINE);
+      if (dataLane === undefined || (lanes.get(dataLane) ?? []).some((name) => name !== REFRESH_DATA_PIPELINE)) {
+        sink.report({
+          code: "preset/data-exports-lane",
+          pipeline: REFRESH_DATA_PIPELINE,
+          message: `preset: module "${EVENTS_QUEUE_MODULE}" runs "${REFRESH_DATA_PIPELINE}" together with other work, so a large collection would hold up sitemap.xml and the re-renders, or wait behind them (fix: give it a lane of its own, as lanesFor(features, { data: true }) does)`,
+        });
+      }
+    }
   }
 
   if (searchConfigured(options.modules) && !enabledFeatures.has("delivery")) {
@@ -1445,7 +1469,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   const delayMap = configuredDelayMap(options.modules);
   if (configuredModules.has(EVENTS_QUEUE_MODULE) && delayMap !== undefined) {
-    const wrong = Object.entries(delaysFor([...enabledFeatures], { search: searchConfigured(options.modules) }))
+    const wrong = Object.entries(delaysFor([...enabledFeatures], { search: searchConfigured(options.modules), data: dataConfigured(options.modules) }))
       .filter(([name]) => Object.hasOwn(pipelines, name))
       .map(([name, expected]): { name: string; expected: number; actual: unknown } => ({ name, expected, actual: delayMap[name] }))
       .filter((entry) => entry.actual !== entry.expected);
@@ -1556,6 +1580,17 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const problem of hiddenBlocks.problems) sink.report(problem);
   for (const warning of hiddenBlocks.warnings) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
+
+  checkCollectionData({
+    modules: options.modules,
+    data: options.data,
+    collections,
+    collectionsUi: options.collectionsUi,
+    fieldTypes: options.fieldTypes,
+    workflowLive: definitions === undefined ? {} : workflowLiveValues(definitions),
+    delivery: enabledFeatures.has("delivery"),
+    images: enabledFeatures.has("images"),
+  }, sink);
 
   checkTransfer(enabledFeatures, options.modules, pipelines, sink, overrideNames);
 

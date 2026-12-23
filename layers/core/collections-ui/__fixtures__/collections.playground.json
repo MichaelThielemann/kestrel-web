@@ -942,5 +942,280 @@
       "done": "finished"
     },
     "actions": []
+  },
+  {
+    "name": "team",
+    "mode": "multi",
+    "translatable": true,
+    "routed": false,
+    "published": false,
+    "hasSlug": false,
+    "seo": false,
+    "status": true,
+    "layoutField": false,
+    "blocks": {
+      "enabled": false
+    },
+    "editor": "fields",
+    "nav": true,
+    "placement": "rail",
+    "label": {
+      "singular": {
+        "en": "Person",
+        "de": "Person"
+      },
+      "plural": {
+        "en": "Team",
+        "de": "Team"
+      },
+      "new": {
+        "en": "New person",
+        "de": "Neue Person"
+      }
+    },
+    "icon": "users",
+    "fields": {
+      "name": {
+        "required": true,
+        "unique": false,
+        "localized": false,
+        "label": "Name",
+        "type": "text"
+      },
+      "role": {
+        "required": false,
+        "unique": false,
+        "localized": true,
+        "label": {
+          "en": "Role",
+          "de": "Funktion"
+        },
+        "type": "text"
+      },
+      "bio": {
+        "required": false,
+        "unique": false,
+        "localized": true,
+        "label": {
+          "en": "About",
+          "de": "Über die Person"
+        },
+        "type": "richtext"
+      },
+      "photo": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Photo",
+          "de": "Foto"
+        },
+        "type": "media",
+        "single": true,
+        "options": {
+          "accept": "image"
+        }
+      },
+      "department": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Department",
+          "de": "Abteilung"
+        },
+        "type": "relation",
+        "single": true,
+        "relation": {
+          "collection": "departments",
+          "many": false,
+          "labelField": "name"
+        }
+      },
+      "profile": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Own page",
+          "de": "Eigene Seite"
+        },
+        "type": "relation",
+        "single": true,
+        "relation": {
+          "collection": "pages",
+          "many": false,
+          "labelField": "title"
+        }
+      },
+      "phone": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Internal phone",
+          "de": "Interne Telefonnummer"
+        },
+        "type": "text"
+      },
+      "status": {
+        "required": true,
+        "unique": false,
+        "localized": true,
+        "label": "Status",
+        "type": "choice",
+        "options": {
+          "choices": [
+            {
+              "value": "draft",
+              "label": {
+                "en": "Draft",
+                "de": "Entwurf"
+              }
+            },
+            {
+              "value": "finished",
+              "label": {
+                "en": "Finished",
+                "de": "Fertig"
+              }
+            },
+            {
+              "value": "published",
+              "label": {
+                "en": "Published",
+                "de": "Veröffentlicht"
+              }
+            }
+          ],
+          "display": "select"
+        }
+      }
+    },
+    "fieldLayout": [
+      {
+        "kind": "row",
+        "fields": [
+          "name",
+          "status"
+        ],
+        "tracks": [
+          2,
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "role",
+          "department"
+        ],
+        "tracks": [
+          1,
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "photo"
+        ],
+        "tracks": [
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "bio"
+        ],
+        "tracks": [
+          1
+        ]
+      },
+      {
+        "kind": "row",
+        "fields": [
+          "profile",
+          "phone"
+        ],
+        "tracks": [
+          1,
+          1
+        ]
+      }
+    ],
+    "workflow": {
+      "field": "status",
+      "live": "published",
+      "draft": "draft",
+      "done": "finished"
+    },
+    "actions": []
+  },
+  {
+    "name": "departments",
+    "mode": "multi",
+    "translatable": true,
+    "routed": false,
+    "published": false,
+    "hasSlug": false,
+    "seo": false,
+    "status": false,
+    "layoutField": false,
+    "blocks": {
+      "enabled": false
+    },
+    "editor": "fields",
+    "nav": true,
+    "placement": "rail",
+    "label": {
+      "singular": {
+        "en": "Department",
+        "de": "Abteilung"
+      },
+      "plural": {
+        "en": "Departments",
+        "de": "Abteilungen"
+      },
+      "new": {
+        "en": "New department",
+        "de": "Neue Abteilung"
+      }
+    },
+    "icon": "folder",
+    "fields": {
+      "name": {
+        "required": true,
+        "unique": false,
+        "localized": true,
+        "label": "Name",
+        "type": "text"
+      },
+      "floor": {
+        "required": false,
+        "unique": false,
+        "localized": false,
+        "label": {
+          "en": "Floor",
+          "de": "Stockwerk"
+        },
+        "type": "number"
+      }
+    },
+    "fieldLayout": [
+      {
+        "kind": "row",
+        "fields": [
+          "name",
+          "floor"
+        ],
+        "tracks": [
+          2,
+          1
+        ]
+      }
+    ],
+    "actions": []
   }
 ]

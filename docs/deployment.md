@@ -448,7 +448,7 @@ server {
 
   client_max_body_size 6m;
 
-  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json)$ {
+  location ~ ^/(robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|_search/[A-Za-z0-9_-]+\.json|_data/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(\.[0-9]+)?\.json)$ {
     root /srv/mysite/data/blobs/site;
     charset utf-8;
     expires -1;
@@ -599,10 +599,15 @@ Points that matter:
   two, the whole text in the last two. A folder that only the web server protects (basic auth, an address list) is
   public in them. List every such folder in `unlistedPaths` of `presetModuleConfig()`, such as
   `unlistedPaths: ["/intern", "/en/staff"]`: its pages are delivered as before and left out of all of them. Where the
-  whole site is protected, protect `/_search/` and the other files as strictly as the pages.
+  whole site is protected, protect `/_search/`, `/_data/` and the other files as strictly as the pages.
 - **The search index.** With `search: true`, `/_search/<locale>.json` is written beside the index files and served the
   same way, by the Node server or by the location above. `application/json` belongs in `gzip_types` for it: an index
   of 2,000 long pages is 7.7 MB, and 2.7 MB compressed. The `/api/` location keeps `gzip off`.
+- **The data files.** With the `data` option, `/_data/<collection>/<locale>.json` is written and served the same way. A
+  host with a rule of its own for `/_search/` needs one for `/_data/` too. The files hold public content, but
+  are no pages: a host that wants them out of search results answers `/_data/` and `/_search/` with
+  `X-Robots-Tag: noindex`. Do not block them in `robots.txt`, since a crawler that runs the page's scripts then sees an
+  empty list.
 - **Index files.** With `delivery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` are written to
   the blobstore under `site/` (`<dataDir>/blobs/site/` with the filesystem blobstore of §5). The Node server
   answers `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/llms-full.txt` from there: the bytes of the last
@@ -627,9 +632,9 @@ Points that matter:
   to the `site/` prefix of the same origin, or let them through to the Node server. With a base path in
   `NUXT_PUBLIC_SITE_URL`, `robots.txt` stays at the host's root and the other three move below the base path
   (`location = /site/sitemap.xml { alias /srv/mysite/data/blobs/site/sitemap.xml; charset utf-8; expires -1; }`).
-  The search index is asked for below the app's base URL (`NUXT_APP_BASE_URL`). With one set, nginx answers it from
-  the same files with `location ~ ^/site/(_search/[A-Za-z0-9_-]+\.json)$ { alias /srv/mysite/data/blobs/site/$1; charset utf-8; expires -1; }`,
-  and a static host or CDN maps `/site/_search/` to `site/_search/` of the export.
+  The search index and the data files are asked for below the app's base URL (`NUXT_APP_BASE_URL`). With one set, nginx answers them from
+  the same files with `location ~ ^/site/(_search/[A-Za-z0-9_-]+\.json|_data/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(\.[0-9]+)?\.json)$ { alias /srv/mysite/data/blobs/site/$1; charset utf-8; expires -1; }`,
+  and a static host or CDN maps `/site/_search/` and `/site/_data/` to `site/_search/` and `site/_data/` of the export.
   With `robots: false` or `sitemap: false` and the location kept, take `robots\.txt` or `sitemap\.xml` out of
   the regex: otherwise nginx answers 404 there, or keeps serving the file an earlier start exported, and the
   request never reaches the Node server and your `public/` file.
@@ -1075,6 +1080,7 @@ map $uri $kestrel_object {
   ~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;
   ~^/(?:robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$  /site$uri;
   ~^/_search/[A-Za-z0-9_-]+\.json$                           /site$uri;
+  ~^/_data/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(?:\.[0-9]+)?\.json$  /site$uri;
   /                                                          /site/index.html;
   ~^/(?<page>[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)/?$          /site/$page/index.html;
   default                                                    "";
