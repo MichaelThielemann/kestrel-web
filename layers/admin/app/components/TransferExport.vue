@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -47,6 +48,9 @@ async function start() {
   await exporter.settled()
   await exporter.start(choice(offersHiddenBlocks.value && omitHiddenBlocks.value))
 }
+
+const offered = JSON.stringify(choice(false))
+useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlocks.value)
 </script>
 
 <template>

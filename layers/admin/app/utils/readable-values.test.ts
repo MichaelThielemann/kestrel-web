@@ -51,4 +51,9 @@ describe('readableValues', () => {
     expect(readableValues({ seo: { title: 'Titel', noindex: true } }, context))
       .toBe('seo.sectionLabel:\n  seo.metaTitle: Titel\n  seo.noindexLabel: field.boolean.yes')
   })
+
+  it('names the metadata as the form does when the collection declares the field', () => {
+    expect(readableValues({ seo: { description: 'Kurz', noindex: true } }, { ...context, searched: true, fields: { seo: { type: 'json', required: false, unique: false } } }))
+      .toBe('seo.sectionLabel:\n  seo.metaDescription: Kurz\n  seo.noindexLabelSearch: field.boolean.yes')
+  })
 })

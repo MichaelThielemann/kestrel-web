@@ -4,7 +4,7 @@ import { readonly, shallowRef } from 'vue'
 export type LeaveItem =
   | { kind: 'kept', what: string }
   | { kind: 'lost', what: string, text?: string }
-  | { kind: 'upload', what: string }
+  | { kind: 'upload', what: string, done?: () => boolean }
   | { kind: 'older-draft', what: string, text: string, savedAt: number, replace: () => Promise<void> }
 
 export type LeaveReport = () => Promise<LeaveItem[]>

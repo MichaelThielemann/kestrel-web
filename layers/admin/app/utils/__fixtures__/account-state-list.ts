@@ -34,6 +34,7 @@ export const RESET = [
 
 /** Shared state that may outlive an account, each with the reason. */
 export const INDEPENDENT: Record<string, string> = {
+  'kestrel-layout-hold': 'counts mounted selection bars',
   'kestrel-auth': 'the account itself',
   'kestrel-signing-out': 'set and cleared by the sign-out and the next sign-in',
   'kestrel-account-epoch': 'counts the resets',
@@ -75,6 +76,9 @@ export const INDEPENDENT: Record<string, string> = {
   'composables/useSchema.ts:loadInFlight': 'shared only within one schema generation',
   'composables/useSchema.ts:refreshInFlight': 'shared only within one schema generation',
   'composables/useStoredToggle.ts:localStorage(key)': 'browser preferences',
+  'composables/useDialogLayer.ts:sessionDialogs': 'open dialogs about the session',
+  'actions/media.ts:EMPTY_EACH_REPORT': 'an empty constant',
+  'utils/edit-form.ts:RESERVED_FIELD_EMPTY': 'an empty constant',
   'composables/useStoredToggle.ts:toggles': 'browser preferences',
   'composables/useTransferTracker.ts:localStorage(`${key}:${loadedFor}`)': 'stored per account',
   'composables/useUnsavedGuard.ts:bypassUntil': 'one navigation',

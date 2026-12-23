@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import { useDialogLayer } from '#kestrel-admin/composables/useDialogLayer'
 import { useDialogPin } from '#kestrel-admin/composables/useDialogPin'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
@@ -17,6 +18,7 @@ const props = defineProps<{
   persistent?: boolean
   locked?: boolean
   ignoreDoubleClick?: boolean
+  session?: boolean
 }>()
 const emit = defineEmits<{
   'update:open': [boolean]
@@ -30,6 +32,8 @@ const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
 
 const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
+
+const layer = useDialogLayer(() => props.open, props.session === true)
 
 const DOUBLE_CLICK_MS = 500
 let openedAt = 0
@@ -50,6 +54,10 @@ function focusOrigin(): HTMLElement | null {
   return trigger ?? active
 }
 function onCloseAutoFocus(e: Event) {
+  if (props.open) {
+    e.preventDefault()
+    return
+  }
   const target = returnTarget.value
   returnTarget.value = null
   if (!target?.isConnected) return
@@ -89,11 +97,11 @@ function onKeydown(e: KeyboardEvent) {
 <template>
 
   <DialogRoot :open="props.open" @update:open="emit('update:open', $event)">
-    <DialogPortal :to="portalTarget">
-      <DialogOverlay class="ui-dialog__overlay" :class="{ 'ui-dialog__overlay--nested': nested }" />
+    <DialogPortal :key="layer" :to="portalTarget">
+      <DialogOverlay class="ui-dialog__overlay" :class="{ 'ui-dialog__overlay--nested': nested, 'ui-dialog__overlay--session': session }" />
       <DialogContent
         class="ui-dialog__content"
-        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested, 'ui-dialog__content--top': anchor === 'top' }]"
+        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested, 'ui-dialog__content--session': session, 'ui-dialog__content--top': anchor === 'top' }]"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @pointerdown.capture="pin"
         @keydown.capture="pin"
@@ -213,6 +221,10 @@ function onKeydown(e: KeyboardEvent) {
   .ui-dialog__overlay--nested,
   .ui-dialog__content--nested {
     z-index: var(--k-z-popover);
+  }
+  .ui-dialog__overlay--session,
+  .ui-dialog__content--session {
+    z-index: var(--k-z-session);
   }
   .ui-dialog__content--nested {
     max-height: calc(100svh - 6rem);

@@ -24,8 +24,11 @@ describe('shared state and a change of account', () => {
 
   it.each([
     ['a shallow reactive map', 'const a = shallowReactive(new Map<string, number>())', 'x.ts:a'],
+    ['a list of callbacks', 'const a: (() => void)[] = []', 'x.ts:a'],
     ['a module array', 'const a: string[] = []', 'x.ts:a'],
     ['a module object', 'const a: Record<string, string> = {}', 'x.ts:a'],
+    ['a holder object', 'const a = { b: null }', 'x.ts:a'],
+    ['a default export', 'export default ref()', 'x.ts:default'],
     ['a factory result', 'const a = createThing()', 'x.ts:a'],
     ['a template key', 'const a = useState(`k-${id}`)', '`k-${id}`'],
     ['a camel-case key', 'const a = useState(stateKey, () => 0)', 'stateKey'],

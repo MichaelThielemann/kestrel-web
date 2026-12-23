@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { LeaveItem } from '../utils/account-state'
 import { useAccountChange } from '#kestrel-admin/composables/useAccountChange'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -15,7 +15,7 @@ const items = computed<LeaveItem[]>(() => change.pending.value?.items ?? [])
 const kept = computed(() => items.value.flatMap((item) => (item.kind === 'kept' ? [item] : [])))
 const older = computed(() => items.value.flatMap((item) => (item.kind === 'older-draft' ? [item] : [])))
 const lost = computed(() => items.value.flatMap((item) => (item.kind === 'lost' ? [item] : [])))
-const uploads = computed(() => items.value.flatMap((item) => (item.kind === 'upload' ? [item] : [])))
+const uploads = computed(() => items.value.flatMap((item) => (item.kind === 'upload' && item.done?.() !== true ? [item] : [])))
 const loses = computed(() => older.value.length + lost.value.length + uploads.value.length > 0)
 
 const ARM_MS = 500
@@ -39,6 +39,12 @@ onUnmounted(() => {
 
 function act(run: () => unknown): void {
   if (armed.value) void run()
+}
+
+async function replace(item: Extract<LeaveItem, { kind: 'older-draft' }>): Promise<void> {
+  await change.replaceDraft(item)
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-test="account-later"]')?.focus()
 }
 
 let used: HTMLElement | null = null
@@ -67,7 +73,7 @@ function isNowhere(active: Element | null): boolean {
 </script>
 
 <template>
-  <KestrelUiDialog :open="change.pending.value?.open === true" :title="t('account.change.title')" :description="t('account.change.intro', { name: change.pending.value?.name ?? '' })" nested persistent @update:open="(open: boolean) => { if (!open) close() }">
+  <KestrelUiDialog :open="change.pending.value?.open === true" :title="t('account.change.title')" :description="t('account.change.intro', { name: change.pending.value?.name ?? '' })" nested session persistent @update:open="(open: boolean) => { if (!open) close() }">
     <div class="account-change">
       <p v-for="item in kept" :key="item.what" data-test="account-kept">{{ t('account.change.kept', { name: change.pending.value?.previous ?? '', what: item.what }) }}</p>
       <section v-for="item in older" :key="item.what" class="account-change__item" data-test="account-older">
@@ -75,11 +81,11 @@ function isNowhere(active: Element | null): boolean {
         <KestrelUiTextarea readonly :rows="4" :model-value="item.text" :aria-label="t('account.change.text', { what: item.what })" />
         <div class="account-change__actions">
           <KestrelUiButton size="sm" variant="primary" icon="copy" data-test="account-copy" @click="copy(item.text)">{{ t('account.change.copy') }}</KestrelUiButton>
-          <KestrelUiButton size="sm" variant="secondary" data-test="account-replace" @click="act(() => change.replaceDraft(item))">{{ t('account.change.replaceDraft') }}</KestrelUiButton>
+          <KestrelUiButton size="sm" variant="secondary" data-test="account-replace" @click="act(() => replace(item))">{{ t('account.change.replaceDraft') }}</KestrelUiButton>
         </div>
       </section>
       <section v-if="lost.length" class="account-change__item" data-test="account-lost">
-        <p>{{ t('account.change.lostHeading') }}</p>
+        <p>{{ t(lost.some((item) => item.text) ? 'account.change.lostHeading' : 'account.change.lostPlain') }}</p>
         <div v-for="item in lost" :key="item.what" class="account-change__item">
           <p class="account-change__what">{{ item.what }}</p>
           <template v-if="item.text">

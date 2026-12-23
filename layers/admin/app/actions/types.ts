@@ -15,6 +15,8 @@ export interface ApiRequestOptions {
   query?: Record<string, unknown>
   /** A request no person asked for, such as a timer's poll: it carries `x-kestrel-background`, so it does not keep an idle session alive. */
   background?: boolean
+  /** A request the page makes by itself while somebody types: it keeps the session alive, but does not open the dialog of another account again. */
+  quiet?: boolean
   /** Lets the request outlive the page, for one sent while the tab closes; a 401 on it does not ask to sign in again. */
   keepalive?: boolean
   /** Ends the request when aborted. */

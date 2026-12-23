@@ -318,6 +318,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       fields: fields.value,
       blocksField: blocksField.value,
       blocks: useBlocks().blocks.value,
+      searched: schemaStore.schema.value?.search === true,
       titleOf: await knownTitles(changed, fields.value, capabilities.has('listMedia') ? (ids) => lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value) : undefined),
     }),
   })

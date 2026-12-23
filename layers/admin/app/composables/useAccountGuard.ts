@@ -61,6 +61,7 @@ export function useAccountGuard() {
 
   async function recheck(): Promise<void> {
     if (heldAccount.value === null) return
+    suspectAccount()
     try {
       const me = await ask()
       if (me !== null) await compare(me, { quiet: true })

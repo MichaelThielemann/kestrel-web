@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
@@ -90,6 +91,8 @@ function confirm() {
   if (model.value.trim()) p.model = model.value.trim()
   emit('confirm', p)
 }
+
+useUnsavedInput(() => props.open && props.uploads.length > 0)
 </script>
 
 <template>

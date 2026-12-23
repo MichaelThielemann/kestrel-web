@@ -64,7 +64,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
   })
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(uploading.value && file.value !== null ? [{ kind: 'upload' as const, what: file.value.name }] : []))
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(uploading.value && file.value !== null ? [{ kind: 'upload' as const, what: file.value.name, done: () => !uploading.value && error.value === null && job.value !== null && job.value.phase !== 'uploading' }] : []))
 
   function stopPolling() {
     if (timer !== null) clearTimeout(timer)

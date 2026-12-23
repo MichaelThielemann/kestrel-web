@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { computed, ref, watch } from 'vue'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
@@ -66,6 +67,8 @@ const refusedRows = computed(() => rows.value.filter((row) => row.refused))
 
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.value, props.failures])
+
+useUnsavedInput(() => props.open && comment.value.trim() !== '')
 </script>
 
 <template>

@@ -2,9 +2,10 @@ import type { CatalogKey } from './define'
 
 export const de: Record<CatalogKey, string> = {
   'account.change.title': 'Anderes Konto angemeldet',
-  'account.change.intro': 'In diesem Browser ist jetzt „{name}“ angemeldet. Von dieser Seite wird nichts mehr gespeichert. Was auf ihr noch nicht gespeichert ist, geht beim Neuladen verloren.',
+  'account.change.intro': 'In diesem Browser ist jetzt „{name}“ angemeldet. Von dieser Seite wird nichts mehr gespeichert.',
   'account.change.kept': 'Lokale Sicherung für „{name}“ behalten: {what}. Sie wird nach der Anmeldung als „{name}“ wieder angeboten.',
   'account.change.lostHeading': 'Geht beim Neuladen verloren, vorher kopieren:',
+  'account.change.lostPlain': 'Geht beim Neuladen verloren:',
   'account.change.uploadHeading': 'Bricht beim Neuladen ab, danach erneut hochladen:',
   'account.change.olderDraft': '{what}: Es gibt schon eine lokale Sicherung vom {date}. Neu laden verwirft den neuen Text. Ersetzen löscht die ältere Sicherung.',
   'account.change.replaceDraft': 'Ältere Sicherung ersetzen',
@@ -18,7 +19,7 @@ export const de: Record<CatalogKey, string> = {
   'account.change.enrollmentCode': 'Einrichtungscode für „{name}“',
   'account.change.later': 'Noch nicht',
   'account.change.reload': 'Neu laden',
-  'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gesendet; Seite neu laden.',
+  'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gesendet. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'account.write.signedOut': 'In diesem Browser wurde abgemeldet. Nichts wurde gesendet; in einem anderen Tab anmelden, dann erneut versuchen.',
   'account.write.unchecked': 'Der Server hat nicht gesagt, wer angemeldet ist. Nichts wurde gesendet; Verbindung prüfen, dann erneut versuchen.',
   'common.new': '{label} anlegen',

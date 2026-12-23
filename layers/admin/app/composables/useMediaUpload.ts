@@ -81,7 +81,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
 
   const unsettled = (i: UploadItem) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing'
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(queue.value.filter(unsettled).map((item) => ({ kind: 'upload' as const, what: item.filename }))))
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(queue.value.filter(unsettled).map((item) => ({ kind: 'upload' as const, what: item.filename, done: () => item.status === 'done' }))))
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
   function clearFinished() {

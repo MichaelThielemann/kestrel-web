@@ -82,7 +82,7 @@ function onOpenAutoFocus(e: Event) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="idle.noticeOpen.value" :title="title" persistent nested @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="idle.noticeOpen.value" :title="title" persistent nested session @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
     <div class="idle-session">
       <p class="idle-session__status" role="status" aria-live="polite">{{ announcement }}</p>
       <template v-if="warning">

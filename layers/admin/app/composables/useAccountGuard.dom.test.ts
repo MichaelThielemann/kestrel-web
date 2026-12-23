@@ -50,7 +50,7 @@ async function signedIn(watching = false) {
   let upload!: ReturnType<typeof useUploadTransport>
   const host = await mountSuspended(defineComponent({ setup: () => { api = useAdminApi(); upload = useUploadTransport(); if (watching) useAccountWatch(); return () => h('div') } }))
   stops.push(() => host.unmount())
-  return { write: () => api({ method: 'POST', path: '/things' }, { body: {} }), upload: () => upload({ method: 'POST', path: '/things' }, new FormData()), background: () => api({ method: 'POST', path: '/things' }, { body: {}, background: true }) }
+  return { write: () => api({ method: 'POST', path: '/things' }, { body: {} }), upload: () => upload({ method: 'POST', path: '/things' }, new FormData()), background: () => api({ method: 'POST', path: '/things' }, { body: {}, background: true }), quiet: () => api({ method: 'POST', path: '/things' }, { body: {}, quiet: true }) }
 }
 
 function otherTabSignsIn(id: string) {
@@ -184,5 +184,46 @@ describe('the change of account', () => {
     await expect(codeOf(background())).resolves.toBe('ACCOUNT_CHANGED')
 
     expect(useAccountChange().pending.value?.open).toBe(true)
+  })
+})
+
+describe('a change nobody announced', () => {
+  it('keeps the dialog closed for a request the page makes while somebody types', async () => {
+    const { write, quiet } = await signedIn()
+    otherTabSignsIn('u2')
+    await codeOf(write())
+    const change = useAccountChange()
+    change.dismiss()
+
+    await expect(codeOf(quiet())).resolves.toBe('ACCOUNT_CHANGED')
+
+    expect(change.pending.value?.open).toBe(false)
+    expect(server.writes).toBe(0)
+  })
+
+  it('holds a write back while it asks who is signed in after the window got the focus', async () => {
+    const { write } = await signedIn(true)
+    server.account = 'u2'
+
+    window.dispatchEvent(new Event('focus'))
+
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')
+    expect(server.writes).toBe(0)
+  })
+
+  it('announces nothing when the account returns while the page collects what it holds', async () => {
+    const { write } = await signedIn()
+    let collected = () => {}
+    stops.push(beforeAccountLeave(() => new Promise((resolve) => { collected = () => resolve([]) })))
+    otherTabSignsIn('u2')
+    const refused = codeOf(write())
+    await vi.waitFor(() => expect(collected.toString()).toContain('resolve'))
+
+    otherTabSignsIn('u1')
+    await codeOf(write())
+    collected()
+    await refused
+
+    expect(useAccountChange().pending.value).toBeNull()
   })
 })

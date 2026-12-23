@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { isValidFolderName, suggestFolderName } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -34,6 +35,8 @@ function onCreate() {
   if (!canCreate.value || props.busy) return
   emit('create', name.value.trim())
 }
+
+useUnsavedInput(() => props.open && name.value.trim() !== '')
 </script>
 
 <template>

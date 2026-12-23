@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { computed, ref, toRef, watch } from 'vue'
 import type { User } from '#kestrel-admin/types/api'
 import { userUpdate } from '#kestrel-admin/actions/system'
@@ -68,6 +69,9 @@ const submit = guard(async () => {
   if (props.self) await auth.refreshAccess()
   close()
 })
+
+useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}` !== ''
+  || username.value !== snapshot.value.username || active.value !== snapshot.value.active || roles.value.join() !== snapshot.value.roles.join()))
 </script>
 
 <template>

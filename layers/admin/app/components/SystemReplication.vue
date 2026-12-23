@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
 import type { RestoreTarget } from '#kestrel-admin/actions/system'
@@ -175,6 +176,8 @@ const pill = computed<{ variant: 'success' | 'warning' | 'danger', text: string 
   return { variant: 'success', text: t('replication.pillOk') }
 })
 function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
+
+useUnsavedInput(() => restoreAt.value !== null)
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 import type { Identity } from '#kestrel-admin/types/api'
-import { collectLeaveItems, heldAccount, heldAccountName, markAccountChanged, startAccountLeave, type LeaveItem } from '../utils/account-state'
+import { collectLeaveItems, heldAccount, heldAccountName, isAccountChanged, markAccountChanged, startAccountLeave, type LeaveItem } from '../utils/account-state'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { useReauth } from './useReauth'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -30,7 +30,8 @@ export function useAccountChange() {
   }
 
   async function items(): Promise<LeaveItem[]> {
-    const found = await collectLeaveItems()
+    const collected = await collectLeaveItems()
+    const found = collected.filter((item, index) => item.kind !== 'lost' || item.text !== undefined || collected.findIndex((other) => other.kind === 'lost' && other.what === item.what) === index)
     return found.length === 0 && hasUnsavedChanges() ? [{ kind: 'lost', what: t('account.change.unsaved') }] : found
   }
 
@@ -41,7 +42,7 @@ export function useAccountChange() {
     markAccountChanged(true)
     useReauth().settle(false)
     const found = await items()
-    if (quiet && pending.value !== null) return
+    if (!isAccountChanged() || (quiet && pending.value !== null)) return
     pending.value = { name: me.claims.username ?? me.id, previous: heldAccountName.value, items: found, open: true }
   }
 

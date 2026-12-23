@@ -44,7 +44,7 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
 
   const canSubmit = computed(() => chosen.value !== null && !busy.value && !refused.value && !signedOut.value && !gone.value)
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(busy.value && chosen.value !== null ? [{ kind: 'upload' as const, what: chosen.value.name }] : []))
+  const stopReporting = beforeAccountLeave(() => Promise.resolve(busy.value && chosen.value !== null ? [{ kind: 'upload' as const, what: chosen.value.name, done: () => !busy.value && error.value === '' && !refused.value && !signedOut.value && !gone.value }] : []))
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
   function clear(): void {

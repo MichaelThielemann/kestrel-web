@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { ref, computed, watch } from 'vue'
 import { isValidFolderName } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -19,6 +20,8 @@ const canRename = computed(() => {
 })
 watch(draft, () => { if (props.error) emit('edit-name') })
 function submit() { if (canRename.value && !props.busy) emit('rename', draft.value.trim()) }
+
+useUnsavedInput(() => props.open && draft.value !== props.name)
 </script>
 
 <template>

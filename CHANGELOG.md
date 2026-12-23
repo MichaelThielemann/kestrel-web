@@ -2240,6 +2240,12 @@
 
 ### Fixed
 
+- Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
+  other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload
+  dialogs they opened behind, where nothing could be clicked and a key press could act on the hidden dialog; the idle
+  warning was hidden the same way, so a session could end unnoticed and take unsaved input with it.
+- Admin: the calendar of a date field in a dialog, such as the one for scheduling, opens in front of the dialog instead
+  of behind it.
 - A failed first read of the running imports and exports no longer hides them until the next navigation: the admin
   asks again with a growing delay, stops after 401 or 403 and asks nothing while the tab is hidden. A job that three
   reads in a row could not confirm is no longer shown as running, and the notice has a row of its own below the page

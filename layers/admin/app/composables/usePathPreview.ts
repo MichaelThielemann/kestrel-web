@@ -39,7 +39,7 @@ export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<Path
 /** The stored redirect rule that sends `path` elsewhere, null when none does or the role cannot ask; rejects when the request fails. */
 export async function askCoveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
   if (!deps.capabilities.has('matchRedirects')) return null
-  const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] } })
+  const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] }, quiet: true })
   const rule = answer.matches[0]?.rule
   return rule ? { from: rule.from, to: rule.to } : null
 }
@@ -62,7 +62,7 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     const current = ++request
     const body = previewBody({ id: source.id, slug, locale, parent })
     try {
-      const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body })
+      const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body, quiet: true })
       const rule = await askCoveringRule(deps, result.path).catch(() => null)
       if (current !== request) return
       preview.value = result

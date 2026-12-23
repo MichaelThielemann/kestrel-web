@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus } from 'h3'
 import { defineComponent, h } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -73,6 +74,25 @@ describe('useAuth login', () => {
     expect(useAccountChange().pending.value?.open).toBe(true)
     expect(wrapper.vm.auth.identity.value?.id).toBe('u1')
     expect(schemaRequests).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('does not end a session while it cannot ask whose it is', async () => {
+    let logouts = 0
+    unregisterAll.push(registerEndpoint('/api/login', {
+      method: 'POST',
+      handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+    }))
+    unregisterAll.push(registerEndpoint('/api/me', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'down', code: 'INTERNAL', retryable: false } } }))
+    unregisterAll.push(registerEndpoint('/api/logout', { method: 'POST', handler: () => { logouts += 1; return {} } }))
+
+    const wrapper = await mountSuspended(Probe)
+    await wrapper.vm.auth.login('ada', 'secret')
+    localStorage.setItem('kestrel-admin-account:/', 'u2')
+    await wrapper.vm.auth.logout()
+
+    expect(logouts).toBe(0)
+    localStorage.clear()
     wrapper.unmount()
   })
 })

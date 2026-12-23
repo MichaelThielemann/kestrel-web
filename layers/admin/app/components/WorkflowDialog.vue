@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -83,6 +84,8 @@ function confirm(): void {
   emit('run', comment.value.trim())
 }
 
+
+useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null))
 </script>
 
 <template>

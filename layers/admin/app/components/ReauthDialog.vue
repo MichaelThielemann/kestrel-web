@@ -62,7 +62,7 @@ function onOpen(open: boolean) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="reauth.open.value" :title="t('reauth.title')" nested :locked="busy" @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="reauth.open.value" :title="t('reauth.title')" nested session :locked="busy" @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
     <form :id="formId" class="reauth" @submit.prevent="submit">
       <p class="reauth__intro">{{ t('reauth.intro') }}</p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>

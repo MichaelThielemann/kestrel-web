@@ -129,7 +129,12 @@ export function useAuth() {
     try {
       await guard.check()
     } catch (e) {
-      if (apiErrorCode(e) === 'ACCOUNT_CHANGED') return
+      const code = apiErrorCode(e)
+      if (code === 'ACCOUNT_CHANGED') return
+      if (code === 'ACCOUNT_UNCHECKED') {
+        toastFailure({ toast, t }, t('toast.logoutFailed'), toApiError(e))
+        return
+      }
     }
     signingOut.value = true
     await logoutAndReset({

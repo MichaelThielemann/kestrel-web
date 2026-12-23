@@ -20,7 +20,7 @@ const PUBLIC_NAMES = [
   'text-md', 'text-muted', 'text-secondary', 'text-sm', 'text-xl', 'w-content', 'w-folders', 'w-inspector', 'w-rail',
   'w-rail-collapsed', 'w-rail-max', 'w-rail-min', 'w-structure', 'warning', 'warning-active', 'warning-hover',
   'warning-icon', 'warning-text', 'warning-tint', 'weight-bold', 'weight-medium', 'weight-regular',
-  'weight-semibold', 'z-dialog', 'z-dropdown', 'z-overlay', 'z-popover', 'z-toast',
+  'weight-semibold', 'z-dialog', 'z-dropdown', 'z-overlay', 'z-popover', 'z-session', 'z-toast',
 ]
 
 describe('public admin tokens', () => {

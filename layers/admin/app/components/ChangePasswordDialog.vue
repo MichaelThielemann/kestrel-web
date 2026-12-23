@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { isWrongCurrentPassword } from '../utils/login-errors'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -66,6 +67,8 @@ const submit = guard(async () => {
     busy.value = false
   }
 })
+
+useUnsavedInput(() => `${current.value}${next.value}${confirm.value}` !== '')
 </script>
 
 <template>

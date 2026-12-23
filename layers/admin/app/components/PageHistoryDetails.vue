@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import type { DisplayText } from '../utils/display-text'
 import { useRevisionComparison, type ComparisonTarget } from '../composables/useRevisionComparison'
@@ -72,6 +73,8 @@ function onLabel(): void {
   const next = labelDraft.value.trim()
   emit('label', next === '' ? null : next)
 }
+
+useUnsavedInput(() => labelDirty.value)
 </script>
 
 <template>

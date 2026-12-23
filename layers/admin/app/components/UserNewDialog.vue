@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { userCreate } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -69,6 +70,8 @@ const submit = guard(async () => {
   toastUnexpected(deps, r)
   if (r.ok) open.value = false
 })
+
+useUnsavedInput(() => `${username.value}${password.value}${passwordConfirm.value}` !== '' || roles.value.length > 0)
 </script>
 
 <template>

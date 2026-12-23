@@ -13,6 +13,8 @@ export interface ReadableContext {
   blocks: readonly SerializedBlock[]
   /** What the person calls the record or file behind an id, where the page knows it. */
   titleOf: (id: string) => string | undefined
+  /** Whether the site has a search of its own, which the noindex control then names too. */
+  searched?: boolean
 }
 
 const HIDDEN_KEYS = new Set(['id', 'type'])
@@ -91,7 +93,7 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
 function seoText(context: ReadableContext, value: Record<string, unknown>): string {
   return Object.entries(value)
     .filter(([name, part]) => name in SEO_LABELS && part !== '' && part !== null && part !== undefined)
-    .map(([name, part]) => named(context.t(SEO_LABELS[name] ?? name), valueText(context, undefined, part)))
+    .map(([name, part]) => named(context.t(name === 'noindex' && context.searched === true ? 'seo.noindexLabelSearch' : SEO_LABELS[name] ?? name), valueText(context, undefined, part)))
     .join('\n')
 }
 
@@ -114,7 +116,7 @@ export function readableValues(values: Record<string, unknown>, context: Readabl
   return Object.entries(values).map(([name, value]) => {
     if (name === context.blocksField) return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
     const field = context.fields[name]
-    if (name === 'seo' && field === undefined && isRecord(value)) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
+    if (name === 'seo' && isRecord(value) && Object.keys(subFields(field)).length === 0) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
     const text = value === null || value === undefined || value === '' ? context.t('editor.conflictValueEmpty') : valueText(context, field, value)
     return named(labelOf(context, name, field), text)
   }).join('\n\n')

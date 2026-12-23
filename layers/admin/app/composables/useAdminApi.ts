@@ -38,10 +38,10 @@ export function useAdminApi(): ApiClient {
   const client = $fetch.create({ ...base, onResponseError })
   const unloading = $fetch.create(base)
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, { background, keepalive, ...options }: ApiRequestOptions): Promise<T> => {
+  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, ...options }: ApiRequestOptions): Promise<T> => {
     try {
       if (route.method !== 'GET') {
-        const wait = guard.check(background === true)
+        const wait = guard.check(background === true || quiet === true)
         if (wait !== null) {
           if (keepalive === true) {
             wait.catch(() => {})
