@@ -706,10 +706,10 @@ describe('CollectionEditor telling what a copy beside a draft holds', () => {
     if (select) emit(select, 'update:modelValue', 'published')
     await settle()
 
-    await save(editor)
+    void editor.save()
 
+    await vi.waitFor(() => expect(toasts()).toContain(en['workingCopy.notPublished']))
     expect(server.page.status).toBe('published')
-    expect(toasts()).toContain(en['workingCopy.notPublished'])
     expect(shown()).toBe('Copy title')
   })
 
