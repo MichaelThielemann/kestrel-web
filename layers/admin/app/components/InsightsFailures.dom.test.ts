@@ -69,4 +69,11 @@ describe('InsightsFailures', () => {
     expect(wrapper.find('details').exists()).toBe(false)
     holdSystemManager(true)
   })
+
+  it('holds cause, fix and server message in one box, which a card lays beside its label', async () => {
+    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] } })
+
+    const cell = wrapper.findAll('tbody tr td')[6]!
+    expect(cell.element.children).toHaveLength(1)
+  })
 })
