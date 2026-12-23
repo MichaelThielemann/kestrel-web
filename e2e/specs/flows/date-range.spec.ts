@@ -9,7 +9,7 @@ test.use({ storageState: ADMIN_STATE });
 const berlin = (year: number, month: number, day: number, hour: number, minute: number): number => Date.UTC(year, month - 1, day, hour - 1, minute);
 
 async function typeEnd(range: Locator, label: string, digits: string): Promise<void> {
-  await range.getByRole("group", { name: label, exact: true }).getByRole("spinbutton", { name: /^day/ }).click();
+  await range.getByRole("group", { name: label, exact: true }).getByRole("spinbutton", { name: "Tag", exact: true }).click();
   await range.page().keyboard.type(digits);
 }
 
@@ -45,7 +45,7 @@ test("a date range and a time range are entered, saved, shown after a reload and
   await page.reload();
   const again = await openPost(page, id);
   const to = again.period.getByRole("group", { name: "Bis", exact: true });
-  await expect(to.getByRole("spinbutton", { name: /^day/ })).toHaveText("28");
+  await expect(to.getByRole("spinbutton", { name: "Tag", exact: true })).toHaveText("28");
   await expect(again.period.getByRole("textbox", { name: "Bis: Uhrzeit" })).toHaveValue("18:00");
   await expect(again.hours.getByRole("textbox", { name: "Bis", exact: true })).toHaveValue("17:30");
 

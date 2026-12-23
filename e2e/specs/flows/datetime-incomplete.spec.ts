@@ -47,8 +47,8 @@ test("a date without a time is not saved, is named at the field, and clearing bo
 
   await again.time.fill("");
   await again.time.press("Tab");
-  for (const part of [/^day/, /^month/, /^year/]) {
-    await again.date.getByRole("spinbutton", { name: part }).click();
+  for (const part of ["Tag", "Monat", "Jahr"]) {
+    await again.date.getByRole("spinbutton", { name: part, exact: true }).click();
     for (let i = 0; i < 4; i += 1) await page.keyboard.press("Backspace");
   }
   await expect(page.getByText(/Uhrzeit fehlt|Datum fehlt/)).toHaveCount(0);
