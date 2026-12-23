@@ -8,4 +8,12 @@ describe('the wording of a selection', () => {
     expect(messages['media.selection.count']).toBe(messages['list.selected'].replace('{n}', '1'))
     expect(messages['media.selection.clear']).toBe(messages['list.clearSelection'])
   })
+
+  it.each([
+    ['de', de, '1 hier ausgewählt', '{n} hier ausgewählt'],
+    ['en', en, '1 selected here', '{n} selected here'],
+  ])('counts the picks of one folder in the same words (%s)', (_lang, messages, one, many) => {
+    expect(messages['media.selection.countHere']).toBe(one)
+    expect(messages['media.selection.countHerePlural']).toBe(many)
+  })
 })

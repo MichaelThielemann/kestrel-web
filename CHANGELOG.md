@@ -1620,7 +1620,7 @@
   The page tree does the same after a delete. After several rows were ticked at once, focus goes to the select-all box
   and the list does not scroll. Escape clears the selection of the collection list and both trashes, also with focus
   on nothing in particular while no overlay is open, and no longer from the title bar. The clear button reads "Clear
-  selection", and every selection is counted as "2 selected".
+  selection", and every selection is counted as "2 selected", in the multi-file picker as "2 selected here".
 - While the pressed button of a `KestrelUiDialog` is disabled the dialog holds the focus, so Tab stays in it, and the
   button gets it back when an action leaves the dialog open. After the question about a conflicting save is closed,
   focus returns to the field or button the save came from.
