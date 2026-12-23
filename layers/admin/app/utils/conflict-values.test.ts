@@ -9,6 +9,7 @@ const field = (type: string, options?: SerializedField['options']): SerializedFi
 describe('conflictValueText', () => {
   it('writes text without markup, shortened, and an empty value as empty', () => {
     expect(conflictValueText(t, 'en', field('richtext'), '<p>One &amp; <em>two</em></p>')).toBe('One & two')
+    expect(conflictValueText(t, 'en', field('richtext'), '<p>it&#39;s written &amp;lt;so&amp;gt;</p>')).toBe("it's written &lt;so&gt;")
     expect(conflictValueText(t, 'en', field('text'), 'x'.repeat(400))).toHaveLength(160)
     expect(conflictValueText(t, 'en', field('text'), '')).toBe('(empty)')
     expect(conflictValueText(t, 'en', field('text'), null)).toBe('(empty)')

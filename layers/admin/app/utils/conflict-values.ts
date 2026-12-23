@@ -1,5 +1,6 @@
 import type { Localized, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
+import { richtextWords } from './block-tree'
 import { asFieldDef, valuesEqual } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
@@ -15,10 +16,6 @@ interface Choice { value: string, label: Localized }
 
 function isChoice(value: unknown): value is Choice {
   return typeof value === 'object' && value !== null && 'value' in value && 'label' in value && typeof value.value === 'string'
-}
-
-function plainText(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim()
 }
 
 function shortened(text: string): string {
@@ -50,7 +47,7 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') {
     if (field?.type === 'choice') return choiceLabel(field, value, lang)
-    const text = field?.type === 'richtext' ? plainText(value) : value
+    const text = field?.type === 'richtext' ? richtextWords(value) : value
     return text === '' ? t('editor.conflictValueEmpty') : shortened(text)
   }
   if (Array.isArray(value)) {
@@ -103,7 +100,7 @@ function differingItems(t: Translate, lang: string, field: SerializedField | und
 
 function textOf(field: SerializedField | undefined, value: unknown): string | null {
   if (typeof value !== 'string' || field?.type === 'choice') return null
-  return field?.type === 'richtext' ? plainText(value) : value
+  return field?.type === 'richtext' ? richtextWords(value) : value
 }
 
 function windowAt(text: string, start: number): string {

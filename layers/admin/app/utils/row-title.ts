@@ -1,7 +1,7 @@
 import { fieldIs, type FieldDef, type LinkValue } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { formatFieldDate } from '#kestrel-core/app/utils/field-date'
-import { plainText } from './block-tree'
+import { richtextWords } from './block-tree'
 import { resolveFieldComponent } from './field-registry'
 import { datetimePrecision, isDatetimeField } from './kestrel/datetime-value'
 import { resolveLocalized } from './localized'
@@ -34,7 +34,7 @@ function partOf(kind: Shown, value: unknown): RowPart | null {
     return ids.length ? { kind: 'media', ids } : null
   }
   if (typeof value !== 'string') return null
-  const text = kind === 'richtext' ? plainText(value) : value.replace(/\s+/g, ' ').trim()
+  const text = kind === 'richtext' ? richtextWords(value) : value.replace(/\s+/g, ' ').trim()
   return text ? { kind: 'text', text } : null
 }
 

@@ -381,7 +381,7 @@ const EXCERPT_LENGTH = 40
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
 /** The words of rich text on one line. */
-export function plainText(html: string): string {
+export function richtextWords(html: string): string {
   return html
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
@@ -410,7 +410,7 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, 
     if (field.type !== 'text' && field.type !== 'richtext') continue
     const value = props[name]
     if (typeof value !== 'string') continue
-    const text = plainText(value)
+    const text = richtextWords(value)
     if (text) return full ? text : shorten(text)
   }
   return ''
