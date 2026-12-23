@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -76,7 +77,7 @@ test("the cells of a table row share one middle line, and folded rows keep their
       for (const view of views) {
         await page.goto(view.url);
         await expect(page.locator(`${view.table} tbody tr`).first(), `${view.name} at ${width}`).toBeVisible();
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         found.push(...(await offCentre(page, view.table)).map((line) => `${view.name} ${width}: ${line}`));
       }
       if (width < 1440) {

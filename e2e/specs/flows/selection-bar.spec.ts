@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -45,7 +46,7 @@ test("ticking a row moves nothing, and the last row stays reachable and uncovere
         await page.goto(view.url);
         const rows = page.locator(view.rows);
         await expect(rows.nth(1), where).toBeVisible();
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         const before = await places(page, view.rows);
 
         const first = rows.first().getByRole("checkbox");
@@ -79,7 +80,7 @@ test("ticking a row moves nothing, and the last row stays reachable and uncovere
       await page.goto(view.url);
       const rows = page.locator(view.rows);
       await expect(rows.nth(1), where).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await quiet(page);
       await rows.first().getByRole("checkbox").check();
       const region = page.locator("main .ui-table-scroll__region");
       expect(await region.evaluate((el) => el.clientHeight), where).toBeGreaterThanOrEqual(90);

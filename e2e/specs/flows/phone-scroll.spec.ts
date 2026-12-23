@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { quiet } from "../../support/quiet.ts";
 
 test.use({ storageState: ADMIN_STATE, viewport: { width: 390, height: 844 } });
 
@@ -9,7 +10,7 @@ const FOCUS_ROOM = 4;
 async function settled(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await expect(page.locator("main")).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
 }
 
 async function unreachable(page: Page): Promise<number> {
