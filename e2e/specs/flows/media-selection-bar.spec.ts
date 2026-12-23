@@ -108,3 +108,51 @@ test("ticking files moves nothing in the library, its trash and the picker, and 
     await adminApi.raw("POST", "/media/trash/purge", { ids: [...kept, ...trashed] });
   }
 });
+
+async function missed(buttons: Locator): Promise<string[]> {
+  return buttons.evaluateAll((elements) => elements.filter((element) => element.getClientRects().length > 0).filter((element) => {
+    const box = element.getBoundingClientRect();
+    return !element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }).map((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""));
+}
+
+test("every action of the selection bar in the media trash is hit at its centre on a phone", async ({ page, adminApi }) => {
+  test.setTimeout(120_000);
+  page.setDefaultTimeout(30_000);
+  const trashed: string[] = [];
+  try {
+    for (let n = 1; n <= 12; n++) trashed.push(idOf(await adminApi.upload(`treffer-${n}.png`, blankPng(20, 20))));
+    await adminApi.call("POST", "/media/trash", { ids: trashed });
+
+    for (const [width, height] of [[390, 844], [320, 640]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/admin/media?trash=1");
+      const boxes = page.getByRole("checkbox", { name: /^treffer-\d+\.png auswählen$/ });
+      await boxes.nth(0).check({ force: true });
+      await boxes.nth(1).check({ force: true });
+      const bar = page.getByRole("toolbar", { name: /ausgewählt/ });
+      await expect(bar).toBeInViewport({ ratio: 1 });
+
+      for (const scrolled of ["top", "end"]) {
+        const where = `trash at ${width}, list at the ${scrolled}`;
+        await boxes.nth(scrolled === "top" ? 0 : 11).evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await expect.poll(() => missed(bar.getByRole("button")), { message: where }).toEqual([]);
+
+        const more = bar.getByRole("button", { name: "Mehr Aktionen" });
+        const direct = await bar.getByRole("button", { name: /^(Wiederherstellen|Endgültig löschen)/ }).count();
+        if (await more.isVisible()) {
+          await more.click();
+          await expect(page.getByRole("menuitem"), where).toHaveCount(2 - direct);
+          await expect.poll(() => missed(page.getByRole("menuitem")), { message: where }).toEqual([]);
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("menu"), where).toBeHidden();
+        } else {
+          expect(direct, where).toBe(2);
+        }
+        await expect(bar, where).toBeVisible();
+      }
+    }
+  } finally {
+    await adminApi.raw("POST", "/media/trash/purge", { ids: trashed });
+  }
+});
