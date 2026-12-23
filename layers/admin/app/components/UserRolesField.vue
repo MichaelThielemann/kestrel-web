@@ -25,22 +25,7 @@ const hint = computed(() => {
   <KestrelUiFieldset :label="t('users.colRoles')" :hint="hint">
     <template #default="f">
       <KestrelUiCheckboxGroup v-model="roles" :options="options" :disabled="disabled" v-bind="f" />
-      <p v-if="status === 'loading'" class="user-roles__loading" role="status">
-        <KestrelUiSpinner :size="14" />
-        {{ t('users.rolesLoading') }}
-      </p>
+      <KestrelUiLoadingText v-if="status === 'loading'">{{ t('users.rolesLoading') }}</KestrelUiLoadingText>
     </template>
   </KestrelUiFieldset>
 </template>
-
-<style lang="scss" scoped>
-.user-roles__loading {
-  display: flex;
-  align-items: center;
-  gap: var(--k-space-6);
-  margin: 0;
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-  color: var(--k-text-secondary);
-}
-</style>

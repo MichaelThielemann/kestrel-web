@@ -78,7 +78,7 @@ async function run() {
 
 <template>
   <KestrelUiDialog :open="open" size="lg" :title="t('account.sessions.title')" :description="t('account.sessions.intro')" @update:open="(v) => (open = v)">
-    <p v-if="state === 'loading' || state === 'idle'" class="sessions__status" role="status"><KestrelUiSpinner :size="16" />{{ t('account.sessions.loading') }}</p>
+    <KestrelUiLoadingText v-if="state === 'loading' || state === 'idle'">{{ t('account.sessions.loading') }}</KestrelUiLoadingText>
     <div v-else-if="state === 'failed'" class="sessions__failed">
       <KestrelUiAlert variant="error" data-test="sessions-load-error"><KestrelUiMessageLines :text="loadFailure" /></KestrelUiAlert>
       <KestrelUiButton variant="secondary" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton>
@@ -110,7 +110,6 @@ async function run() {
 </template>
 
 <style lang="scss" scoped>
-.sessions__status { display: flex; align-items: center; gap: var(--k-space-8); margin: 0; color: var(--k-text-secondary); }
 .sessions__failed { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-8); }
 .sessions__list {
   list-style: none; margin: 0; padding: 0;

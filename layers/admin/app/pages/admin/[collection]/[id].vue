@@ -249,7 +249,7 @@ async function toList() {
     <Suspense>
       <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" status-shown @saved="onSaved" @missing="missing = true" />
       <template #fallback>
-        <p class="record__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('editor.loading') }}</p>
+        <KestrelUiLoadingText class="record__loading">{{ t('editor.loading') }}</KestrelUiLoadingText>
       </template>
     </Suspense>
     <KestrelWorkflowDialog
@@ -320,12 +320,8 @@ async function toList() {
     @include mixins.focus-room;
 
     &__loading {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-8);
       padding: var(--k-space-16) var(--k-space-12);
       border-top: var(--k-line) solid var(--k-border);
-      color: var(--k-text-secondary);
     }
 
     &__bar {

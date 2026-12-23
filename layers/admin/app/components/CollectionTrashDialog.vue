@@ -77,7 +77,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
         <p>{{ t('trash.outcome.counts', { purged: outcome.purged, total: state.total, remaining: outcome.remaining }) }}</p>
       </template>
       <template v-else>
-        <p v-if="running" class="collection-trash-dialog__progress" role="status"><KestrelUiSpinner :size="16" />{{ progressText }}</p>
+        <KestrelUiLoadingText v-if="running">{{ progressText }}</KestrelUiLoadingText>
         <KestrelUiAlert variant="warning">
           <p>{{ state.mode === 'empty' ? (state.total === 1 ? t('trash.dialog.emptyWarnOne') : t('trash.dialog.emptyWarn', { n: state.total })) : rowCount === 1 ? t('trash.dialog.purgeWarnOne') : t('trash.dialog.purgeWarn') }}</p>
           <p>{{ (state.mode === 'empty' ? state.total : rowCount) === 1 ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
@@ -111,13 +111,6 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
   gap: var(--k-space-6);
 }
 .collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }
-.collection-trash-dialog__progress {
-  display: flex;
-  align-items: center;
-  gap: var(--k-space-6);
-  margin: 0;
-  color: var(--k-text-secondary);
-}
 :deep(p) { margin: 0; }
 :deep(p + p) { margin-block-start: var(--k-space-6); }
 </style>

@@ -87,7 +87,7 @@ onUnmounted(() => {
     <template v-else>
       <p class="history-preview__muted">{{ t('revisions.previewNote') }}</p>
       <div class="history-preview__stage" :aria-busy="!loaded">
-        <p v-if="!loaded" class="history-preview__loading" role="status">{{ t('revisions.previewLoading') }}</p>
+        <KestrelUiLoadingText v-if="!loaded" class="history-preview__loading">{{ t('revisions.previewLoading') }}</KestrelUiLoadingText>
         <iframe
           v-if="ready"
           :key="key"
@@ -111,8 +111,7 @@ onUnmounted(() => {
   flex: 1 1 auto;
   min-height: 0;
 }
-.history-preview__muted,
-.history-preview__loading {
+.history-preview__muted {
   margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
@@ -128,8 +127,6 @@ onUnmounted(() => {
 .history-preview__loading {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
   justify-content: center;
 }
 .history-preview__frame {
