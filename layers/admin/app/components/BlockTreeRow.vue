@@ -53,7 +53,7 @@ const name = computed(() => (props.excerpt ? `${props.label} – ${props.excerpt
 const nameEl = ref<HTMLElement | null>(null)
 const nameClipped = useTruncated(nameEl, () => props.label)
 const excerptEl = ref<HTMLElement | null>(null)
-const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '')
+const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '', true)
 const tipLines = computed(() => [
   nameClipped.value ? props.label : null,
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,

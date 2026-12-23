@@ -3,11 +3,11 @@ import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { useTruncated } from './useTruncated'
 
-function harness(client: number, scroll: number) {
+function harness(client: number, scroll: number, hiddenCounts?: boolean) {
   return defineComponent({
     setup() {
       const el = ref<HTMLElement | null>(null)
-      const truncated = useTruncated(el, () => 'label')
+      const truncated = useTruncated(el, () => 'label', hiddenCounts)
       return () => h('span', {
         ref: (node: unknown) => {
           if (!(node instanceof HTMLElement)) return
@@ -37,5 +37,15 @@ describe('useTruncated', () => {
     expect(hidden.attributes('data-truncated')).toBe('false')
     fits.unmount()
     hidden.unmount()
+  })
+
+  it('reports a label hidden for want of room as truncated where that counts, but not one that is not shown at all', async () => {
+    const hidden = mount(harness(1, 60, true))
+    const gone = mount(harness(0, 0, true))
+    await hidden.vm.$nextTick()
+    expect(hidden.attributes('data-truncated')).toBe('true')
+    expect(gone.attributes('data-truncated')).toBe('false')
+    hidden.unmount()
+    gone.unmount()
   })
 })

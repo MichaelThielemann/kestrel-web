@@ -1622,7 +1622,7 @@
 - The bar of a selected row is a straight stripe over the full height of the row, whose two left corners are square; the
   block tree, the folder tree and the version history keep it in forced colours. In the block tree the bar starts at the
   edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for
-  its excerpt shows its name alone.
+  its excerpt shows its name alone and its excerpt in the tooltip.
 - In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
   stands in the column of the drag handles. In the folder tree of the media library the selected folder has a bar over
   the whole height of its row and an icon in the accent colour.
