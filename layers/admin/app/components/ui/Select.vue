@@ -34,7 +34,7 @@ const rootValue = computed<string | undefined>(() => {
 })
 const items = computed(() => props.options.map((o) => ({ ...o, key: o.value === '' ? EMPTY_KEY : o.value })))
 const chosen = computed(() => items.value.find((o) => o.key === rootValue.value))
-const showsPlaceholder = computed(() => !chosen.value && !!props.placeholder)
+const showsPlaceholder = computed(() => !chosen.value?.value && !!props.placeholder)
 
 function onUpdate(key: unknown) {
   if (typeof key !== 'string') return
@@ -85,7 +85,7 @@ function onCloseAutoFocus(event: Event) {
         @keydown="viaKeyboard = true"
         @pointerdown="viaKeyboard = false"
       >
-        <span class="ui-select__value">{{ chosen?.label ?? placeholder ?? '' }}</span>
+        <span class="ui-select__value">{{ showsPlaceholder ? placeholder : chosen?.label }}</span>
         <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
       </SelectTrigger>
       <SelectPortal :to="portalTarget">

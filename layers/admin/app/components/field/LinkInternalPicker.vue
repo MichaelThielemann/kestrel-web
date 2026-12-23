@@ -18,6 +18,7 @@ const props = defineProps<{
   disabled?: boolean
   inputId?: string
   invalid?: boolean
+  warning?: boolean
   describedby?: string
   required?: boolean
   name?: string
@@ -84,6 +85,7 @@ const readOnlyText = computed(() => {
       :options="collectionOptions"
       :disabled="disabled"
       :placeholder="t('field.linkPicker.chooseCollection')"
+      :class="{ 'is-warning': warning }"
       :aria-label="t('field.linkPicker.collectionLabel')"
       :aria-invalid="invalid || undefined"
       :aria-describedby="describedby"
@@ -102,6 +104,7 @@ const readOnlyText = computed(() => {
       :input-id="inputId"
       :aria-label="t('field.linkPicker.searchRecords')"
       :invalid="invalid"
+      :warning="warning"
       :describedby="describedby"
       :required="required"
       :placeholder="t('field.linkPicker.searchRecords')"

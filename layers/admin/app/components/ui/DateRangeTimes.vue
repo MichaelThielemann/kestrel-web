@@ -8,6 +8,7 @@ const props = defineProps<{
   value: DateRangeValue
   labels: Record<RangeEnd, string>
   invalid: boolean | RangeEnd
+  warning?: boolean
   disabled: boolean
   readonly: boolean
   required?: boolean
@@ -33,6 +34,7 @@ function inputId(end: RangeEnd): string {
         :model-value="value[end]"
         :disabled="disabled"
         :readonly="readonly"
+        :class="{ 'is-warning': warning }"
         :aria-invalid="invalid === true || invalid === end ? 'true' : undefined"
         :aria-required="required || undefined"
         :toggle-label="t('dateRange.showTimes', { label: labels[end] })"

@@ -22,6 +22,7 @@ const props = withDefaults(
     ariaLabel?: string
     describedby?: string
     invalid?: boolean
+    warning?: boolean
     required?: boolean
     config?: RichtextConfig
     rebaseKey?: number
@@ -131,7 +132,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div ref="root" class="ui-richtext" :class="{ 'ui-richtext--held': fullscreen }" :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined">
+  <div ref="root" class="ui-richtext" :class="{ 'ui-richtext--held': fullscreen }" :data-warning="warning || undefined" :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined">
     <Teleport :to="host" :disabled="!teleported">
       <div class="ui-richtext__frame">
         <UiAlert v-if="loss" :id="lossId" variant="warning" live="off" class="ui-richtext__loss">
@@ -173,9 +174,12 @@ watchEffect(() => {
     transition: border-color var(--k-duration) var(--k-ease);
 
     @include mixins.hover {
-      &:not(:focus-within) {
+      &:not(:focus-within, [data-warning]) {
         border-color: var(--k-text-muted);
       }
+    }
+    &[data-warning] {
+      @include mixins.warning-frame;
     }
 
     &:has(.tiptap:focus-visible) {

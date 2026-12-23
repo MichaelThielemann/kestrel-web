@@ -124,6 +124,7 @@
       &:focus-visible { outline: none; }
       &:disabled { cursor: not-allowed; }
     }
+    &__trigger:not(:disabled) .ui-combobox__value--placeholder { color: var(--k-text-muted); }
     &__value {
       flex: 1;
       min-inline-size: 3.5rem;

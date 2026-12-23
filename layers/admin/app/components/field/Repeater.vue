@@ -275,7 +275,7 @@ function insertRowAt(at: number) {
     </div>
 
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
-    <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" icon="list" :title="t('field.repeater.empty')" />
+    <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" :class="f.class" icon="list" :title="t('field.repeater.empty')" />
 
     <KestrelUiButton
       v-if="!viewOnly"
@@ -283,6 +283,7 @@ function insertRowAt(at: number) {
       size="sm"
       icon="plus"
       class="ui-repeater__add"
+      :class="rows.length ? undefined : f.class"
       :disabled="disabled"
       :aria-disabled="atLimit || undefined"
       :aria-invalid="limit.over ? undefined : f['aria-invalid']"
@@ -356,6 +357,10 @@ function insertRowAt(at: number) {
     }
     &__add[aria-invalid='true'] {
       @include mixins.invalid-frame($shadow: false, $focus: true);
+    }
+    &__empty.ui-empty.is-warning,
+    &__add.is-warning {
+      @include mixins.warning-frame($shadow: false);
     }
 
     &__live,

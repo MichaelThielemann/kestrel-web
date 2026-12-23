@@ -2545,6 +2545,15 @@
   or changes a published one is refused and leads to the field (see "Breaking" for the fields this is new for), and so is
   applying a working copy, which went through without a check when the form held no changes. A field component of your own
   gets the text as `gap`.
+- Admin: a field with a warning has an amber frame in every field type whose frame turns red on an error, now also a
+  slug, a sorted choice, a date, a date range, a time zone, a relation, an internal link, media, a rich text and an
+  empty repeater. `KestrelUiRichtext` takes `warning` for it like the other controls.
+- Admin: the frame of a slug field with an error or a warning runs around the path prefix and the input; it was drawn
+  around a part of the input only.
+- Admin: a select without a value shows "Choose…" in grey, also where the field is optional; it showed "—" like a chosen
+  value. The choice of a related entry, such as the parent page, shows its placeholder in grey as well, and a time zone
+  without a value shows the same text; the text key `field.zone.choose` is gone. `KestrelUiSelect` shows its
+  `placeholder` while the option with the empty value is chosen, and that option's label without one.
 - Admin: applying a working copy leads to the field that refuses the save before it, such as a text that is too long. The
   save was refused, but the focus stayed on the button.
 - Admin: a refused "Publish" from the "More" menu, where it always is on a phone, leads to the field that needs a value.

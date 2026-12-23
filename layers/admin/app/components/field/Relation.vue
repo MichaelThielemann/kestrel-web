@@ -78,6 +78,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :placeholder="t('field.relation.placeholder')"
         :input-id="f.id"
         :invalid="f['aria-invalid'] === 'true'"
+        :warning="!!f.class"
         :describedby="f['aria-describedby']"
         :required="f.required"
         @search="onSearch"

@@ -10,6 +10,7 @@ const props = defineProps<{
   inputId?: string
   ariaLabel?: string
   invalid?: boolean
+  warning?: boolean
   describedby?: string
   required?: boolean
   at?: number
@@ -38,11 +39,12 @@ const chosen = computed<string | string[] | null>({
       :input-id="inputId"
       :aria-label="ariaLabel"
       :invalid="invalid"
+      :warning="warning"
       :describedby="describedby"
       :required="required"
       :clearable="false"
       break-names
-      :placeholder="t('field.zone.choose')"
+      :placeholder="t('field.choice.placeholder')"
       content-class="ui-combobox__content--anchored"
       @search="term = $event"
     />

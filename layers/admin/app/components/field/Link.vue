@@ -168,6 +168,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
           :disabled="disabled"
           :input-id="f.id"
           :invalid="f['aria-invalid'] === 'true'"
+          :warning="!!f.class"
           :describedby="f['aria-describedby']"
           :required="f.required"
         >

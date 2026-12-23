@@ -34,6 +34,11 @@ describe('the lists of select and combobox, and the calendar', () => {
     expect(rule(calendarStyles(), '.ui-datepicker__content')).toContain('z-index: var(--k-z-popover)')
   })
 
+  it('show the text of a field without a value in the same colour', () => {
+    expect(rule(select, '.ui-select__field--placeholder:not(:disabled) .ui-select__value')).toContain('color: var(--k-text-muted)')
+    expect(rule(combobox, '.ui-combobox__trigger:not(:disabled) .ui-combobox__value--placeholder')).toContain('color: var(--k-text-muted)')
+  })
+
   it('are never narrower than their field and never wider than the viewport', () => {
     expect(rule(select, '.ui-select__content')).toContain('min-inline-size: var(--reka-select-trigger-width)')
     expect(rule(select, '.ui-select__content')).toContain('max-inline-size: calc(100vw')

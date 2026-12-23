@@ -1355,7 +1355,7 @@ Kit inventory:
   tinted surface needs.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
-  `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.
+  `Combobox`, `DatePicker`, `DateRangePicker` and `Richtext` take a `warning` flag for it.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.
 - `Icon.vue` — sanitized inline SVG icon, `aria-hidden` unless it carries a name.
 - `InsertDivider.vue` — the button between two entries of a list that inserts one there, on a line: `label` names
@@ -1405,7 +1405,8 @@ Kit inventory:
   with a check). It keeps the keyboard behaviour of a native select: arrows, Home and End, typing to jump, Enter or
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
   field and fills the viewport width on a phone. `v-model` stays a plain string; an option whose value is the empty
-  string is allowed. Attributes (`id`, `aria-*`, `data-*`) land on the field button.
+  string is allowed, and while it is chosen the field shows the `placeholder` where one is set. Attributes (`id`,
+  `aria-*`, `data-*`) land on the field button.
 - `Panel.vue` — a section with a 38 px head and a 1 px divider below: `title` is a level 2 heading naming the section,
   the `help` slot puts the info button behind it, `status` takes a status pill and `actions` the buttons at the end of
   the head (they wrap under the title on a phone). `flush` removes the body padding and the outer border of a table

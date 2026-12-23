@@ -98,8 +98,7 @@ function onKeydown(e: KeyboardEvent) {
       @include mixins.field-ring;
     }
     &:has(.ui-number-wrap__input.is-warning) {
-      border-color: var(--k-warning-icon);
-      box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
+      @include mixins.warning-frame;
     }
 
     &__input {

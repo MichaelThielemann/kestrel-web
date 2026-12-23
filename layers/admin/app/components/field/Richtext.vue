@@ -36,6 +36,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         :aria-label="name"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"
+        :warning="!!f.class"
         :required="!!f.required"
         @words="words = $event"
       >

@@ -40,7 +40,7 @@ describe('field/TimeZone', () => {
 
   it('offers no default entry and a prompt when the field is required and empty', async () => {
     const wrapper = await mountZone({ required: true })
-    expect(wrapper.get('[role="combobox"]').text()).toContain('Choose a time zone')
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Choose…')
     wrapper.unmount()
   })
 

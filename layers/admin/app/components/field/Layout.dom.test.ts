@@ -77,25 +77,31 @@ describe('a required field that may stay empty until the entry is published', ()
   const required = (type: string, rest: Record<string, unknown> = {}) => boundaryCast<FieldDef>({ type, required: true, unique: false, label: 'Subject', ...rest }, 'json')
   const two = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
 
-  it.each<[string, FieldDef, unknown]>([
-    ['text', required('text'), ''],
-    ['slug', required('slug'), ''],
-    ['number', required('number'), null],
-    ['boolean', required('boolean'), null],
-    ['json', required('json'), null],
-    ['choice', required('choice', { options: { choices: two } }), null],
-    ['choice as buttons', required('choice', { options: { choices: two, display: 'buttons' } }), null],
-    ['sorted choices', required('choice', { options: { choices: two, multiple: true, sortable: true } }), []],
-    ['relation', required('relation', { relation: { collection: 'pages' } }), null],
-    ['link', required('link'), null],
-    ['media', required('media'), null],
-    ['time', required('time'), null],
-    ['timeZone', required('timeZone'), null],
-    ['datetime', required('datetime'), null],
-    ['dateRange', required('dateRange'), { from: null, to: null }],
-    ['richtext', required('richtext'), null],
-    ['repeater', required('repeater', { options: { fields: {} } }), []],
-  ])('says so on a %s field, as a warning and not as an error', async (_name, field, value) => {
+  it.each<[string, FieldDef, unknown, string[]]>([
+    ['text', required('text'), '', ['input']],
+    ['multiline text', required('text', { options: { multiline: true } }), '', ['textarea']],
+    ['slug', required('slug'), '', ['input']],
+    ['number', required('number'), null, ['input']],
+    ['boolean', required('boolean'), null, []],
+    ['json', required('json'), null, ['textarea']],
+    ['choice', required('choice', { options: { choices: two } }), null, ['.ui-select__field']],
+    ['choice as buttons', required('choice', { options: { choices: two, display: 'buttons' } }), null, []],
+    ['multiple choice', required('choice', { options: { choices: two, multiple: true } }), [], []],
+    ['sorted choices', required('choice', { options: { choices: two, multiple: true, sortable: true } }), [], ['.ui-select__field']],
+    ['relation', required('relation', { relation: { collection: 'pages' } }), null, ['.ui-combobox__anchor']],
+    ['external link', required('link', { options: { types: ['external'] } }), null, ['input']],
+    ['internal link', required('link', { options: { types: ['internal'] } }), null, ['.ui-combobox__anchor']],
+    ['media', required('media'), null, ['.field-media-zone']],
+    ['time', required('time'), null, ['input']],
+    ['timeZone', required('timeZone'), null, ['.ui-combobox__anchor']],
+    ['date', required('datetime', { options: { precision: 'date' } }), null, ['.ui-datepicker__field']],
+    ['datetime', required('datetime'), null, ['.ui-datepicker__field', '.ui-time__input']],
+    ['range of days', required('dateRange', { options: { mode: 'date' } }), { from: null, to: null }, ['.ui-datepicker__field', '.ui-datepicker__field']],
+    ['range of times', required('dateRange', { options: { mode: 'time' } }), { from: null, to: null }, ['.ui-time__input', '.ui-time__input']],
+    ['range of moments', required('dateRange'), { from: null, to: null }, ['.ui-datepicker__field', '.ui-time__input', '.ui-datepicker__field', '.ui-time__input']],
+    ['richtext', required('richtext'), null, ['.ui-richtext']],
+    ['repeater', required('repeater', { options: { fields: {} } }), [], ['.ui-repeater__empty', '.ui-repeater__add']],
+  ])('says so on a %s field, as a warning and not as an error, in a frame wherever a refusal has one', async (_name, field, value, framed) => {
     const props = { fields: { subject: field }, values: { subject: value }, gaps: { subject: 'Required for publishing.' }, locale: 'en' }
     const wrapper = await mountSuspended(Layout, { props })
     onTestFinished(() => wrapper.unmount())
@@ -103,9 +109,14 @@ describe('a required field that may stay empty until the entry is published', ()
     const warning = wrapper.get('.ui-field__warning, .ui-fieldset__warning')
     expect(warning.text()).toBe('Required for publishing.')
     expect(wrapper.find('[aria-invalid="true"]').exists()).toBe(false)
+    const frames = () => wrapper.findAll('.is-warning, [data-warning]')
+    const expected = framed.length ? wrapper.findAll([...new Set(framed)].join(', ')) : []
+    expect(expected).toHaveLength(framed.length)
+    expect(expected.every((node) => node.classes().includes('is-warning') || node.attributes('data-warning') !== undefined)).toBe(true)
     expect(wrapper.findAll('[aria-describedby]').some((node) => node.attributes('aria-describedby')?.split(' ').includes(warning.attributes('id') ?? ''))).toBe(true)
     await wrapper.setProps({ errors: { subject: 'This field is required.' } })
     expect(wrapper.text()).toContain('This field is required.')
     expect(wrapper.text()).not.toContain('Required for publishing.')
+    expect(frames()).toEqual([])
   })
 })

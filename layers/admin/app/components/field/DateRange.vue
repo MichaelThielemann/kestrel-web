@@ -90,6 +90,7 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
         :time-zone="shownZone"
         :describedby="f['aria-describedby']"
         :invalid="invalidPart(f['aria-invalid'])"
+        :warning="!!f.class"
         :required="!!f.required"
         :from-id="f.id"
         @invalid="onInvalid"

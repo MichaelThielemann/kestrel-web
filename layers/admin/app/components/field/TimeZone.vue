@@ -34,6 +34,7 @@ const shown = computed(() => (stored.value === null ? (siteZone === null ? t('fi
         :disabled="disabled"
         :input-id="f.id"
         :invalid="f['aria-invalid'] === 'true'"
+        :warning="!!f.class"
         :describedby="f['aria-describedby']"
         :required="f.required"
       />

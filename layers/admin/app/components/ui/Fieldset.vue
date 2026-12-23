@@ -33,6 +33,7 @@ const slotProps = computed(() => ({
   'aria-describedby': describedbyAll.value,
   'aria-required': viewOnly.value ? undefined : ariaRequired.value,
   required: showRequired.value,
+  ...(showWarning.value ? { class: 'is-warning' } : {}),
 }))
 </script>
 

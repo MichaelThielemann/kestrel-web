@@ -279,7 +279,7 @@ async function onConfirm(picked: string[]) {
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
         <p v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</p>
         <KestrelFieldMediaDropzone
-          v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error"
+          v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
         />
         <KestrelUiButton

@@ -24,7 +24,7 @@ async function mountChoice(options: Record<string, unknown>, modelValue: string 
 }
 
 describe('field/Choice as a select', () => {
-  it('asks for a value where a required field has none, and shows an optional one as empty', async () => {
+  it('shows the same placeholder in a required and in an optional field without a value', async () => {
     const shown = async (required: boolean) => {
       const { wrapper } = await mountChoice({}, null, { field: boundaryCast<FieldDef>({ type: 'choice', required, options: { choices } }, 'json') })
       const text = wrapper.get('[role="combobox"]').text()
@@ -32,7 +32,7 @@ describe('field/Choice as a select', () => {
       return text
     }
     expect(await shown(true)).toBe(en['field.choice.placeholder'])
-    expect(await shown(false)).toBe('—')
+    expect(await shown(false)).toBe(en['field.choice.placeholder'])
   })
 })
 

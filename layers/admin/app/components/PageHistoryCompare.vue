@@ -139,7 +139,6 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
   gap: var(--k-space-10);
 }
 .history-compare__props {
-  gap: var(--k-space-6);
   margin-block-start: var(--k-space-4);
   padding-inline-start: var(--k-space-8);
   border-inline-start: var(--k-line) solid var(--k-border);

@@ -66,11 +66,16 @@ describe('UiSelect trigger', () => {
     wrapper.unmount()
   })
 
-  it('shows an option with the empty value as the chosen entry instead of the placeholder', async () => {
+  it('shows the placeholder while the option with the empty value is chosen, and the label of that option without one', async () => {
     const withBlank = [{ label: '—', value: '' }, ...options]
     const { wrapper, trigger } = await mountSelect('', { options: withBlank })
-    expect(trigger.text()).toBe('—')
+    expect(trigger.text()).toBe('Choose a collection…')
+    expect(trigger.classes()).toContain('ui-select__field--placeholder')
     wrapper.unmount()
+    const plain = await mountSelect('', { options: [{ label: 'Standard', value: '' }, ...options], placeholder: undefined })
+    expect(plain.trigger.text()).toBe('Standard')
+    expect(plain.trigger.classes()).not.toContain('ui-select__field--placeholder')
+    plain.wrapper.unmount()
   })
 
   it('moves the field attributes of a form field onto the trigger', async () => {

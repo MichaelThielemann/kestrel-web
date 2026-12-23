@@ -62,6 +62,7 @@ const single = computed<string | null>({
           :time-zone="shownZone"
           :describedby="f['aria-describedby']"
           :invalid="f['aria-invalid'] === 'true'"
+          :warning="!!f.class"
           :required="!!f.required"
           :reveal="!!error"
           @incomplete="onIncomplete"

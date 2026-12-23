@@ -122,6 +122,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :aria-label="t('field.choice.addTo', { name })"
           :aria-describedby="f['aria-describedby']"
           :aria-invalid="f['aria-invalid']"
+          :class="f.class"
           @update:model-value="addChoice"
         />
       </div>

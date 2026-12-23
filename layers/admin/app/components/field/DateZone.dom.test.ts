@@ -46,7 +46,7 @@ describe('field/DateZone', () => {
 
   it('does not offer the site zone and asks for a choice when the zone is required and empty', async () => {
     const wrapper = await mountZone({ modelValue: null, required: true })
-    expect(wrapper.get('[role="combobox"]').text()).toContain('Choose a time zone')
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Choose…')
     wrapper.unmount()
   })
 })

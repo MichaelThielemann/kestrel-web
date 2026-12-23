@@ -120,7 +120,7 @@ function onFocus(event: FocusEvent) {
           :id="f.id"
           v-model="model"
           class="field-slug__input"
-          :class="{ 'field-slug__input--auto': auto }"
+          :class="[f.class, { 'field-slug__input--auto': auto }]"
           type="text"
           :placeholder="rootPlaceholder"
           :aria-invalid="f['aria-invalid']"
@@ -141,8 +141,10 @@ function onFocus(event: FocusEvent) {
 </template>
 
 <style lang="scss" scoped>
+@use '../../assets/scss/mixins';
+
 .field-slug {
-  display: flex; align-items: stretch; min-width: 0;
+  position: relative; display: flex; align-items: stretch; min-width: 0;
   border: 1px solid var(--k-border-strong); border-radius: var(--k-radius-md);
   background: var(--k-bg-surface); overflow: hidden;
 }
@@ -158,7 +160,11 @@ function onFocus(event: FocusEvent) {
   &:focus, &:focus-visible { outline: none; }
   &.field-slug__input--auto { color: var(--k-text-secondary); }
 }
+.field-slug::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.field-slug :deep(.field-slug__input:is([aria-invalid="true"], .is-warning)) { box-shadow: none; }
 .field-slug:focus-within { border-color: var(--k-accent); }
+.field-slug:has(.field-slug__input[aria-invalid="true"]) { &, &::after { @include mixins.invalid-frame; } }
+.field-slug:has(.field-slug__input.is-warning) { &, &::after { @include mixins.warning-frame; } }
 .field-slug:has(:focus-visible) { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 .field-slug:has(.field-slug__input[readonly]) { border-color: var(--k-border); background: var(--k-bg-subtle); }
 .field-slug:has(.field-slug__input[readonly]) :deep(.field-slug__prefix) { background: transparent; }
