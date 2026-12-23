@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { InsightsRecentFailure } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import InsightsFailures from './InsightsFailures.vue'
@@ -8,6 +8,10 @@ const failures: InsightsRecentFailure[] = [
   { at: 1757603500000, runId: 'r-2', pipeline: 'login', trigger: { kind: 'http', name: 'POST /login' }, status: 401, ms: 41, code: 'UNAUTHENTICATED', step: 'authn.login', message: 'invalid credentials' },
   { at: 1757603300000, runId: 'r-1', pipeline: 'listPages', trigger: { kind: 'cron', name: '0 3 * * *' }, status: 429, ms: 1 },
 ]
+
+import { holdSystemManager } from '../utils/reason-text'
+
+beforeEach(() => holdSystemManager(true))
 
 describe('InsightsFailures', () => {
   it('lists every failure with its code, step, message and run id', async () => {
@@ -52,5 +56,18 @@ describe('InsightsFailures', () => {
     expect(cell.text()).toContain(en['reason.storage.storage-full'])
     expect(cell.get('details code').text()).toBe('put failed')
     expect(cell.get('details code').attributes('lang')).toBe('en')
+  })
+
+  it('shows who may not manage the system the reason and whom to ask, never the text of the server', async () => {
+    holdSystemManager(false)
+    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }, { ...failures[0]!, runId: 'r2', message: 'secret text' }] } })
+
+    const cells = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[6]!)
+    expect(cells[0]!.text()).toContain(en['reason.storage.storage-full'])
+    expect(cells[0]!.text()).toContain(en['reason.details.editor'])
+    expect(cells[1]!.text()).toBe(en['reason.details.editor'])
+    expect(wrapper.text()).not.toContain('secret text')
+    expect(wrapper.find('details').exists()).toBe(false)
+    holdSystemManager(true)
   })
 })

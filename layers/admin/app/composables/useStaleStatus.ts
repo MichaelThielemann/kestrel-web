@@ -72,16 +72,15 @@ export function useStaleStatus() {
   async function listTypes(next: StaleStatus): Promise<TypeStatus[]> {
     if (next.failures.total + next.withheld.redirected + next.withheld.gone === 0) return []
     const managed = (schema.value?.collections ?? []).filter((collection) => capabilities.hasVerb(collection.name, 'typeStatus'))
-    return Promise.all(managed.map((collection) => api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true })))
+    const answers = await Promise.allSettled(managed.map((collection) => api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true })))
+    return answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
   }
 
   async function load(): Promise<void> {
     if (!available.value) return
     try {
       const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
-      const listed = await listTypes(next)
       if (disposed) return
-      types.value = listed
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
@@ -96,6 +95,8 @@ export function useStaleStatus() {
       status.value = next
       loadError.value = null
       total.value = next.stale === 0 ? 0 : Math.max(total.value, next.stale)
+      const listed = await listTypes(next)
+      if (!disposed) types.value = listed
     } catch (e) {
       if (!disposed) loadError.value = apiErrorText(t, e, t('delivery.staleLoadError'))
     }

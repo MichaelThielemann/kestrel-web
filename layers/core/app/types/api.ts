@@ -46,6 +46,9 @@ export interface ApiFieldError {
   maxDepth?: number
   /** The mounted collection, for reason `homeHoldsMount`. */
   collection?: string
+  /** How many paths the save would move and how many it may, for reason `cascadeTooLarge`. */
+  cost?: number
+  maxCascade?: number
 }
 
 /** A reference a write refused: the field that holds it and the target; a media file of a type its field does not accept also carries where it sits in the value (`path`), its `contentType` and the media types the field `accept`s. */

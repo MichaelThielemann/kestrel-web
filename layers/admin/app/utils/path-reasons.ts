@@ -12,11 +12,11 @@ export function parentReasonText(t: Translate, code: 'parentWithoutSlug' | 'pare
   return t(code === 'parentMissing' ? 'field.slug.reason.parentMissing' : 'field.slug.reason.parentWithoutSlug')
 }
 
-type TreeReason = { field: string, reason?: string, count?: number, maxDepth?: number, collection?: string }
+type TreeReason = { field: string, reason?: string, count?: number, maxDepth?: number, collection?: string, cost?: number, maxCascade?: number }
 
 /** Whether `reason` says a save would make the page tree invalid. */
 export function isTreeReason(reason: string | undefined): boolean {
-  return reason !== undefined && ['homeHasSubpages', 'homeHoldsMount', 'tooDeep', 'homeHasNoChildren', 'homeHasNoParent'].includes(reason)
+  return reason !== undefined && ['homeHasSubpages', 'homeHoldsMount', 'tooDeep', 'homeHasNoChildren', 'homeHasNoParent', 'cascadeTooLarge'].includes(reason)
 }
 
 /** A record the person cannot edit where the sentence shows, as in the trash: `parent` is the title of its parent page, `null` when it cannot be read. */
@@ -26,9 +26,11 @@ export interface UneditableRecord {
 
 /** The sentence for a page tree reason, `undefined` when the values it names are missing. */
 export function treeReasonText(t: Translate, field: TreeReason, collectionLabel: (name: string) => string, record?: UneditableRecord): string | undefined {
-  const { reason, count, maxDepth, collection } = field
+  const { reason, count, maxDepth, collection, cost, maxCascade } = field
   const parent = (): string => (record?.parent ? t('trash.tree.namedParent', { title: record.parent }) : t('trash.tree.parent'))
   switch (reason) {
+    case 'cascadeTooLarge':
+      return cost === undefined || maxCascade === undefined ? undefined : t('field.path.reason.cascadeTooLarge', { cost, maxCascade })
     case 'homeHasNoChildren':
       if (record === undefined) return t('field.parent.reason.homeHasNoChildren')
       return record.parent ? t('trash.tree.homeHasNoChildren', { parent: parent() }) : t('trash.tree.homeHasNoChildrenUnnamed')

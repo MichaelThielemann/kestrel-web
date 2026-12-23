@@ -40,13 +40,10 @@ export const seesServerDetail = (): boolean => manages
 
 const isArea = (value: string): value is ReasonArea => (AREAS as readonly string[]).includes(value)
 
-const knows = (area: ReasonArea, reason: string): boolean => serverReasonKeys(area, reason).cause === `reason.${area}.${reason}`
-
 function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason.startsWith('storage-')) return 'storage'
   const module = step.split(/[.:-]/)[0] ?? ''
-  if (isArea(module)) return module
-  return AREAS.find((area) => knows(area, reason)) ?? null
+  return isArea(module) ? module : null
 }
 
 function causeOf(t: Translate, keys: ServerReasonKeys, details: NonNullable<ReasonSource['details']>): string {
@@ -60,6 +57,16 @@ function fixOf(t: Translate, keys: ServerReasonKeys, reason: string, step: strin
   const own = keys.adminFix ?? keys.fix
   if (own === undefined) return undefined
   return DATABASE_CHECKED.has(reason) && DATABASE_STEPS.test(step) ? `${t(own)} ${t('reason.databaseCheck')}` : t(own)
+}
+
+/** `wordedFailure` for a list somebody who may not manage the system reads too: they get no text of the server, and are told whom to ask. */
+export function readerFailure(t: Translate, server: string | null, reason: string | null | undefined, step = ''): WordedFailure {
+  if (manages) return wordedFailure(t, server, reason, step)
+  const worded = reason ? reasonText(t, { step, details: { reason } }) : null
+  const pointer = t('reason.details.editor')
+  const cause = worded === null ? pointer : worded.message.endsWith(pointer) ? worded.message : `${worded.message} ${pointer}`
+  const fix = worded?.fix === t('reason.askAdministrator') ? undefined : worded?.fix
+  return { cause, ...(fix === undefined ? {} : { fix }), server: null }
 }
 
 /**

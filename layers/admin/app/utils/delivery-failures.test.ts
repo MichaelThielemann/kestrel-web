@@ -32,8 +32,9 @@ describe('deliveryNotes', () => {
   it('counts what no list shows, the types the model lost and the files without a page', () => {
     const notes = deliveryNotes(t, status({ total: 15, withoutType: 2 }, 3), [output('a', 'x')], reader(true))
 
-    expect(notes[0]?.more).toBe(12)
+    expect(notes[0]?.more).toBe(0)
     expect(notes.slice(1).map((note) => [note.key, note.text, note.fix])).toEqual([
+      ['hidden', 'delivery.failuresUnlisted{"n":12}', undefined],
       ['withoutType', 'delivery.withoutType{"n":2}', 'delivery.withoutTypeFix'],
       ['orphans', 'delivery.orphans{"n":3}', undefined],
     ])

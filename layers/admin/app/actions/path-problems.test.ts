@@ -24,6 +24,7 @@ describe('the sentences for a save that would make the page tree invalid', () =>
     [{ field: 'slug', reason: 'homeHasSubpages', count: 1 }, 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseite.'],
     [{ field: 'slug', reason: 'homeHasSubpages', count: 3 }, 'Diese Seite hat 3 Unterseiten und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseiten.'],
     [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, 'Hier läge diese Seite zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
+    [{ field: 'slug', reason: 'cascadeTooLarge', cost: 1203, maxCascade: 1000 }, 'Diese Änderung würde 1203 Pfade verschieben (Einträge × Sprachen), erlaubt sind 1000. Nichts wurde gespeichert. Ein Administrator kann maxCascade erhöhen.'],
     [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Entfernen Sie die übergeordnete Seite.'],
     [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
     [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Unter der Startseite dürfen keine Seiten liegen. Wählen Sie eine andere übergeordnete Seite.'],

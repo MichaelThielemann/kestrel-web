@@ -2,7 +2,10 @@ import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { defineCollectionsUi, serializeCollections, type ContentType } from '#kestrel/collections-ui'
-import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useSchema, refreshSchemaInto, type SchemaState } from '#kestrel-admin/composables/useSchema'
+import { holdSystemManager, seesServerDetail } from '../utils/reason-text'
+import { boundaryCast } from '#kestrel/cast'
+import type { ApiClient } from '../actions/types'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
@@ -130,5 +133,17 @@ describe('schema clients', () => {
     await Promise.all([before, after])
 
     expect(useSchema().schema.value).toEqual(answer)
+  })
+})
+
+describe('a refresh the session does not survive', () => {
+  it('takes back that the account may manage the system', async () => {
+    holdSystemManager(true)
+    const state = { value: boundaryCast<SchemaState>({ schema: { capabilities: {} }, error: null, generation: 0 }, 'json') }
+    const refused: ApiClient = () => Promise.reject(Object.assign(new Error('no session'), { status: 401, name: 'ApiError', data: { error: 'no session', code: 'UNAUTHORIZED', retryable: false } }))
+
+    expect(await refreshSchemaInto(state, refused, {})).toBe('unauthenticated')
+
+    expect(seesServerDetail()).toBe(false)
   })
 })

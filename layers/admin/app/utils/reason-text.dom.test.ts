@@ -54,4 +54,13 @@ describe('reasonText', () => {
     expect(shown).toContain(en['reason.askAdministrator'])
     expect(shown).not.toContain('blobstore')
   })
+
+  it('words no reason of another module than the one of the step, except one of the storage', () => {
+    const t = (key: string) => key
+
+    expect(reasonText(t, { step: 'media.renameFolder', details: { reason: 'exists' } })).toBeNull()
+    expect(reasonText(t, { step: 'images.render', details: { reason: 'unknown' } })).toBeNull()
+    expect(reasonText(t, { details: { reason: 'exists' } })).toBeNull()
+    expect(reasonText(t, { step: 'media.put', details: { reason: 'storage-full' } })?.message).toBe('reason.storage.storage-full')
+  })
 })

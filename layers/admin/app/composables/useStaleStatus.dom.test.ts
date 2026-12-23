@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, watch } from 'vue'
 import type { AdminSchema, StaleStatus } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { useStaleStatus } from './useStaleStatus'
 
 const { schema, apiCalls, backgroundFlags, apiHandler } = vi.hoisted(() => {
@@ -442,5 +443,20 @@ describe('useStaleStatus', () => {
     expect(apiCalls).toEqual([])
     expect(without.api.available.value).toBe(false)
     without.wrapper.unmount()
+  })
+
+  it('shows the counts and the other types while the request of one type fails', async () => {
+    schema.collections = ['pages', 'posts'].map((name) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json'))
+    const counts = staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } })
+    const listed = { failures: { total: 1, outputs: [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'x', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } }
+    apiHandler.fn = (path) => path.endsWith('/publish-status/pages') ? Promise.resolve(counts) : path.endsWith('/posts') ? Promise.reject(new Error('boom')) : Promise.resolve(listed)
+
+    const { wrapper, api } = await mountProbe()
+
+    await vi.waitFor(() => expect(api.failedOutputs.value).toHaveLength(1))
+    expect(api.status.value).toEqual(counts)
+    expect(api.loadError.value).toBeNull()
+    schema.collections = []
+    wrapper.unmount()
   })
 })

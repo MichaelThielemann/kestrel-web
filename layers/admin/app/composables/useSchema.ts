@@ -76,7 +76,10 @@ export function refreshSchemaInto(state: { value: SchemaState }, api: ApiClient,
   const refresh = fetchSchema(api).then((result) => {
     lastRefreshedAt.set(scope, Date.now())
     if (state.value.generation !== generation) return 'ok' as const
-    if (result.outcome === 'unauthenticated') state.value = { schema: null, error: null, generation }
+    if (result.outcome === 'unauthenticated') {
+      holdSystemManager(false)
+      state.value = { schema: null, error: null, generation }
+    }
     else if (result.outcome === 'ok') {
       holdSystemManager(result.schema?.capabilities?.eventsDeliveryStatus !== undefined)
       state.value = { schema: result.schema, error: null, generation }

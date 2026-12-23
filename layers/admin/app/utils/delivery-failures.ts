@@ -72,9 +72,7 @@ export function deliveryNotes(t: Translate, status: StaleStatus | null, listed: 
   const notes = failureGroups(t, listed, reader)
   const hidden = status.failures.total - status.failures.withoutType - listed.length
   const pointer = reader.manages ? undefined : t('reason.details.editor')
-  const last = notes.at(-1)
-  if (hidden > 0 && last) last.more = hidden
-  else if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), ...(pointer === undefined ? {} : { cause: pointer }), rows: [], more: 0 })
+  if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), ...(pointer === undefined ? {} : { cause: pointer }), rows: [], more: 0 })
   if (status.failures.withoutType > 0) {
     notes.push({
       key: 'withoutType',
