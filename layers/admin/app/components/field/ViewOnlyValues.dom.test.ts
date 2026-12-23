@@ -16,6 +16,7 @@ import FieldDateZone from './DateZone.vue'
 import FieldJson from './Json.vue'
 import FieldLink from './Link.vue'
 import FieldMedia from './Media.vue'
+import FieldNumber from './Number.vue'
 import MediaSingleRow from './MediaSingleRow.vue'
 import FieldTime from './Time.vue'
 
@@ -29,6 +30,8 @@ const { schema, media } = vi.hoisted(() => {
   const media = { items: [] as unknown[] }
   return { schema, media }
 })
+const adminLang = ref('en')
+mockNuxtImport('useAdminLang', () => () => adminLang)
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => boundaryCast<AdminSchema>(schema, 'json')),
   error: computed(() => null),
@@ -45,6 +48,7 @@ beforeEach(() => {
     matches: false, media: '', onchange: null,
     addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
   }
+  adminLang.value = 'en'
   window.matchMedia = (query: string) => ({ ...base, media: query })
   media.items = []
 })
@@ -255,5 +259,47 @@ describe('dates and times for a reader who may not write', () => {
   it('lets the zone of a date be focused', async () => {
     const { wrapper } = await mountReader(FieldDateZone, { label: 'Zone', siteZone: 'Europe/Berlin', modelValue: 'Europe/Lisbon' })
     expect(wrapper.get('output').attributes('tabindex')).toBe('0')
+  })
+})
+
+describe('a time zone for a reader who may not write', () => {
+  it.each([
+    ['a site zone', 'Europe/Berlin', false],
+    ['a stored date', 'Europe/Berlin', true],
+    ['no site zone', null, false],
+  ])('shows a missing required zone as empty, without asking to choose one, with %s', async (_name, siteZone, keeps) => {
+    const { wrapper } = await mountReader(FieldDateZone, { label: 'Zone', siteZone, keeps, required: true, hint: en['field.zone.moves'], modelValue: null })
+    expect(wrapper.get('output').text()).toBe('—')
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(en['field.zone.moves'])
+    expect(wrapper.find('.ui-info-toggle, button').exists()).toBe(false)
+  })
+
+  it('shows a stored zone', async () => {
+    const { wrapper } = await mountReader(FieldDateZone, { label: 'Zone', siteZone: 'Europe/Berlin', required: true, modelValue: 'Europe/Lisbon' })
+    expect(wrapper.get('output').text()).toContain('Europe/Lisbon')
+  })
+})
+
+describe('a number for a reader who may not write', () => {
+  it.each([['de', '12,5 EUR'], ['en', '12.5 EUR']])('is written as the admin in %s enters it', async (lang, text) => {
+    adminLang.value = lang
+    const { wrapper } = await mountReader(FieldNumber, { field: field({ type: 'number', options: { unit: 'EUR' } }), name: 'Price', modelValue: 12.5 })
+    expect(wrapper.get('input').element.value).toBe(text)
+  })
+})
+
+describe('a read-only value without a hint', () => {
+  it('is not described by its own tooltip, so it is not read twice', async () => {
+    const width = vi.spyOn(HTMLInputElement.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+    const client = vi.spyOn(HTMLInputElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
+    const wrapper = await mountSuspended(UiTextInput, { props: { modelValue: 'a very long value' }, attrs: { readonly: true }, attachTo: document.body })
+    await flushPromises()
+    await wrapper.get('input').trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')).not.toBeNull())
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+    width.mockRestore()
+    client.mockRestore()
   })
 })

@@ -18,7 +18,7 @@ const unit = computed(() => {
   return fieldIs(field, 'number') ? field.options?.unit : undefined
 })
 const viewOnly = useViewOnly()
-const { t } = useT()
+const { t, lang } = useT()
 const range = computed(() => {
   const { min, max } = c.value
   if (viewOnly.value) return undefined
@@ -27,7 +27,7 @@ const range = computed(() => {
   if (max != null) return t('field.number.rangeUpTo', { max })
   return undefined
 })
-const shown = computed(() => (model.value == null ? '' : [String(model.value), unit.value].filter(Boolean).join(' ')))
+const shown = computed(() => (model.value == null ? '' : [new Intl.NumberFormat(lang.value, { useGrouping: false, maximumFractionDigits: 20 }).format(model.value), unit.value].filter(Boolean).join(' ')))
 </script>
 
 <template>

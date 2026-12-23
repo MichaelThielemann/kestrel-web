@@ -23,6 +23,7 @@ const { t } = useT()
 const viewOnly = useViewOnly()
 
 const shown = computed(() => {
+  if (viewOnly.value && props.required && !model.value) return '—'
   const name = typeof model.value === 'string' ? model.value : props.siteZone
   if (name === null) return t('field.zone.siteUnset')
   const offset = zoneOffset(name, props.at)
@@ -31,7 +32,7 @@ const shown = computed(() => {
 
 const warning = computed(() => {
   if (model.value == null || model.value === '') {
-    if (!props.required && props.siteZone !== null) return undefined
+    if (viewOnly.value || !props.required && props.siteZone !== null) return undefined
     return props.keeps === true ? t('field.zone.keptUntilChosen') : t('field.zone.chooseFirst')
   }
   if (typeof model.value !== 'string' || isKnownZone(model.value)) return undefined
@@ -41,7 +42,7 @@ const warning = computed(() => {
 </script>
 
 <template>
-  <UiField class="field-date-zone" :label="label" :hint="hint" :warning="warning" :error="error" :required="required">
+  <UiField class="field-date-zone" :label="label" :hint="viewOnly ? undefined : hint" :warning="warning" :error="error" :required="required">
     <template #default="f">
       <output v-if="viewOnly" :id="f.id" class="field-date-zone__readonly" tabindex="0" :aria-describedby="f['aria-describedby']"><UiBreakableText :text="shown" /></output>
       <ZonePicker

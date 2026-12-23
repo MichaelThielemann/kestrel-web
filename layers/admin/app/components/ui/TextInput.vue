@@ -25,6 +25,7 @@ const { t } = useT()
 const attrs = useAttrs()
 const isReadonly = computed(() => attrs.readonly !== undefined && attrs.readonly !== false)
 const shownPlaceholder = computed(() => (isReadonly.value ? '—' : props.placeholder))
+const hintIds = () => (typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined)
 const readonlyInput = ref<HTMLInputElement | null>(null)
 const clipped = useTruncated(readonlyInput, () => model.value ?? '')
 
@@ -44,6 +45,7 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
         :type="type"
         :placeholder="shownPlaceholder"
         :disabled="disabled"
+        :aria-describedby="hintIds()"
         class="ui-input"
         :class="{ 'ui-input--slim': slim, 'ui-input--icon': icon }"
         v-bind="$attrs"
