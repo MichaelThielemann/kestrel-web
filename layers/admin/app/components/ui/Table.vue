@@ -122,7 +122,6 @@ onUpdated(labelCells)
 
     &__row--muted td {
       color: var(--k-text-secondary);
-      font-style: italic;
     }
 
     &__col--select,

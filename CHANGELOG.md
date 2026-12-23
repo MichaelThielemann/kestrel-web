@@ -1589,6 +1589,8 @@
 - Controls follow one set of sizes: field labels are secondary text in a 24px row, open menus, selects and date
   popovers have the strong border, the combobox is 30px high, buttons keep 8px between icon and text, button switches
   and the page search draw 16px icons, tabs in the header are medium weight without gaps, and empty states are smaller.
+- A selected history entry has a 4px accent bar on a rounded row (SCSS mixins `accent-slot` and `selected-accent`),
+  side lines in comparisons are 1px, and italics and uppercase headings are gone.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

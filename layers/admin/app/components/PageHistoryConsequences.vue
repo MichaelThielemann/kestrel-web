@@ -83,7 +83,7 @@ const lines = computed(() => {
   gap: var(--k-space-4);
   margin: var(--k-space-4) 0 var(--k-space-6);
   padding: 0 0 0 var(--k-space-8);
-  border-inline-start: 2px solid var(--k-border-strong);
+  border-inline-start: var(--k-line) solid var(--k-border-strong);
   list-style: none;
   font-weight: var(--k-weight-medium);
   overflow-wrap: anywhere;

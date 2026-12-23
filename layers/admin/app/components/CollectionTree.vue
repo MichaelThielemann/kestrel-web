@@ -303,7 +303,6 @@ defineExpose({ load: () => Promise.all([load(), loadTitles()]).then(() => undefi
     &__label--untitled,
     &__row--context .collection-tree__label--untitled {
       color: var(--k-text-muted);
-      font-style: italic;
     }
     &__unknown {
       color: var(--k-text-muted);

@@ -90,7 +90,6 @@ defineExpose({ element: titleEl })
       }
       &--untitled {
         color: var(--k-text-muted);
-        font-style: italic;
       }
     }
 

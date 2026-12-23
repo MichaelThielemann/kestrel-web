@@ -179,7 +179,6 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
       &--untitled {
         color: var(--k-text-muted);
-        font-style: italic;
       }
     }
     &__note {

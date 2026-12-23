@@ -242,7 +242,6 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
   .list-table__untitled {
     color: var(--k-text-muted);
-    font-style: italic;
   }
 
   .list-table__stale {
@@ -276,7 +275,6 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     border-radius: var(--k-radius-sm);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
-    font-style: normal;
     letter-spacing: 0.03em;
   }
 }

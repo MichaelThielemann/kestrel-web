@@ -86,7 +86,7 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
   gap: var(--k-space-6);
 }
 .value-diff__row {
-  border-inline-start: 2px solid var(--k-border);
+  border-inline-start: var(--k-line) solid var(--k-border);
   padding-inline-start: var(--k-space-8);
   display: flex;
   flex-direction: column;

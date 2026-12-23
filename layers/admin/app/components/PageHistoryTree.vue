@@ -353,7 +353,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   .history-tree__time { overflow: visible; text-overflow: clip; }
   .history-tree__row {
     margin-inline-start: var(--lane-indent, 0);
-    border-inline-start: 3px solid var(--lane-colour, var(--k-border));
+    border-inline-start: var(--k-line-strong) solid var(--lane-colour, var(--k-border));
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }

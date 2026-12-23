@@ -72,7 +72,7 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
     line-height: var(--k-leading-md);
 
     &__item {
-      border-inline-start: 2px solid var(--k-border);
+      border-inline-start: var(--k-line) solid var(--k-border);
       padding-inline-start: var(--k-space-6);
     }
 
@@ -104,14 +104,12 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-style: italic;
     }
 
     &__truncated {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-style: italic;
       margin: 0;
     }
   }

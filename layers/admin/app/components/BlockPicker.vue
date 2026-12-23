@@ -239,8 +239,6 @@ watch(
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-medium);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
       color: var(--k-text-secondary);
     }
     &__grid {

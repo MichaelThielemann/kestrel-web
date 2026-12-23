@@ -310,7 +310,6 @@ function onOpen(open: boolean): void {
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
   font-weight: var(--k-weight-medium);
-  text-transform: uppercase;
   color: var(--k-text-secondary);
 }
 .conflict__kept {

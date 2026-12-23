@@ -107,7 +107,7 @@ function choose(value: string | string[] | null | undefined): void {
 }
 .conflict-status__unseen {
   padding: var(--k-space-6) var(--k-space-8);
-  border-inline-start: 2px solid var(--k-border);
+  border-inline-start: var(--k-line) solid var(--k-border);
 }
 .conflict-status__effect {
   display: block;

@@ -116,7 +116,6 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
 
     &__muted {
       color: var(--k-text-secondary);
-      font-style: italic;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
