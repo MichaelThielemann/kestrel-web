@@ -1245,7 +1245,7 @@ Kit inventory:
   dots, sized by `size`; with a default slot the caller fills and styles the button (`triggerClass`), and the
   `trigger` slot replaces the button. `triggerTabindex` lets a roving listing keep the trigger out of the tab order
   except on the active item. While `busy` the menu stays closed with every trigger, which keeps its focus and carries
-  `aria-disabled` and `aria-busy`.
+  `aria-disabled` and `aria-busy`. `tooltip` gives the button a tooltip.
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
   full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
