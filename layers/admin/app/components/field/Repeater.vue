@@ -74,7 +74,11 @@ const around = inject(rowsReplacedKey, null)
 const replacements = ref(0)
 const replaced = computed(() => `${around?.value ?? ''}.${replacements.value}`)
 provide(rowsReplacedKey, replaced)
-const removal = useRowRemoval({ stale: () => `${props.locale}|${form?.restores?.value ?? 0}|${replaced.value}` })
+const removal = useRowRemoval({
+  keys: () => keys.value,
+  stale: () => `${props.locale}|${form?.restores?.value ?? 0}|${replaced.value}`,
+  full: () => atLimit.value,
+})
 onReplaced((change) => {
   replacements.value++
   disclosure.replaced(change)
@@ -133,12 +137,11 @@ function removeRowAt(i: number) {
   const row = rows.value[i]!
   const key = keys.value[i]!
   const { title } = focus.naming(i)
-  removeRow(i)
-  const message = title
+  const message = (remaining: number) => (title
     ? t('field.repeater.removed_named', { n: i + 1, title })
-    : t('field.repeater.removed', { n: i + 1, remaining: rows.value.length })
-  removal.offer(message, () => {
-    restoreRow(i, row, key)
+    : t('field.repeater.removed', { n: i + 1, remaining }))
+  removal.offer(i, message, () => removeRow(i), (at) => {
+    restoreRow(at, row, key)
     disclosure.show(key)
     void nextTick(() => focusHead(keys.value.indexOf(key)))
   })

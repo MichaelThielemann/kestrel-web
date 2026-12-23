@@ -291,6 +291,47 @@ describe('Repeater rows that are deleted', () => {
   })
 })
 
+describe('Repeater rows put back after a delete', () => {
+  const press = async () => {
+    await nextTick()
+    await nextTick()
+  }
+  const remove = async (wrapper: VueWrapper, at: number) => {
+    await wrapper.findAll('.ui-repeater__remove')[at]!.trigger('click')
+    await press()
+  }
+
+  it('come back in their old order when the older delete is undone first', async () => {
+    const wrapper = await mount(rowsOf('A', 'B', 'C'))
+    await remove(wrapper, 0)
+    await remove(wrapper, 0)
+    const [older, newer] = useToast().items.map((toast) => toast.id)
+    useToast().runAction(older!)
+    await press()
+    useToast().runAction(newer!)
+    await press()
+    expect(titles(wrapper)).toEqual(['A', 'B', 'C'])
+  })
+
+  it('never exceed the maximum: a list that filled up again offers no undo', async () => {
+    const capped: FieldDef = { type: 'repeater', options: { fields: subFields, max: 2 } }
+    const wrapper = await mount(rowsOf('A', 'B'), { field: capped })
+    await remove(wrapper, 0)
+    expect(useToast().items[0]?.action).toBeDefined()
+    await wrapper.get('.ui-repeater__add').trigger('click')
+    await press()
+    expect(useToast().items.filter((toast) => toast.action)).toHaveLength(0)
+  })
+
+  it('offer no undo where the stored list is still full after the delete', async () => {
+    const capped: FieldDef = { type: 'repeater', options: { fields: subFields, max: 2 } }
+    const wrapper = await mount(rowsOf('A', 'B', 'C'), { field: capped })
+    await remove(wrapper, 0)
+    expect(useToast().items).toHaveLength(1)
+    expect(useToast().items[0]!.action).toBeUndefined()
+  })
+})
+
 describe('Repeater rows deleted before the value is replaced from outside', () => {
   const press = async () => {
     await nextTick()
