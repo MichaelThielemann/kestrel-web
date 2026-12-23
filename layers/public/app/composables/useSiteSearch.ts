@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { NuxtApp } from '#app'
 import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, type ExportedFile } from '../utils/exported-file'
 import { loadSearchEngine, type SearchEngine } from '../utils/search-engine'
@@ -9,7 +9,8 @@ import {
   runSiteSearch,
   siteSearchHit,
   type SiteSearchBoost,
-  type SiteSearchEntry,
+  type SiteSearchCollection,
+  type SiteSearchFile,
   type SiteSearchHit,
   type SiteSearchIndex,
   type SiteSearchMatch,
@@ -41,6 +42,13 @@ export interface SiteSearchOptions {
   normalize?: SiteSearchNormalize
   /** Keeps the term in the address as `#<fragment>=…`, so that a link to the page repeats the search; `false`, the default, turns it off. */
   fragment?: string | false
+  /** The name of the collection the hits are narrowed to, or a ref that holds it; `null`, the default, is all of them. */
+  collection?: MaybeRef<string | null>
+}
+
+/** A collection of the search and how many hits it has. */
+export interface SiteSearchCollectionCount extends SiteSearchCollection {
+  count: number
 }
 
 /** `idle`: no search; `unavailable`: the site serves no index file this version reads; `error`: it could not be fetched. */
@@ -54,9 +62,15 @@ interface HeldIndex {
 
 interface Loaded {
   raw: string
-  entries: SiteSearchEntry[]
+  file: SiteSearchFile
   Engine: SearchEngine
   indexes: Map<SiteSearchNormalize, HeldIndex>
+}
+
+interface Result {
+  index: SiteSearchIndex
+  collections: readonly SiteSearchCollection[]
+  matches: readonly SiteSearchMatch[]
 }
 
 interface Memory {
@@ -84,15 +98,15 @@ function load(source: ExportedFile<Loaded>, url: string, user: symbol): Promise<
   loading.catch(() => {})
   return loadExportedFile(source, url, user, async (raw, known) => {
     if (known?.raw === raw) return known
-    const entries = parseSiteSearchFile(jsonObject(raw))
-    return entries && { raw, entries, Engine: await loading, indexes: new Map<SiteSearchNormalize, HeldIndex>() }
+    const file = parseSiteSearchFile(jsonObject(raw))
+    return file && { raw, file, Engine: await loading, indexes: new Map<SiteSearchNormalize, HeldIndex>() }
   })
 }
 
 function holdIndex(data: Loaded, locale: string, normalize: SiteSearchNormalize, user: symbol): HeldIndex {
   let held = data.indexes.get(normalize)
   if (!held) {
-    const built = createSiteSearchIndex(data.Engine, data.entries, locale, normalize)
+    const built = createSiteSearchIndex(data.Engine, data.file.entries, locale, normalize)
     const fresh: HeldIndex = { built, users: new Set() }
     built.then((index) => { fresh.ready = index }, () => data.indexes.delete(normalize))
     data.indexes.set(normalize, fresh)
@@ -127,10 +141,10 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const matching = { prefix, fuzzy, infix, boost: { title: 4, headings: 2, description: 1.5, text: 1, ...options.boost } }
 
   const status = ref<SiteSearchStatus>('idle')
-  const total = ref(0)
   const searched = ref('')
-  const partial = ref(false)
-  const hits = shallowRef<SiteSearchHit[]>([])
+  const collection = ref(options.collection ?? null)
+  const result = shallowRef<Result | null>(null)
+  const shown = ref(limit)
 
   const siteLocale = useSiteLocale()
   const locale = computed(() => toValue(options.locale) || siteLocale.value || 'und')
@@ -142,9 +156,6 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
 
   const user = Symbol('site-search')
   let source: ExportedFile<Loaded> | undefined
-  let index: SiteSearchIndex | undefined
-  let matches: SiteSearchMatch[] = []
-  let shown = limit
   let failed = false
   let run = 0
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -152,19 +163,30 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   let disposed = false
 
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
-  const resultKey = (): string => `${url.value}\n${query.value}`
+  const resultKey = (): string => `${url.value}\n${collection.value ?? ''}\n${searched.value}`
+
+  const matches = computed(() => {
+    const all = result.value?.matches ?? []
+    return collection.value === null ? all : all.filter(({ entry }) => entry.collection?.name === collection.value)
+  })
+  const hits = computed<SiteSearchHit[]>(() => {
+    const index = result.value?.index
+    return index ? matches.value.slice(0, shown.value).map((match) => siteSearchHit(index, match, excerptLength)) : []
+  })
+  const collections = computed<SiteSearchCollectionCount[]>(() => (result.value?.collections ?? []).map(({ name, label }) => ({
+    name,
+    label,
+    count: result.value?.matches.filter(({ entry }) => entry.collection?.name === name).length ?? 0,
+  })))
 
   function settle(next: SiteSearchStatus): void {
     status.value = next
-    matches = []
-    hits.value = []
-    total.value = 0
+    result.value = null
     searched.value = ''
-    partial.value = false
   }
 
-  function renderHits(): void {
-    hits.value = index ? matches.slice(0, shown).map((match) => siteSearchHit(index!, match, excerptLength)) : []
+  function startOfList(): void {
+    shown.value = memory.revealed.key === resultKey() ? Math.max(limit, memory.revealed.count) : limit
   }
 
   function hold(data: Loaded): HeldIndex {
@@ -186,13 +208,10 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
         return settle('error')
       }
     }
-    index = held.ready!
-    matches = runSiteSearch(index, query.value, matching)
-    total.value = matches.length
+    const index = held.ready!
+    result.value = { index, collections: data.file.collections, matches: runSiteSearch(index, query.value, matching) }
     searched.value = query.value
-    partial.value = (matches[0]?.missing ?? 0) > 0
-    shown = memory.revealed.key === resultKey() ? Math.max(limit, memory.revealed.count) : limit
-    renderHits()
+    startOfList()
     status.value = 'ready'
   }
 
@@ -245,6 +264,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
       failed = false
       void search()
     })
+    watch(collection, startOfList, { flush: 'sync' })
     if (options.fragment) syncSearchFragment(query, options.fragment, debounceMs)
     void search()
   }
@@ -260,19 +280,25 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   return {
     query,
     status,
-    total,
+    /** The number of hits, those not shown yet included; of the chosen collection while there is one. */
+    total: computed(() => matches.value.length),
+    /** The number of hits whatever collection is chosen. */
+    totalOfAll: computed(() => result.value?.matches.length ?? 0),
     hits,
+    /** The collections the search index names, each with its number of hits; empty while there is no search, or none are named. */
+    collections,
+    /** The name of the collection `hits` and `total` are narrowed to, `null` for all; set it to choose. */
+    collection,
     /** The query `hits` and `total` answer, which lags behind `query` until it is searched. */
     searched,
     /** Whether no page holds every word, so that `hits` lists the pages that hold some. */
-    partial,
+    partial: computed(() => (result.value?.matches[0]?.missing ?? 0) > 0),
     /** Whether `query` holds something, but too little to search. */
     tooShort: computed(() => query.value.trim() !== '' && !searchable()),
     /** Shows the next `limit` hits. */
     showMore(): void {
-      shown += limit
-      memory.revealed = { key: `${url.value}\n${searched.value}`, count: shown }
-      renderHits()
+      shown.value += limit
+      memory.revealed = { key: resultKey(), count: shown.value }
     },
     /** Searches the current query without waiting for the debounce. */
     submit(): void {

@@ -3216,10 +3216,10 @@ The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbid
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
 note of the preview tab about the hidden blocks it leaves out; the second for exactly one), `previewMissingImage` (the
 text of the placeholder for a deleted image), and those of the search block ("Site search", §8.5): `searchLabel`,
-`searchMore`, `searchLoading`, `searchEmpty` (with `{query}`), `searchResults` and `searchResultsOne` (each with
-`{count}` and `{query}`), `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and
-`searchNoScript`; a key that does not exist is a
-type error. The preview shows its texts (`previewBanner` to `previewMissingImage`) in the language of the editor's
+`searchMore`, `searchLoading`, `searchEmpty` (with `{query}`), `searchEmptyCollection` (with `{query}` and
+`{collection}`), `searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchPartial`,
+`searchHint`, `searchError`, `searchRetry`, `searchUnavailable`, `searchNoScript`, `searchFilter` and `searchAll`; a key
+that does not exist is a type error. The preview shows its texts (`previewBanner` to `previewMissingImage`) in the language of the editor's
 admin, all others are in the page's. Each text is looked up on its own: the project's text for that language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another
@@ -4505,15 +4505,19 @@ Under `nuxt dev` no page is rendered, so no index is written: the search answers
 the same data directory exported, and is `unavailable` where there are none.
 
 ```ts
-const { query, status, total, hits, searched, partial, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
+const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
 ```
 
 - `query` is shared by every user of the composable and survives a client-side navigation.
 - `status` is `idle` (no search, and always on the server), `loading`, `ready`, `unavailable` (no file, or one of
   another version) or `error` (the file could not be fetched; `retry()` asks again).
-- `hits` holds `{ url, title, excerpt, score }`, best first, `limit` at a time; `showMore()` adds as many again and
-  `total` counts all of them. `title` and `excerpt` are lists of `{ text, match }`: render each `text` as text, with
+- `hits` holds `{ key, url, collection, title, excerpt, score }`, best first, `limit` at a time; `showMore()` adds as many
+  again and `total` counts all of them. Use `key` as the `:key` of a list. `title` and `excerpt` are lists of `{ text, match }`: render each `text` as text, with
   `<mark>` around a match. Do not render them as HTML.
+- `collections` holds `{ name, label, count }` for every collection the file names, `count` being its hits; `collection`
+  on a hit is its `{ name, label }`, or `null` where the file names none. Set `collection.value = 'blog'` to narrow `hits`
+  and `total` to one, and `null` for all of them. The counts and `totalOfAll` do not follow the choice, so a filter can
+  show them beside each other. A choice stays for the next query and is not shared with other searches.
 - `searched` is the query `hits` and `total` answer; name it beside them, not `query`, which runs ahead until the next
   search. `partial` says that no page holds every word, so the hits hold only some. `tooShort` says that `query` holds
   something, but too little to search.
@@ -4533,6 +4537,7 @@ const { query, status, total, hits, searched, partial, tooShort, showMore, submi
 | `infix` | `true` | a word matches inside a longer one, from 4 characters |
 | `boost` | `{ title: 4, headings: 2, description: 1.5, text: 1 }` | field weights |
 | `normalize` | lower case, `ß` as `ss`, German umlauts written out, accents dropped | `(token, locale) => string`, replaces it |
+| `collection` | `null` | the name of the collection to narrow the hits to, such as `'blog'` for a search in the blog alone, or a ref of yours that holds the choice |
 | `fragment` | `false` | a name such as `'suche'`: the term is kept in the address as `#suche=…` |
 
 **A link to a search.** With `useSiteSearch({ fragment: 'suche' })`, `/suche#suche=Anfahrt` opens the page with that
@@ -4563,8 +4568,9 @@ different words are looked up. A page set to `noindex` is not in the file, so it
 
 **The search block.** `create-kestrel` writes `app/blocks/Search.vue` into a project with `delivery`: a labelled search
 field, the number of hits, the hits as a list of links (with the path where two have the same title) and a button for
-more; the number is also announced to screen readers. It is a
-file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
+more; the number is also announced to screen readers. Where the hits come from several collections, each says from which
+one, and radio buttons above the list narrow them: "All (12)", "Pages (8)", "Blog (4)". An editor can hide them in the
+block. It is a file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
 site texts ("The site's own frame texts", §5).
 
 ### A rate limit of your own

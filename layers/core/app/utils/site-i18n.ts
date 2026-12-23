@@ -27,6 +27,7 @@ export const SITE_TEXT_KEYS = [
   "searchMore",
   "searchLoading",
   "searchEmpty",
+  "searchEmptyCollection",
   "searchResults",
   "searchResultsOne",
   "searchPartial",
@@ -35,6 +36,8 @@ export const SITE_TEXT_KEYS = [
   "searchRetry",
   "searchUnavailable",
   "searchNoScript",
+  "searchFilter",
+  "searchAll",
   "previewMissingImage",
 ] as const;
 

@@ -205,4 +205,86 @@ describe('the search block', () => {
     await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(12))
     expect(document.activeElement?.getAttribute('href')).toBe('/p10')
   })
+
+  describe('with hits from several collections', () => {
+    const page = (url: string, collection: string, title = 'Hafen', text = '') => ({ url, title, headings: [], text, collection })
+    const collections = [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }, { name: 'events', label: 'Termine' }]
+    const entries = [...Array.from({ length: 11 }, (_, index) => page(`/p${String(index).padStart(2, '0')}`, 'pages')), page('/blog/a', 'blog'), page('/blog/kran', 'blog', 'Kran', 'Werft')]
+    const options = (wrapper: VueWrapper) => wrapper.findAll('fieldset label').map((label) => label.text())
+    const choose = (wrapper: VueWrapper, name: string) => wrapper.get(`fieldset input[value="${name}"]`).setValue()
+
+    beforeEach(() => {
+      answer = file({ version: 1, locale: 'de', collections, entries })
+    })
+
+    it('offers the collections that have hits as one group of radio buttons with their number in the name', async () => {
+      const wrapper = await typed('Hafen')
+      await vi.waitFor(() => expect(options(wrapper)).toEqual(['Alle (12)', 'Seiten (11)', 'Blog (1)']))
+      expect(wrapper.get('fieldset legend').text()).toBe('Ergebnisse eingrenzen')
+      const radios = wrapper.findAll<HTMLInputElement>('fieldset input[type="radio"]')
+      expect(new Set(radios.map((radio) => radio.element.name)).size).toBe(1)
+      expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false])
+      expect(wrapper.get('form').find('fieldset').exists()).toBe(false)
+      expect(wrapper.findAll('.block-search__collection').map((label) => label.text()).slice(0, 2)).toEqual(['Blog', 'Seiten'])
+    })
+
+    it('filters at once, keeps the focus on the choice and says the new number', async () => {
+      const wrapper = await typed('Hafen')
+      await vi.waitFor(() => expect(wrapper.find('fieldset').exists()).toBe(true))
+      const radio = wrapper.get<HTMLInputElement>('fieldset input[value="blog"]')
+      radio.element.focus()
+      await radio.setValue()
+      expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual(['/blog/a'])
+      expect(options(wrapper)).toEqual(['Alle (12)', 'Seiten (11)', 'Blog (1)'])
+      expect(document.activeElement).toBe(radio.element)
+      expect(count(wrapper)).toBe('1 Treffer für „Hafen“')
+      await vi.waitFor(() => expect(message(wrapper)).toBe('1 Treffer für „Hafen“'))
+    })
+
+    it('shows no filter while all hits are of one collection', async () => {
+      const wrapper = await typed('Kran')
+      await vi.waitFor(() => expect(wrapper.findAll('ol li')).toHaveLength(1))
+      expect(wrapper.find('fieldset').exists()).toBe(false)
+    })
+
+    it('keeps a choice that has no hits, says so and offers all of them', async () => {
+      const wrapper = await typed('Hafen')
+      await vi.waitFor(() => expect(wrapper.find('fieldset').exists()).toBe(true))
+      await choose(wrapper, 'pages')
+      await wrapper.get('input[type="search"]').setValue('Kran')
+      await vi.waitFor(() => expect(count(wrapper)).toBe('Keine Treffer für „Kran“ in „Seiten“'))
+      expect(options(wrapper)).toEqual(['Alle (1)', 'Seiten (0)', 'Blog (1)'])
+      await choose(wrapper, '')
+      expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual(['/blog/kran'])
+    })
+
+    it('comes back to the choice with the query, and starts over with an emptied field', async () => {
+      const first = await typed('Hafen')
+      await vi.waitFor(() => expect(first.find('fieldset').exists()).toBe(true))
+      await choose(first, 'blog')
+      first.unmount()
+      const again = await mountSuspended(Search, { attachTo: document.body, route: '/' })
+      await vi.waitFor(() => expect(count(again)).toBe('1 Treffer für „Hafen“'))
+      await again.get('input[type="search"]').setValue('')
+      await again.get('input[type="search"]').setValue('Hafen')
+      await vi.waitFor(() => expect(count(again)).toBe('12 Treffer für „Hafen“'))
+    })
+
+    it('leaves the filter out where an editor hid it, whatever was chosen elsewhere', async () => {
+      const other = await typed('Hafen')
+      await vi.waitFor(() => expect(other.find('fieldset').exists()).toBe(true))
+      await choose(other, 'blog')
+      other.unmount()
+      const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/', props: { hideFilter: true } })
+      await vi.waitFor(() => expect(count(wrapper)).toBe('12 Treffer für „Hafen“'))
+      expect(wrapper.find('fieldset').exists()).toBe(false)
+    })
+  })
+
+  it('leaves the excerpt out of a hit without text', async () => {
+    answer = file({ version: 1, locale: 'de', entries: [{ url: '/kran', title: 'Kran', headings: [], text: '' }] })
+    const wrapper = await typed('Kran')
+    await vi.waitFor(() => expect(wrapper.findAll('ol li')).toHaveLength(1))
+    expect(wrapper.find('.block-search__excerpt').exists()).toBe(false)
+  })
 })

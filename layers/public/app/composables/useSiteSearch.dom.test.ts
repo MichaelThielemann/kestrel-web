@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from '../utils/__fixtures__/search-de.json'
 import { useSiteSearch, type SiteSearchOptions } from './useSiteSearch'
@@ -96,6 +96,81 @@ describe('useSiteSearch', () => {
     expect(search.hits.value.map((hit) => hit.url)).toEqual(['/p0', '/p1', '/p2', '/p3'])
     search.query.value = 'Hafe'
     await vi.waitFor(() => expect(search.hits.value.length).toBe(2))
+  })
+
+  describe('with collections', () => {
+    const page = (url: string, collection: string, text = '') => ({ url, title: 'Hafen', headings: [], text, collection })
+    const collections = [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }, { name: 'events', label: 'Termine' }]
+    const entries = [page('/a', 'pages'), page('/b', 'blog', 'Kran'), page('/c', 'pages'), page('/d', 'blog'), page('/e', 'pages')]
+    const names = (search: Search) => search.collections.value.map(({ name, label, count }) => `${name} ${label} ${count}`)
+
+    beforeEach(() => {
+      answer = () => file({ version: 1, locale: 'de', collections, entries })
+    })
+
+    it('counts the hits of each one and names it on the hit', async () => {
+      const { search } = await mount({ locale: ownLocale() })
+      expect(search.collections.value).toEqual([])
+      await searched(search, 'Hafen')
+      expect(names(search)).toEqual(['pages Seiten 3', 'blog Blog 2', 'events Termine 0'])
+      expect([search.total.value, search.totalOfAll.value]).toEqual([5, 5])
+      expect(search.hits.value.map((hit) => [hit.key, hit.collection])).toEqual([
+        ['/a', collections[0]], ['/b', collections[1]], ['/c', collections[0]], ['/d', collections[1]], ['/e', collections[0]],
+      ])
+    })
+
+    it('narrows the hits to the chosen one at once, from the first page of hits, and keeps every count', async () => {
+      const { search } = await mount({ locale: ownLocale(), limit: 1 })
+      await searched(search, 'Hafen')
+      search.showMore()
+      expect(search.hits.value).toHaveLength(2)
+      search.collection.value = 'blog'
+      await nextTick()
+      expect(search.hits.value.map((hit) => hit.url)).toEqual(['/b'])
+      expect([search.total.value, search.totalOfAll.value]).toEqual([2, 5])
+      expect(names(search)).toEqual(['pages Seiten 3', 'blog Blog 2', 'events Termine 0'])
+      search.collection.value = null
+      await nextTick()
+      expect(search.total.value).toBe(5)
+      expect(requests).toHaveLength(1)
+    })
+
+    it('keeps the choice for the next query, also when it finds nothing there', async () => {
+      const { search } = await mount({ locale: ownLocale(), collection: 'pages' })
+      await searched(search, 'Hafen')
+      expect(search.total.value).toBe(3)
+      search.query.value = 'Kran'
+      await vi.waitFor(() => expect(search.searched.value).toBe('Kran'))
+      expect([search.status.value, search.total.value, search.totalOfAll.value]).toEqual(['ready', 0, 1])
+      expect(names(search)).toEqual(['pages Seiten 0', 'blog Blog 1', 'events Termine 0'])
+    })
+
+    it('follows a ref of the caller, and leaves the other searches of the page alone', async () => {
+      const choice = ref<string | null>(null)
+      const locale = ownLocale()
+      const { search } = await mount({ locale, collection: choice })
+      const other = await mount({ locale })
+      await searched(search, 'Hafen')
+      await vi.waitFor(() => expect(other.search.status.value).toBe('ready'))
+      choice.value = 'blog'
+      await nextTick()
+      expect([search.total.value, other.search.total.value]).toEqual([2, 5])
+    })
+
+    it('forgets the counts with the query', async () => {
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Hafen')
+      search.clear()
+      await vi.waitFor(() => expect(search.status.value).toBe('idle'))
+      expect([search.collections.value, search.totalOfAll.value]).toEqual([[], 0])
+    })
+  })
+
+  it('names no collection for a file that lists none', async () => {
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    expect(search.collections.value).toEqual([])
+    expect(search.hits.value.map((hit) => hit.collection)).toEqual([null])
   })
 
   it('reports a missing file and another version as unavailable', async () => {

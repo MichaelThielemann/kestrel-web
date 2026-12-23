@@ -17,9 +17,9 @@ const FIXTURE: unknown = JSON.parse(readFileSync(new URL('./__fixtures__/search-
 const DEFAULTS: SiteSearchMatching = { prefix: true, fuzzy: 0.2, infix: true, boost: { title: 4, headings: 2, description: 1.5, text: 1 } }
 
 function fixtureEntries(): SiteSearchEntry[] {
-  const entries = parseSiteSearchFile(FIXTURE)
-  if (entries === null) throw new Error('the fixture is not a search file')
-  return entries
+  const file = parseSiteSearchFile(FIXTURE)
+  if (file === null) throw new Error('the fixture is not a search file')
+  return file.entries
 }
 
 function entry(url: string, title: string, text: string): SiteSearchEntry {
@@ -54,7 +54,22 @@ describe('parseSiteSearchFile', () => {
       version: 1,
       entries: ['/ok', 'https://example.org/', '//example.org/', '/\\example.org', 'javascript:alert(1)'].map((url) => ({ url, title: 't', headings: [], text: '', extra: 1 })),
     }
-    expect(parseSiteSearchFile(file)?.map((item) => item.url)).toEqual(['/ok'])
+    expect(parseSiteSearchFile(file)?.entries.map((item) => item.url)).toEqual(['/ok'])
+  })
+
+  it('reads the names of the collections and which one a page belongs to', () => {
+    const page = (url: string, collection?: unknown) => ({ url, title: 't', headings: [], text: '', collection })
+    const file = parseSiteSearchFile({
+      version: 1,
+      collections: [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog', later: true }, { name: 'team' }, null],
+      entries: [page('/', 'pages'), page('/b', 'blog'), page('/c', 'team'), page('/d'), page('/e', 7)],
+    })
+    expect(file?.collections).toEqual([{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }])
+    expect(file?.entries.map((item) => item.collection?.name)).toEqual(['pages', 'blog', undefined, undefined, undefined])
+  })
+
+  it('names no collection for a file without them', () => {
+    expect(parseSiteSearchFile(FIXTURE)?.collections).toEqual([])
   })
 })
 

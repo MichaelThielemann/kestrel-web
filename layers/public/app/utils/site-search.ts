@@ -6,9 +6,19 @@ export interface SearchSegment {
   match: boolean
 }
 
+/** A collection a visitor can tell hits by, with its name in the language of the search. */
+export interface SiteSearchCollection {
+  name: string
+  label: string
+}
+
 export interface SiteSearchHit {
+  /** Tells the hit from every other one of the search. */
+  key: string
   /** The path of the page from the root of the site. */
   url: string
+  /** `null` while the search index names no collections. */
+  collection: SiteSearchCollection | null
   title: SearchSegment[]
   excerpt: SearchSegment[]
   score: number
@@ -16,10 +26,19 @@ export interface SiteSearchHit {
 
 export interface SiteSearchEntry {
   url: string
+  /** Tells entries with the same address apart; the address itself when absent. */
+  key?: string
+  collection?: SiteSearchCollection
   title: string
   description: string
   headings: string[]
   text: string
+}
+
+/** What a search index file holds. */
+export interface SiteSearchFile {
+  collections: SiteSearchCollection[]
+  entries: SiteSearchEntry[]
 }
 
 export interface SiteSearchBoost {
@@ -81,17 +100,30 @@ function isSitePath(url: string): boolean {
   return url.startsWith('/') && url[1] !== '/' && url[1] !== '\\'
 }
 
-function toEntry(value: unknown): SiteSearchEntry | null {
+function toCollection(value: unknown): SiteSearchCollection | null {
+  if (!isRecord(value) || typeof value.name !== 'string' || typeof value.label !== 'string') return null
+  return { name: value.name, label: value.label }
+}
+
+function toEntry(value: unknown, collections: readonly SiteSearchCollection[]): SiteSearchEntry | null {
   if (!isRecord(value)) return null
   const { url, title, description = '', headings, text } = value
   if (typeof url !== 'string' || !isSitePath(url) || typeof title !== 'string' || typeof description !== 'string' || typeof text !== 'string' || !Array.isArray(headings)) return null
-  return { url, title, description, headings: headings.filter((heading): heading is string => typeof heading === 'string'), text }
+  return {
+    url,
+    title,
+    description,
+    headings: headings.filter((heading): heading is string => typeof heading === 'string'),
+    text,
+    collection: collections.find(({ name }) => name === value.collection),
+  }
 }
 
-/** The entries of a parsed search index file, or `null` when it is not a version 1 file. */
-export function parseSiteSearchFile(value: unknown): SiteSearchEntry[] | null {
+/** What a parsed search index file holds, or `null` when it is not a version 1 file. */
+export function parseSiteSearchFile(value: unknown): SiteSearchFile | null {
   if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.entries)) return null
-  return value.entries.map(toEntry).filter((entry) => entry !== null)
+  const collections = (Array.isArray(value.collections) ? value.collections : []).map(toCollection).filter((collection) => collection !== null)
+  return { collections, entries: value.entries.map((entry) => toEntry(entry, collections)).filter((entry) => entry !== null) }
 }
 
 /** The form a word is compared in: lower case, `ß` as `ss`, for German `ä`, `ö`, `ü` written out, other accents dropped. */
@@ -280,9 +312,11 @@ export function markTerms(index: SiteSearchIndex, text: string, terms: ReadonlyS
 
 /** A match as the segments a page renders: the title and an excerpt of about `excerptLength` characters. */
 export function siteSearchHit(index: SiteSearchIndex, match: SiteSearchMatch, excerptLength: number): SiteSearchHit {
-  const { title, url } = match.entry
+  const { title, url, key = url, collection = null } = match.entry
   return {
+    key,
     url,
+    collection,
     title: markTerms(index, title, match.terms),
     excerpt: excerptOf(index, match, excerptLength),
     score: match.score,

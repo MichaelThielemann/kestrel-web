@@ -661,6 +661,10 @@
   inside compounds, German umlaut spellings. It renders nothing and sends no search term anywhere. With
   `useSiteSearch({ fragment: 'suche' })` a link such as `/suche#suche=Anfahrt` repeats a search; off by default. The layer depends on
   `minisearch`, which only a site that searches loads. See "Site search" in the consumer guide.
+- The site search tells hits by their collection: `useSiteSearch()` returns `collections` with the number of hits of each
+  one, `collection` to narrow the hits to one (also an option, for a search in one collection alone), `totalOfAll`, and on
+  each hit its `collection` and a `key`. The search block shows the collection on each hit and radio buttons with the
+  numbers above the list; an editor can hide them. New site texts: `searchFilter`, `searchAll`, `searchEmptyCollection`.
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.

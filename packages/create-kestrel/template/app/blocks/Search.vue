@@ -1,4 +1,7 @@
 <script setup lang="ts">
+const props = defineProps({
+  hideFilter: booleanField({ label: { en: 'Hide the filter by kind of result', de: 'Filter nach Art der Ergebnisse ausblenden' } }),
+})
 defineBlock({
   label: { en: 'Search', de: 'Suche' },
   description: { en: 'Search field with a list of hits. Finds published pages of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten dieser Website.' },
@@ -10,7 +13,8 @@ const QUERY_SHOWN_CHARACTERS = 60
 
 const locale = useSiteLocale()
 const texts = useSiteTexts(locale)
-const { query, status, total, hits, searched, partial, tooShort, showMore, submit, warm, retry } = useSiteSearch()
+const choice = useState<string | null>('site-search-collection', () => null)
+const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.hideFilter ? {} : { collection: choice })
 
 const fieldId = `site-search-${useId()}`
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -19,7 +23,7 @@ const serverField = import.meta.client ? document.getElementById(fieldId) : null
 const typedEarly = serverField && serverField instanceof HTMLInputElement ? serverField.value : ''
 
 interface Line {
-  key: 'searchHint' | 'searchLoading' | 'searchEmpty' | 'searchResults' | 'searchResultsOne' | 'searchPartial' | 'searchUnavailable'
+  key: 'searchHint' | 'searchLoading' | 'searchEmpty' | 'searchEmptyCollection' | 'searchResults' | 'searchResultsOne' | 'searchPartial' | 'searchUnavailable'
   text: string
 }
 
@@ -32,20 +36,32 @@ function shortened(term: string): string {
 const hinted = ref(false)
 let hintTimer: ReturnType<typeof setTimeout> | undefined
 
+const chosen = computed(() => collections.value.find(({ name }) => name === collection.value))
+const filter = computed(() => {
+  const found = collections.value.filter(({ name, count }) => count > 0 || name === collection.value)
+  if (props.hideFilter || totalOfAll.value === 0 || (found.length < 2 && collection.value === null)) return []
+  const all = { name: '', label: texts.text('searchAll'), count: totalOfAll.value, lang: texts.lang('searchAll') }
+  return [all, ...found.map((option) => ({ ...option, lang: undefined }))]
+})
+const picked = computed({
+  get: () => collection.value ?? '',
+  set: (name) => { collection.value = name || null },
+})
+
 const lines = computed<Line[]>(() => {
-  const line = (key: Line['key']): Line => ({ key, text: fillSiteText(texts.text(key), { query: shortened(searched.value), count: String(total.value) }) })
+  const line = (key: Line['key']): Line => ({ key, text: fillSiteText(texts.text(key), { query: shortened(searched.value), count: String(total.value), collection: chosen.value?.label ?? '' }) })
   if (tooShort.value) return hinted.value ? [line('searchHint')] : []
   if (status.value === 'loading') return [line('searchLoading')]
   if (status.value === 'unavailable') return [line('searchUnavailable')]
   if (status.value !== 'ready') return []
-  if (total.value === 0) return [line('searchEmpty')]
+  if (total.value === 0) return [line(chosen.value && totalOfAll.value > 0 ? 'searchEmptyCollection' : 'searchEmpty')]
   const count = line(total.value === 1 ? 'searchResultsOne' : 'searchResults')
   return partial.value ? [count, line('searchPartial')] : [count]
 })
 
 const sharedTitles = computed(() => {
   const titles = hits.value.map((hit) => hit.title.map((segment) => segment.text).join(''))
-  return new Set(hits.value.filter((_, index) => titles.indexOf(titles[index]!) !== titles.lastIndexOf(titles[index]!)).map((hit) => hit.url))
+  return new Set(hits.value.filter((_, index) => titles.indexOf(titles[index]!) !== titles.lastIndexOf(titles[index]!)).map((hit) => hit.key))
 })
 
 const announced = shallowRef<Line[]>([])
@@ -58,6 +74,7 @@ onMounted(() => {
   stopHint = watch(query, () => {
     clearTimeout(hintTimer)
     hinted.value = false
+    if (query.value === '') collection.value = null
     if (tooShort.value) hintTimer = setTimeout(() => { hinted.value = true }, ANNOUNCE_AFTER_MS)
   }, { immediate: true })
   stop = watch(() => JSON.stringify([query.value, lines.value]), () => {
@@ -120,14 +137,23 @@ async function more(): Promise<void> {
       <button type="button" class="block-search__button" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</button>
     </div>
 
+    <fieldset v-if="filter.length" class="block-search__filter">
+      <legend :lang="texts.lang('searchFilter')">{{ texts.text('searchFilter') }}</legend>
+      <label v-for="option in filter" :key="option.name" class="block-search__option">
+        <input v-model="picked" type="radio" :name="`${fieldId}-filter`" :value="option.name">
+        <span :lang="option.lang">{{ option.label }} ({{ option.count }})</span>
+      </label>
+    </fieldset>
+
     <ol v-if="hits.length" ref="list" role="list" class="block-search__hits">
-      <li v-for="hit in hits" :key="hit.url">
+      <li v-for="hit in hits" :key="hit.key">
         <NuxtLink :to="hit.url" :prefetch="false" class="block-search__link">
           <template v-for="(segment, index) in hit.title" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template>
           <template v-if="!hit.title.length">{{ hit.url }}</template>
         </NuxtLink>
-        <p v-if="sharedTitles.has(hit.url)" class="block-search__path">{{ hit.url }}</p>
-        <p class="block-search__excerpt">
+        <p v-if="hit.collection && collections.length > 1" class="block-search__collection">{{ hit.collection.label }}</p>
+        <p v-if="sharedTitles.has(hit.key)" class="block-search__path">{{ hit.url }}</p>
+        <p v-if="hit.excerpt.length" class="block-search__excerpt">
           <template v-for="(segment, index) in hit.excerpt" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><span v-else>{{ segment.text }}</span></template>
         </p>
       </li>
@@ -211,6 +237,67 @@ async function more(): Promise<void> {
     font: inherit;
     cursor: pointer;
   }
+  &__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: var(--space-2);
+      padding: 0;
+      font-weight: var(--weight-bold);
+    }
+  }
+  &__option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+
+    &:has(:checked) {
+      border-color: var(--color-accent);
+      background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    }
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    input {
+      appearance: none;
+      flex: none;
+      box-sizing: border-box;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      outline: none;
+      color: inherit;
+      cursor: inherit;
+
+      &:checked {
+        border: 0.3125rem solid var(--color-accent);
+      }
+      @media (forced-colors: active) {
+        appearance: auto;
+      }
+    }
+    span {
+      min-width: 0;
+      hyphens: auto;
+    }
+  }
   &__hits {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -229,14 +316,17 @@ async function more(): Promise<void> {
     text-underline-offset: 0.2em;
     hyphens: auto;
   }
+  &__collection,
   &__path {
     font-size: var(--text-sm);
+    hyphens: auto;
   }
   &__excerpt {
     max-width: 70ch;
     hyphens: auto;
     hyphenate-limit-chars: 10;
   }
+  &__collection,
   &__path,
   &__excerpt span {
     color: var(--color-text-muted);
@@ -251,7 +341,7 @@ async function more(): Promise<void> {
       color: MarkText;
     }
   }
-  input:focus-visible,
+  &__form input:focus-visible,
   &__button:focus-visible,
   &__link:focus-visible {
     outline: 2px solid var(--color-primary);

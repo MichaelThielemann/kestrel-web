@@ -31,6 +31,7 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchMore: 'Weitere Treffer anzeigen',
     searchLoading: 'Suche wird geladen …',
     searchEmpty: 'Keine Treffer für „{query}“',
+    searchEmptyCollection: 'Keine Treffer für „{query}“ in „{collection}“',
     searchResults: '{count} Treffer für „{query}“',
     searchResultsOne: '{count} Treffer für „{query}“',
     searchPartial: 'Keine Seite enthält alle Wörter.',
@@ -39,6 +40,8 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchRetry: 'Erneut versuchen',
     searchUnavailable: 'Die Suche ist derzeit nicht verfügbar.',
     searchNoScript: 'Die Suche benötigt JavaScript.',
+    searchFilter: 'Ergebnisse eingrenzen',
+    searchAll: 'Alle',
     previewMissingImage: 'Dieses Bild ist nicht mehr vorhanden.',
   },
   en: {
@@ -69,6 +72,7 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchMore: 'Show more results',
     searchLoading: 'Loading search …',
     searchEmpty: 'No results for "{query}"',
+    searchEmptyCollection: 'No results for "{query}" in "{collection}"',
     searchResults: '{count} results for "{query}"',
     searchResultsOne: '{count} result for "{query}"',
     searchPartial: 'No page contains all the words.',
@@ -77,6 +81,8 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchRetry: 'Try again',
     searchUnavailable: 'Search is not available right now.',
     searchNoScript: 'Search needs JavaScript.',
+    searchFilter: 'Narrow results',
+    searchAll: 'All',
     previewMissingImage: 'This image is no longer available.',
   },
 }
