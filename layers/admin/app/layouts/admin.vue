@@ -44,7 +44,7 @@ const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay
   autoCollapse,
 })
 provide(RAIL_COLLAPSED, railCollapsed)
-const { width: railWidth, setWidth: setRailWidth, resetWidth: resetRailWidth } = useRailWidth()
+const { width: railWidth, limit: railLimit, setWidth: setRailWidth } = useRailWidth()
 const railResizing = ref(false)
 const railResizable = computed(() => !isPhone.value && !railCollapsed.value)
 const railNav = ref<HTMLElement | null>(null)
@@ -121,7 +121,7 @@ useHead(() => ({
           </KestrelAdminRailTip>
         </div>
       </div>
-      <KestrelAdminRailResize v-if="railResizable" :width="railWidth" @resize="setRailWidth" @reset="resetRailWidth" @drag="railResizing = $event" />
+      <KestrelAdminRailResize v-if="railResizable" :width="railWidth" :limit="railLimit" @resize="setRailWidth" @drag="railResizing = $event" />
     </aside>
 
     <KestrelAdminProgress />

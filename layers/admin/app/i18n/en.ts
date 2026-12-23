@@ -52,6 +52,7 @@ export const en = {
   'a11y.skipToContent': 'Skip to content',
   'a11y.railCollapse': 'Collapse',
   'a11y.railExpand': 'Expand',
+  'a11y.railResizeHint': 'Drag to set the width, click for the next one',
   'a11y.railResize': 'Resize the navigation',
   'a11y.menuOpen': 'Open menu',
   'a11y.menuClose': 'Close menu',

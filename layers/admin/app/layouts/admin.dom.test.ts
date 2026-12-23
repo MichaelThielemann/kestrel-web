@@ -390,15 +390,52 @@ describe('resizing the admin rail', () => {
     expect(now(wrapper)).toBe('208')
   })
 
-  it('goes back to the standard width on a double click', async () => {
+  it('goes to the next width on a click without a drag', async () => {
     const wrapper = await mountRail()
-    await handle(wrapper).trigger('keydown', { key: 'End' })
+    const click = async () => {
+      await handle(wrapper).trigger('pointerdown', { button: 0, clientX: 212, pointerId: 1 })
+      await handle(wrapper).trigger('pointermove', { clientX: 213, pointerId: 1 })
+      await handle(wrapper).trigger('pointerup', { clientX: 213, pointerId: 1 })
+    }
 
-    await handle(wrapper).trigger('dblclick')
+    const seen: (string | undefined)[] = []
+    for (let index = 0; index < 4; index += 1) {
+      await click()
+      seen.push(now(wrapper))
+    }
+
+    expect(seen).toEqual(['264', '320', '176', '208'])
+  })
+
+  it('takes no width from a press the browser cancels', async () => {
+    const wrapper = await mountRail()
+
+    await handle(wrapper).trigger('pointerdown', { button: 0, clientX: 212, pointerId: 1 })
+    await handle(wrapper).trigger('pointercancel', { pointerId: 1 })
 
     expect(now(wrapper)).toBe('208')
-    expect(railStyle(wrapper)).not.toContain('--admin-rail-width')
-    await vi.waitFor(() => expect(document.cookie).not.toContain('kestrel-rail-width=320'))
+  })
+
+  it('shows at most a third of a narrow window and keeps the remembered width', async () => {
+    const full = window.innerWidth
+    document.cookie = 'kestrel-rail-width=320; path=/'
+    try {
+      window.innerWidth = 700
+      const wrapper = await mountRail()
+
+      expect(now(wrapper)).toBe('233')
+      expect(handle(wrapper).attributes('aria-valuemax')).toBe('233')
+      expect(railStyle(wrapper)).toContain('--admin-rail-width: 233px')
+
+      window.innerWidth = 1440
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+
+      expect(now(wrapper)).toBe('320')
+      expect(document.cookie).toContain('kestrel-rail-width=320')
+    } finally {
+      window.innerWidth = full
+    }
   })
 
   it('remembers the width in this browser', async () => {
