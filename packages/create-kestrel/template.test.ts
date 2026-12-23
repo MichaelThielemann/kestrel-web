@@ -140,6 +140,12 @@ describe("projectFiles", () => {
     expect(text(files({}), "app/blocks/Search.vue")).toBe(playground);
   });
 
+  it("leaves the colour scheme to the site and marks found words in the block's own text colour", () => {
+    const block = text(files({}), "app/blocks/Search.vue");
+    expect(block).not.toContain("color-scheme");
+    expect(block).not.toContain("--site-fg");
+  });
+
   it("limits the starter Prose block to H2 to H4 and a narrow set of formats", () => {
     const block = text(files({}), "app/blocks/Prose.vue");
     expect(block).toContain("headings: [2, 3, 4],");

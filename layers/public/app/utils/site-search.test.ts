@@ -115,6 +115,21 @@ describe('matching', () => {
     expect(urls('Neubau Säcke').sort()).toEqual(['/bauen/baugenehmigung', '/umwelt/muellabfuhr'])
   })
 
+  it('ranks by score when no page holds every word, so that filler words do not win', () => {
+    expect(urls('Wann hat das Bürgerbüro geöffnet')[0]).toBe('/buergerbuero')
+  })
+
+  it('still puts a word found as it is above a word found inside another when no page holds every word', () => {
+    const entries = [entry('/inside', 'Baugenehmigung', 'Baugenehmigung'), entry('/exact', 'x', 'Ein langer Text mit der Genehmigung am Ende.')]
+    expect(urls('Genehmigung Zeppelin', { fuzzy: false }, entries)).toEqual(['/exact', '/inside'])
+  })
+
+  it('says how many words of the query a match lacks', () => {
+    const index = createSiteSearchIndex(MiniSearch, fixtureEntries(), 'de', normalizeSearchToken)
+    expect(runSiteSearch(index, 'Bürgerbüro Säcke', DEFAULTS).map((match) => match.missing)).toEqual([0])
+    expect(runSiteSearch(index, 'Neubau Zeppelin', DEFAULTS).map((match) => match.missing)).toEqual([1])
+  })
+
   it('finds nothing for an empty or unknown query', () => {
     expect(urls('  ?! ')).toEqual([])
     expect(urls('Zeppelin')).toEqual([])
@@ -137,6 +152,11 @@ describe('highlighting', () => {
     expect(excerpt.endsWith('hinten…')).toBe(true)
     expect(excerpt.length).toBeLessThanOrEqual(82)
     expect(marked(hit!.excerpt)).toEqual(['Leuchtturm'])
+  })
+
+  it('keeps the ellipsis apart from a full stop', () => {
+    const [hit] = search('Leuchtturm', {}, [entry('/x', 'x', `Leuchtturm. ${'Ab. '.repeat(40)}`)])
+    expect(joined(hit!.excerpt).endsWith('Ab. …')).toBe(true)
   })
 
   it('takes the description, then the start of the text, when only the title matches', () => {

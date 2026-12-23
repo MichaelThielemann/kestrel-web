@@ -172,6 +172,42 @@ describe('useSiteSearch', () => {
     expect(requests.at(-1)?.url).toBe(`/_search/${locale.value}.json`)
   })
 
+  it('names the query its hits belong to, and says when not every word was found', async () => {
+    const { search } = await mount({ locale: ownLocale(), debounceMs: 10_000 })
+    search.query.value = 'Neubau Zeppelin'
+    search.submit()
+    await vi.waitFor(() => expect(search.status.value).toBe('ready'))
+    expect([search.searched.value, search.partial.value]).toEqual(['Neubau Zeppelin', true])
+    search.query.value = 'Neubau'
+    await nextTick()
+    expect(search.searched.value).toBe('Neubau Zeppelin')
+    search.submit()
+    expect([search.searched.value, search.partial.value]).toEqual(['Neubau', false])
+  })
+
+  it('says when a query is too short or holds no letter or digit', async () => {
+    const { search } = await mount({ locale: ownLocale() })
+    for (const [query, tooShort] of [['', false], ['  ', false], ['a', true], ['?!', true], ['ab', false]] as const) {
+      search.query.value = query
+      expect(search.tooShort.value, query).toBe(tooShort)
+    }
+  })
+
+  it('shows as many hits as before when a new user takes up the same query', async () => {
+    const entries = Array.from({ length: 5 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    answer = () => file({ version: 1, locale: 'de', entries })
+    const locale = ownLocale()
+    const first = await mount({ locale, limit: 2 })
+    await searched(first.search, 'Hafen')
+    first.search.showMore()
+    first.wrapper.unmount()
+    const second = await mount({ locale, limit: 2 })
+    expect(second.search.hits.value).toHaveLength(4)
+    second.search.query.value = 'Hafe'
+    await vi.waitFor(() => expect(second.search.searched.value).toBe('Hafe'))
+    expect(second.search.hits.value).toHaveLength(2)
+  })
+
   it('takes a normalisation of the consumer', async () => {
     const { search } = await mount({ locale: ownLocale(), normalize: (token) => token.toLowerCase().replace(/^anfahrt$/, 'weg'), fuzzy: false, infix: false })
     await searched(search, 'Weg')

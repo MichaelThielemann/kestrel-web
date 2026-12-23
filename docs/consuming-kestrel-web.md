@@ -3034,7 +3034,7 @@ The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbid
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
 note of the preview tab about the hidden blocks it leaves out; the second for exactly one), and those of the search
 block ("Site search", §8.5): `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty` (with `{query}`),
-`searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchError`, `searchRetry`,
+`searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchPartial`, `searchHint`, `searchError`, `searchRetry`,
 `searchUnavailable` and `searchNoScript`; a key that does not exist is a
 type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
@@ -4143,7 +4143,7 @@ address. The static host should answer the file with `Cache-Control: no-cache`, 
 on in caches. The strict `script-src 'self'` and `connect-src 'self'` are enough.
 
 ```ts
-const { query, status, total, hits, showMore, warm, retry, clear } = useSiteSearch()
+const { query, status, total, hits, searched, partial, tooShort, showMore, submit, warm, retry, clear } = useSiteSearch()
 ```
 
 - `query` is shared by every user of the composable and survives a client-side navigation.
@@ -4152,6 +4152,12 @@ const { query, status, total, hits, showMore, warm, retry, clear } = useSiteSear
 - `hits` holds `{ url, title, excerpt, score }`, best first, `limit` at a time; `showMore()` adds as many again and
   `total` counts all of them. `title` and `excerpt` are lists of `{ text, match }`: render each `text` as text, with
   `<mark>` around a match. Do not render them as HTML.
+- `searched` is the query `hits` and `total` answer; name it beside them, not `query`, which runs ahead until the next
+  search. `partial` says that no page holds every word, so the hits hold only some. `tooShort` says that `query` holds
+  something, but too little to search.
+- `submit()` searches without waiting. How many hits `showMore()` had revealed for a query is kept in memory, so
+  going back shows as many again.
+- A field bound with `v-model` gets no text while a phone keyboard is composing a word: bind `:value` and `@input`.
 
 | Option | Default | |
 |---|---|---|
@@ -4167,14 +4173,16 @@ const { query, status, total, hits, showMore, warm, retry, clear } = useSiteSear
 | `normalize` | lower case, `ß` as `ss`, German umlauts written out, accents dropped | `(token, locale) => string`, replaces it |
 
 A page has to hold every word of the query, or any word when no page holds all. A page that holds the words as they are
-or as word starts ranks above one that holds them only inside a word or misspelt.
+or as word starts ranks above one that holds them only inside a word or misspelt. Where no page holds every word, the
+score decides, behind which come the pages that hold none of the words as they are.
 
 Limits: there is no stemming; a long compound does not find its parts ("Baugenehmigung" does not find "Genehmigung
 für den Bau"); "mull" is not the start of "Müll", which is compared as "muell" in German; inside a word at most 50
 different words are looked up. A page set to `noindex` is not in the file, so it is not in the search either.
 
 **The search block.** `create-kestrel` writes `app/blocks/Search.vue` into a project with `delivery`: a labelled search
-field, the hits as a list of links, the number of hits announced to screen readers and a button for more. It is a
+field, the number of hits, the hits as a list of links (with the path where two have the same title) and a button for
+more; the number is also announced to screen readers. It is a
 file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
 site texts ("The site's own frame texts", §5).
 

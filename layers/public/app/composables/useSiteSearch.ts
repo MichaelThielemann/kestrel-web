@@ -145,6 +145,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const query = useState('kestrel:site-search', () => '')
   const status = ref<SiteSearchStatus>('idle')
   const total = ref(0)
+  const searched = ref('')
+  const partial = ref(false)
   const hits = shallowRef<SiteSearchHit[]>([])
 
   const siteLocale = useSiteLocale()
@@ -157,18 +159,22 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   let source: Source | undefined
   let index: SiteSearchIndex | undefined
   let matches: SiteSearchMatch[] = []
+  const revealed = useState('kestrel:site-search-shown', () => ({ key: '', count: 0 }))
   let shown = limit
   let failed = false
   let run = 0
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
+  const resultKey = (): string => `${url.value}\n${query.value}`
 
   function settle(next: SiteSearchStatus): void {
     status.value = next
     matches = []
     hits.value = []
     total.value = 0
+    searched.value = ''
+    partial.value = false
   }
 
   function renderHits(): void {
@@ -180,6 +186,9 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     index = indexOf(data, locale.value, normalize)
     matches = runSiteSearch(index, query.value, matching)
     total.value = matches.length
+    searched.value = query.value
+    partial.value = (matches[0]?.missing ?? 0) > 0
+    shown = revealed.value.key === resultKey() ? Math.max(limit, revealed.value.count) : limit
     renderHits()
     status.value = 'ready'
   }
@@ -217,13 +226,11 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
 
   if (import.meta.client) {
     watch(query, () => {
-      shown = limit
       clearTimeout(timer)
       if (searchable()) timer = setTimeout(() => void search(), debounceMs)
       else void search()
     })
     watch(url, () => {
-      shown = limit
       failed = false
       void search()
     })
@@ -241,10 +248,21 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     status,
     total,
     hits,
+    /** The query `hits` and `total` answer, which lags behind `query` until it is searched. */
+    searched,
+    /** Whether no page holds every word, so that `hits` lists the pages that hold some. */
+    partial,
+    /** Whether `query` holds something, but too little to search. */
+    tooShort: computed(() => query.value.trim() !== '' && !searchable()),
     /** Shows the next `limit` hits. */
     showMore(): void {
       shown += limit
+      revealed.value = { key: `${url.value}\n${searched.value}`, count: shown }
       renderHits()
+    },
+    /** Searches the current query without waiting for the debounce. */
+    submit(): void {
+      if (import.meta.client) void search()
     },
     /** Fetches the file ahead of the first search, for example when the search field gets focus. */
     warm(): void {

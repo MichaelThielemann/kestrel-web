@@ -545,8 +545,9 @@
   inside compounds, German umlaut spellings. It renders nothing and sends no search term anywhere. The layer depends on
   `minisearch`, which only a site that searches loads. See "Site search" in the consumer guide.
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
-  gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`, `searchError`,
-  `searchRetry`, `searchUnavailable` and `searchNoScript`. The preset does not yet configure the index file.
+  gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
+  `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
+  The preset does not yet configure the index file.
 - The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again

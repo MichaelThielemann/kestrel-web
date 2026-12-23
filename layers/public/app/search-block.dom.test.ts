@@ -9,6 +9,7 @@ let clock = Date.now()
 
 const file = (body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body)))
 const message = (wrapper: VueWrapper) => wrapper.get('[role="status"]').text()
+const count = (wrapper: VueWrapper) => wrapper.find('.block-search__count').exists() ? wrapper.get('.block-search__count').text() : ''
 
 async function typed(query: string): Promise<VueWrapper> {
   const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/' })
@@ -45,19 +46,96 @@ describe('the search block', () => {
     expect(wrapper.find('ol').exists()).toBe(false)
   })
 
-  it('lists the hits as links with the found words marked, and says their number half a second after the last key', async () => {
-    const wrapper = await typed('')
-    await wrapper.get('input').trigger('focus')
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    await wrapper.get('input').setValue('Bürgerbüro')
-    await vi.advanceTimersByTimeAsync(600)
+  it('lists the hits as links with the found words marked, and shows their number together with them', async () => {
+    const wrapper = await typed('Bürgerbüro')
+    await vi.waitFor(() => expect(wrapper.find('ol a').exists()).toBe(true))
+    expect(count(wrapper)).toBe('3 Treffer für „Bürgerbüro“')
     expect(message(wrapper)).toBe('')
-    await vi.advanceTimersByTimeAsync(100)
-    expect(message(wrapper)).toBe('3 Treffer für „Bürgerbüro“')
-    vi.useRealTimers()
+    expect(wrapper.get('ol').attributes('role')).toBe('list')
     expect(wrapper.get('ol a').attributes('href')).toBe('/buergerbuero')
     expect(wrapper.findAll('ol mark').map((mark) => mark.text())).toContain('Bürgerbüro')
+    await vi.waitFor(() => expect(message(wrapper)).toBe('3 Treffer für „Bürgerbüro“'))
+  })
+
+  it('announces half a second after the last key, and never pairs a new query with an old number', async () => {
+    const wrapper = await typed('Bürgerbüro')
+    await vi.waitFor(() => expect(message(wrapper)).not.toBe(''))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await wrapper.get('input').setValue('Neubau')
+    expect(count(wrapper)).toBe('3 Treffer für „Bürgerbüro“')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(count(wrapper)).toBe('1 Treffer für „Neubau“')
+    await vi.advanceTimersByTimeAsync(400)
+    expect(message(wrapper)).toBe('3 Treffer für „Bürgerbüro“')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(message(wrapper)).toBe('1 Treffer für „Neubau“')
+  })
+
+  it('searches while a keyboard is still composing the word', async () => {
+    const wrapper = await typed('')
+    const input = wrapper.get('input')
+    await input.trigger('compositionstart')
+    input.element.value = 'Neubau'
+    await input.trigger('input')
+    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau“'))
+  })
+
+  it('takes over what was typed before the page came alive', async () => {
+    const early = document.createElement('input')
+    early.value = 'Neubau'
+    const byId = document.getElementById.bind(document)
+    vi.spyOn(document, 'getElementById').mockImplementation((id) => (id.startsWith('site-search-') ? early : byId(id)))
+    const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/' })
+    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau“'))
+    expect(wrapper.get('input').element.value).toBe('Neubau')
+  })
+
+  it('sets up where the DOM element classes do not exist, as on the server', async () => {
+    vi.stubGlobal('HTMLInputElement', undefined)
+    const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/' })
+    expect(wrapper.find('input').exists()).toBe(true)
+  })
+
+  it('says that not every word was found', async () => {
+    const wrapper = await typed('Neubau Zeppelin')
+    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Nicht alle Wörter wurden gefunden.'))
+  })
+
+  it('shortens a very long query in its messages', async () => {
+    const wrapper = await typed('Zeppelin '.repeat(30))
+    await vi.waitFor(() => expect(count(wrapper)).toContain('…“'))
+    expect(count(wrapper).length).toBeLessThan(90)
+  })
+
+  it('asks for more than one character or symbols', async () => {
+    const wrapper = await typed('a')
+    expect(count(wrapper)).toBe('Bitte mindestens zwei Buchstaben oder Ziffern eingeben.')
+    await wrapper.get('input').setValue('?!')
+    expect(count(wrapper)).toBe('Bitte mindestens zwei Buchstaben oder Ziffern eingeben.')
+    await wrapper.get('input').setValue('')
+    expect(count(wrapper)).toBe('')
+  })
+
+  it('searches at once on submit and leaves the field only on a touch device', async () => {
+    let coarse = false
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => Object.assign(new EventTarget(), { matches: coarse && query === '(pointer: coarse)', media: query, onchange: null, addListener: () => {}, removeListener: () => {} }))
+    const wrapper = await typed('')
+    const input = wrapper.get('input')
+    input.element.focus()
+    await input.setValue('Neubau')
+    await wrapper.get('form').trigger('submit')
+    expect(document.activeElement).toBe(input.element)
+    coarse = true
+    await wrapper.get('form').trigger('submit')
+    expect(document.activeElement).not.toBe(input.element)
+  })
+
+  it('shows the path of hits that have the same title', async () => {
+    const entry = (url: string, title: string) => ({ url, title, headings: [], text: 'Hafen' })
+    answer = file({ version: 1, locale: 'de', entries: [entry('/nord/hafen', 'Hafen'), entry('/sued/hafen', 'Hafen'), entry('/werft', 'Werft')] })
+    const wrapper = await typed('Hafen')
+    await vi.waitFor(() => expect(wrapper.findAll('ol li')).toHaveLength(3))
+    expect(wrapper.findAll('.block-search__path').map((path) => path.text())).toEqual(['/nord/hafen', '/sued/hafen'])
   })
 
   it('shows markup from the file as text', async () => {
@@ -69,7 +147,7 @@ describe('the search block', () => {
 
   it('says when nothing matches and when the site has no index', async () => {
     const none = await typed('Zeppelin')
-    await vi.waitFor(() => expect(message(none)).toBe('Keine Treffer für „Zeppelin“'))
+    await vi.waitFor(() => expect(count(none)).toBe('Keine Treffer für „Zeppelin“'))
     none.unmount()
     clearNuxtState()
     clock += 60 * 60_000

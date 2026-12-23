@@ -25,6 +25,8 @@ export const SITE_TEXT_KEYS = [
   "searchEmpty",
   "searchResults",
   "searchResultsOne",
+  "searchPartial",
+  "searchHint",
   "searchError",
   "searchRetry",
   "searchUnavailable",

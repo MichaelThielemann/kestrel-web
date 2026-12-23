@@ -50,6 +50,8 @@ export interface SiteSearchMatch {
   entry: SiteSearchEntry
   score: number
   terms: ReadonlySet<string>
+  /** How many words of the query the entry does not hold. */
+  missing: number
 }
 
 interface SiteSearchDocument {
@@ -159,7 +161,8 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
 
 /**
  * The entries that match `query`, best first. A page has to hold every word, or any word when none holds all. A page
- * that holds the words as they are or as word starts ranks above one that only holds them inside a word or misspelt.
+ * that holds the words as they are or as word starts ranks above one that only holds them inside a word or misspelt;
+ * among pages that lack a word, one such word is enough for that, and the score decides.
  */
 export function runSiteSearch(index: SiteSearchIndex, query: string, matching: SiteSearchMatching): SiteSearchMatch[] {
   const queried = [...new Set(words(query).map((token) => index.normalize(token, index.locale)).filter((word) => word !== ''))]
@@ -176,9 +179,11 @@ export function runSiteSearch(index: SiteSearchIndex, query: string, matching: S
     }
   })
   const complete = all.filter((match) => match.missing === 0)
-  return (complete.length > 0 ? complete : all)
-    .sort((a, b) => a.missing - b.missing || a.loose - b.loose || b.score - a.score || (a.entry.url < b.entry.url ? -1 : 1))
-    .map(({ entry, score, terms }) => ({ entry, score, terms }))
+  const partly = complete.length === 0
+  const rank = (match: { loose: number, missing: number }): number => (partly ? Number(match.loose === queried.length - match.missing) : match.loose)
+  return (partly ? all : complete)
+    .sort((a, b) => rank(a) - rank(b) || b.score - a.score || (a.entry.url < b.entry.url ? -1 : 1))
+    .map(({ entry, score, terms, missing }) => ({ entry, score, terms, missing }))
 }
 
 interface Span {
@@ -253,7 +258,7 @@ function excerptOf(index: SiteSearchIndex, match: SiteSearchMatch, length: numbe
   const [from, to] = excerptWindow(text, spans, length)
   const parts = segments(text, spans, from, to)
   if (from > 0) parts.unshift({ text: '…', match: false })
-  if (to < text.length) parts.push({ text: '…', match: false })
+  if (to < text.length) parts.push({ text: /[.!?]$/.test(text.slice(from, to)) ? ' …' : '…', match: false })
   return parts
 }
 
