@@ -103,16 +103,15 @@ describe('SystemImagesFailures', () => {
       ]
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 6, recent: coded } })
       await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
-      const forSize = (size: string, text: string) => en['images.failureFor'].replace('{size}', size).replace('{text}', text)
 
       const cells = wrapper.findAll('tbody tr .images-failures__error')
       expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.text())).toEqual([
-        forSize('a', `${en['images.failure.render-timeout']} ${en['images.fixAsk']}`),
-        forSize('b', `${en['images.failure.undecodable']} ${en['images.fixEditor.undecodable']}`),
-        forSize('c', `${en['images.failure.storage-write-failed']} ${en['images.fixAsk']}`),
-        forSize('d', en['images.failureGeneric']),
-        forSize('e', en['images.failureGeneric']),
-        forSize('f', en['images.failureGeneric']),
+        `${en['images.failure.render-timeout']} ${en['images.fixAsk']}`,
+        `${en['images.failure.undecodable']} ${en['images.fixEditor.undecodable']}`,
+        `${en['images.failure.storage-write-failed']} ${en['images.fixAsk']}`,
+        en['images.failureGeneric'],
+        en['images.failureGeneric'],
+        en['images.failureGeneric'],
       ])
       expect(cells[1]!.get('details code').text()).toBe('Input image exceeds pixel limit')
       expect(cells[2]!.find('details').exists()).toBe(false)
@@ -221,12 +220,12 @@ describe('SystemImagesFailures', () => {
       delete schema.capabilities.eventsDeliveryStatus
     })
 
-    it('names the size, the cause and the fix for who may change the system', async () => {
+    it('starts with the cause, the size standing in its own column, and ends with the fix for who may change the system', async () => {
       schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [failure('render-over-memory', 'large')] } })
 
       const summary = wrapper.get('.replication-note__summary').text()
-      expect(summary).toBe(en['images.failureFor'].replace('{size}', 'large').replace('{text}', `${en['images.failure.render-over-memory']} ${plain(en['images.fix.render-over-memory'])}`))
+      expect(summary).toBe(`${en['images.failure.render-over-memory']} ${plain(en['images.fix.render-over-memory'])}`)
       expect(wrapper.get('.replication-note__summary code').text()).toBe('isolation.memoryLimitMb')
     })
 

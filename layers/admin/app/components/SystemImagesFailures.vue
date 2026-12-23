@@ -12,7 +12,7 @@ const { t, lang } = useT()
 const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId))
 const capabilities = useCapabilities()
 const canFix = computed(() => capabilities.has('eventsDeliveryStatus'))
-const textOf = (failure: ImagesFailedVariant) => t('images.failureFor', { size: failure.size, text: imageFailureText(t, failure.code, canFix.value) })
+const textOf = (failure: ImagesFailedVariant) => imageFailureText(t, failure.code, canFix.value)
 </script>
 
 <template>

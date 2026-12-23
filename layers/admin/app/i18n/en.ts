@@ -2252,7 +2252,6 @@ export const en = {
   'images.failure.empty-render': 'Rendering returned an empty image.',
   'images.failure.storage-write-failed': 'The image could not be written to the file storage.',
   'images.failure.attempts-exhausted': 'Rendering was started too often without finishing, usually because the server ended during it.',
-  'images.failureFor': 'Variant “{size}” not generated: {text}',
   'images.fixAsk': 'An administrator can fix this.',
   'images.dashFailed_one': '1 failed variant',
   'images.dashFailed_other': '{n} failed variants',

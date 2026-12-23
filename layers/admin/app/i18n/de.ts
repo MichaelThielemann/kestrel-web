@@ -2254,7 +2254,6 @@ export const de: Record<CatalogKey, string> = {
   'images.failure.empty-render': 'Das Umrechnen hat ein leeres Bild ergeben.',
   'images.failure.storage-write-failed': 'Das Bild konnte nicht in den Dateispeicher geschrieben werden.',
   'images.failure.attempts-exhausted': 'Das Umrechnen wurde zu oft begonnen, ohne fertig zu werden, meist weil der Server dabei endete.',
-  'images.failureFor': 'Variante „{size}“ nicht erzeugt: {text}',
   'images.fixAsk': 'Ein Administrator kann das beheben.',
   'images.dashFailed_one': '1 fehlgeschlagene Variante',
   'images.dashFailed_other': '{n} fehlgeschlagene Varianten',
