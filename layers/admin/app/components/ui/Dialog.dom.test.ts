@@ -8,6 +8,47 @@ function escape() {
 }
 
 describe('Dialog hooks', () => {
+  it('gives focus back to the pressed button once it is enabled again', async () => {
+    const busy = ref(false)
+    const Host = defineComponent({
+      render: () => h(Dialog, { open: true, title: 'Delete' }, { footer: () => [h('button', { id: 'cancel' }, 'Cancel'), h('button', { id: 'go', disabled: busy.value }, 'Delete')] }),
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.getElementById('go')).toBeTruthy())
+    const go = document.getElementById('go')
+    go?.focus()
+    go?.blur()
+    busy.value = true
+    await nextTick()
+    expect(document.activeElement).not.toBe(go)
+    busy.value = false
+    await vi.waitFor(() => expect(document.activeElement).toBe(go))
+  })
+
+  it('moves focus to a footer button when the pressed one is gone, but leaves a removed control of the body alone', async () => {
+    const shown = ref({ body: true, footer: true })
+    const Host = defineComponent({
+      render: () => h(Dialog, { open: true, title: 'Delete' }, {
+        default: () => (shown.value.body ? h('button', { id: 'suggest' }, 'Suggest') : null),
+        footer: () => [h('button', { id: 'close' }, 'Close'), shown.value.footer ? h('button', { id: 'go' }, 'Delete') : null],
+      }),
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.getElementById('go')).toBeTruthy())
+    document.getElementById('suggest')?.focus()
+    document.getElementById('suggest')?.blur()
+    shown.value = { body: false, footer: true }
+    await nextTick()
+    await new Promise((done) => setTimeout(done, 0))
+    expect(document.activeElement?.id ?? '').not.toBe('close')
+    document.getElementById('go')?.focus()
+    document.getElementById('go')?.blur()
+    shown.value = { body: false, footer: false }
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('close'))
+  })
+
   it('lets the caller keep the dialog open on Escape, and closes on Escape when the caller does not object', async () => {
     let consume = true
     const open = ref(true)

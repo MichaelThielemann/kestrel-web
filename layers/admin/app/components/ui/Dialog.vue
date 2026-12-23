@@ -3,6 +3,7 @@ import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, Di
 import UiIcon from './Icon.vue'
 import { useDialogLayer } from '#kestrel-admin/composables/useDialogLayer'
 import { useDialogPin } from '#kestrel-admin/composables/useDialogPin'
+import { useDialogRefocus } from '#kestrel-admin/composables/useDialogRefocus'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -37,6 +38,7 @@ let focused: HTMLElement | null = null
 function onFocusIn(e: Event) {
   if (e.target instanceof HTMLElement) focused = e.target
 }
+useDialogRefocus(bodyEl)
 const { layer, focusOpenedOver } = useDialogLayer(() => props.open, props.session === true, () => { if (focused?.isConnected) focused.focus() })
 
 const DOUBLE_CLICK_MS = 500

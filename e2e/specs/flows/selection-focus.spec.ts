@@ -93,3 +93,15 @@ test("Escape clears the selection of the list, but not from the search field or 
     await expect(box).toBeFocused();
   });
 });
+
+test("after a failed delete, focus is back on the button that was pressed", async ({ page, adminApi }) => {
+  await withRows(adminApi, async () => {
+    await tick(page, LIST);
+    await page.route((url) => /\/api\/blog\/[^/]+$/.test(url.pathname), (route) => (route.request().method() === "DELETE" ? route.fulfill({ status: 500, json: { error: "failed", code: "INTERNAL" } }) : route.continue()));
+    await page.locator(BAR).getByRole("button", { name: "Löschen" }).click();
+    const confirm = page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true });
+    await confirm.click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    await expect(confirm).toBeFocused();
+  });
+});
