@@ -6,7 +6,7 @@ describe('inline code text', () => {
   it('lets a dotted setting name break after its dots and nowhere else by choice', async () => {
     const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Raise `isolation.memoryLimitMb` in `kestrel.config.modules`.' } })
     const codes = wrapper.findAll('code')
-    expect(codes.map((code) => code.element.innerHTML.replaceAll(/<!--.*?-->/g, ''))).toEqual(['isolation.<wbr>memoryLimitMb', 'kestrel.<wbr>config.<wbr>modules'])
+    expect(codes.map((code) => code.element.innerHTML.replaceAll(/<!--.*?-->|<\/?span[^>]*>/g, ''))).toEqual(['isolation.<wbr>memoryLimitMb', 'kestrel.<wbr>config.<wbr>modules'])
     expect(codes.map((code) => code.text())).toEqual(['isolation.memoryLimitMb', 'kestrel.config.modules'])
   })
 
@@ -14,5 +14,11 @@ describe('inline code text', () => {
     const wrapper = await mountSuspended(InlineCodeText, { props: { text: '`.restore-superseded-<time>`' } })
     expect(wrapper.find('wbr').exists()).toBe(false)
     expect(wrapper.text()).toBe('.restore-superseded-<time>')
+  })
+
+  it('keeps the hyphens of a command option together', async () => {
+    const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Run `kestrel restore --generation 2026` now.' } })
+    expect(wrapper.findAll('.inline-code-text__option').map((option) => option.text())).toEqual(['--generation'])
+    expect(wrapper.get('code').text()).toBe('kestrel restore --generation 2026')
   })
 })
