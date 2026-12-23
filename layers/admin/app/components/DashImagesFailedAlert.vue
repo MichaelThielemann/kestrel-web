@@ -79,6 +79,7 @@ if (capabilities.has('imagesStatus')) {
 
     &__cause {
       margin: 0;
+      font-weight: var(--k-weight-regular);
     }
   }
 }
