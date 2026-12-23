@@ -421,6 +421,18 @@ describe('Repeater rows lifted while the value changes', () => {
   })
 })
 
+describe('Repeater rows duplicated and then undone', () => {
+  it('puts the focus of the vanishing copy on the row it was made from', async () => {
+    const wrapper = await mount(rowsOf('One', 'Two'))
+    await wrapper.findAll('.ui-repeater__duplicate')[1]!.trigger('click')
+    await nextTick()
+    ;(toggles(wrapper)[2]!.element as HTMLElement).focus()
+    await wrapper.setProps({ modelValue: rowsOf('One', 'Two') })
+    await nextTick()
+    expect(document.activeElement).toBe(toggles(wrapper)[1]!.element)
+  })
+})
+
 describe('Repeater rows on a phone', () => {
   const phone = () => {
     const before = window.matchMedia

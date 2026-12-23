@@ -4,6 +4,8 @@ import { expect, test } from "../../support/fixtures.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
+const PAST_THE_UNDO_MERGE_MS = 700;
+
 async function rules(page: Page, targets: readonly string[]) {
   await page.goto("/admin/system?tab=redirects");
   const add = page.locator(".ui-repeater__add");
@@ -20,4 +22,15 @@ test("the bin names itself in a tooltip like the arrows", async ({ page }) => {
   await rules(page, ["/ziel-1", "/ziel-2"]);
   await page.locator(".ui-repeater__row").first().locator(".ui-repeater__remove").hover();
   await expect(page.locator(".ui-tooltip")).toContainText("löschen");
+});
+
+test("undoing a duplicate by keyboard goes back to the duplicated row", async ({ page }) => {
+  await rules(page, ["/ziel-1", "/ziel-2"]);
+  const second = page.locator(".ui-repeater__row").nth(1);
+  await page.waitForTimeout(PAST_THE_UNDO_MERGE_MS);
+  await second.locator(".ui-repeater__duplicate").click();
+  await expect(page.locator(".ui-repeater__row")).toHaveCount(3);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".ui-repeater__row")).toHaveCount(2);
+  await expect(second.locator(".ui-repeater__toggle")).toBeFocused();
 });

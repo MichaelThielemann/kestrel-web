@@ -80,7 +80,14 @@ const removal = useRowRemoval({
   stale: () => `${props.locale}|${form?.restores?.value ?? 0}|${replaced.value}`,
   full: () => atLimit.value,
 })
+const copiedFrom = new Map<number, number>()
+function focusOrigin() {
+  const held = focus.focusedKey()
+  const origin = held === undefined || keys.value.includes(held) ? undefined : copiedFrom.get(held)
+  if (origin !== undefined) void nextTick(() => focus.toggle(keys.value.indexOf(origin))?.focus())
+}
 onReplaced((change) => {
+  focusOrigin()
   replacements.value++
   disclosure.replaced(change)
 })
@@ -166,6 +173,7 @@ function duplicateRowAt(i: number) {
   if (atLimit.value) return
   const { name } = focus.naming(i)
   duplicateRow(i)
+  copiedFrom.set(keys.value[i + 1]!, keys.value[i]!)
   say(t('field.repeater.duplicated', { n: i + 1, row: name }))
   openNewRow(i + 1, focusHead)
 }

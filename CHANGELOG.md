@@ -1644,7 +1644,8 @@
   duplicated opens and takes the focus, a row with an error opens when a save is refused, and rows opened by hand stay
   open while the record is edited. A closed row says what its warning says. The column with the row number is gone; the number stays in the row's name for screen readers and in "Item n". The header is the
   sortable list's row (`KestrelUiSortRow`): a grip that drags and that Space lifts, arrows, duplicate and delete, whose
-  buttons name themselves in a tooltip; on a phone duplicate and delete sit in a "…" menu, and a dragged row shows a line where it will land. Deleting a row
+  buttons name themselves in a tooltip and undoing a
+  duplicate puts the focus on the row it was made from; on a phone duplicate and delete sit in a "…" menu, and a dragged row shows a line where it will land. Deleting a row
   shows a toast that names it and offers "Undo" while the list has room and until the value is replaced from outside. Group, buttons and announcements carry the row's number and title, so
   the text keys `field.repeater.move_up`, `.move_down`, `.duplicate_label`, `.remove_label`, `.moved`, `.duplicated`,
   `.first_row`, `.last_row` receive `{row}`, and `.removed` now words the toast. New text keys:
