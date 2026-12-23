@@ -78,14 +78,36 @@ function publishedFields(modules: ModuleList, images: boolean): Record<string, s
 function checkLive(name: string, configured: unknown, input: CollectionDataCheck, sink: PresetSink): void {
   const { liveWhen } = recordOf(configured);
   const written = recordOf(liveWhen);
-  for (const [field, live] of Object.entries(workflowCondition(name, { declared: input.collections, collectionsUi: input.collectionsUi, workflowLive: input.workflowLive }))) {
+  const says = (field: string): string => (Object.hasOwn(written, field) ? `when ${JSON.stringify(field)} is ${JSON.stringify(written[field])}` : `whatever ${JSON.stringify(field)} is`);
+  const workflow = workflowCondition(name, { declared: input.collections, collectionsUi: input.collectionsUi, workflowLive: input.workflowLive });
+  for (const [field, live] of Object.entries(workflow)) {
     if (written[field] === live) continue;
-    const says = Object.hasOwn(written, field) ? `when ${JSON.stringify(field)} is ${JSON.stringify(written[field])}` : `whatever ${JSON.stringify(field)} is`;
     sink.report({
       code: "preset/data-live-differs",
-      message: `preset: the data files publish an entry of "${name}" ${says}, although the workflow of "${name}" makes it public when it is ${JSON.stringify(live)} (fix: leave ${JSON.stringify(field)} out of where in shared/data.ts, or set liveWhen.${field} of data.collections.${name} to ${JSON.stringify(live)} in a hand-written module list)`,
+      message: `preset: the data files publish an entry of "${name}" ${says(field)}, although the workflow of "${name}" makes it public when it is ${JSON.stringify(live)} (fix: leave ${JSON.stringify(field)} out of where in shared/data.ts, or set liveWhen.${field} of data.collections.${name} to ${JSON.stringify(live)} in a hand-written module list)`,
     });
   }
+  for (const [field, wanted] of Object.entries(input.data?.collections[name]?.where ?? {})) {
+    if (wanted === undefined || written[field] === wanted || Object.hasOwn(workflow, field)) continue;
+    const value = JSON.stringify(wanted);
+    sink.report({
+      code: "preset/data-where-differs",
+      message: `preset: the data files publish an entry of "${name}" ${says(field)}, although shared/data.ts holds it back unless it is ${value} (fix: set liveWhen.${field} of data.collections.${name} to ${value} in a hand-written module list, or pass the same data to presetModuleConfig())`,
+    });
+  }
+}
+
+function checkSearch(input: CollectionDataCheck, sink: PresetSink): void {
+  const { enabled, collections } = recordOf(configOf(input.modules, DELIVERY_MODULE).search);
+  const lost = Object.entries(input.data?.collections ?? {}).filter(([name, { search }]) => search !== undefined && !(enabled === true && Object.hasOwn(recordOf(collections), name))).map(([name]) => name);
+  if (lost.length === 0) return;
+  const what = `preset: visitors do not find the entries of ${lost.map((name) => JSON.stringify(name)).join(", ")} in the site search, although shared/data.ts offers them`;
+  const names = lost.join(", ");
+  sink.warn(
+    enabled === true
+      ? { code: "preset/data-search-not-configured", message: `${what}: search.collections of delivery-static does not name the collection (fix: pass the same data to presetModuleConfig(), or list ${names} in search.collections of a hand-written module list)` }
+      : { code: "preset/data-search-off", message: `${what}: delivery-static writes no search index (fix: set search: true in presetModuleConfig(), or search.enabled of delivery-static in a hand-written module list; or remove search from ${names} in shared/data.ts)` },
+  );
 }
 
 function checkFields(name: string, configured: unknown, input: CollectionDataCheck, sink: PresetSink): void {
@@ -172,7 +194,7 @@ function checkGrants(name: string, configured: unknown, published: Record<string
 
 /**
  * Checks the data files delivery-static is configured with against the rest of the preset: that something writes them,
- * that they follow the workflow, that no field carries content blocks or names a member it cannot hold, and that nothing is public there which visitors may not
+ * that they follow the workflow and `where`, that no field carries content blocks or names a member it cannot hold, and that nothing is public there which visitors may not
  * read through the API, unless `confirmPublic` in `shared/data.ts` says so. A field list delivery-static refuses itself is left to its boot check.
  */
 export function checkCollectionData(input: CollectionDataCheck, sink: PresetSink): void {
@@ -194,4 +216,5 @@ export function checkCollectionData(input: CollectionDataCheck, sink: PresetSink
     checkFields(name, configured[name], input, sink);
     if (published !== undefined) checkGrants(name, configured[name], published, grants, input, sink);
   }
+  checkSearch(input, sink);
 }

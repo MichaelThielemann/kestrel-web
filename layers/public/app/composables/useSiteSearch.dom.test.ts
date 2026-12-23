@@ -200,8 +200,34 @@ describe('useSiteSearch', () => {
       expect(paths()).toEqual([`/_search/${locale}.json`, `/_data/team/${locale}.json`])
       expect(keys(search)).toEqual(['/bauen', 'team/ada', 'team/cem'])
       expect(search.hits.value.find((hit) => hit.key === 'team/ada')).toMatchObject({ url: '/team#team-ada', collection: { name: 'team', label: 'Team' }, title: [{ text: 'Ada', match: false }], excerpt: [{ text: 'Planung', match: true }] })
-      expect(search.collections.value).toEqual([{ name: 'pages', label: 'Seiten', count: 1 }, { name: 'team', label: 'Team', count: 2 }])
+      expect(search.collections.value).toEqual([{ name: 'pages', label: 'Seiten', count: 2 }, { name: 'team', label: 'Team', count: 2 }])
       expect([search.total.value, search.totalOfAll.value, search.incomplete.value]).toEqual([3, 3, false])
+    })
+
+    it('leaves a page that repeats an entry out of all hits only, not out of a search in the pages', async () => {
+      const { search } = await mount({ locale: ownLocale(), collection: 'pages' })
+      await searched(search, 'Hochbau')
+      expect([keys(search), search.total.value, search.totalOfAll.value]).toEqual([['/team'], 1, 1])
+      expect(search.collections.value.map(({ count }) => count)).toEqual([1, 1])
+      search.collection.value = null
+      expect([keys(search), search.total.value]).toEqual([['team/ben'], 1])
+    })
+
+    it('keeps the entries it holds when a data file fails later, and when the one that was missing fails again', async () => {
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Planung')
+      people = status(503)
+      clock += 6 * 60_000
+      search.query.value = 'Planun'
+      await vi.waitFor(() => expect(requests).toHaveLength(4))
+      await searched(search, 'Planu')
+      expect([keys(search), search.incomplete.value]).toEqual([['/bauen', 'team/ada', 'team/cem'], false])
+
+      const second = await mount({ locale: ownLocale() })
+      await vi.waitFor(() => expect(second.search.incomplete.value).toBe(true))
+      second.search.retry()
+      await vi.waitFor(() => expect(second.search.status.value).toBe('ready'))
+      expect([keys(second.search), second.search.incomplete.value]).toEqual([['/bauen', '/team'], true])
     })
 
     it('reads every part of a split collection', async () => {
@@ -237,6 +263,19 @@ describe('useSiteSearch', () => {
       clock += 6 * 60_000
       search.query.value = 'Planun'
       await vi.waitFor(() => expect(keys(search)).toEqual(['/bauen', 'team/cem']))
+    })
+
+    it('keeps the entries it holds when a part of a split collection cannot be read later', async () => {
+      const split = (revision: string, second: () => Promise<Response>) => (): Promise<Response> => (requests.at(-1)?.url.endsWith('.2.json') ? second() : part(PEOPLE.slice(0, 2), revision, 2))
+      people = split('r1', () => part(PEOPLE.slice(2), 'r1', 2))
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Planung')
+      people = split('r2', status(503))
+      clock += 6 * 60_000
+      search.query.value = 'Planun'
+      await vi.waitFor(() => expect(requests.length).toBeGreaterThan(6))
+      await searched(search, 'Planu')
+      expect([keys(search), search.incomplete.value]).toEqual([['/bauen', 'team/ada', 'team/cem'], false])
     })
 
     it('ends the requests for the data files when the last search is gone, and loads them for the next one', async () => {

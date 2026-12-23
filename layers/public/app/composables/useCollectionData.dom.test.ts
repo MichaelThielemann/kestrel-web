@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DataFile, DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { useCollectionData, type CollectionDataItem, type CollectionDataResult } from './useCollectionData'
@@ -140,6 +140,60 @@ describe('useCollectionData', () => {
     await ready(list)
     expect([names(list), list.total.value]).toEqual([['Ben', 'Cem', 'Dora', 'Emil'], 4])
     expect(requests).toHaveLength(2)
+  })
+
+  it('says that refresh() failed, keeps the list, and does not take the held file for a new one', async () => {
+    for (const fail of [code(503), () => Promise.reject(new TypeError('offline'))]) {
+      answer = files(PEOPLE)
+      const { list } = await mount()
+      await ready(list)
+      answer = fail
+      list.refresh()
+      await vi.waitFor(() => expect(list.status.value).toBe('error'))
+      expect([names(list).length, list.total.value]).toEqual([5, 5])
+      expect(list.error.value?.message).toMatch(/HTTP 503|offline/)
+      answer = files(PEOPLE.slice(1), PEOPLE.length, 'r2')
+      list.refresh()
+      await ready(list)
+      expect([names(list).length, list.error.value]).toEqual([4, null])
+    }
+  })
+
+  it('names the reason when a part of a split collection cannot be read again', async () => {
+    answer = files(PEOPLE, 2)
+    const { list } = await mount()
+    await ready(list)
+    const next = files(PEOPLE, 2, 'r2')
+    answer = (url) => (partOf(url) === 2 ? code(503)() : next(url))
+    list.refresh()
+    await vi.waitFor(() => expect(list.status.value).toBe('error'))
+    expect([names(list).length, list.error.value?.message]).toEqual([5, expect.stringContaining('HTTP 503')])
+  })
+
+  it('keeps a held file without a word when asking for it again in the background fails', async () => {
+    const locale = ownLocale()
+    const first = await mount({ locale })
+    await ready(first.list)
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 6 * 60_000)
+    answer = code(503)
+    const second = await mount({ locale, filter: () => true })
+    await vi.waitFor(() => expect(names(second.list)).toHaveLength(5))
+    expect([second.list.status.value, second.list.error.value, requests.length]).toEqual(['ready', null, 2])
+  })
+
+  it('lists only what the query finds while refresh() follows a change', async () => {
+    const { list } = await mount({ search: ['name'] })
+    await ready(list)
+    list.query.value = 'Ada'
+    await vi.waitFor(() => expect(names(list)).toEqual(['Ada']))
+    const seen: string[][] = []
+    const stop = watch(list.items, () => seen.push(names(list)))
+    answer = files([person('Adam', 'sales'), ...PEOPLE], PEOPLE.length + 1, 'r2')
+    list.refresh()
+    await vi.waitFor(() => expect(names(list)).toHaveLength(2))
+    stop()
+    expect(seen).toEqual([['Ada', 'Adam']])
   })
 
   it('shows a number of entries at a time and loads a split collection part by part', async () => {

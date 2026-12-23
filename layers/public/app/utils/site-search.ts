@@ -169,11 +169,18 @@ interface WordMatch {
   named: boolean
 }
 
+const AS_IS = { tokenize: (term: string): string[] => [term], processTerm: (term: string): string => term }
+
+/** The entries that hold `term`, a word in the form the index compares. */
+export function entriesWith({ engine, entries }: SiteSearchIndex, term: string): SiteSearchEntry[] {
+  return engine.search(term, AS_IS).flatMap(({ id }) => entries[Number(id)] ?? [])
+}
+
 const isNamed = (result: SearchResult): boolean => Object.values(result.match).some((fields) => fields.includes('title') || fields.includes('description'))
 
 function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMatching): Map<number, WordMatch> {
   const prefix = matching.prefix && word.length >= PREFIX_FROM
-  const asIs = { boost: { ...matching.boost }, tokenize: (term: string) => [term], processTerm: (term: string) => term }
+  const asIs = { ...AS_IS, boost: { ...matching.boost } }
   const found = new Map<number, WordMatch>()
   for (const result of index.engine.search(word, { ...asIs, prefix, fuzzy: word.length >= FUZZY_FROM ? matching.fuzzy : false })) {
     const start = result.terms.some((term) => term === word || (prefix && term.startsWith(word)))

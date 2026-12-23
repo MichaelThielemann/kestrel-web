@@ -1,13 +1,13 @@
 import type { DataFile } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { parseDataFile } from './collection-items'
-import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, type ExportedFile } from './exported-file'
+import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, renewExportedFile, type ExportedFile } from './exported-file'
 
 const heldFiles = new WeakMap<object, Map<string, ExportedFile<DataFile>>>()
 
 /** Reads the data files of a site in the browser and keeps them for the tab, for all readers of one app together. */
 export interface DataFileReader {
-  /** The data file at a path from the root of the site, such as `/_data/team/de.json`; `null` when the site serves none. `renew` fetches one that is held already. */
-  read: (path: string, renew?: boolean) => Promise<DataFile | null>
+  /** The data file at a path from the root of the site, such as `/_data/team/de.json`; `null` when the site serves none. One that is held is asked for again after five minutes, and stays in use when that fails. `renew` asks for it in any case and rejects when that fails; `'missing'` asks again only for one the site did not serve. */
+  read: (path: string, renew?: boolean | 'missing') => Promise<DataFile | null>
   /** Ends the requests nobody else waits for. */
   release: () => void
 }
@@ -23,8 +23,9 @@ export function dataFileReader(app: object, baseURL: string): DataFileReader {
       const url = `${baseURL.replace(/\/+$/, '')}${path}`
       const file = exportedFileAt(files, url)
       used.add(file)
-      if (renew || !isFreshFile(file)) {
-        await loadExportedFile(file, url, user, (text, known) => {
+      const load = renew === true ? renewExportedFile : loadExportedFile
+      if (renew === true || (renew === 'missing' && !file.data) || !isFreshFile(file)) {
+        await load(file, url, user, (text, known) => {
           const read = parseDataFile(jsonObject(text))
           return known && read?.revision === known.revision ? known : read
         })

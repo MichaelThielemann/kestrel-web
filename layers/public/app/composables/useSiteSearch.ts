@@ -57,6 +57,7 @@ interface Result {
   collections: readonly SiteSearchCollection[]
   incomplete: boolean
   matches: readonly SiteSearchMatch[]
+  distinct: readonly SiteSearchMatch[]
 }
 
 interface Memory {
@@ -116,19 +117,13 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
   const resultKey = (): string => `${url.value}\n${collection.value ?? ''}\n${searched.value}`
 
-  const matches = computed(() => {
-    const all = result.value?.matches ?? []
-    return collection.value === null ? all : all.filter(({ entry }) => entry.collection?.name === collection.value)
-  })
+  const matchesIn = (name: string): SiteSearchMatch[] => (result.value?.matches ?? []).filter(({ entry }) => entry.collection?.name === name)
+  const matches = computed(() => (collection.value === null ? (result.value?.distinct ?? []) : matchesIn(collection.value)))
   const hits = computed<SiteSearchHit[]>(() => {
     const index = result.value?.index
     return index ? matches.value.slice(0, shown.value).map((match) => siteSearchHit(index, match, excerptLength)) : []
   })
-  const collections = computed<SiteSearchCollectionCount[]>(() => (result.value?.collections ?? []).map(({ name, label }) => ({
-    name,
-    label,
-    count: result.value?.matches.filter(({ entry }) => entry.collection?.name === name).length ?? 0,
-  })))
+  const collections = computed<SiteSearchCollectionCount[]>(() => (result.value?.collections ?? []).map(({ name, label }) => ({ name, label, count: matchesIn(name).length })))
 
   function settle(next: SiteSearchStatus): void {
     status.value = next
@@ -162,7 +157,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
       }
     }
     const index = held.ready!
-    result.value = { index, collections: data.collections, incomplete: data.incomplete, matches: withoutRepeatedPages(runSiteSearch(index, query.value, matching)) }
+    const found = runSiteSearch(index, query.value, matching)
+    result.value = { index, collections: data.collections, incomplete: data.incomplete, matches: found, distinct: withoutRepeatedPages(index, found) }
     searched.value = query.value
     startOfList()
     status.value = 'ready'
@@ -235,8 +231,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     status,
     /** The number of hits, those not shown yet included; of the chosen collection while there is one. */
     total: computed(() => matches.value.length),
-    /** The number of hits whatever collection is chosen. */
-    totalOfAll: computed(() => result.value?.matches.length ?? 0),
+    /** The number of hits while no collection is chosen. A page that only repeats an entry it lists is none of them, but a hit of its own collection. */
+    totalOfAll: computed(() => result.value?.distinct.length ?? 0),
     hits,
     /** The collections the search index names, each with its number of hits; empty while there is no search, or none are named. */
     collections,

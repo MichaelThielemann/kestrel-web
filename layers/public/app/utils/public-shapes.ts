@@ -25,7 +25,7 @@ function kindOf(origin: AnonymousMediaItem['textOrigin']['alt']): AnonymousMedia
   return narrowed(origin, ({ kind }) => ({ kind }))
 }
 
-/** Reduces a media item to its public fields: no library folder, no timestamps, no variant counts, no variant state, of its origin only who made the file, of each text's origin only the part an AI had in it, of the framing only the oriented `width` and `height`; an item without variants gets an empty list, one without a focus a `null` focus, and a variant keeps its `crop` and the item its `framing` when the answer carries them. A variant without known dimensions (`width` and `height` 0), which no page can choose by size, is left out, as in a data file. */
+/** Reduces a media item to its public fields: no library folder, no timestamps, no variant counts, no variant state, of its origin only who made the file, of each text's origin only the part an AI had in it, of the framing only the oriented `width` and `height`; an item without variants gets an empty list, one without a focus a `null` focus, and a variant keeps its `crop` and the item its `framing` when the answer carries them. */
 export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
   return {
     id: item.id,
@@ -42,7 +42,7 @@ export function toPublicMedia(item: MediaAnswer): PublicMediaItem {
     textOrigin: narrowed(item.textOrigin, ({ alt, title, description }) => ({ alt: kindOf(alt), title: kindOf(title), description: kindOf(description) })),
     focus: item.focus ?? null,
     ...(item.framing === undefined ? {} : { framing: { width: item.framing.width, height: item.framing.height } }),
-    variants: (item.variants ?? []).filter((variant) => variant.width > 0 && variant.height > 0).map((variant) => ({
+    variants: (item.variants ?? []).map((variant) => ({
       size: variant.size,
       width: variant.width,
       height: variant.height,

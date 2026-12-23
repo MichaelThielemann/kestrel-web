@@ -196,6 +196,32 @@ describe("when an entry is public", () => {
   });
 });
 
+describe("a hand-written module list", () => {
+  const data = defineCollectionData(types, { team: { fields: ["name"], where: { active: true, role: "design" }, search: { title: "name", page: "/team" } } });
+  const written = (team: Record<string, unknown>, search?: Record<string, unknown>): ModuleEntry[] => presetModuleConfig(options(data, { search: true })).map((entry) =>
+    entry.use === DELIVERY ? { use: DELIVERY, config: { ...configOf([entry], DELIVERY), data: { collections: { team: { fields: ["name"], ...team } } }, ...(search === undefined ? {} : { search }) } } : entry);
+  const liveWhen = { status: "published", active: true, role: "design" };
+  const dataMessages = (found: { code: string; message: string }[]): [string, string][] => found.filter(({ code }) => code.startsWith("preset/data-")).map(({ code, message }) => [code, message]);
+
+  it("stops when it publishes entries that where holds back", () => {
+    expect(dataMessages(check(written({ liveWhen: { status: "published", role: "legal" } }), data).problems)).toEqual([
+      ["preset/data-where-differs", 'preset: the data files publish an entry of "team" whatever "active" is, although shared/data.ts holds it back unless it is true (fix: set liveWhen.active of data.collections.team to true in a hand-written module list, or pass the same data to presetModuleConfig())'],
+      ["preset/data-where-differs", 'preset: the data files publish an entry of "team" when "role" is "legal", although shared/data.ts holds it back unless it is "design" (fix: set liveWhen.role of data.collections.team to "design" in a hand-written module list, or pass the same data to presetModuleConfig())'],
+    ]);
+    expect(dataMessages(check(written({ liveWhen }), data).problems)).toEqual([]);
+  });
+
+  it("is warned about entries the site search was to find and does not", () => {
+    expect(dataMessages(check(written({ liveWhen }, { enabled: true }), data).warnings)).toEqual([
+      ["preset/data-search-not-configured", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: search.collections of delivery-static does not name the collection (fix: pass the same data to presetModuleConfig(), or list team in search.collections of a hand-written module list)'],
+    ]);
+    expect(dataMessages(check(written({ liveWhen }, { enabled: false }), data).warnings)).toEqual([
+      ["preset/data-search-off", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: delivery-static writes no search index (fix: set search: true in presetModuleConfig(), or search.enabled of delivery-static in a hand-written module list; or remove search from team in shared/data.ts)'],
+    ]);
+    expect(dataMessages(check(written({ liveWhen }), data).warnings)).toEqual([]);
+  });
+});
+
 describe("a field visitors may not read through the API", () => {
   it("passes when the grants hold every named field", () => {
     const data = defineCollectionData(types, { team: { fields: ["name", "photo", "department.name", "hours[].slots[].from", { whole: "desk" }], sort: ["name"] }, departments: { fields: ["name"] } });

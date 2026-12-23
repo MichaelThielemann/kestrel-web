@@ -46,6 +46,11 @@ interface CollectionView extends CollectionEntries {
   matching: number
 }
 
+interface BuiltIndex {
+  of: readonly DataItem[]
+  engine: SiteSearchIndex
+}
+
 interface Listed {
   items: readonly DataItem[]
   order: readonly DataItem[]
@@ -128,7 +133,7 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   const shown = ref(limit)
   const query = ref('')
   const searched = ref('')
-  const index = shallowRef<{ of: readonly DataItem[], engine: SiteSearchIndex } | null>(null)
+  const index = shallowRef<BuiltIndex | null>(null)
   const asking = ref(false)
   const failure = shallowRef<Error | null>(null)
   const gone = ref(false)
@@ -174,31 +179,30 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     return view.value !== null && !followsRefs && orderNow() === firstOrder && view.value.items.length >= Math.min(needed(), view.value.matching)
   }
 
-  const indexed = (): boolean => searched.value === '' || !entries.value?.complete || index.value?.of === entries.value.items
+  const indexed = (held: CollectionEntries | null): boolean => searched.value === '' || !held?.complete || index.value?.of === held.items
 
-  async function buildIndex(current: number): Promise<void> {
-    const of = entries.value?.items
-    if (indexed() || of === undefined) return
+  async function indexOf(held: CollectionEntries | null): Promise<BuiltIndex | null> {
+    if (held === null || indexed(held)) return index.value
     const [first = '', ...others] = search
-    const documents = of.map((item) => ({ url: '', title: textAt(item, first), headings: [], description: '', text: others.map((path) => textAt(item, path)).join('\n') }))
-    const engine = await createSiteSearchIndex(await loadSearchEngine(), documents, locale.value, normalizeSearchToken)
-    if (current === run) index.value = { of, engine }
+    const documents = held.items.map((item) => ({ url: '', title: textAt(item, first), headings: [], description: '', text: others.map((path) => textAt(item, path)).join('\n') }))
+    return { of: held.items, engine: await createSiteSearchIndex(await loadSearchEngine(), documents, locale.value, normalizeSearchToken) }
   }
 
   async function provide(asked: boolean, again: boolean): Promise<void> {
     const current = ++run
     const enough = !again && holdsEnough()
-    asking.value = asked && !(enough && indexed())
+    asking.value = asked && !(enough && indexed(entries.value))
     try {
+      const found = enough ? null : await read(needsAll() ? Number.POSITIVE_INFINITY : needed(), again)
+      const built = await indexOf(found ?? entries.value)
+      if (current !== run) return
       if (!enough) {
-        const found = await read(needsAll() ? Number.POSITIVE_INFINITY : needed(), again)
-        if (current !== run) return
         answered.value = true
         gone.value = found === null
-        if (found) loaded.value = found
+        loaded.value = found ?? loaded.value
       }
-      await buildIndex(current)
-      if (current === run) failure.value = null
+      index.value = built
+      failure.value = null
     } catch (cause) {
       if (current === run && asked) failure.value = cause instanceof Error ? cause : new Error(String(cause))
     } finally {

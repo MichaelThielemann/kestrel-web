@@ -73,13 +73,6 @@ describe('toPublicMedia', () => {
     expect(shaped.textOrigin).toBeUndefined()
   })
 
-  it('leaves out a variant whose dimensions are not known', () => {
-    const [known] = stored.variants
-    if (known === undefined) throw new Error('expected a variant')
-    const shaped = toPublicMedia({ ...stored, variants: [{ ...known, size: 'broken', width: 0, height: 0 }, known] })
-    expect(shaped.variants.map((variant) => variant.size)).toEqual(['content'])
-  })
-
   it('keeps the crop a variant shows, and leaves it out when the answer has none', () => {
     const crop = { left: 120, top: 40, width: 600, height: 600 }
     const cut: MediaItem = { ...stored, variants: [{ size: 'avatar', width: 96, height: 96, format: 'webp', bytes: 512, state: 'done', path: '/media/m1/variants/avatar.webp?v=2', crop }] }

@@ -4303,6 +4303,12 @@ through the API (§4, "What a visitor without a session receives") and stops the
 What you confirm is logged at every start and listed by `kestrel upgrade check`, so it can be reviewed in one place; a
 confirmation nothing needs is a warning.
 
+A hand-written module list carries the collections itself, in `data.collections` and `search.collections` of
+`delivery-static`. The check stops the start when a `liveWhen` there leaves out the live state of the workflow
+(`preset/data-live-differs`) or a condition of `where` (`preset/data-where-differs`), since entries you hold back would be
+public, and warns when the site search does not name a collection with `search` (`preset/data-search-not-configured`) or
+is off (`preset/data-search-off`).
+
 ### Listing and searching a collection
 
 `useCollectionData()` reads the data files in a block or a page. It is auto-imported, needs no `await`, and knows the names
@@ -4524,7 +4530,8 @@ entry has of its own (`pageField`), else the page that lists the entries (`page`
 is no hit without a title, and none while the page it would open is not in the index file, because it is not published
 or set to `noindex`. When the list starts with a part of its entries, let the block follow the address as in "A link to an
 entry", or the hit opens the top of the page. A page that lists an entry holds its words too; it is left out of the hits
-when such an entry holds every word the page was found by, unless a word is in the title or the description of the page.
+when the entries it lists hold all that was found on it, unless a word is in its title or description. Among the hits of
+its own collection it stays, so the numbers of the collections can add up to more than `totalOfAll`.
 
 The file is fetched on the first search or on `warm()`, kept for the tab and asked for again after five minutes. The
 matching library, MiniSearch, is loaded with it: a site that does not use the composable ships none of it. The only

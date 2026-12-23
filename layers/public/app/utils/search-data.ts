@@ -42,10 +42,10 @@ export function loadSearchData(file: ExportedFile<SearchData>, url: string, user
     if (parsed === null) return null
     const reader = dataFileReader(app, baseURL)
     signal.addEventListener('abort', reader.release, { once: true })
-    const again = known?.incomplete === true
+    const again = known?.incomplete === true && 'missing'
     const locale = typeof value?.locale === 'string' ? value.locale : ''
     const { lists, revisions, incomplete } = await readSources(searchSourcesOf(value, parsed.collections), locale, (path, renew) => reader.read(path, renew || again))
-    if (known?.raw === raw && known.revisions === revisions) return known
+    if (known?.raw === raw && (known.revisions === revisions || (incomplete && !known.incomplete))) return known
     return {
       raw,
       revisions,

@@ -2,7 +2,7 @@ import { dataFilePath, type DataFile, type DataItem } from '@michaelthielemann/k
 import { searchTargetsOf, searchValueOf, type SearchField, type SearchSource } from '@michaelthielemann/kestrel-delivery-static/search-format'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import { readEntries, richtextToText } from './collection-items'
-import { isSitePath, type SiteSearchCollection, type SiteSearchEntry, type SiteSearchMatch } from './site-search'
+import { entriesWith, isSitePath, type SiteSearchCollection, type SiteSearchEntry, type SiteSearchIndex, type SiteSearchMatch } from './site-search'
 
 /** A collection without pages whose entries the site search finds. */
 export interface CollectionSource {
@@ -79,19 +79,29 @@ export async function readSources(sources: readonly CollectionSource[], locale: 
   }
 }
 
+const pageOf = (entry: SiteSearchEntry): string => entry.url.split('#')[0] ?? ''
+
 /**
- * Leaves out a page that only repeats entries it lists: it was found neither by its title nor by its description, and an
- * entry that leads to it holds every word it was found by.
+ * Leaves out a page that only repeats entries it lists: it was found neither by its title nor by its description, one
+ * entry that leads to it holds every word of the query it was found by, and each term found on it stands in such an
+ * entry, so that a word of its own keeps it.
  */
-export function withoutRepeatedPages(matches: readonly SiteSearchMatch[]): SiteSearchMatch[] {
+export function withoutRepeatedPages(index: SiteSearchIndex, matches: readonly SiteSearchMatch[]): SiteSearchMatch[] {
   const listed = new Map<string, SiteSearchMatch[]>()
   for (const match of matches) {
     if (match.entry.key === undefined) continue
-    const page = match.entry.url.split('#')[0] ?? ''
-    const found = listed.get(page)
+    const found = listed.get(pageOf(match.entry))
     if (found) found.push(match)
-    else listed.set(page, [match])
+    else listed.set(pageOf(match.entry), [match])
   }
-  const repeated = ({ entry, words }: SiteSearchMatch): boolean => (listed.get(entry.url) ?? []).some((other) => [...words].every((word) => other.words.has(word)))
+  const pagesByTerm = new Map<string, ReadonlySet<string>>()
+  const pagesListing = (term: string): ReadonlySet<string> => {
+    const pages = pagesByTerm.get(term) ?? new Set(entriesWith(index, term).filter(({ key }) => key !== undefined).map(pageOf))
+    pagesByTerm.set(term, pages)
+    return pages
+  }
+  const repeated = ({ entry, words, terms }: SiteSearchMatch): boolean =>
+    (listed.get(entry.url) ?? []).some((other) => [...words].every((word) => other.words.has(word)))
+    && [...terms].every((term) => pagesListing(term).has(entry.url))
   return matches.filter((match) => match.entry.key !== undefined || match.named || !repeated(match))
 }

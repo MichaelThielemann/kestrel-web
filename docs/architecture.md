@@ -43,7 +43,9 @@ or an absolute `~~/layers/...` import that does the same;
 `kestrel/no-admin-from-public-or-core` refuses `#kestrel-admin/*` outside `layers/admin`;
 `kestrel/no-backend-in-ui-layers` refuses `@michaelthielemann/kestrel*`, including as `import type`, in
 `layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and ten
-dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url` and `data-format`, contracts'
+dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url`, `data-format`, whose paths and
+version `useCollectionData()` reads the data files by, and `search-format`, whose functions give an entry in the site
+search the texts and the address the export gives it, contracts'
 `helpers/html-allowlist`, whose lists and attribute rules `useSanitizedHtml()` shares with the backend's
 HTML sanitizer, contracts' `helpers/mediaType`, whose matching the media picker shares with the
 backend's media type check, contracts' `helpers/session-headers`, the request headers and their reason that
@@ -3187,6 +3189,8 @@ path with the anonymous grants (`pipelines/collection-data-check.ts`) and stops 
 `confirmPublic` does not name. The names of the published fields come from `publishedDataFields()` of `delivery-static`,
 the function that also builds the files, so the check and the export cannot disagree. A confirmed path is a note of the
 composition: logged at the start and reported by the upgrade tool as `preset/data-public-beyond-grants`.
+The same check compares each `liveWhen` with the live state of the workflow and with `where`, which only a hand-written
+module list can leave out, and warns of a collection `shared/data.ts` offers to a search that does not name it.
 `pipelines/export-paths-check.ts` stops the start for a `reservedPaths` of `site-default` or `redirects-default` without
 `/_search` or `/_data` while the export writes there; `delivery-static` reserves its own folders.
 
@@ -3194,8 +3198,11 @@ composition: logged at the start and reported by the upgrade tool as `preset/dat
 through `$fetch` and not `useApi()`, so the render records what it read and the page is rendered again when an entry
 changes. The result, the first `limit` entries and the counts, is an ordinary `useAsyncData` value. In the browser
 `utils/data-files.ts` fetches the files, over `utils/exported-file.ts`, which `useSiteSearch()` shares: one request per
-file and tab, aborted when its last user unmounts, asked for again after five minutes. `readEntries()` starts over once
-when two parts carry different revisions. A use with a `filter` or a compare function has a key of its own from `useId()`,
+file and tab, aborted when its last user unmounts, asked for again after five minutes. When that fails, the held file
+stays in use without a word (`loadExportedFile()`); `refresh()` and the second reading of a split collection go through
+`renewExportedFile()`, which rejects and does not count the held file as checked. `readEntries()` starts over once
+when two parts carry different revisions. The new entries are listed together with the index over them, so a query that
+is on never shows the whole list in between. A use with a `filter` or a compare function has a key of its own from `useId()`,
 since two such uses cannot be told apart by their options, and reads the page data only while hydrating; after a client
 navigation it loads the file. Entries the page carries in another order than the files never count as complete, so the
 file is read before they are arranged anew. `reveal()` reads one part after the other until it meets the entry. On the
@@ -3226,7 +3233,10 @@ MiniSearch index with the pages (`utils/search-sources.ts`); the address of a hi
 `delivery-static/search-format`. `anchored` in the file tells whether the delivered page has elements with the anchor at
 all: if it has one, every hit names its own, since the list shows the others on request. A data file that fails leaves
 the search working without its entries, `incomplete`. A page repeats the entries it lists, so `withoutRepeatedPages()`
-drops it before anything is counted. A heading counts as text there, because a list shows its entries' names as headings.
+drops it from the hits of all collections: when one entry that leads to it holds every word it was found by, and every
+term found on it stands in such an entry. It compares terms, because a query of `Preis` finds "Preise" on the page and
+"Preisträgerin" in the entry. A heading counts as text there, because a list shows its entries' names as headings. The
+hits of the page's own collection and their number keep it, so a search in the pages alone finds it.
 With the `fragment` option, `utils/sync-search-fragment.ts` keeps the term in `#<name>=…` through
 `history.replaceState`, not the router, whose navigation would scroll; `playground/app/pages/search-link.vue` uses it.
 The layer renders no search interface: `playground/app/blocks/Search.vue` and the block of the `create-kestrel`

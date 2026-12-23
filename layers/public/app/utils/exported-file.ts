@@ -6,7 +6,14 @@ export interface ExportedFile<T> {
   /** What the file held; `null` when the site serves none this version reads, `undefined` before it was read. */
   data: T | null | undefined
   checkedAt: number
-  pending?: { promise: Promise<void>, controller: AbortController, users: Set<symbol> }
+  pending?: PendingFile
+}
+
+/** A request for a file, shared by its users. */
+export interface PendingFile {
+  promise: Promise<void>
+  controller: AbortController
+  users: Set<symbol>
 }
 
 /** Turns the text of a fetched file into what is held of it, or `null` when it is not a file this version reads. `signal` is aborted when nobody waits for it any more. */
@@ -55,24 +62,16 @@ async function fetchFile<T>(url: string, known: T | null | undefined, read: Expo
   return read(text, known, signal)
 }
 
-/**
- * Fetches `url` into `file`. Calls while a request is on its way share it, and it is aborted once the last user is
- * released or when the file makes no progress for 30 seconds. A failure rejects only while the file holds nothing.
- */
-export function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
+function request<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): PendingFile {
   if (file.pending) {
     file.pending.users.add(user)
-    return file.pending.promise
+    return file.pending
   }
   const controller = new AbortController()
-  let expired = false
   let limit: ReturnType<typeof setTimeout> | undefined
   const progress = (): void => {
     clearTimeout(limit)
-    limit = setTimeout(() => {
-      expired = true
-      controller.abort(new Error(`${url} could not be loaded: no progress for ${STALL_LIMIT_MS / 1000} seconds`))
-    }, STALL_LIMIT_MS)
+    limit = setTimeout(() => controller.abort(new Error(`${url} could not be loaded: no progress for ${STALL_LIMIT_MS / 1000} seconds`)), STALL_LIMIT_MS)
   }
   progress()
   const readOnce: ExportedFileReader<T> = (text, known, signal) => {
@@ -85,16 +84,32 @@ export function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: sy
       file.data = data
       file.checkedAt = Date.now()
     })
-    .catch((error: unknown) => {
-      if (!file.data || (controller.signal.aborted && !expired)) throw error
-      file.checkedAt = Date.now()
-    })
     .finally(() => {
       clearTimeout(limit)
       if (file.pending?.controller === controller) file.pending = undefined
     })
   file.pending = { promise, controller, users: new Set([user]) }
-  return promise
+  return file.pending
+}
+
+/**
+ * Fetches `url` into `file`, whatever it holds. Calls while a request is on its way share it, and it is aborted once
+ * the last user is released or when the file makes no progress for 30 seconds. A failure rejects and leaves the file as
+ * it is.
+ */
+export function renewExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
+  return request(file, url, user, read).promise
+}
+
+/** `renewExportedFile` for a file that may be used as it is held: a failure rejects only while it holds nothing, and passes for a check otherwise. */
+export async function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
+  const { promise, users } = request(file, url, user, read)
+  try {
+    await promise
+  } catch (error) {
+    if (!file.data || users.size === 0) throw error
+    file.checkedAt = Date.now()
+  }
 }
 
 /** Takes `user` off the request of `file`, which is aborted when nobody else waits for it. */

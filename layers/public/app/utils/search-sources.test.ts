@@ -71,7 +71,7 @@ describe('withoutRepeatedPages', () => {
   async function found(query: string, entries: SiteSearchEntry[]): Promise<string[]> {
     const index = await createSiteSearchIndex(MiniSearch, entries, 'de', normalizeSearchToken)
     const matching = { prefix: true, fuzzy: 0.2, infix: true, boost: { title: 4, headings: 2, description: 1.5, text: 1 } }
-    return withoutRepeatedPages(runSiteSearch(index, query, matching)).map(({ entry }) => entry.key ?? entry.url).sort()
+    return withoutRepeatedPages(index, runSiteSearch(index, query, matching)).map(({ entry }) => entry.key ?? entry.url).sort()
   }
 
   it('drops the page that only lists the entries that were found', async () => {
@@ -90,6 +90,17 @@ describe('withoutRepeatedPages', () => {
   it('keeps a page that holds a word no entry on it holds', async () => {
     const entries = [page('Wir', 'Ada Planung Ben Hochbau'), ...entriesOf([person('ada', { role: 'Planung' }), person('ben', { role: 'Hochbau' })])]
     expect(await found('Ada Hochbau', entries)).toEqual(['/team'])
+  })
+
+  it('keeps a page whose own word only resembles the one of an entry on it', async () => {
+    const entries = [page('Wir', 'Unsere Preise Ada Preisträgerin'), ...entriesOf([person('ada', { role: 'Preisträgerin' })])]
+    expect(await found('Preis', entries)).toEqual(['/team', 'team/ada'])
+  })
+
+  it('drops a page whose words stand in several of its entries, also in one the search did not find', async () => {
+    const entries = [page('Wir', 'Ada Planung Ben Planer'), ...entriesOf([person('ada', { role: 'Planung' }), person('ben', { role: 'Planer' })])]
+    expect(await found('Plan', entries)).toEqual(['team/ada', 'team/ben'])
+    expect(await found('Ada Plan', entries)).toEqual(['team/ada'])
   })
 
   it('keeps a page when the entry that was found leads elsewhere', async () => {

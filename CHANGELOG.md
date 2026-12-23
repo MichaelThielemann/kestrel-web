@@ -639,7 +639,8 @@
   names per collection the fields everyone may read, and the export writes them as `_data/<collection>/<locale>.json`,
   also for a collection without pages. The names are checked against the content types while you type them. Pass the
   value to `presetModuleConfig({ data })` and `definePreset({ data })`; the start stops for a field that visitors may
-  not read through the API, unless `confirmPublic` names it, and the upgrade rule `preset/data-public-beyond-grants`
+  not read through the API, unless `confirmPublic` names it, and for a hand-written module list whose `liveWhen` leaves out
+  a condition of `where` (`preset/data-where-differs`); the upgrade rule `preset/data-public-beyond-grants`
   (information) lists what was confirmed. The Node server answers `GET /_data/:collection/:file`, and System →
   Delivery shows the export as "Data files". A host needs a rule for `/_data/`. Off until a collection is named. See
   "Collections as data files" in the consumer guide.
@@ -669,7 +670,7 @@
 - Entries of a collection without pages are hits of the site search when `shared/data.ts` names their `search`: a hit opens
   the page of the entry or its place in the list that shows it. `incomplete` says that a data file is missing;
   `retry()` fetches it again, and the search block offers that. A page that only repeats an entry that was found is no
-  hit beside it. New site text: `searchIncomplete`; `searchPartial` now reads "No result contains all the words."
+  hit beside it, but stays one in its own collection. New site text: `searchIncomplete`; `searchPartial` now reads "No result contains all the words."
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
