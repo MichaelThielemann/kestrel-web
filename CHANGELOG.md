@@ -1605,6 +1605,9 @@
   view must not style it. The bar takes at most two lines, with the count and the clear button in the first; where the
   actions do not fit, those between the first and the destructive ones move into a "More actions" menu, and on the
   narrowest screens the buttons drop their icons before the first label is cut.
+  A label that is cut shows whole in a tooltip, a running action keeps the width of the bar, and focus stays on an
+  action or goes to "More actions" when the bar folds. `KestrelUiActionMenu` emits
+  `closeAutoFocus` and exposes `isOpen()` and `close()`.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
   media table do. In a folded row of a collection list the state chip stands on the line of the path and the date.

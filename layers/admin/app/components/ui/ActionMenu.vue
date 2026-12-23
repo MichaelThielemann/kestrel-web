@@ -1,4 +1,5 @@
 <script lang="ts">
+import { ref } from 'vue'
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
@@ -28,7 +29,9 @@ export interface ActionMenuProps {
 
 <script setup lang="ts">
 const props = defineProps<ActionMenuProps>()
-const emit = defineEmits<{ select: [string] }>()
+const emit = defineEmits<{ select: [string]; closeAutoFocus: [Event] }>()
+const open = ref(false)
+defineExpose({ isOpen: () => open.value, close: () => { open.value = false } })
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
 
@@ -39,7 +42,7 @@ function choose(event: Event, value: string) {
 </script>
 
 <template>
-  <DropdownMenuRoot>
+  <DropdownMenuRoot v-model:open="open">
     <DropdownMenuTrigger as-child>
       <slot name="trigger">
         <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
@@ -51,7 +54,7 @@ function choose(event: Event, value: string) {
       </slot>
     </DropdownMenuTrigger>
     <DropdownMenuPortal :to="portalTarget">
-      <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8">
+      <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
         <template v-for="it in items" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem

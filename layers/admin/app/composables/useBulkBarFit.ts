@@ -1,0 +1,108 @@
+import { computed, nextTick, ref, type Ref } from 'vue'
+import type { BulkAction } from '../utils/bulk-actions'
+
+/** The `data-bulk-key` of the button that opens the overflow menu of a selection bar. */
+export const BULK_MORE = 'more'
+
+export interface BulkMenu {
+  isOpen: () => boolean
+  close: () => void
+}
+
+interface Form { stacked: boolean; folded: number; bare?: boolean; snug?: boolean; tight?: boolean }
+
+interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[] }
+
+/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. */
+export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => readonly BulkAction[]) {
+  const form = ref<Form>({ stacked: false, folded: 0 })
+  const settled = ref(0)
+  const menuUsed = ref(false)
+  const cut = ref(new Set<string>())
+  const menu = ref<BulkMenu | null>(null)
+
+  const foldable = computed(() => actions().filter((action, index) => index > 0 && !action.danger))
+  const keysFolded = (count: number) => count > 0 ? foldable.value.slice(-count).map((action) => action.key) : []
+  const folded = computed(() => new Set(keysFolded(form.value.folded)))
+  const inMenu = computed(() => settled.value > 0 ? foldable.value.slice(-settled.value) : [])
+
+  let run = 0
+  let before: Before | null = null
+  let redirect: string | null = null
+
+  const nodeOf = (key: string | undefined) => Array.from(bar.value?.querySelectorAll<HTMLElement>('[data-bulk-key]') ?? []).find((node) => node.dataset.bulkKey === key)
+
+  function overflows(): boolean {
+    const node = bar.value
+    if (!node) return false
+    return [node, ...node.querySelectorAll<HTMLElement>('.ui-bulkbar__count, .ui-bulkbar__actions')].some((part) => part.scrollWidth > part.clientWidth)
+  }
+
+  function snapshot(): Before {
+    const active = document.activeElement
+    const key = active instanceof HTMLElement && bar.value?.contains(active) ? active.dataset.bulkKey : undefined
+    return { key, open: menu.value?.isOpen() ?? false, shape: `${form.value.stacked}-${form.value.folded}`, hidden: keysFolded(form.value.folded) }
+  }
+
+  function successor(from: Before, key: string): string | undefined {
+    if (key === BULK_MORE) return form.value.folded ? BULK_MORE : from.hidden[0]
+    return folded.value.has(key) ? BULK_MORE : key
+  }
+
+  function keepFocus(from: Before) {
+    if (from.open) {
+      if (from.shape === `${form.value.stacked}-${form.value.folded}`) return
+      redirect = successor(from, BULK_MORE) ?? null
+      menu.value?.close()
+      return
+    }
+    if (from.key === undefined) return
+    const target = nodeOf(successor(from, from.key))
+    if (target && document.activeElement !== target) target.focus({ preventScroll: true })
+  }
+
+  function cutLabels(): Set<string> {
+    const found = new Set<string>()
+    for (const node of bar.value?.querySelectorAll<HTMLElement>('[data-bulk-key]') ?? []) {
+      const label = node.querySelector<HTMLElement>('.ui-button__label')
+      if (label && node.dataset.bulkKey && label.scrollWidth > label.clientWidth) found.add(node.dataset.bulkKey)
+    }
+    return found
+  }
+
+  async function fit() {
+    const current = ++run
+    before ??= snapshot()
+    const count = foldable.value.length
+    const forms: Form[] = [
+      { stacked: false, folded: 0 },
+      ...Array.from({ length: count + 1 }, (_, index) => ({ stacked: true, folded: index })),
+      { stacked: true, folded: count, bare: true },
+      { stacked: true, folded: count, bare: true, snug: true },
+      { stacked: true, folded: count, bare: true, snug: true, tight: true },
+    ]
+    for (const next of forms) {
+      form.value = next
+      if (next.folded) menuUsed.value = true
+      await nextTick()
+      if (current !== run) return
+      if (!overflows()) break
+    }
+    settled.value = form.value.folded
+    cut.value = form.value.tight ? cutLabels() : new Set()
+    await nextTick()
+    if (current !== run || !before) return
+    keepFocus(before)
+    before = null
+  }
+
+  function onMenuCloseFocus(event: Event) {
+    const target = redirect === null ? undefined : nodeOf(redirect)
+    redirect = null
+    if (!target) return
+    event.preventDefault()
+    target.focus({ preventScroll: true })
+  }
+
+  return { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus }
+}

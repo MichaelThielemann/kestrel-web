@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { BULK_MORE, useBulkBarFit, type BulkMenu } from '#kestrel-admin/composables/useBulkBarFit'
 import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { BulkAction } from '#kestrel-admin/utils/bulk-actions'
@@ -22,41 +23,19 @@ const clearText = computed(() => props.clearLabel ?? t('list.clearSelection'))
 const bar = ref<HTMLElement | null>(null)
 let resizes: ResizeObserver | null = null
 
-const stacked = ref(false)
-const folded = ref(0)
-const bare = ref(false)
-const tight = ref(false)
-const menuUsed = ref(false)
-const foldable = computed(() => (props.actions ?? []).filter((action, index) => index > 0 && !action.danger))
-const inMenu = computed(() => folded.value > 0 ? foldable.value.slice(-folded.value) : [])
-const menuKeys = computed(() => new Set(inMenu.value.map((action) => action.key)))
+const { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus } = useBulkBarFit(bar, () => props.actions ?? [])
 const menuItems = computed(() => inMenu.value.map((action) => ({ label: action.label, value: action.key, disabled: props.busy || action.disabled || action.loading })))
-let fitting = 0
-
-function overflows(): boolean {
-  return !!bar.value && bar.value.scrollWidth > bar.value.clientWidth
-}
-
-async function fit() {
-  const run = ++fitting
-  async function overflowsWith(next: { stacked: boolean; folded: number; bare?: boolean }) {
-    stacked.value = next.stacked
-    folded.value = next.folded
-    if (next.folded) menuUsed.value = true
-    bare.value = next.bare ?? false
-    tight.value = false
-    await nextTick()
-    return run === fitting && overflows()
-  }
-  if (!await overflowsWith({ stacked: false, folded: 0 })) return
-  for (let count = 0; count <= foldable.value.length; count++) {
-    if (!await overflowsWith({ stacked: true, folded: count })) return
-  }
-  if (await overflowsWith({ stacked: true, folded: foldable.value.length, bare: true })) tight.value = true
-}
 
 function chooseFromMenu(key: string) {
   props.actions?.find((action) => action.key === key)?.run()
+}
+
+function setMenu(instance: unknown) {
+  menu.value = isBulkMenu(instance) ? instance : null
+}
+
+function isBulkMenu(value: unknown): value is BulkMenu {
+  return typeof value === 'object' && value !== null && 'isOpen' in value && 'close' in value
 }
 
 watch(() => [text.value, ...(props.actions ?? []).map((action) => action.label)].join('\n'), () => void fit(), { flush: 'post' })
@@ -107,24 +86,37 @@ onUnmounted(() => {
     role="toolbar"
     :aria-label="text"
     :aria-busy="busy || undefined"
-    :data-stacked="stacked || undefined"
+    :data-stacked="form.stacked || undefined"
     :data-fold="actions?.length ? '' : undefined"
-    :data-bare="bare || undefined"
-    :data-tight="tight || undefined"
+    :data-bare="form.bare || undefined"
+    :data-snug="form.snug || undefined"
+    :data-tight="form.tight || undefined"
     data-toast-clear
   >
     <p class="ui-bulkbar__count">{{ text }}</p>
     <div class="ui-bulkbar__actions">
       <slot name="extra" />
       <template v-for="(action, index) in actions" :key="action.key">
-        <KestrelUiActionMenu v-if="menuUsed && action.key === foldable.at(-1)?.key" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu">
+        <KestrelUiActionMenu v-if="menuUsed && action.key === foldable.at(-1)?.key" :ref="setMenu" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu" @close-auto-focus="onMenuCloseFocus">
           <template #trigger>
-            <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !folded }" :aria-label="t('editor.moreActions')" :disabled="busy" />
+            <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiTooltip :disabled="!action.shortcut">
-          <KestrelUiButton type="button" size="sm" :variant="action.danger ? 'danger' : 'secondary'" :icon="action.icon" :class="{ 'ui-bulkbar__away': menuKeys.has(action.key), 'ui-bulkbar__first': index === 0 }" :title="tight && index === 0 ? action.label : undefined" :disabled="busy || action.disabled" :loading="action.loading" :aria-keyshortcuts="action.shortcut?.keys" :data-test="action.test" @click="action.run()">{{ action.label }}</KestrelUiButton>
-          <template #content><KestrelUiKbd>{{ action.shortcut?.label }}</KestrelUiKbd></template>
+        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key)" :touch="cut.has(action.key)">
+          <KestrelUiButton
+            type="button"
+            size="sm"
+            :variant="action.danger ? 'danger' : 'secondary'"
+            :icon="action.icon"
+            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__danger': action.danger, 'ui-bulkbar__over': action.loading && (!action.icon || form.bare) }"
+            :data-bulk-key="action.key"
+            :disabled="busy || action.disabled"
+            :loading="action.loading"
+            :aria-keyshortcuts="action.shortcut?.keys"
+            :data-test="action.test"
+            @click="action.run()"
+          >{{ action.label }}</KestrelUiButton>
+          <template #content><template v-if="cut.has(action.key)">{{ action.label }} </template><KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></template>
         </KestrelUiTooltip>
       </template>
       <slot />
@@ -184,20 +176,58 @@ onUnmounted(() => {
     white-space: nowrap;
   }
 
+  &__actions :deep(.ui-button) {
+    flex: 0 0 auto;
+  }
+
   &__actions :deep(.ui-bulkbar__away) {
     display: none;
+  }
+
+  &__actions :deep(.ui-bulkbar__over) {
+    position: relative;
+  }
+
+  &__actions :deep(.ui-bulkbar__over .ui-button__spinner) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  &__actions :deep(.ui-bulkbar__over .ui-button__label) {
+    opacity: 0;
   }
 
   &[data-bare] &__actions :deep(.ui-button:not(.ui-bulkbar__more) .ui-button__icon) {
     display: none;
   }
 
-  &[data-tight] &__actions :deep(.ui-bulkbar__first) {
-    flex: 0 1 auto;
-    min-width: 0;
+  &[data-snug] {
+    max-width: calc(100% - 2 * var(--k-space-2));
+    margin-inline: var(--k-space-2);
+    padding-inline: var(--k-space-2);
   }
 
-  &[data-tight] &__actions :deep(.ui-bulkbar__first .ui-button__label) {
+  &[data-snug] &__actions {
+    gap: var(--k-space-4);
+  }
+
+  &[data-snug] &__actions :deep(.ui-button) {
+    padding-inline: var(--k-space-4);
+  }
+
+  &[data-tight] &__actions :deep(.ui-bulkbar__danger) {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  &[data-tight] &__actions :deep(.ui-bulkbar__first) {
+    flex: 0 1000 auto;
+    min-inline-size: 5rem;
+  }
+
+  &[data-tight] &__actions :deep(.ui-button__label) {
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
