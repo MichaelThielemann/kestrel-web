@@ -1623,13 +1623,18 @@ it like this:
   removed, and when the blobstore refuses to delete them the pass tries again until it succeeds, so a withdrawn
   page does not stay reachable under its old URL. A path that another output has taken over by then is left alone.
   `pagesStaleStatus` (`GET /admin/publish-status/pages`) answers `{ stale, failed,
-  rendering, unknown, oldestStaleAt, abandoned, exports, undelivered, orphans }`, `exports` holding the outcome of
-  the last index export and the last `llms-full.txt` export (`{ at, entries, error, skipped }` or `null`), which
-  System → Delivery shows. `undelivered` is `{ at, outputs }`, the outputs taken offline because their type or
-  locale is no longer delivered (`outputs` lists `{ type, locale, count }`), or `null` when the last change took none
-  offline, which System → Delivery names by time, type and language; `orphans` is `{ at, count }` of the last
-  scan for page files no status row owns, or `null` before the first scan; the log names the first 20 paths, and the admin does not show it. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
-  gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
+  rendering, unknown, oldestStaleAt, abandoned, exports, undelivered, orphans, withheld, failures, removals }`,
+  `exports` holding the outcome of the last index export and the last `llms-full.txt` export
+  (`{ at, entries, error, skipped }` or `null`), which System → Delivery shows. `undelivered` is `{ at, outputs }`,
+  the outputs taken offline because their type or locale is no longer delivered (`outputs` lists
+  `{ type, locale, count }`), or `null` when the last change took none offline, which System → Delivery names by
+  time, type and language; `orphans` is `{ at, count }` of the last scan for page files no status row owns, or `null`
+  before the first scan, which the admin shows while `count` is above 0. `withheld` and `failures` are counts over
+  every type and name no entry. The entries come from `<type>TypeStatus` (`GET /admin/delivery-status/<type>`,
+  `delivery.readTypeStatus:<type>`, `pageTypeStatus` for `pages`), one per content type and only for who manages it:
+  System → Delivery asks for the types the account manages, lists the failed pages by cause and says how many more
+  there are. `retryStalePages` (`POST /admin/publish-stale/pages/retry`)
+  gives the pages whose re-render failed every attempt new attempts. The first two need `pages.manage`.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) renders one stored page again within the request, in every delivered
   language, and answers the publish status of each language, never the stored page; `404` for a page that does not
   exist. It needs `pages.write`, as saving does, and `pages.manage`, as reading the status does. A mounted collection has

@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
-import type { AdminSchema, StaleStatus } from '#kestrel-admin/types/api'
+import type { AdminSchema, StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
@@ -23,7 +23,7 @@ const schema: AdminSchema = {
   sitemap: true,
 }
 
-const noneWithheld: StaleStatus['withheld'] = { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }
+const noneWithheld: StaleStatus['withheld'] = { redirected: 0, gone: 0, redirectedFiles: 'keep' }
 
 const redirectRules: AdminSchema['collections'][number] = {
   name: 'redirects', mode: 'single', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false,
@@ -36,7 +36,7 @@ const pageEditing: AdminSchema['collections'][number] = {
 }
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: noneWithheld, ...over }
 }
 
 function text(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -55,11 +55,15 @@ function buttonNamed(wrapper: VueWrapper, label: string) {
 
 describe('SystemDeliveryStale', () => {
   const unregisterAll: (() => void)[] = []
+  let listedWithheld: TypeStatus['withheld']['outputs'] = []
 
   async function mountWith(...answers: StaleStatus[]) {
     let call = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: () => answers[Math.min(call++, answers.length - 1)] }))
+    unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: 0, outputs: [] }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld } }) }))
+    schema.capabilities = { ...schema.capabilities, pageTypeStatus: { method: 'GET', path: '/admin/delivery-status/pages' } }
+    if (!schema.collections.some((collection) => collection.name === 'pages')) schema.collections = [...schema.collections, { ...pageEditing, capabilities: {} }]
     await useSchema().load()
     return mountSuspended(SystemDeliveryStale, { attachTo: document.body })
   }
@@ -73,6 +77,7 @@ describe('SystemDeliveryStale', () => {
     delete schema.robotsPolicy
     schema.sitemap = true
     schema.collections = []
+    listedWithheld = []
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
   })
 
@@ -167,8 +172,8 @@ describe('SystemDeliveryStale', () => {
   it('reads out an index export that failed after the re-renders it queued, in the row\'s words', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/publish-all/pages', { method: 'POST', handler: () => ({ marked: 2 }) }))
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const written = { indexes: { at: at - 60_000, entries: 3, error: null, skipped: false }, llmsFull: null, search: null }
-    const failed = { indexes: { at, entries: 0, error: 'EACCES: sitemap.xml', skipped: false }, llmsFull: null, search: null }
+    const written = { indexes: { at: at - 60_000, entries: 3, error: null, skipped: false }, llmsFull: null, search: null, data: null }
+    const failed = { indexes: { at, entries: 0, error: 'EACCES: sitemap.xml', skipped: false }, llmsFull: null, search: null, data: null }
     schema.llmsFull = false
     const wrapper = await mountWith(staleStatus({ exports: written }), staleStatus({ stale: 2, exports: written }), staleStatus({ exports: failed }))
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
@@ -222,7 +227,7 @@ describe('SystemDeliveryStale', () => {
 
   it('lists the last index export and the last llms-full export with time and entries', async () => {
     const at = Date.UTC(2026, 10, 13, 8, 30, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 12, error: null, skipped: false }, llmsFull: { at, entries: 1, error: null, skipped: false }, search: null } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 12, error: null, skipped: false }, llmsFull: { at, entries: 1, error: null, skipped: false }, search: null, data: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     expect(wrapper.findAll('h2').map((heading) => heading.text())).toContain(en['delivery.indexExportsTitle'])
@@ -239,7 +244,7 @@ describe('SystemDeliveryStale', () => {
 
   it('shows a failed export with its error and a skipped one with the reason', async () => {
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, llmsFull: { at, entries: 0, error: null, skipped: true }, search: null } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, llmsFull: { at, entries: 0, error: null, skipped: true }, search: null, data: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const [failed, skipped] = wrapper.findAll('.delivery-exports__row')
@@ -263,7 +268,7 @@ describe('SystemDeliveryStale', () => {
   it('lists only the index export while llms.full is off, even after a failed llms-full export', async () => {
     delete schema.llmsFull
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 3, error: null, skipped: false }, llmsFull: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, search: null } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 3, error: null, skipped: false }, llmsFull: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, search: null, data: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(1))
     expect(wrapper.get('.delivery-exports__name').text()).toBe('sitemap.xml, robots.txt, and llms.txt')
     expect(wrapper.text()).not.toContain('blobstore unavailable')
@@ -274,7 +279,7 @@ describe('SystemDeliveryStale', () => {
     delete schema.robots
     delete schema.sitemap
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: null, skipped: true }, llmsFull: null, search: null } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: null, skipped: true }, llmsFull: null, search: null, data: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const [indexes] = wrapper.findAll('.delivery-exports__row')
@@ -345,11 +350,12 @@ describe('SystemDeliveryStale', () => {
   const redirectedRow = (path: string, target: string, filesKept: boolean) => ({ type: 'pages', docId: path, locale: 'en', path, reason: 'redirected' as const, target, filesKept })
   const goneRow = (path: string) => ({ type: 'pages', docId: path, locale: 'en', path, reason: 'gone' as const, filesKept: false })
 
-  function withheld(outputs: StaleStatus['withheld']['outputs'], over: Partial<StaleStatus['withheld']> = {}): StaleStatus['withheld'] {
-    return { redirected: outputs.filter((row) => row.reason === 'redirected').length, gone: outputs.filter((row) => row.reason === 'gone').length, redirectedFiles: 'keep', outputs, ...over }
+  function withheld(outputs: TypeStatus['withheld']['outputs'], over: Partial<StaleStatus['withheld']> = {}): StaleStatus['withheld'] {
+    listedWithheld = outputs
+    return { redirected: outputs.filter((row) => row.reason === 'redirected').length, gone: outputs.filter((row) => row.reason === 'gone').length, redirectedFiles: 'keep', ...over }
   }
 
-  const groups = (wrapper: VueWrapper) => wrapper.findAll('.delivery-stale__withheld')
+  const groups = (wrapper: VueWrapper) => wrapper.findAll('.delivery-note')
 
   it.each([
     ['keep', true, 'delivery.redirectedKeptOne'],

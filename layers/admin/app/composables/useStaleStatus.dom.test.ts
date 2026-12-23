@@ -31,7 +31,7 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string
 })
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null }, undelivered: null, orphans: null, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' }, ...over }
 }
 
 function answering(...answers: StaleStatus[]): void {
@@ -81,7 +81,7 @@ describe('useStaleStatus', () => {
 
   it('polls every two seconds while pages wait, tracks the progress and stops a few seconds after zero when no index export follows and the site writes no llms-full.txt', async () => {
     vi.useFakeTimers()
-    const exported = { indexes: { at: 7, entries: 4, error: null, skipped: false }, llmsFull: null, search: null }
+    const exported = { indexes: { at: 7, entries: 4, error: null, skipped: false }, llmsFull: null, search: null, data: null }
     answering(staleStatus({ stale: 4 }), staleStatus({ stale: 3, exports: exported }), staleStatus({ stale: 1, exports: exported }), staleStatus({ exports: exported }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
@@ -106,9 +106,9 @@ describe('useStaleStatus', () => {
   it('keeps polling until an llms-full export that ends long after the drain is shown', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 0, error: 'could not read the stored HTML', skipped: false }, search: null }
+    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 0, error: 'could not read the stored HTML', skipped: false }, search: null, data: null }
     const indexesOnly = { ...before, indexes: { at: 2, entries: 3, error: null, skipped: false } }
-    const both = { ...indexesOnly, llmsFull: { at: 3, entries: 3, error: null, skipped: false }, search: null }
+    const both = { ...indexesOnly, llmsFull: { at: 3, entries: 3, error: null, skipped: false }, search: null, data: null }
     answering(
       staleStatus({ stale: 2, exports: before }),
       staleStatus({ exports: before }),
@@ -131,7 +131,7 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.search = true
     const written = (at: number) => ({ at, entries: 3, error: null, skipped: false })
-    const before = { indexes: written(1), llmsFull: null, search: written(1) }
+    const before = { indexes: written(1), llmsFull: null, search: written(1), data: null }
     const after = { ...before, search: written(3) }
     answering(staleStatus({ stale: 1, exports: before }), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: after }))
     const { wrapper, api } = await mountProbe()
@@ -159,7 +159,7 @@ describe('useStaleStatus', () => {
   it('reads out an llms-full export that failed after the backlog once, and then stops polling', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null }
+    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
     const failedAt = (at: number) => ({ ...written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } })
     answering(staleStatus({ stale: 1, exports: written }), staleStatus({ exports: written }), staleStatus({ exports: written }), staleStatus({ exports: failedAt(5) }), staleStatus({ exports: failedAt(40) }))
     const { wrapper, api } = await mountProbe()
@@ -179,7 +179,7 @@ describe('useStaleStatus', () => {
   it('reads out an export that keeps failing with the same error once during a backlog, not on every poll that shows a newer failure', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null }
+    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
     const failedAt = (at: number) => ({ ...written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } })
     answering(staleStatus({ stale: 9, exports: written }), staleStatus({ stale: 8, exports: failedAt(3000) }), staleStatus({ stale: 6, exports: failedAt(5000) }), staleStatus({ stale: 4, exports: failedAt(7000) }), staleStatus({ stale: 2, exports: failedAt(9000) }))
     const { wrapper, api } = await mountProbe()
@@ -198,7 +198,7 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null })
+    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
     answering(staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(9) }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
@@ -214,7 +214,7 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null })
+    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
     answering(staleStatus({ stale: 2, exports: failedAt(1) }), staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(9) }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(2000)
@@ -228,7 +228,7 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null })
+    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
     answering(staleStatus({ exports: failedAt(1) }), staleStatus({ stale: 3, exports: failedAt(5) }), staleStatus({ stale: 2, exports: failedAt(7) }), staleStatus({ exports: failedAt(7) }), staleStatus({ exports: failedAt(9) }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
@@ -246,7 +246,7 @@ describe('useStaleStatus', () => {
   it('keeps the exports watch() waits for across the drain, so an index export during the backlog and the llms-full export after it end the wait', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null }
+    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
     const indexed = { ...before, indexes: { at: 2, entries: 3, error: null, skipped: false } }
     const exported = { ...indexed, llmsFull: { at: 5, entries: 3, error: null, skipped: false } }
     answering(staleStatus({ exports: before }), staleStatus({ stale: 3, exports: before }), staleStatus({ stale: 1, exports: indexed }), staleStatus({ exports: indexed }), staleStatus({ exports: exported }))
@@ -265,7 +265,7 @@ describe('useStaleStatus', () => {
   it('waits for the llms-full export after a drain that comes more than a minute after watch()', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null }
+    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
     const exported = { ...before, llmsFull: { at: 90, entries: 3, error: null, skipped: false } }
     answering(staleStatus({ exports: before }), ...Array.from({ length: 36 }, () => staleStatus({ stale: 2, exports: before })), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: exported }))
     const { wrapper, api } = await mountProbe()
@@ -281,7 +281,7 @@ describe('useStaleStatus', () => {
   it('shows and reads out once a failed llms-full export that ends after the minute watch() waits, when the backlog drained late in it', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null }
+    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
     const failed = { ...before, llmsFull: { at: 61, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } }
     answering(staleStatus({ exports: before }), ...Array.from({ length: 29 }, () => staleStatus({ stale: 2, exports: before })), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: failed }))
     const { wrapper, api } = await mountProbe()
@@ -300,7 +300,7 @@ describe('useStaleStatus', () => {
 
   it('shows and reads out once a failed index export that follows a drain while the site writes no llms-full.txt', async () => {
     vi.useFakeTimers()
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: null, search: null }
+    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: null, search: null, data: null }
     const failed = { ...written, indexes: { at: 3, entries: 0, error: 'EACCES: sitemap.xml', skipped: false } }
     answering(staleStatus({ stale: 2, exports: written }), staleStatus({ exports: written }), staleStatus({ exports: failed }))
     const { wrapper, api } = await mountProbe()
@@ -318,7 +318,7 @@ describe('useStaleStatus', () => {
 
   it('keeps polling for the exports after watch() even when the backlog is already empty', async () => {
     vi.useFakeTimers()
-    const exported = { indexes: { at: 9, entries: 4, error: null, skipped: false }, llmsFull: null, search: null }
+    const exported = { indexes: { at: 9, entries: 4, error: null, skipped: false }, llmsFull: null, search: null, data: null }
     answering(staleStatus(), staleStatus(), staleStatus({ exports: exported }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)

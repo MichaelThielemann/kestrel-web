@@ -1,4 +1,4 @@
-import type { DeliveryEntry, StaleStatus } from '#kestrel-admin/types/api'
+import type { DeliveryEntry, StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { deliveryReference } from './delivery-reference'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -30,7 +30,8 @@ export interface WithheldRow { key: string, path: string, to?: string, target?: 
 /** The addresses withheld for one reason: the sentence about all of them, the listed ones and how many more there are. */
 export interface WithheldGroup { reason: 'redirected' | 'gone', text: string, rows: WithheldRow[], more: number }
 
-function entryLink(output: { type: string, docId: string, locale: string }, canOpen: (type: string) => boolean): string | undefined {
+/** The editor of the entry behind an output, for who may open its type. */
+export function entryLink(output: { type: string, docId: string, locale: string }, canOpen: (type: string) => boolean): string | undefined {
   if (!canOpen(output.type)) return undefined
   return `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}`
 }
@@ -42,12 +43,12 @@ export function counted(t: Translate, key: string, n: number): string {
 
 /**
  * One group per reason that has addresses. The sentence about redirected addresses says their files stayed or are
- * not delivered when that holds for every one of them, else each row says it; addresses beyond the listed ones are
- * taken to follow the current setting.
+ * not delivered when that holds for every one of them, else each row says it; addresses beyond the `outputs` listed per
+ * type are taken to follow the current setting.
  */
-export function withheldGroups(t: Translate, status: StaleStatus | null, canOpen: (type: string) => boolean): WithheldGroup[] {
+export function withheldGroups(t: Translate, status: StaleStatus | null, outputs: TypeStatus['withheld']['outputs'], canOpen: (type: string) => boolean): WithheldGroup[] {
   if (!status) return []
-  const { redirected, gone, redirectedFiles, outputs } = status.withheld
+  const { redirected, gone, redirectedFiles } = status.withheld
   const groups: WithheldGroup[] = []
   if (redirected > 0) {
     const listed = outputs.flatMap((output) => (output.reason === 'redirected' ? [output] : []))

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { StaleStatus } from '#kestrel-admin/types/api'
+import { deliveryNotes, type FailedOutput } from './delivery-failures'
+
+const t = (key: string, params?: Record<string, unknown>) => `${key}${params ? JSON.stringify(params) : ''}`
+const status = (failures: { total: number, withoutType: number }, orphans = 0) => boundaryCast<StaleStatus>({ failures: { retrying: 0, ...failures }, orphans: orphans > 0 ? { at: 1, count: orphans } : null }, 'json')
+const output = (docId: string, error: string, what: 'render' | 'removal' = 'removal', attemptsLeft = 1): FailedOutput => ({ type: 'pages', docId, locale: '', path: `/${docId}`, what, error, since: 1, attemptsLeft })
+const reader = (manages: boolean) => ({ manages, canOpen: () => true, typeLabel: (type: string) => type })
+
+describe('deliveryNotes', () => {
+  it('groups the failed outputs by what failed and why, each with its pages', () => {
+    const listed = [output('a', 'access denied'), output('b', 'access denied', 'removal', 0), output('c', 'boom', 'render')]
+
+    const notes = deliveryNotes(t, status({ total: 3, withoutType: 0 }), listed, reader(true))
+
+    expect(notes.map((note) => [note.text, note.cause, note.rows.map((row) => row.path)])).toEqual([
+      ['delivery.removalFailed{"n":2}', 'delivery.cause{"cause":"access denied"}', ['/a', '/b']],
+      ['delivery.renderFailedOne{"n":1}', 'delivery.cause{"cause":"boom"}', ['/c']],
+    ])
+    expect(notes[0]?.rows.map((row) => row.note)).toEqual([undefined, 'delivery.noRetry'])
+    expect(notes[0]?.rows[0]?.to).toBe('/admin/pages/a')
+  })
+
+  it('keeps the server text from who may not manage the system', () => {
+    const [note] = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', 'access denied')], reader(false))
+
+    expect(note?.cause).toBe('reason.details.editor')
+  })
+
+  it('counts what no list shows, the types the model lost and the files without a page', () => {
+    const notes = deliveryNotes(t, status({ total: 15, withoutType: 2 }, 3), [output('a', 'x')], reader(true))
+
+    expect(notes[0]?.more).toBe(12)
+    expect(notes.slice(1).map((note) => [note.key, note.text, note.fix])).toEqual([
+      ['withoutType', 'delivery.withoutType{"n":2}', 'delivery.withoutTypeFix'],
+      ['orphans', 'delivery.orphans{"n":3}', undefined],
+    ])
+  })
+})

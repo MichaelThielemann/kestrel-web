@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { StaleStatus } from '#kestrel-admin/types/api'
+import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { staleAnnouncement } from '../utils/stale-messages'
 import { exportAnnouncement, exportFormat, exportsRecordedSince, type IndexFiles } from '../utils/export-messages'
 import { INDEX_EXPORT_DELAYS } from '#kestrel-core/pipelines/index-delays'
@@ -8,6 +8,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
+import { typeStatusPipeline } from '#kestrel-core/pipelines/delivery-names'
 
 const POLL_MS = 2000
 const EXPORT_WAIT_MS = 60_000
@@ -40,6 +41,7 @@ export function useStaleStatus() {
 
   const status = ref<StaleStatus | null>(null)
   const loadError = ref<string | null>(null)
+  const types = ref<TypeStatus[]>([])
   const announcement = ref('')
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
@@ -68,11 +70,19 @@ export function useStaleStatus() {
     }
   }
 
+  async function listTypes(next: StaleStatus): Promise<TypeStatus[]> {
+    if (next.failures.total + next.withheld.redirected + next.withheld.gone === 0) return []
+    const names = (schema.value?.collections ?? []).map((collection) => typeStatusPipeline(collection.name)).filter((name) => capabilities.hasPipeline(name))
+    return Promise.all(names.map((name) => api<TypeStatus>(capabilities.pipelineRoute(name), { background: true })))
+  }
+
   async function load(): Promise<void> {
     if (!available.value) return
     try {
       const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
+      const listed = await listTypes(next)
       if (disposed) return
+      types.value = listed
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
@@ -122,7 +132,7 @@ export function useStaleStatus() {
 
   async function watch(queued?: number): Promise<void> {
     if (queued !== undefined && queued > 0) total.value = Math.max(total.value, queued)
-    exportWait = { since: status.value?.exports ?? { indexes: null, llmsFull: null, search: null }, ids: ['indexes', ...trailing()], until: Date.now() + EXPORT_WAIT_MS }
+    exportWait = { since: status.value?.exports ?? { indexes: null, llmsFull: null, search: null, data: null }, ids: ['indexes', ...trailing()], until: Date.now() + EXPORT_WAIT_MS }
     await tick()
   }
 
@@ -142,5 +152,8 @@ export function useStaleStatus() {
     onVisibility = null
   })
 
-  return { status, loadError, announcement, available, progress, files, robotsPolicy, watch }
+  const withheldOutputs = computed(() => types.value.flatMap((type) => type.withheld.outputs))
+  const failedOutputs = computed(() => types.value.flatMap((type) => type.failures.outputs))
+
+  return { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch }
 }

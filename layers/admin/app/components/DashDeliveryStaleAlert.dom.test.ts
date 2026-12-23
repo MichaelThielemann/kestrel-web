@@ -20,7 +20,7 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null }, undelivered: null, orphans: null, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' }, ...over }
 }
 
 describe('DashDeliveryStaleAlert', () => {

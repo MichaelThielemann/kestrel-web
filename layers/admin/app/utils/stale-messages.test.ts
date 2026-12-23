@@ -14,7 +14,7 @@ const tEn = tFor(en)
 const tDe = tFor(de)
 
 function status(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null }, undelivered: null, orphans: null, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep', outputs: [] }, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' }, ...over }
 }
 
 describe('staleCountText', () => {
@@ -107,7 +107,7 @@ describe('staleAnnouncement', () => {
 
 describe('the current line beside withheld addresses', () => {
   const t = (key: string, params: Record<string, unknown> = {}) => `${key} ${JSON.stringify(params)}`
-  const withheld = { redirected: 2, gone: 1, redirectedFiles: 'keep' as const, outputs: [] }
+  const withheld = { redirected: 2, gone: 1, redirectedFiles: 'keep' as const }
 
   it('names how many addresses it leaves out, in the line and in the announcement', () => {
     const next = status({ withheld })
