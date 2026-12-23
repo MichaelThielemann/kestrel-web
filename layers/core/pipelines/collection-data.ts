@@ -149,6 +149,12 @@ export function searchCollectionsConfig({ types, locales, collectionsUi, labels 
     ...Object.fromEntries(offered.map(({ name, search: { label, ...source } }) => [name, { label: named(name, label), ...source }])),
   };
   if (nameless.length > 0) {
+    if (collectionsUi === undefined) {
+      fail(
+        `the site search has no name visitors could read for ${nameless.join(", ")}, because presetModuleConfig() gets no collectionsUi`,
+        "pass collectionsUi from shared/collections-ui.ts to presetModuleConfig(), as to definePreset(); a name that is not in its label.plural goes into search.labels, or into search.label in shared/data.ts for a collection without pages",
+      );
+    }
     fail(
       `the site search has no name visitors could read for ${nameless.join(", ")}`,
       `add the ${locales === undefined || locales.length === 0 ? "name" : "language"} to search.labels for a collection with pages, to search.label in shared/data.ts for one without, or to label.plural in shared/collections-ui.ts`,

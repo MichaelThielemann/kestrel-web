@@ -31,12 +31,8 @@
   and the data files keep `origin` and `kind`. `PublicMediaItem` is typed accordingly. A grant of your own that names
   `textOrigin` whole keeps working. Upgrade rule: none, the grant comes from the preset; **Publish all** writes the
   exported pages again.
-- `/_data` is a reserved path, like `/_search`: no page, no redirect source and no route of your own can lie there.
-  Upgrade rule: none, by hand.
-- With `search` and hits from more than one collection, every collection with pages needs a name in each language of
-  the site, which visitors read beside the hits. It is the plural in `shared/collections-ui.ts`; where that is missing
-  for a language, the start stops and names the collection. Add it there or in `search: { labels }` of
-  `presetModuleConfig()`. Upgrade rule: `preset/problem` where the configuration loads, otherwise the start error.
+- The Node server answers `/_data/` itself, like `/_search/`, so no page and no route of your own can be served there.
+  Pages and redirects are refused below `/_data` once `shared/data.ts` names a collection. Upgrade rule: none, by hand.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -649,10 +645,15 @@
   "Collections as data files" in the consumer guide.
 - `useCollectionData('team')` in the public layer lists the entries of a collection from its data files, typed by
   `shared/data.ts`, without `await` and without a request to the API: `items`, `item`, `total`, `status`, `error`,
-  `retry()`, `showMore()`, `query` and `marked()`, with the options `filter`, `sort`, `limit`, `search` and `locale`. The first
-  entries are in the HTML; the browser loads a file only when more is needed. `#kestrel/consumer-data` resolves to
+  `refresh()`, `showMore()`, `reveal()`, `query` and `marked()`, with the options `filter`, `sort`, `limit`, `search` and
+  `locale`. The first entries are in the HTML; the browser loads a file only when more is needed. The server log warns when
+  a list without a `limit` puts more than 100 entries into a page. `#kestrel/consumer-data` resolves to
   `shared/data.ts`. See "Listing and searching a collection" in the consumer guide.
-- `search: { labels }` in `presetModuleConfig()` names the hits of a collection with pages, per language.
+- With `search` and hits from more than one collection, each has a name visitors read beside the hits, in every language
+  of the site: the plural in `shared/collections-ui.ts`, or your own in `search: { labels }` of `presetModuleConfig()`. The
+  start stops for a collection without one and names it, or the missing `collectionsUi` of `presetModuleConfig()`.
+- The start stops when a hand-written `reservedPaths` of `site-default` or `redirects-default` leaves out `/_search` or
+  `/_data` while the export writes them (`preset/export-path-not-reserved`): a page or a redirect could take their address.
 - `unlistedPaths` in `presetModuleConfig()`. `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index files name
   or contain every delivered page, `llms-full.txt` with its whole text: a folder that only the web server protects is
   open in them unless it is listed here. This holds for existing sites with `llms-full.txt` too.

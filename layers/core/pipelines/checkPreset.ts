@@ -32,6 +32,7 @@ import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredP
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { dataConfigured } from "./collection-data";
 import { checkCollectionData } from "./collection-data-check";
+import { checkExportPaths } from "./export-paths-check";
 import type { CollectionData } from "../collection-data/index";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
@@ -1591,6 +1592,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     delivery: enabledFeatures.has("delivery"),
     images: enabledFeatures.has("images"),
   }, sink);
+
+  if (enabledFeatures.has("delivery")) checkExportPaths(options.modules, sink);
 
   checkTransfer(enabledFeatures, options.modules, pipelines, sink, overrideNames);
 

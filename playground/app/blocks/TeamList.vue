@@ -20,7 +20,7 @@ const id = useId()
 
 const department = ref('')
 const { items: departments } = useCollectionData('departments')
-const { items, total, status, query, marked, retry, showMore } = useCollectionData('team', {
+const { items, total, status, query, marked, refresh, reveal, showMore } = useCollectionData('team', {
   filter: (member) => !department.value || member.department?.id === department.value,
   search: ['name', 'role', 'bio'],
   limit: 6,
@@ -38,6 +38,28 @@ const message = computed(() => {
 function typed(event: Event): void {
   if (event.target instanceof HTMLInputElement) query.value = event.target.value
 }
+
+async function follow(hash: string): Promise<void> {
+  const member = /^#team-(.+)$/.exec(hash)?.[1]
+  if (member === undefined) return
+  let found = await reveal(member)
+  if (!found && chosen.value) {
+    department.value = ''
+    query.value = ''
+    await nextTick()
+    found = await reveal(member)
+  }
+  if (!found) return
+  await nextTick()
+  const entry = document.getElementById(`team-${member}`)
+  entry?.scrollIntoView()
+  entry?.focus({ preventScroll: true })
+}
+
+const router = useRouter()
+let stop: (() => void) | undefined
+onMounted(() => { stop = watch(() => router.currentRoute.value.hash, (hash) => void follow(hash), { immediate: true }) })
+onUnmounted(() => stop?.())
 </script>
 
 <template>
@@ -61,11 +83,11 @@ function typed(event: Event): void {
     <p class="block-team__count" role="status">{{ message }}</p>
     <div v-if="status === 'error'" class="block-team__error" role="alert">
       <p>{{ texts.error }}</p>
-      <button type="button" class="block-team__button" @click="retry">{{ texts.retry }}</button>
+      <button type="button" class="block-team__button" @click="refresh">{{ texts.retry }}</button>
     </div>
 
     <ul v-if="items.length" role="list" class="block-team__list">
-      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id" class="block-team__member">
+      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id" tabindex="-1" class="block-team__member">
         <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" sizes="10rem" class="block-team__photo" />
         <div class="block-team__text">
           <h3>
@@ -184,7 +206,8 @@ function typed(event: Event): void {
   }
   input:focus-visible,
   select:focus-visible,
-  &__button:focus-visible {
+  &__button:focus-visible,
+  &__member:focus {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }

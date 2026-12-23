@@ -3187,6 +3187,8 @@ path with the anonymous grants (`pipelines/collection-data-check.ts`) and stops 
 `confirmPublic` does not name. The names of the published fields come from `publishedDataFields()` of `delivery-static`,
 the function that also builds the files, so the check and the export cannot disagree. A confirmed path is a note of the
 composition: logged at the start and reported by the upgrade tool as `preset/data-public-beyond-grants`.
+`pipelines/export-paths-check.ts` stops the start for a `reservedPaths` of `site-default` or `redirects-default` without
+`/_search` or `/_data` while the export writes there; `delivery-static` reserves its own folders.
 
 `useCollectionData()` (`layers/public/app/composables`) reads them. On the server it asks the route in the same process,
 through `$fetch` and not `useApi()`, so the render records what it read and the page is rendered again when an entry
@@ -3195,7 +3197,10 @@ changes. The result, the first `limit` entries and the counts, is an ordinary `u
 file and tab, aborted when its last user unmounts, asked for again after five minutes. `readEntries()` starts over once
 when two parts carry different revisions. A use with a `filter` or a compare function has a key of its own from `useId()`,
 since two such uses cannot be told apart by their options, and reads the page data only while hydrating; after a client
-navigation it loads the file. Rich text is told from text by its form, because the type-only import leaves no field types
+navigation it loads the file. Entries the page carries in another order than the files never count as complete, so the
+file is read before they are arranged anew. `reveal()` reads one part after the other until it meets the entry. On the
+server a list without a limit and with more than 100 entries is logged by `reportLargeList()`; the page is complete, so
+the `x-kestrel-render-problems` header does not count it. Rich text is told from text by its form, because the type-only import leaves no field types
 at run time.
 
 ## Site search

@@ -102,6 +102,21 @@ export function reportRequestProblem(app: object, subject: string, path: string,
   reportRenderProblem(app, { kind: 'request', type: subject, path, message, ...codeOf(cause) }, cause, log)
 }
 
+const LARGE_LIST = 100
+const largeLists = new WeakMap<object, Set<string>>()
+
+/**
+ * Warns once per server render and collection when a list without a limit puts more than 100 entries into the page at
+ * `path`. The page is complete, so the warning does not count toward the header.
+ */
+export function reportLargeList(app: object, collection: string, count: number, path: string, log: (...args: unknown[]) => void = console.warn): void {
+  const reported = largeLists.get(app) ?? new Set<string>()
+  largeLists.set(app, reported)
+  if (count <= LARGE_LIST || reported.has(collection)) return
+  reported.add(collection)
+  log(`kestrel: the HTML of ${path} carries all ${count} entries of "${collection}", which makes the page slow to load, because useCollectionData("${collection}") has no limit there (fix: set a limit, such as limit: 20, and offer the rest with showMore())`)
+}
+
 /** Records every node among `nodes` whose type has no entry in `components`; the nodes of their slots are not visited, since the page renders none of them. `within` is the place of a list in a slot. */
 export function reportUnknownBlocks(app: object, nodes: readonly { type: string, id?: string }[], components: Readonly<Record<string, unknown>>, path: string, within?: string, log?: (...args: unknown[]) => void): void {
   for (const [index, node] of nodes.entries()) {

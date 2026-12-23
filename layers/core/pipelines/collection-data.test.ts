@@ -253,6 +253,19 @@ describe("a field visitors may not read through the API", () => {
     expect(warnings[1]).toMatch(/"departments"/);
   });
 
+  it("stops for a hand-written list of reserved paths without the folders of the files, once per module", () => {
+    const data = defineCollectionData(types, { team: { fields: ["name"], confirmPublic: true } });
+    const own = { reservedPaths: ["/api", "/admin", "/media"] };
+    const modules = presetModuleConfig(options(data, { search: true, features: [...features, "redirects"], overrides: { "@michaelthielemann/kestrel-site-default": own, "@michaelthielemann/kestrel-redirects-default": own } }));
+    const messages = check(modules, data).problems.filter(({ code }) => code === "preset/export-path-not-reserved").map(({ message }) => message);
+    expect(messages).toEqual([
+      'preset: site-default does not reserve "/_search" and "/_data", so a page can take the address of the exported search index and data files (fix: add them to reservedPaths of site-default; presetModuleConfig() does it when the override of site-default sets no reservedPaths)',
+      'preset: redirects-default does not reserve "/_search" and "/_data", so a redirect can cover the address of the exported search index and data files (fix: add them to reservedPaths of redirects-default; presetModuleConfig() does it when the override of redirects-default sets no reservedPaths)',
+    ]);
+    expect(check(presetModuleConfig(options(data, { search: true })), data).problems.map(({ code }) => code)).not.toContain("preset/export-path-not-reserved");
+    expect(check(presetModuleConfig(options(undefined, { overrides: { "@michaelthielemann/kestrel-site-default": own } })), undefined).problems.map(({ code }) => code)).not.toContain("preset/export-path-not-reserved");
+  });
+
   it("names the forgotten option when only definePreset() lacks the data files", () => {
     const data = defineCollectionData(types, { team: { fields: ["name"], confirmPublic: true } });
     const { problems } = check(presetModuleConfig(options(data, roles(PUBLIC))), undefined);
@@ -318,6 +331,13 @@ describe("the names of the site search", () => {
     const data = defineCollectionData(types, { team });
     expect(() => searched(data, { model: { locales: ["de", "fr"], defaultLocale: "de", types } })).toThrow(
       'presetModuleConfig: the site search has no name visitors could read for "pages" in "fr", "team" in "fr" (fix: add the language to search.labels for a collection with pages, to search.label in shared/data.ts for one without, or to label.plural in shared/collections-ui.ts)',
+    );
+  });
+
+  it("say that the collection labels are missing altogether, and not that one of them is", () => {
+    const { collectionsUi: _ui, ...rest } = options(defineCollectionData(types, { team }), { search: true });
+    expect(() => presetModuleConfig(rest)).toThrow(
+      'presetModuleConfig: the site search has no name visitors could read for "pages" in "de", "pages" in "en", "blog" in "de", "blog" in "en", "team" in "de", "team" in "en", because presetModuleConfig() gets no collectionsUi (fix: pass collectionsUi from shared/collections-ui.ts to presetModuleConfig(), as to definePreset(); a name that is not in its label.plural goes into search.labels, or into search.label in shared/data.ts for a collection without pages)',
     );
   });
 

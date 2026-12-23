@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
+import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportLargeList, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
@@ -131,6 +131,21 @@ describe('a hook of the head that fails', () => {
     watchHeadHooks(hooks, failed)
     expect(hooks.callHook('ssr:render', {})).toBeUndefined()
     expect(failed).not.toHaveBeenCalled()
+  })
+})
+
+describe('a list that puts many entries into the page', () => {
+  it('is warned about once per render, above 100 entries only, and is no missing part of the page', () => {
+    const app = {}
+    const log = vi.fn()
+    reportLargeList(app, 'team', 100, '/team', log)
+    expect(log).not.toHaveBeenCalled()
+    reportLargeList(app, 'team', 240, '/team', log)
+    reportLargeList(app, 'team', 240, '/team', log)
+    expect(log.mock.calls).toEqual([['kestrel: the HTML of /team carries all 240 entries of "team", which makes the page slow to load, because useCollectionData("team") has no limit there (fix: set a limit, such as limit: 20, and offer the rest with showMore())']])
+    reportLargeList({}, 'team', 240, '/team', log)
+    expect(log).toHaveBeenCalledTimes(2)
+    expect(renderProblems(app)).toEqual([])
   })
 })
 

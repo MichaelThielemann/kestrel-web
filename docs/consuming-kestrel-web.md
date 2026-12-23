@@ -4324,11 +4324,25 @@ defineBlock({ label: { en: 'Team', de: 'Team' }, icon: 'users', imageSizes: [{ n
 
 const department = ref('')
 const { items: departments } = useCollectionData('departments')
-const { items, total, status, query, marked, retry, showMore } = useCollectionData('team', {
+const { items, total, status, query, marked, refresh, reveal, showMore } = useCollectionData('team', {
   filter: (member) => !department.value || member.department?.id === department.value,
   search: ['name', 'role', 'bio'],
   limit: 12,
 })
+
+async function follow(hash: string) {
+  const member = /^#team-(.+)$/.exec(hash)?.[1]
+  if (!member || !(await reveal(member))) return
+  await nextTick()
+  const entry = document.getElementById(`team-${member}`)
+  entry?.scrollIntoView()
+  entry?.focus({ preventScroll: true })
+}
+
+const router = useRouter()
+let stop: (() => void) | undefined
+onMounted(() => { stop = watch(() => router.currentRoute.value.hash, (hash) => void follow(hash), { immediate: true }) })
+onUnmounted(() => stop?.())
 </script>
 
 <template>
@@ -4348,10 +4362,10 @@ const { items, total, status, query, marked, retry, showMore } = useCollectionDa
       <template v-else-if="status === 'ready'">{{ total }} people</template>
     </p>
     <p v-if="status === 'error'" role="alert">
-      The list could not be loaded. <button type="button" @click="retry">Load again</button>
+      The list could not be loaded. <button type="button" @click="refresh">Load again</button>
     </p>
     <ul>
-      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id">
+      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id" tabindex="-1">
         <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" />
         <h3>
           <template v-for="(part, index) in marked(member, 'name')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
@@ -4370,15 +4384,17 @@ const { items, total, status, query, marked, retry, showMore } = useCollectionDa
 |---|---|
 | `items`, `item`, `total` | the listed entries, the first of them, and how many `filter` and `query` leave |
 | `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails |
-| `error`, `retry()` | why loading failed, and another attempt |
+| `error` | why loading failed |
+| `refresh()` | reads the files again: after an error, or to follow a change while the page is open |
 | `showMore()` | lists the next `limit` entries |
+| `reveal(id)` | shows the list up to an entry and loads what that needs; resolves to `false` when the list has no such entry, also because `filter` or `query` leaves it out |
 | `query` | the words to look up in the texts `search` names, from two characters; matching and ranking are those of the site search, the first text counts most |
 | `marked(item, 'name')` | a text in segments `{ text, match }`, for `<mark>`; a rich text comes without its markup |
 
 | Option | |
 |---|---|
 | `filter` | `(item) => boolean`; a change of a ref it reads lists again from the first entries |
-| `sort` | a field, `'-field'` for descending, a ref to one of these, or `(a, b) => number`; without it the order of `shared/data.ts` |
+| `sort` | a field, `'-field'` for descending, a ref to one of these, or `(a, b) => number`; without it, or with `''`, the order of `shared/data.ts` |
 | `limit` | entries listed at first and added by `showMore()`; without it all |
 | `search` | the text and rich text fields for `query`; `'department.name'` for one of a referenced entry |
 | `locale` | the language, the one of the page by default |
@@ -4390,8 +4406,14 @@ for search engines, and a page that lists entries is exported again when one of 
 carries twelve entries, and the browser loads the data file only when a visitor asks for more. `showMore()` reads a
 split collection part by part; a query or another order reads all of it once. A `filter` or a compare function needs every
 entry, so the browser loads the files once the page is shown; for a fixed selection such as "only active people", `where` in
-`shared/data.ts` spares that. Without `limit` all entries are in the HTML: set one above a hundred entries. The words of a
+`shared/data.ts` spares that. Without `limit` all entries are in the HTML; above a hundred the server log warns with the
+name of the page: set one there. The words of a
 query are not sent anywhere, and MiniSearch, the matching library, is loaded with the first of them.
+
+**A link to an entry.** An address such as `/team#team-3f2a…`, the one a hit of the site search opens with `anchor`, names an
+element that exists only while the entry is listed. `follow()` in the example watches the fragment of the address, on load
+and on every change, lists the entry with `reveal()` and moves the focus there. Without JavaScript only the entries in the
+HTML can be reached that way.
 
 ### Forwarding paths to the origin
 

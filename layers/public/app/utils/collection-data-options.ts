@@ -16,8 +16,8 @@ export interface CollectionDataUse<Item> {
   locale?: MaybeRefOrGetter<string>
   /** Which entries are listed. A ref it reads is followed. */
   filter?: (item: Item) => boolean
-  /** The order: a field, `-field` for descending, a ref to one, or a function that compares two entries. The order of `shared/data.ts` by default. */
-  sort?: MaybeRef<CollectionOrder<Item>> | ((a: Item, b: Item) => number)
+  /** The order: a field, `-field` for descending, a ref to one, or a function that compares two entries. Without one, or with `''`, the order of `shared/data.ts`. */
+  sort?: MaybeRef<CollectionOrder<Item> | '' | undefined> | ((a: Item, b: Item) => number)
   /** Entries listed at first and added by each `showMore()`; all of them by default. */
   limit?: number
   /** The texts `query` is looked up in; a match in the first one counts most. */

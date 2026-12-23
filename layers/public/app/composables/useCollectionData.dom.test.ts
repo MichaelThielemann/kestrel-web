@@ -105,15 +105,41 @@ describe('useCollectionData', () => {
     await vi.waitFor(() => expect(later.list.status.value).toBe('unavailable'))
   })
 
-  it('names a failed request, and loads on retry()', async () => {
+  it('names a failed request, and loads on refresh()', async () => {
     answer = code(503)
     const { list } = await mount()
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     expect(list.error.value?.message).toContain('HTTP 503')
     answer = files(PEOPLE)
-    list.retry()
+    list.refresh()
     await ready(list)
     expect(names(list)).toHaveLength(5)
+  })
+
+  it('forgets a failed request once entries were loaded another way', async () => {
+    answer = code(503)
+    const { list } = await mount({ limit: 2, search: ['name'] })
+    await vi.waitFor(() => expect(list.status.value).toBe('error'))
+    answer = files(PEOPLE)
+    list.showMore()
+    await ready(list)
+    expect([names(list).length, list.error.value]).toEqual([4, null])
+    list.query.value = 'Ada'
+    await vi.waitFor(() => expect(names(list)).toEqual(['Ada']))
+    expect(list.status.value).toBe('ready')
+  })
+
+  it('reads the files again on refresh() although nothing failed, and keeps the list meanwhile', async () => {
+    const { list } = await mount({ limit: 2 })
+    await ready(list)
+    list.showMore()
+    await ready(list)
+    answer = files(PEOPLE.slice(1), PEOPLE.length, 'r2')
+    list.refresh()
+    expect([list.status.value, names(list)]).toEqual(['loading', ['Ada', 'Ben', 'Cem', 'Dora']])
+    await ready(list)
+    expect([names(list), list.total.value]).toEqual([['Ben', 'Cem', 'Dora', 'Emil'], 4])
+    expect(requests).toHaveLength(2)
   })
 
   it('shows a number of entries at a time and loads a split collection part by part', async () => {
@@ -141,7 +167,7 @@ describe('useCollectionData', () => {
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     expect(names(list)).toEqual(['Ada', 'Ben'])
     answer = files(PEOPLE, 2)
-    list.retry()
+    list.refresh()
     await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora']))
     expect(list.status.value).toBe('ready')
   })
@@ -172,6 +198,75 @@ describe('useCollectionData', () => {
     const byFunction = await mount({ sort: (a, b) => a.role!.localeCompare(b.role!) || b.name.localeCompare(a.name) })
     await ready(byFunction.list)
     expect(names(byFunction.list)).toEqual(['Dora', 'Ben', 'Cem', 'Ada', 'Emil'])
+  })
+
+  it('goes back to the order of the files when a ref to the order is emptied', async () => {
+    const order = ref<'name' | '-name' | undefined>('-name')
+    for (const limit of [undefined, 2]) {
+      order.value = '-name'
+      const { list } = await mount({ sort: order, ...(limit === undefined ? {} : { limit }) })
+      await ready(list)
+      expect(names(list)[0]).toBe('Emil')
+      order.value = undefined
+      await vi.waitFor(() => expect(names(list).slice(0, 2)).toEqual(['Ada', 'Ben']))
+      expect(list.status.value).toBe('ready')
+    }
+  })
+
+  it('orders all entries after some more of them were loaded', async () => {
+    answer = files(PEOPLE, 2)
+    const order = ref<'-name' | undefined>()
+    const { list } = await mount({ sort: order, limit: 2 })
+    await ready(list)
+    list.showMore()
+    await vi.waitFor(() => expect(names(list)).toHaveLength(4))
+    order.value = '-name'
+    await vi.waitFor(() => expect(names(list)).toEqual(['Emil', 'Dora']))
+  })
+
+  describe('reveal()', () => {
+    it('shows the list up to an entry and loads only the parts before it', async () => {
+      answer = files(PEOPLE, 1)
+      const { list } = await mount({ limit: 1 })
+      await ready(list)
+      expect(await list.reveal('cem')).toBe(true)
+      expect([names(list), list.status.value]).toEqual([['Ada', 'Ben', 'Cem'], 'ready'])
+      expect(requests.map(({ url }) => partOf(url))).toEqual([1, 2, 3])
+      expect(await list.reveal('ada')).toBe(true)
+      expect(names(list)).toHaveLength(3)
+    })
+
+    it('finds the entry in another order and behind a filter', async () => {
+      answer = files(PEOPLE, 2)
+      const { list } = await mount({ limit: 1, sort: '-name', filter: (member) => member.role !== 'design' })
+      expect(await list.reveal('ben')).toBe(true)
+      expect(names(list)).toEqual(['Emil', 'Dora', 'Ben'])
+      expect(await list.reveal('ada')).toBe(false)
+      expect(names(list)).toHaveLength(3)
+    })
+
+    it('says that an entry is not there, also when the files cannot be loaded', async () => {
+      answer = files(PEOPLE, 2)
+      const { list } = await mount({ limit: 1 })
+      expect(await list.reveal('nobody')).toBe(false)
+      expect(names(list)).toEqual(['Ada'])
+      answer = code(503)
+      const failing = await mount({ limit: 1 })
+      expect(await failing.list.reveal('cem')).toBe(false)
+      expect(failing.list.status.value).toBe('error')
+      answer = code(404)
+      const missing = await mount({ limit: 1 })
+      expect(await missing.list.reveal('cem')).toBe(false)
+    })
+
+    it('needs no request for an entry the page carries', async () => {
+      const locale = ownLocale()
+      const { list } = await hydrate(`data:team:${locale}:2:`, { items: PEOPLE.slice(0, 2), matching: 5, complete: false, total: 5 }, { locale, limit: 2 })
+      expect(await list.reveal('ben')).toBe(true)
+      expect(requests).toEqual([])
+      expect(await list.reveal('dora')).toBe(true)
+      expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora'])
+    })
   })
 
   it('looks a query up in the named texts, best match first, and marks what it found', async () => {
@@ -241,6 +336,18 @@ describe('useCollectionData', () => {
       expect(requests).toEqual([])
       list.showMore()
       await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora']))
+      expect(requests).toHaveLength(1)
+    })
+
+    it('reads the file for another order than the one the page carries', async () => {
+      const locale = ownLocale()
+      const order = ref<'-name' | undefined>('-name')
+      const { list } = await hydrate(`data:team:${locale}::-name`, { items: [...PEOPLE].reverse(), matching: 5, complete: false, total: 5 }, { locale, sort: order })
+      expect([list.status.value, names(list)[0]]).toEqual(['ready', 'Emil'])
+      await quiet()
+      expect(requests).toEqual([])
+      order.value = undefined
+      await vi.waitFor(() => expect(names(list)[0]).toBe('Ada'))
       expect(requests).toHaveLength(1)
     })
 

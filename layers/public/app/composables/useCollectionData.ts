@@ -8,7 +8,7 @@ import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import type { CollectionDataStatus, CollectionDataUse, CollectionTextPath } from '../utils/collection-data-options'
 import { orderByField, parseDataFile, readEntries, textAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
-import { reportRequestProblem } from '../utils/render-problems'
+import { reportLargeList, reportRequestProblem } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
 import { createSiteSearchIndex, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
 import { useSiteLocale } from './useSite'
@@ -30,10 +30,12 @@ export interface CollectionDataResult<Item> {
   status: ComputedRef<CollectionDataStatus>
   /** Why `status` is `error`. */
   error: ComputedRef<Error | null>
-  /** Loads again after `error`. */
-  retry: () => void
+  /** Reads the files again: after `error`, or to follow a change while the page is open. The list stays until they are read. */
+  refresh: () => void
   /** Lists the next `limit` entries. */
   showMore: () => void
+  /** Shows the list up to an entry by its id and loads what that needs, for a link to the entry. Resolves to whether the list has it: `filter` or `query` may leave it out. */
+  reveal: (id: string) => Promise<boolean>
   /** The words looked up in the texts `search` names; best matches first, from two characters. */
   query: Ref<string>
   /** A text of an entry in segments, those `query` found marked; rich text without its markup. */
@@ -42,6 +44,11 @@ export interface CollectionDataResult<Item> {
 
 interface CollectionView extends CollectionEntries {
   matching: number
+}
+
+interface Listed {
+  items: readonly DataItem[]
+  order: readonly DataItem[]
 }
 
 const SEARCH_AFTER_MS = 150
@@ -79,31 +86,33 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   const route = useRoute().path
   const reader = import.meta.client ? dataFileReader(nuxtApp, useRuntimeConfig().app.baseURL) : undefined
 
-  function arrange(items: readonly DataItem[]): readonly DataItem[] {
+  function arrange(items: readonly DataItem[], field = orderNow()): readonly DataItem[] {
     const listed = filter ? items.filter((item) => filter(item)) : items
-    const order = compare ?? (orderNow() === '' ? undefined : orderByField(orderNow(), locale.value))
+    const order = compare ?? (field === '' ? undefined : orderByField(field, locale.value))
     return order ? [...listed].sort(order) : listed
   }
 
-  const read = (count: number): Promise<CollectionEntries | null> => {
+  const read = (count: number, again = false): Promise<CollectionEntries | null> => {
     const readPart: ReadPart = (part, renew) => {
       const path = dataFilePath(name, locale.value, part)
       return reader ? reader.read(path, renew) : readOnServer(path)
     }
-    return readEntries(readPart, count)
+    return readEntries(readPart, count, again)
   }
 
   const own = followsRefs ? `:${useId()}` : ''
   const firstOrder = orderNow()
-  const { data: view, error: viewError, status: viewStatus, refresh } = useAsyncData<CollectionView | null>(
+  const { data: view, error: viewError, status: viewStatus } = useAsyncData<CollectionView | null>(
     () => `data:${name}:${locale.value}:${Number.isFinite(limit) ? limit : ''}:${firstOrder}${own}`,
     async () => {
       try {
-        const found = await read(needsAll() ? Number.POSITIVE_INFINITY : limit)
+        const ordered = followsRefs || firstOrder !== ''
+        const found = await read(ordered ? Number.POSITIVE_INFINITY : limit)
         if (found === null) return null
-        const listed = arrange(found.items)
+        const listed = arrange(found.items, firstOrder)
         const items = Number.isFinite(limit) ? listed.slice(0, limit) : listed
-        return { items, matching: needsAll() ? listed.length : found.total, complete: found.complete && items.length === found.items.length, total: found.total }
+        if (import.meta.server && !Number.isFinite(limit)) reportLargeList(nuxtApp, name, items.length, route)
+        return { items, matching: ordered ? listed.length : found.total, complete: found.complete && !ordered && items.length === found.items.length, total: found.total }
       } catch (error) {
         if (import.meta.server) reportRequestProblem(nuxtApp, `data of "${name}"`, route, apiErrorMessage(error), error)
         throw error
@@ -123,6 +132,9 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   const asking = ref(false)
   const failure = shallowRef<Error | null>(null)
   const gone = ref(false)
+  const answered = ref(false)
+  let wanted = 0
+  let latest = Promise.resolve()
   let run = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
@@ -140,25 +152,26 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   })
   const termsOf = computed(() => new Map(matches.value?.map(({ item, terms }) => [item.id, terms])))
 
-  const listed = computed(() => matches.value?.map(({ item }) => item) ?? arranged.value ?? view.value?.items ?? [])
+  const listed = computed(() => matches.value?.map(({ item }) => item) ?? arranged.value ?? (loaded.value ?? view.value)?.items ?? [])
   const items = computed(() => (Number.isFinite(shown.value) ? listed.value.slice(0, shown.value) : listed.value))
   const total = computed(() => {
     if (matches.value) return matches.value.length
     if (entries.value === null) return view.value?.matching ?? 0
     return entries.value.complete ? (arranged.value?.length ?? 0) : entries.value.total
   })
-  const error = computed(() => failure.value ?? (viewError.value ? new Error(viewError.value.message, { cause: viewError.value }) : null))
+  const error = computed(() => asking.value ? null : failure.value ?? (viewError.value && !answered.value ? new Error(viewError.value.message, { cause: viewError.value }) : null))
   const status = computed<CollectionDataStatus>(() => {
     if (error.value) return 'error'
     if (asking.value || viewStatus.value === 'idle' || viewStatus.value === 'pending') return 'loading'
     return gone.value || (loaded.value ?? view.value) === null ? 'unavailable' : 'ready'
   })
 
+  const needed = (): number => (searched.value === '' ? Math.max(shown.value, wanted) : Number.POSITIVE_INFINITY)
   const holdsEnough = (): boolean => {
-    const held = loaded.value ?? view.value
-    if (held === null) return false
-    if (held.complete) return true
-    return !needsAll() && searched.value === '' && held.items.length >= Math.min(shown.value, held.total)
+    const held = loaded.value
+    if ((held ?? view.value)?.complete) return true
+    if (held) return !needsAll() && held.items.length >= Math.min(needed(), held.total)
+    return view.value !== null && !followsRefs && orderNow() === firstOrder && view.value.items.length >= Math.min(needed(), view.value.matching)
   }
 
   const indexed = (): boolean => searched.value === '' || !entries.value?.complete || index.value?.of === entries.value.items
@@ -172,13 +185,15 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     if (current === run) index.value = { of, engine }
   }
 
-  async function ensure(asked: boolean): Promise<void> {
+  async function provide(asked: boolean, again: boolean): Promise<void> {
     const current = ++run
-    asking.value = asked && !(holdsEnough() && indexed())
+    const enough = !again && holdsEnough()
+    asking.value = asked && !(enough && indexed())
     try {
-      if (!holdsEnough()) {
-        const found = await read(needsAll() || searched.value !== '' ? Number.POSITIVE_INFINITY : shown.value)
+      if (!enough) {
+        const found = await read(needsAll() ? Number.POSITIVE_INFINITY : needed(), again)
         if (current !== run) return
+        answered.value = true
         gone.value = found === null
         if (found) loaded.value = found
       }
@@ -191,24 +206,55 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     }
   }
 
+  function ensure(asked: boolean, again = false): Promise<void> {
+    latest = provide(asked, again)
+    return latest
+  }
+
+  function startOver(): void {
+    shown.value = limit
+    wanted = 0
+  }
+
+  async function reveal(id: string): Promise<boolean> {
+    for (;;) {
+      const position = listed.value.findIndex((item) => item.id === id)
+      if (position >= 0) {
+        shown.value = Math.max(shown.value, position + 1)
+        return true
+      }
+      const held = (loaded.value ?? view.value)?.items.length ?? 0
+      if (disposed || entries.value?.complete) return false
+      wanted = held + 1
+      void ensure(true)
+      for (let awaited: Promise<void> | undefined; awaited !== latest;) {
+        awaited = latest
+        await awaited
+      }
+      if (failure.value !== null || gone.value || (!entries.value?.complete && (loaded.value?.items.length ?? 0) <= held)) return false
+    }
+  }
+
   if (import.meta.client) {
     watch(query, () => {
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        const wanted = query.value.trim()
-        searched.value = wanted.length >= SEARCH_FROM && search.length > 0 ? wanted : ''
-        shown.value = limit
+      const next = query.value.trim()
+      const lookUp = (): void => {
+        searched.value = next.length >= SEARCH_FROM && search.length > 0 ? next : ''
+        startOver()
         void ensure(searched.value !== '')
-      }, SEARCH_AFTER_MS)
+      }
+      if (next === '') lookUp()
+      else timer = setTimeout(lookUp, SEARCH_AFTER_MS)
     })
     watch(
-      () => {
-        const of = entries.value?.items ?? view.value?.items ?? []
-        return { of, order: arrange(of) }
+      (): Listed => {
+        const items = (loaded.value ?? view.value)?.items ?? []
+        return { items, order: (entries.value ? arranged.value : null) ?? arrange(items) }
       },
       (next, previous) => {
-        if (next.of !== previous.of) return
-        shown.value = limit
+        if (next.items !== previous.items) return
+        startOver()
         void ensure(true)
       },
     )
@@ -219,7 +265,8 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
       failure.value = null
       asking.value = false
       gone.value = false
-      shown.value = limit
+      answered.value = false
+      startOver()
     })
     watch(view, () => {
       if (view.value && !loaded.value) void ensure(searched.value !== '')
@@ -242,16 +289,15 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     total,
     status,
     error,
-    retry(): void {
-      failure.value = null
-      if (viewError.value) void refresh()
-      else void ensure(true)
+    refresh(): void {
+      void ensure(true, true)
     },
     showMore(): void {
       if (!Number.isFinite(limit)) return
       shown.value += limit
       void ensure(true)
     },
+    reveal,
     query,
     marked(item: DataItem, path: string): SearchSegment[] {
       const text = textAt(item, path)

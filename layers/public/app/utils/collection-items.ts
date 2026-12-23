@@ -31,10 +31,10 @@ export type ReadPart = (part: number, renew: boolean) => Promise<DataFile | null
 
 /**
  * Reads as many parts of a collection as hold its first `count` entries, or `null` when it has no data file. Parts of
- * two exports do not belong together, so it starts over once when it meets both.
+ * two exports do not belong together, so it starts over once when it meets both. `again` asks for parts that are held too.
  */
-export async function readEntries(read: ReadPart, count: number): Promise<CollectionEntries | null> {
-  for (const renew of [false, true]) {
+export async function readEntries(read: ReadPart, count: number, again = false): Promise<CollectionEntries | null> {
+  for (const renew of [again, true]) {
     const first = await read(1, renew)
     if (first === null) return null
     const wanted = Math.min(Math.max(1, first.files), Math.max(1, Math.ceil(count / Math.max(1, first.items.length))))
