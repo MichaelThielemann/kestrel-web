@@ -143,6 +143,7 @@ test.describe("on a touch screen", () => {
       await withRows(adminApi, async () => {
         await patchSchema(page, reviewSteps);
         await tick(page, LIST, 330);
+        await page.locator(LIST.rows).nth(1).getByRole("checkbox").check();
         if (name === "destructive") await page.locator(`${BAR} ${button} .ui-button__label`).evaluate((node) => { node.textContent = "Endgültig und unwiderruflich löschen"; });
         await resize(page, 320);
         const label = await page.locator(`${BAR} ${button} .ui-button__label`).textContent();
