@@ -1,4 +1,6 @@
-import { defineAction, type ActionDefinition } from '#kestrel-core/app/utils/actions'
+import { defineAction, type ActionDefinition, type ActionStep } from '#kestrel-core/app/utils/actions'
+import { defineUiStep } from './define'
+import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
@@ -14,6 +16,39 @@ export interface PreviewDeleteInput extends WithDeps {
   many?: Capability | undefined
   /** The language the editor could remove on its own; the answer then says whether the server would refuse that. */
   translationLocale?: string | undefined
+  /** How to read which entries are public, for a collection with a publishing step. */
+  live?: LiveProbe | undefined
+}
+
+const PARALLEL_READS = 6
+
+async function isPublic(input: PreviewDeleteInput, live: LiveProbe, id: string): Promise<boolean> {
+  const { api, capabilities } = input.deps
+  for (const locale of live.locales) {
+    try {
+      const entry = await api<Record<string, unknown>>(capabilities.verbRoute(input.collection, 'readAny', { id }), locale === undefined ? {} : { query: { locale } })
+      if (entry[live.field] === live.state) return true
+    } catch {
+      return true
+    }
+  }
+  return false
+}
+
+function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
+  return defineUiStep<PreviewDeleteInput, BatchDeleteReport>('delete.offline', async (ctx) => {
+    const { live, deps, collection, ids } = ctx.input
+    const report = ctx.result
+    if (live === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'readAny')) return
+    const staying = new Set(report.blocked.map((entry) => entry.id))
+    const going = ids.filter((id) => !staying.has(id))
+    let offline = 0
+    for (let from = 0; from < going.length; from += PARALLEL_READS) {
+      const found = await Promise.all(going.slice(from, from + PARALLEL_READS).map((id) => isPublic(ctx.input, live, id)))
+      offline += found.filter(Boolean).length
+    }
+    ctx.result = { ...report, offline }
+  })
 }
 
 export function previewDeleteAction(name: string): ActionDefinition<PreviewDeleteInput, BatchDeleteReport> {
@@ -33,6 +68,7 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
           ctx.result = report.sessionExpired === true ? { ...known, sessionExpired: true } : known
         },
       }),
+      countOffline(),
     ],
   })
 }

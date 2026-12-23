@@ -4,6 +4,8 @@ import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { deleteRecord, deleteTranslation, previewDeleteRecord } from '#kestrel-admin/actions/editor'
 import { isOnline } from '../utils/delivery-retry'
+import { liveProbe } from '../utils/live-probe'
+import { useSchema } from './useSchema'
 import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -28,6 +30,7 @@ export interface RecordDeleteInput {
 /** The state and the three actions of the delete dialog of one record: the preview, deleting the record, deleting one translation. */
 export function useRecordDelete(input: RecordDeleteInput) {
   const deps = useActionDeps()
+  const { schema } = useSchema()
   const deleting = ref(false)
   const deleteError = ref<DisplayText | null>(null)
   const deleteErrorTone = ref<'warning' | null>(null)
@@ -46,7 +49,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
     deleteError.value = null
     deleteConflicts.value = []
     deleteSessionExpired.value = false
-    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(), translationLocale: input.others().length > 0 ? input.locale() : undefined })
+    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(), translationLocale: input.others().length > 0 ? input.locale() : undefined, live: liveProbe(schema.value, input.collection) })
     toastUnexpected(deps, r)
     deleteReport.value = r.ok ? (r.result ?? null) : null
     deleteOpen.value = true

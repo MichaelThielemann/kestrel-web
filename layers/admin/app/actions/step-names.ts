@@ -1,7 +1,7 @@
 export const uiStepNames = [
   'guard.unsaved',
   'guard.bypass',
-  'guard.selection',
+  'guard.selection', 'delete.offline',
   'guard.tab',
   'guard.status',
   'dialog.confirm',

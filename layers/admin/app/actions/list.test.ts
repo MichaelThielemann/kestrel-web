@@ -276,6 +276,46 @@ describe('bulkSetStatus while the server cannot be reached', () => {
   })
 })
 
+describe('previewBulkDelete and the entries that leave the public site', () => {
+  const live = { field: 'status', state: 'published', locales: ['de', 'en'] }
+  const read = (locale: string, id: string) => ({ route: { method: 'GET', path: `/admin/pages/${id}` }, body: undefined, query: { locale } })
+
+  it('counts an entry published in any language, and stops reading at the first one', async () => {
+    const { deps, calls } = fakeDeps([{ status: 'published' }, { status: 'draft' }, { status: 'draft' }, { status: 'published' }, { status: 'draft' }])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a', 'b', 'c'], capability: undefined, live })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 2 } })
+    expect(calls).toHaveLength(5)
+    expect(calls).toEqual(expect.arrayContaining([read('de', 'a'), read('de', 'b'), read('de', 'c'), read('en', 'b'), read('en', 'c')]))
+  })
+
+  it('counts an entry whose state cannot be read', async () => {
+    const { deps } = fakeDeps([apiError(503, 'busy')])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined, live })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 1 } })
+  })
+
+  it('reads nothing for a collection without a publishing step', async () => {
+    const { deps, calls } = fakeDeps([])
+
+    await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: undefined })
+
+    expect(calls).toEqual([])
+  })
+
+  it('leaves out the entries that cannot be deleted', async () => {
+    const refusal = { reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }
+    const { deps } = fakeDeps([{ referrers: [{ type: 'pages', fields: ['body'], id: 'x' }], refusals: [refusal] }])
+
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: ['a'], capability: pagesReferrers, live })
+
+    expect(result).toMatchObject({ ok: true, result: { offline: 0 } })
+  })
+})
+
 describe('previewBulkDelete', () => {
   it('checks the references of every id', async () => {
     const { deps, calls } = fakeDeps([{ referrers: [{ type: 'pages', fields: ['body'], id: 'x' }], refusals: [{ reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }] }])

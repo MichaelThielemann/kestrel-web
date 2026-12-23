@@ -32,6 +32,8 @@ export interface BatchDeleteReport {
   sessionExpired?: boolean
   /** What removing the asked translation would be refused for, empty when nothing; absent when unknown. */
   translation?: TranslationRefusal[]
+  /** How many of the entries that can go are public now; absent for a collection without a publishing step. */
+  offline?: number
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])

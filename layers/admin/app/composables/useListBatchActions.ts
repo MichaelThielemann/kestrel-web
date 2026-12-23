@@ -5,6 +5,7 @@ import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/steps/notify'
 import type { EachItemResult, EachReport } from '../actions/types'
 import { isAnsweredRefusal } from '../utils/api-failure'
+import { liveProbe } from '../utils/live-probe'
 import { isVersionUnknown } from '../utils/save-conflict'
 import { bulkSteps, stateLabel, type BulkStep } from '../utils/workflow-transitions'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -64,7 +65,7 @@ export function useListBatchActions(
     deleteConflicts.value = []
     deleteOutcome.value = null
     const capabilities = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities
-    const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany })
+    const r = await runAction(previewBulkDelete, { deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany, live: liveProbe(schema.value, collection.value) })
     toastUnexpected(deps, r)
     deleteReport.value = r.ok ? (r.result ?? null) : null
     deleteOpen.value = true

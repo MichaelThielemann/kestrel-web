@@ -1613,6 +1613,10 @@
 
 ### Changed
 
+- The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and
+  withdrawing each open one dialog, whose button carries the number of entries it changes.
+- Deleting published entries of a collection with a workflow says how many are not publicly reachable afterwards, as
+  withdrawing them does. The admin reads each entry to be deleted for this, in every language with a state of its own.
 - A navigation on the public site to another path with a hash that names no element of the page now starts at the top,
   where it kept the old scroll position, and moves the focus to `#site-main`, as one without a hash does. With
   `kestrelRouteFocus: false` no focus moves; the start at the top still applies. With a page transition the focus is
@@ -2389,6 +2393,9 @@
 - Admin: the block structure, the conflict dialog, the source text beside a translation and the text of unsaved changes
   show the default of a block field that is not stored; the conflict dialog called it empty.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
+- Admin: when selected entries could not take a workflow step, drafts among them were reported as "already published".
+  The note names the entries by their own state.
+- Admin: the check of an import said "could not be imported" for entries before anything was imported.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload
   dialogs they opened behind, where nothing could be clicked and a key press could act on the hidden dialog; the idle

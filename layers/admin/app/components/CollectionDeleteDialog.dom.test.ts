@@ -18,6 +18,46 @@ const mounted = (id: string) => entry(id, { mounts: [{ collection: 'blog', type:
 const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 
 describe('CollectionDeleteDialog', () => {
+  const offlineText = (n: number) => (n === 1 ? en['list.offline_one'] : en['list.offline_other']).replace('{n}', String(n))
+
+  it.each([1, 2])('says that %i published entries are no longer reachable afterwards', async (offline) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 3, offline }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).toContain(offlineText(offline))
+  })
+
+  it('says nothing about the public site when no published entry is deleted', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 3, offline: 0 }) },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(document.body.textContent).not.toContain('publicly reachable')
+  })
+
+  it('says it next to the delete of all languages when one language can also go on its own', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: {
+        open: true,
+        workflow: true,
+        report: reportOf({ offline: 1 }),
+        translation: { locale: 'en', others: ['de'], defaultLocale: 'de' },
+        canDeleteAll: true,
+      },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const [only, all] = [...document.body.querySelectorAll('.collection-delete__choice')]
+    expect(all?.textContent).toContain(offlineText(1))
+    expect(only?.textContent).not.toContain(offlineText(1))
+  })
+
   it('warns about unverified references only when the collection has a referrers route', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ checked: false, verifiable: true }) },

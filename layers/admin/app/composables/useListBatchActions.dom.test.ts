@@ -50,7 +50,25 @@ describe('useListBatchActions', () => {
     await actions?.askDelete(['a', 'b', 'c'])
     await actions?.confirmDelete()
 
-    expect(calls.slice(1).map((call) => call.route.path.split('/').pop())).toEqual(['b', 'c'])
+    expect(calls.filter((call) => call.route.method === 'DELETE').map((call) => call.route.path.split('/').pop())).toEqual(['b', 'c'])
+  })
+
+  it('reads the state of each entry it is about to delete from a collection with a publishing step', async () => {
+    const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { n1: [] } }, { status: 'published' }])
+    current.deps = deps
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow))
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+
+    await actions?.askDelete(['n1'])
+
+    expect(calls.at(-1)?.route.path).toBe('/admin/pages/n1')
+    expect(actions?.deleteReport.value?.offline).toBe(1)
   })
 
   const workflow = { field: 'status', draft: 'draft', live: 'published' }

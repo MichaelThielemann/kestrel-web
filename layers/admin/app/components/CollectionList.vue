@@ -168,7 +168,7 @@ const focus = useListFocusReturn({
 })
 function deleteRows(ids: string[]) { asking.value = true; focus.acted(ids); void askDelete(ids).finally(() => { asking.value = false }) }
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
-function stepRows(name: string) { focus.acted([...selected]); askStep([...selected], name, props.locale) }
+function stepRows(name: string) { focus.acted([...selected]); void askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
 useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, clearRows)
 

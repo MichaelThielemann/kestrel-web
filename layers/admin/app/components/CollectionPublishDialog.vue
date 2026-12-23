@@ -6,7 +6,7 @@ import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { noticeIcon } from '../utils/notice-icon'
-import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 
 export interface PublishEntry {
   id: string
@@ -38,7 +38,7 @@ function confirm(): void {
   emit('confirm', comment.value.trim())
 }
 
-const { t, lang } = useT()
+const { t } = useT()
 const { formatDateTime } = useAdminFormat()
 
 const shown = computed(() => (props.failures.length ? props.entries.filter((entry) => props.failures.some((failure) => failure.id === entry.id)) : props.entries))
@@ -89,7 +89,7 @@ useUnsavedInput(() => props.open && comment.value.trim() !== '')
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <div class="ui-dialog__stack">
       <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
-      <KestrelUiAlert v-if="!failures.length && offline > 0" variant="warning">{{ t(`list.offline_${pluralRule(lang, offline)}`, { n: offline }) }}</KestrelUiAlert>
+      <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" />
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
       <KestrelUiAlert v-if="notes.length && !failures.length" variant="info">
         <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>

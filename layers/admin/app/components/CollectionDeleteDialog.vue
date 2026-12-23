@@ -8,6 +8,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
 import KestrelCollectionDeleteTranslationReasons from './CollectionDeleteTranslationReasons.vue'
+import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 
 export interface TranslationScope {
   locale: string
@@ -146,6 +147,7 @@ onUnmounted(() => {
         <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
+      <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
 
@@ -157,6 +159,7 @@ onUnmounted(() => {
         <li v-if="canDeleteAll" class="collection-delete__choice">
           <KestrelUiButton variant="danger-ghost" :disabled="disabled || allBlocked" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
           <p>{{ t('list.deleteWorkflowAll') }}</p>
+          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" />
         </li>
       </ul>
 

@@ -7,6 +7,31 @@ import { useRecordDelete } from './useRecordDelete'
 const { current } = vi.hoisted((): { current: { deps: unknown } } => ({ current: { deps: null } }))
 
 vi.mock('./useActionDeps', () => ({ useActionDeps: () => current.deps }))
+vi.mock('./useSchema', () => ({
+  useSchema: () => ({
+    schema: {
+      value: {
+        locales: { all: ['de', 'en'] },
+        collections: [{ name: 'blog', fields: { status: { localized: true } }, workflow: { field: 'status', draft: 'draft', live: 'published' } }],
+      },
+    },
+  }),
+}))
+
+describe('useRecordDelete of an entry published in another language', () => {
+  it('counts it among those that leave the public site', async () => {
+    const { deps } = fakeDeps([{ status: 'draft' }, { status: 'published' }])
+    current.deps = deps
+    const form = useRecordDelete({
+      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+    })
+
+    await form.onDelete()
+
+    expect(form.deleteReport.value?.offline).toBe(1)
+  })
+})
 
 describe('useRecordDelete of a page whose removal failed', () => {
   it.each([
