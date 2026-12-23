@@ -18,15 +18,15 @@ const AUTHOR = { username: "kopf-autor", password: "kopf autor passphrase" };
 type Kind = "draft" | "published" | "review" | "live" | "copy" | "offline" | "new";
 interface Entry { kind: Kind; type: "pages" | "blog"; title: string }
 
-const ENTRIES: Entry[] = [
-  { kind: "draft", type: "pages", title: LONG },
-  { kind: "draft", type: "pages", title: "Kurz" },
-  { kind: "published", type: "pages", title: LONG },
-  { kind: "review", type: "blog", title: LONG },
-  { kind: "live", type: "blog", title: LONG },
-  { kind: "copy", type: "blog", title: LONG },
-  { kind: "offline", type: "blog", title: LONG },
-  { kind: "new", type: "pages", title: "" },
+const ENTRIES: (Entry & { name: string })[] = [
+  { name: "a draft", kind: "draft", type: "pages", title: LONG },
+  { name: "a draft with a short title", kind: "draft", type: "pages", title: "Kurz" },
+  { name: "a published page", kind: "published", type: "pages", title: LONG },
+  { name: "an entry in review", kind: "review", type: "blog", title: LONG },
+  { name: "a live entry", kind: "live", type: "blog", title: LONG },
+  { name: "a live entry with a working copy", kind: "copy", type: "blog", title: LONG },
+  { name: "an entry taken offline that has a working copy", kind: "offline", type: "blog", title: LONG },
+  { name: "a new page", kind: "new", type: "pages", title: "" },
 ];
 
 let server: ExtraServer | undefined;
@@ -144,10 +144,9 @@ for (const locale of ["de-DE", "en-US", "fr-FR"]) {
   test.describe(locale, () => {
     test.use({ locale });
 
-    test("keeps every kind of entry in one row and folds the same on load and on resize", async ({ page }) => {
-      test.setTimeout(180_000);
-      await signIn(page);
-      for (const [index, entry] of ENTRIES.entries()) {
+    for (const [index, entry] of ENTRIES.entries()) {
+      test(`keeps ${entry.name} in one row and folds the same on load and on resize`, async ({ page }) => {
+        await signIn(page);
         const path = paths[index] ?? "";
         await page.setViewportSize({ width: 1100, height: 900 });
         await open(page, path);
@@ -165,8 +164,8 @@ for (const locale of ["de-DE", "en-US", "fr-FR"]) {
           await open(page, path);
           expect(await oneRow(page, `${entry.kind} loaded at ${width}`), `${entry.kind} loaded at ${width}`).toEqual(rising[WIDTHS.indexOf(width)]);
         }
-      }
-    });
+      });
+    }
   });
 }
 
@@ -261,10 +260,9 @@ for (const locale of ["de-DE", "en-US"]) {
   test.describe(`${locale}, narrow`, () => {
     test.use({ locale });
 
-    test("keeps every control in the bar and uncovered below 1100 px, without growing it", async ({ page }) => {
-      test.setTimeout(180_000);
-      await signIn(page);
-      for (const [index, entry] of ENTRIES.entries()) {
+    for (const [index, entry] of ENTRIES.entries()) {
+      test(`keeps every control of ${entry.name} in the bar and uncovered below 1100 px, without growing it`, async ({ page }) => {
+        await signIn(page);
         await page.setViewportSize({ width: NARROW[0] ?? 1099, height: 900 });
         await open(page, paths[index] ?? "");
         for (const [step, width] of NARROW.entries()) {
@@ -277,8 +275,8 @@ for (const locale of ["de-DE", "en-US"]) {
           expect.soft(order.document, `${state}: document order`).toEqual(order.shown);
           expect.soft(found.height, `${state}: height`).toBeLessThanOrEqual(CEILING[locale]?.[entry.kind]?.[step] ?? 0);
         }
-      }
-    });
+      });
+    }
   });
 }
 
