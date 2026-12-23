@@ -26,6 +26,17 @@ export const Hover: Story = { parameters: forced("hover") };
 export const Pressed: Story = { parameters: forced("active") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Busy: Story = { args: { busy: true } };
+export const WithActions: Story = {
+  args: {
+    label: undefined,
+    count: 2,
+    actions: [
+      { key: "restore", label: "Wiederherstellen", icon: "rotate-ccw", run: () => {} },
+      { key: "purge", label: "Endgültig löschen", icon: "trash", danger: true, run: () => {} },
+    ],
+  },
+  render: (args) => ({ components: { BulkBar }, setup: () => ({ args }), template: `<BulkBar v-bind="args" />` }),
+};
 export const WithShortcut: Story = { args: { clearShortcut: { keys: "Escape", label: "Esc" } } };
 export const WithExtra: Story = {
   render: (args) => ({

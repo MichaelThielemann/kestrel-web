@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from 'vue'
+import type { BulkAction } from '../utils/bulk-actions'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { countMessage } from '../utils/media-removal'
 import { statusChoices } from '../utils/workflow-status'
 import { trashComesBack } from '../utils/collection-trash'
 import { useCollectionTrash } from '#kestrel-admin/composables/useCollectionTrash'
@@ -40,8 +40,7 @@ onUnmounted(() => {
 
 const back = computed(() => `/admin/${props.collection}${props.locale ? `?locale=${props.locale}` : ''}`)
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
-const label = computed(() => countMessage(t, 'trash.selected', selectedIds.value.length))
-const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'trash.selected', n), () => t('media.selection.cleared'))
+const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => t('list.selected', { n }), () => t('media.selection.cleared'))
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 
 function remember(ids: string[]) { actedAt = Math.max(0, items.value.findIndex((item) => ids.includes(item.id))) }
@@ -62,6 +61,11 @@ function returnFocus() {
   else heading.value?.focus()
 }
 
+const actions = computed<BulkAction[]>(() => [
+  ...(trash.canRestore.value ? [{ key: 'restore', label: t('trash.restore'), icon: 'rotate-ccw' as const, loading: trash.restoring.value, run: () => onRestore(selectedIds.value) }] : []),
+  ...(trash.canPurge.value ? [{ key: 'purge', label: t('trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
+])
+
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && selection.selected.size && !dialog.value) onClear()
 }
@@ -75,12 +79,8 @@ function onKeydown(e: KeyboardEvent) {
       </template>
     </KestrelAdminBar>
     <p class="collection-trash__lede">{{ t('trash.lede') }}</p>
-    <div v-if="total > 0" class="collection-trash__bar">
-      <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" @clear="onClear">
-        <KestrelUiButton v-if="trash.canRestore.value" size="sm" variant="ghost" icon="rotate-ccw" :disabled="busy" :loading="trash.restoring.value" @click="onRestore(selectedIds)">{{ t('trash.restore') }}</KestrelUiButton>
-        <KestrelUiButton v-if="trash.canPurge.value" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="onPurge(selectedIds)">{{ t('trash.purge') }}</KestrelUiButton>
-      </KestrelUiBulkBar>
-      <KestrelUiButton v-else-if="trash.canEmpty.value" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>
+    <div v-if="total > 0 && trash.canEmpty.value" class="collection-trash__bar">
+      <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>
     </div>
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
@@ -88,14 +88,15 @@ function onKeydown(e: KeyboardEvent) {
     </KestrelUiAlert>
     <p v-else-if="loading && !items.length" class="collection-trash__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('trash.loading') }}</p>
     <KestrelUiEmptyState v-else-if="!items.length" icon="trash" :title="t('trash.empty')" />
-    <div v-else class="collection-trash__table">
+    <KestrelUiTableScroll v-else class="collection-trash__table" :label="t('trash.title')">
       <KestrelCollectionTrashTable
         :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
         :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now"
         :workflow="workflow" :status-choices="choices" :records-actor="recordsActor"
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />
-    </div>
+    </KestrelUiTableScroll>
+    <KestrelUiBulkBar v-if="selectedIds.length" :count="selectedIds.length" :clear-shortcut="clearShortcut" :busy="busy" :actions="actions" @clear="onClear" />
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelCollectionTrashDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
@@ -124,9 +125,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 .collection-trash__bar {
   @include mixins.list-bar;
-  min-height: calc(var(--k-h-control) + 2 * var(--k-space-4) + var(--k-line));
 }
-.collection-trash__table { overflow-x: auto; }
 .collection-trash__retry { margin-inline-start: var(--k-space-8); }
 .collection-trash__loading {
   display: flex;

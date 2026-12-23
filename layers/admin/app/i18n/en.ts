@@ -3138,8 +3138,6 @@ export const en = {
   'list.trashTranslationIntro': '{locale} is one of {n} languages this entry has. You can remove just this translation, or delete the entry in every language. Either way it moves to the trash, where you can restore it.',
   'toast.movedToTrash': 'Moved to the trash',
   'toast.translationMovedToTrash': 'Translation moved to the trash',
-  'trash.selected': '1 entry selected',
-  'trash.selectedPlural': '{n} entries selected',
   'trash.problems.titleNone': 'Nothing was restored',
   'trash.problems.ledeNone': 'None of these entries could be restored:',
   'trash.problems.restored': '1 entry was restored.',

@@ -264,8 +264,6 @@ await fetchRows()
 
       <KestrelCollectionListBulkBar
         v-if="selected.size"
-        class="list__bulkbar"
-        data-toast-clear
         :count="selected.size"
         :has-workflow="!!workflow"
         :can-update="canBulkUpdate"
@@ -345,16 +343,6 @@ await fetchRows()
     &__error,
     &__pager {
       flex: 0 0 auto;
-    }
-
-    &__bulkbar {
-      position: sticky;
-      inset-block-end: var(--k-space-8);
-      z-index: 1;
-      flex: 0 0 auto;
-      align-self: flex-start;
-      margin: var(--k-space-8);
-      box-shadow: var(--k-shadow-popover);
     }
 
     &__bar {

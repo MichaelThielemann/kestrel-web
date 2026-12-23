@@ -3140,8 +3140,6 @@ export const de: Record<CatalogKey, string> = {
   'list.trashTranslationIntro': '{locale} ist eine von {n} Sprachen dieses Eintrags. Sie können nur diese Übersetzung entfernen oder den Eintrag in allen Sprachen löschen. In beiden Fällen kommt er in den Papierkorb und kann dort wiederhergestellt werden.',
   'toast.movedToTrash': 'In den Papierkorb verschoben',
   'toast.translationMovedToTrash': 'Übersetzung in den Papierkorb verschoben',
-  'trash.selected': '1 Eintrag ausgewählt',
-  'trash.selectedPlural': '{n} Einträge ausgewählt',
   'trash.problems.titleNone': 'Es wurde nichts wiederhergestellt',
   'trash.problems.ledeNone': 'Keiner dieser Einträge konnte wiederhergestellt werden:',
   'trash.problems.restored': '1 Eintrag wurde wiederhergestellt.',

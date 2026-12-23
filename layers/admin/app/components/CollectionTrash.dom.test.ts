@@ -407,4 +407,15 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['trash.empty']))
     expect(wrapper.find('.collection-trash__bar').exists()).toBe(false)
   })
+
+  it('shows the selection bar above the pager and leaves the button that empties the trash where it is', async () => {
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+
+    const bar = wrapper.get('.ui-bulkbar')
+    expect(bar.get('.ui-bulkbar__count').text()).toBe(text('list.selected', { n: 1 }))
+    expect(bar.element.nextElementSibling?.classList.contains('list__pager')).toBe(true)
+    expect(wrapper.get('.collection-trash__bar').text()).toBe(en['trash.emptyAll'])
+    expect(wrapper.find('.ui-table-scroll table').exists()).toBe(true)
+  })
 })

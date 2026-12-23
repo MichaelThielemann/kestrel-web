@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { BulkAction } from '../utils/bulk-actions'
 import type { BulkStep } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -15,15 +16,24 @@ const emit = defineEmits<{ setStatus: [live: boolean]; step: [name: string]; del
 
 const { t } = useT()
 const direct = computed(() => props.hasWorkflow && props.steps === undefined && props.canUpdate)
+
+const actions = computed<BulkAction[]>(() => [
+  ...(direct.value
+    ? [
+        { key: 'publish', label: t('list.bulkPublish'), icon: 'upload' as const, run: () => emit('setStatus', true) },
+        { key: 'unpublish', label: t('list.bulkUnpublish'), icon: 'undo' as const, run: () => emit('setStatus', false) },
+      ]
+    : []),
+  ...(props.steps ?? []).map((step) => ({
+    key: `step:${step.transition.name}`,
+    label: step.label,
+    icon: step.toLive ? 'upload' as const : step.offLive ? 'undo' as const : undefined,
+    run: () => emit('step', step.transition.name),
+  })),
+  ...(props.canDelete ? [{ key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, run: () => emit('delete') }] : []),
+])
 </script>
 
 <template>
-  <KestrelUiBulkBar :label="t('list.selected', { n: count })" :clear-label="t('list.clearSelection')" :busy="busy" @clear="emit('clear')">
-    <template v-if="direct">
-      <KestrelUiButton type="button" size="sm" variant="secondary" icon="upload" :disabled="busy" @click="emit('setStatus', true)">{{ t('list.bulkPublish') }}</KestrelUiButton>
-      <KestrelUiButton type="button" size="sm" variant="secondary" icon="undo" :disabled="busy" @click="emit('setStatus', false)">{{ t('list.bulkUnpublish') }}</KestrelUiButton>
-    </template>
-    <KestrelUiButton v-for="step in steps ?? []" :key="step.transition.name" type="button" size="sm" variant="secondary" :icon="step.toLive ? 'upload' : undefined" :disabled="busy" @click="emit('step', step.transition.name)">{{ step.label }}</KestrelUiButton>
-    <KestrelUiButton v-if="canDelete" type="button" size="sm" variant="danger" icon="trash" :disabled="busy" @click="emit('delete')">{{ t('list.bulkDelete') }}</KestrelUiButton>
-  </KestrelUiBulkBar>
+  <KestrelUiBulkBar :count="count" :busy="busy" :actions="actions" @clear="emit('clear')" />
 </template>

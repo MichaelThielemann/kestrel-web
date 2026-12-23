@@ -139,6 +139,7 @@ export interface BulkStep {
   label: string
   /** The step makes the entries live, so the dialog lists what goes public. */
   toLive: boolean
+  offLive?: boolean
 }
 
 /** Every transition of the collection the caller may run, in the order of the definition. */
@@ -146,7 +147,7 @@ export function bulkSteps(collection: Pick<AdminCollection, 'transitions' | 'wor
   const live = collection.workflow?.live
   return (collection.transitions ?? [])
     .filter((transition) => transition.run !== undefined)
-    .map((transition) => ({ transition, label: transitionLabel(collection, transition.name, t, lang), toLive: transition.to === live && !transition.from.includes(live) }))
+    .map((transition) => ({ transition, label: transitionLabel(collection, transition.name, t, lang), toLive: transition.to === live && !transition.from.includes(live), offLive: transition.to !== live && live !== undefined && transition.from.includes(live) }))
 }
 
 export interface TransitionLayout {

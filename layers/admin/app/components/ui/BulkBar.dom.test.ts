@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
 import BulkBar from './BulkBar.vue'
 
 describe('BulkBar', () => {
@@ -33,6 +34,35 @@ describe('BulkBar', () => {
     const wrapper = await mountSuspended(BulkBar, { props: { label: '1 selected', clearLabel: 'Clear', busy: true } })
 
     expect(wrapper.get('[role="toolbar"]').attributes('aria-busy')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('words the count itself and draws each action as a secondary or danger button that runs it', async () => {
+    const ran: string[] = []
+    const actions = [
+      { key: 'restore', label: 'Restore', icon: 'rotate-ccw' as const, run: () => ran.push('restore') },
+      { key: 'purge', label: 'Delete for good', icon: 'trash' as const, danger: true, run: () => ran.push('purge') },
+    ]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions } })
+
+    expect(wrapper.get('.ui-bulkbar__count').text()).toBe(en['list.selected'].replace('{n}', '2'))
+    const [restore, purge, clear] = wrapper.findAll('button')
+    expect(restore?.classes()).toContain('ui-button--secondary')
+    expect(purge?.classes()).toContain('ui-button--danger')
+    expect(restore?.find('svg').exists()).toBe(true)
+    expect(clear?.attributes('aria-label')).toBe(en['list.clearSelection'])
+    expect(wrapper.get('[role="toolbar"]').attributes('data-toast-clear')).toBeDefined()
+
+    await restore?.trigger('click')
+    await purge?.trigger('click')
+    expect(ran).toEqual(['restore', 'purge'])
+    wrapper.unmount()
+  })
+
+  it('disables its actions while one of them runs', async () => {
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 1, busy: true, actions: [{ key: 'delete', label: 'Delete', run: () => {} }] } })
+
+    expect(wrapper.findAll('button')[0]?.attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 })
