@@ -13,12 +13,11 @@ export interface ReplicationNoteList {
   steps: ReplicationNoteStep[]
 }
 
-/** What to do about a note, and what doing it loses. */
+/** What to do about a note, in steps. */
 export interface ReplicationNoteProcedure {
   title: string
   /** What the copy button of a command of this procedure names. */
   name: string
-  losses: string[]
   lists: ReplicationNoteList[]
 }
 
@@ -27,8 +26,6 @@ export interface ReplicationNoteFact {
   label: string
   value: string
   copy: boolean
-  /** The label where the fact stands without the note around it. */
-  briefLabel?: string
 }
 
 /** A note in the admin language, in the parts it is shown in. */
@@ -36,10 +33,15 @@ export interface ReplicationNoteBody {
   /** What happened and why, in one sentence. */
   lead: string
   more: string[]
+  /** What the note says about stored content; part of the message, never of a fix or a guide. */
+  effects: string[]
+  /** What to do in one step, where one is likely to help. */
+  fix?: string
   facts: ReplicationNoteFact[]
-  factsWarning?: string
-  /** What a short place adds where the note is gone after the next restart. */
-  briefWarning?: string
+  /** What following the fix or the procedure loses or replaces; shown with the note, before the steps. */
+  consequences: string[]
+  /** That the note does not outlast the next restart. */
+  untilRestart?: string
   procedure?: ReplicationNoteProcedure
   /** Whether a short place such as the overview shows the first sentence and the date a value is kept until, and nothing else. */
   brief: boolean
@@ -51,86 +53,94 @@ const steps = (...texts: string[]): ReplicationNoteStep[] => texts.map((text) =>
 
 const SENTENCE_END = /(?<=\.) (?=[A-ZÄÖÜ])/
 
-const OVERVIEW_REST: Readonly<Record<ReplicationStatusNote['code'], 'cut' | 'shown'>> = {
-  'restore-prepared': 'shown',
-  'restore-rejected': 'cut',
-  'replica-unused': 'cut',
-  'restore-applied': 'cut',
-  'restore-superseded': 'cut',
-  'wal-lost': 'shown',
-  'earlier-loss': 'shown',
-  'files-check-failed': 'cut',
-  'empty-start': 'cut',
-  'sync-behind': 'shown',
-  'other-writer': 'shown',
-  'database-size': 'shown',
-  'lock-check-failed': 'cut',
-  'lock-lost': 'shown',
+/** What the note of a code has beside its message: what it says about stored content, a fix, and whether a short place may leave out the rest of the message and the fix. */
+export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect?: true, fix?: true, cut?: true }>> = {
+  'restore-prepared': { effect: true },
+  'restore-rejected': { effect: true, fix: true, cut: true },
+  'replica-unused': { cut: true },
+  'restore-applied': { cut: true },
+  'restore-superseded': { cut: true },
+  'wal-lost': { effect: true, fix: true },
+  'earlier-loss': { effect: true, fix: true },
+  'files-check-failed': { fix: true, cut: true },
+  'empty-start': { fix: true, cut: true },
+  'sync-behind': { effect: true },
+  'other-writer': { fix: true },
+  'database-size': {},
+  'lock-check-failed': { fix: true, cut: true },
+  'lock-lost': { fix: true },
 }
 
-const mayCut = (code: string | null) => code !== null && new Map<string, string>(Object.entries(OVERVIEW_REST)).get(code) === 'cut'
+const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
 
-const procedure = (t: Translate, title: string, losses: string[], lists: ReplicationNoteList[]): ReplicationNoteProcedure =>
-  ({ title, name: t('replication.note.commandFor', { title }), losses, lists })
+const procedure = (t: Translate, title: string, lists: ReplicationNoteList[]): ReplicationNoteProcedure =>
+  ({ title, name: t('replication.note.commandFor', { title }), lists })
+
+const bare = (lead: string): ReplicationNoteBody => ({ lead, more: [], effects: [], facts: [], consequences: [], brief: true })
 
 function unusedReplica(t: Translate, view: ReplicationNoteView, lead: string, formatMoment: (ms: number) => string): ReplicationNoteBody {
-  const body: ReplicationNoteBody = { lead, more: [], facts: [], briefWarning: t('replication.note.openFirst'), brief: true }
+  const body = bare(lead)
   const held = view.replica?.held
+  body.consequences = [t('replication.replicaUnused.loses')]
   if (held) {
     body.facts = [
       { label: t('replication.generation'), value: held.generation, copy: true },
-      { label: t('replication.note.keptUntil'), briefLabel: t('replication.note.replicaKeptUntil'), value: formatMoment(wholeSecond(held.keptUntil)), copy: false },
+      { label: t('replication.note.keptUntil'), value: formatMoment(wholeSecond(held.keptUntil)), copy: false },
     ]
-    body.factsWarning = t('replication.note.writeDown')
-    body.procedure = procedure(t, t('replication.replicaUnused.title'), [t('replication.replicaUnused.loses')], [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.same1'), t('replication.replicaUnused.same2'), t('replication.replicaUnused.same3')) },
+    body.untilRestart = t('replication.note.untilRestart')
+    body.procedure = procedure(t, t('replication.replicaUnused.title'), [
+      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.same0'), t('replication.replicaUnused.same1'), t('replication.replicaUnused.same2'), t('replication.replicaUnused.same3')) },
       { heading: t('replication.note.ephemeralDisk'), steps: [...steps(t('replication.replicaUnused.ephemeral0'), t('replication.replicaUnused.ephemeral1')), { text: t('replication.replicaUnused.ephemeral2'), command: `kestrel restore --generation ${held.generation}` }] },
     ])
   }
   else if (view.replica?.unchecked) {
     body.more = [t('replication.replicaUnused.unchecked')]
-    body.factsWarning = t('replication.note.writeDownSteps')
-    body.procedure = procedure(t, t('replication.replicaUnused.checkTitle'), [], [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.check1'), t('replication.replicaUnused.check2'), t('replication.replicaUnused.checkRestore'), t('replication.replicaUnused.check3')) },
-      { heading: t('replication.note.ephemeralDisk'), steps: steps(t('replication.replicaUnused.check1'), t('replication.replicaUnused.ephemeral1'), t('replication.replicaUnused.checkEphemeral')) },
+    body.untilRestart = t('replication.note.untilRestart')
+    body.procedure = procedure(t, t('replication.replicaUnused.checkTitle'), [
+      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.check2'), t('replication.replicaUnused.checkRestore'), t('replication.replicaUnused.check3')) },
+      { heading: t('replication.note.ephemeralDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.ephemeral1'), t('replication.replicaUnused.checkEphemeral')) },
     ])
   }
   else {
     body.more = [t('replication.replicaUnused.details')]
+    body.fix = t('replication.fix.replica-unused')
   }
   return body
 }
 
 function restoreApplied(t: Translate, view: ReplicationNoteView, lead: string): ReplicationNoteBody {
-  const body: ReplicationNoteBody = { lead, more: [], facts: [], brief: mayCut(view.code) }
+  const body = bare(lead)
   const path = view.previous
   if (path === undefined) return body
   body.facts = [{ label: t('replication.restoreApplied.file'), value: path, copy: true }]
-  body.factsWarning = t('replication.note.writeDownSteps')
-  body.procedure = procedure(t, t('replication.restoreApplied.title'), [t('replication.restoreApplied.loses')], [
+  body.consequences = [t('replication.restoreApplied.loses')]
+  body.untilRestart = t('replication.note.untilRestart')
+  body.procedure = procedure(t, t('replication.restoreApplied.title'), [
     { steps: steps(t('replication.restoreApplied.step1'), t('replication.restoreApplied.step2'), t('replication.restoreApplied.step3', { path }), t('replication.restoreApplied.step4')) },
   ])
   return body
 }
 
-function restoreSuperseded(t: Translate, view: ReplicationNoteView, lead: string): ReplicationNoteBody {
+function restoreSuperseded(t: Translate, lead: string): ReplicationNoteBody {
   return {
-    lead,
+    ...bare(lead),
     more: [t('replication.restoreSuperseded.applied'), t('replication.restoreSuperseded.kept')],
-    facts: [],
-    factsWarning: t('replication.note.writeDownSteps'),
-    brief: mayCut(view.code),
-    procedure: procedure(t, t('replication.restoreSuperseded.title'), [t('replication.restoreSuperseded.loses')], [
+    consequences: [t('replication.restoreSuperseded.loses')],
+    untilRestart: t('replication.note.untilRestart'),
+    procedure: procedure(t, t('replication.restoreSuperseded.title'), [
       { steps: steps(t('replication.restoreSuperseded.same1'), t('replication.restoreSuperseded.same2')) },
     ]),
   }
 }
 
-/** The parts a note is shown in: structured for the notes that ask for a procedure, else the first sentence and the rest. */
+/** The parts a note is shown in: structured for the notes that ask for a procedure, else message, effect and fix. */
 export function replicationNoteBody(t: Translate, view: ReplicationNoteView, formatMoment: (ms: number) => string): ReplicationNoteBody {
   const [lead = '', ...rest] = replicationNoteLabel(t, view, formatMoment).split(SENTENCE_END)
   if (view.code === 'replica-unused') return unusedReplica(t, view, [lead, ...rest].join(' '), formatMoment)
   if (view.code === 'restore-applied') return restoreApplied(t, view, lead)
-  if (view.code === 'restore-superseded') return restoreSuperseded(t, view, lead)
-  return { lead, more: rest.length ? [rest.join(' ')] : [], facts: [], brief: rest.length > 0 && mayCut(view.code) }
+  if (view.code === 'restore-superseded') return restoreSuperseded(t, lead)
+  const parts = partsOf(view.code)
+  const fix = parts === undefined ? t('replication.fix.support') : parts.fix ? t(`replication.fix.${view.code}`) : undefined
+  const effects = parts?.effect ? [t(`replication.effect.${view.code}`)] : []
+  return { ...bare(lead), more: rest.length ? [rest.join(' ')] : [], effects, fix, brief: parts?.cut === true }
 }

@@ -12,6 +12,8 @@ export interface ImageFailureKeys {
 
 const keys = (code: ImageFailureCode): ImageFailureKeys => ({ cause: `images.failure.${code}`, fix: `images.fix.${code}` })
 
+const causeOnly = (code: ImageFailureCode): ImageFailureKeys => ({ cause: `images.failure.${code}` })
+
 const fileKeys = (code: ImageFailureCode): ImageFailureKeys => ({ ...keys(code), editorFix: `images.fixEditor.${code}` })
 
 const GENERIC: ImageFailureKeys = { cause: 'images.failureGeneric' }
@@ -21,12 +23,12 @@ export const IMAGE_FAILURE_KEYS: Readonly<Record<ImageFailureCode, ImageFailureK
   'undecodable': fileKeys('undecodable'),
   'render-timeout': fileKeys('render-timeout'),
   'content-mismatch': fileKeys('content-mismatch'),
-  'render-crashed': keys('render-crashed'),
+  'render-crashed': causeOnly('render-crashed'),
   'render-over-memory': fileKeys('render-over-memory'),
   'render-failed': fileKeys('render-failed'),
-  'empty-render': keys('empty-render'),
+  'empty-render': causeOnly('empty-render'),
   'storage-write-failed': keys('storage-write-failed'),
-  'attempts-exhausted': keys('attempts-exhausted'),
+  'attempts-exhausted': causeOnly('attempts-exhausted'),
   'unknown': GENERIC,
 }
 
@@ -39,8 +41,16 @@ export function imageFailureKeys(code: string | null | undefined): ImageFailureK
   return typeof code === 'string' && isFailureCode(code) ? IMAGE_FAILURE_KEYS[code] : GENERIC
 }
 
-/** The message for a failed variant's code: its cause, then the fix for who may change the system, else what replacing the file solves or that an administrator can fix it. */
-export function imageFailureText(t: (key: string) => string, code: string | null | undefined, canFix: boolean): string {
+/** A failed variant in words: what happened, and apart from it what to do. */
+export interface ImageFailureParts {
+  message: string
+  fix?: string
+}
+
+/** The message for a failed variant's code and its fix: for who may change the system the one of the code, where one is likely to help, else what replacing the file solves or that an administrator should be told. */
+export function imageFailureParts(t: (key: string) => string, code: string | null | undefined, canFix: boolean): ImageFailureParts {
   const { cause, fix, editorFix } = imageFailureKeys(code)
-  return fix === undefined ? t(cause) : `${t(cause)} ${t(canFix ? fix : editorFix ?? 'images.fixAsk')}`
+  if (cause === GENERIC.cause) return { message: t(cause) }
+  const key = canFix ? fix : editorFix ?? 'images.fixAsk'
+  return { message: t(cause), fix: key === undefined ? undefined : t(key) }
 }

@@ -529,18 +529,17 @@
 - A failed render with attempts left is shown in the editor as failed and tried again, both while the editor follows
   it and in a newly opened tab. A caller without `publishStatus` follows no delivery. The second click of a double click
   on a step button no longer closes its dialog.
-- The admin words every failure code of the image variants and every replication note of Kestrel 7 with what failed,
-  why and how to fix it; `render-crashed`, `render-over-memory`, `replica-unused`, `restore-applied` and
-  `restore-superseded` are new. Under System, Images, a failed variant names its size; the fix, setting names
-  included, shows to who may change the system; others read how to replace the file where the fault can be in it,
-  else that an administrator can fix it. The note on an unused replica names the generation to restore and how long it is
-  kept, and the notes that ask for steps list them under headings, numbered, with each command to copy; the overview
-  shows their first sentence and how long the data is kept; notes that warn against losing data stay whole there.
-  A restore of the backup offers the way back only when the note names the kept database.
+- The admin words every failure code of the image variants and every replication note of Kestrel 7;
+  `render-crashed`, `render-over-memory`, `replica-unused`, `restore-applied` and `restore-superseded` are new. A
+  message states what happened, why, and what it means for stored content; the fix stands apart under its own label,
+  where one is likely to help. The fix for who may change the system names the setting; others read how to replace the
+  file where the fault can be in it, else that an administrator should be told. What a restore loses is said beside the
+  steps, which are folded under Instructions; a restore of the backup offers the way back only when the note names the
+  kept database. The new keys `fix.label`, `replication.fix.*`, `replication.effect.*` and `replication.note.*` can be
+  overridden like any admin text.
 - While image variants have finally failed, the overview shows their number, the most frequent cause and a link to
   System, Images to who may open it.
 - `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.
-
 - The delete dialog of the media library no longer says that used files cannot be deleted, which is not true without
   `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names the files in use.
 - The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so

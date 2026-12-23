@@ -5,7 +5,7 @@ import { apiErrorText } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
-import { imageFailureKeys, imageFailureText } from '../utils/image-failures'
+import { imageFailureKeys, imageFailureParts } from '../utils/image-failures'
 import { noticeIcon } from '../utils/notice-icon'
 import { pluralRule } from '../utils/validation-text'
 
@@ -26,12 +26,13 @@ const mostFrequent = computed(() => {
   return [...counts.values()].reduce<{ code: string | undefined, n: number } | undefined>((best, next) => (!best || next.n > best.n ? next : best), undefined)?.code
 })
 
-const causeLine = computed(() => {
+const cause = computed(() => {
   const counted = failed.value?.recent.length ?? 0
   const partial = counted > 0 && counted < (failed.value?.variants ?? 0)
   const code = mostFrequent.value
-  if (imageFailureKeys(code).fix === undefined) return t(partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted })
-  return t(partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: imageFailureText(t, code, capabilities.has('eventsDeliveryStatus')) })
+  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }) }
+  const { message, fix } = imageFailureParts(t, code, capabilities.has('eventsDeliveryStatus'))
+  return { line: t(partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: message }), fix }
 })
 
 if (capabilities.has('imagesStatus')) {
@@ -52,7 +53,10 @@ if (capabilities.has('imagesStatus')) {
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-images__text">
       <NuxtLink to="/admin/system?tab=images" class="dash-images__link" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}</NuxtLink>
-      <p :id="causeId" class="dash-images__cause"><KestrelInlineCodeText :text="causeLine" /></p>
+      <div :id="causeId">
+        <p class="dash-images__cause"><KestrelInlineCodeText :text="cause.line" /></p>
+        <KestrelFixLine v-if="cause.fix" :fix="cause.fix" />
+      </div>
     </div>
   </div>
 </template>

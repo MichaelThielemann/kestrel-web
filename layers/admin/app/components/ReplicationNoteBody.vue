@@ -1,49 +1,62 @@
 <script setup lang="ts">
 import type { ReplicationNoteBody } from '../utils/replication-note-body'
+import { useT } from '#kestrel-admin/composables/useT'
 
+const { t } = useT()
 const props = defineProps<{ body: ReplicationNoteBody, summaryId?: string, compact?: boolean }>()
 
 const brief = computed(() => props.compact && props.body.brief)
-const paragraphs = computed(() => (brief.value ? [props.body.lead] : [props.body.lead, ...props.body.more]))
-const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !fact.copy) : props.body.facts))
+const message = computed(() => [props.body.lead, ...(brief.value ? [] : props.body.more), ...props.body.effects])
+const fix = computed(() => (brief.value ? undefined : props.body.fix))
 </script>
 
 <template>
-  <div :id="brief ? summaryId : undefined" class="replication-body">
-    <div :id="brief ? undefined : summaryId" class="replication-note__summary">
-      <p v-for="(text, n) in paragraphs" :key="n"><KestrelInlineCodeText :text="text" />{{ n < paragraphs.length - 1 ? ' ' : '' }}</p>
+  <div :id="compact ? summaryId : undefined" class="replication-body">
+    <div :id="compact ? undefined : summaryId" class="replication-note__summary">
+      <p v-for="(text, n) in message" :key="n"><KestrelInlineCodeText :text="text" />{{ n < message.length - 1 ? ' ' : '' }}</p>
     </div>
-    <dl v-if="facts.length" class="replication-body__facts">
-      <div v-for="fact in facts" :key="fact.label" class="replication-body__fact">
-        <dt>{{ brief ? fact.briefLabel ?? fact.label : fact.label }}</dt>
-        <dd>
-          <template v-if="fact.copy">
-            <KestrelReplicationCode :value="fact.value" />
-            <KestrelReplicationCopy :value="fact.value" :name="fact.label" />
+    <template v-if="compact">
+      <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
+    </template>
+    <template v-if="!compact">
+      <p v-for="(consequence, n) in body.consequences" :key="n" class="replication-body__warning">{{ consequence }}</p>
+    </template>
+    <KestrelFixLine v-if="fix" :fix="fix" />
+    <template v-if="!compact">
+      <dl v-if="body.facts.length" class="replication-body__facts">
+        <div v-for="fact in body.facts" :key="fact.label" class="replication-body__fact">
+          <dt>{{ fact.label }}</dt>
+          <dd>
+            <template v-if="fact.copy">
+              <KestrelReplicationCode :value="fact.value" />
+              <KestrelReplicationCopy :value="fact.value" :name="fact.label" />
+            </template>
+            <template v-else>{{ fact.value }}</template>
+          </dd>
+        </div>
+      </dl>
+      <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
+      <details v-if="body.procedure" class="replication-note__details replication-body__guide">
+        <summary class="replication-note__toggle" :aria-label="`${t('replication.note.guide')}: ${body.procedure.title}`">
+          <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
+          {{ t('replication.note.guide') }}
+        </summary>
+        <div class="replication-body__steps-box">
+          <h3 class="replication-body__title">{{ body.procedure.title }}</h3>
+          <template v-for="(list, l) in body.procedure.lists" :key="l">
+            <h4 v-if="list.heading" class="replication-body__heading">{{ list.heading }}</h4>
+            <ol class="replication-body__steps">
+              <li v-for="(step, s) in list.steps" :key="s">
+                <KestrelInlineCodeText :text="step.text" />
+                <div v-if="step.command" class="replication-body__command">
+                  <KestrelReplicationCommand :command="step.command" />
+                  <KestrelReplicationCopy :value="step.command" :name="body.procedure.name" />
+                </div>
+              </li>
+            </ol>
           </template>
-          <template v-else>{{ fact.value }}</template>
-        </dd>
-      </div>
-    </dl>
-    <p v-if="brief && body.briefWarning" class="replication-body__warning">{{ body.briefWarning }}</p>
-    <template v-if="!brief">
-      <p v-if="body.factsWarning" class="replication-body__warning">{{ body.factsWarning }}</p>
-      <template v-if="body.procedure">
-        <h3 class="replication-body__title">{{ body.procedure.title }}</h3>
-        <p v-for="(loss, n) in body.procedure.losses" :key="n" class="replication-body__warning">{{ loss }}</p>
-        <template v-for="(list, l) in body.procedure.lists" :key="l">
-          <h4 v-if="list.heading" class="replication-body__heading">{{ list.heading }}</h4>
-          <ol class="replication-body__steps">
-            <li v-for="(step, s) in list.steps" :key="s">
-              <KestrelInlineCodeText :text="step.text" />
-              <div v-if="step.command" class="replication-body__command">
-                <KestrelReplicationCommand :command="step.command" />
-                <KestrelReplicationCopy :value="step.command" :name="body.procedure.name" />
-              </div>
-            </li>
-          </ol>
-        </template>
-      </template>
+        </div>
+      </details>
     </template>
   </div>
 </template>
@@ -91,6 +104,13 @@ const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !f
       gap: var(--k-space-4);
       min-width: 0;
     }
+  }
+
+  &__steps-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--k-space-6);
+    padding-block-start: var(--k-space-6);
   }
 
   &__warning {

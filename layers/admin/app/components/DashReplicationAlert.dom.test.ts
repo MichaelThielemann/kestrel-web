@@ -47,7 +47,7 @@ describe('DashReplicationAlert', () => {
     expect(link.attributes('href')).toBe('/admin/system?tab=replication')
     expect(link.text()).toBe(en['replication.noteTitle_one'])
     const detail = wrapper.get(`#${link.attributes('aria-describedby') ?? 'missing'}`)
-    expect(detail.text()).toBe(en['replication.noteAction'])
+    expect(detail.text()).toBe(`${en['replication.noteAction']}${en['fix.label']}: ${en['replication.fix.support']}`)
     expect(link.element.contains(detail.element)).toBe(false)
     expect(wrapper.find('svg').exists()).toBe(true)
     wrapper.unmount()
@@ -86,7 +86,7 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'].split('. ')[0] + '.', en['replication.notes.unknown']])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'].split('. ')[0] + '.', `${en['replication.notes.unknown']}${en['fix.label']}: ${en['replication.fix.support']}`])
     expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['second'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
@@ -111,10 +111,18 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const detail = wrapper.get(`[id="${wrapper.get('a').attributes('aria-describedby') ?? 'missing'}"]`)
-    expect(detail.text()).toContain(en['replication.note.replicaKeptUntil'])
-    expect(detail.text()).toContain(en['replication.note.openFirst'])
+    expect(detail.text()).toContain(en['replication.note.untilRestart'])
+    expect(wrapper.find('dl').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('20261223T104816Z-ab')
     for (const selector of ['ol', 'h3', 'details', 'button']) expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows what a note says about stored content here too', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'x', notes: [{ code: 'restore-rejected', text: 'x' }] }) }))
+
+    const wrapper = await mountSuspended(DashReplicationAlert)
+    expect(wrapper.text()).toContain(en['replication.effect.restore-rejected'])
     wrapper.unmount()
   })
 

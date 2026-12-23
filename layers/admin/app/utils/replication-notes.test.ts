@@ -4,7 +4,7 @@ import { describeRestore } from '../../../../node_modules/@michaelthielemann/kes
 import { boundaryCast } from '#kestrel/cast'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { replicationNoteBody, type ReplicationNoteBody } from './replication-note-body'
+import { NOTE_PARTS, replicationNoteBody, type ReplicationNoteBody } from './replication-note-body'
 import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView, type ReplicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
@@ -64,40 +64,33 @@ describe('replication notes', () => {
     const body = (view: ReplicationNoteView) => replicationNoteBody((key, params) => [key, ...Object.values(params ?? {})].join(' '), view, (ms) => new Date(ms).toISOString())
     const steps = (b: ReplicationNoteBody) => (b.procedure?.lists ?? []).map((list) => [list.heading, list.steps.map((step) => step.command ?? step.text)])
 
-    it('states the moment of the data, then the generation and how long it is kept as facts to write down', async () => {
+    it('states the moment of the data, then the generation and how long it is kept as facts', async () => {
       const b = body(await note('2026-03-04T05:06:07.000Z', holding))
       expect(b.lead).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z')
       expect(b.facts).toEqual([
         { label: 'replication.generation', value: generation, copy: true },
-        { label: 'replication.note.keptUntil', briefLabel: 'replication.note.replicaKeptUntil', value: '2026-03-07T00:00:00.000Z', copy: false },
+        { label: 'replication.note.keptUntil', value: '2026-03-07T00:00:00.000Z', copy: false },
       ])
-      expect(b.factsWarning).toBe('replication.note.writeDown')
-      expect(b.brief).toBe(true)
+      expect([b.brief, b.untilRestart, b.fix]).toEqual([true, 'replication.note.untilRestart', undefined])
     })
 
-    it('gives one numbered list for a disk that survives and one for an ephemeral disk, which copies the command first', async () => {
+    it('says what restoring loses outside the guide, which has one list per kind of disk', async () => {
       const b = body(await note(null, holding))
-      expect(b.lead).toBe('replication.notes.replica-unused')
-      expect(b.procedure?.losses).toEqual(['replication.replicaUnused.loses'])
+      expect(b.consequences).toEqual(['replication.replicaUnused.loses'])
       expect(steps(b)).toEqual([
-        ['replication.note.sameDisk', ['replication.replicaUnused.same1', 'replication.replicaUnused.same2', 'replication.replicaUnused.same3']],
+        ['replication.note.sameDisk', ['replication.replicaUnused.same0', 'replication.replicaUnused.same1', 'replication.replicaUnused.same2', 'replication.replicaUnused.same3']],
         ['replication.note.ephemeralDisk', ['replication.replicaUnused.ephemeral0', 'replication.replicaUnused.ephemeral1', `kestrel restore --generation ${generation}`]],
       ])
       expect(b.procedure?.name).toBe('replication.note.commandFor replication.replicaUnused.title')
-      expect(b.factsWarning).toBe('replication.note.writeDown')
-      expect(b.briefWarning).toBe('replication.note.openFirst')
-      expect(b.facts[1]?.briefLabel).toBe('replication.note.replicaKeptUntil')
     })
 
-    it('says that the replica could not be checked, when to restore from it, and to write the steps down', async () => {
+    it('says that the replica could not be checked, what a restore loses, and when to restore from it', async () => {
       const b = body(await note('2026-03-04T05:06:07.000Z', unreachable))
       expect(b.more).toEqual(['replication.replicaUnused.unchecked'])
-      expect(b.facts).toEqual([])
-      expect(b.factsWarning).toBe('replication.note.writeDownSteps')
-      expect(b.briefWarning).toBe('replication.note.openFirst')
+      expect([b.facts, b.consequences, b.untilRestart]).toEqual([[], ['replication.replicaUnused.loses'], 'replication.note.untilRestart'])
       expect(steps(b)).toEqual([
-        ['replication.note.sameDisk', ['replication.replicaUnused.check1', 'replication.replicaUnused.check2', 'replication.replicaUnused.checkRestore', 'replication.replicaUnused.check3']],
-        ['replication.note.ephemeralDisk', ['replication.replicaUnused.check1', 'replication.replicaUnused.ephemeral1', 'replication.replicaUnused.checkEphemeral']],
+        ['replication.note.sameDisk', ['replication.note.noteSteps', 'replication.replicaUnused.check1', 'replication.replicaUnused.check2', 'replication.replicaUnused.checkRestore', 'replication.replicaUnused.check3']],
+        ['replication.note.ephemeralDisk', ['replication.note.noteSteps', 'replication.replicaUnused.check1', 'replication.replicaUnused.ephemeral1', 'replication.replicaUnused.checkEphemeral']],
       ])
     })
 
@@ -105,10 +98,10 @@ describe('replication notes', () => {
       expect(body(await note('2026-03-04T05:06:07.973Z', holding)).lead).toBe('replication.notes.replica-unused.at 2026-03-04T05:06:07.000Z')
     })
 
-    it('points to the technical details for a note it cannot read', () => {
+    it('points to the technical details for a note it cannot read, with what the restore loses beside the fix', () => {
       const b = body(replicationNoteView('replica-unused', 'something else'))
       expect([b.lead, ...b.more]).toEqual(['replication.notes.replica-unused', 'replication.replicaUnused.details'])
-      expect(b.procedure).toBeUndefined()
+      expect([b.fix, b.consequences, b.procedure]).toEqual(['replication.fix.replica-unused', ['replication.replicaUnused.loses'], undefined])
     })
   })
 
@@ -125,13 +118,13 @@ describe('replication notes', () => {
 
     it.each([
       ['en', en, ['Stop the server.', 'Move the database with its `-wal` and `-shm` somewhere else.', `Rename \`${kept}\` and, if present, \`${kept}-wal\` to the old names.`, 'Start the server.']],
-      ['de', de, ['Stoppen Sie den Server.', 'Verschieben Sie die Datenbank samt `-wal` und `-shm` an einen anderen Ort.', `Benennen Sie \`${kept}\` und, falls vorhanden, \`${kept}-wal\` auf die alten Namen um.`, 'Starten Sie den Server.']],
+      ['de', de, ['Server stoppen.', 'Datenbank samt `-wal` und `-shm` an einen anderen Ort verschieben.', `\`${kept}\` und, falls vorhanden, \`${kept}-wal\` auf die alten Namen umbenennen.`, 'Server starten.']],
     ])('names in %s the kept file, to copy and in the steps, the database moved away before it takes its name', (_lang, catalog, expected) => {
       const b = bodyIn(catalog, `replication/sqlite: ${applied(kept)}`)
       expect(b.facts.map((fact) => [fact.value, fact.copy])).toEqual([[kept, true]])
       expect(all(b)).toEqual(expected)
-      expect(b.procedure?.losses).toHaveLength(1)
-      expect(b.factsWarning).toBe(catalog['replication.note.writeDownSteps'])
+      expect(b.consequences).toEqual([catalog['replication.restoreApplied.loses']])
+      expect(b.untilRestart).toBe(catalog['replication.note.untilRestart'])
     })
 
     it.each([
@@ -139,36 +132,57 @@ describe('replication notes', () => {
       ['is worded in a way this admin does not know', 'the former database now lives at /srv/kestrel.db.previous-1'],
     ])('names no kept file and gives no way back when the note says %s', (_name, text) => {
       const b = bodyIn(en, text)
-      expect([b.facts, b.procedure, b.factsWarning, b.more]).toEqual([[], undefined, undefined, []])
+      expect([b.facts, b.procedure, b.untilRestart, b.consequences, b.more]).toEqual([[], undefined, undefined, [], []])
       expect(b.lead).toBe(en['replication.notes.restore-applied'])
     })
   })
 
-  describe('the body of the other long notes', () => {
+  describe('the parts of the other notes', () => {
     const body = (code: string, catalog: typeof en) => replicationNoteBody((key) => new Map(Object.entries(catalog)).get(key) ?? key, replicationNoteView(code, ''), String)
     const all = (b: ReplicationNoteBody) => (b.procedure?.lists ?? []).flatMap((list) => list.steps)
+    const withPart = (part: 'effect' | 'fix') => codes.filter((code) => new Map(Object.entries(NOTE_PARTS)).get(code)?.[part] === true)
 
-    it.each([['en', en], ['de', de]])('gives in %s one list that names the version to pass, for the disk the note can occur on', (_lang, catalog) => {
+    it('keeps what a note says about stored content in the message, on every page', () => {
+      expect(withPart('effect')).toEqual(['restore-prepared', 'restore-rejected', 'wal-lost', 'earlier-loss', 'sync-behind'])
+      for (const catalog of [en, de]) {
+        for (const code of withPart('effect')) {
+          const text = new Map(Object.entries(catalog)).get(`replication.effect.${code}`)
+          expect(text).toBeDefined()
+          expect(body(code, catalog).effects).toEqual([text])
+        }
+      }
+    })
+
+    it('names a fix apart from the message only where one is likely to help', () => {
+      expect(withPart('fix')).toEqual(['restore-rejected', 'wal-lost', 'earlier-loss', 'files-check-failed', 'empty-start', 'other-writer', 'lock-check-failed', 'lock-lost'])
+      for (const code of codes.filter((c) => !['replica-unused', 'restore-applied', 'restore-superseded'].includes(c))) {
+        expect(body(code, en).fix).toBe(withPart('fix').includes(code) ? new Map(Object.entries(en)).get(`replication.fix.${code}`) : undefined)
+      }
+    })
+
+    it('words no message and no fix as a request', () => {
+      const requests = Object.entries(de).filter(([key, text]) => /^replication\.(notes|effect|fix|replicaUnused|restoreApplied|restoreSuperseded|note)\.|^images\.(failure|fix)/.test(key) && /\b\p{Lu}\p{L}+en Sie\b|[Bb]itte|Platte|hinweis weg/u.test(text))
+      expect(requests).toEqual([])
+    })
+
+    it.each([['en', en], ['de', de]])('says in %s which restore was applied, what preparing the backup again replaces, and how', (_lang, catalog) => {
       const b = body('restore-superseded', catalog)
       expect(b.more.join(' ')).toContain('`.restore-superseded-<')
+      expect(b.consequences).toEqual([catalog['replication.restoreSuperseded.loses']])
+      expect(b.untilRestart).toBe(catalog['replication.note.untilRestart'])
       expect(b.procedure?.lists.map((list) => [list.heading, list.steps.length])).toEqual([[undefined, 2]])
       expect(all(b)[0]?.text).toContain('`backup.restore`')
       expect(all(b)[0]?.text).toContain('`key`')
       expect(all(b)[0]?.text).toContain('`backup.listVersions`')
-      expect(all(b).map((step) => step.command)).toEqual([undefined, undefined])
-      expect(b.procedure?.losses).toHaveLength(1)
-      expect(b.factsWarning).toBe(catalog['replication.note.writeDownSteps'])
     })
 
-    it('sets the first sentence of any other note apart and keeps the rest complete', () => {
-      const b = body('wal-lost', en)
-      expect(`${b.lead} ${b.more.join(' ')}`).toBe(en['replication.notes.wal-lost'])
-      expect(b.lead.endsWith('.')).toBe(true)
+    it('sets the first sentence of a longer message apart and keeps the rest complete', () => {
+      const b = body('empty-start', en)
+      expect(`${b.lead} ${b.more.join(' ')}`).toBe(en['replication.notes.empty-start'])
       expect(b.more).toHaveLength(1)
-      expect([b.brief, b.procedure, b.facts]).toEqual([false, undefined, []])
     })
 
-    it('cuts only the notes listed for it to their first sentence, any other is shown whole', () => {
+    it('leaves a short place without the rest and the fix only for the notes listed for it', () => {
       const cut = codes.filter((code) => !['replica-unused', 'restore-applied', 'restore-superseded'].includes(code) && body(code, en).brief)
       expect(cut).toEqual(['restore-rejected', 'files-check-failed', 'empty-start', 'lock-check-failed'])
       expect(['lock-lost', 'earlier-loss', 'sync-behind', 'wal-lost'].filter((code) => body(code, en).brief)).toEqual([])

@@ -105,13 +105,21 @@ describe('SystemImagesFailures', () => {
       await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
 
       const cells = wrapper.findAll('tbody tr .images-failures__error')
-      expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.text())).toEqual([
-        `${en['images.failure.render-timeout']} ${en['images.fixEditor.render-timeout']}`,
-        `${en['images.failure.undecodable']} ${en['images.fixEditor.undecodable']}`,
-        `${en['images.failure.storage-write-failed']} ${en['images.fixAsk']}`,
+      expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.get('p').text())).toEqual([
+        en['images.failure.render-timeout'],
+        en['images.failure.undecodable'],
+        en['images.failure.storage-write-failed'],
         en['images.failureGeneric'],
         en['images.failureGeneric'],
         en['images.failureGeneric'],
+      ])
+      expect(cells.map((cell) => cell.find('.fix-line').exists() ? cell.get('.fix-line').text() : '')).toEqual([
+        `${en['fix.label']}: ${en['images.fixEditor.render-timeout']}`,
+        `${en['fix.label']}: ${en['images.fixEditor.undecodable']}`,
+        `${en['fix.label']}: ${en['images.fixAsk']}`,
+        '',
+        '',
+        '',
       ])
       expect(cells[1]!.get('details code').text()).toBe('Input image exceeds pixel limit')
       expect(cells[2]!.find('details').exists()).toBe(false)
@@ -224,17 +232,17 @@ describe('SystemImagesFailures', () => {
       schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [failure('render-over-memory', 'large')] } })
 
-      const summary = wrapper.get('.replication-note__summary').text()
-      expect(summary).toBe(`${en['images.failure.render-over-memory']} ${plain(en['images.fix.render-over-memory'])}`)
-      expect(wrapper.get('.replication-note__summary code').text()).toBe('isolation.memoryLimitMb')
+      expect(wrapper.get('.replication-note__summary').text()).toBe(en['images.failure.render-over-memory'])
+      expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${plain(en['images.fix.render-over-memory'])}`)
+      expect(wrapper.get('.fix-line code').text()).toBe('isolation.memoryLimitMb')
     })
 
     it('says to everybody else how to replace the file', async () => {
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [failure('render-over-memory', 'large')] } })
 
-      const summary = wrapper.get('.replication-note__summary').text()
-      expect(summary).toContain(en['images.fixEditor.render-over-memory'])
-      expect(summary).not.toContain('memoryLimitMb')
+      const fix = wrapper.get('.fix-line').text()
+      expect(fix).toContain(en['images.fixEditor.render-over-memory'])
+      expect(fix).not.toContain('memoryLimitMb')
     })
   })
 

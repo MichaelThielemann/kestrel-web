@@ -190,7 +190,7 @@ describe('SystemReplication', () => {
     expect(alert.text()).toContain(en['replication.noteTitle_other'].replace('{n}', '3'))
     expect(alert.findAll('.replication-note__summary').map((p) => p.text())).toEqual([
       en['replication.notes.empty-start'],
-      en['replication.notes.sync-behind'],
+      `${en['replication.notes.sync-behind']} ${en['replication.effect.sync-behind']}`,
       en['replication.notes.unknown'],
     ])
     expect(alert.findAll('details code').map((c) => c.text())).toEqual(notes.map((n) => n.text))
@@ -212,11 +212,17 @@ describe('SystemReplication', () => {
     expect(alert.attributes('role')).toBe('note')
     expect(wrapper.get('.replication__announce[role="status"]').text()).toBe(en['replication.errorTitle_one'])
     expect(alert.get('dd code').text()).toBe(generation)
-    expect(alert.get('h3').text()).toBe(en['replication.replicaUnused.title'])
+    const guide = alert.get('details.replication-body__guide')
+    expect(guide.attributes('open')).toBeUndefined()
+    expect(guide.get('summary').text()).toBe(en['replication.note.guide'])
+    expect(guide.get('h3').text()).toBe(en['replication.replicaUnused.title'])
     expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
-    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([3, 3])
+    expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([4, 3])
     expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
-    expect(alert.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(alert.text().indexOf(en['replication.note.sameDisk']))
+    for (const key of ['replication.replicaUnused.loses', 'replication.note.untilRestart'] as const) {
+      expect(alert.text()).toContain(en[key])
+      expect(guide.text()).not.toContain(en[key])
+    }
     expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(expect.arrayContaining([
       en['replication.note.copy'].replace('{name}', en['replication.generation']),
       en['replication.note.copy'].replace('{name}', en['replication.note.commandFor'].replace('{title}', en['replication.replicaUnused.title'])),
