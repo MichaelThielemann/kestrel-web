@@ -26,6 +26,7 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/MediaCropRatio.vue': 'the crop editor holds it and registers',
   'components/MediaDeleteDialog.vue': 'it only confirms an action',
   'components/MediaDetail.vue': 'the record\'s form holds it and registers',
+  'components/MediaFilterControls.vue': 'a search, filter, selection or view switch',
   'components/MediaItemCheck.vue': 'a search, filter, selection or view switch',
   'components/MediaPathBar.vue': 'a search, filter, selection or view switch',
   'components/MediaTable.vue': 'a search, filter, selection or view switch',
