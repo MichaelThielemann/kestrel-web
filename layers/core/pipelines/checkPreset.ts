@@ -336,9 +336,16 @@ const IMAGE_VARIANT_LANE = "variants";
 const PUBLISH_LANE = "publish";
 const PUBLISH_PAGE_PIPELINE = "publishPage";
 
-const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
+/** The events the standard modules raise on their own, outside any `events.emit` step, keyed by module. */
+export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
+  "@michaelthielemann/kestrel-authn-multi": ["user.passwordSet"],
+  "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale"],
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
+  "@michaelthielemann/kestrel-mfa-totp": ["user.secondFactorReset"],
+  "@michaelthielemann/kestrel-migrations-default": ["migrations.applied"],
   "@michaelthielemann/kestrel-site-default": ["site.pathsMoved"],
+  "@michaelthielemann/kestrel-transfer-default": ["transfer.finished", "transfer.failed"],
+  "@michaelthielemann/kestrel-workflow-default": ["workflow.due"],
 };
 
 /** The event-triggered pipelines the `eventsQueue` module's relay may keep in the request; see `relayPipelinesFor`. */

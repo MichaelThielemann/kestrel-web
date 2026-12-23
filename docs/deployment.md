@@ -745,7 +745,9 @@ next sign-in. Its roles stay as they are and no account
 is created: a name no account has changes nothing. Each pair applies once; a restart with the same pair leaves a
 password or a second factor set since alone, so a forgotten variable does not undo the new factor. While the variables
 are set, every start reports the boot warning `recovery-set`, listed with the other boot warnings and logged. The start that applies them logs a warning per change that names the
-account and its id; there is no audit entry for it. One variable without the other stops the config from loading, naming the
+account and its id. With the `audit` feature each change is also an entry under the identity `recovery` (§11, "Security
+events"), and with `inbox` the account finds a message about it after signing in. The entry is written once the server
+has started; without `eventsQueue` a process that ends before that leaves only the log line. One variable without the other stops the config from loading, naming the
 missing one; a hash that is not a password hash stops the start with the module's config error `recovery.passwordHash: invalid_format`.
 
 Make the hash on your own machine, so the password never reaches the server. It must meet `minPasswordLength`
@@ -2091,6 +2093,7 @@ the layer resolves it (§7, "Client address"):
 | `auth.secondFactorRequested` (with `mfa`) | a sign-in with the right password stopped to ask for the second-factor code, for setting one up or for an enrollment code the request did not carry, with the attempted username as for `auth.failed`; a sign-in with a second factor leaves this entry and no `auth.failed` |
 | `access.denied`, `access.rateLimited` | a 403 or 429 kestrel answered, with pipeline, step and code; a request the layer's IP allowlist refused never reaches kestrel and leaves no entry |
 | `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`, `user.secondFactorReset` (with `mfa`) | an account changed, with the acting identity and the account it concerns |
+| `user.passwordSet`, `user.secondFactorReset` (with `mfa`) under the identity `recovery` | a start applied `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` to an account (§7, "Locked-out administrator"), with the account's id in `params.id` and no client address |
 | `user.passwordSet`, `user.secondFactorReset` (with `mfa`) under the identity `cli` | `kestrel user set-password` or `kestrel user reset-mfa` changed an account with the server stopped (§7, "Locked-out administrator"), with the account's id in `params.id` and no client address. A command that cannot write the entry still changes the account and says so on standard error |
 | `user.auditAnonymizeRetried`, `user.revisionsReassignRetried` (with `revisions`) | a caller with `users.manage` re-ran the audit anonymisation or the revision author reassignment of a deleted user (§4 of the consuming guide), with the acting identity but neither the deleted user's id nor any other param |
 

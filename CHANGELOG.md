@@ -556,6 +556,8 @@
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
+- A start that applies `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH` leaves an audit entry under the
+  identity `recovery` and, with `inbox`, a message for the account.
 - The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again
