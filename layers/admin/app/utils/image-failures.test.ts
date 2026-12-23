@@ -50,8 +50,30 @@ describe('image failure messages', () => {
     expect(imageFailureText(echo, 'render-over-memory', true)).toBe('images.failure.render-over-memory images.fix.render-over-memory')
   })
 
-  it('ends the cause with the sentence that an administrator can fix it for everybody else', () => {
-    expect(imageFailureText(echo, 'render-over-memory', false)).toBe('images.failure.render-over-memory images.fixAsk')
+  it('ends the cause with the sentence that an administrator can fix it where the file is not at fault', () => {
+    expect(imageFailureText(echo, 'storage-write-failed', false)).toBe('images.failure.storage-write-failed images.fixAsk')
+  })
+
+  const ofTheFile = ['content-mismatch', 'render-failed', 'render-over-memory', 'undecodable']
+
+  it('tells an editor how to replace the file where the fault can be in the file, without naming a setting', () => {
+    expect(specific.filter((code) => imageFailureKeys(code).editorFix !== undefined).sort()).toEqual(ofTheFile)
+    for (const texts of catalogs) expect(ofTheFile.filter((code) => (texts.get(imageFailureKeys(code).editorFix ?? '') ?? '`').includes('`'))).toEqual([])
+    expect(imageFailureText(echo, 'undecodable', false)).toBe('images.failure.undecodable images.fixEditor.undecodable')
+  })
+
+  it.each(['render-over-memory', 'render-timeout', 'undecodable'])('asks for a restart where the fix of %s is a setting', (code) => {
+    expect(new Map(Object.entries(en)).get(imageFailureKeys(code).fix ?? '')).toContain('restart the server')
+    expect(new Map(Object.entries(de)).get(imageFailureKeys(code).fix ?? '')).toContain('starten Sie den Server neu')
+  })
+
+  it('asks for no retry where the file has to be replaced', () => {
+    expect(en['images.fix.render-failed']).not.toMatch(/retry/i)
+    expect(de['images.fix.render-failed']).not.toMatch(/versuch/i)
+  })
+
+  it('words the unknown cause without repeating that nothing was generated', () => {
+    expect([en['images.failureGeneric'], de['images.failureGeneric']]).toEqual(['Cause unknown.', 'Ursache unbekannt.'])
   })
 
   it.each([true, false])('gives an unknown failure no ending (may change the system: %s)', (canFix) => {

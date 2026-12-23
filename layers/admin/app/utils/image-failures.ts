@@ -6,20 +6,24 @@ type ImageFailureCode = NonNullable<ImagesFailedVariant['code']>
 export interface ImageFailureKeys {
   cause: string
   fix?: string
+  /** What somebody does who may only change the file, where the fault can be in the file. */
+  editorFix?: string
 }
 
 const keys = (code: ImageFailureCode): ImageFailureKeys => ({ cause: `images.failure.${code}`, fix: `images.fix.${code}` })
+
+const fileKeys = (code: ImageFailureCode): ImageFailureKeys => ({ ...keys(code), editorFix: `images.fixEditor.${code}` })
 
 const GENERIC: ImageFailureKeys = { cause: 'images.failureGeneric' }
 
 /** The catalog keys of the message of every failure code kestrel reports; `unknown` reads as the generic message. The type makes the list follow the codes of the API. */
 export const IMAGE_FAILURE_KEYS: Readonly<Record<ImageFailureCode, ImageFailureKeys>> = {
-  'undecodable': keys('undecodable'),
+  'undecodable': fileKeys('undecodable'),
   'render-timeout': keys('render-timeout'),
-  'content-mismatch': keys('content-mismatch'),
+  'content-mismatch': fileKeys('content-mismatch'),
   'render-crashed': keys('render-crashed'),
-  'render-over-memory': keys('render-over-memory'),
-  'render-failed': keys('render-failed'),
+  'render-over-memory': fileKeys('render-over-memory'),
+  'render-failed': fileKeys('render-failed'),
   'empty-render': keys('empty-render'),
   'storage-write-failed': keys('storage-write-failed'),
   'attempts-exhausted': keys('attempts-exhausted'),
@@ -35,8 +39,8 @@ export function imageFailureKeys(code: string | null | undefined): ImageFailureK
   return typeof code === 'string' && isFailureCode(code) ? IMAGE_FAILURE_KEYS[code] : GENERIC
 }
 
-/** The message for a failed variant's code: its cause, then the fix for who may change the system, else that an administrator can fix it. */
+/** The message for a failed variant's code: its cause, then the fix for who may change the system, else what replacing the file solves or that an administrator can fix it. */
 export function imageFailureText(t: (key: string) => string, code: string | null | undefined, canFix: boolean): string {
-  const { cause, fix } = imageFailureKeys(code)
-  return fix === undefined ? t(cause) : `${t(cause)} ${t(canFix ? fix : 'images.fixAsk')}`
+  const { cause, fix, editorFix } = imageFailureKeys(code)
+  return fix === undefined ? t(cause) : `${t(cause)} ${t(canFix ? fix : editorFix ?? 'images.fixAsk')}`
 }

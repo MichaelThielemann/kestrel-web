@@ -20,12 +20,12 @@ interface Wording {
 const wordings: Record<string, Wording> = {
   IMAGE_FAILURE_CODES: {
     keysOf: (code) => {
-      const { cause, fix } = imageFailureKeys(code)
+      const { cause, fix, editorFix } = imageFailureKeys(code)
       if (code === 'unknown') return [cause]
       if (cause !== `images.failure.${code}`) return []
-      return fix === undefined ? [cause] : [cause, fix]
+      return [cause, fix, editorFix].filter((key) => key !== undefined)
     },
-    belongs: (key) => key.startsWith('images.failure.') || key.startsWith('images.fix.'),
+    belongs: (key) => key.startsWith('images.failure.') || key.startsWith('images.fix.') || key.startsWith('images.fixEditor.'),
   },
   REPLICATION_NOTE_CODES: {
     keysOf: (code) => [...new Set([replicationNoteView(code, '').summaryKey, replicationNoteView(code, DATA_TIME).summaryKey])].filter((key) => key === `replication.notes.${code}` || key === `replication.notes.${code}.at`),

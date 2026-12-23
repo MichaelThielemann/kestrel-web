@@ -108,7 +108,7 @@ describe('SystemImagesFailures', () => {
       const cells = wrapper.findAll('tbody tr .images-failures__error')
       expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.text())).toEqual([
         forSize('a', `${en['images.failure.render-timeout']} ${en['images.fixAsk']}`),
-        forSize('b', `${en['images.failure.undecodable']} ${en['images.fixAsk']}`),
+        forSize('b', `${en['images.failure.undecodable']} ${en['images.fixEditor.undecodable']}`),
         forSize('c', `${en['images.failure.storage-write-failed']} ${en['images.fixAsk']}`),
         forSize('d', en['images.failureGeneric']),
         forSize('e', en['images.failureGeneric']),
@@ -230,11 +230,11 @@ describe('SystemImagesFailures', () => {
       expect(wrapper.get('.replication-note__summary code').text()).toBe('isolation.memoryLimitMb')
     })
 
-    it('says to everybody else that an administrator can fix it', async () => {
+    it('says to everybody else how to replace the file', async () => {
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [failure('render-over-memory', 'large')] } })
 
       const summary = wrapper.get('.replication-note__summary').text()
-      expect(summary).toContain(en['images.fixAsk'])
+      expect(summary).toContain(en['images.fixEditor.render-over-memory'])
       expect(summary).not.toContain('memoryLimitMb')
     })
   })

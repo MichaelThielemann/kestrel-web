@@ -53,13 +53,13 @@ describe('DashImagesFailedAlert', () => {
     wrapper.unmount()
   })
 
-  it('tells everybody else that an administrator can fix it, without the setting name', async () => {
+  it('tells everybody else to replace the file, without the setting name', async () => {
     state.capabilities = IMAGES
     answer(status(1, [failed('render-over-memory', 'b')]))
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     expect(wrapper.get('a').text()).toBe(en['images.dashFailed_one'])
-    expect(wrapper.text()).toContain(en['images.fixAsk'])
+    expect(wrapper.text()).toContain(en['images.fixEditor.render-over-memory'])
     expect(wrapper.text()).not.toContain('memoryLimitMb')
     wrapper.unmount()
   })
