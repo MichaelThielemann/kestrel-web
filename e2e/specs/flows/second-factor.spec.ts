@@ -35,7 +35,7 @@ async function setUp(page: Page): Promise<string> {
   await expect(page.getByRole("img", { name: "QR-Code für Ihre Authenticator-App" })).toBeVisible();
   const secret = (await page.locator(".login-factor__secret").textContent())?.replace(/\s/g, "") ?? "";
   await page.getByLabel("Code", { exact: true }).fill(totpNow(secret));
-  await page.getByRole("button", { name: "Bestätigen und anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Wiederherstellungscodes aufbewahren" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(10);
   adminRecoveryCodes = (await page.getByRole("listitem").allTextContents()).map((code) => code.trim());

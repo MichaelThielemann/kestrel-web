@@ -3,12 +3,14 @@ import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useOwnSessions } from '#kestrel-admin/composables/useOwnSessions'
+import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import type { SessionConfirm } from '../utils/session-confirm'
 
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useT()
+const { formatDateTime } = useAdminFormat()
 const toast = useToast()
 const { sessions, state, loadError, load, reset, end, endOthers } = useOwnSessions()
 const listEl = ref<HTMLElement | null>(null)
@@ -96,7 +98,7 @@ async function run() {
             <span v-else class="sessions__unknown" data-test="session-unknown">{{ t('account.sessions.unknown') }}</span>
           </span>
           <span class="sessions__tag"><KestrelUiBadge v-if="s.current" variant="info" data-test="session-current">{{ t('account.sessions.current') }}</KestrelUiBadge></span>
-          <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
+          <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" :aria-label="s.current ? undefined : t('account.sessions.endLabel', { when: formatDateTime(s.createdAt) })" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
         </li>
       </ul>
       <p v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</p>

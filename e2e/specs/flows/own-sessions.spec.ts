@@ -40,14 +40,14 @@ test("an account lists its sessions, ends one, ends the others and signs itself 
   expect(foreign.status()).toBe(404);
   expect((await api.get("/api/me", { headers: { authorization: `Bearer ${otherToken}` } })).status()).toBe(200);
 
-  await dialog.locator(".sessions__item:not([data-current])").first().getByRole("button", { name: "Sitzung beenden" }).click();
-  await page.getByRole("dialog", { name: "Diese Sitzung beenden?" }).getByRole("button", { name: "Sitzung beenden" }).click();
+  await dialog.locator(".sessions__item:not([data-current])").first().getByRole("button", { name: /^Beenden: Sitzung vom / }).click();
+  await page.getByRole("dialog", { name: "Diese Sitzung beenden?" }).getByRole("button", { name: "Beenden", exact: true }).click();
   await expect(dialog.locator(".sessions__item")).toHaveCount(2);
   const statuses = await Promise.all([second, third].map(async (token) => (await api.get("/api/me", { headers: { authorization: `Bearer ${token}` } })).status()));
   expect(statuses.sort()).toEqual([200, 401]);
 
-  await dialog.getByRole("button", { name: "Alle anderen Sitzungen beenden" }).click();
-  await page.getByRole("dialog", { name: "Alle anderen Sitzungen beenden?" }).getByRole("button", { name: "Alle anderen Sitzungen beenden" }).click();
+  await dialog.getByRole("button", { name: "Alle anderen beenden" }).click();
+  await page.getByRole("dialog", { name: "Alle anderen Sitzungen beenden?" }).getByRole("button", { name: "Alle anderen beenden" }).click();
   await expect(dialog.locator(".sessions__item")).toHaveCount(1);
   await expect(dialog.getByText("Es sind keine weiteren Sitzungen aktiv.")).toBeVisible();
   expect((await api.get("/api/me", { headers: { authorization: `Bearer ${otherToken}` } })).status()).toBe(200);

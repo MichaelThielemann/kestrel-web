@@ -35,7 +35,7 @@ test("a save after the session expired keeps the editor's input and goes through
   const refused = await submitSave(page);
   expect(refused.status()).toBe(401);
 
-  const signInLink = page.getByRole("link", { name: "Anmeldung in neuem Tab öffnen" });
+  const signInLink = page.getByRole("link", { name: "In neuem Tab anmelden" });
   const notice = page.getByRole("alert").filter({ has: signInLink });
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut speichern");
