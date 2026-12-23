@@ -47,6 +47,12 @@ describe('readableValues', () => {
     expect(text).toBe('Knöpfe:\n  1.\n    Beschriftung: Los\n    Groß: field.boolean.no\n\neditor.conflictBlocks:\n  Kopfbereich\n    Überschrift: Hallo')
   })
 
+  it('names the default of a block field that is not stored, as the editor shows it', () => {
+    const notice: SerializedBlock = { name: 'notice', label: 'Hinweis', fields: { dated: field('boolean', { label: 'Datum', default: true }), heading: field('text', { label: 'Titel', default: 'Neues' }) } }
+    expect(readableValues({ content: [{ id: 'b1', type: 'notice', props: { heading: null } }] }, { ...context, blocks: [notice] }))
+      .toBe('editor.conflictBlocks:\n  Hinweis\n    Datum: field.boolean.yes')
+  })
+
   it('names the parts of the search settings', () => {
     expect(readableValues({ seo: { title: 'Titel', noindex: true } }, context))
       .toBe('seo.sectionLabel:\n  seo.metaTitle: Titel\n  seo.noindexLabel: field.boolean.yes')

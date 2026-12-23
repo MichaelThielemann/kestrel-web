@@ -2305,6 +2305,8 @@
   of a repeater has to be stored. A default that is empty, or a date range without both ends, does not count. The
   conditions of required props read the default of a prop that is not stored, as the editor does. A reader of the
   content API can get a block without a required prop: the default is not in the answer.
+- Admin: the block structure, the conflict dialog, the source text beside a translation and the text of unsaved changes
+  show the default of a block field that is not stored; the conflict dialog called it empty.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload

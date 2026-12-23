@@ -10,6 +10,15 @@ const t = catalogTranslate('en')
 const DEFS: Record<string, SerializedBlock> = {
   quote: { name: 'quote', label: 'Quote', fields: { body: { type: 'text', label: 'Quotation', required: false, unique: false } } },
   callout: { name: 'callout', label: 'Callout', fields: { body: { type: 'text', label: 'Message', required: false, unique: false } } },
+  notice: {
+    name: 'notice',
+    label: 'Notice',
+    fields: {
+      heading: { type: 'text', label: 'Heading', required: true, unique: false, default: 'News' },
+      dated: { type: 'boolean', label: 'Show the date', required: false, unique: false, default: true },
+      note: { type: 'text', label: 'Note', required: false, unique: false },
+    },
+  },
   prose: { name: 'prose', label: 'Text', fields: { body: { type: 'richtext', label: 'Body', required: false, unique: false } } },
 }
 
@@ -37,6 +46,14 @@ describe('blockConflictRows', () => {
     const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Mine')] }, { blocks: [block('callout', 'Theirs')] }).choose
     expect(row?.stored).toBe('Type: Callout; Message: Theirs')
     expect(row?.mine).toBe('Type: Quote; Quotation: Mine')
+  })
+
+  it('shows the default of a prop a version does not store, but an emptied one as empty', () => {
+    const notice = (props: Record<string, unknown>) => ({ blocks: [{ id: 'a', type: 'notice', props }] })
+    const [row] = rows(notice({}), notice({ dated: false }), notice({ heading: 'Theirs' })).choose
+    expect(row).toMatchObject({ label: 'Notice – News (position 1)', stored: 'Show the date: Yes; Heading: Theirs', mine: 'Show the date: No; Heading: News' })
+    const [emptied] = rows(notice({}), notice({ dated: false, heading: null }), notice({ heading: 'Theirs' })).choose
+    expect(emptied?.mine).toBe('Show the date: No; Heading: (empty)')
   })
 
   it('writes the visibility of a block with its label, like the other differences', () => {

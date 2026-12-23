@@ -36,6 +36,12 @@ describe('sourceOnlyBlocks', () => {
     expect(sourceOnlyBlocks(t, 'en', source, own, byName).map((row) => row.id)).toEqual(['b'])
   })
 
+  it('gives the default of a prop the source does not store, as its page shows it', () => {
+    const defaulted = { notice: { name: 'notice', label: 'Notice', fields: { heading: { type: 'text', required: false, unique: false, default: 'News' } } } } satisfies Record<string, SerializedBlock>
+    const [row] = sourceOnlyBlocks(t, 'en', [{ id: 'n', type: 'notice', props: {} }], [], defaulted)
+    expect(row).toMatchObject({ excerpt: 'News', text: 'News' })
+  })
+
   it('lists nothing when the source holds no blocks', () => {
     expect(sourceOnlyBlocks(t, 'en', null, [], byName)).toEqual([])
   })

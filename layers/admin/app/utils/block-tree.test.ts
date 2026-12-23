@@ -186,6 +186,13 @@ describe('blockExcerpt', () => {
     expect(blockExcerpt(row({ heading: long }), def, true)).toBe(long)
   })
 
+  it('reads the default of a prop that is not stored, as the site shows it, but not of an emptied one', () => {
+    const { heading, ...others } = def.fields
+    const defaulted = { ...def, fields: { ...others, heading: { ...heading!, default: 'News' } } }
+    expect(blockExcerpt(row({}), defaulted)).toBe('News')
+    expect(blockExcerpt(row({ heading: null }), defaulted)).toBe('')
+  })
+
   it('is empty without text content, a definition or a string prop', () => {
     expect(blockExcerpt(row({ image: 'm1', heading: 3 }), def)).toBe('')
     expect(blockExcerpt(row({ heading: 'Hello' }), undefined)).toBe('')

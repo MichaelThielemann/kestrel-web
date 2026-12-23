@@ -3,6 +3,7 @@ import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from './block-tree'
 import { blockExcerpt, blockTypeLabel } from './block-tree'
+import { withPropDefaults } from './edit-form'
 import { asBlocks } from './revision-normalize'
 import { sourceText } from './translation-source'
 import type { Translate } from '../actions/types'
@@ -52,7 +53,7 @@ export function sourceOnlyBlocks(
   walk(asBlocks(source), (block) => {
     if (block.id === undefined || ownIds.has(block.id)) return
     const def = byName[block.type]
-    const row: BlockRow = { id: block.id, type: block.type, props: block.props ?? {} }
+    const row: BlockRow = { id: block.id, type: block.type, props: withPropDefaults(block.props ?? {}, def?.fields ?? {}) }
     const text = Object.entries(def?.fields ?? {})
       .map(([name, field]) => sourceText(t, lang, field, row.props[name]))
       .filter((part) => part !== '')

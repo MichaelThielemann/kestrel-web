@@ -5,6 +5,7 @@ import type { BlockConflictEntry, BlockPlace, KeptBlockEntry, KeptReason } from 
 import { slotLabel } from './slot-label'
 import { blockDisplayName, blockExcerpt } from './block-tree'
 import { conflictValueText } from './conflict-values'
+import { withPropDefaults } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import type { BlockChoices } from './save-conflict'
@@ -85,12 +86,13 @@ const LOAD_WORDS: Readonly<Record<string, string>> = {
 
 function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
   const def = defs[node.type]
+  const props = withPropDefaults(node.props ?? {}, def?.fields ?? {})
   const parts = entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : []
   for (const name of entry.props) {
     const field = def?.fields[name]
-    if (entry.typeDiffers && !field && node.props?.[name] === undefined) continue
+    if (entry.typeDiffers && !field && props[name] === undefined) continue
     const label = resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
-    parts.push(`${label}: ${conflictValueText(t, lang, field, node.props?.[name])}`)
+    parts.push(`${label}: ${conflictValueText(t, lang, field, props[name])}`)
   }
   if (entry.hiddenDiffers) parts.push(`${t('editor.conflictBlockVisibility')}: ${t(node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`)
   if (entry.aliasDiffers) parts.push(`${t('editor.conflictBlockAlias')}: ${alias ? alias : t('editor.conflictValueEmpty')}`)

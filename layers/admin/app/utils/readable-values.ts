@@ -1,6 +1,7 @@
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { conflictValueText } from './conflict-values'
+import { withPropDefaults } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 
@@ -102,7 +103,8 @@ function blocksText(context: ReadableContext, value: unknown): string {
   return value.filter(isRecord).map((node) => {
     const definition = context.blocks.find((block) => block.name === node.type)
     const name = resolveLocalized(definition?.label, context.lang) ?? humanizeFieldName(String(node.type))
-    const lines = entries(context, isRecord(node.props) ? node.props : {}, definition?.fields ?? {})
+    const fields = definition?.fields ?? {}
+    const lines = entries(context, withPropDefaults(isRecord(node.props) ? node.props : {}, fields), fields)
     for (const nested of Object.values(isRecord(node.slots) ? node.slots : {})) {
       const inner = blocksText(context, nested)
       if (inner !== '') lines.push(inner)

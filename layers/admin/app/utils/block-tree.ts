@@ -2,7 +2,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { reorder } from '#kestrel-admin/utils/reorder'
 import { toRaw } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import { initialValues } from './edit-form'
+import { initialValues, withPropDefaults } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import type { KeptReason } from './block-merge'
@@ -403,9 +403,11 @@ function shorten(text: string): string {
 export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, full = false): string {
   const alias = block.alias?.trim()
   if (alias) return alias
-  for (const [name, field] of Object.entries(def?.fields ?? {})) {
+  const fields = def?.fields ?? {}
+  const props = withPropDefaults(block.props, fields)
+  for (const [name, field] of Object.entries(fields)) {
     if (field.type !== 'text' && field.type !== 'richtext') continue
-    const value = block.props[name]
+    const value = props[name]
     if (typeof value !== 'string') continue
     const text = plainText(value)
     if (text) return full ? text : shorten(text)
