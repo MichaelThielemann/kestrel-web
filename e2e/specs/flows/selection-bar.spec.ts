@@ -177,7 +177,13 @@ async function barShape(page: Page) {
     const count = bar.querySelector(".ui-bulkbar__count")?.getBoundingClientRect();
     const clear = bar.querySelector(".ui-bulkbar__clear")?.getBoundingClientRect();
     const buttons = Array.from(bar.querySelectorAll("button"), (button) => button.getBoundingClientRect()).filter((rect) => rect.width > 0);
+    const strong = document.createElement("span");
+    strong.style.color = "var(--k-border-strong)";
+    bar.append(strong);
+    const framed = getComputedStyle(bar).borderTopColor === getComputedStyle(strong).color;
+    strong.remove();
     return {
+      framed,
       twoLinesAtMost: box.height <= 82,
       clearInTheFirstLine: !!count && !!clear && clear.top < count.bottom && count.top < clear.bottom,
       clearAtTheEnd: !!clear && buttons.every((button) => button.right <= clear.right + 0.5),
@@ -199,7 +205,7 @@ test("the selection bar takes two lines at most, keeps the way out in the first 
         await page.goto(view.url);
         await page.locator(view.rows).first().getByRole("checkbox").check();
         await expect(page.locator(".ui-bulkbar"), where).toBeVisible();
-        expect(await barShape(page), where).toEqual({ twoLinesAtMost: true, clearInTheFirstLine: true, clearAtTheEnd: true, nothingCutOff: true });
+        expect(await barShape(page), where).toEqual({ framed: true, twoLinesAtMost: true, clearInTheFirstLine: true, clearAtTheEnd: true, nothingCutOff: true });
         const offered = await actionNames(page);
         if (width === SIZES[0][0]) {
           all = offered.names;

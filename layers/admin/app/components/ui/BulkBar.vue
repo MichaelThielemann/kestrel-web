@@ -154,7 +154,7 @@ onUnmounted(() => {
   max-width: calc(100% - 2 * var(--k-space-8));
   margin: var(--k-space-8);
   padding: var(--k-space-4) var(--k-space-6);
-  border: var(--k-line) solid var(--k-border);
+  border: var(--k-line) solid var(--k-border-strong);
   border-radius: var(--k-radius-md);
   background: var(--k-bg-surface);
   box-shadow: var(--k-shadow-popover);
