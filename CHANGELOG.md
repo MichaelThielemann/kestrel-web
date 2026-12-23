@@ -1751,6 +1751,8 @@
   way and the people keep a 24 px target.
 - The buttons in the head of a list, of a singleton and of System ("New page", "Save", "New user") are 30 px tall like
   the other buttons of the design.
+- Between 641 and 768 px the page tree shows path and state under the title, as the list does, so no row action is cut
+  off.
 - The admin rail can be resized from 176 to 320 px with a handle at its right edge: drag it, or focus it and use the
   arrow keys (16 px steps), Home and End; a click without dragging goes to the next of 208, 264, 320 and 176 px. The
   width is remembered in the cookie `kestrel-rail-width`, and a narrow window shows at most a third of itself without

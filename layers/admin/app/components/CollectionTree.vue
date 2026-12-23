@@ -158,7 +158,7 @@ defineExpose({
         <KestrelUiButton v-if="canCreate && newLabel" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus">{{ newLabel }}</KestrelUiButton>
       </template>
     </KestrelUiEmptyState>
-    <KestrelUiTable v-else role="treegrid" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
+    <KestrelUiTable v-else role="treegrid" folds="md" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
       <template #head>
         <th scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
@@ -342,7 +342,7 @@ defineExpose({
     }
   }
 
-  @media (max-width: 40rem) {
+  @media (max-width: 48rem) {
     .collection-tree__path,
     .collection-tree__status {
       display: none;
