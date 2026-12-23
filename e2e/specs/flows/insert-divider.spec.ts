@@ -164,6 +164,19 @@ test("a pointer resting at the edge of a row opens the gap beside it without mov
   expect((await rowAt(page, 0).boundingBox())!.y).toBe(box.y);
 });
 
+test("an open gap stays below a bar of the page that stays in place while the list scrolls", async ({ page }) => {
+  await fourRules(page);
+  await openGap(page, 1);
+  const button = await centre(zoneAt(page, 1).locator(".ui-insert-divider__button"));
+  await page.evaluate((top) => {
+    const bar = document.createElement("div");
+    bar.id = "sticky-bar";
+    bar.style.cssText = `position:fixed;z-index:1;left:0;right:0;top:${top}px;height:20px;pointer-events:auto`;
+    document.body.prepend(bar);
+  }, button.y - 10);
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.id, [button.x, button.y])).toBe("sticky-bar");
+});
+
 test("the gap opens for a resting pointer and for the keyboard, not for a pointer passing by", async ({ page }) => {
   await threeRules(page);
   const zone = page.locator(".ui-repeater__row-wrap").nth(1).locator(".ui-insert-divider");

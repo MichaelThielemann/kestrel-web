@@ -63,7 +63,6 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
 
     &__room {
       position: absolute;
-      z-index: 1;
       inset: 0;
       overflow: clip;
     }
