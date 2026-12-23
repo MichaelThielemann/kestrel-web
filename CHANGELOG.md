@@ -1645,7 +1645,7 @@
   open while the record is edited. A closed row says what its warning says. The row number is gone. The header is the
   sortable list's row (`KestrelUiSortRow`): a grip that drags and that Space lifts, arrows, duplicate and delete; on a
   phone duplicate and delete sit in a "…" menu, and a dragged row shows a line where it will land. Deleting a row
-  shows a toast that names it and offers "Undo". Group, buttons and announcements carry the row's number and title, so
+  shows a toast that names it and offers "Undo" until the value is replaced from outside. Group, buttons and announcements carry the row's number and title, so
   the text keys `field.repeater.move_up`, `.move_down`, `.duplicate_label`, `.remove_label`, `.moved`, `.duplicated`,
   `.first_row`, `.last_row` receive `{row}`, and `.removed` now words the toast. New text keys:
   `field.repeater.expand_all`, `.collapse_all`, `.row_error`, `.row_name`, `.removed_named`, `.duplicate`, `.row_more`

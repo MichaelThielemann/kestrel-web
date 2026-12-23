@@ -11,7 +11,7 @@ import { useRowDisclosure } from '../../composables/useRowDisclosure'
 import { useRowRemoval } from '../../composables/useRowRemoval'
 import { useRowReorder } from '../../composables/useRowReorder'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
-import { rowMemoryKey, rowPathKey } from '../../utils/row-memory'
+import { rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
 import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
@@ -70,8 +70,15 @@ const disclosure = useRowDisclosure(keys, {
   restored: (i) => void nextTick(() => focus.reveal(i)),
   remembered: saved?.open,
 })
-const removal = useRowRemoval({ stale: () => `${props.locale}|${form?.restores?.value ?? 0}` })
-onReplaced(disclosure.replaced)
+const around = inject(rowsReplacedKey, null)
+const replacements = ref(0)
+const replaced = computed(() => `${around?.value ?? ''}.${replacements.value}`)
+provide(rowsReplacedKey, replaced)
+const removal = useRowRemoval({ stale: () => `${props.locale}|${form?.restores?.value ?? 0}|${replaced.value}` })
+onReplaced((change) => {
+  replacements.value++
+  disclosure.replaced(change)
+})
 onBeforeUnmount(() => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() }))
 const collapsible = computed(() => rows.value.length > 3)
 

@@ -291,6 +291,34 @@ describe('Repeater rows that are deleted', () => {
   })
 })
 
+describe('Repeater rows deleted before the value is replaced from outside', () => {
+  const press = async () => {
+    await nextTick()
+    await nextTick()
+  }
+
+  it('takes the offer back, so that a row the new value holds is not doubled', async () => {
+    const wrapper = await mount(rowsOf('A', 'B', 'C'))
+    await wrapper.findAll('.ui-repeater__remove')[0]!.trigger('click')
+    await press()
+    expect(useToast().items).toHaveLength(1)
+    await wrapper.setProps({ modelValue: rowsOf('A', 'B', 'C') })
+    await press()
+    expect(useToast().items).toHaveLength(0)
+  })
+
+  it('takes back the offer of a nested list whose entry is replaced by one with the same nested rows', async () => {
+    const nested: FieldDef = { type: 'repeater', options: { fields: { name: { type: 'text' }, links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } } } } }
+    const wrapper = await mount([{ name: 'Outer', links: [{ title: 'One' }, { title: 'Two' }] }], { field: nested })
+    await wrapper.findAll('.ui-repeater__body .ui-repeater__remove')[0]!.trigger('click')
+    await press()
+    expect(useToast().items).toHaveLength(1)
+    await wrapper.setProps({ modelValue: [{ name: 'Another', links: [{ title: 'Two' }] }] })
+    await press()
+    expect(useToast().items).toHaveLength(0)
+  })
+})
+
 describe('Repeater rows that come back to the screen', () => {
   it('keeps the rows opened by hand for as long as the form remembers them', async () => {
     const provide = { [rowMemoryKey as symbol]: new Map() }
