@@ -3,7 +3,7 @@ import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import type { RefreshPort } from '#kestrel-admin/actions/types'
 import { itemKey, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
-import { acceptLabel } from '../utils/media-accept'
+import { acceptLabel, acceptTypeFilter } from '../utils/media-accept'
 import { matchesMediaAccept, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import type { SelectMods } from '../composables/useMediaSelection'
 import { focusLost, gridCells, gridColumns } from '../composables/useMediaKeyboard'
@@ -53,6 +53,14 @@ const mediaRefresh: RefreshPort = async () => { await Promise.all([lib.fetchLibr
 const { busy: opsBusy, error: opError, errorTone: opErrorTone, port: opsPort } = useMediaOps()
 
 const mediaLibraryRef = ref<HTMLElement | null>(null)
+const usageHidesAll = computed(() => usage.filter.value !== 'all' && !usagePending.value && files.value.length > 0 && !items.value.some((item) => item.type === 'file'))
+const defaultType = acceptTypeFilter(lib.acceptPatterns)
+const typeChosen = computed(() => lib.typeFilter.value !== defaultType)
+function onResetFilters() {
+  lib.setTypeFilter(defaultType)
+  usage.setFilter('all')
+  focusReturn.later(() => focusReturn.refocus())
+}
 const itemsRef = ref<HTMLElement | null>(null)
 const listedIds = computed<ReadonlySet<string>>(() => new Set(files.value.map((f) => f.id)))
 const mediaUploads = useMediaLibraryUploads({ folder, view, files, listedIds, fetchLibrary: lib.fetchLibrary, t, root: mediaLibraryRef })
@@ -262,9 +270,9 @@ defineExpose({ clearSelection: selection.clearListed })
           @tile-menu="onTileMenu" @navigate="lib.navigate" @select="onSelect" @select-all="(on) => (on ? selection.selectAll() : selection.deselectAll())" @open="onOpenItem" @sort="lib.setSort" @dragstart="onItemDragStart" @dragend="onItemDragEnd" />
         <p v-if="loading && !files.length" class="media-library__empty" :class="{ 'media-library__empty--after': showList }" role="status">{{ t('media.loading') }}</p>
         <p v-else-if="!items.length && listedItems.length && usagePending" class="media-library__empty" role="status">{{ t('media.usage.loading') }}</p>
-        <p v-else-if="!items.length && listedItems.length" class="media-library__empty" data-test="media-usage-empty">{{ t('media.usage.filterEmpty') }}</p>
+        <KestrelMediaNoResults v-else-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable data-test="media-usage-empty" @reset="onResetFilters" />
         <KestrelMediaEmpty v-else-if="libraryEmpty" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :accept="lib.accept" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
-        <p v-else-if="!items.length && !(view === 'grid' && gridTileUploads.length)" class="media-library__empty">{{ t(searchActive ? 'media.searchEmpty' : 'media.folderEmpty') }}</p>
+        <KestrelMediaNoResults v-else-if="(!items.length || (typeChosen && !files.length)) && !(view === 'grid' && gridTileUploads.length)" :type-filter="lib.typeFilter.value" :searching="searchActive" :resettable="typeChosen" @reset="onResetFilters" />
         </template>
       </div>
     </KestrelUiMenu>

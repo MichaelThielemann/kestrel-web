@@ -69,4 +69,23 @@ describe('MediaLibrary with nothing in it', () => {
     await wrapper.get('input[type="search"]').setValue('nothing')
     await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
   })
+
+  it('names the chosen type when a folder holds no file of it, with and without a search, and resets the filter', async () => {
+    const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(true))
+    const type = (label: string) => wrapper.findAll('.media-toolbar__filter .ui-btngroup__item').find((item) => item.text() === label)
+
+    await type(en['mediaToolbar.filterVideos'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeEmpty.video']))
+
+    await wrapper.get('input[type="search"]').setValue('nothing')
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeSearchEmpty.video']))
+
+    await wrapper.get('[data-test="media-filter-reset"]').trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
+    expect(type(en['mediaToolbar.filterAll'])?.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(false)
+  })
 })

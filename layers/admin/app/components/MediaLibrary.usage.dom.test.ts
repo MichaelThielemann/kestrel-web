@@ -141,6 +141,8 @@ describe('MediaLibrary use of each file', () => {
     expect(wrapper.find('[data-test="media-usage"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-test^="file-"]')).toHaveLength(0)
     expect(wrapper.find('.media-usage-mark--unused').exists()).toBe(false)
+    expect(wrapper.get('[data-test="media-usage-empty"]').text()).toContain(en['media.usage.filterUnknown'])
+    expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-usage-failed"]').text()).toContain(en['media.usage.listFailed'])
     expect(wrapper.get<HTMLButtonElement>('[data-test="media-usage-filter"]').element.disabled).toBe(true)
     expect(wrapper.get('[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe('media-usage-failed')
@@ -243,6 +245,21 @@ describe('MediaLibrary use of each file', () => {
 })
 
 describe('MediaViewer use section', () => {
+  it('names the usage filter that leaves no file and offers to reset it', async () => {
+    files = [media('f1', 'used.jpg')]
+    referrers = { f1: [page('p1')] }
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(1))
+
+    await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-usage-empty"]').text()).toContain(en['media.usage.filterEmptyUnused']))
+
+    await wrapper.get('[data-test="media-filter-reset"]').trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-usage-empty"]').exists()).toBe(false))
+    expect(wrapper.findAll('[data-test="media-usage"]')).toHaveLength(1)
+  })
+
   it('lists the pages that use the file, with links into the editor', async () => {
     files = [media('f1', 'used.jpg')]
     referrers = { f1: [page('p1'), page('p2')] }
