@@ -297,6 +297,10 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
     inline-size: var(--k-icon-sm);
     block-size: var(--k-icon-sm);
   }
+  .ui-button--icon-md .ui-button__icon {
+    inline-size: 18px;
+    block-size: 18px;
+  }
 
   :is(.ui-button, .ui-button--icon, .ui-button--bare)[aria-busy='true'] {
     cursor: progress;

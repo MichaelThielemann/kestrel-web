@@ -345,6 +345,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     }
 
     &__tree {
+      scroll-padding-block-start: calc(var(--k-h-panel-head) + var(--k-focus-width) + var(--k-focus-offset));
       gap: var(--k-space-8);
       padding: var(--k-space-4);
       border-inline-end: var(--k-line) solid var(--k-border);
@@ -411,6 +412,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       align-content: start;
       overflow-x: hidden;
       overflow-y: auto;
+      scroll-padding-block: calc(var(--k-h-panel-head) + var(--k-focus-width) + var(--k-focus-offset)) calc(var(--k-focus-width) + var(--k-focus-offset));
 
       .editor3__tree,
       .editor3__fields {

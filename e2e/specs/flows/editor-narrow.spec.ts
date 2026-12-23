@@ -52,3 +52,69 @@ test("keeps the view switch of a phone uncovered while the structure scrolls und
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("keeps the focused row of the structure clear of its sticky head", async ({ page, adminApi }) => {
+  const body = Array.from({ length: 60 }, (_, index) => ({ id: `p${index}`, type: "prose", props: { body: `<p>Absatz ${index}</p>` } }));
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "lange-struktur", title: "Lange Struktur", status: "draft", body }));
+  try {
+    for (const width of [1440, 900, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      await page.locator("[data-block-id='p59'] .block-tree__node-label").focus();
+      const covered: string[] = [];
+      for (let step = 0; step < 45; step += 1) {
+        await page.keyboard.press("ArrowUp");
+        const hidden = await page.evaluate(() => {
+          const row = document.activeElement?.closest(".block-tree__row");
+          if (!row) return "no row";
+          const box = row.getBoundingClientRect();
+          const free = [box.top + 1, box.bottom - 1].every((y) => document.elementFromPoint(box.x + box.width / 2, y)?.closest(".block-tree__row") === row);
+          return free ? "" : (row.textContent ?? "").trim();
+        });
+        if (hidden) covered.push(hidden);
+      }
+      expect(covered, `rows under the head at ${width}`).toEqual([]);
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("starts the wrapped action row at the left edge of the title", async ({ page, adminApi }) => {
+  const long = "Ganzheitliche Energieversorgungskonzepte für Bestandsgebäude";
+  const draft = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zeile-entwurf", title: long, status: "draft" }));
+  const live = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zeile-live", title: "Kurz", status: "published" }));
+  try {
+    await page.setViewportSize({ width: 900, height: 700 });
+    const offsets: Record<string, number> = {};
+    for (const path of [`/admin/pages/${draft}?locale=de`, `/admin/pages/${live}?locale=de`, "/admin/pages/new?locale=de"]) {
+      await page.goto(path);
+      await expect(page.locator(".record-actions button").first()).toBeVisible();
+      await expect(page.locator(".record-title__heading")).toBeVisible();
+      offsets[path.replace(/\?.*/, "").replace(/\d+/, "")] = await page.evaluate(() => {
+        const title = document.querySelector(".record-title")?.getBoundingClientRect().left ?? 0;
+        const parts = [...document.querySelectorAll(".record-actions button, .record-actions .editor-status-group > *")].map((part) => part.getBoundingClientRect()).filter((box) => box.width > 1);
+        const tools = document.querySelector(".record__bar .admin-bar__tools")?.getBoundingClientRect();
+        const row = document.querySelector(".record-title")?.getBoundingClientRect();
+        return Math.round(Math.min(...parts.map((box) => box.left)) - title) + (tools && row && tools.top < row.bottom ? 0 : 1000);
+      });
+    }
+    expect(Object.values(offsets), JSON.stringify(offsets)).toEqual(Object.values(offsets).map(() => 0));
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${draft}`);
+    await adminApi.raw("DELETE", `/pages/${live}`);
+  }
+});
+
+test("draws the icons of the head's icon buttons at 18 px", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "kopfsymbole", title: "Kopfsymbole", status: "draft" }));
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await expect(page.getByRole("button", { name: "Rückgängig" })).toBeVisible();
+    const sizes = await page.locator(".record__bar .record-actions button.ui-button--icon .ui-button__icon").evaluateAll((icons) => icons.map((icon) => icon.getBoundingClientRect().width).filter((width) => width > 0));
+    expect(sizes.length).toBeGreaterThanOrEqual(3);
+    expect(sizes).toEqual(sizes.map(() => 18));
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});

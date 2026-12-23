@@ -7,6 +7,7 @@ import type { BlockNode } from '#kestrel-core/app/types/api'
 import { BLOCK_ERROR_MARK, markedBlockName } from '../utils/block-error-mark'
 import { blockMarkerAttrs } from '../utils/block-marker'
 import { blockPosition, reportUnknownBlocks } from '../utils/render-problems'
+import { useNameTab } from '../utils/name-tab'
 
 const props = defineProps<{
   nodes: BlockNode[]
@@ -35,6 +36,7 @@ const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? bl
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
 const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
+const nameTab = useNameTab()
 const select = (node: BlockNode): void => {
   if (props.editable && node.id) emit('select', node.id)
 }
@@ -66,7 +68,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @click="onClick($event, node)"
     @keydown="onKey($event, node)"
   >
-    <span v-if="isSelected(node) && selectedLabel" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
+    <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
@@ -110,7 +112,16 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     isolation: isolate;
 
     &:not(.block-marker--selected):hover:not(:has(.block-marker:hover)) {
-      outline-color: color-mix(in srgb, var(--kestrel-selection) 45%, transparent);
+      outline-color: var(--kestrel-selection);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: min(6px, calc(1px / var(--kestrel-preview-zoom, 1)));
+        z-index: 2147483646;
+        border: min(6px, calc(1px / var(--kestrel-preview-zoom, 1))) solid #fcfcfd;
+        pointer-events: none;
+      }
     }
 
     &:focus-visible {
@@ -159,6 +170,12 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   &--hidden &--hidden > &__hidden {
     display: none;
   }
+  &--hidden:not(.block-marker--selected):hover::before {
+    inset: var(--_line);
+  }
+  &:has(.block-marker__name[data-side='below']) {
+    z-index: 1;
+  }
   &__name {
     position: absolute;
     z-index: 2147483647;
@@ -177,9 +194,18 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     text-transform: none;
     white-space: nowrap;
     pointer-events: none;
+
+    &[data-side='above'] {
+      inset-block: auto 100%;
+      border-radius: 0;
+      border-start-end-radius: calc(6px / var(--kestrel-preview-zoom, 1));
+    }
+    &[data-side='below'] {
+      inset-block-start: 100%;
+    }
   }
-  &__name + &__hidden {
-    margin-block-start: calc(var(--space-2, 0.5rem) + var(--_line) + 20px / var(--kestrel-preview-zoom, 1));
+  &__name:not([data-side]) + &__hidden {
+    margin-inline-start: calc(var(--_tab-width, 0px) + var(--space-2, 0.5rem));
   }
   &__hidden {
     display: inline-block;

@@ -1654,9 +1654,14 @@
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device
   buttons of the preview bar have icons, and the size beside them is small muted text. A narrow preview bar sets these
   buttons closer together and, at its narrowest, shows their labels alone, so they stay in one row. The editor no longer
-  scrolls by a few pixels behind its columns, and the focus ring of the last control of a column stays in view.
-- In the preview, the frame of the selected block and its name tab have the accent of the admin in place of the
-  `--color-primary` of the site. A light line runs inside the frame.
+  scrolls by a few pixels behind its columns, the focus ring of the last control of a column stays in view, and a row
+  of the block tree that takes focus is scrolled clear of the tree's head. Between 641 and 999 px the actions of the
+  record head start where its title row starts, and the bell and the account stay beside that row. Medium icon buttons of
+  the kit have 18 px icons.
+- In the preview, the frame of the selected block, its name tab and the outline of a hovered block have the accent of
+  the admin in place of the `--color-primary` of the site. A light line runs inside the frame and inside the outline.
+  The name tab of a low block sits on top of the frame, or below it at the top of the page, so that it covers no
+  content, and the "Hidden" note of a selected hidden block stands beside the tab.
 - On a phone up to 342 px wide, "Cancel" shows its icon only, so the actions of the record head stay in one row. The
   number of other editors keeps clear of the search button.
 - In the block tree the page root is selected like a block: tint and bar cover the whole row including its icon, which
@@ -1895,7 +1900,8 @@
   when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the word
   "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue). The bar is
   now `KestrelBlockPreviewBar` with `.block-preview-bar__*` classes in place of the former `.block-preview__*` bar
-  classes. The block name tab sits inside the top left corner of the selection frame.
+  classes. The block name tab sits inside the top left corner of the selection frame, and outside of it where the
+  block is too low to hold it.
 - The inspector of a block opens with a tile that shows the icon of the block type beside its name, and names a
   hidden block with the word "Hidden" in that row. The switch "Show on the website" is gone from the field list: the
   toolbar carries the visibility as an eye toggle with the note "Hidden does not mean confidential" behind its info

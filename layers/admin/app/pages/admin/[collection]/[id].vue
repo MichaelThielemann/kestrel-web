@@ -374,6 +374,10 @@ async function toList() {
         overflow-y: auto;
       }
 
+      > .editor:has(.editor3__switch) {
+        scroll-padding-block-start: calc(var(--editor-notices-h, 0px) + 2 * var(--k-space-8) + var(--k-h-control) + var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
+      }
+
       > .editor > .editor3,
       > .editor > .editor__flat {
         flex: none;
@@ -398,8 +402,29 @@ async function toList() {
     }
 
     @media (min-width: 40.0625rem) and (max-width: 999px) {
-      &__bar > .admin-bar__head {
-        flex-basis: 100%;
+      &__bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: center;
+        align-items: center;
+
+        > .admin-bar__head {
+          grid-area: 1 / 1;
+          min-width: 0;
+        }
+
+        > .admin-bar__end {
+          display: contents;
+        }
+
+        .admin-bar__tools {
+          grid-area: 1 / 2;
+        }
+
+        .admin-bar__actions {
+          grid-area: 2 / 1 / 3 / -1;
+          justify-content: flex-start;
+        }
       }
     }
 
