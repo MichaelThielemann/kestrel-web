@@ -18,11 +18,8 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
       <p :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
       <KestrelUiFixLine v-if="fix" :fix="fix" />
     </template>
-    <details v-if="!(compact && body?.brief)" class="replication-note__details">
-      <summary class="replication-note__toggle" :aria-label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined">
-        <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
-        {{ t('replication.noteDetails') }}
-      </summary>
+    <KestrelUiDisclosure v-if="!(compact && body?.brief)" :label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined" plain>
+      <template #summary>{{ t('replication.noteDetails') }}</template>
       <div class="replication-note__raw">
         <code class="replication-note__text">{{ note }}</code>
         <KestrelUiTooltip>
@@ -30,12 +27,11 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
           <template #content>{{ t('replication.noteCopy') }}</template>
         </KestrelUiTooltip>
       </div>
-    </details>
+    </KestrelUiDisclosure>
   </div>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} .replication-note {
@@ -52,42 +48,6 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
     p {
       margin: 0;
     }
-  }
-
-  &__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--k-space-4);
-    align-self: flex-start;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    min-block-size: 1.5rem;
-    color: var(--k-text-secondary);
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
-    font-weight: var(--k-weight-medium);
-    cursor: pointer;
-
-    @include mixins.hover {
-      color: var(--k-text);
-    }
-  }
-
-  &__chevron {
-    flex: 0 0 auto;
-    transition: transform var(--k-duration) var(--k-ease);
-
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
-  }
-
-  &__details[open] .replication-note__chevron {
-    transform: rotate(90deg);
   }
 
   &__raw {

@@ -12,27 +12,29 @@ function keyOf(warning: InsightsBootWarning): string {
 </script>
 
 <template>
-  <details v-if="props.warnings.length" class="insights-warnings" open>
-    <summary class="insights-warnings__summary">
-      <span class="insights-warnings__summary-label">
-        <KestrelUiIcon name="triangle-alert" :size="16" />
-        {{ t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }) }}
-      </span>
-    </summary>
-    <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
-    <ul class="insights-warnings__list">
-      <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
-        <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
-        <span class="insights-warnings__message">{{ warning.message }}</span>
-        <KestrelUiFactList v-if="contextFields(warning).length">
-          <template v-for="field in contextFields(warning)" :key="field.key">
-            <dt>{{ field.label ? t(field.label) : field.key }}</dt>
-            <dd><code>{{ field.value }}</code></dd>
-          </template>
-        </KestrelUiFactList>
-      </li>
-    </ul>
-  </details>
+  <div v-if="props.warnings.length" class="insights-warnings">
+    <KestrelUiDisclosure open plain>
+      <template #summary>
+        <span class="insights-warnings__summary-label">
+          <KestrelUiIcon name="triangle-alert" :size="16" />
+          {{ t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }) }}
+        </span>
+      </template>
+      <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
+      <ul class="insights-warnings__list">
+        <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
+          <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
+          <span class="insights-warnings__message">{{ warning.message }}</span>
+          <KestrelUiFactList v-if="contextFields(warning).length">
+            <template v-for="field in contextFields(warning)" :key="field.key">
+              <dt>{{ field.label ? t(field.label) : field.key }}</dt>
+              <dd><code>{{ field.value }}</code></dd>
+            </template>
+          </KestrelUiFactList>
+        </li>
+      </ul>
+    </KestrelUiDisclosure>
+  </div>
 </template>
 
 <style lang="scss">
@@ -44,20 +46,13 @@ function keyOf(warning: InsightsBootWarning): string {
     border-radius: var(--k-radius-md);
     padding: var(--k-space-6) var(--k-space-8);
 
-    &__summary {
-      cursor: pointer;
-      font-weight: var(--k-weight-medium);
-
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: var(--k-focus-offset);
-      }
-    }
-
     &__summary-label {
       display: inline-flex;
       align-items: center;
       gap: var(--k-space-6);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
     }
 
     &__hint {

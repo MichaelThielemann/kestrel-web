@@ -36,11 +36,8 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
         </div>
       </dl>
       <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
-      <details v-if="body.procedure" class="replication-note__details replication-body__guide">
-        <summary class="replication-note__toggle" :aria-label="`${t('replication.note.guide')}: ${body.procedure.title}`">
-          <KestrelUiIcon name="chevron-right" :size="14" class="replication-note__chevron" />
-          {{ t('replication.note.guide') }}
-        </summary>
+      <KestrelUiDisclosure v-if="body.procedure" class="replication-body__guide" :label="`${t('replication.note.guide')}: ${body.procedure.title}`" plain>
+        <template #summary>{{ t('replication.note.guide') }}</template>
         <div class="replication-body__steps-box">
           <h3 class="replication-body__title">{{ body.procedure.title }}</h3>
           <template v-for="(list, l) in body.procedure.lists" :key="l">
@@ -56,7 +53,7 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
             </ol>
           </template>
         </div>
-      </details>
+      </KestrelUiDisclosure>
     </template>
   </div>
 </template>
