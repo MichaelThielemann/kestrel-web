@@ -86,7 +86,7 @@ async function onRetry() {
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
         <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       </div>
-      <KestrelDeliveryNote v-for="note in notes" :key="note.key" :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :rows="note.rows" :more="note.more" />
+      <KestrelDeliveryNote v-for="note in notes" :key="note.key" :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :server="note.server" :rows="note.rows" :more="note.more" />
       <KestrelDeliveryNote v-for="group in withheld" :key="group.reason" tone="info" :text="group.text" :rows="group.rows" :more="group.more">
         <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects">{{ t('redirects.note.open') }}</NuxtLink>
       </KestrelDeliveryNote>

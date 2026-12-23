@@ -24,7 +24,9 @@ describe('InsightsFailures', () => {
     expect(cells[3]!.classes()).toContain('insights-num')
     expect(cells[4]!.text()).toBe('UNAUTHENTICATED')
     expect(cells[5]!.text()).toBe('authn.login')
-    expect(cells[6]!.text()).toBe('invalid credentials')
+    expect(cells[6]!.text()).toContain(en['reason.seeServerMessage'])
+    expect(cells[6]!.get('details summary').text()).toBe(en['reason.serverMessage'])
+    expect(cells[6]!.get('details code').text()).toBe('invalid credentials')
     expect(cells[7]!.text()).toBe('r-2')
   })
 
@@ -48,6 +50,7 @@ describe('InsightsFailures', () => {
 
     const cell = wrapper.findAll('tbody tr td')[6]!
     expect(cell.text()).toContain(en['reason.storage.storage-full'])
-    expect(cell.text()).toContain('put failed')
+    expect(cell.get('details code').text()).toBe('put failed')
+    expect(cell.get('details code').attributes('lang')).toBe('en')
   })
 })

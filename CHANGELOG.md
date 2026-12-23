@@ -566,6 +566,9 @@
 - The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
   in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
   administrator.
+- System → Delivery, System → Events and the recorded failures in the insights show the English text of the server
+  folded under "Server message", below a cause in the admin language or, where the server names no known reason,
+  below a sentence that points to that text.
 - System → Delivery lists failed and withheld outputs by cause, says how many failures the lists leave out, and names
   failures of content types the model no longer knows and addresses with files no page owns. Every content type has a
   `<type>TypeStatus` route (`pageTypeStatus` for pages), `GET /admin/delivery-status/<type>`, for whoever manages it.

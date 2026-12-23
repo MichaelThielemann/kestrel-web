@@ -23,9 +23,9 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
         <div class="delivery-exports__body">
           <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
           <span class="delivery-exports__text">{{ line.text }}</span>
-          <span v-if="line.cause" class="delivery-exports__hint">{{ line.cause }}</span>
+          <span v-if="line.cause" class="delivery-exports__cause">{{ line.cause }}</span>
           <KestrelUiFixLine v-if="line.fix" :fix="line.fix" as="span" />
-          <span v-if="line.error" class="delivery-exports__error">{{ line.error }}</span>
+          <KestrelServerMessage v-if="line.error" class="delivery-exports__error" :text="line.error" />
           <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
         </div>
       </li>
@@ -96,7 +96,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       color: var(--k-text-secondary);
     }
 
-    &__error,
+    &__cause,
     &__hint {
       color: var(--k-text);
       overflow-wrap: anywhere;

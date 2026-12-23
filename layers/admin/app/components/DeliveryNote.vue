@@ -8,9 +8,10 @@ withDefaults(defineProps<{
   text: string
   cause?: string
   fix?: string
+  server?: string
   rows: WithheldRow[]
   more: number
-}>(), { cause: undefined, fix: undefined })
+}>(), { cause: undefined, fix: undefined, server: undefined })
 
 const { t } = useT()
 </script>
@@ -23,6 +24,7 @@ const { t } = useT()
         <p>{{ text }} <slot /></p>
         <p v-if="cause" class="delivery-note__cause"><KestrelInlineCodeText :text="cause" /></p>
         <KestrelUiFixLine v-if="fix" :fix="fix" />
+        <KestrelServerMessage v-if="server" :text="server" />
       </div>
     </div>
     <ul v-if="rows.length || more > 0" class="delivery-note__list">

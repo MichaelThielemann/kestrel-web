@@ -5,17 +5,16 @@ defineProps<{ failure: WordedFailure }>()
 </script>
 
 <template>
-  <span v-if="failure.cause" class="failure-cell__cause"><KestrelInlineCodeText :text="failure.cause" /></span>
+  <span class="failure-cell__cause"><KestrelInlineCodeText :text="failure.cause" /></span>
   <KestrelUiFixLine v-if="failure.fix" :fix="failure.fix" as="span" />
-  <span v-if="failure.error" class="failure-cell__error">{{ failure.error }}</span>
+  <KestrelServerMessage v-if="failure.server" :text="failure.server" />
 </template>
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
 #{$root} {
-  .failure-cell__cause,
-  .failure-cell__error {
+  .failure-cell__cause {
     display: block;
   }
 }

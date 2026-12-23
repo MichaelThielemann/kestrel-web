@@ -1,5 +1,5 @@
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { seesServerDetail, wordedFailure, type WordedFailure } from './reason-text'
+import { seesServerDetail, wordedFailure } from './reason-text'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -50,9 +50,10 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
     : t('delivery.exportSkippedMany', { at, files: format.list(kept) })
 }
 
-function failureOf(t: Translate, outcome: ExportOutcome): WordedFailure {
-  const worded = wordedFailure(t, outcome.error, outcome.reason, 'delivery.export')
-  return worded.cause === undefined || seesServerDetail() ? worded : { ...worded, error: null }
+function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause: string, fix?: string } {
+  const { server, ...worded } = wordedFailure(t, outcome.error, outcome.reason, 'delivery.export')
+  const named = worded.cause !== t('reason.seeServerMessage')
+  return { ...worded, error: named && !seesServerDetail() ? null : server }
 }
 
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped: (at: string) => string): ExportLine {
@@ -141,7 +142,7 @@ function newlyFailedOrSkipped(before: ExportOutcome | null | undefined, outcome:
 
 /**
  * What a polite live region says when an export the site writes recorded an outcome since `previous` that failed or
- * was skipped: each such row's name, text and error. While a wait that began at `since` runs, the first outcome
+ * was skipped: each such row's name, text and cause, or the server's error where no cause is known. While a wait that began at `since` runs, the first outcome
  * recorded after `since` is always read out; otherwise, and for later outcomes in that wait, only one that failed or
  * was skipped where `previous` had not, or failed with another error. `null` on the first load (`previous` null) and
  * when nothing is to be read out.
@@ -150,7 +151,11 @@ export function exportAnnouncement(t: Translate, previous: StaleStatus['exports'
   if (previous === null) return null
   const said = exportLines(t, next, format, files)
     .filter((entry) => newlyFailedOrSkipped(previous[entry.id], next[entry.id], since?.[entry.id], since !== null))
-    .map((entry) => `${entry.name}: ${entry.text}${entry.error === null ? '' : ` ${entry.error}`}`)
+    .map((entry) => {
+      const named = entry.cause === t('reason.seeServerMessage') ? undefined : entry.cause
+      const detail = named ?? entry.error
+      return `${entry.name}: ${entry.text}${detail === null ? '' : ` ${detail}`}`
+    })
   return said.length === 0 ? null : said.join(' ')
 }
 

@@ -14,9 +14,9 @@ describe('deliveryNotes', () => {
 
     const notes = deliveryNotes(t, status({ total: 3, withoutType: 0 }), listed, reader(true))
 
-    expect(notes.map((note) => [note.text, note.cause, note.rows.map((row) => row.path)])).toEqual([
-      ['delivery.removalFailed{"n":2}', 'delivery.cause{"cause":"access denied"}', ['/a', '/b']],
-      ['delivery.renderFailedOne{"n":1}', 'delivery.cause{"cause":"boom"}', ['/c']],
+    expect(notes.map((note) => [note.text, note.cause, note.server, note.rows.map((row) => row.path)])).toEqual([
+      ['delivery.removalFailed{"n":2}', 'reason.seeServerMessage', 'access denied', ['/a', '/b']],
+      ['delivery.renderFailedOne{"n":1}', 'reason.seeServerMessage', 'boom', ['/c']],
     ])
     expect(notes[0]?.rows.map((row) => row.note)).toEqual([undefined, 'delivery.noRetry'])
     expect(notes[0]?.rows[0]?.to).toBe('/admin/pages/a')
@@ -26,6 +26,7 @@ describe('deliveryNotes', () => {
     const [note] = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', 'access denied')], reader(false))
 
     expect(note?.cause).toBe('reason.details.editor')
+    expect(note?.server).toBeUndefined()
   })
 
   it('counts what no list shows, the types the model lost and the files without a page', () => {

@@ -40,7 +40,7 @@ describe('exportLines', () => {
 
   it('words a failed export with its time and keeps the error apart', () => {
     const [line] = exportLines(tFor(en), exports({ indexes: { at: 9, entries: 0, error: 'blobstore unavailable', skipped: false } }), format, all)
-    expect(line).toMatchObject({ tone: 'failed', icon: 'triangle-alert', text: 'Export failed at <9>:', error: 'blobstore unavailable' })
+    expect(line).toMatchObject({ tone: 'failed', icon: 'triangle-alert', text: 'Export failed at <9>:', cause: en['reason.seeServerMessage'], error: 'blobstore unavailable' })
   })
 
   it('words a skipped export with its time and which files were kept: robots.txt is written on a skip, llms-full.txt is not', () => {
@@ -213,5 +213,9 @@ describe('an export that failed for a reason of the storage', () => {
     const [line] = exportLines(tFor(en), failed, format, all)
 
     expect(line).toMatchObject({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], error: null })
+  })
+  it('reads the known cause out, not the text of the server', () => {
+    expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).toContain(en['reason.storage.storage-full'])
+    expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).not.toContain('blobstore/s3')
   })
 })

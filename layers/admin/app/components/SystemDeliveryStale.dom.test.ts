@@ -11,7 +11,7 @@ import SystemDeliveryStale from './SystemDeliveryStale.vue'
 const publishAllPages: Capability = { method: 'POST', path: '/admin/publish-all/pages' }
 const pagesStaleStatus: Capability = { method: 'GET', path: '/admin/publish-status/pages' }
 const retryStalePages: Capability = { method: 'POST', path: '/admin/publish-stale/pages/retry' }
-const fullCapabilities: AdminSchema['capabilities'] = { publishAllPages, pagesStaleStatus, retryStalePages }
+const fullCapabilities: AdminSchema['capabilities'] = { publishAllPages, pagesStaleStatus, retryStalePages, eventsDeliveryStatus: { method: 'GET', path: '/admin/events/status' } }
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -56,12 +56,13 @@ function buttonNamed(wrapper: VueWrapper, label: string) {
 describe('SystemDeliveryStale', () => {
   const unregisterAll: (() => void)[] = []
   let listedWithheld: TypeStatus['withheld']['outputs'] = []
+  let listedFailures: TypeStatus['failures']['outputs'] = []
 
   async function mountWith(...answers: StaleStatus[]) {
     let call = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: () => answers[Math.min(call++, answers.length - 1)] }))
-    unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: 0, outputs: [] }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: listedFailures.length, outputs: listedFailures }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld } }) }))
     const typeStatus = { method: 'GET' as const, path: '/admin/delivery-status/pages' }
     const pages = schema.collections.find((collection) => collection.name === 'pages') ?? { ...pageEditing, capabilities: {} }
     schema.collections = [...schema.collections.filter((collection) => collection !== pages), { ...pages, capabilities: { ...pages.capabilities, typeStatus } }]
@@ -79,7 +80,20 @@ describe('SystemDeliveryStale', () => {
     schema.sitemap = true
     schema.collections = []
     listedWithheld = []
+    listedFailures = []
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
+  })
+
+  it('folds the text of the server under a neutral cause for who may manage the system', async () => {
+    listedFailures = [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'storage is full', since: 1, attemptsLeft: 1 }]
+
+    const wrapper = await mountWith(staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } }))
+
+    const note = await vi.waitFor(() => wrapper.get('.delivery-note'))
+    expect(note.text()).toContain(en['reason.seeServerMessage'])
+    expect(note.get('details summary').text()).toBe(en['reason.serverMessage'])
+    expect(note.get('details code').text()).toBe('storage is full')
+    wrapper.unmount()
   })
 
   it('shows the waiting, failed and untracked counts, each with an icon and its words, without reading them out on load', async () => {
@@ -183,7 +197,7 @@ describe('SystemDeliveryStale', () => {
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const row = `sitemap.xml, robots.txt, and llms.txt: ${text('delivery.indexExportFailed', { at: time })} EACCES: sitemap.xml`
     await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(`${en['delivery.upToDate']} ${row}`))
-    expect(wrapper.get('.delivery-exports__error').text()).toBe('EACCES: sitemap.xml')
+    expect(wrapper.get('.delivery-exports__error code').text()).toBe('EACCES: sitemap.xml')
     wrapper.unmount()
   })
 
@@ -252,7 +266,7 @@ describe('SystemDeliveryStale', () => {
     expect(failed?.attributes('data-tone')).toBe('failed')
     expect(failed?.get('.delivery-exports__text').text()).toBe(text('delivery.indexExportFailed', { at: time }))
     expect(failed?.findAll('.delivery-exports__hint, .delivery-exports__error').map((part) => part.classes().at(-1))).toEqual(['delivery-exports__error', 'delivery-exports__hint'])
-    expect(failed?.get('.delivery-exports__error').text()).toBe('blobstore unavailable')
+    expect(failed?.get('.delivery-exports__error code').text()).toBe('blobstore unavailable')
     expect(skipped?.attributes('data-tone')).toBe('skipped')
     expect(skipped?.get('.delivery-exports__text').text()).toBe(text('delivery.exportSkippedOne', { at: time, file: 'llms-full.txt' }))
     expect(skipped?.find('.delivery-exports__error').exists()).toBe(false)

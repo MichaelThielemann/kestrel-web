@@ -13,6 +13,8 @@ export interface DeliveryNote {
   text: string
   cause?: string
   fix?: string
+  /** The server's own English text about the cause, for who may manage the system. */
+  server?: string
   rows: WithheldRow[]
   more: number
 }
@@ -34,7 +36,8 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     key,
     tone: 'failed',
     text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
-    cause: reader.manages ? t('delivery.cause', { cause: outputs[0]?.error ?? '' }) : t('reason.details.editor'),
+    cause: t(reader.manages ? 'reason.seeServerMessage' : 'reason.details.editor'),
+    ...(reader.manages && outputs[0] ? { server: outputs[0].error } : {}),
     rows: outputs.map((output): WithheldRow => {
       const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
       if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')
