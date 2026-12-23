@@ -1,5 +1,6 @@
 import { getCurrentInstance, onMounted, onScopeDispose, watch, type Ref } from 'vue'
 import { useRouter } from '#app'
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import { readFragmentTerm, writeFragmentTerm } from './search-fragment'
 
 /**
@@ -12,15 +13,17 @@ export function syncSearchFragment(query: Ref<string>, key: string, debounceMs: 
 
   const linked = (): string | null => readFragmentTerm(window.location.hash, key)
 
-  function write(): void {
-    if (linked() === (query.value || null)) return
-    const { pathname, search, hash } = window.location
-    const next = writeFragmentTerm(hash, key, query.value)
+  function rewrite(next: string): void {
+    const { pathname, search } = window.location
     const state: unknown = window.history.state
     const current = typeof state === 'object' && state !== null && 'current' in state && typeof state.current === 'string'
       ? { ...state, current: state.current.split('#')[0] + next }
       : state
     window.history.replaceState(current, '', `${pathname}${search}${next}`)
+  }
+
+  function write(): void {
+    if (linked() !== (query.value || null)) rewrite(writeFragmentTerm(window.location.hash, key, query.value))
   }
 
   function read(): void {
@@ -37,6 +40,18 @@ export function syncSearchFragment(query: Ref<string>, key: string, debounceMs: 
 
   const stopLeaving = router.beforeEach(() => clearTimeout(timer))
 
+  const stopRepeating = router.afterEach((to, _from, failure) => {
+    if (!isNavigationFailure(failure, NavigationFailureType.duplicated)) return
+    const at = to.fullPath.indexOf('#')
+    const next = at < 0 ? '' : to.fullPath.slice(at)
+    if (window.location.hash === next) return
+    clearTimeout(timer)
+    rewrite(next)
+    const term = linked()
+    if (term !== null) query.value = term
+    else if (next === '') query.value = ''
+  })
+
   watch(router.currentRoute, (to, from) => {
     const term = linked()
     if (term !== null) query.value = term
@@ -49,5 +64,6 @@ export function syncSearchFragment(query: Ref<string>, key: string, debounceMs: 
   onScopeDispose(() => {
     clearTimeout(timer)
     stopLeaving()
+    stopRepeating()
   })
 }

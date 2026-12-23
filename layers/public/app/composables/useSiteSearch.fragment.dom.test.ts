@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from '../utils/__fixtures__/search-de.json'
 import { useSiteSearch, type SiteSearchOptions } from './useSiteSearch'
@@ -84,6 +84,52 @@ describe('useSiteSearch with the term in the address fragment', () => {
     await vi.waitFor(() => expect(search.query.value).toBe('Anfahrt'))
     await useRouter().push('/suche')
     await vi.waitFor(() => expect(search.query.value).toBe(''))
+    expect(address()).toBe('/suche')
+  })
+
+  it('follows a link to the address the router believes it is on', async () => {
+    const { search } = await mount('/suche#suche=Anfahrt')
+    search.query.value = 'Neubau'
+    await vi.waitFor(() => expect(address()).toBe('/suche#suche=Neubau'))
+    await useRouter().push('/suche#suche=Anfahrt')
+    await vi.waitFor(() => expect(search.query.value).toBe('Anfahrt'))
+    expect(address()).toBe('/suche#suche=Anfahrt')
+    expect(window.history.state).toMatchObject({ current: '/suche#suche=Anfahrt' })
+  })
+
+  it('empties the field on a plain link to the same page after typing', async () => {
+    const { search } = await mount('/suche')
+    search.query.value = 'Neubau'
+    await vi.waitFor(() => expect(address()).toBe('/suche#suche=Neubau'))
+    await useRouter().push('/suche')
+    await vi.waitFor(() => expect(search.query.value).toBe(''))
+    expect(address()).toBe('/suche')
+  })
+
+  it('keeps the search on a repeated anchor link', async () => {
+    const { search } = await mount('/suche#kontakt')
+    search.query.value = 'Neubau'
+    await vi.waitFor(() => expect(address()).toBe('/suche#kontakt&suche=Neubau'))
+    await useRouter().push('/suche#kontakt')
+    await settled()
+    expect([search.query.value, address()]).toEqual(['Neubau', '/suche#kontakt'])
+  })
+
+  it('does not write the term onto the address of the page it is left for', async () => {
+    const { search } = await mount('/suche', { fragment: 'suche', debounceMs: 30 })
+    search.query.value = 'Neubau'
+    await nextTick()
+    await useRouter().push('/woanders')
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(address()).toBe('/woanders')
+  })
+
+  it('writes nothing after its last user is gone', async () => {
+    const { wrapper, search } = await mount('/suche', { fragment: 'suche', debounceMs: 30 })
+    search.query.value = 'Neubau'
+    await nextTick()
+    wrapper.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 80))
     expect(address()).toBe('/suche')
   })
 

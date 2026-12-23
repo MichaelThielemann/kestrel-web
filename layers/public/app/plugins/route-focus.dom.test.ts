@@ -60,10 +60,23 @@ describe('the route focus plugin', () => {
     expect(document.activeElement).not.toBe(main)
   })
 
-  it('leaves the focus alone when the target has a hash', async () => {
+  it('leaves focus and scroll position to the anchor when the hash names an element', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const team = document.createElement('h2')
+    team.id = 'team'
+    main.append(team)
     await install()
     await navigate('/en/about#team')
     expect(document.activeElement).not.toBe(main)
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('treats a hash that names no element as none: top of the page and focus on the main landmark', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    await install()
+    await navigate('/en/about#suche=Anfahrt')
+    expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
+    expect(document.activeElement).toBe(main)
   })
 
   it('leaves the focus alone on an admin path, and focuses once the visitor is back on the site', async () => {
@@ -89,6 +102,15 @@ describe('the route focus plugin', () => {
       useRuntimeConfig().public.kestrelRouteFocus = false
       await install()
       await navigate('/en/about')
+      expect(document.activeElement).not.toBe(main)
+    })
+
+    it('still goes to the top for a hash that names no element', async () => {
+      const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+      useRuntimeConfig().public.kestrelRouteFocus = false
+      await install()
+      await navigate('/en/about#suche=Anfahrt')
+      expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
       expect(document.activeElement).not.toBe(main)
     })
   })

@@ -1534,6 +1534,8 @@
 
 ### Changed
 
+- A navigation on the public site to a hash that names no element of the page now starts at the top and moves the focus
+  to `#site-main`, as one without a hash does.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

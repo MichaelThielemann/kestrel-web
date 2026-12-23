@@ -241,7 +241,7 @@ A layout of your own needs:
   content cannot claim it a second time. The `tabindex="-1"` matters: after every client-side navigation the
   layer's route-focus plugin moves focus to this element, and it does nothing when the attribute is missing. A
   project that manages focus itself sets `runtimeConfig.public.kestrelRouteFocus` to `false`
-  (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS=false`) and the plugin does nothing;
+  (`NUXT_PUBLIC_KESTREL_ROUTE_FOCUS=false`) and the plugin moves no focus;
 - a label on every `<nav>` (`aria-label`, or `aria-labelledby` for a visible label), so a screen reader can tell
   the main navigation from the language switch;
 - `aria-current="page"` on the menu entry of the current page;
@@ -3000,8 +3000,10 @@ the preview can divide its width by it.
 After every client-side navigation to another path of the public site, a screen reader hears the new page and keyboard
 focus starts at its content. The layer's `app/app.vue` renders `<NuxtRouteAnnouncer />`, a live region that announces
 `document.title` once the new page is rendered, and a client plugin moves the focus to `#site-main` without scrolling.
-No focus moves on the first load, on a navigation that only changes the query, on a navigation to a target with a hash
-(also from another path, such as `/a` to `/b#team`), under `/admin`, or when the page has no `#site-main`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
+No focus moves on the first load, on a navigation that only changes the query, on a navigation to a hash that names an
+element of the page (also from another path, such as `/a` to `/b#team`), under `/admin`, or when the page has no
+`#site-main`. A hash that names no element, such as a search link, counts as none: the page also starts at the top,
+unless the route sets `scrollToTop: false`. The error page focuses its own `main` when it replaces a page after a client-side navigation.
 
 A project with its own `app/app.vue` replaces the layer's and needs `<NuxtRouteAnnouncer />` in it, outside
 `<NuxtLayout>`; a `<NuxtRouteAnnouncer />` rendered anywhere else, such as in a layout, must be removed, or every
@@ -4198,18 +4200,24 @@ const { query, status, total, hits, searched, partial, tooShort, showMore, submi
 | `infix` | `true` | a word matches inside a longer one, from 4 characters |
 | `boost` | `{ title: 4, headings: 2, description: 1.5, text: 1 }` | field weights |
 | `normalize` | lower case, `ß` as `ss`, German umlauts written out, accents dropped | `(token, locale) => string`, replaces it |
-| `fragment` | off | a name such as `'suche'`: the term is kept in the address as `#suche=…` |
+| `fragment` | `false` | a name such as `'suche'`: the term is kept in the address as `#suche=…` |
 
 **A link to a search.** With `useSiteSearch({ fragment: 'suche' })`, `/suche#suche=Anfahrt` opens the page with that
 term in the field and its hits. While a visitor types, the address follows after `debounceMs`, without a history entry
 per keystroke; an empty field removes the part. Other parts of the fragment and anchors of the page stay, so a term
-typed on `/suche#kontakt` gives `/suche#kontakt&suche=Anfahrt`. Back, forward and a changed fragment are followed; a
-jump to an anchor keeps the search, and the address without a fragment empties the field. A link carries at most 200
-characters. In the search block of `create-kestrel`, pass the option to its `useSiteSearch()` call.
+typed on `/suche#kontakt` gives `/suche#kontakt&suche=Anfahrt`; opening such an address does not jump to the anchor.
+Back, forward and a changed fragment are followed; a jump to an anchor keeps the search, and the address without a
+fragment empties the field. A link carries at most 200 characters, so a longer term comes back cut. In the search
+block of `create-kestrel`, pass the option to its `useSiteSearch()` call.
+
+The address is rewritten without the router, so `route.hash` and `route.fullPath` lag behind it until the next
+navigation. A navigation of your own that changes only the query, `router.push({ query, hash: route.hash })` included,
+takes the term out of the address and empties the field.
 
 A browser sends the fragment neither to a server nor in a `Referer` header, and Kestrel's insights record server runs
-only. The term is then part of the address all the same: it is in the visitor's history and bookmarks, the reload after
-a deploy can keep the address in `sessionStorage`, and a script on the page that reads `location.href`, such as web
+only. The term is then part of the address all the same: it is in the visitor's history and bookmarks, vue-router
+keeps the address, fragment included, in `sessionStorage` with the scroll position it remembers on navigating, the
+reload after a deploy can keep it there too, and a script on the page that reads `location.href`, such as web
 analytics, sees it. Where such a script records addresses, have it drop the fragment, or leave the option off.
 
 A page has to hold every word of the query, or any word when no page holds all. A page that holds the words as they are

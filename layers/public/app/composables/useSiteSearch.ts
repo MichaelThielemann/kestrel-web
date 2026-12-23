@@ -37,8 +37,8 @@ export interface SiteSearchOptions {
   boost?: Partial<SiteSearchBoost>
   /** Replaces the form a word is compared in; an empty result drops the word. */
   normalize?: SiteSearchNormalize
-  /** Keeps the term in the address as `#<fragment>=…`, so that a link to the page repeats the search; off by default. */
-  fragment?: string
+  /** Keeps the term in the address as `#<fragment>=…`, so that a link to the page repeats the search; `false`, the default, turns it off. */
+  fragment?: string | false
 }
 
 /** `idle`: no search; `unavailable`: the site serves no index file this version reads; `error`: it could not be fetched. */
