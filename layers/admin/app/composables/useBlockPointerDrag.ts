@@ -1,7 +1,7 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { dropGapIndex, reorderTargetIndex, type RowRect } from '../utils/reorder'
 
-export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () => number; commit: (from: number, to: number) => void }) {
+export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () => number; commit: (from: number, to: number) => void; keys?: () => readonly unknown[] }) {
   const listEl = ref<HTMLElement | null>(null)
   const dragIndex = ref<number | null>(null)
   const dropGap = ref<number | null>(null)
@@ -43,6 +43,8 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     activePointerId = null
     rowRects = []
   }
+
+  watch(() => JSON.stringify(opts.keys?.()), endDrag)
 
   function onHandleUp(event: PointerEvent): void {
     if (dragIndex.value === null || event.pointerId !== activePointerId) return

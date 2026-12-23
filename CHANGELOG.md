@@ -2368,6 +2368,8 @@
   (repeater rows, chips of a multiple choice, the block inspector); a repeater announces "Row {n} is the last"
   (`field.repeater.first_row`, `field.repeater.last_row`). After a removal the focus goes to the header of the next
   entry, or the one before it, or the add button.
+- A value that changes while an entry of a sortable list is lifted or dragged, as by undo, ends the move. Dropping it
+  moved another entry, and an entry the change had brought back stayed hidden until the drop.
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls

@@ -317,6 +317,22 @@ describe('Repeater rows moved from the grip', () => {
   })
 })
 
+describe('Repeater rows lifted while the value changes', () => {
+  it('ends the lift, shows every row and moves none', async () => {
+    const wrapper = await mount(rowsOf('A', 'B', 'D'))
+    const grip = () => wrapper.findAll('[data-sort="grip"]')[1]!
+    await grip().trigger('keydown', { key: ' ' })
+    await grip().trigger('keydown', { key: 'ArrowDown' })
+    await wrapper.setProps({ modelValue: rowsOf('A', 'B', 'C', 'D') })
+    expect(titles(wrapper)).toEqual(['A', 'B', 'C', 'D'])
+    expect(wrapper.findAll('[data-sort="grip"][aria-pressed="true"]')).toHaveLength(0)
+    await grip().trigger('keydown', { key: ' ' })
+    await grip().trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(titles(wrapper)).toEqual(['A', 'B', 'C', 'D'])
+  })
+})
+
 describe('Repeater rows on a phone', () => {
   const phone = () => {
     const before = window.matchMedia

@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
@@ -19,6 +19,32 @@ const live = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.get('[r
 const rowLabels = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.findAll('.ui-sort-row__label').map((n) => n.text())
 
 describe('KestrelUiSortList', () => {
+  it('ends a drag when the entries change under it and moves none', async () => {
+    const wrapper = await mountList()
+    const grip = () => wrapper.find('li[data-key="a"] [data-sort="grip"]')
+    await grip().trigger('pointerdown', { pointerId: 1, clientY: 0 })
+    await grip().trigger('pointermove', { pointerId: 1, clientY: 100 })
+    await wrapper.setProps({ items: [...items].reverse() })
+    await grip().trigger('pointerup', { pointerId: 1, clientY: 100 })
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('ends a lift when the entries change under it, shows all of them and moves none', async () => {
+    const wrapper = await mountList()
+    const grip = () => wrapper.find('li[data-key="a"] [data-sort="grip"]')
+    await grip().trigger('keydown', { key: ' ' })
+    await grip().trigger('keydown', { key: 'ArrowDown' })
+    await wrapper.setProps({ items: [...items, { key: 'd', label: 'Dora' }] })
+    expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara', 'Dora'])
+    expect(grip().attributes('aria-pressed')).toBe('false')
+    await vi.waitFor(() => expect(live(wrapper)).toBe(interpolate(en['sortList.cancelled'], { label: 'Anna', pos: 1, total: 4 })))
+    await grip().trigger('keydown', { key: ' ' })
+    await grip().trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('move')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('names the list and each control after its entry, and marks the arrows at the ends as unavailable', async () => {
     const wrapper = await mountList()
     expect(wrapper.get('ul').attributes('aria-label')).toBe('Team')

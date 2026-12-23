@@ -110,6 +110,7 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
   disabled: () => !!props.disabled || liftedKey.value !== undefined,
   count: () => props.items.length,
   commit,
+  keys: () => props.items.map((item) => item.key),
 })
 
 const setList = (el: unknown) => {

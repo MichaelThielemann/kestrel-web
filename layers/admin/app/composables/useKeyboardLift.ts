@@ -1,4 +1,4 @@
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { reorder } from '../utils/reorder'
 
 export interface UseKeyboardLiftOptions<K> {
@@ -10,7 +10,7 @@ export interface UseKeyboardLiftOptions<K> {
   focusGrip: (key: K) => void
 }
 
-/** Reordering a list from a grip: Space lifts an entry, the arrow keys move it, Space drops it and Escape cancels. */
+/** Reordering a list from a grip: Space lifts an entry, the arrow keys move it, Space drops it and Escape cancels. A change of `keys` under a lifted entry cancels too. */
 export function useKeyboardLift<K>(opts: UseKeyboardLiftOptions<K>) {
   const lifted = shallowRef<{ key: K, from: number, order: K[] } | null>(null)
   const order = computed<readonly K[]>(() => lifted.value?.order ?? opts.keys())
@@ -21,6 +21,16 @@ export function useKeyboardLift<K>(opts: UseKeyboardLiftOptions<K>) {
     lifted.value = null
     opts.say('cancelled', state.key, state.from)
   }
+
+  watch(() => JSON.stringify(opts.keys()), () => {
+    const state = lifted.value
+    if (!state) return
+    lifted.value = null
+    const at = opts.keys().indexOf(state.key)
+    if (at < 0) return
+    opts.say('cancelled', state.key, at)
+    opts.focusGrip(state.key)
+  })
 
   function onGripKeydown(key: K, event: KeyboardEvent) {
     if (opts.disabled() || opts.keys().length < 2) return
