@@ -109,6 +109,14 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expect(blocks.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' session-headers subpath, and not the session helpers beside it", async () => {
+    const headers = await lintVirtual('import { ACCOUNT_HEADER } from "@michaelthielemann/kestrel-contracts/helpers/session-headers";\n', "layers/admin/app/probe.ts");
+    expect(headers.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+
+    const session = await lintVirtual('import { ACCOUNT_HEADER } from "@michaelthielemann/kestrel-contracts/helpers/session";\n', "layers/admin/app/probe.ts");
+    expectMessage(session, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows contracts' mediaType helper subpath in a UI layer", async () => {
     const mediaType = await lintVirtual('import { mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";\n', "layers/core/app/utils/probe.ts");
     expect(mediaType.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);

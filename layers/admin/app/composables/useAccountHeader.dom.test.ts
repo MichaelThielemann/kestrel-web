@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { ACCOUNT_HEADER, OTHER_ACCOUNT_REASON } from '@michaelthielemann/kestrel-contracts/helpers/session'
+import { ACCOUNT_HEADER, OTHER_ACCOUNT_REASON } from '@michaelthielemann/kestrel-contracts/helpers/session-headers'
 import { getRequestHeader, setResponseStatus, type H3Event } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'

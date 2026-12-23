@@ -1,13 +1,10 @@
-import { ACCOUNT_HEADER, OTHER_ACCOUNT_REASON, accountHeaderValue } from '@michaelthielemann/kestrel-contracts/helpers/session'
+import { ACCOUNT_HEADER, BACKGROUND_HEADER, OTHER_ACCOUNT_REASON, accountHeaderValue } from '@michaelthielemann/kestrel-contracts/helpers/session-headers'
 import { ApiError, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { Identity } from '#kestrel-admin/types/api'
 import { heldAccount, isAccountChanged, isAccountSuspected, publishAccount, publishedAccount, suspectAccount } from '../utils/account-state'
 import { useAccountChange, type AccountNotice } from './useAccountChange'
 import { useSessionProbe } from '../utils/reauth'
 import { useT } from '#kestrel-admin/composables/useT'
-
-/** The header that marks a request as no activity for the server's idle limit. */
-export const BACKGROUND_HEADER = 'x-kestrel-background'
 
 type Send<T> = (headers: Record<string, string>) => Promise<T>
 
