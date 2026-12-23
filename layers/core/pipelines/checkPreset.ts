@@ -339,7 +339,7 @@ const PUBLISH_PAGE_PIPELINE = "publishPage";
 /** The events the standard modules raise on their own, outside any `events.emit` step, keyed by module. */
 export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-authn-multi": ["user.passwordSet"],
-  "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale"],
+  "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale", "delivery.dataStale"],
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
   "@michaelthielemann/kestrel-mfa-totp": ["user.secondFactorReset"],
   "@michaelthielemann/kestrel-migrations-default": ["migrations.applied"],

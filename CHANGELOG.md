@@ -2574,6 +2574,8 @@
 - Admin: when selected entries could not take a workflow step, drafts among them were reported as "already published".
   The note names the entries by their own state.
 - Admin: the check of an import said "could not be imported" for entries before anything was imported.
+- Preset: the check of event subscriptions knows `delivery.dataStale`, which delivery-static raises for its data
+  files.
 - Admin: the dialogs about the session (sign in again, the idle warning and another account signed in) lie above every
   other dialog, menu and notification and take the focus. Over the crop editor, the replace, new folder and upload
   dialogs they opened behind, where nothing could be clicked and a key press could act on the hidden dialog; the idle
