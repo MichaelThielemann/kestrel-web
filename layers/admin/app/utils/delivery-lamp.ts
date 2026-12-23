@@ -1,0 +1,78 @@
+import type { DeliveryEntry } from '#kestrel-admin/types/api'
+import type { IconName } from '#kestrel-admin/utils/icons'
+import { nextStepText } from '../actions/steps/delivery'
+import type { Translate } from '../actions/types'
+import { deliveryReference } from './delivery-reference'
+import { renderFailureView, type FailedBlockName, type RenderFailureView } from './render-failure'
+
+/** The colour a delivery status is shown in. */
+export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
+
+/** The delivery status of a page as the editor's head shows it. */
+export interface DeliveryLamp {
+  tone: LiveTone
+  word: string
+  detail: string
+  icon?: IconName
+  /** What visitors see meanwhile. */
+  note?: string
+  /** What repairs it. */
+  fix?: string
+  when?: string
+  reference?: string
+  /** The parts of the page a failed render left out. */
+  failure?: RenderFailureView
+  /** Whether the lamp offers to render again. */
+  retry?: boolean
+}
+
+/** What the signed-in person may do about a failed render. */
+export interface RenderRights {
+  publishAll: boolean
+  retry: boolean
+}
+
+type KnownFailure = Pick<DeliveryLamp, 'failure' | 'reference'>
+
+/** What is known about a failed render: the parts it failed on, or the support reference of any other failure. */
+export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderRights, blockName?: FailedBlockName): KnownFailure {
+  const failure = renderFailureView(t, entry, rights.retry, blockName)
+  if (failure !== undefined) return { failure }
+  const reference = deliveryReference(entry.staleError ?? entry.error)
+  return reference === undefined ? {} : { reference }
+}
+
+const visitorsNote = (t: Translate, entry: DeliveryEntry): string => t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
+
+/** The lamp of a page whose failed render is tried again by itself. */
+export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure): DeliveryLamp {
+  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...known }
+}
+
+/** The lamp of a page whose failed render is not tried again. */
+export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+  const retry = entry.staleFailed && rights.retry
+  const named = known.failure !== undefined && (known.failure.fix !== undefined || known.failure.rows.some((row) => row.fix !== undefined))
+  return {
+    tone: 'red',
+    word: t(entry.staleFailed ? 'editorStatus.word.staleFailed' : 'editorStatus.word.error'),
+    detail: t(entry.staleFailed ? 'editorStatus.delivery.staleFailed' : 'editorStatus.live.error'),
+    note: visitorsNote(t, entry),
+    ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
+    retry,
+    ...known,
+  }
+}
+
+/** The lamp of a page that is still online because taking it down failed. */
+export function withdrawalLamp(t: Translate, entry: DeliveryEntry, rights: RenderRights): DeliveryLamp {
+  const reference = deliveryReference(entry.staleError ?? entry.error)
+  const retried = entry.stale && !entry.staleFailed
+  return {
+    tone: 'red',
+    word: t('editorStatus.word.error'),
+    detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
+    ...(retried ? {} : { fix: nextStepText(t, rights.publishAll) }),
+    ...(reference === undefined ? {} : { reference }),
+  }
+}

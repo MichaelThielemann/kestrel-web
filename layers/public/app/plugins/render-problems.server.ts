@@ -1,6 +1,15 @@
 import { setResponseHeader } from 'h3'
-import { renderReporterOf } from '#kestrel-core/app/utils/render-report'
+import type { PublicPageDocument } from '#kestrel-core/app/types/api'
+import { renderReporterOf, type RenderedDocument } from '#kestrel-core/app/utils/render-report'
+import { collectionOf } from '../composables/useCollectionView'
+import { useSiteLocaleLinks, useSitePage, type SiteLocaleLink } from '../composables/useSite'
 import { forwardRenderProblems, renderProblems, setRenderProblemsHeader } from '../utils/render-problems'
+
+function documentOf(page: PublicPageDocument | null, links: readonly SiteLocaleLink[]): RenderedDocument | undefined {
+  if (page === null) return undefined
+  const locale = links.find((link) => link.current)?.locale
+  return { collection: collectionOf(page) ?? 'pages', id: page.id, ...(locale === undefined ? {} : { locale }) }
+}
 
 export default defineNuxtPlugin({
   name: 'kestrel:render-problems',
@@ -8,7 +17,11 @@ export default defineNuxtPlugin({
     const event = nuxtApp.ssrContext?.event
     if (event === undefined) return
     const report = renderReporterOf(event.node.req)
-    if (report !== undefined) forwardRenderProblems(nuxtApp, report)
+    if (report !== undefined) {
+      const page = useSitePage()
+      const links = useSiteLocaleLinks()
+      forwardRenderProblems(nuxtApp, (problem) => report(problem, documentOf(page.value, links.value)))
+    }
     nuxtApp.hooks.hook('app:rendered', () => {
       setRenderProblemsHeader(renderProblems(nuxtApp), (name, value) => setResponseHeader(event, name, value))
     })

@@ -20,6 +20,14 @@ export interface PreviewSnapshot {
   collection?: string
   /** Renders the embedded page without block selection and hover marking. */
   readOnly?: boolean
+  /** The block types' labels, for the mark of a block that fails to render. */
+  blockNames?: PreviewBlockNames
+}
+
+/** The labels of the block types by type, in the language `lang`. */
+export interface PreviewBlockNames {
+  lang: string
+  byType: Record<string, string>
 }
 
 export function buildPreviewDocument(

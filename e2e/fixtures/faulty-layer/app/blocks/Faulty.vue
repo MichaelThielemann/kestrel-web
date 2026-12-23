@@ -3,7 +3,7 @@ const props = defineProps({
   fault: choiceField({
     default: "none",
     label: { en: "Fault", de: "Fehler" },
-    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source"].map((value) => ({ value, label: value })),
+    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source", "head"].map((value) => ({ value, label: value })),
   }),
   text: textField({ default: "", label: { en: "Text", de: "Text" } }),
 });
@@ -13,7 +13,8 @@ const broken: { deep?: { text: string } } = {};
 const Loader = defineAsyncComponent(() => Promise.reject(new Error("fault loader")));
 
 if (props.fault === "setup") throw new Error("fault setup");
-if (props.fault === "source" && import.meta.server && process.getBuiltinModule("node:fs").existsSync(process.env.KESTREL_E2E_FAULT_FILE ?? "")) throw new Error("connect ECONNREFUSED 127.0.0.1:9");
+if (props.fault === "source" && import.meta.server && process.getBuiltinModule("node:fs").existsSync(process.env.KESTREL_E2E_FAULT_FILE ?? "")) throw Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:9"), { code: "ECONNREFUSED" });
+if (props.fault === "head") useHead({ title: () => broken.deep!.text });
 if (props.fault === "prefetch") onServerPrefetch(() => Promise.reject(new Error("fault prefetch")));
 const { error } = props.fault === "handled" ? useFetch("/api/none-such") : { error: ref(null) };
 </script>

@@ -512,7 +512,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
 
         await change(id, { body: [prose("a", "<p>AFTER</p>"), ...blocks, prose("z", "<p>LAST</p>")] });
         const status = await inState(id, "error");
-        expect(status.error).toContain(`${path}: Block "faulty" (position ${place}) failed to render: ${cause}; fix the block or remove it`);
+        expect(status.error).toContain(`${path}: Block "faulty" (position ${place}) failed to render: ${cause}`);
         expect(status.error).not.toMatch(/\.mjs|\n\s+at /);
         expect(html(path)).toBe(kept);
         expect(searchText(path)).toContain("BEFORE");
@@ -542,13 +542,18 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         await settled(admin(), mode);
       }, 180_000);
 
-      it("names a failure outside the blocks and keeps the file", async () => {
-        const id = await create("fault-layout", [prose("a", "<p>BEFORE</p>")]);
-        await until("the first export", () => html("/fault-layout").includes("BEFORE"));
+      it.each<[string, Json, string]>([
+        ["a layout that throws", { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] }, `Page failed to render outside its blocks: ${NULL_READ}`],
+        ["a layout that answers 503", { layout: "closed", body: [prose("a", "<p>AFTER</p>")] }, "Page could not read a data source outside its blocks: the menu service is closed"],
+        ["a page title that throws", { body: [prose("a", "<p>AFTER</p>"), faulty("f", "head")] }, `Page failed to render outside its blocks: ${NULL_READ}`],
+      ])("names %s as a failure outside the blocks and keeps the file", async (name, broken, reason) => {
+        const path = `/fault-${name.replaceAll(" ", "-")}`;
+        const id = await create(path.slice(1), [prose("a", "<p>BEFORE</p>")]);
+        await until("the first export", () => html(path).includes("BEFORE"));
         await settled(admin(), mode);
-        await change(id, { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] });
-        expect((await inState(id, "error")).error).toContain(`/fault-layout: Page failed to render outside its blocks: ${NULL_READ}; fix the layout or the component that throws`);
-        expect(html("/fault-layout")).toContain("BEFORE");
+        await change(id, broken);
+        expect((await inState(id, "error")).error).toContain(`${path}: ${reason}`);
+        expect(html(path)).toContain("BEFORE");
         await change(id, { status: "draft" });
         await settled(admin(), mode);
       }, 180_000);
@@ -572,7 +577,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         await admin().call("POST", "/admin/publish-all/pages");
         for (const id of ids) {
           const { error } = await inState(id, "error");
-          expect(renderFailureOf(String(error))?.blocks).toEqual([{ kind: "error", type: "faulty", id: "f", position: "2" }]);
+          expect(renderFailureOf(String(error))?.blocks).toEqual([{ kind: "source", type: "faulty", id: "f", position: "2" }]);
           expect(error).toContain("connect ECONNREFUSED");
         }
         expect(slugs.map((slug) => html(`/${slug}`))).toEqual(kept);

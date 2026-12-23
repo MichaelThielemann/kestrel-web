@@ -148,7 +148,7 @@ export interface EditFormPort {
    * from the snapshot and is failed or draft. With `withdrawing`, only an entry that is not a draft in the snapshot
    * is followed, until it is one. `queued: false` ends the follow.
    */
-  trackDelivery: (savedAt: number | null, queued: boolean, withdrawing?: boolean) => void
+  trackDelivery: (savedAt: number | null, queued: boolean, withdrawing?: boolean, ran?: boolean) => void
   /** Hands over the toast that announced a followed delivery, so the result takes it down before it shows its own. */
   noteDeliveryToast: (id: unknown) => void
   /** Whether the record had a public page before the write that is being followed. */

@@ -1,9 +1,17 @@
+import type { FailureText } from './render-failure'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
 import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
+
+/** A request to show a block: in its fields on a phone, or in the structure; `n` tells repeated requests for one block apart. */
+export interface BlockReveal {
+  id: string
+  n: number
+  inStructure: boolean
+}
 
 export interface PageFieldsBindings {
   translatable?: boolean
@@ -81,8 +89,10 @@ export interface EditorFormContext {
   markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string) => void
   /** The blocks holding more entries in a field than it allows, by id, with the text for each such field. */
   limitBlocks?: Ref<ReadonlyMap<string, readonly string[]>>
-  /** The block the editor asked to show, because it holds more entries in a field than the field allows; `n` tells repeated requests for one block apart. */
-  blockReveal?: Ref<{ id: string, n: number } | null>
+  /** The block the editor asked to show. */
+  blockReveal?: Ref<BlockReveal | null>
+  /** The blocks the last render of the page failed on, by id, with the cause and what repairs it. */
+  failedBlocks?: Ref<ReadonlyMap<string, FailureText>>
   /** The labels of the fields that hold such input under `key`. */
   invalidLabels: (key: string) => string[]
   /** The primary-language document of the record while a translation is open, else `null`. */

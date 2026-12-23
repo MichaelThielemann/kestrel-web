@@ -148,7 +148,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     await start("one", failing);
     const id = await publish("neu");
     await inState(id, "error");
-    expect(await delivery(id)).toMatchObject({ state: "error", path: null, publishedAt: null, error: '/neu: Block "quote" (position 3, id b7) failed to render: items is undefined; fix the block or remove it' });
+    expect(await delivery(id)).toMatchObject({ state: "error", path: null, publishedAt: null, error: '/neu: Block "quote" (position 3, id b7) failed to render: items is undefined' });
     expect(existsSync(file("neu"))).toBe(false);
     expect(sitemap()).not.toContain("/neu");
   }, 60_000);

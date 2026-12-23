@@ -155,9 +155,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     deps.toast.error(deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
-  function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false): void {
+  function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false, ran = false): void {
     stopFollowing()
-    if (disposed || !queued || !capabilities.hasVerb(collection, 'publishStatus') || (withdrawing && (before === null || before?.state === 'draft'))) return
+    if (disposed || !(queued || ran) || !capabilities.hasVerb(collection, 'publishStatus') || (withdrawing && (before === null || before?.state === 'draft'))) return
     const locale = opts.locale?.() ?? ''
     const known = before
     const stale = held
@@ -168,6 +168,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) sayFailed(takesOffline)
       return
     }
+    if (!queued && current === null) return
     deliveryWait.value = 'pending'
     if (current === 'retrying') showRetrying(takesOffline)
     const mine = follow
@@ -228,6 +229,32 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     next()
   }
 
+  function followRetry(): void {
+    stopFollowing()
+    if (disposed) return
+    const mine = follow
+    const startedAt = Date.now()
+    let step = 0
+    const next = (): void => {
+      timer = setTimeout(() => void check(), pollMs[Math.min(step, pollMs.length - 1)] ?? 1000)
+      step += 1
+    }
+    const check = async (): Promise<void> => {
+      timer = null
+      await readFor(true)
+      if (mine !== follow) return
+      const entry = deliveryEntry()
+      if (entry !== null && entry.stale && !entry.staleFailed && Date.now() - startedAt < giveUpAfterMs) {
+        if (entry.staleError !== null) showRetrying(false)
+        next()
+        return
+      }
+      stopFollowing()
+      if (entry?.staleFailed) sayFailed(false)
+    }
+    next()
+  }
+
   if (getCurrentInstance() !== null) {
     onUnmounted(() => {
       disposed = true
@@ -236,5 +263,5 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     })
   }
 
-  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast, wasOnline }
+  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline }
 }

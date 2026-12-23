@@ -217,6 +217,8 @@ async function toList() {
         :delivery-wait="editorRef?.deliveryWait ?? null"
         :locale="editorRef?.locale"
         :block-name="blockName"
+        @show-block="editorRef?.showBlock($event)"
+        @retried="editorRef?.followRetry()"
         :public-url="publicUrl"
         :gone="editorRef?.gone ?? false"
         :can-recreate="editorRef?.canRecreate ?? false"

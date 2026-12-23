@@ -28,6 +28,8 @@ const props = defineProps<{
   errorMessage?: string
   overLimit?: boolean
   limitMessage?: string
+  failedMessage?: string
+  nestedFailure?: boolean
   collapsible?: boolean
   expanded?: boolean
 }>()
@@ -55,7 +57,9 @@ const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.
 const tipLines = computed(() => [
   nameClipped.value ? props.label : null,
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
-  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : null,
+  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
+  props.failedMessage ? t('blocks.renderFailedCause', { cause: props.failedMessage }) : null,
+  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : null,
 ].filter((line): line is string => !!line))
 
 const rowMenu = computed<MenuItem[]>(() => [
@@ -139,6 +143,13 @@ function onMenu(action: string): void {
           :label="t('blocks.hasProblems')"
         />
         <KestrelUiIcon
+          v-else-if="failedMessage"
+          :name="noticeIcon.error"
+          :size="16"
+          class="block-tree__error-icon"
+          :label="t('blocks.renderFailed')"
+        />
+        <KestrelUiIcon
           v-else-if="overLimit"
           :name="noticeIcon.warning"
           :size="16"
@@ -146,10 +157,10 @@ function onMenu(action: string): void {
           :label="t('blocks.overLimit')"
         />
         <span
-          v-else-if="nestedError"
+          v-else-if="nestedError || nestedFailure"
           class="block-tree__error-dot"
           role="img"
-          :aria-label="t('blocks.invalid')"
+          :aria-label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
         ></span>
       </KestrelUiButton>
       <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>

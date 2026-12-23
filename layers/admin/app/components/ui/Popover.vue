@@ -10,6 +10,7 @@ withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: '
   tooltip: undefined,
 })
 
+const emit = defineEmits<{ closeAutoFocus: [event: Event] }>()
 const open = defineModel<boolean>('open', { default: false })
 const { target: portalTarget } = useAdminPortal()
 const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
@@ -27,7 +28,7 @@ const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :aria-label="label" :reference="tooltip === undefined ? undefined : trigger?.$el" :side="side" :align="align" :side-offset="6" :collision-padding="8">
+      <PopoverContent class="ui-popover u-stack" :aria-label="label" :reference="tooltip === undefined ? undefined : trigger?.$el" :side="side" :align="align" :side-offset="6" :collision-padding="8" @close-auto-focus="emit('closeAutoFocus', $event)">
         <slot />
       </PopoverContent>
     </PopoverPortal>

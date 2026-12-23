@@ -62,6 +62,8 @@ const emit = defineEmits<{
   schedule: [name: string]
   apply: []
   discard: []
+  showBlock: [id: string]
+  retried: []
 }>()
 
 const { t } = useT()
@@ -309,6 +311,8 @@ function onOverflowSelect(value: string) {
         :locale="locale"
         :block-name="blockName"
         :public-url="publicUrl"
+        @show-block="emit('showBlock', $event)"
+        @retried="emit('retried')"
       />
       <slot v-if="wraps" name="status" />
     </div>

@@ -27,6 +27,7 @@ import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { useEditorNotices } from '../composables/useEditorNotices'
 import { useFocusAfterQuestion } from '../composables/useFocusAfterQuestion'
 import type { DisplayText } from '../utils/display-text'
+import { failedBlockTexts } from '../utils/render-failure'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -126,6 +127,9 @@ provide(rowMemoryKey, new Map())
 
 provide(viewOnlyKey, computed(() => !canWrite.value))
 
+const deliveryEntry = computed(() => delivery.value?.find((entry) => entry.locale === f.locale.value) ?? null)
+const failedBlocks = computed(() => failedBlockTexts(t, deliveryWait.value === 'pending' || deliveryEntry.value?.state === 'draft' ? null : deliveryEntry.value))
+
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
@@ -135,6 +139,7 @@ provide(editorFormContextKey, {
   markInvalid: f.markInvalid,
   limitBlocks: f.limitBlocks,
   blockReveal: f.blockReveal,
+  failedBlocks,
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
@@ -148,10 +153,12 @@ defineExpose({
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
   deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait, slug,
-  redirected: useDeliveredRedirect(useActionDeps(), () => delivery.value?.find((entry) => entry.locale === f.locale.value) ?? null, () => savedAddress(props.collection, props.id, f.locale.value, savedValues.value, fieldKeys.value)),
+  redirected: useDeliveredRedirect(useActionDeps(), () => deliveryEntry.value, () => savedAddress(props.collection, props.id, f.locale.value, savedValues.value, fieldKeys.value)),
   values: fieldValues,
   fieldKeys,
   blocksField: f.blocksField,
+  showBlock: f.showBlock,
+  followRetry: f.followRetry,
   reload: f.reload,
   snapshotDelivery: f.snapshotDelivery,
   followDelivery: f.followDelivery,

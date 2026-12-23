@@ -79,6 +79,20 @@ describe('BlockTree', () => {
     expect(wrapper.get('[data-block-id="c1a"] .block-tree__row').attributes('style')).toContain('--block-tree-depth: 1')
   })
 
+  it('marks a block the last render failed on in words, and the block around it', async () => {
+    const failedBlocks = new Map([['c1a', { cause: en['editorStatus.failure.block'], fix: en['editorStatus.failure.fixBlock'] }]])
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx: createCtx(), root: true, failedBlocks } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.get('[data-block-id="c1a"] .block-tree__error-icon').attributes('aria-label')).toBe(en['blocks.renderFailed'])
+    expect(wrapper.get('[data-block-id="c1"] > .block-tree__row .block-tree__error-dot').attributes('aria-label')).toBe(en['blocks.renderFailedInside'])
+  })
+
+  it('shows a problem of the input before a failed render', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true, errorIds: new Set(['b1']), errorMessages: new Map([['b1', ['x']]]), failedBlocks: new Map([['b1', { cause: 'y' }]]) } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.findAll('.block-tree__error-icon').map((icon) => icon.attributes('aria-label'))).toEqual([en['blocks.hasProblems']])
+  })
+
   it('adds into the only slot of a block through the picker', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })

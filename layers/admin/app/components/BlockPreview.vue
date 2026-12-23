@@ -11,6 +11,7 @@ import {
   publishPreview,
 } from '#kestrel-core/app/utils/preview-channel'
 import { parsePreviewMessage, selectedMessage, zoomMessage } from '#kestrel-core/app/utils/preview-messages'
+import { usePreviewBlockNames } from '#kestrel-admin/composables/usePreviewBlockNames'
 import { usePreviewFrame } from '#kestrel-admin/composables/usePreviewFrame'
 import { usePreviewImageReload } from '#kestrel-admin/composables/usePreviewImageReload'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -22,6 +23,7 @@ const emit = defineEmits<{ select: [id: string | null] }>()
 const { t } = useT()
 const toast = useToast()
 
+const blockNames = usePreviewBlockNames()
 const ctx = inject(editorFormContextKey, null)
 
 const previewKeyValue = computed(() => previewKey(ctx?.pageFieldsBindings.value.id))
@@ -41,7 +43,7 @@ function buildPreviewSnapshot(): PreviewSnapshot {
     Object.keys(ctx!.pageFieldsBindings.value.fields),
     values,
   )
-  return { document, locale: ctx!.locale.value, collection: ctx!.pageFieldsBindings.value.collection }
+  return { document, locale: ctx!.locale.value, collection: ctx!.pageFieldsBindings.value.collection, blockNames: blockNames.value }
 }
 
 function publishSnapshot(): void {

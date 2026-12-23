@@ -65,6 +65,10 @@ export interface EditorExpose {
   fieldKeys: string[]
 
   blocksField: string
+  /** Selects a block in the structure and puts the focus on its row there. */
+  showBlock: (id: string) => void
+  /** Reads the delivery status until a render started again by hand has ended. */
+  followRetry: () => void
 
   reload: () => Promise<void>
 

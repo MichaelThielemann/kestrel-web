@@ -43,16 +43,39 @@ describe("the short form of an error message", () => {
 });
 
 describe("a render failure read back from its stored reason", () => {
-  it("names each block with its kind, type, id and position", () => {
-    const reason = renderProblemsReason("/a", [block("3"), { kind: "unknown", type: 'odd "type"', position: "1.left.2" }, { kind: "page", type: "", message: "x" }, { kind: "request", type: "media", message: "x" }]);
+  it("names each block with its kind, type, id and position, and what was asked for in vain", () => {
+    const reason = renderProblemsReason("/a", [
+      block("3"),
+      { ...block("4", "connect ECONNREFUSED"), cause: "source" },
+      { kind: "unknown", type: 'odd "type"', position: "1.left.2" },
+      { kind: "request", type: 'media "m1"', message: "x" },
+      { kind: "request", type: 'media "m2"', message: "x" },
+      { kind: "request", type: 'site settings "de"', message: "x" },
+    ]);
     expect(renderFailureOf(reason)).toEqual({
       blocks: [
         { kind: "error", type: "hero", id: "b3", position: "3" },
+        { kind: "source", type: "hero", id: "b4", position: "4" },
         { kind: "unknown", type: 'odd "type"', position: "1.left.2" },
       ],
-      outside: true,
-      others: 1,
+      requests: ["media", "site settings"],
+      others: 0,
     });
+  });
+
+  it("tells an error of the layout from a source it could not read", () => {
+    const outside = (problem: Partial<RenderProblem>) => renderFailureOf(renderProblemsReason("/a", [{ kind: "page", type: "", message: "x", ...problem }]));
+    expect(outside({})).toEqual({ blocks: [], outside: "layout", requests: [], others: 0 });
+    expect(outside({ cause: "source" })).toEqual({ blocks: [], outside: "source", requests: [], others: 0 });
+  });
+
+  it("gives each kind of problem its fix", () => {
+    const reason = renderProblemsReason("/a", [block("1"), { ...block("2"), cause: "source" }, { kind: "unknown", type: "old" }]);
+    expect(reason.split("\n")).toEqual([
+      '/a: Block "hero" (position 1, id b1) failed to render: boom',
+      'Block "hero" (position 2, id b2) could not read its data source: boom',
+      'Block "old" has no component in app/blocks/',
+    ]);
   });
 
   it("names ten problems and counts the rest", () => {
@@ -68,8 +91,8 @@ describe("a render failure read back from its stored reason", () => {
   });
 
   it("reads the count from a reason without names, in both wordings", () => {
-    expect(renderFailureOf(countedProblemsReason("/a", "2"))).toEqual({ blocks: [], outside: false, others: 2 });
-    expect(renderFailureOf("renderer/nuxt: /a rendered without 3 block(s) that threw or have no component in app/blocks/; the server log names them")).toEqual({ blocks: [], outside: false, others: 3 });
+    expect(renderFailureOf(countedProblemsReason("/a", "2"))).toEqual({ blocks: [], requests: [], others: 2 });
+    expect(renderFailureOf("renderer/nuxt: /a rendered without 3 block(s) that threw or have no component in app/blocks/; the server log names them")).toEqual({ blocks: [], requests: [], others: 3 });
   });
 
   it("finds nothing in any other reason", () => {

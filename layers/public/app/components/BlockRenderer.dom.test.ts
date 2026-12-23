@@ -1,6 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import BlockRenderer from './BlockRenderer.vue'
+import { BLOCK_ERROR_MARK } from '../utils/block-error-mark'
 
 vi.mock('#kestrel/blocks', async () => {
   const { defineComponent, h } = await import('vue')
@@ -40,6 +42,15 @@ describe('BlockRenderer', () => {
     expect(error?.getAttribute('role')).toBe('alert')
     expect(error?.textContent).toBe('This block could not be shown: props.items is undefined')
     expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown')?.textContent).toBe('Unknown block type: banner')
+  })
+
+  it('names the failed block by its label in a preview that knows the labels', async () => {
+    const mark = ref({ label: 'This block could not be shown:', names: { lang: 'de', byType: { boom: 'Preisliste' } } })
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+    const name = marker(wrapper, 'boom').element.querySelector('.block-marker__error strong')
+    expect(name?.textContent).toBe('Preisliste')
+    expect(name?.getAttribute('lang')).toBe('de')
   })
 
   it('leaves the marker of a throwing block and of an unknown type empty without labels, and renders the rest', async () => {

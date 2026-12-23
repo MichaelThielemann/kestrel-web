@@ -87,7 +87,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock } = useEditFormValidation({
+  const { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -107,7 +107,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadTranslationContext, markCopied,
   } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
 
-  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
+  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
@@ -791,6 +791,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     limitBlocked,
     blockReveal,
     revealLimitBlock,
+    showBlock,
+    followRetry,
     submit,
     setStatus,
     reload,

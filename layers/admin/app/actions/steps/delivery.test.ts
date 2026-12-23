@@ -170,14 +170,14 @@ describe('deliveryRefresh', () => {
 })
 
 describe('followWrite', () => {
-  it('follows a queued delivery of a workflow step by the state the written record has', async () => {
-    const calls: Array<[number | null, boolean, boolean | undefined]> = []
-    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing) => { calls.push([savedAt, queued, withdrawing]) } }
+  it('follows a queued delivery of a workflow step by the state the written record has, and says which delivery ran already', async () => {
+    const calls: Array<[number | null, boolean, boolean | undefined, boolean | undefined]> = []
+    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing, ran) => { calls.push([savedAt, queued, withdrawing, ran]) } }
 
     await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, ownDeliveryEvents('queued'))
     await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 43, status: 'published' }, ownDeliveryEvents('done'))
 
-    expect(calls).toEqual([[42, true, true], [43, false, false]])
+    expect(calls).toEqual([[42, true, true, false], [43, false, false, true]])
   })
 })
 

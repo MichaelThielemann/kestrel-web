@@ -1415,14 +1415,20 @@
   page answers with the header `x-kestrel-render-problems` holding the number of blocks it left out. Before, both
   disappeared from the published page without a word while the response stayed `200`. The page still renders
   without them, and the editor preview shows them as before.
-- A failed render names what failed, the cause and the fix: the stored delivery status, and with it System → Events,
-  reads `Block "quote" (position 3, id b7) failed to render: <message>; fix the block or remove it`, one line for each
-  of the first ten problems, without paths of server files and without the user info and query of addresses. The
-  editor status names up to three blocks by their label and their place in the form, without the message, also once the
-  re-render is not repeated any more. An error outside the
-  blocks is named instead of `responded 500`. `NuxtTarget.fetch` takes a second argument for it, `onProblem`. A
-  target of your own whose function takes only the path keeps working: its whole pages are exported as before, and a
-  page with a part left out is refused with the number of parts instead of the block names.
+- A failed render names what failed and the cause: the stored delivery status, and with it System → Events, reads
+  `Block "quote" (position 3, id b7) failed to render: <message>`, one line for each of the first ten problems,
+  without paths of server files and without the user info and query of addresses. A data source that did not answer
+  reads `could not read its data source` instead, an error outside the blocks is named instead of `responded 500`,
+  and a position counts hidden blocks, as the editor does. The editor status lists every failed block by its label
+  and its place in the form, with the cause and the fix but without the message; a click on a block shows it in the
+  structure, which marks the failed blocks too. Once the attempts are used up the status offers to render again, and
+  a failure of a delivery that ran within the save is announced like one from the queue. `NuxtTarget.fetch` takes a
+  second argument for it, `onProblem`. A target of your own whose function takes only the path keeps working: its
+  whole pages are exported as before, and a page with a part left out is refused with the number of parts instead of
+  the block names.
+- The editor's preview names a block that fails to render by its label, shows the notice on `--color-surface` and in
+  a size that does not shrink with the preview's scale, and says when the layout fails instead of staying blank
+  (`previewLayoutError` and `previewLayoutFix` in `shared/site-i18n.ts`).
 - `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset whose
   response and body have not arrived within that many milliseconds ends the render with `TRANSIENT`, like a fetch
   that does not respond at all. The server render itself goes on. Without it the renderer waits as before. Set it at or just above

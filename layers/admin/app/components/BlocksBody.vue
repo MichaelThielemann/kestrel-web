@@ -5,6 +5,8 @@ import type { BlockTreeCtx } from '../utils/block-tree'
 import { blockDisplayName, blockTypeLabel, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
 import { collectionLabel } from '../utils/referrer-label'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
+import type { FailureText } from '../utils/render-failure'
+import FixNote from './FixNote.vue'
 import { useBlockAliases } from '../composables/useBlockAliases'
 import { boundaryCast } from '#kestrel/cast'
 import { blocksWithImages } from '#kestrel-admin/composables/useBlocks'
@@ -179,8 +181,15 @@ const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorId
 const errorMessages = computed(() => new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]])))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
+const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailureText>())
+const selectedFailure = computed(() => (selectedId.value === null ? undefined : failedBlocks.value.get(selectedId.value)))
+
 const stopRevealLimit = watch(() => ctx.blockReveal?.value, (request) => {
   if (!request) return
+  if (request.inStructure) {
+    jumpTo(request.id)
+    return
+  }
   tree.select(request.id)
   if (panel.isPhone.value) panel.showFields()
   focusRequest.value = { id: request.id }
@@ -255,6 +264,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :error-ids="errorIds"
         :error-messages="errorMessages"
         :limit-messages="limitMessages"
+        :failed-blocks="failedBlocks"
         :ctx="treeCtx"
         :disabled="saving"
         :readonly="!ctx.canWrite.value"
@@ -287,8 +297,12 @@ function onTreeKeydown(e: KeyboardEvent): void {
         @duplicate="selectedId && duplicateBlock(selectedId)"
         @remove="selectedId && removeBlock(selectedId)"
       >
-        <template v-if="selectedKept" #notice>
-          <KestrelUiAlert variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
+        <template v-if="selectedKept || selectedFailure" #notice>
+          <KestrelUiAlert v-if="selectedFailure" variant="error" live="off" class="editor3__kept">
+            {{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}
+            <FixNote v-if="selectedFailure.fix" :text="selectedFailure.fix" />
+          </KestrelUiAlert>
+          <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
         </template>
       </KestrelBlockFields>
       <template v-else>

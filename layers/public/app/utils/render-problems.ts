@@ -1,5 +1,6 @@
 import { RENDER_PROBLEMS_HEADER, type RenderProblem as ReportedProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { isSourceError } from '#kestrel-core/app/utils/source-error'
 
 /**
  * Something the server render left out of the page: a block that threw while rendering (`error`), a block whose type
@@ -61,7 +62,7 @@ function messageOf(error: unknown): string {
 
 /** Records a block that threw while rendering on `path`. */
 export function reportBlockError(app: object, block: BlockPlace, path: string, error: unknown, log?: (...args: unknown[]) => void): void {
-  reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error) }, error, log)
+  reportRenderProblem(app, { ...block, kind: 'error', path, message: messageOf(error), ...(isSourceError(error) ? { cause: 'source' } : {}) }, error, log)
 }
 
 /** What a failed read says about itself: the server's message, or the status of an answer without one. */

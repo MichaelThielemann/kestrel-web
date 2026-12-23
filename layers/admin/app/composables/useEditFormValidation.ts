@@ -12,6 +12,7 @@ import { humanizeFieldName } from '../utils/humanize'
 import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
 import { mediaTypeText } from '../utils/media-type-text'
 import { resolveLocalized } from '../utils/localized'
+import type { BlockReveal } from '../utils/editor-form-context'
 import type { RowErrorMap } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
@@ -200,8 +201,10 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     }
     return found
   })
-  const blockReveal = ref<{ id: string, n: number } | null>(null)
-  const revealLimitBlock = (id: string) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1 } }
+  const blockReveal = ref<BlockReveal | null>(null)
+  const reveal = (id: string, inStructure: boolean) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1, inStructure } }
+  const revealLimitBlock = (id: string) => reveal(id, false)
+  const showBlock = (id: string) => reveal(id, true)
   const limitBlocked = computed(() => limitPlaces.value.some((place) => place.blocking))
   const limitBlocks = computed(() => {
     const byBlock = new Map<string, string[]>()
@@ -209,5 +212,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock }
+  return { errors, errorReasons, blockErrors, rowErrors, validateOne, validateAll, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

@@ -18,18 +18,25 @@ export interface RenderProblem {
   type: string;
   /** The block's id in the stored document. */
   id?: string;
-  /** Where the block sits among the visible blocks, from 1; a block in a slot follows its parent and the slot, as in `2.left.1`. */
+  /** Where the block sits among the blocks of its list, from 1; a block in a slot follows its parent and the slot, as in `2.left.1`. */
   position?: string;
   message?: string;
+  /** `source`: a data source did not answer or refused to; absent for an error of the code itself. A failed `request` is always one. */
+  cause?: "source";
 }
 
-/** A block named by a reason from {@link renderProblemsReason}. */
-export type FailedBlock = Pick<RenderProblem, "type" | "id" | "position"> & { kind: "error" | "unknown" };
+/** A block named by a reason from {@link renderProblemsReason}; `source` for one whose data source did not answer. */
+export type FailedBlock = Pick<RenderProblem, "type" | "id" | "position"> & { kind: "error" | "source" | "unknown" };
 
-/** What a stored reason says about the parts a page was refused for: the blocks it names, whether the page failed outside its blocks, and how many parts it does not name. */
+/** What a stored reason says about the parts a page was refused for. */
 export interface RenderFailure {
+  /** The blocks the reason names. */
   blocks: FailedBlock[];
-  outside: boolean;
+  /** Why the page failed outside its blocks: an error in the layout or another component, or a data source that did not answer. */
+  outside?: "layout" | "source";
+  /** What the failed requests asked for, such as `media`, each once. */
+  requests: string[];
+  /** How many parts the reason does not name. */
   others: number;
 }
 
@@ -40,9 +47,9 @@ const PLACES = /(?:file:\/\/)?(?:[A-Za-z]:)?(?:[\\/][^\s\\/:'"()?]+)+(?::\d+)*|(
 const TO_SERVER_FILE = /^.*\.(?:[cm]?[jt]sx?|vue|json|sqlite|db)(?![A-Za-z\d])(?::\d+)*/;
 const QUERY = /\?[^\s"=?]*=[^\s"]*/g;
 const COUNTED_REASON = /^renderer\/nuxt: .* rendered without (\d+) (?:part\(s\) of the page|block\(s\) that threw or have no component in app\/blocks\/)[ ;]/;
-const BLOCK_LINE = /^(?:\S+: )?Block ("(?:[^"\\]|\\.)*")(?: \(position ([^,()]+)(?:, id ([^()]+))?\))? (failed to render|has no component)/;
-const PAGE_LINE = /^(?:\S+: )?Page failed to render outside its blocks/;
-const REQUEST_LINE = /^(?:\S+: )?Request for .* failed/;
+const BLOCK_LINE = /^(?:\S+: )?Block ("(?:[^"\\]|\\.)*")(?: \(position ([^,()]+)(?:, id ([^()]+))?\))? (failed to render|could not read its data source|has no component)/;
+const PAGE_LINE = /^(?:\S+: )?Page (failed to render|could not read a data source) outside its blocks/;
+const REQUEST_LINE = /^(?:\S+: )?Request for ([^":]+?)(?: "[^"]*")? failed/;
 const MORE_LINE = /^(\d+) more$/;
 
 function shortAddress(text: string): string {
@@ -71,15 +78,21 @@ export function shortMessage(message: string | undefined): string {
 }
 
 function problemText(problem: RenderProblem): string {
-  if (problem.kind === "page") return `Page failed to render outside its blocks: ${shortMessage(problem.message)}; fix the layout or the component that throws`;
-  if (problem.kind === "request") return `Request for ${problem.type} failed: ${shortMessage(problem.message)}; check the source if the next attempts fail too`;
+  const cause = shortMessage(problem.message);
+  const source = problem.cause === "source";
+  if (problem.kind === "page") {
+    return source
+      ? `Page could not read a data source outside its blocks: ${cause}`
+      : `Page failed to render outside its blocks: ${cause}`;
+  }
+  if (problem.kind === "request") return `Request for ${problem.type} failed: ${cause}`;
   const place = problem.position === undefined ? "" : ` (position ${problem.position}${problem.id === undefined ? "" : `, id ${problem.id}`})`;
   const block = `Block ${JSON.stringify(problem.type)}${place}`;
-  if (problem.kind === "unknown") return `${block} has no component in app/blocks/; add the component or remove the block`;
-  return `${block} failed to render: ${shortMessage(problem.message)}; fix the block or remove it`;
+  if (problem.kind === "unknown") return `${block} has no component in app/blocks/`;
+  return source ? `${block} could not read its data source: ${cause}` : `${block} failed to render: ${cause}`;
 }
 
-/** The reason the renderer gives for a page it refuses because its render left parts out: one line for each of the first ten problems, with what failed, the cause and the fix. */
+/** The reason the renderer gives for a page it refuses because its render left parts out: one line for each of the first ten problems, with what failed and the cause. */
 export function renderProblemsReason(path: string, problems: readonly RenderProblem[]): string {
   const lines = problems.slice(0, NAMED_PROBLEMS).map(problemText);
   if (problems.length > NAMED_PROBLEMS) lines.push(`${problems.length - NAMED_PROBLEMS} more`);
@@ -91,25 +104,28 @@ export function countedProblemsReason(path: string, count: string): string {
   return `renderer/nuxt: ${path} rendered without ${count} part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them`;
 }
 
+const KINDS: Readonly<Record<string, FailedBlock["kind"]>> = { "has no component": "unknown", "could not read its data source": "source" };
+
 function blockOf(line: string): FailedBlock | undefined {
   const [, type, position, id, verb] = BLOCK_LINE.exec(line) ?? [];
-  if (type === undefined) return undefined;
+  if (type === undefined || verb === undefined) return undefined;
   const parsed: unknown = JSON.parse(type);
-  return { kind: verb === "has no component" ? "unknown" : "error", type: String(parsed), ...(position === undefined ? {} : { position }), ...(id === undefined ? {} : { id }) };
+  return { kind: KINDS[verb] ?? "error", type: String(parsed), ...(position === undefined ? {} : { position }), ...(id === undefined ? {} : { id }) };
 }
 
 /** What a reason from {@link renderProblemsReason} or {@link countedProblemsReason} names, `undefined` for any other reason. */
 export function renderFailureOf(reason: string | null | undefined): RenderFailure | undefined {
   if (reason === null || reason === undefined) return undefined;
   const count = COUNTED_REASON.exec(reason)?.[1];
-  if (count !== undefined) return { blocks: [], outside: false, others: Number(count) };
-  const failure: RenderFailure = { blocks: [], outside: false, others: 0 };
-  for (const line of reason.split("\n")) {
+  const failure: RenderFailure = { blocks: [], requests: [], others: Number(count ?? 0) };
+  for (const line of count === undefined ? reason.split("\n") : []) {
     const block = blockOf(line);
+    const page = PAGE_LINE.exec(line)?.[1];
+    const request = REQUEST_LINE.exec(line)?.[1];
     if (block !== undefined) failure.blocks.push(block);
-    else if (PAGE_LINE.test(line)) failure.outside = true;
-    else if (REQUEST_LINE.test(line)) failure.others += 1;
-    else failure.others += Number(MORE_LINE.exec(line)?.[1] ?? 0);
+    else if (page !== undefined) failure.outside = page === "failed to render" ? "layout" : "source";
+    else if (request === undefined) failure.others += Number(MORE_LINE.exec(line)?.[1] ?? 0);
+    else if (!failure.requests.includes(request)) failure.requests.push(request);
   }
-  return failure.blocks.length > 0 || failure.outside || failure.others > 0 ? failure : undefined;
+  return failure.blocks.length > 0 || failure.outside !== undefined || failure.requests.length > 0 || failure.others > 0 ? failure : undefined;
 }

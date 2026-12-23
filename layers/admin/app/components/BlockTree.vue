@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../utils/humanize'
-import { ref, watch } from 'vue'
-import { blockExcerpt, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
+import { computed, ref, watch } from 'vue'
+import { blockExcerpt, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import type { FailureText } from '../utils/render-failure'
 import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
@@ -21,6 +22,7 @@ const props = withDefaults(
 
     errorMessages?: Map<string, string[]>
     limitMessages?: Map<string, string[]>
+    failedBlocks?: ReadonlyMap<string, FailureText>
     ctx: BlockTreeCtx
     disabled?: boolean
     readonly?: boolean
@@ -37,7 +39,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), sectionLabel: '', focusRequest: null, depth: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), sectionLabel: '', focusRequest: null, depth: 0 },
 )
 
 const { t, lang } = useT()
@@ -55,6 +57,8 @@ const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byN
 
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
 const hasLimit = (block: BlockRow): boolean => !hasDirectError(block) && props.limitMessages.has(block.id)
+const failedIds = computed(() => errorBearingIds(props.blocks, new Set(props.failedBlocks.keys())))
+const hasNestedFailure = (block: BlockRow): boolean => !props.failedBlocks.has(block.id) && failedIds.value.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -148,7 +152,7 @@ function onKeydown(event: KeyboardEvent): void {
         class="block-tree__node"
         :class="{
           'block-tree__node--selected': selectedId === block.id,
-          'block-tree__node--error': hasDirectError(block),
+          'block-tree__node--error': hasDirectError(block) || failedBlocks.has(block.id),
           'block-tree__node--limit': hasLimit(block),
           'block-tree__node--dragging': dragIndex === i,
           'is-dragging': dragIndex === i,
@@ -179,6 +183,8 @@ function onKeydown(event: KeyboardEvent): void {
           :nested-error="hasNestedError(block)"
           :over-limit="hasLimit(block)"
           :limit-message="limitMessages.get(block.id)?.join('\n')"
+          :failed-message="failedBlocks.get(block.id)?.cause"
+          :nested-failure="hasNestedFailure(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
           :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
@@ -222,6 +228,7 @@ function onKeydown(event: KeyboardEvent): void {
               :error-ids="errorIds"
               :error-messages="errorMessages"
               :limit-messages="limitMessages"
+              :failed-blocks="failedBlocks"
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"

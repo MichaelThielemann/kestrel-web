@@ -4,6 +4,8 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
+import { failedBlockName, type FailedBlockName } from '../utils/render-failure'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
 
@@ -199,7 +201,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect(await liveLamp(entry({ staleFailed: true, staleError: 'render timed out' }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.staleFailed'],
-      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed']} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`,
+      label: `${en['editorStatus.word.staleFailed']} — ${en['editorStatus.delivery.staleFailed']}`,
     })
   })
 
@@ -230,12 +232,12 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect((await liveLamp(entry({ state: 'draft', path: null, stale: true }))).word).toBe(en['editorStatus.word.notLive'])
   })
 
-  it('explains a publish refused for blocks the page left out, and that the previous version stays online', async () => {
+  it('keeps the lamp to the word and the headline for a publish refused for blocks the page left out', async () => {
     const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
     expect(await liveLamp(entry({ state: 'error', error: reason }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.error'],
-      label: `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblems'].replace('{count}', '2')} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`,
+      label: `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`,
     })
   })
 
@@ -312,20 +314,8 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))).word).toBe(en['editorStatus.word.error'])
   })
 
-  it('reads the count from the wording older stored publish errors carry', async () => {
-    const reason = 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'
-    expect((await liveLamp(entry({ state: 'error', error: reason }))).label).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))
-  })
-
-  it('says a page refused for one left-out block on its first publish is not online yet', async () => {
-    const reason = 'renderer/nuxt: /about rendered without 1 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
-    expect((await liveLamp(entry({ state: 'error', error: reason, publishedAt: null }))).label).toBe(
-      `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.renderProblem']} ${en['editorStatus.live.notOnlineYet']} ${en['editorStatus.delivery.askAdmin']}`,
-    )
-  })
-
   it('keeps the plain error detail for any other publish failure', async () => {
-    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']} ${en['editorStatus.live.keepsPrevious']} ${en['editorStatus.delivery.askAdmin']}`)
+    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`)
   })
 
   it('offers the page while a failed publish leaves the previous version online, and not before a first publish', async () => {
@@ -384,10 +374,17 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   })
 
   describe('the popover of a refused publish or a failed re-render', () => {
-    async function popoverOf(delivery: DeliveryEntry): Promise<{ text: string, copyLabel: string | null, idText: string | null }> {
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] }, attachTo: document.body })
+    const HERO_THREW = '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined'
+
+    async function opened(delivery: DeliveryEntry, extra: { blockName?: FailedBlockName } = {}) {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...extra }, attachTo: document.body })
       await wrapper.find('.editor-status-live').trigger('click')
       await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__text')).not.toBeNull())
+      return wrapper
+    }
+
+    async function popoverOf(delivery: DeliveryEntry): Promise<{ text: string, copyLabel: string | null, idText: string | null }> {
+      const wrapper = await opened(delivery)
       const text = [...document.body.querySelectorAll('.editor-status-detail')].map((node) => node.textContent ?? '').join(' ')
       const copyLabel = document.body.querySelector('.editor-status-detail__id button')?.getAttribute('aria-label') ?? null
       const idText = document.body.querySelector('.editor-status-detail__id code')?.textContent ?? null
@@ -395,22 +392,66 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       return { text, copyLabel, idText }
     }
 
-    it('shows only the translated text for a reason that names left-out parts, not the English reason', async () => {
-      const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
-      const { text } = await popoverOf(entry({ state: 'error', error: reason }))
-      expect(text).toContain(en['editorStatus.live.renderProblems'].replace('{count}', '2'))
+    it.each([
+      ['the wording of today', 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'],
+      ['the wording older stored errors carry', 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'],
+    ])('counts the left-out parts of a reason that names none, in %s', async (_name, error) => {
+      const { text } = await popoverOf(entry({ state: 'error', error }))
+      expect(text).toContain(en['editorStatus.failure.parts'].replace('{count}', '2'))
+      expect(text).toContain(en['editorStatus.live.keepsPrevious'])
       expect(text).not.toContain('renderer/nuxt')
       expect(text).not.toContain('app/blocks')
     })
 
+    it('says a page refused on its first publish is not online yet', async () => {
+      const { text } = await popoverOf(entry({ state: 'error', error: HERO_THREW, publishedAt: null }))
+      expect(text).toContain(en['editorStatus.live.notOnlineYet'])
+    })
+
     it.each([
-      ['a refused publish', { state: 'error' as const, error: '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it' }],
-      ['a re-render that is not tried again', { stale: true, staleFailed: true, staleError: '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it' }],
-    ])('names the failed block after %s, without the cause', async (_name, failed) => {
+      ['a refused publish', { state: 'error' as const, error: HERO_THREW }],
+      ['a render that is tried again', { state: 'error' as const, error: HERO_THREW, stale: true, staleError: HERO_THREW }],
+      ['a re-render that is not tried again', { stale: true, staleFailed: true, staleError: HERO_THREW }],
+      ['a re-render of a redirected address', { state: 'withheld' as const, withheld: { reason: 'redirected' as const, target: '/team', filesKept: true }, stale: true, staleFailed: true, staleError: HERO_THREW }],
+    ])('names the failed block after %s, without the stored message', async (_name, failed) => {
       const { text } = await popoverOf(entry(failed))
-      expect(text).toContain(en['editorStatus.live.blockFailed'].replace('{block}', 'Hero'))
-      expect(text).toContain(en['editorStatus.live.keepsPrevious'])
+      expect(text).toContain('“Hero”')
+      expect(text).toContain(en['editorStatus.failure.block'])
+      expect(text).toContain(`${en['common.fix']} ${en['editorStatus.failure.fixBlock']}`)
       expect(text).not.toContain('props.items')
+    })
+
+    it('keeps what visitors see apart from the fix', async () => {
+      const wrapper = await opened(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
+      const fix = document.body.querySelector('.fix-note')?.textContent ?? ''
+      expect(fix).toBe(`${en['common.fix']} ${en['editorStatus.delivery.askAdmin']}`)
+      expect(document.body.querySelector('.editor-status-detail')?.textContent).toContain(en['editorStatus.live.keepsPrevious'])
+      expect(fix).not.toContain(en['editorStatus.live.keepsPrevious'])
+      wrapper.unmount()
+    })
+
+    it('offers to render again once the attempts are used up, to a person who may', async () => {
+      const failed = entry({ stale: true, staleFailed: true, staleError: HERO_THREW })
+      const labels = () => [...document.body.querySelectorAll('button')].map((node) => node.textContent?.trim())
+      const without = await opened(failed)
+      expect(labels()).not.toContain(en['delivery.retryFailed'])
+      without.unmount()
+      rights.all = true
+      onTestFinished(() => { rights.all = false })
+      const wrapper = await opened(failed)
+      expect(labels()).toContain(en['delivery.retryFailed'])
+      wrapper.unmount()
+    })
+
+    it('leads to a failed block the form holds: closes, then asks for it', async () => {
+      const blockName = failedBlockName(catalogTranslate('en'), 'en', [{ id: 'b1', type: 'hero', props: {} }], {})
+      const wrapper = await opened(entry({ state: 'error', error: HERO_THREW }), { blockName })
+      const row = document.body.querySelector<HTMLButtonElement>('.render-failure__jump')
+      expect(row?.textContent?.trim()).toBe('“Hero” (position 1)')
+      row?.click()
+      await vi.waitFor(() => expect(wrapper.emitted('showBlock')).toEqual([['b1']]))
+      expect(document.body.querySelector('.render-failure')).toBeNull()
+      wrapper.unmount()
     })
 
     it('shows no English reason for any other failure, and the id it names under the support reference label with a copy action', async () => {
@@ -619,11 +660,14 @@ describe('EditorStatus without the delivery word', () => {
 
 describe('EditorStatus after a render or withdrawal that failed', () => {
   async function open(delivery: DeliveryEntry, over: Record<string, unknown> = {}) {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...over } })
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...over }, attachTo: document.body })
     const label = wrapper.get('.editor-status-live').attributes('aria-label') ?? ''
     const tone = wrapper.get('.editor-status-live').attributes('data-tone')
+    await wrapper.get('.editor-status-live').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail')).not.toBeNull())
+    const text = document.body.querySelector('.editor-status-detail')?.textContent ?? ''
     wrapper.unmount()
-    return { label, tone }
+    return { label, tone, text }
   }
 
   it.each([
@@ -631,14 +675,14 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     ['a first render that failed', entry({ state: 'error', error: 'x', publishedAt: null }), 'editorStatus.live.notOnlineYet'],
     ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
   ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
-    expect((await open(delivered)).label).toContain(en[key])
+    expect((await open(delivered)).text).toContain(en[key])
   })
 
   it.each([
     ['gave up', entry({ stale: true, staleFailed: true })],
     ['failed', entry({ state: 'error', error: 'x' })],
   ])('keeps the next step in the open status after a render %s', async (_case, delivered) => {
-    expect((await open(delivered)).label).toContain(en['editorStatus.delivery.askAdmin'])
+    expect((await open(delivered)).text).toContain(`${en['common.fix']} ${en['editorStatus.delivery.askAdmin']}`)
   })
 
   const workflow = { field: 'status', live: 'published', draft: 'draft' }
@@ -650,7 +694,7 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     const lamp = await open({ ...delivered, staleSince: 11 }, { workflow, status: 'draft', savedAt: 10 })
     expect(lamp.tone).toBe('red')
     expect(lamp.label).toContain(en[key])
-    expect(lamp.label).not.toContain(en['editorStatus.live.keepsPrevious'])
+    expect(lamp.text).not.toContain(en['editorStatus.live.keepsPrevious'])
   })
 
   it('says overdue without naming a tab the person cannot open', async () => {

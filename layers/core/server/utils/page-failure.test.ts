@@ -26,14 +26,14 @@ describe("a page render that ends in an error", () => {
     return (await fetch(`http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/team`)).status;
   }
 
-  it.each<[string, Error, string]>([
+  it.each<[string, Error, string, "source"?]>([
     ["an error the page did not expect", new TypeError("nav is undefined"), "nav is undefined"],
-    ["an error thrown as 503", createError({ statusCode: 503, message: "the feed is closed" }), "the feed is closed"],
-    ["an error with a status and no word", createError({ statusCode: 503 }), "answered 503"],
-  ])("names %s to the target that asked for the page and in the server log", async (_name, error, message) => {
+    ["an error thrown as 503", createError({ statusCode: 503, message: "the feed is closed" }), "the feed is closed", "source"],
+    ["an error with a status and no word", createError({ statusCode: 503 }), "answered 503", "source"],
+  ])("names %s to the target that asked for the page and in the server log", async (_name, error, message, cause) => {
     const report = vi.fn();
     expect(await answer(error, report)).toBeGreaterThanOrEqual(500);
-    expect(report.mock.calls).toEqual([[{ kind: "page", type: "", message }]]);
+    expect(report.mock.calls).toEqual([[{ kind: "page", type: "", message, ...(cause === undefined ? {} : { cause }) }]]);
     expect(log.mock.calls).toEqual([[`kestrel: /team failed to render outside its blocks: ${message}`]]);
   });
 

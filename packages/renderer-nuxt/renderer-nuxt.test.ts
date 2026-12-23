@@ -334,9 +334,9 @@ describe("renderer/nuxt with parts the render left out", () => {
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
     expect(failure.message).toContain(
       [
-        '/kontakt: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it',
-        'Block "banner" (position 2.left.1, id b2) has no component in app/blocks/; add the component or remove the block',
-        'Request for media "m1" failed: fetch failed; check the source if the next attempts fail too',
+        '/kontakt: Block "hero" (position 1, id b1) failed to render: props.items is undefined',
+        'Block "banner" (position 2.left.1, id b2) has no component in app/blocks/',
+        'Request for media "m1" failed: fetch failed',
       ].join("\n"),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -345,7 +345,7 @@ describe("renderer/nuxt with parts the render left out", () => {
   it("names the error of a page that failed outside its blocks instead of its status", async () => {
     const { target } = reporting([{ kind: "page", type: "", message: "nav is undefined" }], () => new Response("error page", { status: 500 }));
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
-    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: nav is undefined; fix the layout or the component that throws");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: nav is undefined");
   });
 
   it("refuses a page that carries only the count, as a target without a reporter sends it", async () => {
@@ -354,7 +354,7 @@ describe("renderer/nuxt with parts the render left out", () => {
     const failure = expectErr(await createRendererNuxt(config, () => stub({ fetch })).render(input), "RENDER_FAILED");
     expect(failure.message).toContain("/kontakt");
     expect(failure.message).toContain("2 part(s) of the page");
-    expect(renderFailureOf(failure.message)).toEqual({ blocks: [], outside: false, others: 2 });
+    expect(renderFailureOf(failure.message)).toEqual({ blocks: [], requests: [], others: 2 });
   });
 
   it("keeps a redirect and an answer of 410 withheld and an answer of 503 repeatable, whatever the render reported", async () => {
@@ -368,7 +368,7 @@ describe("renderer/nuxt with parts the render left out", () => {
   it("names the error of a page that failed with a repeatable status", async () => {
     const { target } = reporting([{ kind: "page", type: "", message: "the feed is closed" }], () => new Response("error page", { status: 503 }));
     const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "TRANSIENT");
-    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: the feed is closed;");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: the feed is closed");
   });
 
   it("renders the next attempt when the cause is gone", async () => {

@@ -36,6 +36,7 @@ import { layerMigrationsMode, withLayerMigrationHint } from "../utils/layer-migr
 import { layerMigrationPlan, layerMigrations } from "../../layer-migrations";
 import { isKnownTimeZone, timeZoneSetting } from "../../time-zone";
 import { warnAboutStoredBodies } from "../utils/stored-bodies";
+import { storedPositions } from "../utils/stored-positions";
 import type { ProbeDetailsAccess } from "../utils/probe-details";
 import { accessLists, probeDetailsSetting } from "./access";
 
@@ -152,7 +153,7 @@ export default defineNitroPlugin((nitro) => {
   const requestBodyLimits = bodyLimits(runtime.kestrel.limits);
   runningBuild = app.buildId;
   runningSiteUrl = runtime.public.siteUrl;
-  setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev));
+  setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev, async (document, ids) => storedPositions(await getKestrel(), { types: contentTypes, locales }, document, ids)));
   nitro.hooks.hook("error", (error, { event }) => {
     if (event !== undefined) reportPageFailure(error, event);
   });

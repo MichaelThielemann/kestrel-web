@@ -1,7 +1,14 @@
 import type { RenderProblem } from "@michaelthielemann/kestrel-renderer-nuxt/static-marker";
 
-/** Takes one part a server render left out of its page. */
-export type RenderReporter = (problem: RenderProblem) => void;
+/** The document a server render showed: its collection and id, and the language of the page. */
+export interface RenderedDocument {
+  collection: string;
+  id: string;
+  locale?: string;
+}
+
+/** Takes one part a server render left out of its page, with the document the page shows once that is known. */
+export type RenderReporter = (problem: RenderProblem, document?: RenderedDocument) => void;
 
 const REPORTER = "onProblem";
 
@@ -14,5 +21,5 @@ export function renderReportContext(report: RenderReporter): Record<string, unkn
 export function renderReporterOf(request: object): RenderReporter | undefined {
   const context: unknown = Reflect.get(request, "__unenv__");
   const report: unknown = typeof context === "object" && context !== null ? Reflect.get(context, REPORTER) : undefined;
-  return typeof report === "function" ? (problem) => { Reflect.apply(report, undefined, [problem]); } : undefined;
+  return typeof report === "function" ? (...reported) => { Reflect.apply(report, undefined, reported); } : undefined;
 }

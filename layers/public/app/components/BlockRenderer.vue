@@ -220,21 +220,31 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   }
   &__error {
     --_danger: var(--color-danger, #b91c1c);
+    --_surface: var(--color-surface, var(--site-bg, #fff));
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border: 1px dashed var(--_danger);
+    padding: calc(12px / var(--kestrel-preview-zoom, 1)) calc(16px / var(--kestrel-preview-zoom, 1));
+    border: calc(1px / var(--kestrel-preview-zoom, 1)) dashed var(--_danger);
+    background: var(--_surface);
     color: var(--_danger);
-    font-size: var(--text-sm);
+    font-size: calc(14px / var(--kestrel-preview-zoom, 1));
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    strong {
+      display: block;
+    }
 
     @media (prefers-color-scheme: dark) {
       --_danger: var(--color-danger, #f87171);
+      --_surface: var(--color-surface, var(--site-bg, #14161b));
     }
   }
 
   &__unknown {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--text-sm);
+    padding: calc(12px / var(--kestrel-preview-zoom, 1)) calc(16px / var(--kestrel-preview-zoom, 1));
+    font-size: calc(14px / var(--kestrel-preview-zoom, 1));
+    line-height: 1.5;
     color: var(--color-text-muted);
     background: var(--color-surface-2);
   }

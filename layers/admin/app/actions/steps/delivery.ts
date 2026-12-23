@@ -38,7 +38,7 @@ export async function followWrite(form: FollowPort, record: Document | null, eve
   await form.loadDelivery()
   const own = form.hasDelivery ? ownDeliveryStatus(events) : undefined
   const savedAt = record?.updatedAt
-  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), isWithdrawn(form.workflow(), record))
+  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), isWithdrawn(form.workflow(), record), own === 'done')
 }
 
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {

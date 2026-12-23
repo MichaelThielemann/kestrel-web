@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
-import { noticeIcon } from '../utils/notice-icon'
+import FixNote from './FixNote.vue'
+import RenderFailureList from './RenderFailureList.vue'
+import type { RenderFailureView } from '../utils/render-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ detail: string; when?: string; note?: string; reference?: string }>()
+defineProps<{ detail: string; when?: string; note?: string; fix?: string; reference?: string; failure?: RenderFailureView }>()
+const emit = defineEmits<{ jump: [id: string] }>()
 
 const { t } = useT()
 const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorStatus.live.referenceCopyFailed')
@@ -13,7 +16,9 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
-    <span v-if="note" class="editor-status-detail__note"><KestrelUiIcon :name="noticeIcon.error" :size="14" />{{ note }}</span>
+    <span v-if="note" class="editor-status-detail__note">{{ note }}</span>
+    <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)" />
+    <FixNote v-if="fix" :text="fix" class="editor-status-detail__note" />
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">
@@ -21,6 +26,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
         <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="t('editorStatus.live.referenceCopy')" @click="copy(reference)" />
       </span>
     </div>
+    <slot />
   </div>
 </template>
 
@@ -45,17 +51,8 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     }
 
     &__note {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-6);
-      color: var(--k-danger-text);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-
-      .ui-icon {
-        flex: none;
-        margin-top: var(--k-space-2);
-      }
     }
 
     &__reference {

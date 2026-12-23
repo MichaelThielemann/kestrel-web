@@ -17,6 +17,7 @@ import { useCollectionView } from '../../composables/useCollectionView'
 import { usePreviewSiteLocale, useSitePage, useSiteSettings } from '../../composables/useSite'
 import { useSiteTexts } from '../../composables/useSiteTexts'
 import { BLOCK_ERROR_MARK } from '../../utils/block-error-mark'
+import { isEventError } from '../../utils/event-error'
 import { MISSING_IMAGE_PLACEHOLDER } from '../../utils/missing-image'
 
 definePageMeta({ key: (route) => route.fullPath, layout: false })
@@ -40,7 +41,7 @@ const layoutLocale = usePreviewSiteLocale()
 watchEffect(() => {
   layoutLocale.value = previewLocale.value
 })
-provide(BLOCK_ERROR_MARK, computed(() => ({ label: texts.text('previewBlockError'), lang: texts.lang('previewBlockError') })))
+provide(BLOCK_ERROR_MARK, computed(() => ({ label: texts.text('previewBlockError'), lang: texts.lang('previewBlockError'), names: snapshot.value?.blockNames })))
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
@@ -59,6 +60,15 @@ const hiddenNoticeKey = computed(() => (hiddenCount.value === 1 ? 'previewHidden
 const hiddenNotice = computed(() => (isEmbed.value || hiddenCount.value === 0 ? '' : fillSiteText(texts.text(hiddenNoticeKey.value), { count: String(hiddenCount.value) })))
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- resolvePageLayout may return a stale/unregistered name on purpose; NuxtLayout's fallback prop renders "default" when it isn't a real LayoutKey
 const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as LayoutKey)
+
+const layoutFailed = ref(false)
+onErrorCaptured((error, _instance, info) => {
+  if (isEventError(info)) return
+  console.error('The layout of the preview could not be rendered:', error)
+  layoutFailed.value = true
+  return false
+})
+watch([pageLayout, snapshot], () => { layoutFailed.value = false })
 
 const collection = computed(() => snapshot.value?.collection ?? 'pages')
 const collectionView = useCollectionView(() => collection.value)
@@ -142,7 +152,11 @@ useHead(() => {
 </script>
 
 <template>
-  <NuxtLayout :name="pageLayout" fallback="default">
+  <div v-if="layoutFailed" class="preview-page preview-page__failed" role="alert">
+    <strong :lang="texts.lang('previewLayoutError')">{{ texts.text('previewLayoutError') }}</strong>
+    <p :lang="texts.lang('previewLayoutFix')">{{ texts.text('previewLayoutFix') }}</p>
+  </div>
+  <NuxtLayout v-else :name="pageLayout" fallback="default">
     <div v-if="page && collectionView" class="preview-page">
       <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
       <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang(hiddenNoticeKey)">{{ hiddenNotice }}</p>
@@ -185,6 +199,24 @@ useHead(() => {
     font-size: var(--text-sm);
     text-align: center;
     border-bottom: 1px solid var(--site-line);
+  }
+  &__failed {
+    min-height: 100vh;
+    padding: calc(24px / var(--kestrel-preview-zoom, 1));
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #16181d);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: calc(16px / var(--kestrel-preview-zoom, 1));
+    line-height: 1.5;
+
+    p {
+      margin: calc(8px / var(--kestrel-preview-zoom, 1)) 0 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      background: var(--color-surface, #14161b);
+      color: var(--color-text, #e8eaef);
+    }
   }
   &__empty {
     display: flex;

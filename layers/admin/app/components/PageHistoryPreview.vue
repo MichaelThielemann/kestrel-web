@@ -2,6 +2,7 @@
 import type { PageSeo } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { buildPreviewDocument, previewKey, previewStorageKey, previewTabPath, publishPreview } from '#kestrel-core/app/utils/preview-channel'
+import { usePreviewBlockNames } from '#kestrel-admin/composables/usePreviewBlockNames'
 import { asBlocks } from '../utils/revision-normalize'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -15,6 +16,7 @@ const props = defineProps<{
   snapshot: Record<string, unknown> | null
 }>()
 const { t } = useT()
+const blockNames = usePreviewBlockNames()
 
 const key = computed(() => `${previewKey(props.documentId)}~${props.revisionId}`)
 const ready = ref(false)
@@ -36,7 +38,7 @@ function publish(): void {
     [...props.fieldKeys],
     values,
   )
-  publishPreview(key.value, { document, locale: props.locale, collection: props.collection, readOnly: true })
+  publishPreview(key.value, { document, locale: props.locale, collection: props.collection, readOnly: true, blockNames: blockNames.value })
   ready.value = true
 }
 

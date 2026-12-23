@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { renderReporterOf } from "../../app/utils/render-report";
-import { rendererTarget } from "./renderer-target";
+import type { RenderProblem } from "@michaelthielemann/kestrel-renderer-nuxt/static-marker";
+import { renderReporterOf, type RenderedDocument } from "../../app/utils/render-report";
+import { rendererTarget, type BlockPositions } from "./renderer-target";
 
 const app = { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" };
 
@@ -16,8 +17,15 @@ describe("rendererTarget", () => {
     expect(localFetch.mock.calls[0]).toEqual(["/about"]);
   });
 
+  const heroBoom: RenderProblem = { kind: "error", type: "hero", id: "b1", position: "1", message: "boom" };
+  const renderingWith = (problem: RenderProblem, document?: RenderedDocument) =>
+    vi.fn((_path: string, init?: { context: Record<string, unknown> }) => {
+      renderReporterOf({ __unenv__: init?.context })?.(problem, document);
+      return Promise.resolve(new Response(""));
+    });
+
   it("adds nothing but the reporter to a page's request, where only the process itself can read it", async () => {
-    const localFetch = vi.fn((_path: string, _init?: { context: Record<string, unknown> }) => Promise.resolve(new Response("")));
+    const localFetch = renderingWith(heroBoom);
     const report = vi.fn();
     await rendererTarget({ localFetch }, app, [], false).fetch("/about", report);
 
@@ -25,8 +33,18 @@ describe("rendererTarget", () => {
     const init = localFetch.mock.calls[0]?.[1];
     expect(Object.keys(init ?? {})).toEqual(["context"]);
     expect(Object.keys(init?.context ?? {})).toHaveLength(1);
-    renderReporterOf({ __unenv__: init?.context })?.({ kind: "error", type: "hero", position: "1", message: "boom" });
-    expect(report).toHaveBeenCalledWith({ kind: "error", type: "hero", position: "1", message: "boom" });
+    expect(report.mock.calls).toEqual([[heroBoom]]);
+  });
+
+  it("gives a failed block its place in the stored document, and the place of the render when that is not known", async () => {
+    const document = { collection: "pages", id: "p1", locale: "de" };
+    const positions = vi.fn<BlockPositions>().mockResolvedValueOnce(new Map([["b1", "2"]])).mockResolvedValueOnce(new Map()).mockRejectedValueOnce(new Error("closed"));
+    const report = vi.fn<(problem: RenderProblem) => void>();
+    const target = rendererTarget({ localFetch: renderingWith(heroBoom, document) }, app, [], false, positions);
+    for (let render = 0; render < 3; render += 1) await target.fetch("/about", report);
+
+    expect(positions.mock.calls[0]).toEqual([document, ["b1"]]);
+    expect(report.mock.calls.map(([problem]) => problem.position)).toEqual(["2", "1", "1"]);
   });
 
   it("reads the reporter a project's own target hands over as `onProblem`, as the renderer's README shows it", () => {

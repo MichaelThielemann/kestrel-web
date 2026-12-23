@@ -16,6 +16,8 @@ export const SITE_TEXT_KEYS = [
   "previewMissingBody",
   "previewUnknownBlock",
   "previewBlockError",
+  "previewLayoutError",
+  "previewLayoutFix",
   "previewHiddenBlock",
   "previewHiddenBlocks",
   "previewHiddenBlocksOne",

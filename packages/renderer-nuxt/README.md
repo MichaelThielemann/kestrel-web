@@ -79,8 +79,8 @@ The renderer answers such a page with `RENDER_FAILED`, so `delivery-static` keep
 error and repeats the render by its own rules. What failed reaches the renderer through the second argument of
 `NuxtTarget.fetch`: the app calls it with a `RenderProblem` for each part it leaves out, and with one of kind `page`
 when the render ended outside the blocks. The message then has one line for each of the first ten problems, with the
-block type, its place, the first line of the error without paths of server files and without the user info and query of
-addresses, and what to do (`renderProblemsReason()`). A target that ignores the argument is refused by the header alone, and the message names only
+block type, its place and the first line of the error without paths of server files and without the user info and query
+of addresses (`renderProblemsReason()`); a problem with `cause: "source"` reads as a data source that did not answer. A target that ignores the argument is refused by the header alone, and the message names only
 the number. `renderFailureOf()` in `static-marker` reads both back from a stored status. The example above passes the
 function as `onProblem` in the `localFetch` context, which stays in the process. kestrel-web's layer reads it under that
 key from `event.node.req.__unenv__`; an app without the layer does the same.

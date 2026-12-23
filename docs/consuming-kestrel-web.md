@@ -2822,22 +2822,28 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
 - The render is repeated like any other failed one (see "Re-rendering in the background" in `docs/deployment.md`), so a block whose
   data source was down recovers by itself while attempts are left. After the last attempt a change of the page, a new
   build or **Retry failed re-renders** under System → Delivery starts over.
-- The editor status names up to three blocks with their label, their place in the form and what to do, and says whether
-  the previous version stays online. It never quotes the error message, not to an administrator either.
+- The editor status lists the failed blocks by their label and their place in the form, with the cause and the fix, and
+  says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
+  the structure, where each failed block is marked. After the last attempt a user with the right to re-render pages finds the
+  button for it there. The status never quotes the error message, not to an administrator either.
 - The stored delivery status holds one line per failure, up to ten, with the first line of the error message; paths of
   server files are taken out, and user info, query and fragment are cut from addresses. With `eventsQueue`,
   System → Events shows it on the failed delivery:
 
   ```text
-  /team: Block "quote" (position 3, id b7) failed to render: Cannot read properties of undefined (reading 'text'); fix the block or remove it
-  Block "banner" (position 4.left.1, id c2) has no component in app/blocks/; add the component or remove the block
-  Request for media "m1" failed: fetch failed; check the source if the next attempts fail too
+  /team: Block "quote" (position 3, id b7) failed to render: Cannot read properties of undefined (reading 'text')
+  Block "banner" (position 4.left.1, id c2) has no component in app/blocks/
+  Block "offers" (position 5, id d9) could not read its data source: connect ECONNREFUSED 127.0.0.1:4000
+  Request for media "m1" failed: fetch failed
   ```
 
-  The position counts the visible blocks from 1; a block in a slot follows its parent and the slot. An error in the
-  layout or in another component outside the blocks reads `Page failed to render outside its blocks: …`; a visitor gets
-  the error page for it.
-- The server log has the full error with its stack.
+  The position counts the blocks from 1 as the editor does, hidden ones included; a block in a slot follows its parent
+  and the slot. An error in the layout or in another component outside the blocks reads `Page failed to render outside
+  its blocks: …`, or `Page could not read a data source outside its blocks: …`; a visitor gets the error page for it.
+- A data source counts as unreachable when the error is a failed connection (`ECONNREFUSED`, `ETIMEDOUT` and the like), a failed
+  `fetch`, a timeout, or an answer or a thrown `createError()` with a status from 500. The editor names it as the cause
+  then, and not the block.
+- The server log has the full error with its stack. Its position counts the visible blocks only.
 
 When an update breaks a block many pages use, all of them keep their exported files, and each one names the block.
 A deployment that repairs it renders every page again, also the ones that had used up their attempts.
@@ -2873,10 +2879,10 @@ const { data, error } = await useFetch<Offer[]>("/api/offers");
 if (error.value) throw error.value;
 ```
 
-The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
-for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
-`--color-danger` itself, because without it the notice falls back to a light red (`#f87171`) meant for a dark
-background whenever the editor's system is in dark mode.
+The preview's error notice names the block by its label and takes its colours from `--color-danger` and
+`--color-surface`. A site with its own layout tokens, and especially a light-only site, defines both itself, because
+without them the notice falls back to a light red (`#f87171`) on a dark background whenever the editor's system is in
+dark mode. A layout that fails is reported in place of the preview, in `--color-text` on `--color-surface`.
 
 ### Hidden blocks
 
@@ -3107,7 +3113,8 @@ export default defineSiteI18n({
 
 The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbidden`, `unavailable`, `error`, `home`,
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
-`previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewHiddenBlock` (the label of a
+`previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewLayoutError` and
+`previewLayoutFix` (shown in place of a preview whose layout fails), `previewHiddenBlock` (the label of a
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
 note of the preview tab about the hidden blocks it leaves out; the second for exactly one), `previewMissingImage` (the
 text of the placeholder for a deleted image), and those of the search block ("Site search", §8.5): `searchLabel`,

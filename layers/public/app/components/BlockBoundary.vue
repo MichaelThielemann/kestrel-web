@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onErrorCaptured, ref, watch } from 'vue'
-import { BLOCK_ERROR_MARK } from '../utils/block-error-mark'
+import { BLOCK_ERROR_MARK, type BlockErrorMark } from '../utils/block-error-mark'
 import BlockGuard from '../utils/block-guard'
 import { reportBlockError } from '../utils/render-problems'
 
@@ -15,7 +15,9 @@ const props = defineProps<{
 }>()
 
 const previewMark = inject(BLOCK_ERROR_MARK, null)
-const mark = computed(() => previewMark?.value ?? (props.editable ? { label: props.label, lang: props.labelLang } : null))
+const mark = computed<BlockErrorMark | null>(() => previewMark?.value ?? (props.editable ? { label: props.label, lang: props.labelLang } : null))
+const names = computed(() => mark.value?.names)
+const name = computed(() => (names.value !== undefined && Object.hasOwn(names.value.byType, props.type) ? names.value.byType[props.type] : undefined))
 const failure = ref<string | null>(null)
 const server = import.meta.server ? { app: useNuxtApp(), path: useRoute().path } : undefined
 
@@ -35,6 +37,6 @@ watch(() => props.nodeProps, () => { failure.value = null }, { deep: true })
 </script>
 
 <template>
-  <p v-if="failure !== null && mark" class="block-marker__error" role="alert"><span :lang="mark.lang">{{ mark.label }}</span> {{ failure }}</p>
+  <p v-if="failure !== null && mark" class="block-marker__error" role="alert"><strong v-if="name" :lang="names?.lang">{{ name }}</strong><span :lang="mark.lang">{{ mark.label }}</span> {{ failure }}</p>
   <BlockGuard v-else-if="failure === null" :failed="isFailed" :report="fail"><slot /></BlockGuard>
 </template>

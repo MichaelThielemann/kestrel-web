@@ -15,6 +15,12 @@ describe('render problems of a server render', () => {
     expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', id: 'b1', position: '2.left.1', path: '/kontakt', message: 'props.items is undefined' }])
   })
 
+  it('says that a data source did not answer, for a block that failed on one', () => {
+    const app = {}
+    reportBlockError(app, { type: 'news', position: '1' }, '/', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }), vi.fn())
+    expect(renderProblems(app)).toMatchObject([{ kind: 'error', type: 'news', cause: 'source' }])
+  })
+
   it('logs one line with the type, the place and the page path for every node whose type has no component', () => {
     const app = {}
     const log = vi.fn()
