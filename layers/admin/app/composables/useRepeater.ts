@@ -33,6 +33,8 @@ export function useRepeater(
   model: Ref<Record<string, unknown>[] | null | undefined>,
   subFields: Ref<Record<string, FieldDef>>,
   saved?: { rows: Record<string, unknown>[], keys: number[] },
+  /** Runs the write of a row action, so that the undo history can keep it apart from typing. */
+  asStep: (write: () => void) => void = (write) => write(),
 ): UseRepeater {
   let seq = saved ? Math.max(-1, ...saved.keys) + 1 : 0
   let replaced: ((change: RowsReplaced) => void) | undefined
@@ -72,7 +74,7 @@ export function useRepeater(
   function addRow(): void {
     rows.value = [...rows.value, blankRow()]
     keys.value = [...keys.value, seq++]
-    emit()
+    asStep(emit)
   }
 
   function insertRow(at: number): void {
@@ -83,7 +85,7 @@ export function useRepeater(
     newKeys.splice(clamped, 0, seq++)
     rows.value = newRows
     keys.value = newKeys
-    emit()
+    asStep(emit)
   }
 
   function duplicateRow(i: number): void {
@@ -95,7 +97,7 @@ export function useRepeater(
     newKeys.splice(i + 1, 0, seq++)
     rows.value = newRows
     keys.value = newKeys
-    emit()
+    asStep(emit)
   }
 
   function restoreRow(at: number, row: Record<string, unknown>, key: number): void {
@@ -106,20 +108,20 @@ export function useRepeater(
     newKeys.splice(clamped, 0, key)
     rows.value = newRows
     keys.value = newKeys
-    emit()
+    asStep(emit)
   }
 
   function removeRow(i: number): void {
     rows.value = rows.value.filter((_, idx) => idx !== i)
     keys.value = keys.value.filter((_, idx) => idx !== i)
-    emit()
+    asStep(emit)
   }
 
   function move(from: number, to: number): void {
     if (from === to || from < 0 || to < 0 || from >= rows.value.length || to >= rows.value.length) return
     rows.value = reorder(rows.value, from, to)
     keys.value = reorder(keys.value, from, to)
-    emit()
+    asStep(emit)
   }
 
   function setCell(i: number, key: string, val: unknown): void {

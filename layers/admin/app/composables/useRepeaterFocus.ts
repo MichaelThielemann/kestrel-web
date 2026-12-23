@@ -35,10 +35,13 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
   }
 
-  function focusedKey(): number | undefined {
-    const wrap = [...(rowsEl.value?.children ?? [])].find((el) => el.contains(document.activeElement))
-    return wrap instanceof HTMLElement ? Number(wrap.dataset.key) : undefined
+  function held(): { el: HTMLElement, key: number, at: number } | undefined {
+    const el = document.activeElement
+    const wraps = [...(rowsEl.value?.children ?? [])]
+    const at = wraps.findIndex((wrap) => wrap.contains(el))
+    const wrap = wraps[at]
+    return el instanceof HTMLElement && wrap instanceof HTMLElement ? { el, key: Number(wrap.dataset.key), at } : undefined
   }
 
-  return { rowsEl, body, control, toggle, naming, reveal, focusedKey }
+  return { rowsEl, body, control, toggle, naming, reveal, held }
 }

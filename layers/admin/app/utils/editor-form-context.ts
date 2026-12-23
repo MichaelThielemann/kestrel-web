@@ -50,6 +50,8 @@ export interface EditorFormContext {
   formError: Ref<DisplayText>
 
   setField: (name: string, value: unknown, coalesceAs?: string) => void
+  /** Runs `write` as an undo step of its own, apart from the typing before and after it. */
+  ownStep?: (write: () => void) => void
 
   fields: Ref<Record<string, SerializedField>>
   locale: Ref<string>

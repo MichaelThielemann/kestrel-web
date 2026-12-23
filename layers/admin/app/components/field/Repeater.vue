@@ -41,7 +41,8 @@ if (scope) provide(fieldScopeKey, scope)
 const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? props.name}`
 const memory = inject(rowMemoryKey, null)
 const saved = memory?.get(path)
-const { rows, keys, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved)
+const form = inject(editorFormContextKey, null)
+const { rows, keys, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const hintId = `${useId()}-repeater-hint`
@@ -62,7 +63,6 @@ const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
 const liveMessage = ref('')
 
-const form = inject(editorFormContextKey, null)
 const disclosure = useRowDisclosure(keys, {
   rowErrors: () => props.rowErrors,
   restores: () => form?.restores?.value,
@@ -79,13 +79,17 @@ const removal = useRowRemoval({
   full: () => atLimit.value,
 })
 const copiedFrom = new Map<number, number>()
-function focusOrigin() {
-  const held = focus.focusedKey()
-  const origin = held === undefined || keys.value.includes(held) ? undefined : copiedFrom.get(held)
-  if (origin !== undefined) void nextTick(() => focus.toggle(keys.value.indexOf(origin))?.focus())
+function holdFocus() {
+  const held = focus.held()
+  if (!held) return
+  void nextTick(() => {
+    if (held.el.isConnected) return held.el.focus()
+    const origin = copiedFrom.get(held.key)
+    focusHead(origin !== undefined && keys.value.includes(origin) ? keys.value.indexOf(origin) : held.at)
+  })
 }
 onReplaced((change) => {
-  focusOrigin()
+  holdFocus()
   replacements.value++
   disclosure.replaced(change)
 })
