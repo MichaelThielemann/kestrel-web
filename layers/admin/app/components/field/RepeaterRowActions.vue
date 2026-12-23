@@ -37,9 +37,7 @@ function act(event: Event) {
 </script>
 
 <template>
-  <KestrelUiActionMenu v-if="menu" :items="items" :label="t('field.repeater.row_more', named)" trigger-class="ui-sort-row__btn ui-repeater__more" @select="(value: string) => { chosen = value }" @close-auto-focus="act">
-    <UiIcon name="more-horizontal" :size="16" />
-  </KestrelUiActionMenu>
+  <KestrelUiActionMenu v-if="menu" :items="items" :label="t('field.repeater.row_more', named)" @select="(value: string) => { chosen = value }" @close-auto-focus="act" />
   <span v-else class="ui-repeater__actions">
     <KestrelUiTooltip v-if="!duplicateBlocked">
       <UiButton

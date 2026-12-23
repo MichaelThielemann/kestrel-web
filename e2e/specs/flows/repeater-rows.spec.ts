@@ -27,7 +27,7 @@ for (const [width, menu] of [[1440, false], [620, false], [390, true], [320, tru
     await page.setViewportSize({ width, height: 900 });
     await rules(page, ["/ziel-1", "/ziel-2"]);
     const row = page.locator(".ui-repeater__row").first();
-    await expect(row.locator(".ui-repeater__more")).toBeVisible({ visible: menu });
+    await expect(row.locator(".ui-sort-row__narrow button")).toBeVisible({ visible: menu });
     await expect(row.locator(".ui-repeater__remove")).toBeVisible({ visible: !menu });
   });
 }
