@@ -113,7 +113,7 @@ onUnmounted(() => {
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key) && !shortened(action)">
+        <KestrelUiTooltip :side="form.stacked ? 'bottom' : 'top'" :disabled="!action.shortcut && !cut.has(action.key) && !shortened(action)">
           <KestrelUiButton
             type="button"
             size="sm"
@@ -128,14 +128,14 @@ onUnmounted(() => {
             :data-test="action.test"
             @click="runListed(action)"
           >{{ shortened(action)?.label ?? action.label }}</KestrelUiButton>
-          <template #content><template v-if="cut.has(action.key) || shortened(action)">{{ action.label }} </template><KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></template>
+          <template #content><span class="ui-bulkbar__tip"><span v-if="cut.has(action.key) || shortened(action)">{{ action.label }}</span> <KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></span></template>
         </KestrelUiTooltip>
       </template>
       <slot />
     </div>
     <KestrelUiTooltip v-if="clearShortcut">
       <KestrelUiButton type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" :aria-keyshortcuts="clearShortcut.keys" @click="emit('clear')" />
-      <template #content>{{ clearText }} <KestrelUiKbd>{{ clearShortcut.label }}</KestrelUiKbd></template>
+      <template #content><span class="ui-bulkbar__tip"><span>{{ clearText }}</span> <KestrelUiKbd>{{ clearShortcut.label }}</KestrelUiKbd></span></template>
     </KestrelUiTooltip>
     <KestrelUiButton v-else type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" @click="emit('clear')" />
   </div>
@@ -256,6 +256,13 @@ onUnmounted(() => {
   :deep(.ui-bulkbar__clear) {
     grid-area: clear;
     justify-self: end;
+  }
+
+  &__tip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--k-space-6);
   }
 
   &__count {

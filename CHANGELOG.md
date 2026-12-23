@@ -1808,6 +1808,7 @@
   `media.selection.selectAllShort` and `selectAllShortName` are new). An action that leaves a selection bar after it has
   run passes focus to the next one that is not destructive, else to "Clear selection", and a held Enter presses a button
   of the bar only once.
+- The tooltips of a two-line selection bar open below it, with the label and the key apart.
 - A type or use filter that empties a media listing says so above the folders, and the loading lines of the listing are
   `KestrelUiLoadingText`.
 - German says "Alternativtext" everywhere in the media area.
