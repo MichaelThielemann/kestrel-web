@@ -85,6 +85,7 @@ const singletonPresent = computed<string[]>(() => {
 })
 
 const reservedSingletons = computed(() => systemCollections.value.filter((entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set')))
+const presenceInLists = computed(() => (capabilities.hasVerb('settings', 'presence') ? (capabilities.hasVerb('settings', 'peekPresence') ? 'on' : 'off') : null))
 const reservedPresence = computed(() => reservedSingletons.value.some((entry) => capabilities.hasVerb(entry.name, 'presence')))
 
 const createPanel = shallowRef<CreatePanel | null>(null)
@@ -150,6 +151,7 @@ async function setTab(value: unknown) {
 
     <div v-if="hasAccess" class="system__tabs">
       <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
+        <p v-if="tab === 'settings' && presenceInLists" class="system__presence-lists">{{ t(`presence.inLists.${presenceInLists}`) }}</p>
         <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
@@ -191,6 +193,13 @@ async function setTab(value: unknown) {
         block-size: auto;
         min-block-size: calc(2 * var(--k-h-control) + var(--k-space-6));
       }
+    }
+
+    &__presence-lists {
+      margin: 0 0 var(--k-space-12);
+      color: var(--k-text-muted);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
 
     &__tablist {

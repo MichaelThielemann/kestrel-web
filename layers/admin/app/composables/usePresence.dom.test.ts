@@ -5,7 +5,8 @@ import { boundaryCast } from '#kestrel/cast'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiRequestOptions } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
-import { PRESENCE_IDLE_MS, PRESENCE_TOUCH_MS, usePresence } from './usePresence'
+import { PRESENCE_IDLE_MS, PRESENCE_TOUCH_MS } from './presenceActivity'
+import { usePresence } from './usePresence'
 
 interface Call { method: string, path: string, background: boolean, keepalive: boolean }
 

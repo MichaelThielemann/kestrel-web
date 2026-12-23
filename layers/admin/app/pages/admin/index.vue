@@ -8,6 +8,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
+import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
 import { noticeIcon } from '../../utils/notice-icon'
 import { pluralRule } from '../../utils/validation-text'
 
@@ -39,6 +40,8 @@ const usersCount = ref<number | null>(null)
 const usersCountError = ref<string | null>(null)
 const brokenCount = ref(0)
 const brokenError = ref<string | null>(null)
+
+const presence = usePresenceMarks(() => cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })))
 
 async function loadCounts() {
   await Promise.all([
@@ -144,7 +147,11 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :plain="c.mode === 'single'"
           :error="countShort(c.countError)"
           :loading="loading && c.mode === 'multi'"
-        />
+        >
+          <template v-if="c.mode === 'single' && presence.enabled(c.name)" #mark>
+            <KestrelPresenceMark :names="presence.of(c.name)" />
+          </template>
+        </KestrelUiStat>
         <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="countShort(mediaCountError)" :loading="loading" />
         <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="countShort(usersCountError)" :loading="loading" />
       </KestrelUiStatStrip>

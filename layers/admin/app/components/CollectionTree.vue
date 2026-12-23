@@ -13,6 +13,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useT } from '#kestrel-admin/composables/useT'
+import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
 import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import type { MenuItem } from './ui/Menu.vue'
@@ -91,6 +92,7 @@ const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}$
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
 const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
+const presence = usePresenceMarks(() => [{ collection: props.collection, ids: nodeIds.value }])
 const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
@@ -219,6 +221,7 @@ defineExpose({
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">
+            <KestrelPresenceMark v-if="presence.enabled(collection)" :names="presence.of(collection, row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" />
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
             <KestrelUiActionMenu
               v-if="isPhone && overflowItems(row).length > 0"

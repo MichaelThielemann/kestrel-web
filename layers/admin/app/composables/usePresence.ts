@@ -6,14 +6,8 @@ import type { CapabilityResolver } from '../utils/capabilities'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSigningOut } from '#kestrel-admin/composables/useAuth'
+import { PRESENCE_ACTIVITY_EVENTS, PRESENCE_TOUCH_MS, presenceActive, presenceNames } from './presenceActivity'
 
-/** How often an open editor tells the server it is still there. */
-export const PRESENCE_TOUCH_MS = 30_000
-
-/** How long after the last input or click in the editor it keeps telling the server so. */
-export const PRESENCE_IDLE_MS = 5 * 60_000
-
-const ACTIVITY_EVENTS = ['input', 'pointerdown', 'keydown'] as const
 const FINAL_STATUSES = new Set([401, 403, 404])
 const pendingLeaves = new Map<string, Promise<void>>()
 const live = new Set<{ key: () => string, holds: () => boolean }>()
@@ -31,9 +25,7 @@ export interface PresenceOptions {
 }
 
 function namesOf(answer: unknown): string[] {
-  if (typeof answer !== 'object' || answer === null) return []
-  const present: unknown = Reflect.get(answer, 'present')
-  return Array.isArray(present) ? present.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : []
+  return typeof answer === 'object' && answer !== null ? presenceNames(Reflect.get(answer, 'present')) : []
 }
 
 /**
@@ -75,7 +67,7 @@ export function usePresence(options: PresenceOptions) {
   }
 
   function active(): boolean {
-    return !document.hidden && Date.now() - lastActivity < PRESENCE_IDLE_MS
+    return presenceActive(lastActivity)
   }
 
   function schedule(): void {
@@ -151,7 +143,7 @@ export function usePresence(options: PresenceOptions) {
 
   onMounted(() => {
     listened = options.root.value
-    for (const type of ACTIVITY_EVENTS) listened?.addEventListener(type, onActivity, { capture: true, passive: true })
+    for (const type of PRESENCE_ACTIVITY_EVENTS) listened?.addEventListener(type, onActivity, { capture: true, passive: true })
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
     window.addEventListener('pagehide', onPagehide, { passive: true })
     stopWatch = watch(enabled, (on) => {
@@ -169,7 +161,7 @@ export function usePresence(options: PresenceOptions) {
     clearTimer()
     stopWatch?.()
     stopWatch = null
-    for (const type of ACTIVITY_EVENTS) listened?.removeEventListener(type, onActivity, { capture: true })
+    for (const type of PRESENCE_ACTIVITY_EVENTS) listened?.removeEventListener(type, onActivity, { capture: true })
     listened = null
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', onPagehide)

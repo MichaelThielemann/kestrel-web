@@ -11,6 +11,7 @@ import type { MenuItem } from './ui/Menu.vue'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
+import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
 
 const props = defineProps<{
   rows: Record<string, unknown>[]
@@ -51,6 +52,7 @@ const canDelete = computed(() => capabilities.hasVerb(props.collection, 'delete'
 const working = (row: Record<string, unknown>) => props.duplicatingId === String(row.id) || props.checkingId === String(row.id)
 
 const isPhone = useIsPhone()
+const presence = usePresenceMarks(() => [{ collection: props.collection, ids: props.rows.map((row) => String(row.id)) }])
 
 function overflowItems(row: Record<string, unknown>): MenuItem[] {
   return [
@@ -170,6 +172,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
+            <KestrelPresenceMark v-if="presence.enabled(collection)" :names="presence.of(collection, String(row.id))" />
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
               <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="working(row)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
@@ -241,6 +244,19 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
     .list-table__sub > span {
       overflow-wrap: break-word;
+    }
+  }
+
+  @media (max-width: 23.7rem) {
+    .list-table .ui-table__actions:has(> .presence-mark) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      inline-size: calc(2 * var(--k-h-control-sm) + var(--k-space-4));
+
+      > .presence-mark {
+        order: 1;
+      }
     }
   }
 

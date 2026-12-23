@@ -33,6 +33,9 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
         {{ error }}
       </span>
     </component>
+    <span v-if="$slots.mark" class="ui-stat__mark">
+      <slot name="mark" />
+    </span>
   </li>
 </template>
 
@@ -42,6 +45,7 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
 
 #{$root} {
   .ui-stat {
+    position: relative;
     display: flex;
     flex: 1 1 9rem;
     min-width: 0;
@@ -128,6 +132,13 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       @media (prefers-reduced-motion: no-preference) {
         animation: ui-stat-pulse 1.2s ease-in-out infinite;
       }
+    }
+
+    &__mark {
+      position: absolute;
+      inset-block-end: var(--k-space-8);
+      inset-inline-end: var(--k-space-4);
+      display: flex;
     }
 
     &__go {

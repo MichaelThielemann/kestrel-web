@@ -317,4 +317,15 @@ describe('who else has a single collection open', () => {
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
   })
+
+  it('says on the settings tab whether lists and the overview show who is editing', async () => {
+    for (const [peek, sentence] of [[false, en['presence.inLists.off']], [true, en['presence.inLists.on']]] as const) {
+      singleWithPresence('settings', 'system')
+      if (peek) schemaState.collections = schemaState.collections.map((entry) => ({ ...entry, capabilities: { ...entry.capabilities, peekPresence: { method: 'GET', path: '/admin/presence/settings' } } }))
+      const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'settings' } }, global: { stubs: { KestrelCollectionEditor: WritableEditor } } })
+      await vi.waitFor(() => expect(wrapper.find('.system__presence-lists').text()).toBe(sentence))
+      wrapper.unmount()
+      unregisterAll.splice(0).forEach((unregister) => unregister())
+    }
+  })
 })

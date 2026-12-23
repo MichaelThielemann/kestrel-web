@@ -3263,6 +3263,9 @@ export const de: Record<CatalogKey, string> = {
   'field.mounts.limit_one': 'Ein Speichern darf höchstens {limit} Adresse verschieben.',
   'field.mounts.limit_other': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
   'presence.alsoEditing': 'Wird gerade auch von {names} bearbeitet',
+  'presence.editing': 'Wird gerade von {names} bearbeitet',
+  'presence.inLists.on': 'Anzeige in Listen und Übersicht, wer gerade bearbeitet: ein',
+  'presence.inLists.off': 'Anzeige in Listen und Übersicht, wer gerade bearbeitet: aus',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
