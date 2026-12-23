@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiPopover from '../ui/Popover.vue'
+import UiStatusDot from '../ui/StatusDot.vue'
 import type { LinkType } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -21,36 +22,38 @@ const open = ref(false)
 </script>
 
 <template>
-  <UiPopover v-model:open="open" side="bottom" align="end">
-    <template #trigger>
-      <UiButton
-        type="button"
-        variant="ghost"
-        size="sm"
-        icon="settings"
-        class="ui-link-settings__trigger"
-        :class="{ 'ui-link-settings__trigger--active': active }"
+  <span class="ui-link-settings">
+    <UiPopover v-model:open="open" side="bottom" align="end">
+      <template #trigger>
+        <UiButton
+          type="button"
+          variant="ghost"
+          size="sm"
+          icon="settings"
+          class="ui-link-settings__trigger"
+          :disabled="disabled"
+          :aria-label="t('field.link.settings')"
+        />
+      </template>
+
+      <UiTextInput
+        v-if="currentType === 'internal'"
+        v-model="hash"
         :disabled="disabled"
-        :aria-label="t('field.link.settings')"
+        :placeholder="t('field.link.hash_placeholder')"
+        :aria-label="t('field.link.hash_placeholder')"
       />
-    </template>
 
-    <UiTextInput
-      v-if="currentType === 'internal'"
-      v-model="hash"
-      :disabled="disabled"
-      :placeholder="t('field.link.hash_placeholder')"
-      :aria-label="t('field.link.hash_placeholder')"
-    />
-
-    <UiTextInput
-      v-model="label"
-      :lang="lang"
-      :disabled="disabled"
-      :placeholder="t('field.link.label_placeholder')"
-      :aria-label="t('field.link.label_placeholder')"
-    />
-  </UiPopover>
+      <UiTextInput
+        v-model="label"
+        :lang="lang"
+        :disabled="disabled"
+        :placeholder="t('field.link.label_placeholder')"
+        :aria-label="t('field.link.label_placeholder')"
+      />
+    </UiPopover>
+    <UiStatusDot v-if="active" tone="accent" class="ui-link-settings__mark" />
+  </span>
 </template>
 
 <style lang="scss">
@@ -58,9 +61,12 @@ const open = ref(false)
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-link-settings__trigger {
+  .ui-link-settings {
     position: relative;
-
+    display: inline-flex;
+    flex: none;
+  }
+  .ui-link-settings__trigger {
     &.ui-button {
       @include mixins.control-icon;
     }
@@ -69,15 +75,11 @@ const open = ref(false)
     min-block-size: var(--k-h-target-min);
     min-inline-size: var(--k-h-target-min);
   }
-  .ui-link-settings__trigger--active::after {
-    content: '';
+  .ui-link-settings__mark {
     position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 6px;
-    height: 6px;
-    border-radius: var(--k-radius-full);
-    background: var(--k-accent);
+    inset-block-start: var(--k-space-2);
+    inset-inline-end: var(--k-space-2);
+    pointer-events: none;
   }
 }
 </style>

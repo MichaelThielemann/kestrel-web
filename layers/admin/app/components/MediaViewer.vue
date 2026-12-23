@@ -327,7 +327,7 @@ function save() {
     <template v-if="file" #footer>
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
       <span v-if="editable" class="media-viewer__status" role="status">
-        <template v-if="saveStatus"><span class="media-viewer__status-dot" aria-hidden="true" /><span><strong>{{ saveStatus.word }}</strong><span class="media-viewer__status-detail">{{ saveStatus.detail }}</span></span></template>
+        <template v-if="saveStatus"><KestrelUiStatusDot tone="warning" /><span><strong>{{ saveStatus.word }}</strong><span class="media-viewer__status-detail">{{ saveStatus.detail }}</span></span></template>
       </span>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
       <KestrelUiButton v-if="editable" variant="primary" :loading="busy" :disabled="busy || !dirty || metaLoading" @click="save">{{ t('common.save') }}</KestrelUiButton>
@@ -407,13 +407,6 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 }
 .media-viewer__status strong { font-weight: var(--k-weight-semibold); }
 .media-viewer__status-detail { margin-inline-start: var(--k-space-8); color: var(--k-text-secondary); }
-.media-viewer__status-dot {
-  flex: none;
-  inline-size: var(--k-space-8);
-  block-size: var(--k-space-8);
-  border-radius: var(--k-radius-full);
-  background: var(--k-warning-icon);
-}
 .media-viewer__provenance,
 .media-viewer__meta { display: flex; flex-direction: column; gap: var(--k-space-8); min-width: 0; }
 .media-viewer__meta-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-6); min-width: 0; }

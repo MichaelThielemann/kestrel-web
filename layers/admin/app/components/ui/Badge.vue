@@ -16,6 +16,10 @@ const props = withDefaults(
 )
 
 const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
+const dotTone = computed(() => {
+  const tone = tones[props.variant]
+  return tone === 'error' ? 'danger' : (tone ?? 'neutral')
+})
 const glyph = computed<IconName | undefined>(() => {
   if (props.dot) return undefined
   const tone = tones[props.variant]
@@ -29,7 +33,7 @@ const clipped = useOverflowing(labelEl)
 <template>
   <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="variant" :data-tone="variant === 'counter' ? tone : undefined">
     <KestrelUiIcon v-if="glyph && variant !== 'counter'" :name="glyph" :size="12" class="ui-badge__icon" />
-    <span v-else-if="variant !== 'counter' && variant !== 'chip'" class="ui-badge__dot" aria-hidden="true" />
+    <KestrelUiStatusDot v-else-if="variant !== 'counter' && variant !== 'chip'" :tone="dotTone" class="ui-badge__dot" />
     <KestrelUiTooltip :disabled="!clipped" touch>
       <span ref="labelEl" class="ui-badge__label" :tabindex="clipped ? 0 : undefined"><slot /></span>
       <template #content><slot /></template>
@@ -66,14 +70,6 @@ const clipped = useOverflowing(labelEl)
       min-inline-size: 0;
       max-inline-size: 100%;
       white-space: normal;
-    }
-
-    &__dot {
-      flex: none;
-      inline-size: var(--k-space-6);
-      block-size: var(--k-space-6);
-      border-radius: var(--k-radius-full);
-      background: var(--_mark);
     }
 
     &__icon {

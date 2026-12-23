@@ -23,7 +23,7 @@ function choose(value: string): void {
 
 <template>
   <li class="bell-row" :class="{ 'bell-row--unread': !message.read }" :data-unread="!message.read || undefined">
-    <span class="bell-row__dot" aria-hidden="true" />
+    <span class="bell-row__dot"><KestrelUiStatusDot v-if="!message.read" tone="accent" /></span>
     <div class="bell-row__main">
       <KestrelUiButton variant="bare" class="bell-row__open" @click="emit('open')">
         <span class="bell-row__content">
@@ -52,18 +52,12 @@ function choose(value: string): void {
     padding: var(--k-space-6) var(--k-space-4) var(--k-space-6) var(--k-space-2);
 
     &__dot {
-      inline-size: var(--k-space-8);
-      block-size: var(--k-space-8);
-      margin-block-start: var(--k-space-6);
-      border-radius: var(--k-radius-full);
-      background: transparent;
+      display: grid;
+      place-items: center;
+      block-size: var(--k-space-20);
     }
 
     &--unread {
-      .bell-row__dot {
-        background: var(--k-accent);
-      }
-
       .bell-row__text {
         font-weight: var(--k-weight-bold);
       }
