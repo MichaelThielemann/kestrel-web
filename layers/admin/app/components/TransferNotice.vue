@@ -11,6 +11,8 @@ type RunningPhase = TransferRunningJob['phase']
 const POLL_MS = 10_000
 const FIRST_RETRY_MS = 5000
 const MAX_RETRY_MS = 300_000
+const MAX_OWN_RETRY_MS = 30_000
+const LOST_AFTER_FAILURES = 3
 const SHOWN = 3
 const LINES: Record<RunningPhase, string> = {
   uploading: 'transfer.notice.uploading',
@@ -37,9 +39,11 @@ let disposed = false
 let latest = 0
 let retryMs = FIRST_RETRY_MS
 let nextMs: number | null = null
+const failures = ref(0)
 
 const onTransferTab = computed(() => route.path === '/admin/system' && route.query.tab === 'transfer')
 const phases = computed<RunningPhase[]>(() => {
+  if (failures.value >= LOST_AFTER_FAILURES) return []
   if (answered.value !== null) return answered.value.phases
   const own = tracker.phase.value
   return isRunningPhase(own) ? [own] : []
@@ -61,6 +65,13 @@ function schedule() {
   timer = setTimeout(() => { void refresh() }, nextMs)
 }
 
+function retryDelay(): number {
+  if ((answered.value?.total ?? 0) > 0 && failures.value < LOST_AFTER_FAILURES) return POLL_MS
+  const delay = Math.min(retryMs, isRunningPhase(tracker.phase.value) ? MAX_OWN_RETRY_MS : MAX_RETRY_MS)
+  retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
+  return delay
+}
+
 async function refresh() {
   stopTimer()
   nextMs = null
@@ -74,13 +85,17 @@ async function refresh() {
     const items = [...imports.items, ...exports.items].sort((a, b) => a.createdAt - b.createdAt)
     answered.value = { phases: items.map((item) => item.phase), total: imports.total + exports.total }
     retryMs = FIRST_RETRY_MS
+    failures.value = 0
     if (answered.value.total > 0) nextMs = POLL_MS
   } catch (e) {
-    if (mine !== latest || [401, 403].includes(apiErrorStatus(e))) return
-    if (answered.value === null) {
-      nextMs = retryMs
-      retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
-    } else if (answered.value.total > 0) nextMs = POLL_MS
+    if (mine !== latest) return
+    if ([401, 403].includes(apiErrorStatus(e))) {
+      answered.value = null
+      failures.value = 0
+      return
+    }
+    failures.value += 1
+    nextMs = retryDelay()
   }
   schedule()
 }
@@ -122,14 +137,19 @@ onUnmounted(() => {
 
 #{$root} {
   .admin__main > .transfer-notice {
-    position: absolute;
-    inset-block-end: var(--k-space-16);
-    inset-inline-start: var(--k-space-16);
-    z-index: var(--k-z-dropdown);
-    width: min(28rem, calc(100% - 2 * var(--k-space-16)));
+    position: relative;
+    order: 1;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: min(28rem, 100%);
+    margin-block-start: var(--k-space-8);
     border-radius: var(--k-radius-md);
-    box-shadow: var(--k-shadow-popover);
     background: var(--k-bg-surface);
+  }
+
+  .admin__main--flush > .transfer-notice {
+    margin: var(--k-space-8);
+    width: min(28rem, calc(100% - 2 * var(--k-space-8)));
   }
 
   .transfer-notice > .ui-alert {

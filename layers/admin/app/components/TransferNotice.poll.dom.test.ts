@@ -104,4 +104,48 @@ describe('TransferNotice after a failed read', () => {
     await later(10 * 60_000)
     expect(api).toHaveBeenCalledTimes(1)
   })
+
+  const own = () => { useTransferTracker().job.value = boundaryCast<TransferJob>(JSON.parse('{"phase":"importing"}'), 'json') }
+
+  it.each([401, 403])('drops a shown job after a %i and asks nothing more', async (status) => {
+    api.mockResolvedValueOnce(exporting).mockRejectedValue(refused(status))
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(10_000)
+    expect(wrapper.text()).toBe('')
+    await later(10 * 60_000)
+    expect(api).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('keeps showing the own transfer after a 403 that follows an answer without it', async () => {
+    own()
+    api.mockResolvedValueOnce(exporting).mockRejectedValue(refused(403))
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(10_000)
+    expect(wrapper.text()).toContain(en['transfer.notice.importing'])
+    wrapper.unmount()
+  })
+
+  it('stops claiming a job runs after three failed reads in a row, and shows it again once one answers', async () => {
+    api.mockResolvedValueOnce(exporting).mockRejectedValue(refused(503))
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(20_000)
+    expect(wrapper.text()).toContain(en['transfer.notice.packing'])
+    await later(10_000)
+    expect(wrapper.text()).toBe('')
+    api.mockResolvedValue(exporting)
+    await later(5 * 60_000)
+    expect(wrapper.text()).toContain(en['transfer.notice.packing'])
+    wrapper.unmount()
+  })
+
+  it('asks at least every 30 seconds while the own transfer runs', async () => {
+    own()
+    const at: number[] = []
+    api.mockImplementation(() => { at.push(Date.now()); return Promise.reject(refused(503)) })
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(10 * 60_000)
+    expect(Math.max(...at.slice(1).map((time, i) => time - (at[i] ?? 0)))).toBe(30_000)
+    wrapper.unmount()
+  })
 })
