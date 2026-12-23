@@ -5,6 +5,7 @@ import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import MediaViewer from './MediaViewer.vue'
+import { collectLeaveItems } from '../utils/account-state'
 
 function stubMatchMedia() {
   const base: MediaQueryList = {
@@ -102,6 +103,18 @@ describe('MediaViewer replace entry', () => {
     expect(text).toContain(en['mediaReplace.effectType'].replace('{type}', 'PNG'))
     expect(confirmButton().disabled).toBe(true)
     expect(transport.sent).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('counts a chosen file that was not sent yet as unsaved input', async () => {
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    openReplace()
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(2))
+    await expect(collectLeaveItems()).resolves.toEqual([])
+
+    await choose('new.png')
+
+    await expect(collectLeaveItems()).resolves.toEqual([{ kind: 'lost', what: 'new.png' }])
     wrapper.unmount()
   })
 

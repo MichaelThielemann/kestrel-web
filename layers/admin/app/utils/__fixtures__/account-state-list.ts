@@ -76,6 +76,7 @@ export const INDEPENDENT: Record<string, string> = {
   'composables/useSchema.ts:loadInFlight': 'shared only within one schema generation',
   'composables/useSchema.ts:refreshInFlight': 'shared only within one schema generation',
   'composables/useStoredToggle.ts:localStorage(key)': 'browser preferences',
+  'composables/useDialogLayer.ts:openedOver': 'open dialogs, removed when they close',
   'composables/useDialogLayer.ts:sessionDialogs': 'open dialogs about the session',
   'actions/media.ts:EMPTY_EACH_REPORT': 'an empty constant',
   'utils/edit-form.ts:RESERVED_FIELD_EMPTY': 'an empty constant',

@@ -41,7 +41,7 @@ export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilitie
     const address = saved()
     if (address === null || !deps.capabilities.hasVerb(address.collection, 'previewPath')) return null
     const body = previewBody({ id: address.id, slug: address.slug, locale: address.locale, parent: address.parent })
-    return (await deps.api<PathPreview>(deps.capabilities.verbRoute(address.collection, 'previewPath'), { body })).path
+    return (await deps.api<PathPreview>(deps.capabilities.verbRoute(address.collection, 'previewPath'), { body, quiet: true })).path
   }
 
   async function ask(): Promise<void> {

@@ -33,7 +33,11 @@ const bodyNeedsStop = useScrollStop(bodyEl)
 
 const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
 
-const layer = useDialogLayer(() => props.open, props.session === true)
+let focused: HTMLElement | null = null
+function onFocusIn(e: Event) {
+  if (e.target instanceof HTMLElement) focused = e.target
+}
+const { layer, focusOpenedOver } = useDialogLayer(() => props.open, props.session === true, () => { if (focused?.isConnected) focused.focus() })
 
 const DOUBLE_CLICK_MS = 500
 let openedAt = 0
@@ -60,6 +64,10 @@ function onCloseAutoFocus(e: Event) {
   }
   const target = returnTarget.value
   returnTarget.value = null
+  if (props.session && focusOpenedOver()) {
+    e.preventDefault()
+    return
+  }
   if (!target?.isConnected) return
   e.preventDefault()
   target.focus()
@@ -106,6 +114,7 @@ function onKeydown(e: KeyboardEvent) {
         @pointerdown.capture="pin"
         @keydown.capture="pin"
         @keydown="onKeydown"
+        @focusin="onFocusIn"
         @open-auto-focus="emit('openAutoFocus', $event)"
         @escape-key-down="onEscapeKeyDown"
         @close-auto-focus="onCloseAutoFocus"

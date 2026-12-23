@@ -21,9 +21,11 @@ interface Saved { slug: string, parent?: string | null }
 async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, initiallyCovered: string[] = ['/about']) {
   const asked: unknown[] = []
   const previews: unknown[] = []
+  const options: (ApiRequestOptions | undefined)[] = []
   let covered = initiallyCovered
   let broken = false
   function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+    options.push(init)
     if (route.path.endsWith('/preview-path')) {
       previews.push(init?.body)
       const { slug } = boundaryCast<{ slug: string }>(init?.body, 'json')
@@ -44,9 +46,15 @@ async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, 
     },
   }))
   await flushPromises()
-  return { asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
+  return { options, asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
 }
 describe('useDeliveredRedirect', () => {
+  it('sends every request as one the page makes by itself', async () => {
+    const s = await setup(entry({ state: 'error', path: null, publishedAt: null }), { slug: 'about' })
+
+    expect(s.options.map((init) => init?.quiet)).toEqual([true, true])
+  })
+
   it('asks the match pipeline about the delivered path and follows its answer', async () => {
     const s = await setup(entry())
     expect(s.asked).toEqual([{ paths: ['/about'] }])

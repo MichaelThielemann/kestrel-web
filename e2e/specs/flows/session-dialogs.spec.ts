@@ -192,3 +192,33 @@ for (const [index, under] of UNDERNEATH.entries()) {
     await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"], [role="application"]') !== null), { message: "the focus did not go back" }).toBe(true);
   });
 }
+
+test("the focus goes into a dialog that opened while one about the session was shown", async ({ page }) => {
+  const reply = await sessionReplies(page);
+  await signIn(page, BASE_URL, ADMIN);
+  const { api, id } = await openPage(page, BASE_URL, `over-${Date.now()}`);
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Sitzung, meine");
+  await api.write("PATCH", `/pages/${id}`, { locale: "de", title: "Sitzung, fremde" });
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === `/api/pages/${id}`, async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  reply("warning");
+  await focusWindow(page);
+  const idle = page.getByRole("dialog", { name: "Anmeldung endet bald" });
+  await expectOnTop(idle);
+  release();
+  const conflict = page.locator('[role="dialog"]').filter({ hasText: "Inzwischen geändert" });
+  await expect(conflict).toBeAttached();
+  await expectOnTop(idle);
+
+  reply("live");
+  await idle.getByRole("button", { name: "Angemeldet bleiben" }).click();
+  await expect(idle).toBeHidden();
+  await page.waitForTimeout(500);
+  await expectOnTop(conflict);
+});

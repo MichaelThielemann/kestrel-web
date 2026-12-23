@@ -3,7 +3,7 @@ export interface Source { file: string, text: string }
 const EMPTY_OR_MUTABLE = String.raw`(?:(?:ref|shallowRef|reactive|shallowReactive|create[A-Z]\w*)(?:<.*>)?\(|new (?:Weak)?(?:Map|Set)(?:<.*>)?\(\)|\[\]|\{\}|\{[^}\n]*: *(?:null|undefined)\b)`
 const MODULE_STATE = new RegExp(String.raw`^(?:export )?(?:const (\w+)(?:=>|[^=\n])*= *${EMPTY_OR_MUTABLE}|let (\w+))`, 'gm')
 const DEFAULT_STATE = new RegExp(String.raw`^export default ${EMPTY_OR_MUTABLE}`, 'm')
-const STATE_KEY = /useState(?:<[^(\n]*>)?\(\s*(`[^`]*`|'[^']*'|[\w.]+)/g
+const STATE_KEY = /useState(?:<.*?>)?\(\s*(`[^`]*`|'[^']*'|[\w.]+)/g
 const STORED = /\b(localStorage|sessionStorage)\.setItem\(\s*(`[^`]*`|[^,]+)/g
 
 /** Every state of a module or of the browser that outlives a component, as `useState` key, `file:name` or `file:storage(key)`. */
