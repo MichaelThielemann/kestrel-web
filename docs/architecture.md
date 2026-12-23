@@ -1241,18 +1241,21 @@ item of an open `ActionMenu`, it gives focus to the menu's trigger instead, so a
 returns the keyboard to that row.
 
 Kit inventory:
-- `ActionMenu.vue` — dropdown menu behind a caller-styled trigger button; `triggerTabindex` lets a roving
-  listing keep the trigger out of the tab order except on the active item.
+- `ActionMenu.vue` — dropdown menu behind a trigger button. By default it draws its own icon button with three
+  dots, sized by `size`; with a default slot the caller fills and styles the button (`triggerClass`), and the
+  `trigger` slot replaces the button. `triggerTabindex` lets a roving listing keep the trigger out of the tab order
+  except on the active item.
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
   full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number, in the danger tone or, with `tone="accent"`, in the accent tint for a count that is no failure; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
-  `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. Every variant except the counter
-  shows the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
+  `"success"`, `"warning"` and `"danger"` mark a state in their tone, still as text. These and `muted` show
+  the glyph named by `icon` before its text, by default the icon of its tone (`utils/notice-icon.ts`); `muted`
   shows a dot, and `dot` puts the dot in place of the glyph on any other variant (a status column draws `success`
   and `muted` pills with it), and `wrap` lets the text wrap and the badge shrink to its container where a long
-  state would otherwise overflow, such as a stacked table cell. `variant="chip"` shows a value as a chip, without glyph or dot. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
+  state would otherwise overflow, such as a stacked table cell. `variant="chip"` shows a value as a chip, without glyph or dot. `variant="outline"` names a kind with a
+  border in `tone` (`neutral` by default), without glyph or dot. The counter takes `tone` `accent` or `danger` only. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
@@ -1277,6 +1280,9 @@ Kit inventory:
   without one come first. With `loadFailed` set, an empty open list shows "Could not load options" instead of "No
   results", and the same line stays below the closed field, is announced through the live region and describes the
   field.
+- `Code.vue` — a value or a name as monospace text in a `code` element. In a sentence it has a surface tinted
+  from the text colour; `plain` is for a value that stands on its own (a table cell, a list of codes, a key, a
+  command on its own line).
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the
@@ -1338,11 +1344,16 @@ Kit inventory:
 - `EmptyState.vue` — empty-list placeholder with an optional action slot. `illustration` turns it into a whole-page empty state with the bird illustration (`MarkIllustration.vue`, decoration only, `aria-hidden`) beside or below the text; use it only where the whole page is empty, panels keep the dashed box.
 - `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
+- `Disclosure.vue` — a native `details` with a chevron before the `summary` slot; `label` names the summary for
+  assistive technology where its text repeats. The content sits in a box, or without one with `plain`.
+- `FactList.vue` — a `dl` of labels and values in two columns; each pair is a `div` with `dt` and `dd`.
+  `values="end"` aligns the values to the end.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
   `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.
 - `Icon.vue` — sanitized inline SVG icon, `aria-hidden` unless it carries a name.
+- `LoadingText.vue` — the spinner beside the text of the default slot, as a status region.
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
 - `Menu.vue` — right-click context menu.
@@ -1375,6 +1386,7 @@ Kit inventory:
   wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
   sorted by title; it loads titles for the first 20 pages only.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar, one row: the block type and the everyday formats first, the formats that do not fit in a "More" menu; a word count sits above the toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels hold "Remove link" while a link is active, take the focus when they open and close with Escape. A last button, outside the row that overflows into the menu, switches the editor to full screen: the same editor, with its content, selection and undo history, moves into a screen-sized `KestrelUiDialog` (a `Teleport` that is disabled again on leaving, so nothing remounts), takes the focus there and gives it back to the button on leaving. Escape closes an open link panel first and leaves full screen with the next press; the dialog frees the page scroll when it closes or the editor unmounts.
+- `RowList.vue` — a `ul`, or an `ol` with `ordered`, of `li` rows with a line between them.
 - `Select.vue` — a dropdown field that opens a `role="listbox"` popover (30 px options, the chosen one in semibold
   with a check). It keeps the keyboard behaviour of a native select: arrows, Home and End, typing to jump, Enter or
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
@@ -1387,6 +1399,7 @@ Kit inventory:
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
   `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
   show the current value (or `valueText`) beside the track.
+- `StatusDot.vue` — a decorative 6 px dot in `tone`; the state it marks must also be in text.
 - `Stat.vue` / `StatStrip.vue` — a strip of figures with 1 px dividers. `StatStrip` (`label`, `busy`, `busyLabel`) is the
   list and announces a busy state once as a status; `Stat` (`label`, `value`, `to`, `hint`, `error`, `plain`, `loading`)
   is one cell: a number gets tracking and tabular figures, a text value does not, `to` makes the cell a link with a

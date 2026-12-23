@@ -523,6 +523,10 @@
 
 ### Added
 
+- The admin UI kit has `KestrelUiRowList`, `KestrelUiFactList`, `KestrelUiLoadingText`, `KestrelUiDisclosure`,
+  `KestrelUiCode` and `KestrelUiStatusDot` for custom field components and admin pages, `KestrelUiBadge` has
+  `variant="outline"`, and `KestrelUiActionMenu` draws its own button when it gets no content for one
+  (`docs/architecture.md` § UI kit first).
 - After a workflow step, a restored version, an applied working copy and a change made elsewhere, the editor follows
   the delivery as after a save, so the status no longer keeps the earlier "Live" or "Not live" while a queue runs. After a change made elsewhere the
   step buttons follow the stored status too.
