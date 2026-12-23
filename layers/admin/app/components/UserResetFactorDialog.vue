@@ -87,7 +87,7 @@ async function confirm() {
     <template v-else>
       <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
       <p class="user-reset-factor__code-row">
-        <code class="user-reset-factor__code">{{ enrollmentCode }}</code>
+        <KestrelUiCode class="user-reset-factor__code" plain>{{ enrollmentCode }}</KestrelUiCode>
         <KestrelUiTooltip>
           <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copyCode(enrollmentCode)" />
           <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
@@ -119,10 +119,6 @@ async function confirm() {
   }
   .user-reset-factor__code {
     min-width: 0;
-    font-family: var(--k-font-mono);
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    word-break: break-all;
   }
 }
 </style>

@@ -7,19 +7,11 @@ const runs = computed(() => codeSegments(props.text).map((run) => ({ ...run, wor
 </script>
 
 <template>
-  <span class="inline-code-text"><template v-for="(run, i) in runs" :key="i"><code v-if="run.code" class="inline-code-text__code" lang="zxx"><span v-for="(word, w) in run.words" :key="w" :class="{ 'inline-code-text__option': word.option }"><template v-for="(part, n) in word.parts" :key="n"><wbr v-if="n">{{ part }}</template></span></code><template v-else>{{ run.text }}</template></template></span>
+  <span class="inline-code-text"><template v-for="(run, i) in runs" :key="i"><KestrelUiCode v-if="run.code" lang="zxx"><span v-for="(word, w) in run.words" :key="w" :class="{ 'inline-code-text__option': word.option }"><template v-for="(part, n) in word.parts" :key="n"><wbr v-if="n">{{ part }}</template></span></KestrelUiCode><template v-else>{{ run.text }}</template></template></span>
 </template>
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
-
-#{$root} .inline-code-text__code {
-  padding: 0 var(--k-space-2);
-  border-radius: var(--k-radius-sm);
-  background: var(--k-bg-subtle);
-  font-family: var(--k-font-mono);
-  overflow-wrap: break-word;
-}
 
 #{$root} .inline-code-text__option {
   white-space: nowrap;

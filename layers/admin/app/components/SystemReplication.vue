@@ -277,7 +277,7 @@ useUnsavedInput(() => restoreAt.value !== null)
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
                 <td><KestrelUiRelativeTime :at="p.at" /></td>
                 <td><span class="replication__badge" :class="`replication__badge--${p.kind}`">{{ t(`replication.kind.${p.kind}`) }}</span></td>
-                <td><KestrelReplicationCode :value="p.generation" /></td>
+                <td><KestrelReplicationCode :value="p.generation" plain /></td>
                 <td class="ui-table__col--actions">
                   <div class="ui-table__actions">
                     <KestrelUiButton

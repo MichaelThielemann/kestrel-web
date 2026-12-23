@@ -9,16 +9,6 @@ const parts = computed(() => templateParts(t(props.textKey, Object.fromEntries(O
 </script>
 
 <template>
-  <p><template v-for="(part, i) in parts" :key="i"><code v-if="'slot' in part" class="events-named"><KestrelInsightsName :name="names[part.slot] ?? ''" /></code><template v-else>{{ part.text }}</template></template></p>
+  <p><template v-for="(part, i) in parts" :key="i"><KestrelUiCode v-if="'slot' in part" class="events-named"><KestrelInsightsName :name="names[part.slot] ?? ''" /></KestrelUiCode><template v-else>{{ part.text }}</template></template></p>
 </template>
 
-<style lang="scss">
-@use '../assets/scss/scope' as *;
-
-#{$root} {
-  .events-named {
-    font-family: var(--k-font-mono);
-    font-size: 0.9em;
-  }
-}
-</style>

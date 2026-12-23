@@ -67,7 +67,7 @@ onUnmounted(() => {
       <ul class="events-blocked__list">
         <li v-for="run in runs" :key="run.key" class="events-blocked__run">
           <span class="events-blocked__scope">{{ run.scope }}</span>
-          <span class="events-blocked__text"><code class="events-blocked__name"><KestrelInsightsName :name="run.event" /></code><template v-if="run.pipeline !== ''">{{ ` ${t('events.blockedIn')} ` }}<code class="events-blocked__name"><KestrelInsightsName :name="run.pipeline" /></code></template>, {{ run.since }}</span>
+          <span class="events-blocked__text"><KestrelUiCode class="events-blocked__name"><KestrelInsightsName :name="run.event" /></KestrelUiCode><template v-if="run.pipeline !== ''">{{ ` ${t('events.blockedIn')} ` }}<KestrelUiCode class="events-blocked__name"><KestrelInsightsName :name="run.pipeline" /></KestrelUiCode></template>, {{ run.since }}</span>
           <template v-if="canAbandon">
             <p v-if="run.settled" :ref="(el) => noteRef(run.id, el)" class="events-blocked__note" tabindex="-1">{{ t(run.settled === 'gone' ? 'events.abandonGoneNote' : 'events.abandonedNote', { list: t('events.dead') }) }}</p>
             <div v-else class="events-blocked__actions">
@@ -111,11 +111,6 @@ onUnmounted(() => {
     &__note {
       margin: var(--k-space-4) 0 0;
       font-weight: var(--k-weight-semibold);
-    }
-
-    &__name {
-      font-family: var(--k-font-mono);
-      font-size: 0.9em;
     }
   }
 }

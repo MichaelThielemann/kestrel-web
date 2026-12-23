@@ -21,7 +21,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       <li v-for="line in lines" :key="line.id" class="delivery-exports__row" :data-tone="line.tone">
         <KestrelUiIcon :name="line.icon" :size="16" />
         <div class="delivery-exports__body">
-          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
+          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
           <span class="delivery-exports__text">{{ line.text }}</span>
           <span v-if="line.error" class="delivery-exports__error">{{ line.error }}</span>
           <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
@@ -30,9 +30,9 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       <li v-if="policy" class="delivery-exports__row delivery-exports__policy" :data-tone="policy.tone">
         <KestrelUiIcon :name="policy.icon" :size="16" />
         <div class="delivery-exports__body">
-          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(policy.name)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
-          <span class="delivery-exports__text"><template v-for="(part, index) in codeSegments(policy.text)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
-          <span v-if="policy.hint" class="delivery-exports__hint"><template v-for="(part, index) in codeSegments(policy.hint)" :key="index"><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
+          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(policy.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
+          <span class="delivery-exports__text"><template v-for="(part, index) in codeSegments(policy.text)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
+          <span v-if="policy.hint" class="delivery-exports__hint"><template v-for="(part, index) in codeSegments(policy.hint)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
         </div>
       </li>
     </ul>
@@ -97,16 +97,6 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
     &__error,
     &__hint {
       color: var(--k-text);
-      overflow-wrap: anywhere;
-    }
-
-    &__name code,
-    &__text code,
-    &__hint code {
-      padding: 0 var(--k-space-2);
-      border-radius: var(--k-radius-sm);
-      background: var(--k-bg-subtle);
-      font-family: var(--k-font-mono);
       overflow-wrap: anywhere;
     }
   }

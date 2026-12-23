@@ -267,7 +267,6 @@ watchEffect(() => {
         em, i { font-style: italic; }
         code {
           font-family: var(--k-font-mono);
-          font-size: 0.9em;
           background: var(--k-bg-canvas);
           padding: 0 var(--k-space-4);
           border-radius: var(--k-radius-sm);

@@ -12,7 +12,7 @@ const kept = defineModel<boolean>('kept', { default: false })
     <h1 id="recovery-title" class="login__title" tabindex="-1">{{ t('secondFactor.recoveryTitle') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.recoveryHint') }}</p>
     <ul class="login-recovery">
-      <li v-for="code in props.codes" :key="code"><code>{{ code }}</code></li>
+      <li v-for="code in props.codes" :key="code"><KestrelUiCode plain>{{ code }}</KestrelUiCode></li>
     </ul>
     <label class="login-recovery__kept">
       <KestrelUiCheckbox v-model="kept" />
@@ -33,7 +33,6 @@ const kept = defineModel<boolean>('kept', { default: false })
     padding: 0;
     margin: 0;
     list-style: none;
-    font-family: var(--k-font-mono);
 
     &__kept {
       display: flex;

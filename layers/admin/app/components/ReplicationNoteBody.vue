@@ -28,7 +28,7 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
           <dt>{{ fact.label }}</dt>
           <dd>
             <template v-if="fact.copy">
-              <KestrelReplicationCode :value="fact.value" />
+              <KestrelReplicationCode :value="fact.value" plain />
               <KestrelReplicationCopy :value="fact.value" :name="fact.label" />
             </template>
             <template v-else>{{ fact.value }}</template>

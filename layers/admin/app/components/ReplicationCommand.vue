@@ -6,7 +6,7 @@ const words = computed(() => props.command.split(' '))
 </script>
 
 <template>
-  <code class="replication-command"><template v-for="(word, n) in words" :key="n"><template v-if="n > 0">{{ ' ' }}</template><span class="replication-command__word" :class="{ 'replication-command__word--long': word.length > LONGEST_UNBROKEN }">{{ word }}</span></template></code>
+  <KestrelUiCode class="replication-command" plain><template v-for="(word, n) in words" :key="n"><template v-if="n > 0">{{ ' ' }}</template><span class="replication-command__word" :class="{ 'replication-command__word--long': word.length > LONGEST_UNBROKEN }">{{ word }}</span></template></KestrelUiCode>
 </template>
 
 <style lang="scss">
@@ -16,7 +16,6 @@ const words = computed(() => props.command.split(' '))
   .replication-command {
     display: block;
     margin-block: var(--k-space-4);
-    font-family: var(--k-font-mono);
 
     &__word {
       white-space: nowrap;
