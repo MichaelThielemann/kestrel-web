@@ -15,18 +15,23 @@ function comboboxStyles(): string {
   return compileString("@use 'scope' as *;\n@use 'combobox';\n#{$root} { @include combobox.ui-combobox; }", { loadPaths: [SCSS_DIR] }).css
 }
 
+function calendarStyles(): string {
+  return compileString("@use 'scope' as *;\n@use 'datepicker';\n#{$root} { @include datepicker.ui-datepicker; }", { loadPaths: [SCSS_DIR] }).css
+}
+
 function rule(css: string, selector: string): string {
   const at = css.indexOf(`${selector} {`)
   return at === -1 ? '' : css.slice(at, css.indexOf('}', at))
 }
 
-describe('the lists of select and combobox', () => {
+describe('the lists of select and combobox, and the calendar', () => {
   const select = selectStyles()
   const combobox = comboboxStyles()
 
   it('stack above a dialog, so a field inside a dialog can open its list', () => {
     expect(rule(select, '.ui-select__content')).toContain('z-index: var(--k-z-popover)')
     expect(rule(combobox, '.ui-combobox__content')).toContain('z-index: var(--k-z-popover)')
+    expect(rule(calendarStyles(), '.ui-datepicker__content')).toContain('z-index: var(--k-z-popover)')
   })
 
   it('are never narrower than their field and never wider than the viewport', () => {
