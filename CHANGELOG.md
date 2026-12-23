@@ -1555,6 +1555,9 @@
   where it kept the old scroll position, and moves the focus to `#site-main`, as one without a hash does. With
   `kestrelRouteFocus: false` no focus moves; the start at the top still applies. With a page transition the focus is
   moved once the transition has ended.
+- Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
+  coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
+  surface. The undo notice has the icon of its tone and is tinted like the other notes.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

@@ -214,11 +214,10 @@ onUnmounted(() => {
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--k-space-8);
-    padding: var(--k-space-8) var(--k-space-8) var(--k-space-8) var(--k-space-10);
+    padding: var(--k-space-8) var(--k-space-8) var(--k-space-8) calc(var(--k-space-10) + var(--k-line));
     background: var(--k-bg-surface);
     color: var(--k-text);
     border: var(--k-line) solid var(--k-border-strong);
-    border-inline-start: var(--k-line-strong) solid var(--_tone);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     font-size: var(--k-text-md);

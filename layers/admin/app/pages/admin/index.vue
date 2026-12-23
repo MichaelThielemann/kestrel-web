@@ -194,9 +194,9 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       align-items: flex-start;
       gap: var(--k-space-8);
       padding: var(--k-space-8) var(--k-space-12);
+      padding-inline-start: calc(var(--k-space-12) + var(--k-line-strong));
       border: 0;
       border-block-end: var(--k-line) solid var(--k-border);
-      border-inline-start: var(--k-line-strong) solid var(--k-warning-icon);
       background: var(--k-warning-tint);
       color: var(--k-text);
       font-size: var(--k-text-md);
@@ -219,7 +219,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       }
 
       &--error {
-        border-inline-start-color: var(--k-danger);
         background: var(--k-danger-tint);
 
         > .ui-icon {
