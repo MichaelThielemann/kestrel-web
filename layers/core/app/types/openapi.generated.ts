@@ -26,7 +26,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts */
         get: operations["listAllBlog"];
         put?: never;
         post?: never;
@@ -43,7 +43,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts */
         get: operations["readAnyBlog"];
         put?: never;
         post?: never;
@@ -60,7 +60,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Revisions of one blog document and locale, newest first and without snapshots */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Revisions of one blog document and locale, newest first and without snapshots */
         get: operations["blogRevisions"];
         put?: never;
         post?: never;
@@ -77,14 +77,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One revision of a blog document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One revision of a blog document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
         get: operations["blogRevision"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name a blog revision, or clear its name with null; a labelled revision is never pruned */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name a blog revision, or clear its name with null; a labelled revision is never pruned */
         patch: operations["labelBlogRevision"];
         trace?: never;
     };
@@ -97,7 +97,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
         post: operations["restoreBlogRevision"];
         delete?: never;
         options?: never;
@@ -114,7 +114,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionBlogFinish"];
         delete?: never;
         options?: never;
@@ -131,7 +131,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionBlogPublish"];
         delete?: never;
         options?: never;
@@ -147,10 +147,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionBlogPublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
         delete: operations["unscheduleTransitionBlogPublish"];
         options?: never;
         head?: never;
@@ -166,7 +166,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionBlogReopen"];
         delete?: never;
         options?: never;
@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionBlogUnpublish"];
         delete?: never;
         options?: never;
@@ -199,10 +199,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionBlogUnpublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
         delete: operations["unscheduleTransitionBlogUnpublish"];
         options?: never;
         head?: never;
@@ -216,7 +216,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The workflow state of a blog document and locale, the transitions it allows for the caller and its schedules */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The workflow state of a blog document and locale, the transitions it allows for the caller and its schedules */
         get: operations["blogWorkflow"];
         put?: never;
         post?: never;
@@ -233,7 +233,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The transitions of a blog document and locale, newest first */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The transitions of a blog document and locale, newest first */
         get: operations["blogWorkflowHistory"];
         put?: never;
         post?: never;
@@ -252,7 +252,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → The public path a blog would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → The public path a blog would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
         post: operations["previewBlogPath"];
         delete?: never;
         options?: never;
@@ -267,7 +267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → One page of the blog trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → One page of the blog trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
         get: operations["listBlogTrash"];
         put?: never;
         post?: never;
@@ -286,7 +286,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -303,7 +303,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -320,7 +320,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select every blog trash entry into result.entries for content.purgeTrash → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select every blog trash entry into result.entries for content.purgeTrash → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["emptyBlogTrash"];
         delete?: never;
         options?: never;
@@ -337,7 +337,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select the blog trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select the blog trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["purgeBlogTrash"];
         delete?: never;
         options?: never;
@@ -354,7 +354,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Move the pending or running event named by params.id to the dead-letter state, where events.retryDead can requeue it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Move the pending or running event named by params.id to the dead-letter state, where events.retryDead can requeue it */
         post: operations["eventsAbandon"];
         delete?: never;
         options?: never;
@@ -369,7 +369,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Dead-letter events, most recently failed first */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Dead-letter events, most recently failed first */
         get: operations["eventsDead"];
         put?: never;
         post?: never;
@@ -388,7 +388,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue the dead-letter event named by params.id */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue the dead-letter event named by params.id */
         post: operations["eventsRetryOne"];
         delete?: never;
         options?: never;
@@ -403,7 +403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Dead-letter rows of the queue across every process: deliveries that used up maxAttempts and wait for events.retryDead */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Dead-letter rows of the queue across every process: deliveries that used up maxAttempts and wait for events.retryDead */
         get: operations["eventsDeliveryStatus"];
         put?: never;
         post?: never;
@@ -422,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue every dead-letter event except those whose abandoned run is still going in this process; skipped counts those */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Requeue every dead-letter event except those whose abandoned run is still going in this process; skipped counts those */
         post: operations["eventsRetryDead"];
         delete?: never;
         options?: never;
@@ -437,7 +437,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Events a worker claimed and has not finished, across every process, oldest lock first; startedAt is null while the run has not started */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Events a worker claimed and has not finished, across every process, oldest lock first; startedAt is null while the run has not started */
         get: operations["eventsRunning"];
         put?: never;
         post?: never;
@@ -454,7 +454,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Queue counters per state, the oldest pending event, the worker state of this process, and pending/running/oldestPendingAt per configured lane; blocked names a run of this process past runTimeoutSeconds that holds up the main loop or a lane */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Queue counters per state, the oldest pending event, the worker state of this process, and pending/running/oldestPendingAt per configured lane; blocked names a run of this process past runTimeoutSeconds that holds up the main loop or a lane */
         get: operations["eventsQueueStatus"];
         put?: never;
         post?: never;
@@ -473,7 +473,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Delete the variants of sizes that are no longer declared together with their paths (blob, row, public copy and retired paths), which then answer 404 */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Delete the variants of sizes that are no longer declared together with their paths (blob, row, public copy and retired paths), which then answer 404 */
         post: operations["pruneImages"];
         delete?: never;
         options?: never;
@@ -490,7 +490,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Put every variant that gave up after maxAttempts back to pending with a fresh attempt budget – all of them, or one media item's (id from params.id or payload.id) – and start the work that regenerates them */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Put every variant that gave up after maxAttempts back to pending with a fresh attempt budget – all of them, or one media item's (id from params.id or payload.id) – and start the work that regenerates them */
         post: operations["retryFailedImages"];
         delete?: never;
         options?: never;
@@ -505,9 +505,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.read → Effective sizes (defaults/config merged with the sizes registered in this process) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.read → Effective sizes (defaults/config merged with the sizes registered in this process) */
         get: operations["listImageSizes"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.write → Replace the sizes registered by this instance – code-declared sizes are held in memory, never stored */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.write → Replace the sizes registered by this instance – code-declared sizes are held in memory, never stored */
         put: operations["registerImageSizes"];
         post?: never;
         delete?: never;
@@ -523,7 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.read → Sizes with usage/variant counts, current job, the variants that gave up with their last error, and sizes whose variants are left over from a size the code no longer declares */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.read → Sizes with usage/variant counts, current job, the variants that gave up with their last error, and sizes whose variants are left over from a size the code no longer declares */
         get: operations["imagesStatus"];
         put?: never;
         post?: never;
@@ -542,7 +542,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Start a sync job, or resume a paused/error/stale one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission images.manage → Start a sync job, or resume a paused/error/stale one */
         post: operations["syncImages"];
         delete?: never;
         options?: never;
@@ -557,7 +557,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's messages that have not expired, newest first, with the total and the unread count; only the signed-in caller's own, whatever the request names */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's messages that have not expired, newest first, with the total and the unread count; only the signed-in caller's own, whatever the request names */
         get: operations["inboxMessages"];
         put?: never;
         post?: never;
@@ -576,7 +576,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Mark the caller's messages named in `ids`, or every one with `all: true`, as read; only the signed-in caller's own, whatever the request names. Ids of other users' messages change nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Mark the caller's messages named in `ids`, or every one with `all: true`, as read; only the signed-in caller's own, whatever the request names. Ids of other users' messages change nothing */
         post: operations["markInboxRead"];
         delete?: never;
         options?: never;
@@ -593,7 +593,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Delete the caller's messages named in `ids`, or every one with `all: true`, at once and for good; only the signed-in caller's own, whatever the request names. Ids of other users' messages change nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Delete the caller's messages named in `ids`, or every one with `all: true`, at once and for good; only the signed-in caller's own, whatever the request names. Ids of other users' messages change nothing */
         post: operations["removeInboxMessages"];
         delete?: never;
         options?: never;
@@ -608,7 +608,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → How many of the caller's messages are unread and have not expired; only the signed-in caller's own, whatever the request names */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → How many of the caller's messages are unread and have not expired; only the signed-in caller's own, whatever the request names */
         get: operations["inboxUnread"];
         put?: never;
         post?: never;
@@ -625,7 +625,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → The static manifest of this instance: modules, contracts, config schemas, steps, pipelines, triggers and boot warnings */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → The static manifest of this instance: modules, contracts, config schemas, steps, pipelines, triggers and boot warnings */
         get: operations["insightsManifest"];
         put?: never;
         post?: never;
@@ -642,7 +642,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → Live counters of this process: runs, pipelines, steps, events, and the most recent failed runs */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → Live counters of this process: runs, pipelines, steps, events, and the most recent failed runs */
         get: operations["insightsStats"];
         put?: never;
         post?: never;
@@ -659,7 +659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken links; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken links; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
         get: operations["brokenLinks"];
         put?: never;
         post?: never;
@@ -678,7 +678,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the link index */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the link index */
         post: operations["rebuildLinks"];
         delete?: never;
         options?: never;
@@ -695,7 +695,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Copy every ready media item to /var/lib/kestrel/export/<folder>/<filename> → Copy every done variant of a ready, not hidden media item to /var/lib/kestrel/export/<folder>/<filename>.<size>.<ext> */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Copy every ready media item to /var/lib/kestrel/export/<folder>/<filename> → Copy every done variant of a ready, not hidden media item to /var/lib/kestrel/export/<folder>/<filename>.<size>.<ext> */
         post: operations["exportMedia"];
         delete?: never;
         options?: never;
@@ -712,7 +712,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Compare the blobs under the media prefix with the media_items rows; with `delete` also removes blobs that no row points at (rows are never deleted, nor the 5.x-layout blobs listed in legacyKeys) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Compare the blobs under the media prefix with the media_items rows; with `delete` also removes blobs that no row points at (rows are never deleted, nor the 5.x-layout blobs listed in legacyKeys) */
         post: operations["reconcileMediaReport"];
         delete?: never;
         options?: never;
@@ -729,7 +729,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Like media.reconcile, but always deletes the orphan blobs – the deletion is in the pipeline, not in the request */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Like media.reconcile, but always deletes the orphan blobs – the deletion is in the pipeline, not in the request */
         post: operations["reconcileMediaDelete"];
         delete?: never;
         options?: never;
@@ -746,7 +746,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Reconcile the public copies of every ready item's original with the stored items: fail abandoned uploads, finish interrupted deletes, write missing or mismatched copies, and remove copies of failed, trashed or deleted items and foreign files, re-reading an item before its copy goes (adds _publicMedia: { written, removed, missing } to the result) → Reconcile the public copies of every ready item's variants and retired paths with the stored rows: place missing sizes, write missing or mismatched copies, and remove copies of deleted or hidden items and foreign files (adds _publicVariants: { written, removed, planned, missing } to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Reconcile the public copies of every ready item's original with the stored items: fail abandoned uploads, finish interrupted deletes, write missing or mismatched copies, and remove copies of failed, trashed or deleted items and foreign files, re-reading an item before its copy goes (adds _publicMedia: { written, removed, missing } to the result) → Reconcile the public copies of every ready item's variants and retired paths with the stored rows: place missing sizes, write missing or mismatched copies, and remove copies of deleted or hidden items and foreign files (adds _publicVariants: { written, removed, planned, missing } to the result) */
         post: operations["repairPublicMedia"];
         delete?: never;
         options?: never;
@@ -763,7 +763,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Remove the metadata (EXIF with GPS, XMP, IPTC, comments, embedded thumbnails) from the stored JPEG, PNG, WebP and GIF originals that were stored with it, as an upload does with stripImageMetadata on: the blob and the public copy are rewritten, size and checksum are recorded and the earlier checksum goes to sourceChecksum. Only ready items are looked at; an item that has no such metadata is left alone, so running it again changes nothing; one that cannot be cleaned is named in failed, and a failure for one item does not stop the others. Looks at one page of the library in id order, 100 items or limit (next is the after of the following request, null at the end). Refuses with 409 while stripImageMetadata is off → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Remove the metadata (EXIF with GPS, XMP, IPTC, comments, embedded thumbnails) from the stored JPEG, PNG, WebP and GIF originals that were stored with it, as an upload does with stripImageMetadata on: the blob and the public copy are rewritten, size and checksum are recorded and the earlier checksum goes to sourceChecksum. Only ready items are looked at; an item that has no such metadata is left alone, so running it again changes nothing; one that cannot be cleaned is named in failed, and a failure for one item does not stop the others. Looks at one page of the library in id order, 100 items or limit (next is the after of the following request, null at the end). Refuses with 409 while stripImageMetadata is off → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["stripStoredMedia"];
         delete?: never;
         options?: never;
@@ -778,7 +778,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission migrations.manage → Applied migrations (ledger, oldest first) and still-pending migrations (config order) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission migrations.manage → Applied migrations (ledger, oldest first) and still-pending migrations (config order) */
         get: operations["listMigrations"];
         put?: never;
         post?: never;
@@ -797,7 +797,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission migrations.manage → Apply every pending migration; body.dry === true reports the changes without writing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission migrations.manage → Apply every pending migration; body.dry === true reports the changes without writing */
         post: operations["applyMigrations"];
         delete?: never;
         options?: never;
@@ -812,7 +812,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts */
         get: operations["listAllPages"];
         put?: never;
         post?: never;
@@ -829,7 +829,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts */
         get: operations["readAnyPage"];
         put?: never;
         post?: never;
@@ -846,7 +846,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Revisions of one pages document and locale, newest first and without snapshots */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Revisions of one pages document and locale, newest first and without snapshots */
         get: operations["pageRevisions"];
         put?: never;
         post?: never;
@@ -863,14 +863,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One revision of a pages document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One revision of a pages document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
         get: operations["pageRevision"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name a pages revision, or clear its name with null; a labelled revision is never pruned */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name a pages revision, or clear its name with null; a labelled revision is never pruned */
         patch: operations["labelPageRevision"];
         trace?: never;
     };
@@ -883,7 +883,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
         post: operations["restorePageRevision"];
         delete?: never;
         options?: never;
@@ -900,7 +900,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionPageFinish"];
         delete?: never;
         options?: never;
@@ -917,7 +917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionPagePublish"];
         delete?: never;
         options?: never;
@@ -933,10 +933,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionPagePublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
         delete: operations["unscheduleTransitionPagePublish"];
         options?: never;
         head?: never;
@@ -952,7 +952,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionPageReopen"];
         delete?: never;
         options?: never;
@@ -969,7 +969,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["transitionPageUnpublish"];
         delete?: never;
         options?: never;
@@ -985,10 +985,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionPageUnpublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
         delete: operations["unscheduleTransitionPageUnpublish"];
         options?: never;
         head?: never;
@@ -1002,7 +1002,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The workflow state of a pages document and locale, the transitions it allows for the caller and its schedules */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The workflow state of a pages document and locale, the transitions it allows for the caller and its schedules */
         get: operations["pageWorkflow"];
         put?: never;
         post?: never;
@@ -1019,7 +1019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The transitions of a pages document and locale, newest first */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The transitions of a pages document and locale, newest first */
         get: operations["pageWorkflowHistory"];
         put?: never;
         post?: never;
@@ -1038,7 +1038,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → The public path a pages would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → The public path a pages would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
         post: operations["previewPagePath"];
         delete?: never;
         options?: never;
@@ -1053,7 +1053,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → One page of the pages trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → One page of the pages trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
         get: operations["listPagesTrash"];
         put?: never;
         post?: never;
@@ -1072,7 +1072,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1089,7 +1089,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -1106,7 +1106,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select every pages trash entry into result.entries for content.purgeTrash → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select every pages trash entry into result.entries for content.purgeTrash → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["emptyPagesTrash"];
         delete?: never;
         options?: never;
@@ -1123,7 +1123,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select the pages trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select the pages trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["purgePagesTrash"];
         delete?: never;
         options?: never;
@@ -1138,7 +1138,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Every pages with its parent, label, valid paths and live state per locale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Every pages with its parent, label, valid paths and live state per locale */
         get: operations["pageTree"];
         put?: never;
         post?: never;
@@ -1157,7 +1157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Recompute every routed document's paths from content@1 outside any group (adds `rebuild` to the result) → Write the planned paths inside one atomic group; saves committed since the plan are recomputed there → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Recompute every routed document's paths from content@1 outside any group (adds `rebuild` to the result) → Write the planned paths inside one atomic group; saves committed since the plan are recomputed there → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run */
         post: operations["rebuildPaths"];
         delete?: never;
         options?: never;
@@ -1174,7 +1174,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Mark every blog output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Mark every blog output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page */
         post: operations["publishAllBlog"];
         delete?: never;
         options?: never;
@@ -1191,7 +1191,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Mark every pages output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Mark every pages output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
         post: operations["publishAllPages"];
         delete?: never;
         options?: never;
@@ -1208,7 +1208,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Reset the attempts of every output whose re-render failed maxAttempts times and start it again (adds `retried` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Reset the attempts of every output whose re-render, or the deletion of whose files, failed maxAttempts times and start it again (adds `retried` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page */
         post: operations["retryStalePages"];
         delete?: never;
         options?: never;
@@ -1223,7 +1223,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Publish status per locale of a blog */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Publish status per locale of a blog */
         get: operations["blogPublishStatus"];
         put?: never;
         post?: never;
@@ -1240,7 +1240,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → How many outputs wait for a re-render, failed it, are rendering or have unknown dependencies, the oldest mark, the renders this process abandoned at the timeout, the last index, llms-full.txt and search index exports, and the outputs unpublished because their type or locale is no longer delivered */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → How many outputs wait for a re-render, failed it, are rendering or have unknown dependencies, the oldest mark, the renders this process abandoned at the timeout, the last index, llms-full.txt, search index and data exports, the outputs unpublished because their type or locale is no longer delivered, how many paths the last scan found that no status row owns, how many files still have to go, and how many renders and file deletions failed. Counts over every type; it names no entry and no address */
         get: operations["pagesStaleStatus"];
         put?: never;
         post?: never;
@@ -1257,7 +1257,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Publish status per locale of a pages */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Publish status per locale of a pages */
         get: operations["pagePublishStatus"];
         put?: never;
         post?: never;
@@ -1274,7 +1274,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Effective automatic redirects (a moved document's old path, sorted by from) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Effective automatic redirects (a moved document's old path, sorted by from) */
         get: operations["listAutoRedirects"];
         put?: never;
         post?: never;
@@ -1294,7 +1294,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.autoRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.autoRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["removeAutoRedirect"];
         options?: never;
         head?: never;
@@ -1310,7 +1310,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Answer { matches, skippedRules }: per path in payload.paths the editor rule that redirects it, or null; tests the rules in the payload when it carries them, the stored rules otherwise, and applies the reserved paths, the skipped rows and the matching of redirects.lookup */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Answer { matches, skippedRules }: per path in payload.paths the editor rule that redirects it, or null; tests the rules in the payload when it carries them, the stored rules otherwise, and applies the reserved paths, the skipped rows and the matching of redirects.lookup */
         post: operations["matchRedirects"];
         delete?: never;
         options?: never;
@@ -1325,7 +1325,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken references; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Broken references; with reportVerb only those of collections the caller may <fromType>.<reportVerb> */
         get: operations["brokenReferences"];
         put?: never;
         post?: never;
@@ -1344,7 +1344,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the reference index */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the reference index */
         post: operations["rebuildReferences"];
         delete?: never;
         options?: never;
@@ -1359,7 +1359,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
         get: operations["blogReferrersMany"];
         put?: never;
         post?: never;
@@ -1376,7 +1376,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without → With ?locale=, start result.translation: what deleteBlogTranslation refuses the removal of that blog translation for → Add "live" to result.translation where the blog translation is live, so workflow.guard of deleteBlogTranslation refuses to remove it → Add to result.translation what site.indexPath of deleteBlogTranslation refuses once that blog translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without → With ?locale=, start result.translation: what deleteBlogTranslation refuses the removal of that blog translation for → Add "live" to result.translation where the blog translation is live, so workflow.guard of deleteBlogTranslation refuses to remove it → Add to result.translation what site.indexPath of deleteBlogTranslation refuses once that blog translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["blogReferrers"];
         put?: never;
         post?: never;
@@ -1393,7 +1393,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 media ids and what the guard of deleteMedia refuses over */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 media ids and what the guard of deleteMedia refuses over */
         get: operations["mediaReferrersMany"];
         put?: never;
         post?: never;
@@ -1410,7 +1410,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a media and what the guard of deleteMedia refuses over */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a media and what the guard of deleteMedia refuses over */
         get: operations["mediaReferrers"];
         put?: never;
         post?: never;
@@ -1427,7 +1427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
         get: operations["pageReferrersMany"];
         put?: never;
         post?: never;
@@ -1444,7 +1444,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without → With ?locale=, start result.translation: what deletePageTranslation refuses the removal of that pages translation for → Add "live" to result.translation where the pages translation is live, so workflow.guard of deletePageTranslation refuses to remove it → Add to result.translation what site.indexPath of deletePageTranslation refuses once that pages translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without → With ?locale=, start result.translation: what deletePageTranslation refuses the removal of that pages translation for → Add "live" to result.translation where the pages translation is live, so workflow.guard of deletePageTranslation refuses to remove it → Add to result.translation what site.indexPath of deletePageTranslation refuses once that pages translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["pageReferrers"];
         put?: never;
         post?: never;
@@ -1461,7 +1461,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Restore points (snapshots and WAL segments) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Restore points (snapshots and WAL segments) */
         get: operations["replicationPoints"];
         put?: never;
         post?: never;
@@ -1480,7 +1480,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Rebuild the database at a point in time next to the live file; applied on the next start on the same disk, lost on an ephemeral disk */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Rebuild the database at a point in time next to the live file; applied on the next start on the same disk, lost on an ephemeral disk */
         post: operations["replicationRestore"];
         delete?: never;
         options?: never;
@@ -1497,7 +1497,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Start a new generation with a full snapshot */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Start a new generation with a full snapshot */
         post: operations["replicationSnapshot"];
         delete?: never;
         options?: never;
@@ -1512,7 +1512,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status; `note` carries the same hint as the module health, null when there is none; `notes` lists the same hints one by one, each with a stable code */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Replication status; `note` carries the same hint as the module health, null when there is none; `notes` lists the same hints one by one, each with a stable code and the facts of its text as fields */
         get: operations["replicationStatus"];
         put?: never;
         post?: never;
@@ -1565,7 +1565,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Start an export for the caller: the collections named in content, media and users, in the locales named (all locales of the content model when none are). omitHiddenBlocks (default false) leaves the hidden blocks out of the blockFields of each chosen collection that names them and marks those collections in the manifest. transfer.advance reads it chunk by chunk through the export pipelines, as the caller, and packs it into an archive in parts → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Start an export for the caller: the collections named in content, media and users, in the locales named (all locales of the content model when none are). omitHiddenBlocks (default false) leaves the hidden blocks out of the blockFields of each chosen collection that names them and marks those collections in the manifest. transfer.advance reads it chunk by chunk through the export pipelines, as the caller, and packs it into an archive in parts → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["startTransferExport"];
         delete?: never;
         options?: never;
@@ -1580,7 +1580,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → A transfer job of kind export: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed; a job of the other kind answers like an unknown id */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → A transfer job of kind export: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed; a job of the other kind answers like an unknown id */
         get: operations["readTransferExport"];
         put?: never;
         post?: never;
@@ -1599,7 +1599,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Cancel the job params.id of kind export, as transfer.cancel does; a job of the other kind answers like an unknown id and stays as it is → Queue event "transfer.cancelled" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Cancel the job params.id of kind export, as transfer.cancel does; a job of the other kind answers like an unknown id and stays as it is → Queue event "transfer.cancelled" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["cancelTransferExport"];
         delete?: never;
         options?: never;
@@ -1614,7 +1614,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Part `part` (from 0, default 0) of the caller's finished export params.id as binary; the header x-kestrel-parts and the job's parts, size and sha256 tell how many parts there are and what the whole file must match */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → Part `part` (from 0, default 0) of the caller's finished export params.id as binary; the header x-kestrel-parts and the job's parts, size and sha256 tell how many parts there are and what the whole file must match */
         get: operations["downloadTransferExport"];
         put?: never;
         post?: never;
@@ -1633,7 +1633,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → What transfer.startExport would do with the same body, without starting it: per chosen collection whose export route names blockFields, those fields, the ones omitHiddenBlocks leaves the hidden blocks out of. An empty omittableBlockFields means transfer.startExport refuses omitHiddenBlocks for that choice; every validation refusal (400) of transfer.startExport answers here the same; the running-export limit (409) is not predicted */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → What transfer.startExport would do with the same body, without starting it: per chosen collection whose export route names blockFields, those fields, the ones omitHiddenBlocks leaves the hidden blocks out of. An empty omittableBlockFields means transfer.startExport refuses omitHiddenBlocks for that choice; every validation refusal (400) of transfer.startExport answers here the same; the running-export limit (409) is not predicted */
         post: operations["describeTransferExport"];
         delete?: never;
         options?: never;
@@ -1648,7 +1648,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → The transfer jobs of kind export that have not ended yet, as transfer.running lists them */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → The transfer jobs of kind export that have not ended yet, as transfer.running lists them */
         get: operations["readRunningTransferExports"];
         put?: never;
         post?: never;
@@ -1665,7 +1665,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → A transfer job of kind import: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed; a job of the other kind answers like an unknown id */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → A transfer job of kind import: its phase, sizes, the manifest of a staged file and its counts per area, or why it failed; a job of the other kind answers like an unknown id */
         get: operations["readTransferJob"];
         put?: never;
         post?: never;
@@ -1684,7 +1684,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Cancel the job params.id of kind import, as transfer.cancel does; a job of the other kind answers like an unknown id and stays as it is → Queue event "transfer.cancelled" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Cancel the job params.id of kind import, as transfer.cancel does; a job of the other kind answers like an unknown id and stays as it is → Queue event "transfer.cancelled" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["cancelTransferJob"];
         delete?: never;
         options?: never;
@@ -1701,7 +1701,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Start the check pass of the caller's staged (or already checked) job params.id: mode migration keeps the file's ids, import gives new ones. Every entry runs its check pipeline once, as the caller, and writes nothing; transfer.advance raises the entries. omitHiddenBlocks (default false) drops the hidden blocks of the incoming documents from the blockFields each collection's export route names, as if the file were marked. For a collection the file marks as lacking hidden blocks, or whose hidden blocks omitHiddenBlocks drops, it counts the hidden blocks each stored document holds in those fields */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Start the check pass of the caller's staged (or already checked) job params.id: mode migration keeps the file's ids, import gives new ones. Every entry runs its check pipeline once, as the caller, and writes nothing; transfer.advance raises the entries. omitHiddenBlocks (default false) drops the hidden blocks of the incoming documents from the blockFields each collection's export route names, as if the file were marked. For a collection the file marks as lacking hidden blocks, or whose hidden blocks omitHiddenBlocks drops, it counts the hidden blocks each stored document holds in those fields */
         post: operations["checkTransferJob"];
         delete?: never;
         options?: never;
@@ -1718,7 +1718,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["confirmTransferJob"];
         delete?: never;
         options?: never;
@@ -1733,7 +1733,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → One page of the report of job params.id of kind import, as transfer.report answers it; a job of the other kind answers like an unknown id */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → One page of the report of job params.id of kind import, as transfer.report answers it; a job of the other kind answers like an unknown id */
         get: operations["readTransferReport"];
         put?: never;
         post?: never;
@@ -1752,7 +1752,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Schedule the failed entries of the finished job params.id again; only the user who created the job may */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Schedule the failed entries of the finished job params.id again; only the user who created the job may */
         post: operations["retryTransferJob"];
         delete?: never;
         options?: never;
@@ -1769,7 +1769,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Read the caller's complete upload params.id as a transfer file (ZIP archive or JSON) with every safety check of the format and stage one entry per document locale, media item, framing and user; a refused file fails the job and names the reason */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Read the caller's complete upload params.id as a transfer file (ZIP archive or JSON) with every safety check of the format and stage one entry per document locale, media item, framing and user; a refused file fails the job and names the reason */
         post: operations["stageTransfer"];
         delete?: never;
         options?: never;
@@ -1784,7 +1784,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → The transfer jobs of kind import that have not ended yet, as transfer.running lists them */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → The transfer jobs of kind import that have not ended yet, as transfer.running lists them */
         get: operations["readRunningTransferJobs"];
         put?: never;
         post?: never;
@@ -1803,7 +1803,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Open an upload of a transfer file for the caller: its total size in bytes and its SHA-256; the parts follow with transfer.uploadPart → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Open an upload of a transfer file for the caller: its total size in bytes and its SHA-256; the parts follow with transfer.uploadPart → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createTransferUpload"];
         delete?: never;
         options?: never;
@@ -1820,7 +1820,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Append part number `part` (from 0, in order, one file per part) to the caller's upload params.id; the part that completes the declared size checks the whole file against its SHA-256 */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Append part number `part` (from 0, in order, one file per part) to the caller's upload params.id; the part that completes the declared size checks the whole file against its SHA-256 */
         post: operations["uploadTransferPart"];
         delete?: never;
         options?: never;
@@ -1835,7 +1835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The translation state of each of up to 200 blog ids; an id that does not exist is left out */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The translation state of each of up to 200 blog ids; an id that does not exist is left out */
         get: operations["listBlogTranslationStates"];
         put?: never;
         post?: never;
@@ -1852,7 +1852,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Where each locale of a blog stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Where each locale of a blog stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
         get: operations["readBlogTranslationState"];
         put?: never;
         post?: never;
@@ -1871,7 +1871,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → State that one translation of a blog (locale from the route or ?locale=) is up to date with the default locale; the content and the document's updatedAt stay as they are. Answers the new state. A stored updatedAt other than expectedUpdatedAt answers 409 */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → State that one translation of a blog (locale from the route or ?locale=) is up to date with the default locale; the content and the document's updatedAt stay as they are. Answers the new state. A stored updatedAt other than expectedUpdatedAt answers 409 */
         post: operations["markBlogTranslationCurrent"];
         delete?: never;
         options?: never;
@@ -1886,7 +1886,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The translation state of each of up to 200 pages ids; an id that does not exist is left out */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The translation state of each of up to 200 pages ids; an id that does not exist is left out */
         get: operations["listPagesTranslationStates"];
         put?: never;
         post?: never;
@@ -1903,7 +1903,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Where each locale of a pages stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Where each locale of a pages stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
         get: operations["readPageTranslationState"];
         put?: never;
         post?: never;
@@ -1922,7 +1922,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → State that one translation of a pages (locale from the route or ?locale=) is up to date with the default locale; the content and the document's updatedAt stay as they are. Answers the new state. A stored updatedAt other than expectedUpdatedAt answers 409 */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → State that one translation of a pages (locale from the route or ?locale=) is up to date with the default locale; the content and the document's updatedAt stay as they are. Answers the new state. A stored updatedAt other than expectedUpdatedAt answers 409 */
         post: operations["markPageTranslationCurrent"];
         delete?: never;
         options?: never;
@@ -1939,7 +1939,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Strip the user in `params.id` or the event payload's `id` from every audit entry: their identity id, every param holding it and their id in `params.ids` go, and in a run started by an event also the login name in `payload.result.username` from sign-in entries; the event, its time and the other params stay → Queue event "user.auditAnonymizeRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Strip the user in `params.id` or the event payload's `id` from every audit entry: their identity id, every param holding it and their id in `params.ids` go, and in a run started by an event also the login name in `payload.result.username` from sign-in entries; the event, its time and the other params stay → Queue event "user.auditAnonymizeRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["retryAnonymizeAuditUser"];
         delete?: never;
         options?: never;
@@ -1956,7 +1956,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Verify the user reference at payload.reassignTo: it must be a user id, { id }, or null. Writes its canonical { id, name } to verifiedUser, or null when there was none to verify. authn.verifyUser:reassignTo reads payload.reassignTo; authn.verifyUser:result.reassignTo reads payload.result.reassignTo, the shape an event hands over → Replace the author of every revision written by the user in `params.id` or the event payload's `id`, with the canonical `{ id, name }` a preceding step's `verifiedUser` (e.g. `authn.verifyUser`) verified. Without a target, the anonymous author `{ id: null, name: null }` → Queue event "user.revisionsReassignRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Verify the user reference at payload.reassignTo: it must be a user id, { id }, or null. Writes its canonical { id, name } to verifiedUser, or null when there was none to verify. authn.verifyUser:reassignTo reads payload.reassignTo; authn.verifyUser:result.reassignTo reads payload.result.reassignTo, the shape an event hands over → Replace the author of every revision written by the user in `params.id` or the event payload's `id`, with the canonical `{ id, name }` a preceding step's `verifiedUser` (e.g. `authn.verifyUser`) verified. Without a target, the anonymous author `{ id: null, name: null }` → Queue event "user.revisionsReassignRetried" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["retryReassignRevisionAuthor"];
         delete?: never;
         options?: never;
@@ -1973,7 +1973,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Verify the user reference at payload.reassignTo: it must be a user id, { id }, or null. Writes its canonical { id, name } to verifiedUser, or null when there was none to verify. authn.verifyUser:reassignTo reads payload.reassignTo; authn.verifyUser:result.reassignTo reads payload.result.reassignTo, the shape an event hands over → Replace the account in `params.id` or the event payload's `id` in workflow history and schedules with the `verifiedUser` a preceding step verified, or with the anonymous actor */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that params.id is the id of no user, active or not; the guard of the routes that clean up after a deleted user. An id that is not a UUID, the form of every user id, is refused → Verify the user reference at payload.reassignTo: it must be a user id, { id }, or null. Writes its canonical { id, name } to verifiedUser, or null when there was none to verify. authn.verifyUser:reassignTo reads payload.reassignTo; authn.verifyUser:result.reassignTo reads payload.result.reassignTo, the shape an event hands over → Replace the account in `params.id` or the event payload's `id` in workflow history and schedules with the `verifiedUser` a preceding step verified, or with the anonymous actor */
         post: operations["retryReassignWorkflowActor"];
         delete?: never;
         options?: never;
@@ -1988,10 +1988,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listBlog"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createBlog"];
         delete?: never;
         options?: never;
@@ -2006,15 +2006,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → One blog document → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → One blog document → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["readBlog"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse deletion while blog is referenced → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse deletion while blog is referenced → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateBlog"];
         trace?: never;
     };
@@ -2027,9 +2027,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Mark the caller as present on the blog record params.id (the blog itself without one) for 90 s and list the names of the others present there */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Mark the caller as present on the blog record params.id (the blog itself without one) for 90 s and list the names of the others present there */
         post: operations["touchBlogPresence"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Remove the caller's presence on the blog record params.id (the blog itself without one) at once */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Remove the caller's presence on the blog record params.id (the blog itself without one) at once */
         delete: operations["leaveBlogPresence"];
         options?: never;
         head?: never;
@@ -2046,7 +2046,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteBlogTranslation"];
         options?: never;
         head?: never;
@@ -2130,7 +2130,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Remove every presence of the caller, e.g. before signing out; does nothing without a signed-in caller → End the current session and remove the session cookie → Queue event "auth.loggedOut" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Remove every presence of the caller, e.g. before signing out; does nothing without a signed-in caller → End the current session and remove the session cookie → Queue event "auth.loggedOut" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -2145,7 +2145,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Current identity */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Current identity */
         get: operations["me"];
         put?: never;
         post?: never;
@@ -2164,7 +2164,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Rate limit bucket passwordCheck, counted by identity → Confirm the caller's password; marks the session as freshly authenticated for authn.requireRecentAuth */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Rate limit bucket passwordCheck, counted by identity → Confirm the caller's password; marks the session as freshly authenticated for authn.requireRecentAuth */
         post: operations["confirmPassword"];
         delete?: never;
         options?: never;
@@ -2181,7 +2181,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Rate limit bucket passwordCheck, counted by identity → Change own password → Queue event "user.passwordChanged" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Rate limit bucket passwordCheck, counted by identity → Change own password → Queue event "user.passwordChanged" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["changePassword"];
         delete?: never;
         options?: never;
@@ -2196,7 +2196,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's own live sessions, newest first: when each began, when it last made a request (null without idleTimeoutSeconds) and which one is the caller's; the id is an opaque handle for authn.endSession, never a token */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's own live sessions, newest first: when each began, when it last made a request (null without idleTimeoutSeconds) and which one is the caller's; the id is an opaque handle for authn.endSession, never a token */
         get: operations["listOwnSessions"];
         put?: never;
         post?: never;
@@ -2216,7 +2216,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → End one of the caller's own sessions, named by params.id; another user's session answers 404 like an unknown one. Ending the caller's current session also removes the session cookie */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → End one of the caller's own sessions, named by params.id; another user's session answers 404 like an unknown one. Ending the caller's current session also removes the session cookie */
         delete: operations["endOwnSession"];
         options?: never;
         head?: never;
@@ -2232,7 +2232,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → End every session of the caller but the current one, and answer how many it ended */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → End every session of the caller but the current one, and answer how many it ended */
         post: operations["endOtherSessions"];
         delete?: never;
         options?: never;
@@ -2247,10 +2247,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids; with texts, q also matches the alt text, title and description → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids; with texts, q also matches the alt text, title and description → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMedia"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["uploadMedia"];
         delete?: never;
         options?: never;
@@ -2265,15 +2265,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         get: operations["getMedia"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced → Delete file and metadata: end the item's readiness, then remove copy, blob and row, then a final sweep → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced → Delete file and metadata: end the item's readiness, then remove copy, blob and row, then a final sweep → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteMedia"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename, move, set provenance or texts (alt/title/description per locale) with their origin; a text changed without an origin loses the stored one; the file's key and path never change → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename, move, set provenance or texts (alt/title/description per locale) with their origin; a text changed without an origin loses the stored one; the file's key and path never change → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateMedia"];
         trace?: never;
     };
@@ -2284,7 +2284,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → The file at its public URL (params.id, params.name); the name must be the one it was uploaded under → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → The file at its public URL (params.id, params.name); the name must be the one it was uploaded under → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["serveMediaFile"];
         put?: never;
         post?: never;
@@ -2301,9 +2301,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → The file itself → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → The file itself → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["downloadMedia"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["replaceMedia"];
         post?: never;
         delete?: never;
@@ -2320,7 +2320,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped) → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped) → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         put: operations["setMediaFraming"];
         post?: never;
         delete?: never;
@@ -2336,7 +2336,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission media.read → The variant at its public URL (params.id, params.file), or the original's bytes when no render is at that path yet; x-kestrel-variant: original marks the fallback → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → The variant at its public URL (params.id, params.file), or the original's bytes when no render is at that path yet; x-kestrel-variant: original marks the fallback → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["serveImageVariant"];
         put?: never;
         post?: never;
@@ -2353,10 +2353,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.list → Folders (persistent and implied) with item counts; anonymous callers are refused */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.list → Folders (persistent and implied) with item counts; anonymous callers are refused */
         get: operations["listMediaFolders"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Create a folder (idempotent: an existing folder is returned unchanged) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Create a folder (idempotent: an existing folder is returned unchanged) */
         post: operations["createMediaFolder"];
         delete?: never;
         options?: never;
@@ -2374,11 +2374,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Item ids in a folder, for use with references.guardAll:media before removeFolder → Refuse while any of result.ids of media is referenced → Delete a folder and everything in it (each item as media.remove) → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Item ids in a folder, for use with references.guardAll:media before removeFolder → Refuse while any of result.ids of media is referenced → Delete a folder and everything in it (each item as media.remove) → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteMediaFolder"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename or move a folder (metadata only: keys and paths do not change) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Rename or move a folder (metadata only: keys and paths do not change) */
         patch: operations["renameMediaFolder"];
         trace?: never;
     };
@@ -2389,10 +2389,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
         get: operations["listMediaTrash"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMedia"];
         delete?: never;
         options?: never;
@@ -2409,7 +2409,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item into result.ids for media.purge → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item into result.ids for media.purge → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["emptyMediaTrash"];
         delete?: never;
         options?: never;
@@ -2426,7 +2426,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone; an item that could not be moved stays in the library, keeps the folder listed and is in result.failed, an item whose public copy stayed is in result.copyFailed, as for media.trash → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone; an item that could not be moved stays in the library, keeps the folder listed and is in result.failed, an item whose public copy stayed is in result.copyFailed, as for media.trash → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMediaFolder"];
         delete?: never;
         options?: never;
@@ -2443,7 +2443,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["purgeMedia"];
         delete?: never;
         options?: never;
@@ -2460,7 +2460,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped; a store failure for one id does not stop the others: an id that is back but whose public copy was not written is in result.copyFailed, and a repeated request writes the copy, an id that could not be brought back stays in the trash and is in result.failed, and only when no id came back and one failed does the step answer with the error → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped; a store failure for one id does not stop the others: an id that is back but whose public copy was not written is in result.copyFailed, and a repeated request writes the copy, an id that could not be brought back stays in the trash and is in result.failed, and only when no id came back and one failed does the step answer with the error → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreMedia"];
         delete?: never;
         options?: never;
@@ -2475,10 +2475,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission pages.read → List pages → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → List pages → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listPages"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createPage"];
         delete?: never;
         options?: never;
@@ -2493,15 +2493,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission pages.read → One pages document → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → One pages document → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["readPage"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse deletion while pages is referenced → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse deletion while pages is referenced → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deletePage"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updatePage"];
         trace?: never;
     };
@@ -2514,9 +2514,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Mark the caller as present on the pages record params.id (the pages itself without one) for 90 s and list the names of the others present there */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Mark the caller as present on the pages record params.id (the pages itself without one) for 90 s and list the names of the others present there */
         post: operations["touchPagePresence"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Remove the caller's presence on the pages record params.id (the pages itself without one) at once */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Remove the caller's presence on the pages record params.id (the pages itself without one) at once */
         delete: operations["leavePagePresence"];
         options?: never;
         head?: never;
@@ -2533,7 +2533,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deletePageTranslation"];
         options?: never;
         head?: never;
@@ -2547,9 +2547,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Compile the redirect rules of the payload; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Replace the redirects document → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Compile the redirect rules of the payload; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Replace the redirects document → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -2584,9 +2584,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Mark the caller as present on the redirects record params.id (the redirects itself without one) for 90 s and list the names of the others present there */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Mark the caller as present on the redirects record params.id (the redirects itself without one) for 90 s and list the names of the others present there */
         post: operations["touchRedirectsPresence"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Remove the caller's presence on the redirects record params.id (the redirects itself without one) at once */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Remove the caller's presence on the redirects record params.id (the redirects itself without one) at once */
         delete: operations["leaveRedirectsPresence"];
         options?: never;
         head?: never;
@@ -2617,7 +2617,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission blog.read → Resolve a site path to a blog document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the blog document with public paths (_links map added) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → Resolve a site path to a blog document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the blog document with public paths (_links map added) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["resolveBlog"];
         put?: never;
         post?: never;
@@ -2634,9 +2634,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission settings.read → One settings document → Replace internal kestrel:<type>:<id> references in the settings document with public paths (_links map added) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission settings.read → One settings document → Replace internal kestrel:<type>:<id> references in the settings document with public paths (_links map added) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
         get: operations["getSettings"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Validate payload field settings.navigation against its JSON Schema → Validate payload field settings.mounts against its JSON Schema → Replace the settings document → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Index the references of a settings document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Validate payload field settings.navigation against its JSON Schema → Validate payload field settings.mounts against its JSON Schema → Replace the settings document → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Index the references of a settings document */
         put: operations["setSettings"];
         post?: never;
         delete?: never;
@@ -2654,9 +2654,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Mark the caller as present on the settings record params.id (the settings itself without one) for 90 s and list the names of the others present there */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Mark the caller as present on the settings record params.id (the settings itself without one) for 90 s and list the names of the others present there */
         post: operations["touchSettingsPresence"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Remove the caller's presence on the settings record params.id (the settings itself without one) at once */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Remove the caller's presence on the settings record params.id (the settings itself without one) at once */
         delete: operations["leaveSettingsPresence"];
         options?: never;
         head?: never;
@@ -2670,7 +2670,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin → Requires permission pages.read → End the pipeline with { redirect: { to, status } } on an editor rule or an automatic redirect (a moved document's old path); pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → End the pipeline with { redirect: { to, status } } on an editor rule or an automatic redirect (a moved document's old path); pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["resolvePage"];
         put?: never;
         post?: never;
@@ -2704,10 +2704,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → List users */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → List users */
         get: operations["listUsers"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createUser"];
         delete?: never;
         options?: never;
@@ -2722,15 +2722,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → One user */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → One user */
         get: operations["getUser"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Delete a user and their sessions for good; `reassignTo` names the active user their authored history moves to, without it the history is anonymised → Queue event "user.deleted?with=result" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Delete a user and their sessions for good; `reassignTo` names the active user their authored history moves to, without it the history is anonymised → Queue event "user.deleted?with=result" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteUser"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions) → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions) → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateUser"];
         trace?: never;
     };
@@ -2743,7 +2743,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Activate a user → Queue event "user.activated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Activate a user → Queue event "user.activated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["activateUser"];
         delete?: never;
         options?: never;
@@ -2760,7 +2760,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Deactivate a user (ends their sessions) → Queue event "user.deactivated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Deactivate a user (ends their sessions) → Queue event "user.deactivated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["deactivateUser"];
         delete?: never;
         options?: never;
@@ -2776,7 +2776,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Set another user's password (ends their sessions); one's own password changes only through changePassword → Queue event "user.passwordSet" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Set another user's password (ends their sessions); one's own password changes only through changePassword → Queue event "user.passwordSet" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["setPassword"];
         post?: never;
         delete?: never;
@@ -2795,7 +2795,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused → Remove another user's second factor and answer the one-time enrollment code its owner needs to set up a new one; run it after a step that ends that user's sessions → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused → Remove another user's second factor and answer the one-time enrollment code its owner needs to set up a new one; run it after a step that ends that user's sessions → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["resetSecondFactor"];
         options?: never;
         head?: never;
@@ -2809,7 +2809,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The configured role names, in config order */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The configured role names, in config order */
         get: operations["listAssignableRoles"];
         put?: never;
         post?: never;
@@ -2826,7 +2826,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The ids of the users with a confirmed second factor */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The ids of the users with a confirmed second factor */
         get: operations["secondFactorUsers"];
         put?: never;
         post?: never;
@@ -2843,7 +2843,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The second-factor state of every user with a stored factor, by user id: confirmed, pending (set up or reset, not confirmed yet) or none; a user missing from it has none. The step checks no permission itself: a pipeline puts authz.require:users.manage in front of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The second-factor state of every user with a stored factor, by user id: confirmed, pending (set up or reset, not confirmed yet) or none; a user missing from it has none. The step checks no permission itself: a pipeline puts authz.require:users.manage in front of it */
         get: operations["secondFactorStates"];
         put?: never;
         post?: never;
@@ -4108,8 +4108,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4126,7 +4135,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4207,7 +4216,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4225,6 +4234,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -4234,7 +4252,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4311,8 +4329,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4329,7 +4356,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4405,7 +4432,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4423,6 +4450,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -4432,7 +4468,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4508,7 +4544,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4526,6 +4562,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -4535,7 +4580,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4633,7 +4678,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4651,7 +4696,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4660,7 +4705,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not found */
+            /** @description no such revision; not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4669,7 +4714,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4687,7 +4732,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4762,7 +4807,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4780,7 +4825,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4789,7 +4834,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4798,7 +4843,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4816,7 +4861,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -4891,7 +4936,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4909,7 +4954,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4918,7 +4963,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4927,7 +4972,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4945,7 +4990,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5023,7 +5068,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5041,7 +5086,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the transition does not start from the state the document will be in */
+            /** @description the session belongs to another account than the one the request names; the transition does not start from the state the document will be in */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5059,7 +5104,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5114,8 +5159,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5132,7 +5186,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5207,7 +5261,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5225,7 +5279,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5234,7 +5288,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5243,7 +5297,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5261,7 +5315,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5336,7 +5390,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5354,7 +5408,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5363,7 +5417,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5372,7 +5426,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5390,7 +5444,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5468,7 +5522,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5486,7 +5540,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the transition does not start from the state the document will be in */
+            /** @description the session belongs to another account than the one the request names; the transition does not start from the state the document will be in */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5504,7 +5558,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5559,8 +5613,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5577,7 +5640,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5662,7 +5725,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5680,6 +5743,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -5689,7 +5761,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5765,8 +5837,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5783,7 +5864,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5871,8 +5952,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5970,8 +6060,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5988,7 +6087,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6081,7 +6180,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, or params.id is not a lower-case UUID; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6099,7 +6198,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6108,7 +6207,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such entry */
+            /** @description no such entry of this type and kind; no such blog entry; no such entry */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6117,7 +6216,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6135,7 +6234,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the store is unavailable; the revision could not be written; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6228,7 +6327,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6246,7 +6345,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6255,7 +6354,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such entry */
+            /** @description no such entry of this type and kind; no such blog entry; not found; no such entry */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6264,7 +6363,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6282,7 +6381,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6337,8 +6436,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6355,7 +6463,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6398,7 +6506,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no selection before it */
+            /** @description body.ids must list 1 to 200 entry ids; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6416,8 +6524,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6434,7 +6551,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6487,7 +6604,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6505,6 +6622,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -6514,7 +6640,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6550,11 +6676,18 @@ export interface operations {
                             availableAt: number;
                             createdAt: number;
                             error: string;
+                            failure?: {
+                                code?: string;
+                                reason?: string;
+                                runId: string;
+                                step?: string;
+                            };
                             id: string;
                             name: string;
                             pipeline: string;
                             /** @enum {string} */
                             reason: "abandoned" | "crashed" | "failed";
+                            requestId?: string;
                             runId: string;
                         }[];
                     };
@@ -6569,8 +6702,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6587,7 +6729,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6640,7 +6782,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6658,7 +6800,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the abandoned run of that event is still going in this process (`RUN_ALIVE`) */
+            /** @description the session belongs to another account than the one the request names; the abandoned run of that event is still going in this process (`RUN_ALIVE`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6676,7 +6818,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6722,8 +6864,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6792,8 +6943,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6810,7 +6970,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6865,8 +7025,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6883,7 +7052,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6952,8 +7121,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6970,7 +7148,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7028,8 +7206,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7046,7 +7233,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7088,6 +7275,8 @@ export interface operations {
                             failed: number;
                             finishedAt: number | null;
                             id: string;
+                            /** @description The reason of the failure that stopped the job, such as storage-full, when it named one */
+                            reason?: string | null;
                             startedAt: number;
                             /** @enum {string} */
                             state: "running" | "paused" | "done" | "error";
@@ -7117,7 +7306,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7135,7 +7324,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description images are shutting down */
+            /** @description the session belongs to another account than the one the request names; images are shutting down */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7153,7 +7342,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7205,8 +7394,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7223,7 +7421,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7299,7 +7497,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7308,7 +7506,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a size collides with a config size */
+            /** @description the session belongs to another account than the one the request names; a size collides with a config size */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7326,7 +7524,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7377,6 +7575,8 @@ export interface operations {
                             failed: number;
                             finishedAt: number | null;
                             id: string;
+                            /** @description The reason of the failure that stopped the job, such as storage-full, when it named one */
+                            reason?: string | null;
                             startedAt: number;
                             /** @enum {string} */
                             state: "running" | "paused" | "done" | "error";
@@ -7420,8 +7620,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7438,7 +7647,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7473,6 +7682,8 @@ export interface operations {
                         failed: number;
                         finishedAt: number | null;
                         id: string;
+                        /** @description The reason of the failure that stopped the job, such as storage-full, when it named one */
+                        reason?: string | null;
                         startedAt: number;
                         /** @enum {string} */
                         state: "running" | "paused" | "done" | "error";
@@ -7499,7 +7710,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission images.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission images.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7508,7 +7719,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a fresh job is already running */
+            /** @description the session belongs to another account than the one the request names; a fresh job is already running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7526,7 +7737,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7572,7 +7783,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7581,8 +7792,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7599,7 +7819,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7650,7 +7870,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7659,8 +7879,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7677,7 +7906,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7728,7 +7957,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7737,8 +7966,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7755,7 +7993,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7788,7 +8026,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7797,8 +8035,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7815,7 +8062,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8015,8 +8262,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission insights.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission insights.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8033,7 +8289,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8094,6 +8350,10 @@ export interface operations {
                             message?: string;
                             ms: number;
                             pipeline: string;
+                            /** @description The details.reason of the failure: its cause as a fixed word */
+                            reason?: string;
+                            /** @description The request the run goes back to; absent when there is none */
+                            requestId?: string;
                             runId: string;
                             status: number;
                             step?: string;
@@ -8129,8 +8389,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission insights.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission insights.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8147,7 +8416,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8208,8 +8477,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8226,7 +8504,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8278,8 +8556,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8296,7 +8583,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8354,8 +8641,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8372,7 +8668,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8432,8 +8728,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8450,7 +8755,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8504,8 +8809,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8522,7 +8836,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8583,8 +8897,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8601,7 +8924,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8707,7 +9030,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8716,7 +9039,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description stripImageMetadata is off */
+            /** @description the session belongs to another account than the one the request names; stripImageMetadata is off */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8785,8 +9108,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission migrations.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission migrations.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8803,7 +9135,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8872,7 +9204,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission migrations.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission migrations.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8881,7 +9213,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another apply() is already running */
+            /** @description the session belongs to another account than the one the request names; another apply() is already running */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8899,7 +9231,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8982,8 +9314,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9000,7 +9341,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9079,7 +9420,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9097,6 +9438,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -9106,7 +9456,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9183,8 +9533,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9201,7 +9560,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9277,7 +9636,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9295,6 +9654,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -9304,7 +9672,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9380,7 +9748,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9398,6 +9766,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -9407,7 +9784,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9501,7 +9878,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9519,7 +9896,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9528,7 +9905,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not found */
+            /** @description no such revision; not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9537,7 +9914,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9555,7 +9932,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9630,7 +10007,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9648,7 +10025,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9657,7 +10034,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9666,7 +10043,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9684,7 +10061,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9759,7 +10136,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9777,7 +10154,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9786,7 +10163,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9795,7 +10172,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9813,7 +10190,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9891,7 +10268,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9909,7 +10286,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the transition does not start from the state the document will be in */
+            /** @description the session belongs to another account than the one the request names; the transition does not start from the state the document will be in */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9927,7 +10304,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -9982,8 +10359,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10000,7 +10386,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10075,7 +10461,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10093,7 +10479,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10102,7 +10488,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10111,7 +10497,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10129,7 +10515,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10204,7 +10590,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10222,7 +10608,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10231,7 +10617,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such document */
+            /** @description not found; no such document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10240,7 +10626,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10258,7 +10644,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10336,7 +10722,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10354,7 +10740,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the transition does not start from the state the document will be in */
+            /** @description the session belongs to another account than the one the request names; the transition does not start from the state the document will be in */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10372,7 +10758,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10427,8 +10813,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10445,7 +10840,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10530,7 +10925,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10548,6 +10943,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -10557,7 +10961,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10633,8 +11037,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10651,7 +11064,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10739,8 +11152,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10838,8 +11260,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10856,7 +11287,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -10945,7 +11376,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, or params.id is not a lower-case UUID; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10963,7 +11394,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10972,7 +11403,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such entry */
+            /** @description no such entry of this type and kind; no such pages entry; no such entry */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10981,7 +11412,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10999,7 +11430,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the store is unavailable; the revision could not be written; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11088,7 +11519,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11106,7 +11537,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11115,7 +11546,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no such entry */
+            /** @description no such entry of this type and kind; no such pages entry; not found; no such entry */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11124,7 +11555,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11142,7 +11573,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11197,8 +11628,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11215,7 +11655,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11258,7 +11698,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no selection before it */
+            /** @description body.ids must list 1 to 200 entry ids; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11276,8 +11716,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11294,7 +11743,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11346,8 +11795,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11426,8 +11884,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11495,8 +11962,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11513,7 +11989,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description with dependencies.render "events": the export request could not be queued */
+            /** @description the marks or their jobs could not be written; with dependencies.render "events": the export request could not be queued */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11576,8 +12052,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11594,7 +12079,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description with dependencies.render "events": the export request could not be queued */
+            /** @description the marks or their jobs could not be written; with dependencies.render "events": the export request could not be queued */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11645,8 +12130,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11740,8 +12234,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11758,7 +12261,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11789,32 +12292,47 @@ export interface operations {
                     "application/json": {
                         abandoned: number;
                         exports: {
+                            data: {
+                                at: number;
+                                entries: number;
+                                error: string | null;
+                                reason?: string;
+                                skipped: boolean;
+                            } | null;
                             indexes: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
+                                reason?: string;
                                 skipped: boolean;
                             } | null;
                             llmsFull: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
+                                reason?: string;
                                 skipped: boolean;
                             } | null;
                             search: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
+                                reason?: string;
                                 skipped: boolean;
                             } | null;
                         };
                         failed: number;
+                        failures: {
+                            retrying: number;
+                            total: number;
+                            withoutType: number;
+                        };
                         oldestStaleAt: number | null;
                         orphans: {
                             at: number;
                             count: number;
-                            paths: string[];
                         } | null;
+                        removals: number;
                         rendering: number;
                         stale: number;
                         undelivered: {
@@ -11828,24 +12346,6 @@ export interface operations {
                         unknown: number;
                         withheld: {
                             gone: number;
-                            outputs: ({
-                                docId: string;
-                                filesKept: boolean;
-                                locale: string;
-                                path: string;
-                                /** @enum {string} */
-                                reason: "redirected";
-                                target: string;
-                                type: string;
-                            } | {
-                                docId: string;
-                                filesKept: boolean;
-                                locale: string;
-                                path: string;
-                                /** @enum {string} */
-                                reason: "gone";
-                                type: string;
-                            })[];
                             redirected: number;
                             /** @enum {string} */
                             redirectedFiles: "keep" | "remove";
@@ -11862,8 +12362,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11880,7 +12389,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11957,8 +12466,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11975,7 +12493,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12022,8 +12540,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12040,7 +12567,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12118,7 +12645,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12129,6 +12656,15 @@ export interface operations {
             };
             /** @description no automatic redirect at that path */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12224,8 +12760,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.read */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12242,7 +12787,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12304,8 +12849,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12322,7 +12876,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12374,8 +12928,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12392,7 +12955,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12475,8 +13038,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12578,7 +13150,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description unknown locale */
+            /** @description missing id; unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12596,8 +13168,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12697,8 +13278,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12715,7 +13305,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12794,8 +13384,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12812,7 +13411,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -12895,8 +13494,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12998,7 +13606,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description unknown locale */
+            /** @description missing id; unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13016,8 +13624,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13080,8 +13697,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13098,7 +13724,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13161,7 +13787,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13179,7 +13805,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a snapshot or segment has no checksum, does not match it or, with signingKey, carries no valid signature */
+            /** @description the session belongs to another account than the one the request names; a snapshot or segment has no checksum, does not match it or, with signingKey, carries no valid signature */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13197,7 +13823,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13249,8 +13875,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13267,7 +13902,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13302,11 +13937,86 @@ export interface operations {
                         lastSyncAt: number | null;
                         lineage: number;
                         note: string | null;
-                        notes: {
+                        notes: ({
                             /** @enum {string} */
-                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "restore-prepared" | "replica-unused" | "restore-superseded" | "restore-applied" | "restore-rejected" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
+                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "lock-check-failed" | "lock-lost";
                             text: string;
-                        }[];
+                        } | {
+                            /** @enum {string} */
+                            code: "write-back-failed";
+                            failing: boolean;
+                            /** @enum {string} */
+                            reason: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "storage-unknown";
+                            shippedUntil: number | null;
+                            since: number;
+                            text: string;
+                            walBytes: number;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-prepared";
+                            /** @enum {boolean} */
+                            deferred: false;
+                            generation: string;
+                            markerFile: string;
+                            /** @enum {string} */
+                            preparedBy: "replication" | "backup";
+                            preparedFile: string;
+                            restoreTo: number;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-prepared";
+                            /** @enum {boolean} */
+                            deferred: true;
+                            markerFile: string;
+                            /** @enum {string} */
+                            preparedBy: "replication" | "backup";
+                            preparedFile: string;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-applied";
+                            file: string;
+                            previousFile: string;
+                            /** @enum {boolean} */
+                            replacedDatabase: true;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-applied";
+                            file: string;
+                            /** @enum {boolean} */
+                            replacedDatabase: false;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-superseded";
+                            setAsideFile: string;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "restore-rejected";
+                            /** @enum {string} */
+                            preparedBy: "replication" | "backup";
+                            setAsideFile: string;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "replica-unused";
+                            dataAt: number | null;
+                            generation: string;
+                            keptUntil: number;
+                            /** @enum {boolean} */
+                            replicaChecked: true;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
+                            code: "replica-unused";
+                            dataAt: number | null;
+                            /** @enum {boolean} */
+                            replicaChecked: false;
+                            text: string;
+                        })[];
                         pendingRestore: string | null;
                         /** @description WAL segments written or queued since the last snapshot */
                         segmentsSinceSnapshot: number;
@@ -13324,8 +14034,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission system.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13342,7 +14061,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13728,7 +14447,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.export */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13737,7 +14456,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description an export of the caller is still running (`details.reason` `limit`) */
+            /** @description the session belongs to another account than the one the request names; an export of the caller is still running (`details.reason` `limit`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13896,7 +14615,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.export */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13914,6 +14633,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -13923,7 +14651,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14077,7 +14805,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.export */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14095,7 +14823,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the job is past cancelling */
+            /** @description the session belongs to another account than the one the request names; the job is past cancelling */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14166,7 +14894,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the caller did not start the export (`details.reason` `creator`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export; the caller did not start the export (`details.reason` `creator`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14184,7 +14912,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the export is not finished (`details.reason` `phase`) */
+            /** @description the session belongs to another account than the one the request names; the export is not finished (`details.reason` `phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14202,7 +14930,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14265,8 +14993,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.export */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14283,7 +15020,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14334,8 +15071,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.export */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14352,7 +15098,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14493,7 +15239,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14511,6 +15257,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -14520,7 +15275,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14674,7 +15429,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14692,7 +15447,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the job is past cancelling */
+            /** @description the session belongs to another account than the one the request names; the job is past cancelling */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14859,7 +15614,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14877,7 +15632,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the job is neither staged nor checked */
+            /** @description the session belongs to another account than the one the request names; the job is neither staged nor checked */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14895,7 +15650,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15058,7 +15813,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the caller did not create the job (`details.reason` `creator`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import; the last password check is older than the window (`REAUTH_REQUIRED`); the caller did not create the job (`details.reason` `creator`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15076,7 +15831,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the job is not checked, or stop mode and the check found conflicting, changed or invalid entries (`details.reason` `stop`) */
+            /** @description the session belongs to another account than the one the request names; the job is not checked, or stop mode and the check found conflicting, changed or invalid entries (`details.reason` `stop`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15213,7 +15968,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15231,6 +15986,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -15240,7 +16004,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15381,7 +16145,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the caller did not create the job (`details.reason` `creator`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import; the caller did not create the job (`details.reason` `creator`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15399,7 +16163,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the job is not finished or has no failed entries */
+            /** @description the session belongs to another account than the one the request names; the job is not finished or has no failed entries */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15417,7 +16181,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15558,7 +16322,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15576,7 +16340,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the upload is not complete or is staged already */
+            /** @description the session belongs to another account than the one the request names; the upload is not complete or is staged already */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15603,7 +16367,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15654,8 +16418,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15672,7 +16445,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15831,7 +16604,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15840,7 +16613,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the caller has maxOpenUploads uploads open */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenUploads uploads open */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16016,7 +16789,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16034,7 +16807,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a part out of order, or an upload that takes no more parts */
+            /** @description the session belongs to another account than the one the request names; a part out of order, or an upload that takes no more parts */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16061,7 +16834,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16128,8 +16901,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16146,7 +16928,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16204,7 +16986,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16222,6 +17004,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -16231,7 +17022,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16302,7 +17093,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16320,7 +17111,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the stored updatedAt differs from expectedUpdatedAt */
+            /** @description the session belongs to another account than the one the request names; the stored updatedAt differs from expectedUpdatedAt */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16338,7 +17129,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16405,8 +17196,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16423,7 +17223,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16481,7 +17281,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16499,6 +17299,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -16508,7 +17317,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16579,7 +17388,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16597,7 +17406,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the stored updatedAt differs from expectedUpdatedAt */
+            /** @description the session belongs to another account than the one the request names; the stored updatedAt differs from expectedUpdatedAt */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16615,7 +17424,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16669,7 +17478,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no user id, or an id that is not a UUID */
+            /** @description params.id is not a user id; no user id, or an id that is not a UUID */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16687,7 +17496,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16696,7 +17505,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the user still exists */
+            /** @description the session belongs to another account than the one the request names; the user still exists */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16776,7 +17585,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no user id, or the former author again */
+            /** @description params.id is not a user id; the value is neither a user id, { id } nor null, or the user is not active; no user id, or the former author again */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16794,7 +17603,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16812,7 +17621,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the user still exists */
+            /** @description the session belongs to another account than the one the request names; the user still exists */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16876,7 +17685,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no user id, or the former actor again */
+            /** @description params.id is not a user id; the value is neither a user id, { id } nor null, or the user is not active; no user id, or the former actor again */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16894,7 +17703,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16912,7 +17721,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the user still exists */
+            /** @description the session belongs to another account than the one the request names; the user still exists */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16930,7 +17739,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16966,7 +17775,7 @@ export interface operations {
                     "application/json": components["schemas"]["listBlog"] | components["schemas"]["listBlog.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
+            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16975,7 +17784,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16984,8 +17793,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on blog for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission blog.read; no field grant on blog for a caller without an identity or a configured role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17002,7 +17820,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17092,7 +17910,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17110,7 +17928,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17119,7 +17937,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17137,7 +17955,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17181,7 +17999,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -17190,7 +18008,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on blog for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission blog.read; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17208,6 +18026,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -17217,7 +18044,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17267,7 +18094,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17285,7 +18112,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17303,7 +18130,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; still referenced; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17321,7 +18148,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17413,7 +18240,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17431,7 +18258,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17449,7 +18276,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17467,7 +18294,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17511,7 +18338,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -17520,8 +18347,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17538,7 +18374,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17582,7 +18418,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -17591,8 +18427,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17609,7 +18454,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17683,7 +18528,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or locale, or an unknown locale; unknown or missing locale, missing expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17701,7 +18546,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission blog.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17710,7 +18555,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description document or translation not found */
+            /** @description not found; document or translation not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -17719,7 +18564,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17737,7 +18582,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17927,7 +18772,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the code is wrong or used (`UNAUTHENTICATED`), a code is needed (`SECOND_FACTOR_REQUIRED`), or the account must set up a second factor first (`SECOND_FACTOR_SETUP_REQUIRED`) */
+            /** @description invalid credentials; the code is wrong or used (`UNAUTHENTICATED`), a code is needed (`SECOND_FACTOR_REQUIRED`), or the account must set up a second factor first (`SECOND_FACTOR_SETUP_REQUIRED`) */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -17936,7 +18781,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description too many wrong codes in a row; the factor, or for a known device the known devices' path, is locked for a while (`RATE_LIMITED`) */
+            /** @description too many requests; too many wrong codes in a row; the factor, or for a known device the known devices' path, is locked for a while (`RATE_LIMITED`) */
             429: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18055,7 +18900,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18121,6 +18966,15 @@ export interface operations {
             };
             /** @description a state-changing request authenticated by the session cookie is not from the same origin */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18194,6 +19048,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -18203,7 +19066,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18242,7 +19105,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the password is missing or wrong */
+            /** @description an account name longer than 320 characters; the password is missing or wrong */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18260,8 +19123,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18289,7 +19161,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18342,7 +19214,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description wrong current password (`details.field` `current`), missing fields, or new one too short */
+            /** @description an account name longer than 320 characters; wrong current password (`details.field` `current`), missing fields, or new one too short */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18360,8 +19232,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18434,8 +19315,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18452,7 +19342,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18497,7 +19387,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18515,6 +19405,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -18524,7 +19423,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18576,8 +19475,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description this account has no role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18594,7 +19502,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18636,7 +19544,7 @@ export interface operations {
                     "application/json": components["schemas"]["listMedia"] | components["schemas"]["listMedia.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
+            /** @description invalid folder, unknown locale, invalid type, or limit above maxLimit; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18645,7 +19553,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no identity and no ids (unless anonymousList is "all") */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated; no identity and no ids (unless anonymousList is "all") */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -18654,8 +19562,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on media for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission media.read; no ids and, with an authz module, no listPermission; no field grant on media for a caller without an identity or a configured role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18672,7 +19589,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18975,7 +19892,7 @@ export interface operations {
                     });
                 };
             };
-            /** @description no file, invalid folder/provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
+            /** @description invalid svg; no file, invalid folder/provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18993,7 +19910,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19002,7 +19919,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the folder already has a file with that name, `details.field: "location"` (per-file for a multi-file request); the same bytes again are idempotent, not a conflict */
+            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name, `details.field: "location"` (per-file for a multi-file request); the same bytes again are idempotent, not a conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19011,7 +19928,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description file exceeds maxBytes (per-file for a multi-file request) */
+            /** @description svg too large; file exceeds maxBytes (per-file for a multi-file request) */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19082,7 +19999,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -19091,7 +20008,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on media for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission media.read; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19109,6 +20026,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -19118,7 +20044,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19184,7 +20110,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19193,7 +20119,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description still referenced */
+            /** @description the session belongs to another account than the one the request names; still referenced */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19379,7 +20305,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19397,7 +20323,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the folder already has a file with that name, `details.field: "location"` */
+            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name, `details.field: "location"` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19449,7 +20375,7 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -19458,7 +20384,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on mediaFile for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission media.read; no field grant on mediaFile for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19476,6 +20402,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -19485,7 +20420,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19518,7 +20453,7 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -19527,7 +20462,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on mediaFile for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission media.read; no field grant on mediaFile for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19545,6 +20480,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -19554,7 +20498,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19715,7 +20659,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`) */
+            /** @description invalid svg; not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19733,7 +20677,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19751,7 +20695,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description replaceOriginals is off (`details.reason` `replace-disabled`), the item is being replaced by another request (`details.reason` `replace-in-progress`), or the item changed while it was replaced */
+            /** @description the session belongs to another account than the one the request names; replaceOriginals is off (`details.reason` `replace-disabled`), the item is being replaced by another request (`details.reason` `replace-in-progress`), or the item changed while it was replaced */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19760,7 +20704,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description file exceeds maxBytes */
+            /** @description svg too large; file exceeds maxBytes */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19842,7 +20786,7 @@ export interface operations {
                     "application/json": components["schemas"]["setMediaFraming"] | components["schemas"]["setMediaFraming.anonymous"];
                 };
             };
-            /** @description unknown locale */
+            /** @description missing id, or an invalid focus or crop; missing media id; unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19860,7 +20804,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on media for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19869,8 +20813,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not found */
+            /** @description media item not found, not ready, hidden or without variants; media item not found or not ready; not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19887,7 +20840,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19930,7 +20883,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -19939,7 +20892,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on mediaFile for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission media.read; no field grant on mediaFile for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19957,6 +20910,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -19966,7 +20928,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20000,7 +20962,7 @@ export interface operations {
                     }[];
                 };
             };
-            /** @description no identity (unless anonymousList is "all") */
+            /** @description not authenticated; no identity (unless anonymousList is "all") */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -20009,8 +20971,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description with an authz module, no listPermission */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.list; with an authz module, no listPermission */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20027,7 +20998,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20085,8 +21056,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20103,7 +21083,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20156,7 +21136,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description invalid path */
+            /** @description missing or invalid path; invalid path */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -20174,7 +21154,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20192,7 +21172,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description folder not empty or still referenced */
+            /** @description the session belongs to another account than the one the request names; folder not empty (without `recursive`; `details.field` `path`, `details.reason` `not-empty`); still referenced; folder not empty or still referenced */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20271,7 +21251,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20289,7 +21269,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description target folder already exists (`details.reason` `exists`), or the target lies inside the folder (`into-itself`); `details.field` is `path` */
+            /** @description the session belongs to another account than the one the request names; target folder already exists (`details.reason` `exists`), or the target lies inside the folder (`into-itself`); `details.field` is `path` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20307,7 +21287,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20422,8 +21402,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20440,7 +21429,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20532,8 +21521,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20626,8 +21624,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20727,7 +21734,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20738,6 +21745,15 @@ export interface operations {
             };
             /** @description neither a folder nor a trashed item at this path */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20812,7 +21828,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no ids selected and no body.ids, or more than 200 body.ids */
+            /** @description no ids or more than 200; no ids selected and no body.ids, or more than 200 body.ids */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -20830,8 +21846,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20946,8 +21971,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21000,7 +22034,7 @@ export interface operations {
                     "application/json": components["schemas"]["listPages"] | components["schemas"]["listPages.anonymous"];
                 };
             };
-            /** @description a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
+            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21009,7 +22043,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21018,8 +22052,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on pages for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission pages.read; no field grant on pages for a caller without an identity or a configured role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21036,7 +22079,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21122,7 +22165,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21140,7 +22183,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21149,7 +22192,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21167,7 +22210,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21211,7 +22254,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21220,7 +22263,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on pages for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission pages.read; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21238,6 +22281,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -21247,7 +22299,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21297,7 +22349,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21315,7 +22367,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21333,7 +22385,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; still referenced; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21351,7 +22403,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21439,7 +22491,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21457,7 +22509,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21475,7 +22527,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21493,7 +22545,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21537,7 +22589,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21546,8 +22598,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21564,7 +22625,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21608,7 +22669,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21617,8 +22678,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21635,7 +22705,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21707,7 +22777,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or locale, or an unknown locale; unknown or missing locale, missing expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21725,7 +22795,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission pages.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21734,7 +22804,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description document or translation not found */
+            /** @description not found; document or translation not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -21743,7 +22813,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21761,7 +22831,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21803,7 +22873,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21812,8 +22882,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on redirects for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission redirects.read; no field grant on redirects for a caller without an identity or a configured role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21830,7 +22909,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -21908,7 +22987,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description validation failed, missing expectedUpdatedAt */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path? }; validation failed, missing expectedUpdatedAt */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21926,7 +23005,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21935,7 +23014,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description expectedUpdatedAt is stale (details.reason "stale", details.updatedAt) */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -22002,7 +23081,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22044,7 +23123,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22053,8 +23132,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22071,7 +23159,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22113,7 +23201,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22122,8 +23210,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission redirects.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22140,7 +23237,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22234,7 +23331,7 @@ export interface operations {
                     "application/json": components["schemas"]["resolveBlog"] | components["schemas"]["resolveBlog.anonymous"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22243,7 +23340,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on blog for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission blog.read; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22261,6 +23358,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -22270,7 +23376,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22312,7 +23418,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22321,8 +23427,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on settings for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission settings.read; no field grant on settings for a caller without an identity or a configured role */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22339,7 +23454,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22417,7 +23532,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description an invalid assignment, or a change moving more than maxCascade paths */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); validation failed, missing expectedUpdatedAt; an invalid assignment, or a change moving more than maxCascade paths */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -22435,7 +23550,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission settings.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22444,7 +23559,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a moved document's path is taken */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); a moved document's path is taken */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -22462,7 +23577,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22504,7 +23619,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22513,8 +23628,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission settings.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22531,7 +23655,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22573,7 +23697,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no signed-in caller */
+            /** @description not authenticated; no signed-in caller */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22582,8 +23706,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission settings.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22600,7 +23733,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22636,7 +23769,7 @@ export interface operations {
                     "application/json": components["schemas"]["resolvePage"] | components["schemas"]["resolvePage.anonymous"];
                 };
             };
-            /** @description not authenticated */
+            /** @description no valid session, although the request names an account with x-kestrel-account; not authenticated */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -22645,7 +23778,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no field grant on pages for a caller without an identity or a configured role */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; missing permission pages.read; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22663,6 +23796,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -22672,7 +23814,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22776,8 +23918,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22794,7 +23945,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -22852,7 +24003,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description invalid input */
+            /** @description the value is not an array of known role names; invalid input */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -22870,7 +24021,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22879,7 +24030,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another user holds the username, trimmed, in NFC and ignoring letter case (`details.field` `username`) */
+            /** @description the session belongs to another account than the one the request names; another user holds the username, trimmed, in NFC and ignoring letter case (`details.field` `username`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -22945,7 +24096,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22963,6 +24114,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description internal error */
             500: {
                 headers: {
@@ -22972,7 +24132,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23049,7 +24209,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23067,7 +24227,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last active admin cannot be deleted (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deleted (`LAST_ADMIN`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -23144,7 +24304,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description neither username nor roles given, or an empty one */
+            /** @description the value is not an array of known role names; neither username nor roles given, or an empty one */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -23162,7 +24322,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23180,7 +24340,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description another user holds the username, trimmed, in NFC and ignoring letter case (`CONFLICT`, `details.field` `username`), or the last active admin would lose the admin permission (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; another user holds the username, trimmed, in NFC and ignoring letter case (`CONFLICT`, `details.field` `username`), or the last active admin would lose the admin permission (`LAST_ADMIN`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -23264,7 +24424,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23275,6 +24435,15 @@ export interface operations {
             };
             /** @description user not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23357,7 +24526,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23375,7 +24544,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last active admin cannot be deactivated (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deactivated (`LAST_ADMIN`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -23465,7 +24634,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23476,6 +24645,15 @@ export interface operations {
             };
             /** @description user not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23541,7 +24719,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the caller's own account */
+            /** @description the caller's own id; the caller's own account */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -23559,8 +24737,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23619,8 +24806,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23637,7 +24833,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23677,8 +24873,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23695,7 +24900,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23737,8 +24942,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23755,7 +24969,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description temporarily unavailable; retry after the Retry-After header */
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
