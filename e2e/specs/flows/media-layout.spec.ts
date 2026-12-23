@@ -11,6 +11,7 @@ const LONG = [
   "Layout-langer-Dateiname-fuer-die-Mediathek-mit-vielen-Bindestrichen-und-einem-Satz.png",
 ];
 const FOLDER = "Layoutordnernameohnejedentrennstrichundsehrlang";
+const ARCHIVE = "Layoutveranstaltungsdokumentationsarchivsommer";
 
 async function withFiles(adminApi: Api, names: readonly string[], folder: string | undefined, run: (ids: string[]) => Promise<void>): Promise<void> {
   const ids: string[] = [];
@@ -82,6 +83,28 @@ test("the media table fits its column without breaking folder names, and lines i
   });
 });
 
+test("the unfiltered media table lists a folder with an unbroken name without leaving its column", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-im-Archiv.png"], ARCHIVE, async () => {
+    for (const [width, height] of [[1440, 900], [1100, 900], [390, 844], [320, 640]] as const) {
+      const where = `${width}px`;
+      await page.setViewportSize({ width, height });
+      await page.goto("/admin/media");
+      await page.getByRole("button", { name: "Tabelle", exact: true }).click();
+      const row = page.locator(`[data-test="row-folder-${ARCHIVE}"]`);
+      await expect(row).toBeVisible();
+      await expect.poll(() => overflow(page.locator(".media-library__items")), { message: where }).toBeLessThanOrEqual(0);
+      const name = row.locator(".ui-clipped");
+      await expect(name, where).toHaveCSS("text-overflow", "ellipsis");
+      const cut = await name.evaluate((el) => el.scrollWidth > el.clientWidth);
+      if (width < 640) expect(cut, where).toBe(true);
+      if (cut) {
+        await name.hover();
+        await expect(page.getByRole("tooltip"), where).toContainText(ARCHIVE);
+      }
+    }
+  });
+});
+
 test("the preview of the file viewer keeps replace and crop apart on a phone", async ({ page, adminApi }) => {
   await withFiles(adminApi, ["Layout-Ausschnitt.png"], undefined, async () => {
     await page.setViewportSize({ width: 320, height: 640 });
@@ -111,14 +134,27 @@ test("the narrow selection bar cuts no label and names select all in short", asy
   });
 });
 
-test("select all from the selection bar by keyboard passes focus to the next action", async ({ page, adminApi }) => {
-  await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
+const holdEnter = async (page: Page) => {
+  for (let n = 0; n < 5; n += 1) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+};
+
+test("select all from the selection bar by keyboard never passes focus to the trash, held or pressed twice", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async (ids) => {
+    const stored = async () => {
+      for (const id of ids) expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(200);
+    };
     await page.goto("/admin/media");
     for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
     const bar = page.getByRole("toolbar", { name: /ausgewählt/ });
+    const clear = bar.getByRole("button", { name: "Auswahl aufheben" });
     await bar.getByRole("button", { name: /auswählen/ }).focus();
+    await holdEnter(page);
+    await expect(clear).toBeFocused();
+    await expect(bar).toBeVisible();
     await page.keyboard.press("Enter");
-    await expect(bar.getByRole("button", { name: /^(In den Papierkorb|Löschen)/ })).toBeFocused();
+    await expect(bar).toBeHidden();
+    await stored();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/media");
@@ -128,7 +164,8 @@ test("select all from the selection bar by keyboard passes focus to the next act
     await page.getByRole("menuitem", { name: /auswählen/ }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeHidden();
-    await expect(bar.getByRole("button", { name: /^(In den Papierkorb|Löschen)/ })).toBeFocused();
+    await expect(bar.getByRole("button", { name: /^(Details|Auswahl aufheben)$/ })).toBeFocused();
+    await stored();
   });
 });
 
@@ -142,7 +179,7 @@ test("a long folder name stays whole in its tile or ends in an ellipsis, and the
     await name.hover();
     await expect(page.getByRole("tooltip")).toContainText(FOLDER);
 
-    await page.getByRole("button", { name: "Filter" }).click();
+    await page.locator('[data-test="media-filters"]').click();
     await page.getByRole("button", { name: "Videos", exact: true }).click();
     await page.keyboard.press("Escape");
     const reset = page.getByRole("button", { name: "Filter zurücksetzen" });
@@ -151,11 +188,56 @@ test("a long folder name stays whole in its tile or ends in an ellipsis, and the
   });
 });
 
+test("the tooltip of a two-line bar stands below it and parts label from key", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/admin/media");
+    for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
+    const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
+    await bar.getByRole("button", { name: /^Alle auswählen/ }).hover();
+    const tip = page.locator(".ui-bulkbar__tip:visible").first();
+    await expect(tip).toBeVisible();
+    expect((await box(tip)).y).toBeGreaterThan((await box(bar.locator(".ui-bulkbar__count"))).y + (await box(bar.locator(".ui-bulkbar__count"))).height);
+    const [label, key] = [await box(tip.locator(":scope > span")), await box(tip.locator("kbd"))];
+    const apart = key.x - (label.x + label.width);
+    expect(apart >= 6 || key.y >= label.y + label.height).toBe(true);
+  });
+});
+
+test("a set filter keeps the phone toolbar where it was", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-Filter.png"], undefined, async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/media");
+    const items = page.locator(".media-library__items");
+    await expect(page.locator(".media-grid__cell").first()).toBeVisible();
+    const before = await box(items);
+    await page.locator('[data-test="media-filters"]').click();
+    await page.getByRole("button", { name: "Bilder", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-test="media-filters"]').locator(".ui-badge")).toBeVisible();
+    expect(Math.round((await box(items)).y)).toBe(Math.round(before.y));
+  });
+});
+
+test("the message of an empty type filter shares its edge with the folders", async ({ page, adminApi }) => {
+  await withFiles(adminApi, ["Layout-im-Ordner.png"], FOLDER, async () => {
+    await page.goto("/admin/media");
+    await page.locator('[data-test="media-filters"]').click();
+    await page.getByRole("button", { name: "Videos", exact: true }).click();
+    await page.keyboard.press("Escape");
+    const [message, tile] = [await box(page.locator(".media-library__empty")), await box(page.locator(".media-grid__cell").first())];
+    expect(Math.round(message.x)).toBe(Math.round(tile.x));
+  });
+});
+
 test("the desktop toolbar and file details take the measures of the design", async ({ page, adminApi }) => {
   await withFiles(adminApi, ["Layout-Details.png"], undefined, async () => {
     await page.goto("/admin/media");
     expect(Math.round((await box(page.locator(".media-toolbar__search"))).width)).toBe(170);
-    expect(Math.round((await box(page.getByRole("button", { name: "Filter" }))).height)).toBe(28);
+    expect(Math.round((await box(page.locator('[data-test="media-filters"]'))).height)).toBe(28);
+    expect(Math.round((await box(page.locator('[data-test="media-sort"]'))).height)).toBe(28);
+    const search = page.getByRole("searchbox", { name: "Dateien suchen in allen Ordnern" });
+    await expect(search).toHaveAttribute("placeholder", "Dateien suchen");
     await page.getByRole("button", { name: /^Layout-Details\.png/ }).click();
     const details = page.locator(".media-detail");
     const remove = details.locator('[data-test="media-detail-delete"]');

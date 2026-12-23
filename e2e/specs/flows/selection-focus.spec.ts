@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { idOf, type Api } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -85,6 +86,40 @@ for (const [name, view] of [["list", LIST], ["trash", TRASH]] as const) {
     });
   });
 }
+
+async function holdEnterUntilAsked(page: Page, destructive: string): Promise<void> {
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.locator(BAR).getByRole("button", { name: destructive }).focus();
+  await page.keyboard.down("Enter");
+  await expect(page.getByRole("dialog").locator(":focus")).toHaveCount(1);
+  for (let n = 0; n < 4; n += 1) {
+    await page.keyboard.down("Enter");
+    await frames();
+  }
+  await page.keyboard.up("Enter");
+}
+
+for (const [name, view, destructive] of [["list", LIST, "Löschen"], ["trash", TRASH, "Endgültig löschen"]] as const) {
+  test(`a held Enter on the destructive action of the ${name} leaves no dialog open and removes nothing`, async ({ page, adminApi }) => {
+    await withRows(adminApi, async () => {
+      await tick(page, view);
+      const rows = await page.locator(view.rows).count();
+      await holdEnterUntilAsked(page, destructive);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(page.locator(view.rows)).toHaveCount(rows);
+    });
+  });
+}
+
+test("a held Enter on the destructive action of the media trash leaves no dialog open and removes nothing", async ({ page, adminApi }) => {
+  await withTrashedFiles(adminApi, async () => {
+    await tick(page, MEDIA_TRASH);
+    const rows = await page.locator(MEDIA_TRASH.rows).count();
+    await holdEnterUntilAsked(page, "Endgültig löschen");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator(MEDIA_TRASH.rows)).toHaveCount(rows);
+  });
+});
 
 test("Escape clears the selection of the list, but not from the search field or an open menu", async ({ page, adminApi }) => {
   await withRows(adminApi, async () => {
