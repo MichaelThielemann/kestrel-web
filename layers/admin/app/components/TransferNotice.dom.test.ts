@@ -73,22 +73,22 @@ describe('TransferNotice', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.notice.checked']))
-    expect(wrapper.text()).toContain(en['transfer.notice.packing'])
-    expect(wrapper.text()).toContain('An import is waiting')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('2 transfers are running'))
+    expect(wrapper.text()).not.toContain(en['transfer.notice.checked'])
+    expect(wrapper.text()).not.toContain(en['transfer.notice.packing'])
     expect(polls).toEqual([10_000])
     wrapper.unmount()
   })
 
-  it('lists the first jobs and counts the others', async () => {
+  it('counts several jobs in one line instead of listing them', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => ({ items: ['staged', 'checking', 'importing', 'relinking', 'uploaded'].map((phase) => running(phase)), total: 5 }) }))
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.notice.staged']))
-    expect(wrapper.findAll('.transfer-notice__line')).toHaveLength(4)
-    expect(wrapper.text()).toContain('And 2 more.')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('5 transfers are running'))
+    expect(wrapper.findAll('.transfer-notice__line')).toHaveLength(1)
+    expect(wrapper.text()).not.toContain(en['transfer.notice.staged'])
     wrapper.unmount()
   })
 

@@ -6,6 +6,7 @@ import type { TransferJob } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useTransferTracker } from '../composables/useTransferTracker'
 import TransferNotice from './TransferNotice.vue'
+import BulkBar from './ui/BulkBar.vue'
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }))
 
@@ -117,12 +118,52 @@ describe('TransferNotice after a failed read', () => {
     wrapper.unmount()
   })
 
-  it('keeps showing the own transfer after a 403 that follows an answer without it', async () => {
+  it.each([401, 403])('hides the own transfer after a %i and shows it again once a read answers', async (status) => {
     own()
-    api.mockResolvedValueOnce(exporting).mockRejectedValue(refused(403))
+    api.mockRejectedValue(refused(status))
     const wrapper = await mountSuspended(TransferNotice)
+    await later(10 * 60_000)
+    expect(wrapper.text()).toBe('')
+    api.mockResolvedValue(exporting)
+    useTransferTracker().track('job-2')
+    await later(0)
+    expect(wrapper.text()).toContain(en['transfer.notice.packing'])
+    wrapper.unmount()
+  })
+
+  it('is not put into the page by itself while a selection bar is up', async () => {
+    const bar = await mountSuspended(BulkBar, { props: { label: '1 selected', clearLabel: 'clear' } })
+    api.mockResolvedValue(exporting)
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(20_000)
+    expect(wrapper.find('.transfer-notice').exists()).toBe(false)
+    bar.unmount()
+    await later(0)
+    expect(wrapper.text()).toContain(en['transfer.notice.packing'])
+    wrapper.unmount()
+  })
+
+  it('keeps its place, saying nothing, when the job ends while a selection bar is up', async () => {
+    api.mockResolvedValueOnce(exporting).mockResolvedValue({ items: [], total: 0 })
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(0)
+    const bar = await mountSuspended(BulkBar, { props: { label: '1 selected', clearLabel: 'clear' } })
     await later(10_000)
-    expect(wrapper.text()).toContain(en['transfer.notice.importing'])
+    expect(wrapper.find('.transfer-notice').classes()).toContain('transfer-notice--blank')
+    bar.unmount()
+    await later(0)
+    expect(wrapper.find('.transfer-notice').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('can be closed by hand while a selection bar is up', async () => {
+    api.mockResolvedValue(exporting)
+    const wrapper = await mountSuspended(TransferNotice)
+    await later(0)
+    const bar = await mountSuspended(BulkBar, { props: { label: '1 selected', clearLabel: 'clear' } })
+    await wrapper.find('.transfer-notice__close').trigger('click')
+    expect(wrapper.find('.transfer-notice').exists()).toBe(false)
+    bar.unmount()
     wrapper.unmount()
   })
 

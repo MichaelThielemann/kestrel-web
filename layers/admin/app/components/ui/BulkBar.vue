@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'
+
 defineProps<{
   label: string
   clearLabel: string
@@ -6,6 +8,7 @@ defineProps<{
   busy?: boolean
 }>()
 const emit = defineEmits<{ clear: [] }>()
+useHoldLayout()
 </script>
 
 <template>

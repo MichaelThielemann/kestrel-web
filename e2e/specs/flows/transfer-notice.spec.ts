@@ -87,3 +87,26 @@ for (const width of [1440, 390]) {
     await adminApi.call("POST", "/media/trash", { ids: uploaded });
   });
 }
+
+test("a list row stays visible under a selection and the notice at 320 x 568", async ({ page, adminApi }) => {
+  const title = `Schmal ${Date.now()}`;
+  const made: string[] = [];
+  for (let n = 0; n < 4; n += 1) made.push(idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `schmal-${Date.now()}-${n}`, title: `${title} ${n}`, status: "draft" })));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await fakeRunningExport(page);
+
+  await page.goto("/admin/pages");
+  await page.getByRole("button", { name: "Liste", exact: true }).click();
+  await expect(page.locator(".transfer-notice")).toBeVisible();
+  await page.getByRole("checkbox", { name: `${title} 3 auswählen` }).locator("visible=true").first().check();
+
+  const readable = () => page.locator("#admin-main tbody tr").evaluateAll((rows) => rows.filter((row) => {
+    const box = row.querySelector("input[type=checkbox]")?.getBoundingClientRect();
+    if (box === undefined) return false;
+    return [box.top + 1, box.bottom - 1].every((y) => row.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+  }).length);
+  await expect(async () => expect(await readable()).toBeGreaterThanOrEqual(1)).toPass({ timeout: 5000 });
+  await page.screenshot({ path: test.info().outputPath("narrow.png") });
+
+  for (const id of made) await adminApi.call("DELETE", `/pages/${id}`);
+});

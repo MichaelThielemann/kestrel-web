@@ -2956,7 +2956,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.notice.relinking': 'Ein Import läuft: Die Verweise werden vervollständigt.',
   'transfer.notice.exporting': 'Ein Export läuft: Die Einträge werden gelesen.',
   'transfer.notice.packing': 'Ein Export läuft: Die Datei wird gepackt.',
-  'transfer.notice.more': 'Dazu {n} weitere.',
+  'transfer.notice.count': '{n} Vorgänge laufen',
   'transfer.notice.dismiss': 'Hinweis ausblenden',
   'transfer.notice.open': 'Import und Export öffnen',
   'search.title': 'Suche',

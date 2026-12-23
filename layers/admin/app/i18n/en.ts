@@ -2954,7 +2954,7 @@ export const en = {
   'transfer.notice.relinking': 'An import is running: the links are being completed.',
   'transfer.notice.exporting': 'An export is running: the entries are being read.',
   'transfer.notice.packing': 'An export is running: the file is being packed.',
-  'transfer.notice.more': 'And {n} more.',
+  'transfer.notice.count': '{n} transfers are running',
   'transfer.notice.dismiss': 'Hide notice',
   'transfer.notice.open': 'Open import and export',
   'search.title': 'Search',
