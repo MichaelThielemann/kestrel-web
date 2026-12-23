@@ -16,6 +16,7 @@ import { siteTitleTemplate } from '../../utils/site-title'
 import { useCollectionView } from '../../composables/useCollectionView'
 import { usePreviewSiteLocale, useSitePage, useSiteSettings } from '../../composables/useSite'
 import { useSiteTexts } from '../../composables/useSiteTexts'
+import { MISSING_IMAGE_PLACEHOLDER } from '../../utils/missing-image'
 
 definePageMeta({ key: (route) => route.fullPath, layout: false })
 
@@ -27,6 +28,7 @@ const showBanner = computed(() => previewBanner && (!isEmbed.value || (import.me
 
 const snapshot = ref<PreviewSnapshot | null>(null)
 const canSelect = computed(() => isEmbed.value && snapshot.value?.readOnly !== true)
+provide(MISSING_IMAGE_PLACEHOLDER, computed(() => snapshot.value?.readOnly === true))
 const content = ref<HTMLElement | null>(null)
 const selectedId = ref<string | null>(null)
 const selectedLabel = ref<string | undefined>(undefined)

@@ -192,12 +192,18 @@ export function pickArtSources(
  * `width`/`height` attribute only gives `aspect-ratio: auto w / h`, which the natural ratio of the loaded bytes
  * replaces, and a variant that has not been cut yet serves the original. The rule for `fallback` is the base; each
  * source adds a `@media` rule, in reverse list order so that the first matching entry wins as it does in `<picture>`.
- * Sources with an unknown box, or a media query that could close the rule, are left out.
+ * Sources with an unknown box, or a media query that could close the rule, are left out. `declarations` replaces
+ * the block display of the base rule.
  */
-export function artBoxCss(selector: string, fallback: { width: number | null; height: number | null } | null, sources: readonly ArtSource[]): string {
+export function artBoxCss(
+  selector: string,
+  fallback: { width: number | null; height: number | null } | null,
+  sources: readonly Pick<ArtSource, 'media' | 'width' | 'height'>[],
+  declarations: readonly string[] = ['display:block'],
+): string {
   const ratio = (box: { width: number | null; height: number | null }): string | null =>
     box.width && box.height ? `aspect-ratio:${box.width} / ${box.height}` : null
-  const base = ['display:block', fallback ? ratio(fallback) : null].filter((declaration) => declaration !== null)
+  const base = [...declarations, fallback ? ratio(fallback) : null].filter((declaration) => declaration !== null)
   const rules: string[] = [`${selector}{${base.join(';')}}`]
   for (const source of [...sources].reverse()) {
     const declaration = ratio(source)

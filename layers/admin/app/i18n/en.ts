@@ -753,7 +753,7 @@ export const en = {
   'revisions.wordsFolded': 'Show {n} unchanged words',
   'revisions.previewAction': 'Preview this version',
   'revisions.previewTitle': 'Preview of the version of {date}',
-  'revisions.previewNote': 'The stored content as the website shows it. Nothing in the editor changes. Deleted files show as gaps; block types the site no longer has show with a label.',
+  'revisions.previewNote': 'The stored content as the website shows it. Nothing in the editor changes. A deleted image shows as a placeholder, other deleted files as gaps; block types the site no longer has show with a label.',
   'revisions.previewLoading': 'Loading the preview…',
   'revisions.previewFrameTitle': 'Preview of the stored version',
   'revisions.previewUnavailable': 'This version carries no content to preview.',

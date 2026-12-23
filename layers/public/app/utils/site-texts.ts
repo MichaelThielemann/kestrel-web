@@ -35,6 +35,7 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchRetry: 'Erneut versuchen',
     searchUnavailable: 'Die Suche ist derzeit nicht verfügbar.',
     searchNoScript: 'Die Suche benötigt JavaScript.',
+    previewMissingImage: 'Dieses Bild ist nicht mehr vorhanden.',
   },
   en: {
     skipLink: 'Skip to content',
@@ -68,6 +69,7 @@ export const BUILT_IN_SITE_TEXTS: Readonly<Record<string, Catalog>> = {
     searchRetry: 'Try again',
     searchUnavailable: 'Search is not available right now.',
     searchNoScript: 'Search needs JavaScript.',
+    previewMissingImage: 'This image is no longer available.',
   },
 }
 

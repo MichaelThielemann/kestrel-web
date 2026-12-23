@@ -755,7 +755,7 @@ export const de: Record<CatalogKey, string> = {
   'revisions.wordsFolded': '{n} unveränderte Wörter anzeigen',
   'revisions.previewAction': 'Version in der Vorschau ansehen',
   'revisions.previewTitle': 'Vorschau der Version vom {date}',
-  'revisions.previewNote': 'Der gespeicherte Inhalt, wie die Website ihn zeigt. Im Editor ändert sich nichts. Gelöschte Dateien erscheinen als Lücken; Blocktypen, die es auf der Website nicht mehr gibt, mit einem Hinweis.',
+  'revisions.previewNote': 'Der gespeicherte Inhalt, wie die Website ihn zeigt. Im Editor ändert sich nichts. Ein gelöschtes Bild erscheint als Platzhalter, andere gelöschte Dateien als Lücke; Blocktypen, die es auf der Website nicht mehr gibt, mit einem Hinweis.',
   'revisions.previewLoading': 'Die Vorschau wird geladen…',
   'revisions.previewFrameTitle': 'Vorschau der gespeicherten Version',
   'revisions.previewUnavailable': 'Diese Version enthält keinen Inhalt für eine Vorschau.',

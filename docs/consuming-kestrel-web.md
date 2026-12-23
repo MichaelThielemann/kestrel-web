@@ -3036,10 +3036,11 @@ The keys are `skipLink`, `navigationLabel`, `languageLabel`, `notFound`, `forbid
 `retryHint`, `reload`, `reference`, `previewBanner`, `previewMissingTitle`, `previewMissingBody`,
 `previewUnknownBlock` (with `{type}` for the block type), `previewBlockError`, `previewHiddenBlock` (the label of a
 hidden block in the editor's preview), `previewHiddenBlocks` and `previewHiddenBlocksOne` (each with `{count}`, the
-note of the preview tab about the hidden blocks it leaves out; the second for exactly one), and those of the search
-block ("Site search", §8.5): `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty` (with `{query}`),
-`searchResults` and `searchResultsOne` (each with `{count}` and `{query}`), `searchPartial`, `searchHint`, `searchError`, `searchRetry`,
-`searchUnavailable` and `searchNoScript`; a key that does not exist is a
+note of the preview tab about the hidden blocks it leaves out; the second for exactly one), `previewMissingImage` (the
+text of the placeholder for a deleted image), and those of the search block ("Site search", §8.5): `searchLabel`,
+`searchMore`, `searchLoading`, `searchEmpty` (with `{query}`), `searchResults` and `searchResultsOne` (each with
+`{count}` and `{query}`), `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and
+`searchNoScript`; a key that does not exist is a
 type error. Each text is looked up on its own: the project's text for the page's language, then the built-in text
 of that language, then the same for the default language and finally for English. A language you set only a few
 texts for therefore shows those and the default language's text for the rest. A text that comes from another
@@ -3112,6 +3113,11 @@ Names follow `^[a-z][a-z0-9-]*$`; `fit: "cover"` requires a `height`; `quality` 
 app, fails the build. Both sources are scanned the same way `app/blocks/*.vue` is, and generate
 `.nuxt/kestrel/image-sizes.json` — generated, **never hand-edited**, same rule as
 `.nuxt/kestrel/pages.body.json`.
+
+In the preview of a stored version of a page, `<KestrelImage>` shows `KestrelMissingImage` for an image the media
+library no longer has; the published page, the static export and the editor's preview leave it out. The placeholder
+takes the box of a size with `fit: "cover"`, and the attributes you give `<KestrelImage>`. To replace it, add your own
+`app/components/KestrelMissingImage.vue`; it receives `width` and `height` where the size fixes them.
 
 The optional `label` (a `Localized`, see [Admin language and labels](admin-i18n.md)) says what a size is
 used for. The admin's crop editor shows it under the ratio of each crop tile, next to the labels of the

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { getCurrentInstance, mergeProps, useId } from 'vue'
+import { getCurrentInstance, inject, mergeProps, useId } from 'vue'
 import { imageSizes } from '#kestrel/image-sizes'
 import type { ImageMedia } from '../utils/public-shapes'
 import type { ImageArtEntry } from '../utils/image-variants'
 import { artBoxCss, focusObjectPosition, pickArtSources, pickImageSources } from '../utils/image-variants'
 import { useMediaItem } from '../composables/useMediaItem'
 import { useSiteLocale } from '../composables/useSite'
+import { MISSING_IMAGE_PLACEHOLDER } from '../utils/missing-image'
 
 defineOptions({ inheritAttrs: false })
 
@@ -29,11 +30,26 @@ const locale = useSiteLocale()
 const id = computed(() => (typeof props.media === 'string' ? props.media : props.media?.id ?? null))
 const inline = computed(() => (typeof props.media === 'object' ? props.media : null))
 
-const { data: fetched } = await useMediaItem(() => (inline.value ? null : id.value), locale)
+const showsMissing = inject(MISSING_IMAGE_PLACEHOLDER, null)
+
+const { data: fetched, status } = await useMediaItem(() => (inline.value ? null : id.value), locale)
 
 const item = computed(() => inline.value ?? fetched.value ?? null)
 const sources = computed(() => pickImageSources(item.value, props.size, props.only, imageSizes))
 const artSources = computed(() => (props.art?.length ? pickArtSources(item.value, props.art, props.only, imageSizes, props.sizes) : []))
+const missing = computed(() => showsMissing?.value === true && id.value !== null && status.value === 'success' && !sources.value)
+function declaredBox(name: string): { width: number; height: number } | null {
+  const declared = imageSizes.find((entry) => entry.name === name)
+  return declared?.fit === 'cover' && declared.height ? { width: declared.width, height: declared.height } : null
+}
+const missingArtCss = computed(() => {
+  if (!missing.value || !props.art?.length) return ''
+  const boxes = props.art.flatMap((entry) => {
+    const box = declaredBox(entry.size)
+    return box ? [{ media: entry.media, ...box }] : []
+  })
+  return boxes.length ? artBoxCss(`.kestrel-missing-image:where([data-kestrel-art="${artKey}"])`, declaredBox(props.size), boxes, []) : ''
+})
 const altText = computed(() => props.alt ?? item.value?.alt ?? '')
 const boxStyle = computed(() => {
   const objectPosition = focusObjectPosition(item.value?.focus)
@@ -44,7 +60,10 @@ const boxStyle = computed(() => {
 })
 const artSelector = `:where(img[data-kestrel-art="${artKey}"])`
 const artCss = computed(() => (artSources.value.length ? artBoxCss(artSelector, sources.value, artSources.value) : ''))
-useHead(() => ({ style: artCss.value ? [{ key: `kestrel-art-${artKey}`, innerHTML: artCss.value }] : [] }))
+useHead(() => {
+  const css = artCss.value || missingArtCss.value
+  return { style: css ? [{ key: `kestrel-art-${artKey}`, innerHTML: css }] : [] }
+})
 const imgAttrs = computed(() => ({
   src: sources.value?.src,
   srcset: sources.value?.srcset ?? undefined,
@@ -75,6 +94,11 @@ function imgProps() {
     : {}
   return mergeProps(imgAttrs.value, { style: boxStyle.value }, art, attrs)
 }
+
+function placeholderProps() {
+  const art = missingArtCss.value ? { 'data-kestrel-art': artKey } : {}
+  return mergeProps({ ...declaredBox(props.size) }, art, scopeAttrs, attrs)
+}
 </script>
 
 <template>
@@ -91,4 +115,5 @@ function imgProps() {
     <img v-bind="imgProps()">
   </picture>
   <img v-else-if="sources" v-bind="imgProps()">
+  <KestrelMissingImage v-else-if="missing" v-bind="placeholderProps()" />
 </template>

@@ -31,6 +31,7 @@ export const SITE_TEXT_KEYS = [
   "searchRetry",
   "searchUnavailable",
   "searchNoScript",
+  "previewMissingImage",
 ] as const;
 
 export type SiteTextKey = (typeof SITE_TEXT_KEYS)[number];
