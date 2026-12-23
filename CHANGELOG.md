@@ -1621,7 +1621,8 @@
   and the list does not scroll. Escape clears the selection of the collection list and both trashes, also with focus
   on nothing in particular while no overlay is open, and no longer from the title bar. The clear button reads "Clear
   selection", and every selection is counted as "2 selected".
-- `KestrelUiDialog` gives focus back to the button that was pressed when an action leaves the dialog open.
+- While the pressed button of a `KestrelUiDialog` is disabled the dialog holds the focus, so Tab stays in it, and the
+  button gets it back when an action leaves the dialog open.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
   media table do. In a folded row of a collection list the state chip stands on the line of the path and the date.

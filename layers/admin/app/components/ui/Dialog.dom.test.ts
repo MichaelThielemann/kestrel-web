@@ -26,6 +26,22 @@ describe('Dialog hooks', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(go))
   })
 
+  it('holds focus on the dialog while the pressed button is disabled', async () => {
+    const busy = ref(false)
+    const Host = defineComponent({
+      render: () => h(Dialog, { open: true, title: 'Delete' }, { footer: () => [h('button', { id: 'go', disabled: busy.value }, 'Delete')] }),
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.getElementById('go')).toBeTruthy())
+    const go = document.getElementById('go')
+    go?.focus()
+    busy.value = true
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-dialog__content')).toBe(true))
+    busy.value = false
+    await vi.waitFor(() => expect(document.activeElement).toBe(go))
+  })
+
   it('moves focus to a footer button when the pressed one is gone, but leaves a removed control of the body alone', async () => {
     const shown = ref({ body: true, footer: true })
     const Host = defineComponent({

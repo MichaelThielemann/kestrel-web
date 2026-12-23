@@ -1,7 +1,7 @@
 import { onUnmounted, watch, type Ref } from 'vue'
 import { focusLost } from './useMediaKeyboard'
 
-/** Gives focus back to the control of a dialog that lost it by being disabled, once it is enabled again, and moves it to the first enabled footer button when a footer button that had it is gone. */
+/** Holds focus on the dialog while its focused control is disabled and gives it back once the control is enabled again, or moves it to the first enabled footer button when a footer button that had it is gone. */
 export function useDialogRefocus(body: Ref<HTMLElement | null>) {
   let observer: MutationObserver | null = null
   let held: HTMLElement | null = null
@@ -20,10 +20,12 @@ export function useDialogRefocus(body: Ref<HTMLElement | null>) {
     if (!held) return
     if (held.isConnected && held.matches(':disabled')) {
       blocked = true
+      if (document.activeElement === held || focusLost()) content?.focus({ preventScroll: true })
       return
     }
     const gone = !held.isConnected
-    if (!focusLost() || (gone ? !footer : !blocked)) return
+    const parked = focusLost() || (blocked && document.activeElement === content)
+    if (!parked || (gone ? !footer : !blocked)) return
     blocked = false
     const target = gone ? content?.querySelector<HTMLElement>('.ui-dialog__footer button:not(:disabled)') : held
     target?.focus()

@@ -137,3 +137,30 @@ for (const [name, view, seed] of [["list", LIST, withRows], ["trash", TRASH, wit
     });
   });
 }
+
+test("while a dialog is busy, Tab stays in it, and a failure puts focus back on the pressed button", async ({ page, adminApi }) => {
+  await withRows(adminApi, async () => {
+    await tick(page, LIST);
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route((url) => /\/api\/blog\/[^/]+$/.test(url.pathname), async (route) => {
+      if (route.request().method() !== "DELETE") return route.continue();
+      await held;
+      await route.fulfill({ status: 500, json: { error: "failed", code: "INTERNAL" } });
+    });
+    await page.locator(BAR).getByRole("button", { name: "Löschen" }).click();
+    const dialog = page.getByRole("dialog");
+    const confirm = dialog.getByRole("button", { name: "Löschen", exact: true });
+    await confirm.focus();
+    await page.keyboard.press("Enter");
+    await expect(confirm).toBeDisabled();
+    const inside = () => page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null);
+    for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      expect(await inside(), key).toBe(true);
+    }
+    release();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expect(confirm).toBeFocused();
+  });
+});
