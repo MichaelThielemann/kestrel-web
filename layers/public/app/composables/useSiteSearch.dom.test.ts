@@ -1,0 +1,180 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { defineComponent, h, nextTick } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import fixture from '../utils/__fixtures__/search-de.json'
+import { useSiteSearch, type SiteSearchOptions } from './useSiteSearch'
+
+type Search = ReturnType<typeof useSiteSearch>
+
+const requests: { url: string, signal: AbortSignal | undefined }[] = []
+let answer: () => Promise<Response>
+let sequence = 0
+const mounted: { unmount: () => void }[] = []
+
+const file = (body: unknown = fixture): Promise<Response> => Promise.resolve(new Response(JSON.stringify(body)))
+const status = (code: number) => (): Promise<Response> => Promise.resolve(new Response('', { status: code }))
+const ownLocale = () => `de-x${++sequence}`
+
+async function mount(options: SiteSearchOptions = {}) {
+  let search: Search | undefined
+  const wrapper = await mountSuspended(defineComponent({
+    setup() {
+      search = useSiteSearch({ debounceMs: 0, ...options })
+      return () => h('div')
+    },
+  }))
+  mounted.push(wrapper)
+  return { wrapper, search: search! }
+}
+
+async function searched(search: Search, query: string) {
+  search.query.value = query
+  await vi.waitFor(() => expect(['ready', 'unavailable', 'error']).toContain(search.status.value))
+}
+
+describe('useSiteSearch', () => {
+  beforeEach(() => {
+    clearNuxtState()
+    requests.length = 0
+    answer = () => file()
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      requests.push({ url, signal: init?.signal ?? undefined })
+      return answer()
+    }))
+  })
+
+  afterEach(() => {
+    for (const wrapper of mounted.splice(0)) wrapper.unmount()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('fetches nothing until a query or warm() asks for the file of the locale', async () => {
+    const locale = ownLocale()
+    const { search } = await mount({ locale })
+    expect(search.status.value).toBe('idle')
+    search.query.value = 'B'
+    await nextTick()
+    expect(requests).toEqual([])
+    search.warm()
+    search.warm()
+    expect(requests.map((request) => request.url)).toEqual([`/_search/${locale}.json`])
+    expect(search.status.value).toBe('idle')
+  })
+
+  it('answers with hits, and never sends the term anywhere', async () => {
+    const locale = ownLocale()
+    const { search } = await mount({ locale })
+    await searched(search, 'Baugenemigung')
+    expect(search.status.value).toBe('ready')
+    expect(search.total.value).toBe(1)
+    expect(search.hits.value.map((hit) => hit.url)).toEqual(['/bauen/baugenehmigung'])
+    expect(requests.map((request) => request.url)).toEqual([`/_search/${locale}.json`])
+  })
+
+  it('goes back to idle when the query is cleared', async () => {
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    search.clear()
+    await vi.waitFor(() => expect(search.status.value).toBe('idle'))
+    expect(search.query.value).toBe('')
+    expect(search.hits.value).toEqual([])
+    expect(search.total.value).toBe(0)
+  })
+
+  it('shows a page of hits at a time', async () => {
+    const entries = Array.from({ length: 5 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    answer = () => file({ version: 1, locale: 'de', entries })
+    const { search } = await mount({ locale: ownLocale(), limit: 2 })
+    await searched(search, 'Hafen')
+    expect([search.hits.value.length, search.total.value]).toEqual([2, 5])
+    search.showMore()
+    expect(search.hits.value.map((hit) => hit.url)).toEqual(['/p0', '/p1', '/p2', '/p3'])
+    search.query.value = 'Hafe'
+    await vi.waitFor(() => expect(search.hits.value.length).toBe(2))
+  })
+
+  it('reports a missing file and another version as unavailable', async () => {
+    for (const respond of [status(404), () => file({ version: 2, entries: [] })]) {
+      answer = respond
+      const { search } = await mount({ locale: ownLocale() })
+      await searched(search, 'Anfahrt')
+      expect(search.status.value).toBe('unavailable')
+      expect(search.hits.value).toEqual([])
+    }
+  })
+
+  it('reports a failed request as an error and fetches again only on retry()', async () => {
+    answer = () => Promise.reject(new TypeError('offline'))
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    expect(search.status.value).toBe('error')
+    search.query.value = 'Anfahr'
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(requests).toHaveLength(1)
+    answer = () => file()
+    search.retry()
+    await vi.waitFor(() => expect(search.status.value).toBe('ready'))
+    expect(search.total.value).toBe(1)
+  })
+
+  it('treats a server error like a failed request', async () => {
+    answer = status(503)
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    expect(search.status.value).toBe('error')
+  })
+
+  it('is loading while the first file is on its way', async () => {
+    answer = () => new Promise<Response>(() => {})
+    const { search } = await mount({ locale: ownLocale() })
+    search.query.value = 'Anfahrt'
+    await vi.waitFor(() => expect(search.status.value).toBe('loading'))
+  })
+
+  it('shares one request and ends it when the last user unmounts', async () => {
+    answer = () => new Promise<Response>(() => {})
+    const locale = ownLocale()
+    const first = await mount({ locale })
+    const second = await mount({ locale })
+    first.search.warm()
+    second.search.warm()
+    expect(requests).toHaveLength(1)
+    first.wrapper.unmount()
+    expect(requests[0]!.signal?.aborted).toBe(false)
+    second.wrapper.unmount()
+    expect(requests[0]!.signal?.aborted).toBe(true)
+  })
+
+  it('asks for the file again after five minutes, and keeps it when that request fails', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    const { search } = await mount({ locale: ownLocale() })
+    await searched(search, 'Anfahrt')
+    now.mockReturnValue(1_000_000 + 4 * 60_000)
+    search.query.value = 'Neubau'
+    await vi.waitFor(() => expect(search.hits.value[0]?.url).toBe('/bauen/baugenehmigung'))
+    expect(requests).toHaveLength(1)
+    now.mockReturnValue(1_000_000 + 6 * 60_000)
+    answer = () => Promise.reject(new TypeError('offline'))
+    search.query.value = 'Restmülltonne'
+    await vi.waitFor(() => expect(search.hits.value[0]?.url).toBe('/umwelt/muellabfuhr'))
+    expect(requests).toHaveLength(2)
+    expect(search.status.value).toBe('ready')
+  })
+
+  it('searches the file of the new locale when the locale changes', async () => {
+    const locale = ref(ownLocale())
+    const { search } = await mount({ locale })
+    await searched(search, 'Anfahrt')
+    answer = () => file({ version: 1, locale: 'en', entries: [] })
+    locale.value = ownLocale()
+    await vi.waitFor(() => expect(search.total.value).toBe(0))
+    expect(requests.at(-1)?.url).toBe(`/_search/${locale.value}.json`)
+  })
+
+  it('takes a normalisation of the consumer', async () => {
+    const { search } = await mount({ locale: ownLocale(), normalize: (token) => token.toLowerCase().replace(/^anfahrt$/, 'weg'), fuzzy: false, infix: false })
+    await searched(search, 'Weg')
+    expect(search.hits.value.map((hit) => hit.url)).toEqual(['/buergerbuero'])
+  })
+})
