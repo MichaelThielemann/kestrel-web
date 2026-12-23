@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, mkdirSync, openSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR, LAYER_DIR, PORT, PUBLIC_DIR, REPO_ROOT, SERVER_LOG, SITE_URL, WORK_DIR } from "./support/env.ts";
 
@@ -15,6 +15,12 @@ if (process.env.KESTREL_E2E_SKIP_BUILD !== "1") {
     console.error(`the playground build failed with status ${String(build.status)}`);
     process.exit(1);
   }
+}
+
+const builtRobots = join(REPO_ROOT, "playground", ".output", "public", "robots.txt");
+if (!existsSync(builtRobots) || !readFileSync(builtRobots).equals(readFileSync(join(PUBLIC_DIR, "robots.txt")))) {
+  console.error(`playground/.output is not a build for these specs: it lacks the robots.txt of ${PUBLIC_DIR}. Cause: it was built without KESTREL_E2E_PUBLIC_DIR. Fix: run without KESTREL_E2E_SKIP_BUILD=1, or build with KESTREL_E2E_PUBLIC_DIR=${PUBLIC_DIR} KESTREL_E2E_LAYER_DIR=${LAYER_DIR}.`);
+  process.exit(1);
 }
 
 const log = openSync(SERVER_LOG, "w");
