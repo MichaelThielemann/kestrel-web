@@ -212,6 +212,8 @@ onUnmounted(stopFit)
 
 @mixin second-row {
   flex-wrap: wrap;
+  row-gap: var(--k-space-4);
+  padding-block: var(--k-space-10) var(--k-space-4);
 
   .admin-bar__actions {
     order: 1;
@@ -436,7 +438,7 @@ onUnmounted(stopFit)
   @media (min-width: 1000px) and (max-width: 1099px) {
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit) {
       position: relative;
-      padding-inline-end: calc(var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) - 2 * var(--k-space-6) + var(--k-space-8));
+      padding-inline-end: calc(var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) - var(--k-space-6) + var(--k-space-8));
 
       .admin-bar__head {
         flex-grow: 1;
@@ -454,7 +456,7 @@ onUnmounted(stopFit)
       }
 
       .admin-bell {
-        margin-inline: calc(-1 * var(--k-space-6));
+        margin-inline-start: calc(-1 * var(--k-space-6));
       }
     }
 
@@ -468,6 +470,7 @@ onUnmounted(stopFit)
       @include one-row-head;
       @include second-row;
       align-content: start;
+      padding-block-end: var(--k-space-2);
 
       .admin-bar__actions > .record-actions {
         margin-inline-start: 0;
@@ -493,11 +496,7 @@ onUnmounted(stopFit)
   @media (min-width: 1100px) {
     .admin-bar:has(.record-actions, .record-title--fit) {
       .admin-bell {
-        margin-inline: calc(-1 * var(--k-space-6));
-      }
-
-      .admin-bar__divider {
-        margin-inline: calc(-1 * var(--k-space-4)) calc(-1 * (var(--k-space-4) + var(--k-line)));
+        margin-inline-start: calc(-1 * var(--k-space-6));
       }
     }
   }

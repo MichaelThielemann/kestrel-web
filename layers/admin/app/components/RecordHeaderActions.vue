@@ -394,6 +394,10 @@ function onOverflowSelect(value: string) {
     min-width: 0;
     margin-inline-start: auto;
 
+    .ui-separator {
+      --ui-separator-space: var(--k-space-4);
+    }
+
     &__fold {
       display: contents;
     }

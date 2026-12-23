@@ -91,12 +91,11 @@ function cancelRemoveAll(value: boolean): void {
 
     .admin-bell__count[data-variant='counter'] {
       position: absolute;
-      inset-block-start: 0;
-      inset-inline-end: 0;
-      min-block-size: var(--k-space-16);
-      min-inline-size: var(--k-space-16);
+      inset-block-start: calc(-1 * var(--k-space-6));
+      inset-inline-end: calc(-1 * var(--k-space-4));
+      min-block-size: calc(var(--k-space-12) + var(--k-space-2));
+      min-inline-size: calc(var(--k-space-12) + var(--k-space-2));
       line-height: 1;
-      box-shadow: 0 0 0 2px var(--k-bg-surface);
       pointer-events: none;
     }
   }

@@ -30,6 +30,25 @@ async function signIn(page: Page, account: { username: string; password: string 
   await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
 }
 
+async function countCovers(page: Page): Promise<{ neighbours: string[]; iconCut: boolean; beyondWindow: boolean }> {
+  return page.locator("main header.admin-bar").first().evaluate((bar) => {
+    const count = bar.querySelector(".admin-bell__count")?.getBoundingClientRect();
+    const bell = bar.querySelector(".admin-bell");
+    const icon = bell?.querySelector("svg")?.getBoundingClientRect();
+    const mark = bar.querySelector(".admin-bell__count");
+    if (!count || !mark || !bell || !icon) throw new Error("the bell is not laid out");
+    const ring = Number.parseFloat(getComputedStyle(mark).boxShadow.split(" ").at(-1) ?? "") || 0;
+    const drawn = Math.min(...Array.from(bell.querySelectorAll("svg :is(path, circle, line, rect)"), (shape) => shape.getBoundingClientRect().top));
+    const shared = (box: DOMRect): number => Math.max(0, Math.min(box.right, count.right) - Math.max(box.left, count.left)) * Math.max(0, Math.min(box.bottom, count.bottom) - Math.max(box.top, count.top));
+    const others = Array.from(bar.querySelectorAll<HTMLElement>("a[href], button, h1, .ui-badge, .ui-separator")).filter((element) => !bell.contains(element) && !element.contains(bell) && !element.closest("[inert]"));
+    return {
+      neighbours: others.filter((element) => element.getBoundingClientRect().width > 0 && shared(element.getBoundingClientRect()) > 0).map((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? element.className),
+      iconCut: shared(icon) > 0 && count.bottom + ring - drawn > 1,
+      beyondWindow: count.top < 0 || count.right > document.documentElement.clientWidth,
+    };
+  });
+}
+
 interface Message {
   id: string;
   type: string;
@@ -65,16 +84,19 @@ test("a change an administrator makes to an account reaches that account's bell,
   await expect(bell).toHaveAccessibleName("Benachrichtigungen, 1 ungelesen");
 
   const pageId = idOf(await api.call("POST", "/pages", { locale: "de", slug: "glocke", title: "Glocke", status: "draft" }));
-  await page.goto(`/admin/pages/${pageId}?locale=de`);
-  await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Glocke");
-  for (const width of [1440, 1100, 1024, 390, 320]) {
-    await page.setViewportSize({ width, height: 800 });
-    await expect(async () => {
-      const count = await page.locator(".admin-bell__count").boundingBox();
-      const account = await page.locator(".admin-account__trigger").boundingBox();
-      if (!count || !account) throw new Error("the header tools are not laid out");
-      expect(count.x + count.width + 2, `the unread count stays off the account button at ${width} px`).toBeLessThanOrEqual(account.x);
-    }).toPass({ timeout: 5_000 });
+  for (const unread of [1, 120]) {
+    await page.route("**/api/admin/inbox/unread", (route) => route.fulfill({ json: { unread } }));
+    for (const path of [`/admin/pages/${pageId}?locale=de`, "/admin/pages"]) {
+      await page.goto(path);
+      await expect(page.locator(".admin-bell__count")).toHaveText(unread > 99 ? "99+" : String(unread));
+      for (const width of [1440, 1100, 1024, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(async () => {
+          expect(await countCovers(page), `${path} with ${unread} unread at ${width} px`).toEqual({ neighbours: [], iconCut: false, beyondWindow: false });
+        }).toPass({ timeout: 5_000 });
+      }
+    }
+    await page.unroute("**/api/admin/inbox/unread");
   }
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/admin");

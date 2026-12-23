@@ -1740,7 +1740,8 @@
   the rail's edge, and reads `99+` above 99.
 - Page heads behave alike at every width: title, the page's buttons, then search, bell and account stay in the first
   row. Buttons that do not fit move to a second row that starts under the title, primary button first; the header
-  carries `data-wrapped` there.
+  carries `data-wrapped` there. In the editor head the separators stand 4 px apart from their neighbours and the line
+  before the header tools 8 px after the last button.
 - On a phone the header tabs use the full width of the bar. The selected tab is scrolled fully into view also after
   the row or a name changes its size, and a name wider than the row is cut with an ellipsis (names sit in
   `ui-tabs__text`).
@@ -1751,7 +1752,7 @@
   strings `a11y.railResize` and `a11y.railResizeHint`.
 - In the admin rail the icon of the active entry takes the text colour, and the line above the lower entries stops
   6 px short of both edges.
-- The notification bell in the admin header is 30 by 30 px, its unread count lies over its corner instead of widening
+- The notification bell in the admin header is 30 by 30 px, its unread count overhangs its corner instead of widening
   the button. Where a page has buttons in its head, a `KestrelUiSeparator` (class `admin-bar__divider`, not on a phone)
   sets the header tools off.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index

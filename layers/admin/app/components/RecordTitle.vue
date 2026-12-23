@@ -52,8 +52,10 @@ defineExpose({ element: titleEl })
     &__back {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: var(--k-space-4);
       flex: 0 0 auto;
+      min-width: var(--k-h-target-min);
       min-height: var(--k-h-target-min);
       border-radius: var(--k-radius-sm);
       font-size: var(--k-text-md);
@@ -124,6 +126,13 @@ defineExpose({ element: titleEl })
       &__sep {
         @include mixins.sr-only;
       }
+    }
+  }
+
+  .admin-bar[data-short-back] {
+    .record-title__back-text,
+    .record-title__sep {
+      @include mixins.sr-only;
     }
   }
 }

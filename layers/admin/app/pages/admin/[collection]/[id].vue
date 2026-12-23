@@ -333,7 +333,7 @@ async function toList() {
 
     &__bar {
       flex-wrap: wrap;
-      gap: var(--k-space-6) var(--k-space-12);
+      gap: var(--k-space-6) var(--k-space-8);
 
       > .admin-bar__head {
         flex: 1 1 0;

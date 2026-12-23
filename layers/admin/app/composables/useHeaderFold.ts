@@ -20,16 +20,20 @@ function roomFor(bar: HTMLElement, room: FoldRoom): number {
   const text = bar.querySelector<HTMLElement>('.record-title__text')
   const title = bar.querySelector<HTMLElement>('.record-title')
   const titleGap = title ? px(getComputedStyle(title).columnGap) : 0
-  const head = widthOf(bar, '.record-title__back') + widthOf(bar, '.record-title__sep') + (text ? px(getComputedStyle(text).minWidth) : 0) + 2 * titleGap
+  const sep = bar.querySelector<HTMLElement>('.record-title__sep')
+  const separated = sep && getComputedStyle(sep).position !== 'absolute' ? sep.offsetWidth + titleGap : 0
+  const head = widthOf(bar, '.record-title__back') + separated + (text ? px(getComputedStyle(text).minWidth) : 0) + titleGap
   const end = bar.querySelector<HTMLElement>('.admin-bar__end')
   const endGap = end ? px(getComputedStyle(end).columnGap) : 0
-  const whole = bar.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - widthOf(bar, '.admin-bar__tools') - endGap
+  const line = widthOf(bar, '.admin-bar__divider')
+  const whole = bar.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - widthOf(bar, '.admin-bar__tools') - endGap - (line > 0 ? line + endGap : 0)
   return room === 'own' ? whole : whole - head - px(style.columnGap)
 }
 
 /**
  * The fold step of a record header: the lowest one from `floor` up at which the actions, at their natural width, fit
- * their `room`; `floor` itself where the row wraps. The bar carries `data-tight` from step 8 on, and focus on an
+ * their `room`; `floor` itself where the row wraps. Beside the title, the bar first carries `data-short-back`, for which the way back
+ * to the list is an arrow without its text. The bar carries `data-tight` from step 8 on, and focus on an
  * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. The step is
  * chosen with a `brief` status and the same place for the presence slot whoever is on the page, so neither the age of a
  * save nor an arrival ever folds an action. `brief` stays set where the longer status does not fit; where the slot then
@@ -89,8 +93,10 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     let step = floor.value
     const bounded = room.value !== 'wraps'
     brief.value = bounded
+    barOf()?.removeAttribute('data-short-back')
     barOf()?.setAttribute('data-presence', room.value === 'own' ? 'own' : 'measure')
     await apply(step)
+    if (room.value === 'beside' && !fits()) barOf()?.setAttribute('data-short-back', '')
     while (bounded && !fits() && step < FOLD_STEPS) await apply(++step)
     await setBrief(false)
     if (bounded && !fits()) await setBrief(true)
