@@ -23,8 +23,8 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
     </template>
     <KestrelUiFixLine v-if="fix" :fix="fix" />
     <template v-if="!compact">
-      <dl v-if="body.facts.length" class="replication-body__facts">
-        <div v-for="fact in body.facts" :key="fact.label" class="replication-body__fact">
+      <KestrelUiFactList v-if="body.facts.length" class="replication-body__facts" labels="secondary">
+        <div v-for="fact in body.facts" :key="fact.label">
           <dt>{{ fact.label }}</dt>
           <dd>
             <template v-if="fact.copy">
@@ -34,7 +34,7 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
             <template v-else>{{ fact.value }}</template>
           </dd>
         </div>
-      </dl>
+      </KestrelUiFactList>
       <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
       <KestrelUiDisclosure v-if="body.procedure" class="replication-body__guide" :label="`${t('replication.note.guide')}: ${body.procedure.title}`" plain>
         <template #summary>{{ t('replication.note.guide') }}</template>
@@ -79,28 +79,10 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
     gap: var(--k-space-6);
   }
 
-  &__facts {
+  &__facts dd {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: var(--k-space-4);
-  }
-
-  &__fact {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: var(--k-space-8);
-
-    dt {
-      color: var(--k-text-secondary);
-    }
-
-    dd {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-4);
-      min-width: 0;
-    }
   }
 
   &__steps-box {

@@ -1347,7 +1347,8 @@ Kit inventory:
 - `Disclosure.vue` — a native `details` with a chevron before the `summary` slot; `label` names the summary for
   assistive technology where its text repeats. The content sits in a box, or without one with `plain`.
 - `FactList.vue` — a `dl` of labels and values in two columns; each pair is a `div` with `dt` and `dd`.
-  `values="end"` aligns the values to the end.
+  `values="end"` aligns the values to the end, `labels="secondary"` gives the labels the stronger text colour a
+  tinted surface needs.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
   `Combobox`, `DatePicker` and `DateRangePicker` take a `warning` flag for it.

@@ -28,7 +28,7 @@ function keyOf(warning: InsightsBootWarning): string {
           <KestrelUiFactList v-if="contextFields(warning).length">
             <template v-for="field in contextFields(warning)" :key="field.key">
               <dt>{{ field.label ? t(field.label) : field.key }}</dt>
-              <dd><code>{{ field.value }}</code></dd>
+              <dd><KestrelUiCode plain>{{ field.value }}</KestrelUiCode></dd>
             </template>
           </KestrelUiFactList>
         </li>
@@ -56,7 +56,7 @@ function keyOf(warning: InsightsBootWarning): string {
     }
 
     &__hint {
-      margin: var(--k-space-6) 0;
+      margin: var(--k-space-6) 0 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);

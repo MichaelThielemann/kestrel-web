@@ -126,7 +126,9 @@ onUnmounted(() => {
 }
 .history-preview__loading {
   position: absolute;
+  z-index: 1;
   inset: 0;
+  background: var(--k-bg-surface);
   justify-content: center;
 }
 .history-preview__frame {

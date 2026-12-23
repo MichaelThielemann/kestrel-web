@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ values?: 'end' }>()
+defineProps<{ values?: 'end'; labels?: 'secondary' }>()
 </script>
 
 <template>
-  <dl class="ui-fact-list" :data-values="values">
+  <dl class="ui-fact-list" :data-values="values" :data-labels="labels">
     <slot />
   </dl>
 </template>
@@ -27,6 +27,12 @@ defineProps<{ values?: 'end' }>()
   dt {
     color: var(--k-text-muted);
     font-weight: var(--k-weight-regular);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &[data-labels='secondary'] dt {
+    color: var(--k-text-secondary);
   }
 
   dd {

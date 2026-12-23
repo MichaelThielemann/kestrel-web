@@ -15,6 +15,13 @@ describe('KestrelUiFactList', () => {
     expect(wrapper.attributes('data-values')).toBeUndefined()
   })
 
+  it('marks a list whose labels need the stronger text colour of a tinted surface', async () => {
+    const wrapper = await mountSuspended(FactList, { props: { labels: 'secondary' }, slots: { default: facts } })
+
+    expect(wrapper.attributes('data-labels')).toBe('secondary')
+    expect((await mountSuspended(FactList, { slots: { default: facts } })).attributes('data-labels')).toBeUndefined()
+  })
+
   it('marks a list whose values sit at the far edge', async () => {
     const wrapper = await mountSuspended(FactList, { props: { values: 'end' }, slots: { default: facts } })
 

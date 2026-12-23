@@ -19,6 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Normal: Story = {};
 export const ValuesAtTheEnd: Story = { args: { values: "end" } };
+export const LabelsOnATint: Story = { args: { labels: "secondary" } };
 export const LongText: Story = {
   render: () => ({
     components: { FactList },
