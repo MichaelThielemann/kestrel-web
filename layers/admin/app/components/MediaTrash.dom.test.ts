@@ -213,6 +213,19 @@ describe('MediaTrash', () => {
     expect(ticked()).toBe(0)
   })
 
+  it('keeps emptying above the list while files are ticked and offers restore and delete for good in the bar above the pager', async () => {
+    const wrapper = await mountTrash()
+
+    await select(wrapper, 'a.png')
+
+    expect(wrapper.get('.media-trash__bar').text()).toBe(en['media.trash.emptyAll'])
+    const bar = wrapper.get('[role="toolbar"]')
+    expect(bar.element.closest('.media-trash__bar')).toBeNull()
+    expect(bar.element.nextElementSibling).toBe(wrapper.get('.list__pager').element)
+    expect(bar.findAll('button').map((b) => b.text() || b.attributes('aria-label'))).toEqual([en['media.trash.restore'], en['media.trash.purge'], en['media.selection.clear']])
+    expect(button(wrapper, en['media.trash.purge'])?.classes()).toContain('ui-button--danger')
+  })
+
   it('empties the trash after a dialog', async () => {
     const wrapper = await mountTrash()
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')

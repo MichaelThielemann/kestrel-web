@@ -95,7 +95,7 @@ function checkbox(wrapper: VueWrapper, name: string): DOMWrapper<HTMLInputElemen
 }
 
 function bar(wrapper: VueWrapper) {
-  return wrapper.find('.media-selection-bar [role="toolbar"]')
+  return wrapper.find('[data-test="media-selection-bar"]')
 }
 
 function barButton(wrapper: VueWrapper, label: string) {
@@ -134,7 +134,7 @@ describe('MediaLibrary selection in the grid', () => {
     expect(box.element.checked).toBe(true)
   })
 
-  it('replaces the toolbar with the selection bar in place, keeps the upload status region, and brings the toolbar back on clear', async () => {
+  it('shows the selection bar above the pager, leaves the toolbar as it is and keeps the upload status region', async () => {
     serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')] } })
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
@@ -146,15 +146,14 @@ describe('MediaLibrary selection in the grid', () => {
 
     await checkbox(wrapper, 'a.jpg').setValue(true)
 
-    expect(wrapper.get('.media-toolbar').classes()).toContain('media-library__covered')
+    expect(wrapper.get('.media-toolbar__context').attributes('inert')).toBeUndefined()
     expect(bar(wrapper).attributes('aria-label')).toBe(en['media.selection.count'])
     expect(wrapper.get('.ui-live-status').element).toBe(status.element)
     expect(status.text()).toBe(en['media.selection.count'])
     expect(wrapper.find('.media-library__follow-up[role="status"]').exists()).toBe(true)
-    const tools = wrapper.get('.media-library__tools').element
     expect(wrapper.get('.media-pathbar').element.closest('.media-toolbar')).toBe(wrapper.get('.media-toolbar').element)
-    expect(wrapper.get('.media-selection-bar').element.parentElement).toBe(tools)
-    expect(wrapper.get('.media-toolbar').element.parentElement).toBe(tools)
+    expect(bar(wrapper).element.parentElement).toBe(wrapper.get('.media-library__main').element)
+    expect(bar(wrapper).element.nextElementSibling).toBe(wrapper.get('.list__pager').element)
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')
     expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
@@ -165,24 +164,34 @@ describe('MediaLibrary selection in the grid', () => {
 
     await barButton(wrapper, en['media.selection.clear'])?.trigger('click')
     expect(bar(wrapper).exists()).toBe(false)
-    expect(wrapper.get('.media-toolbar').classes()).not.toContain('media-library__covered')
     expect(status.text()).toBe(en['media.selection.cleared'])
   })
 
-  it('gives the picker selection bar the place of the path and count and keeps search and view switch', async () => {
+  it('puts the picker selection bar above the pager and keeps path, count, search and view switch', async () => {
     serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } })
     const wrapper = await mountLibrary({ pick: true, multiple: true })
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
     await wrapper.get('[data-test="file-f1"]').trigger('click')
 
-    const lead = wrapper.get('.media-toolbar__lead')
-    expect(lead.find('.media-selection-bar').exists()).toBe(true)
-    expect(lead.get('.media-toolbar__context').classes()).toContain('media-toolbar__context--covered')
-    expect(lead.get('.media-toolbar__context').attributes('inert')).toBeDefined()
-    expect(lead.get('.media-toolbar__context').find('.media-pathbar').exists()).toBe(true)
-    expect(wrapper.get('.media-toolbar').classes()).not.toContain('media-library__covered')
+    expect(bar(wrapper).element.nextElementSibling).toBe(wrapper.get('.list__pager').element)
+    expect(wrapper.get('.media-toolbar__context').attributes('inert')).toBeUndefined()
+    expect(wrapper.find('.media-toolbar__lead .media-pathbar').exists()).toBe(true)
     expect(wrapper.find('.media-toolbar__search').exists()).toBe(true)
+    expect(wrapper.find('.media-pick-bar').exists()).toBe(true)
+  })
+
+  it('offers select all, then the delete as a danger action, in words at every width', async () => {
+    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } })
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
+
+    await checkbox(wrapper, 'a.jpg').setValue(true)
+
+    const buttons = bar(wrapper).findAll('button')
+    expect(buttons.map((b) => b.text() || b.attributes('aria-label'))).toEqual([text('media.selection.selectAllOnPage', { n: 2 }), en['mediaDetail.open'], en['media.selection.delete'], en['media.selection.clear']])
+    expect(barButton(wrapper, en['media.selection.delete'])?.classes()).toContain('ui-button--danger')
+    expect(bar(wrapper).find('.ui-button__hideable').exists()).toBe(false)
   })
 
   it('toggles a folder on click while anything is selected instead of opening it', async () => {

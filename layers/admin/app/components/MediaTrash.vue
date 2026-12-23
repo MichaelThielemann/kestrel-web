@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
+import type { BulkAction } from '../utils/bulk-actions'
 import { countMessage } from '../utils/media-removal'
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
@@ -43,6 +44,11 @@ function onClear() {
   focus.cleared()
 }
 
+const actions = computed<BulkAction[]>(() => [
+  ...(trash.canRestore.value ? [{ key: 'restore', label: t('media.trash.restore'), icon: 'rotate-ccw' as const, run: () => onRestore(selectedIds.value) }] : []),
+  ...(trash.canPurge.value ? [{ key: 'purge', label: t('media.trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
+])
+
 useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onClear)
 </script>
 
@@ -54,22 +60,19 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       </template>
     </KestrelAdminBar>
     <p class="media-trash__lede">{{ t('media.trash.lede') }}</p>
-    <div v-if="total > 0" class="media-trash__bar">
-      <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" @clear="onClear">
-        <KestrelUiButton v-if="trash.canRestore.value" size="sm" variant="ghost" icon="rotate-ccw" :disabled="busy" @click="onRestore(selectedIds)">{{ t('media.trash.restore') }}</KestrelUiButton>
-        <KestrelUiButton v-if="trash.canPurge.value" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="onPurge(selectedIds)">{{ t('media.trash.purge') }}</KestrelUiButton>
-      </KestrelUiBulkBar>
-      <KestrelUiButton v-else-if="trash.canEmpty.value" size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
+    <div v-if="total > 0 && trash.canEmpty.value" class="media-trash__bar">
+      <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
     </div>
     <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="!loading && !items.length" icon="trash" :title="t('media.trash.empty')" />
-    <div v-else class="media-trash__table">
+    <KestrelUiTableScroll v-else class="media-trash__table" :label="t('media.trash.title')">
       <KestrelMediaTrashTable
         :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
         :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now" :in-use="inUse"
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />
-    </div>
+    </KestrelUiTableScroll>
+    <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" :actions="actions" @clear="onClear" />
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelMediaDeleteDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
@@ -98,7 +101,5 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 }
 .media-trash__bar {
   @include mixins.list-bar;
-  min-height: calc(var(--k-h-control) + 2 * var(--k-space-4) + var(--k-line));
 }
-.media-trash__table { overflow-x: auto; }
 </style>

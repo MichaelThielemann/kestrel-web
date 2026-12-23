@@ -232,7 +232,7 @@ describe('MediaLibrary upload status', () => {
       await nextTick()
     }
     await press({ key: 'a', ctrlKey: true })
-    expect(wrapper.find('.media-selection-bar').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(false)
 
     await wrapper.get(`input[aria-label="${en['media.selection.selectItem'].replace('{name}', 'listed.pdf')}"]`).setValue(true)
     await press({ key: 'Delete' })

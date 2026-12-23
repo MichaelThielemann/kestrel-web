@@ -154,7 +154,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
   <div ref="root" class="media-toolbar" :class="{ 'media-toolbar--split': split }">
     <div class="media-toolbar__row">
       <div class="media-toolbar__lead">
-        <div class="media-toolbar__context" :class="{ 'media-toolbar__context--covered': $slots.selection }" :inert="$slots.selection ? true : undefined">
+        <div class="media-toolbar__context">
           <slot name="path" />
           <KestrelUiTooltip :disabled="!summaryClipped" touch>
             <span ref="summary" class="media-toolbar__summary" :tabindex="summaryClipped ? 0 : undefined">
@@ -164,7 +164,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
             <template #content>{{ summaryText }}</template>
           </KestrelUiTooltip>
         </div>
-        <slot name="selection" />
       </div>
 
       <KestrelMediaFilterControls v-if="!folded && TYPE_FILTER_OPTIONS.length" :show="['type']" v-bind="filterProps" />
@@ -232,10 +231,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
     flex: 999 1 14rem;
     min-inline-size: 0;
 
-    > * {
-      grid-area: 1 / 1;
-      min-inline-size: 0;
-    }
+    > * { min-inline-size: 0; }
   }
 
   &--split &__lead {
@@ -249,10 +245,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
     > :deep(*) {
       min-inline-size: 0;
-    }
-
-    &--covered {
-      opacity: 0;
     }
   }
 

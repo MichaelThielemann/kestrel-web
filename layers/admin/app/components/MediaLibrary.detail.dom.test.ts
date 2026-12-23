@@ -312,11 +312,10 @@ describe('the library while the column shows the selected file', () => {
     const wrapper = await mountLibrary()
     await wrapper.get('[data-test="file-f1"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
-    expect(wrapper.find('.media-selection-bar').exists()).toBe(false)
-    expect(wrapper.get('.media-library__tools .media-toolbar').classes()).not.toContain('media-library__covered')
+    expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(false)
 
     await wrapper.get('input[aria-label="Select b.jpg"]').setValue(true)
-    await vi.waitFor(() => expect(wrapper.find('.media-selection-bar').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(true))
     expect(wrapper.get('[data-test="media-detail-empty"]').text()).toBe('2 selected')
   })
 

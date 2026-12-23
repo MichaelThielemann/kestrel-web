@@ -1767,9 +1767,8 @@
   sets the header tools off.
 - The media library is a white surface with one toolbar row over the listing: path, count, search, filters and view
   switch. Where the column is too narrow for them, type, usage and sorting sit in a "Filter" menu that counts the
-  active filters. The view switch shows icons only. In the multi-pick the selection bar takes the place of path and
-  count. `MediaFilterControls.vue` is new, the path bar sits inside `.media-toolbar`, and `ButtonGroup.vue` has a prop
-  `iconOnly`.
+  active filters. The view switch shows icons only. `MediaFilterControls.vue` is new, the path bar sits inside
+  `.media-toolbar`, and `ButtonGroup.vue` has a prop `iconOnly`.
 - The media trash sits flush like the other trash views, the table view of the media library has no padding around it,
   and the open folder list of the path bar has the strong border.
 - The table of a media trash with many files scrolls inside itself, so the way back, the actions, the column head and
@@ -1778,8 +1777,9 @@
   that only images are listed (`mediaToolbar.imageCount*`, `videoCount*`, `otherCount*` and `countInAllFolders` are
   new).
 - A long folder name in the media table no longer widens the table past a phone's screen.
-- The accent bar of a selected row is straight over its full height: the SCSS mixin `selected-mark` squares the two left
-  corners, and the media folder tree uses it.
+- The media library, its trash and the multi-file picker use `KestrelUiBulkBar` at the bottom above the pager, so
+  ticking a file moves nothing. It no longer takes the place of the toolbar, or of the path and count in the picker, and
+  "Empty trash" stays above the list. Its buttons are labelled at every width, and their tooltips show the key only.
 - A media listing that a type or use filter empties says which filter did it and offers "Reset filters"
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,

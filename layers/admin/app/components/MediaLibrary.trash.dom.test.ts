@@ -128,7 +128,7 @@ async function select(wrapper: VueWrapper, name: string) {
 }
 
 function barButton(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('.media-selection-bar button').find((b) => b.text() === label)
+  return wrapper.findAll('[data-test="media-selection-bar"] button').find((b) => b.text() === label)
 }
 
 const dialog = () => document.body.querySelector('.ui-dialog__content')

@@ -32,7 +32,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 </script>
 
 <template>
-  <KestrelUiTable class="media-trash-table">
+  <KestrelUiTable class="media-trash-table" folds="sm">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox standalone :model-value="allSelected" :indeterminate="headerIndeterminate" :aria-label="t('media.selection.selectAllPage')"

@@ -180,7 +180,7 @@ async function select(wrapper: VueWrapper, name: string) {
   await box.setValue(true)
 }
 
-const barButton = (wrapper: Pick<VueWrapper, 'findAll'>, label: string) => wrapper.findAll('.media-selection-bar button').find((b) => b.text() === label || b.attributes('aria-label') === label)
+const barButton = (wrapper: Pick<VueWrapper, 'findAll'>, label: string) => wrapper.findAll('[data-test="media-selection-bar"] button').find((b) => b.text() === label || b.attributes('aria-label') === label)
 const dialog = () => document.body.querySelector('.ui-dialog__content')
 const dialogButton = (label: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((b) => b.textContent?.trim() === label)
 const toast = (message: string) => useToast().items.find((item) => item.message === message)
@@ -316,7 +316,7 @@ describe('MediaLibrary focus after a removal', () => {
     boundaryCast<HTMLElement>(button?.element, 'dom').focus()
     await button?.trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.find('.media-selection-bar').exists()).toBe(false))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(false))
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-test="file-f2"]').element))
   })
 
@@ -671,7 +671,7 @@ describe('MediaLibrary selection keys in the bar and the folders', () => {
     boundaryCast<HTMLElement>(clear?.element, 'dom').focus()
     await key(boundaryCast<HTMLElement>(clear?.element, 'dom'), { key: 'Escape' })
 
-    expect(wrapper.find('.media-selection-bar').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(false)
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-test="file-f1"]').element))
   })
 
@@ -683,7 +683,7 @@ describe('MediaLibrary selection keys in the bar and the folders', () => {
 
     await key(boundaryCast<HTMLElement>(barButton(wrapper, en['media.selection.clear'])?.element, 'dom'), { key: 'a', ctrlKey: true })
 
-    expect(wrapper.get('.media-selection-bar .ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(wrapper.get('[data-test="media-selection-bar"] .ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
   })
 
   it('opens a folder with Enter while something is selected', async () => {
