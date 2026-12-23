@@ -556,7 +556,6 @@
 - `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
-- The media library shows the progress of the listed images that are still being rendered, also after a reload. The crop
 - The media library shows the progress of the listed images that are still being rendered, in the grid and in the table,
   also after a reload. The crop
   editor says that the crop is saved while it waits, and its notice of a slow rendering stays until it is dismissed.
