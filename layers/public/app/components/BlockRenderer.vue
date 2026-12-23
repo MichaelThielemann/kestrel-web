@@ -5,7 +5,7 @@ import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
 import type { BlockNode } from '#kestrel-core/app/types/api'
 import { blockMarkerAttrs } from '../utils/block-marker'
-import { reportUnknownBlocks } from '../utils/render-problems'
+import { blockPosition, reportUnknownBlocks } from '../utils/render-problems'
 
 const props = defineProps<{
   nodes: BlockNode[]
@@ -19,12 +19,14 @@ const props = defineProps<{
   errorLang?: string
   hiddenLabel?: string
   hiddenLang?: string
+
+  within?: string
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
 const shown = computed(() => (props.editable ? props.nodes : withoutHiddenBlocks(props.nodes)))
 
-if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComponents, useRoute().path)
+if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComponents, useRoute().path, props.within)
 
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
@@ -92,7 +94,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   >
     <span v-if="isSelected(node) && selectedLabel" :ref="(el) => placeName(node.id ?? String(i), el)" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
-    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
+    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
           <BlockRenderer
@@ -106,6 +108,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
             :error-lang="errorLang"
             :hidden-label="hiddenLabel"
             :hidden-lang="hiddenLang"
+            :within="`${blockPosition(i, within)}.${String(name)}`"
             @select="emit('select', $event)"
           />
         </template>

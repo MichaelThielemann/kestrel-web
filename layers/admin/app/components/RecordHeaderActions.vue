@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FailedBlockName } from '../utils/render-failure'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { MenuItem } from './ui/Menu.vue'
@@ -37,6 +38,7 @@ const props = defineProps<{
   redirected?: string | null
   deliveryWait: 'pending' | 'overdue' | 'retrying' | null
   locale?: string
+  blockName?: FailedBlockName
   publicUrl: string
   gone?: boolean
   canRecreate?: boolean
@@ -305,6 +307,7 @@ function onOverflowSelect(value: string) {
         :redirected="redirected"
         :delivery-wait="deliveryWait"
         :locale="locale"
+        :block-name="blockName"
         :public-url="publicUrl"
       />
       <slot v-if="wraps" name="status" />

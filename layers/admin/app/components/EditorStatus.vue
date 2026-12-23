@@ -2,11 +2,11 @@
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
 import EditorStatusDetail from './EditorStatusDetail.vue'
-import { renderProblemsCount } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { deliveryReference } from '../utils/delivery-reference'
 import { isRetrying } from '../utils/delivery-retry'
 import { nextStepText, overdueText } from '../actions/steps/delivery'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { renderFailureNote, type FailedBlockName } from '../utils/render-failure'
 import { withheldStatus } from '../utils/withheld-messages'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -39,6 +39,8 @@ const props = defineProps<{
   deliveryWait?: 'pending' | 'overdue' | 'retrying' | null
 
   locale?: string
+
+  blockName?: FailedBlockName
 
   publicUrl?: string
 
@@ -182,12 +184,7 @@ const publishedAtLabel = computed(() => {
 const deliveryEntry = computed<DeliveryEntry | null>(() => props.delivery?.find((d) => d.locale === props.locale) ?? null)
 const online = computed(() => deliveryEntry.value?.state === 'live' || (deliveryEntry.value?.state === 'error' && !!deliveryEntry.value.publishedAt))
 
-const renderProblemsNote = (entry: DeliveryEntry): string | undefined => {
-  const count = renderProblemsCount(entry.error)
-  if (count === undefined) return undefined
-  const blocks = count === 1 ? t('editorStatus.live.renderProblem') : t('editorStatus.live.renderProblems', { count: String(count) })
-  return `${blocks} ${t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')}`
-}
+const renderProblemsNote = (entry: DeliveryEntry): string | undefined => renderFailureNote(t, entry, props.blockName)
 
 const visitorsNote = (entry: DeliveryEntry): string => t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
 const nextStep = (): string => nextStepText(t, capabilities.has('publishAllPages'))
@@ -239,8 +236,9 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected', { path: props.redirected }) }
   if (entry.state !== 'draft' && entry.staleFailed)
   {
-    const reference = deliveryReference(entry.staleError)
-    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), note: `${visitorsNote(entry)} ${nextStep()}`, ...(reference === undefined ? {} : { reference }) }
+    const problems = renderProblemsNote({ ...entry, error: entry.staleError ?? entry.error })
+    const reference = problems === undefined ? deliveryReference(entry.staleError) : undefined
+    return { tone: 'red', word: t('editorStatus.word.staleFailed'), detail: t('editorStatus.delivery.staleFailed'), note: `${problems ?? visitorsNote(entry)} ${nextStep()}`, ...(reference === undefined ? {} : { reference }) }
   }
   if (entry.state === 'error') {
     const problems = renderProblemsNote(entry)

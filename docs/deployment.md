@@ -2012,7 +2012,8 @@ request:
   described in kestrel's
   [pipeline docs](https://github.com/MichaelThielemann/kestrel/blob/main/docs/pipelines.md) under
   `events.relay`. Without `eventsQueue`, `events-direct` always delivers inline.
-- A render that fails keeps the page's previous output and is retried, except after a failed blob write: the formats written before it, and a page whose gzip copy could not be written, can already hold the new render while the status reports the error (`delivery-static` README); after the last attempt it counts as
+- A render that leaves out a block or data the page needs counts as failed (see "When a block cannot render" in the
+  consuming guide). A render that fails keeps the page's previous output and is retried, except after a failed blob write: the formats written before it, and a page whose gzip copy could not be written, can already hold the new render while the status reports the error (`delivery-static` README); after the last attempt it counts as
   failed under System → Delivery, which offers **Retry failed re-renders**. A render that hangs is given up
   after `dependencies.renderTimeoutSeconds` (60 s); `renderer-nuxt` ends its fetch after `fetchTimeoutMs`
   (65 s), so raise both together.

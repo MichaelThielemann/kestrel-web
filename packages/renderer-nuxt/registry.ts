@@ -1,11 +1,17 @@
 
+import type { RenderProblem } from "./static-marker.ts";
+
 export interface NuxtBuildAssets {
   dir: string;
   paths: string[];
 }
 
 export interface NuxtTarget {
-  fetch: (path: string) => Promise<Response>;
+  /**
+   * Fetches `path` from the app in the same process. For a page the renderer passes `onProblem`, which the app calls for
+   * each part the server render leaves out; what it reports reaches the stored status, never a response.
+   */
+  fetch: (path: string, onProblem?: (problem: RenderProblem) => void) => Promise<Response>;
 
   dev?: boolean;
   baseURL?: string;

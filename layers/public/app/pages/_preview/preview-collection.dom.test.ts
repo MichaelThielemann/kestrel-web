@@ -2,7 +2,18 @@ import { defineComponent, h } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PreviewPage from './[key].vue'
+import BlockRenderer from '../../components/BlockRenderer.vue'
 import { previewStorageKey } from '#kestrel-core/app/utils/preview-channel'
+
+vi.mock('#kestrel/blocks', async (importOriginal) => {
+  const real = await importOriginal<typeof import('#kestrel/blocks')>()
+  const boom = {
+    setup() {
+      throw new Error('props.items is undefined')
+    },
+  }
+  return { ...real, blockComponents: { ...real.blockComponents, boom } }
+})
 
 const Blog = defineComponent({
   props: { document: { type: Object, required: true }, collection: { type: String, required: true } },
@@ -75,6 +86,32 @@ describe('the preview of a mounted collection\'s document', () => {
       expect(wrapper.findAll('.block-marker--hidden')).toHaveLength(3)
       expect(wrapper.get('.block-marker--hidden .block-marker__hidden').text()).toBe('Hidden')
       expect(wrapper.text()).not.toContain('hidden blocks are not shown')
+    })
+  })
+
+  describe('a block that fails to render', () => {
+    const Mounted = defineComponent({
+      props: { document: { type: Object, required: true } },
+      setup: (props) => () => h(BlockRenderer, { nodes: Reflect.get(props.document, 'body') }),
+    })
+    const error = 'Block could not be rendered: props.items is undefined'
+
+    async function errorsAt(route: string, extra: Record<string, unknown> = {}): Promise<string[]> {
+      const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [{ id: 'a', type: 'boom', props: {} }], seo: null, layout: null }
+      sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en', ...extra }))
+      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      const wrapper = await mountSuspended(PreviewPage, { route, global: { components: { Blog: Mounted } } })
+      await vi.waitFor(() => expect(wrapper.find('.block-marker').exists()).toBe(true))
+      return wrapper.findAll('.block-marker__error').map((mark) => mark.text())
+    }
+
+    it.each([
+      ['the editor canvas', '/_preview/b1?embed=1', {}],
+      ['the preview tab', '/_preview/b1', {}],
+      ['a stored version', '/_preview/b1?embed=1', { readOnly: true }],
+      ['the view of a mounted collection', '/_preview/b1', { collection: 'blog' }],
+    ])('is marked with its error in %s', async (_name, route, extra) => {
+      expect(await errorsAt(route, extra)).toEqual([error])
     })
   })
 

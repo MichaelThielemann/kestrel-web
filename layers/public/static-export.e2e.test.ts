@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -7,10 +7,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 import { unflatten } from "devalue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { renderFailureOf } from "@michaelthielemann/kestrel-renderer-nuxt/static-marker";
 import { Api } from "../../e2e/support/api";
 
 const ENABLED = process.env.KESTREL_STATIC_E2E === "1";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const FAULTY_LAYER = join(REPO_ROOT, "e2e", "fixtures", "faulty-layer");
 const OUTPUT = join(REPO_ROOT, "playground", ".output");
 const BOOT_TIMEOUT_MS = 120_000;
 const SUITE_TIMEOUT_MS = 1_200_000;
@@ -128,6 +130,7 @@ async function until(what: string, check: () => boolean): Promise<void> {
 }
 
 const prose = (id: string, html: string) => ({ id, type: "prose", props: { body: html } });
+const faulty = (id: string, fault: string, slots?: Record<string, Json[]>): Json => ({ id, type: "faulty", props: { fault, text: `BLOCK-${fault}` }, ...(slots === undefined ? {} : { slots }) });
 const image = (id: string, media: unknown, alt: string) => ({ id, type: "image", props: { image: String(media), alt } });
 const internal = (label: string, id: unknown) => ({ label, link: { type: "internal", collection: "pages", id: String(id) } });
 
@@ -261,7 +264,7 @@ const mtime = (file: string): number | null => (existsSync(file) ? statSync(file
 
 describe.skipIf(!ENABLED)("a static export of the playground", () => {
   beforeAll(() => {
-    const built = spawnSync("pnpm", ["build"], { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: productionEnv({}) });
+    const built = spawnSync("pnpm", ["build"], { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: productionEnv({ KESTREL_E2E_LAYER_DIR: FAULTY_LAYER }) });
     if (built.status !== 0) throw new Error(`nuxt build failed\n${built.stdout}\n${built.stderr}`);
     buildId = String(record(JSON.parse(readFileSync(join(OUTPUT, "public", "_nuxt", "builds", "latest.json"), "utf8")), "latest.json").id);
     expect(buildId).toMatch(/^[0-9a-f-]{36}$/);
@@ -287,6 +290,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
           NITRO_HOST: "127.0.0.1",
           KESTREL_DATA_DIR: join(workDir, "data"),
           KESTREL_MIGRATIONS: "apply",
+          KESTREL_E2E_FAULT_FILE: join(workDir, "source-down"),
           KESTREL_PLAYGROUND_EVENTS_QUEUE: mode === "queue" ? "1" : "0",
         }),
       });
@@ -470,5 +474,112 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       await settled(admin(), mode);
       expect(existsSync(file)).toBe(false);
     }, 180_000);
+
+    describe("a page whose render leaves a part out", () => {
+      const NULL_READ = "Cannot read properties of undefined (reading 'text')";
+      const html = (path: string) => (existsSync(page(path)) ? readFileSync(page(path), "utf8") : "");
+      const create = async (slug: string, body: Json[], extra: Json = {}): Promise<string> => String((await admin().call("POST", "/pages", { locale: "de", slug, title: slug, status: "published", body, ...extra })).id);
+      const change = (id: string, body: Json) => admin().write("PATCH", `/pages/${id}`, { locale: "de", ...body });
+      const deliveryOf = async (id: string): Promise<Json> => {
+        const answer = await admin().call("GET", `/admin/publish-status/pages/${id}`);
+        return record(Array.isArray(answer.items) ? answer.items[0] : undefined, `the delivery of ${id}`);
+      };
+      const inState = async (id: string, state: string): Promise<Json> => {
+        for (let attempt = 0; attempt < 480; attempt += 1) {
+          const answer = await admin().call("GET", `/admin/publish-status/pages/${id}`);
+          if (Array.isArray(answer.items) && isRecord(answer.items[0]) && answer.items[0].state === state) return answer.items[0];
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+        throw new Error(`${id} did not reach the state ${state}: ${JSON.stringify(await deliveryOf(id))}`);
+      };
+      const nested = (left: Json[]): Json => ({ id: "c", type: "columns", props: {}, slots: { left, right: [prose("r", "<p>RIGHT</p>")] } });
+
+      it.each<[string, Json[], string, string]>([
+        ["a block whose setup throws", [faulty("f", "setup")], "2, id f", "fault setup"],
+        ["a block whose template throws", [faulty("f", "template")], "2, id f", NULL_READ],
+        ["a block whose server prefetch rejects", [faulty("f", "prefetch")], "2, id f", "fault prefetch"],
+        ["an async component that does not load", [faulty("f", "loader")], "2, id f", "fault loader"],
+        ["a component inside a block", [faulty("f", "child")], "2, id f", NULL_READ],
+        ["an async component inside a block", [faulty("f", "asyncChild")], "2, id f", "fault async setup"],
+        ["a block in a slot", [nested([prose("l", "<p>LEFT</p>"), faulty("f", "template")])], "2.left.2, id f", NULL_READ],
+      ])("keeps the file, the search entry and names the block for %s, while a visitor gets the page without it", async (name, blocks, place, cause) => {
+        const slug = `fault-${name.replaceAll(" ", "-")}`;
+        const path = `/${slug}`;
+        const id = await create(slug, [prose("a", "<p>BEFORE</p>")]);
+        await until("the first export", () => html(path).includes("BEFORE") && searchText(path)?.includes("BEFORE") === true);
+        await settled(admin(), mode);
+        const kept = html(path);
+
+        await change(id, { body: [prose("a", "<p>AFTER</p>"), ...blocks, prose("z", "<p>LAST</p>")] });
+        const status = await inState(id, "error");
+        expect(status.error).toContain(`${path}: Block "faulty" (position ${place}) failed to render: ${cause}; fix the block or remove it`);
+        expect(status.error).not.toMatch(/\.mjs|\n\s+at /);
+        expect(html(path)).toBe(kept);
+        expect(searchText(path)).toContain("BEFORE");
+
+        const visitor = await fetch(`${base}${path}`);
+        const shown = await visitor.text();
+        expect(visitor.status).toBe(200);
+        expect(visitor.headers.get("x-kestrel-render-problems")).toBe("1");
+        const main = /<main[\s\S]*<\/main>/.exec(shown)?.[0] ?? "";
+        expect(main).toContain("AFTER");
+        expect(main).toContain("LAST");
+        expect(main).not.toContain("block-faulty");
+        expect(shown).not.toContain(cause);
+        for (const [header, value] of visitor.headers) expect(`${header}: ${value}`).not.toContain("fault");
+
+        await change(id, { body: [prose("a", "<p>AFTER</p>")] });
+        await until("the export of the corrected page", () => html(path).includes("AFTER"));
+        expect(await inState(id, "live")).toMatchObject({ error: null });
+      }, 180_000);
+
+      it("writes no file and no search entry for a first publish that fails", async () => {
+        const id = await create("fault-first", [prose("a", "<p>FIRST</p>"), faulty("f", "setup")]);
+        expect(await inState(id, "error")).toMatchObject({ path: null, publishedAt: null });
+        expect(existsSync(page("/fault-first"))).toBe(false);
+        expect(searchText("/fault-first")).toBeNull();
+        await change(id, { status: "draft" });
+        await settled(admin(), mode);
+      }, 180_000);
+
+      it("names a failure outside the blocks and keeps the file", async () => {
+        const id = await create("fault-layout", [prose("a", "<p>BEFORE</p>")]);
+        await until("the first export", () => html("/fault-layout").includes("BEFORE"));
+        await settled(admin(), mode);
+        await change(id, { layout: "faulty", body: [prose("a", "<p>AFTER</p>")] });
+        expect((await inState(id, "error")).error).toContain(`/fault-layout: Page failed to render outside its blocks: ${NULL_READ}; fix the layout or the component that throws`);
+        expect(html("/fault-layout")).toContain("BEFORE");
+        await change(id, { status: "draft" });
+        await settled(admin(), mode);
+      }, 180_000);
+
+      it("publishes a page whose block handles its own failed request", async () => {
+        const id = await create("fault-handled", [faulty("f", "handled")]);
+        await until("the export", () => html("/fault-handled").includes("BLOCK-handled"));
+        expect(await inState(id, "live")).toMatchObject({ error: null });
+      }, 180_000);
+
+      it("keeps every page when a shared block breaks in a full re-render, names it on each, and recovers without a change once its source answers", async () => {
+        const slugs = ["fault-shared-1", "fault-shared-2", "fault-shared-3"];
+        const ids: string[] = [];
+        for (const slug of slugs) ids.push(await create(slug, [prose("a", `<p>${slug}</p>`), faulty("f", "source")]));
+        await until("the exports", () => slugs.every((slug) => html(`/${slug}`).includes("BLOCK-source")));
+        await settled(admin(), mode);
+        const kept = slugs.map((slug) => html(`/${slug}`));
+
+        const down = join(workDir ?? "", "source-down");
+        writeFileSync(down, "");
+        await admin().call("POST", "/admin/publish-all/pages");
+        for (const id of ids) {
+          const { error } = await inState(id, "error");
+          expect(renderFailureOf(String(error))?.blocks).toEqual([{ kind: "error", type: "faulty", id: "f", position: "2" }]);
+          expect(error).toContain("connect ECONNREFUSED");
+        }
+        expect(slugs.map((slug) => html(`/${slug}`))).toEqual(kept);
+
+        rmSync(down);
+        for (const id of ids) expect(await inState(id, "live")).toMatchObject({ error: null });
+      }, 400_000);
+    });
   });
 });

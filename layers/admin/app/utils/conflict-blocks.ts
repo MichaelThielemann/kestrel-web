@@ -43,7 +43,8 @@ function displayName(defs: Record<string, SerializedBlock>, lang: string, node: 
   return blockDisplayName(row, defs[node.type], lang)
 }
 
-function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace, storedType?: string): string {
+/** A block as the editor names it, by its display name and its place; `storedType` for a block whose type differs in the stored version. */
+export function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace, storedType?: string): string {
   const block = storedType === undefined ? displayName(defs, lang, node, alias) : typesName(t, lang, defs, node, alias, storedType)
   if (!place.parent) return t('editor.conflictBlockLabel', { block, position: place.position })
   const { node: parentNode, alias: parentAlias, slot } = place.parent

@@ -3,7 +3,7 @@ import { rendererContractTests } from "@michaelthielemann/kestrel-contracts/rend
 import { expectErr, expectOk } from "@michaelthielemann/kestrel-contracts/testing/result";
 import { createRendererNuxt, type Config } from "./impl.ts";
 import type { NuxtTarget } from "./registry.ts";
-import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderProblemsCount } from "./static-marker.ts";
+import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderFailureOf, type RenderProblem } from "./static-marker.ts";
 
 const config: Config = { assets: true };
 
@@ -299,57 +299,79 @@ describe("renderer/nuxt", () => {
     expect(expectErr(result, "RENDER_FAILED").message).toMatch(/_payload\.json|separate file/);
   });
 
-  it("fetches the page and every asset with the path as its only argument, so no request data reaches the render", async () => {
+  it("fetches the page with the path and a reporter and every asset with the path alone, so no request data reaches the render", async () => {
     const fetch = vi.fn(stub().fetch);
     const target = stub({ fetch, buildAssets: { dir: "/_nuxt/", paths: ["a.js", "logo.svg"] } });
     renderedOutput(await createRendererNuxt(config, () => target).render(input));
     expect(fetch).toHaveBeenCalledTimes(3);
     for (const call of fetch.mock.calls) {
-      expect(call).toHaveLength(1);
-      expect(typeof call[0]).toBe("string");
+      const [path, onProblem, ...rest] = call;
+      expect(typeof path).toBe("string");
+      expect(typeof onProblem).toBe(path === "/kontakt" ? "function" : "undefined");
+      expect(rest).toEqual([]);
     }
   });
 });
 
-describe("renderer/nuxt with blocks the render left out", () => {
+describe("renderer/nuxt with parts the render left out", () => {
   const input = { type: "pages", id: "p1", locale: "de", path: "/kontakt", format: "html", document: { id: "p1" } };
 
-  function withProblems(count: string): NuxtTarget {
-    return stub({
-      fetch(path) {
-        if (path.startsWith("/_nuxt/")) return stub().fetch(path);
-        return Promise.resolve(new Response(page(path), { headers: { "content-type": "text/html", [RENDER_PROBLEMS_HEADER]: count } }));
-      },
+  function reporting(problems: RenderProblem[], response = () => new Response(page("/kontakt"), { headers: { "content-type": "text/html", [RENDER_PROBLEMS_HEADER]: String(problems.length) } })) {
+    const fetch = vi.fn((path: string, onProblem?: (problem: RenderProblem) => void) => {
+      if (path.startsWith("/_nuxt/")) return stub().fetch(path);
+      problems.forEach((problem) => onProblem?.(problem));
+      return Promise.resolve(response());
     });
+    return { fetch, target: stub({ fetch }) };
   }
 
-  it("returns RENDER_FAILED naming the number of blocks when failOnRenderProblems is on and the page reports problems", async () => {
-    const result = await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => withProblems("2")).render(input);
-    const failure = expectErr(result, "RENDER_FAILED");
+  it("refuses the page with what failed, where, why and what to do, and fetches no assets for it", async () => {
+    const { fetch, target } = reporting([
+      { kind: "error", type: "hero", id: "b1", position: "1", message: "props.items is undefined" },
+      { kind: "unknown", type: "banner", id: "b2", position: "2.left.1" },
+      { kind: "request", type: 'media "m1"', message: "fetch failed" },
+    ]);
+    const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
+    expect(failure.message).toContain(
+      [
+        '/kontakt: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it',
+        'Block "banner" (position 2.left.1, id b2) has no component in app/blocks/; add the component or remove the block',
+        'Request for media "m1" failed: fetch failed; check the source if the next attempts fail too',
+      ].join("\n"),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the error of a page that failed outside its blocks instead of its status", async () => {
+    const { target } = reporting([{ kind: "page", type: "", message: "nav is undefined" }], () => new Response("error page", { status: 500 }));
+    const failure = expectErr(await createRendererNuxt(config, () => target).render(input), "RENDER_FAILED");
+    expect(failure.message).toContain("/kontakt: Page failed to render outside its blocks: nav is undefined; fix the layout or the component that throws");
+  });
+
+  it("refuses a page that carries only the count, as a target without a reporter sends it", async () => {
+    const fetch: NuxtTarget["fetch"] = (path) =>
+      path.startsWith("/_nuxt/") ? stub().fetch(path) : Promise.resolve(new Response(page(path), { headers: { "content-type": "text/html", [RENDER_PROBLEMS_HEADER]: "2" } }));
+    const failure = expectErr(await createRendererNuxt(config, () => stub({ fetch })).render(input), "RENDER_FAILED");
     expect(failure.message).toContain("/kontakt");
     expect(failure.message).toContain("2 part(s) of the page");
-    expect(renderProblemsCount(failure.message)).toBe(2);
+    expect(renderFailureOf(failure.message)).toEqual({ blocks: [], outside: false, others: 2 });
   });
 
-  it("still reads the count from the wording older exports stored", () => {
-    const stored = "renderer/nuxt: /kontakt rendered without 3 block(s) that threw or have no component in app/blocks/; the server log names them";
-    expect(renderProblemsCount(stored)).toBe(3);
+  it("keeps a redirect and an answer of 410 withheld and an answer of 503 repeatable, whatever the render reported", async () => {
+    const problems: RenderProblem[] = [{ kind: "error", type: "hero", position: "1", message: "boom" }];
+    const answer = (response: () => Response) => createRendererNuxt(config, () => reporting(problems, response).target).render(input);
+    expect(expectOk(await answer(() => new Response(null, { status: 301, headers: { location: "/neu" } })))).toMatchObject({ kind: "withheld", reason: "redirected" });
+    expect(expectOk(await answer(() => new Response("gone", { status: 410 })))).toMatchObject({ kind: "withheld", reason: "gone" });
+    expectErr(await answer(() => new Response("busy", { status: 503 })), "TRANSIENT");
   });
 
-  it("reads no block count from any other reason", () => {
-    expect(renderProblemsCount("renderer/nuxt: /kontakt responded 404")).toBeUndefined();
-    expect(renderProblemsCount(null)).toBeUndefined();
-  });
-
-  it("returns the page as before when failOnRenderProblems is off or left out", async () => {
-    for (const options of [{ assets: true, failOnRenderProblems: false }, { assets: true }]) {
-      const out = renderedOutput(await createRendererNuxt(options, () => withProblems("1")).render(input));
-      expect(out.data).toContain(`${DELIVERY_ATTRIBUTE}="${STATIC_DELIVERY}"`);
-    }
-  });
-
-  it("returns the page when failOnRenderProblems is on and the page reports no problem", async () => {
-    renderedOutput(await createRendererNuxt({ assets: true, failOnRenderProblems: true }, () => stub()).render(input));
+  it("renders the next attempt when the cause is gone", async () => {
+    const problems: RenderProblem[] = [{ kind: "error", type: "feed", position: "1", message: "connect ECONNREFUSED" }];
+    const response = () => new Response(page("/kontakt"), { headers: { "content-type": "text/html" } });
+    const renderer = createRendererNuxt(config, () => reporting(problems, response).target);
+    expectErr(await renderer.render(input), "RENDER_FAILED");
+    problems.length = 0;
+    renderedOutput(await renderer.render(input));
   });
 });
 

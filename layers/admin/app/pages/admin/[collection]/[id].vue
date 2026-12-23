@@ -14,6 +14,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useRecordDelete } from '#kestrel-admin/composables/useRecordDelete'
 import { useRecordHistory } from '#kestrel-admin/composables/useRecordHistory'
+import { useFailedBlockName } from '#kestrel-admin/composables/useFailedBlockName'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
@@ -127,6 +128,7 @@ const { duplicating, canDuplicate: canDuplicateRecord, duplicate } = useDuplicat
 })
 const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && !publishBlocked.value)
 
+const blockName = useFailedBlockName(() => editorRef.value)
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const recordRoot = ref<HTMLElement | null>(null)
@@ -214,6 +216,7 @@ async function toList() {
         :redirected="editorRef?.redirected ?? null"
         :delivery-wait="editorRef?.deliveryWait ?? null"
         :locale="editorRef?.locale"
+        :block-name="blockName"
         :public-url="publicUrl"
         :gone="editorRef?.gone ?? false"
         :can-recreate="editorRef?.canRecreate ?? false"

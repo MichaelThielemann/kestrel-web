@@ -24,8 +24,8 @@ markup has no `<html>` element, no `<script id="__NUXT_DATA__">` payload, a payl
 keeps its payload in a separate `_payload.json`, as an `isr` or `cache` route rule does). Such a page
 could not hydrate on a static host; `delivery-static` keeps the previous output.
 
-**The render is anonymous.** `NuxtTarget.fetch` takes the path and nothing else, and the renderer
-passes no request data — no cookie, no `Authorization`, no forwarded header — whatever request
+**The render is anonymous.** `NuxtTarget.fetch` takes the path and, for a page, a function that is told what the
+render leaves out, and the renderer passes no request data — no cookie, no `Authorization`, no forwarded header — whatever request
 triggered the publish. The page is rendered exactly as an anonymous visitor would see it, so the
 exported HTML and its payload hold only what the public may read.
 
@@ -53,7 +53,7 @@ import buildAssets from "#kestrel/build-assets";
 
 export default defineNitroPlugin((nitro) => {
   setNuxtRenderer({
-    fetch: (path) => nitro.localFetch(path),
+    fetch: (path, onProblem) => nitro.localFetch(path, { context: { onProblem } }),
     dev: import.meta.dev,
     baseURL: "/",
     buildAssets: { dir: "/_nuxt/", paths: buildAssets },
@@ -74,9 +74,15 @@ fetched 16 at a time and stay in memory for the life of the process.
 parts out: a block that threw while rendering, a stored block type without a component in `app/blocks/`, or data
 that failed to load (a media item or the site settings answering with an error other than 404).
 Its value is the number of such parts and nothing else; the server log names each one and the page path.
-With `failOnRenderProblems: true` the renderer answers such a page with `RENDER_FAILED`, so `delivery-static`
-keeps the previous export and records the error, and the editor sees the publish fail. Without it (the
-default) the page is exported without those blocks.
+
+The renderer answers such a page with `RENDER_FAILED`, so `delivery-static` keeps the previous export, records the
+error and repeats the render by its own rules. What failed reaches the renderer through the second argument of
+`NuxtTarget.fetch`: the app calls it with a `RenderProblem` for each part it leaves out, and with one of kind `page`
+when the render ended outside the blocks. The message then has one line for each of the first ten problems, with the
+block type, its place, the first line of the error without paths of server files, and what to do
+(`renderProblemsReason()`). A target that ignores the argument is refused by the header alone, and the message names only
+the number. `renderFailureOf()` in `static-marker` reads both back from a stored status. The example above passes the
+function in the `localFetch` context, which stays in the process; the app reads it from `event.node.req.__unenv__`.
 
 **How long a fetch may take.** `fetchTimeoutMs` (a positive integer, `65000` by default) limits the wait for the
 page and for each build asset, response and body together: one that has not arrived after that many milliseconds
@@ -87,15 +93,4 @@ outcome there and only lets the abandoned call end. A project that raises `rende
 `fetchTimeoutMs` with it, to about `renderTimeoutSeconds * 1000 + 5000`; a value below `renderTimeoutSeconds * 1000`
 fails renders `delivery-static` would still wait for.
 
-Config: `assets` (default `true`), `failOnRenderProblems` (default `false`), `fetchTimeoutMs` (default `65000`). A project on kestrel-web's preset
-turns the switch on through `presetModuleConfig()`:
-
-```ts
-const modules = presetModuleConfig({
-  // …
-  overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { failOnRenderProblems: true } },
-});
-```
-
-With the switch on, a block that throws keeps every page that holds it from being published until the block
-or the content is fixed; a page held back keeps pointing at the assets of the build that exported it.
+Config: `assets` (default `true`), `fetchTimeoutMs` (default `65000`).

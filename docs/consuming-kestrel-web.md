@@ -2802,17 +2802,43 @@ path.
 ### When a block cannot render
 
 A block that throws while rendering, and a stored node whose type has no file in `app/blocks/` (a block that
-was renamed, moved into a subfolder or deleted), are left out of the page; the rest of the page renders and
-the response stays `200`. The editor preview shows the error or "unknown block type" in the block's place; a
+was renamed, moved into a subfolder or deleted), are left out of a page that is rendered on request; the rest of the page renders and
+the response stays `200`. A block that throws is left out whole, also when the error comes from its template, from
+`onServerPrefetch`, from an async component or from a component inside it; a block in a slot takes only itself out,
+not the block around it. Every preview shows the error or "unknown block type" in the block's place; a
 visitor sees nothing there. On the server render each such block writes one error line to the server log
-with the block type and the page path, and the page carries the response header `x-kestrel-render-problems`
-with the number of parts of the page left out. The static export publishes such a page as it is, without the blocks,
-unless the renderer's `failOnRenderProblems` switch is on (see `packages/renderer-nuxt/README.md`): then the
-publish fails, the previous export stays, and the editor status turns red.
+with the block type, its place and the page path, and the page carries the response header `x-kestrel-render-problems`
+with the number of parts of the page left out, and nothing else about them.
 
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
 the site settings answer with an error other than `404`, the server log names the item or the settings and the page
-path, the header counts it, and the page renders without the image or the site texts.
+path, the header counts it, and the page renders without the image or the site texts. An error a block handles itself,
+such as the `error` of a `useFetch()` it shows a text for, is no failure.
+
+**The static export refuses such a page.** With the `delivery` feature a render that left anything out counts as failed:
+
+- The exported file stays as it was, and with it the page's text in the search index and in `llms-full.txt`. A page that
+  was never exported is not written, and is listed in none of the index files.
+- The render is repeated like any other failed one (see "Re-rendering in the background" in `docs/deployment.md`), so a block whose
+  data source was down recovers by itself while attempts are left. After the last attempt a change of the page, a new
+  build or **Retry failed re-renders** under System → Delivery starts over.
+- The editor status names up to three blocks with their label, their place in the form and what to do, and says whether
+  the previous version stays online. It never quotes the error message, not to an administrator either.
+- The stored delivery status holds one line per failure, up to ten, with the first line of the error message; paths of
+  server files are taken out. With `eventsQueue`, System → Events shows it on the failed delivery:
+
+  ```text
+  /team: Block "quote" (position 3, id b7) failed to render: Cannot read properties of undefined (reading 'text'); fix the block or remove it
+  Block "banner" (position 4.left.1, id c2) has no component in app/blocks/; add the component or remove the block
+  Request for media "m1" failed: fetch failed; check the source if the next attempts fail too
+  ```
+
+  The position counts the visible blocks from 1; a block in a slot follows its parent and the slot. An error in the
+  layout or in another component outside the blocks reads `Page failed to render outside its blocks: …`; a visitor gets
+  the error page for it.
+- The server log has the full error with its stack.
+
+When an update breaks a block many pages use, all of them keep their exported files, and each one names the block.
 
 The preview's error notice takes its colour from `--color-danger`. kestrel-web's public stylesheet defines it
 for both colour schemes; a site with its own layout tokens, and especially a light-only site, defines
@@ -3332,9 +3358,8 @@ const { data: videoItem } = await useMediaItem(() => props.video, useSiteLocale(
 
 `videoItem` is `null` while no id is set and when the item does not exist (`404`). Any other failure of the read
 sets `error` (`const { data, error } = …`), keeps `data` `null` and, during the server render, counts the page as one
-with a render problem: the response header `x-kestrel-render-problems` carries it, and the static export fails with the
-renderer's `failOnRenderProblems` switch on (see "When a block cannot render"). The page itself still answers `200`
-and renders without the item.
+with a render problem: the response header `x-kestrel-render-problems` carries it, and the static export refuses the
+page (see "When a block cannot render"). A page rendered on request still answers `200` and renders without the item.
 
 Never build the URL from the id yourself (`` `/api/media/${id}/file` ``, say): production serves no `/api`
 route once the page is exported, so the file 404s.

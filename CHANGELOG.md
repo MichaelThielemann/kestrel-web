@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- The static export refuses a page whose server render left something out: a block that threw, a block type without a
+  component in `app/blocks/`, or a media item or the site settings that could not be loaded. The exported file stays as
+  it was, a page never exported is not written, the delivery status turns to failed and the render is repeated by the
+  rules of `delivery-static`. Before, the page went live with a gap over the previous file and its status said live. A
+  project that relied on such pages going live fixes or removes the block first; there is no switch. A page rendered on
+  request still answers `200` without the part. Upgrade rule: none, by hand.
 - The referrer routes (`GET /api/admin/references/to/<collection>` and `.../:id`, for `pages`, `media` and every
   generic multi collection) answer `{ referrers, refusals? }` instead of the list or the map by id itself, and each
   referrer has `fields`, a list, instead of `field`. The `details.referrers` of a refused delete carry `fields` too. A
@@ -1406,9 +1412,12 @@
   page answers with the header `x-kestrel-render-problems` holding the number of blocks it left out. Before, both
   disappeared from the published page without a word while the response stayed `200`. The page still renders
   without them, and the editor preview shows them as before.
-- `renderer/nuxt` takes `failOnRenderProblems` (default `false`): with it on, a page whose render left blocks out
-  is answered with `RENDER_FAILED`, so `delivery-static` keeps the previous export and the editor status turns
-  red. Turn it on through `overrides: { "@michaelthielemann/kestrel-renderer-nuxt": { failOnRenderProblems: true } }`.
+- A failed render names what failed, the cause and the fix: the stored delivery status, and with it System → Events,
+  reads `Block "quote" (position 3, id b7) failed to render: <message>; fix the block or remove it`, one line for each
+  of the first ten problems, without paths of server files. The editor status names up to three blocks by their label and
+  their place in the form, without the message, also once the re-render is not repeated any more. An error outside the
+  blocks is named instead of `responded 500`. `NuxtTarget.fetch` takes a second argument for it, `onProblem`; a target
+  of your own that ignores it is refused by the number of problems alone.
 - `renderer/nuxt` takes `fetchTimeoutMs` (a positive integer, no default): with it set, a page or build asset whose
   response and body have not arrived within that many milliseconds ends the render with `TRANSIENT`, like a fetch
   that does not respond at all. The server render itself goes on. Without it the renderer waits as before. Set it at or just above
@@ -2932,10 +2941,13 @@
   call used to resolve without a trace. `useSiteSettings()` and `useMediaItem()` also record such a failure as a render
   problem during the server render, one error line with the item or settings and the page path in the server log, counted
   in the response header `x-kestrel-render-problems`. The page still answers `200` and renders without the image, the
-  share image or the site texts; with the renderer's `failOnRenderProblems` switch on, the static export fails and keeps
-  the previous files. A `404` stays quiet, including on an exported page where `useApi()` refuses reads. The reason the renderer
+  share image or the site texts, and the static export refuses it and keeps the previous files. A `404` stays quiet, including on an exported page where `useApi()` refuses reads. The reason the renderer
   gives and the editor's status now speak of "parts of the page" instead of blocks; publish errors stored with the old
   wording are still recognised.
+- A block whose template or inner component throws on the server is left out whole. Its elements up to the error stayed in
+  the page unclosed, so the blocks after it ended up inside them.
+- The preview tab, the preview of a stored version and the preview of a mounted collection show the error in the place of
+  a block that failed to render, as the editor canvas does.
 - The editor status of a publish that failed no longer prints the renderer's English reason under its translated text.
   A refusal for parts the page left out shows only the translated message; any other failure shows the translated
   general text and, when the stored error names a run or request id, that id as a support reference.

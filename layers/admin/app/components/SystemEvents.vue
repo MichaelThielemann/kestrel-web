@@ -263,6 +263,7 @@ async function retryOne(event: DeadEvent) {
     &__error {
       max-width: 24rem;
       overflow-wrap: anywhere;
+      white-space: pre-line;
     }
   }
 }

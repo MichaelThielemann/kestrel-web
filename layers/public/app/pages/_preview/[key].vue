@@ -16,6 +16,7 @@ import { siteTitleTemplate } from '../../utils/site-title'
 import { useCollectionView } from '../../composables/useCollectionView'
 import { usePreviewSiteLocale, useSitePage, useSiteSettings } from '../../composables/useSite'
 import { useSiteTexts } from '../../composables/useSiteTexts'
+import { BLOCK_ERROR_MARK } from '../../utils/block-error-mark'
 import { MISSING_IMAGE_PLACEHOLDER } from '../../utils/missing-image'
 
 definePageMeta({ key: (route) => route.fullPath, layout: false })
@@ -39,6 +40,7 @@ const layoutLocale = usePreviewSiteLocale()
 watchEffect(() => {
   layoutLocale.value = previewLocale.value
 })
+provide(BLOCK_ERROR_MARK, computed(() => ({ label: texts.text('previewBlockError'), lang: texts.lang('previewBlockError') })))
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 

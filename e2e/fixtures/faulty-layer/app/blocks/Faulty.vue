@@ -1,0 +1,31 @@
+<script setup lang="ts">
+const props = defineProps({
+  fault: choiceField({
+    default: "none",
+    label: { en: "Fault", de: "Fehler" },
+    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source"].map((value) => ({ value, label: value })),
+  }),
+  text: textField({ default: "", label: { en: "Text", de: "Text" } }),
+});
+defineBlock({ label: { en: "Faulty", de: "Fehlerblock" }, slots: ["inside"], icon: "circle-x" });
+
+const broken: { deep?: { text: string } } = {};
+const Loader = defineAsyncComponent(() => Promise.reject(new Error("fault loader")));
+
+if (props.fault === "setup") throw new Error("fault setup");
+if (props.fault === "source" && import.meta.server && process.getBuiltinModule("node:fs").existsSync(process.env.KESTREL_E2E_FAULT_FILE ?? "")) throw new Error("connect ECONNREFUSED 127.0.0.1:9");
+if (props.fault === "prefetch") onServerPrefetch(() => Promise.reject(new Error("fault prefetch")));
+const { error } = props.fault === "handled" ? useFetch("/api/none-such") : { error: ref(null) };
+</script>
+
+<template>
+  <section class="block-faulty">
+    <p>{{ props.text }}</p>
+    <p v-if="props.fault === 'template'">{{ broken.deep!.text }}</p>
+    <p v-if="error">handled</p>
+    <Loader v-if="props.fault === 'loader'" />
+    <FaultyChild v-if="props.fault === 'child'" />
+    <FaultyAsyncChild v-if="props.fault === 'asyncChild'" />
+    <slot name="inside" />
+  </section>
+</template>

@@ -403,6 +403,16 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       expect(text).not.toContain('app/blocks')
     })
 
+    it.each([
+      ['a refused publish', { state: 'error' as const, error: '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it' }],
+      ['a re-render that is not tried again', { stale: true, staleFailed: true, staleError: '/about: Block "hero" (position 1, id b1) failed to render: props.items is undefined; fix the block or remove it' }],
+    ])('names the failed block after %s, without the cause', async (_name, failed) => {
+      const { text } = await popoverOf(entry(failed))
+      expect(text).toContain(en['editorStatus.live.blockFailed'].replace('{block}', 'Hero'))
+      expect(text).toContain(en['editorStatus.live.keepsPrevious'])
+      expect(text).not.toContain('props.items')
+    })
+
     it('shows no English reason for any other failure, and the id it names under the support reference label with a copy action', async () => {
       const { text, copyLabel, idText } = await popoverOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }))
       expect(text).toContain(en['editorStatus.live.error'])

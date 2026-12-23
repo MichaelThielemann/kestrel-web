@@ -2,12 +2,10 @@ import { err, failure, ok, type Result } from "@michaelthielemann/kestrel-contra
 import { renderFailed } from "@michaelthielemann/kestrel-contracts/helpers/renderer";
 import type { RenderAsset, RenderInput, RenderOutcome, RenderWithheld, Renderer, RendererError } from "@michaelthielemann/kestrel-contracts/renderer2";
 import { nuxtTarget, type NuxtBuildAssets, type NuxtTarget } from "./registry.ts";
-import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, renderProblemsReason } from "./static-marker.ts";
+import { DELIVERY_ATTRIBUTE, RENDER_PROBLEMS_HEADER, STATIC_DELIVERY, countedProblemsReason, renderProblemsReason, type RenderProblem } from "./static-marker.ts";
 
 export interface Config {
   assets: boolean;
-  /** Refuse a page whose response carries {@link RENDER_PROBLEMS_HEADER}, so `delivery-static` keeps its previous output; absent counts as `false`. */
-  failOnRenderProblems?: boolean;
   /** Milliseconds to wait for a page or build asset, its response and its body, before the render ends with `TRANSIENT`; absent means {@link DEFAULT_FETCH_TIMEOUT_MS}. The server render itself goes on. */
   fetchTimeoutMs?: number | undefined;
 }
@@ -79,11 +77,11 @@ function withheldAnswer(response: Response): RenderWithheld | null {
   return target === null || target === "" ? null : { kind: "withheld", reason: "redirected", target };
 }
 
-async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: number, read: (response: Response) => Promise<T>): Promise<T> {
+async function fetchAndRead<T>(target: NuxtTarget, url: string, timeoutMs: number, read: (response: Response) => Promise<T>, onProblem?: (problem: RenderProblem) => void): Promise<T> {
   const reading = (async () => {
     let response: Response;
     try {
-      response = await target.fetch(url);
+      response = await (onProblem === undefined ? target.fetch(url) : target.fetch(url, onProblem));
     } catch (cause) {
       throw new RenderTransientError(`renderer/nuxt: ${url} did not respond`, { cause });
     }
@@ -129,10 +127,11 @@ function checkPayload(html: string, path: string): void {
   if (/\bdata-src=/.test(tag)) throw new Error(`renderer/nuxt: ${path} keeps its payload in a separate file (_payload.json, an isr or cache route rule), so it cannot hydrate on a static host`);
 }
 
-function checkRenderProblems(response: Response, path: string): void {
+function checkRenderProblems(response: Response, path: string, problems: readonly RenderProblem[]): void {
+  if (TRANSIENT_STATUSES.has(response.status)) return;
+  if (problems.length > 0) throw new Error(renderProblemsReason(path, problems));
   const count = response.headers.get(RENDER_PROBLEMS_HEADER);
-  if (count === null || count === "") return;
-  throw new Error(renderProblemsReason(path, count));
+  if (count !== null && count !== "") throw new Error(countedProblemsReason(path, count));
 }
 
 function markStatic(html: string, path: string): string {
@@ -163,13 +162,14 @@ export function createRendererNuxt(config: Config, resolve: () => NuxtTarget = n
       try {
         const target = resolve();
         if (target.dev === true) throw new Error(DEV_ERROR);
+        const problems: RenderProblem[] = [];
         const answer = await fetchAndRead(target, underBase(target, input.path), fetchTimeoutMs, async (response) => {
           const withheld = withheldAnswer(response);
           if (withheld !== null) return withheld;
+          checkRenderProblems(response, input.path, problems);
           ensureOk(response, `renderer/nuxt: ${input.path} responded ${response.status}`);
-          if (config.failOnRenderProblems === true) checkRenderProblems(response, input.path);
           return response.text();
-        });
+        }, (problem) => problems.push(problem));
         if (typeof answer !== "string") return ok(answer);
         const html = answer;
         if (DEV_MARKUP.test(html)) throw new Error(DEV_ERROR);

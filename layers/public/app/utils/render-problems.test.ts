@@ -1,28 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { renderProblems, renderProblemsHeaderValue, reportBlockError, reportRequestProblem, reportUnknownBlocks, setRenderProblemsHeader } from './render-problems'
+import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportPageError, reportRequestProblem, reportUnknownBlocks, setRenderProblemsHeader } from './render-problems'
 
 describe('render problems of a server render', () => {
-  it('logs one line with the type and the page path for a block that threw, with the error itself', () => {
+  it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
     const app = {}
     const log = vi.fn()
     const error = new Error('props.items is undefined')
-    reportBlockError(app, 'hero', '/kontakt', error, log)
+    reportBlockError(app, { type: 'hero', id: 'b1', position: '2.left.1' }, '/kontakt', error, log)
 
     expect(log).toHaveBeenCalledTimes(1)
-    expect(log.mock.calls[0]?.[0]).toBe('kestrel: block "hero" on /kontakt failed to render, the page leaves the block out: props.items is undefined')
+    expect(log.mock.calls[0]?.[0]).toBe('kestrel: block "hero" (position 2.left.1, id b1) on /kontakt failed to render, the page leaves the block out: props.items is undefined')
     expect(log.mock.calls[0]?.[1]).toBe(error)
-    expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', path: '/kontakt', message: 'props.items is undefined' }])
+    expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', id: 'b1', position: '2.left.1', path: '/kontakt', message: 'props.items is undefined' }])
   })
 
-  it('logs one line with the type and the page path for every node whose type has no component', () => {
+  it('logs one line with the type, the place and the page path for every node whose type has no component', () => {
     const app = {}
     const log = vi.fn()
-    reportUnknownBlocks(app, [{ type: 'hero' }, { type: 'banner' }, { type: 'toString' }], { hero: {} }, '/en/about', log)
+    reportUnknownBlocks(app, [{ type: 'hero' }, { type: 'banner' }, { type: 'toString' }], { hero: {} }, '/en/about', '3.right', log)
 
     expect(log.mock.calls.map((call) => String(call[0]))).toEqual([
-      'kestrel: block type "banner" on /en/about has no component in app/blocks/, the page leaves the block out',
-      'kestrel: block type "toString" on /en/about has no component in app/blocks/, the page leaves the block out',
+      'kestrel: block type "banner" (position 3.right.2) on /en/about has no component in app/blocks/, the page leaves the block out',
+      'kestrel: block type "toString" (position 3.right.3) on /en/about has no component in app/blocks/, the page leaves the block out',
     ])
     expect(renderProblems(app).map((problem) => problem.kind)).toEqual(['unknown', 'unknown'])
   })
@@ -30,7 +30,7 @@ describe('render problems of a server render', () => {
   it('logs nothing and records nothing when every type has a component', () => {
     const app = {}
     const log = vi.fn()
-    reportUnknownBlocks(app, [{ type: 'hero' }], { hero: {} }, '/', log)
+    reportUnknownBlocks(app, [{ type: 'hero' }], { hero: {} }, '/', undefined, log)
 
     expect(log).not.toHaveBeenCalled()
     expect(renderProblems(app)).toEqual([])
@@ -39,10 +39,39 @@ describe('render problems of a server render', () => {
   it('keeps the problems of two renders apart', () => {
     const first = {}
     const second = {}
-    reportUnknownBlocks(first, [{ type: 'banner' }], {}, '/a', vi.fn())
+    reportUnknownBlocks(first, [{ type: 'banner' }], {}, '/a', undefined, vi.fn())
 
     expect(renderProblems(first)).toHaveLength(1)
     expect(renderProblems(second)).toEqual([])
+  })
+})
+
+describe('the problems of a render that somebody asked for', () => {
+  it('reach the one who asked, each once and without the page path, and no other render', () => {
+    const app = {}
+    const report = vi.fn()
+    forwardRenderProblems(app, report)
+    reportBlockError(app, { type: 'hero', id: 'b1', position: '1' }, '/a', new Error('boom'), vi.fn())
+    reportBlockError({}, { type: 'teaser', position: '1' }, '/b', new Error('other'), vi.fn())
+
+    expect(report.mock.calls).toEqual([[{ kind: 'error', type: 'hero', id: 'b1', position: '1', message: 'boom' }]])
+  })
+
+  it('name a failure outside the blocks once, however often it is announced', () => {
+    const app = {}
+    const report = vi.fn()
+    forwardRenderProblems(app, report)
+    reportPageError(app, '/a', new Error('nav is undefined'), vi.fn())
+    reportPageError(app, '/a', new Error('nav is undefined'), vi.fn())
+
+    expect(report.mock.calls).toEqual([[{ kind: 'page', type: '', message: 'nav is undefined' }]])
+  })
+})
+
+describe('the place of a block', () => {
+  it('counts from one and follows the parent and the slot', () => {
+    expect(blockPosition(2)).toBe('3')
+    expect(blockPosition(0, '3.left')).toBe('3.left.1')
   })
 })
 
@@ -77,8 +106,8 @@ describe('the same failed request asked for twice in one render', () => {
 describe('the render problems header', () => {
   it('carries the number of problems and nothing else, also for a type name outside Latin-1', () => {
     const app = {}
-    reportUnknownBlocks(app, [{ type: 'bänner-✓' }, { type: 'teaser' }], {}, '/', vi.fn())
-    reportBlockError(app, 'hero', '/', 'boom', vi.fn())
+    reportUnknownBlocks(app, [{ type: 'bänner-✓' }, { type: 'teaser' }], {}, '/', undefined, vi.fn())
+    reportBlockError(app, { type: 'hero', position: '3' }, '/', 'boom', vi.fn())
     const headers = new Headers()
     setRenderProblemsHeader(renderProblems(app), (name, value) => headers.set(name, value))
 

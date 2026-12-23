@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { renderReporterOf } from "../../app/utils/render-report";
 import { rendererTarget } from "./renderer-target";
 
 const app = { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" };
@@ -12,6 +13,24 @@ describe("rendererTarget", () => {
     await expect(target.fetch("/about")).resolves.toBe(response);
     expect(localFetch).toHaveBeenCalledTimes(1);
     expect(localFetch.mock.calls[0]).toEqual(["/about"]);
+  });
+
+  it("adds nothing but the reporter to a page's request, where only the process itself can read it", async () => {
+    const localFetch = vi.fn((_path: string, _init?: { context: Record<string, unknown> }) => Promise.resolve(new Response("")));
+    const report = vi.fn();
+    await rendererTarget({ localFetch }, app, [], false).fetch("/about", report);
+
+    expect(localFetch).toHaveBeenCalledTimes(1);
+    const init = localFetch.mock.calls[0]?.[1];
+    expect(Object.keys(init ?? {})).toEqual(["context"]);
+    expect(Object.keys(init?.context ?? {})).toHaveLength(1);
+    renderReporterOf({ __unenv__: init?.context })?.({ kind: "error", type: "hero", position: "1", message: "boom" });
+    expect(report).toHaveBeenCalledWith({ kind: "error", type: "hero", position: "1", message: "boom" });
+  });
+
+  it("finds no reporter on a visitor's request, whatever its headers say", () => {
+    expect(renderReporterOf({ headers: { kestrelRenderReporter: "1" } })).toBeUndefined();
+    expect(renderReporterOf({ __unenv__: { kestrelRenderReporter: "1" } })).toBeUndefined();
   });
 
   it("names the build assets under the build assets directory, unless a CDN serves them", () => {
