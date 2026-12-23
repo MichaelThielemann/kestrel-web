@@ -96,9 +96,6 @@ const { t } = useT()
       background: var(--k-bg-surface);
 
       &--readonly { grid-template-columns: minmax(0, 1fr); }
-
-      @include mixins.hover { .ui-repeater__actions { opacity: 1; } }
-      &:focus-within .ui-repeater__actions { opacity: 1; transition: none; }
     }
 
     &__row-wrap--over .ui-repeater__row {
@@ -128,12 +125,6 @@ const { t } = useT()
       display: flex;
       flex-direction: column;
       gap: var(--k-space-4);
-      opacity: 0;
-      transition: opacity var(--k-duration) var(--k-ease);
-    }
-
-    @media (hover: none) {
-      &__actions { opacity: 1; }
     }
 
     &__move,
@@ -143,22 +134,21 @@ const { t } = useT()
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 1.75rem;
-      height: 1.75rem;
-      border: 1px solid transparent;
-      border-radius: var(--k-radius-sm);
+      width: var(--k-h-control-sm);
+      height: var(--k-h-control-sm);
+      padding: 0;
+      border: 0;
+      border-radius: var(--k-radius-md);
       background: transparent;
       cursor: pointer;
       color: var(--k-text-secondary);
       transition:
         background-color var(--k-duration) var(--k-ease),
-        border-color var(--k-duration) var(--k-ease),
         color var(--k-duration) var(--k-ease);
 
       @include mixins.hover {
         &:not(:disabled) {
           background: var(--k-bg-subtle);
-          border-color: var(--k-border);
           color: var(--k-text);
         }
       }
@@ -170,8 +160,8 @@ const { t } = useT()
     }
 
     &__duplicate-gap {
-      width: 1.75rem;
-      height: 1.75rem;
+      width: var(--k-h-control-sm);
+      height: var(--k-h-control-sm);
     }
 
     &__remove {
@@ -179,14 +169,13 @@ const { t } = useT()
 
       @include mixins.hover {
         &:not(:disabled) {
+          background: var(--k-danger-tint);
           color: var(--k-danger-text);
-          border-color: var(--k-danger);
         }
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &__actions,
       &__move,
       &__duplicate,
       &__remove { transition: none; }

@@ -1638,6 +1638,7 @@
   group starts a wrapped row, as in the toolbar of the media picker.
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
+- The actions of a repeater row are visible at all times, at 26 px, not only on hover or focus.
 - A chosen file in a media field shows its name in semibold, and the empty drop zone has more room around its content.
 - The rich text toolbar is 31 px high: the block type is a flat button without a border, a line separates it from the
   format buttons, and their icons are in the secondary text colour.
