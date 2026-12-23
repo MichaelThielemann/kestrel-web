@@ -10,11 +10,11 @@ function tFor(catalog: Record<string, string>) {
 }
 
 const format = { time: (ms: number) => `<${ms}>`, list: (items: readonly string[]) => items.join(' + ') }
-const all = { sitemap: true, robots: true, llmsFull: true }
+const all = { sitemap: true, robots: true, llmsFull: true, search: false }
 const noLlmsFull = { ...all, llmsFull: false }
 
 function exports(over: Partial<StaleStatus['exports']> = {}): StaleStatus['exports'] {
-  return { indexes: null, llmsFull: null, ...over }
+  return { indexes: null, llmsFull: null, search: null, ...over }
 }
 
 describe('exportLines', () => {
@@ -50,13 +50,25 @@ describe('exportLines', () => {
   })
 
   it('names only the index files the site writes and claims no robots.txt on a skip while robots is off', () => {
-    const files = { sitemap: false, robots: false, llmsFull: false }
+    const files = { sitemap: false, robots: false, llmsFull: false, search: false }
     const [line] = exportLines(tFor(en), exports({ indexes: { at: 3, entries: 0, error: null, skipped: true } }), format, files)
     expect(line).toMatchObject({ name: 'llms.txt', text: 'Skipped at <3>: published pages have no rendered output yet, so llms.txt was left as it is.' })
     const [robotsOff] = exportLines(tFor(en), exports({ indexes: { at: 3, entries: 0, error: null, skipped: true } }), format, { ...files, sitemap: true })
     expect(robotsOff).toMatchObject({ name: 'sitemap.xml + llms.txt', text: 'Skipped at <3>: published pages have no rendered output yet, so sitemap.xml + llms.txt were left as they are.' })
     const [noSitemap] = exportLines(tFor(en), exports({ indexes: { at: 3, entries: 0, error: null, skipped: true } }), format, { ...files, robots: true })
     expect(noSitemap).toMatchObject({ name: 'robots.txt + llms.txt', text: 'Skipped at <3>: published pages have no rendered output yet, so llms.txt was left as it is. robots.txt was written.' })
+  })
+
+  it('adds a line for the search index only while the site writes it, in every state', () => {
+    const searching = { ...noLlmsFull, search: true }
+    const of = (search: StaleStatus['exports']['search'], catalog = en) => exportLines(tFor(catalog), exports({ search }), format, searching)[1]
+    expect(exportLines(tFor(en), exports({ search: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
+    expect(of(null)).toEqual({ id: 'search', name: 'Search index', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null })
+    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
+    expect(of({ at: 6, entries: 0, error: 'blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'blobstore unavailable' })
+    expect(of({ at: 7, entries: 0, error: null, skipped: true })).toMatchObject({ tone: 'skipped', text: 'Skipped at <7>: published pages have no rendered output yet, so the search index was left as it is.' })
+    expect(of(null, de)).toMatchObject({ name: 'Suchindex' })
+    expect(of({ at: 7, entries: 0, error: null, skipped: true }, de)).toMatchObject({ text: 'Am <7> übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.' })
   })
 
   it('has every sentence in German', () => {

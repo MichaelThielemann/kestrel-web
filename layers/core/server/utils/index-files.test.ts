@@ -26,6 +26,15 @@ describe("indexFileRoutes", () => {
     ]);
   });
 
+  it("keeps the routes of the search index files", () => {
+    const routes = [
+      route({ segments: ["_search", ":file"], pipeline: "serveSearchIndex" }),
+      route({ method: "HEAD", segments: ["_search", ":file"], pipeline: "serveSearchIndex" }),
+      route({ method: "POST", segments: ["_search", ":file"], pipeline: "write" }),
+    ];
+    expect(indexFileRoutes(routes).map((r) => `${r.method} ${r.pipeline}`)).toEqual(["GET serveSearchIndex", "HEAD serveSearchIndex"]);
+  });
+
   it("drops every other route, a nested or differently cased file name and a write to an index path among them", () => {
     const routes = [
       route({ segments: ["media", ":id", ":name"], pipeline: "serveMediaFile" }),
@@ -42,6 +51,10 @@ describe("indexFileRoutes", () => {
 describe("the index file names and types", () => {
   it("are the files delivery-static exports and reads back", () => {
     expect([...INDEX_FILE_NAMES].sort()).toEqual([...EXPORTED_NAMES].sort());
+  });
+
+  it("serve the search index files inline", () => {
+    expect(INDEX_FILE_INLINE_TYPES).toContain("application/json");
   });
 
   it("serve every exported content type inline", () => {

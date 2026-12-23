@@ -1,22 +1,19 @@
 import { routePattern, type Kestrel, type Logger, type Route } from "@michaelthielemann/kestrel";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import type { EventHandler } from "h3";
-import { INDEX_FILE_NAMES, indexFileRoute } from "../../pipelines/delivery-names";
+import { INDEX_FILE_NAMES, indexFileRoute, SEARCH_INDEX_ROUTE } from "../../pipelines/delivery-names";
 import { clientIpOptions, type ClientAddressPolicy } from "./ip-allowlist";
 import { withHeadRoutes } from "./public-media";
 
-const INDEX_FILE_PATTERNS = new Set<string>(INDEX_FILE_NAMES.map(indexFileRoute));
-const HEAD_PATTERNS = new Set<string>(INDEX_FILE_NAMES.map((file) => `HEAD /${file}`));
+const GET_PATTERNS = [...INDEX_FILE_NAMES.map(indexFileRoute), SEARCH_INDEX_ROUTE.replace(/:[^/]+/g, ":")];
+const SERVED_PATTERNS = new Set<string>([...GET_PATTERNS, ...GET_PATTERNS.map((pattern) => pattern.replace(/^GET /, "HEAD "))]);
 
 /** The media types of the exported index files, which the site root answers inline rather than as attachments. */
-export const INDEX_FILE_INLINE_TYPES: readonly string[] = ["application/xml", "text/plain"];
+export const INDEX_FILE_INLINE_TYPES: readonly string[] = ["application/xml", "text/plain", "application/json"];
 
-/** The trigger-table routes that answer `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt` on the site root, `GET` and `HEAD`. */
+/** The trigger-table routes that answer `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` and `/_search/:file` on the site root, `GET` and `HEAD`. */
 export function indexFileRoutes(routes: readonly Route[]): Route[] {
-  return routes.filter((route) => {
-    const pattern = routePattern(route);
-    return INDEX_FILE_PATTERNS.has(pattern) || HEAD_PATTERNS.has(pattern);
-  });
+  return routes.filter((route) => SERVED_PATTERNS.has(routePattern(route)));
 }
 
 /**

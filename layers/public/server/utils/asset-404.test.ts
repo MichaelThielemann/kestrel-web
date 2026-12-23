@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isMissingAsset } from "./asset-404";
 
 describe("isMissingAsset", () => {
+  it("lets a search index file through at the path it is served under", () => {
+    expect(isMissingAsset("/_search/de.json")).toBe(false);
+    expect(isMissingAsset("/site/_search/und.json", { baseURL: "/site/" })).toBe(false);
+    for (const path of ["/_search/de.js", "/_search/nested/de.json", "/x/_search/de.json"]) expect(isMissingAsset(path), path).toBe(true);
+  });
+
   it("404s a path that looks like a static file with no route behind it", () => {
     expect(isMissingAsset("/favicon.png")).toBe(true);
     expect(isMissingAsset("/does-not-exist.css")).toBe(true);

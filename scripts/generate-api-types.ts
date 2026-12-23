@@ -39,6 +39,7 @@ async function main(): Promise<void> {
 
     const modules = [
       ...presetModuleConfig({
+        search: true,
         dataDir,
         blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: join(dataDir, "blobs") } },
         model: contentModel,

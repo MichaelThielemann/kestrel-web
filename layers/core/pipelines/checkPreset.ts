@@ -28,7 +28,7 @@ import ratelimit from "./features/ratelimit";
 import sanitizeSvg from "./features/sanitizeSvg";
 import references, { withDeleteRefusals } from "./features/references";
 import links from "./features/links";
-import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE } from "./features/delivery";
+import delivery, { dependentsPipelineName, dependentsPipelineNames, allRestoredPublishTriggers, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REFRESH_SEARCH_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, searchConfigured } from "./features/delivery";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
@@ -98,8 +98,8 @@ export const staticPipelineNames = [
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences", "referencesReportScope",
   "brokenLinks", "rebuildLinks", "checkLinks", "linksReportScope",
   "publishPage", "unpublishPage", "pagePublishStatus", "publishAllPages",
-  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "pagesStaleStatus",
-  "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt",
+  "pageDependents", "settingsDependents", "mediaDependents", "republishOutput", "refreshIndexes", "refreshLlms", "refreshSearch", "resumeStalePages", "deliveryBuildCheck", "retryStalePages", "pagesStaleStatus",
+  "serveSitemapXml", "serveRobotsTxt", "serveLlmsTxt", "serveLlmsFullTxt", "serveSearchIndex",
   "getRedirects", "setRedirects", "renderRedirects", "matchRedirects", "requeueRedirectCoverage",
   "serveImageVariant", "registerImageSizes", "registerImageSizesBoot", "listImageSizes", "syncImages", "pruneImages", "retryFailedImages", "imagesStatus", "planImageVariants", "generateImageVariants", "refreshImageVariants", "resumeImages", "setMediaFraming",
   "replicate", "replicationStatus", "replicationPoints", "replicationSnapshot", "replicationRestore",
@@ -350,6 +350,8 @@ export interface QueueWiring {
   publishInLane?: boolean;
   /** `true` (media-default's `replaceOriginals`) adds `refreshImageVariants` to the lane of `generateImageVariants`, since it renders as well. */
   replaceOriginals?: boolean;
+  /** `true` while delivery-static writes search index files (`search.enabled`), which adds `refreshSearch`. */
+  search?: boolean;
 }
 
 /**
@@ -375,7 +377,7 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
   if (!features.includes("eventsQueue")) return {};
   const lanes: Record<string, string[]> = {};
   if (features.includes("delivery")) {
-    lanes[PAGE_RENDER_LANE] = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE];
+    lanes[PAGE_RENDER_LANE] = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE, ...(wiring.search === true ? [REFRESH_SEARCH_PIPELINE] : [])];
     lanes[INDEX_EXPORT_LANE] = [REFRESH_INDEXES_PIPELINE];
     if (wiring.publishInLane === true) lanes[PUBLISH_LANE] = [PUBLISH_PAGE_PIPELINE];
   }
@@ -385,13 +387,17 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
 
 /**
  * The `delayMs` that `presetModuleConfig()` gives the queue: with `eventsQueue` and `delivery`,
- * `refreshIndexes` 1000 ms and `refreshLlms` 3000 ms, so one export follows a burst of saves and llms-full.txt
- * trails the re-renders a save marks; `{}` otherwise. `definePreset()` checks the configured names against what
+ * `refreshIndexes` 1000 ms and `refreshLlms` 3000 ms (and with `search` `refreshSearch` 3000 ms), so one export
+ * follows a burst of saves and llms-full.txt and the search index trail the re-renders a save marks; `{}` otherwise. `definePreset()` checks the configured names against what
  * it composes.
  */
-export function delaysFor(features: readonly Feature[]): Record<string, number> {
+export function delaysFor(features: readonly Feature[], wiring: QueueWiring = {}): Record<string, number> {
   if (!features.includes("eventsQueue") || !features.includes("delivery")) return {};
-  return { [REFRESH_INDEXES_PIPELINE]: INDEX_EXPORT_DELAYS.refreshIndexes, [REFRESH_LLMS_PIPELINE]: INDEX_EXPORT_DELAYS.refreshLlms };
+  return {
+    [REFRESH_INDEXES_PIPELINE]: INDEX_EXPORT_DELAYS.refreshIndexes,
+    [REFRESH_LLMS_PIPELINE]: INDEX_EXPORT_DELAYS.refreshLlms,
+    ...(wiring.search === true ? { [REFRESH_SEARCH_PIPELINE]: INDEX_EXPORT_DELAYS.refreshSearch } : {}),
+  };
 }
 
 const CONDITIONAL_CRON_HINTS: Record<string, string> = {
@@ -1399,15 +1405,16 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       }
     }
     if (context.mediaReplace === true) validateReplaceVariantLane(lanes, new Set(Object.keys(pipelines)), sink);
-    const renders = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE].filter((name) => Object.hasOwn(pipelines, name));
+    const laned = [REPUBLISH_OUTPUT_PIPELINE, REFRESH_LLMS_PIPELINE, REFRESH_SEARCH_PIPELINE];
+    const renders = laned.filter((name) => Object.hasOwn(pipelines, name));
     const laneOf = (name: string): string | undefined => [...lanes].find(([, members]) => members.includes(name))?.[0];
     const renderLanes = new Set(renders.map(laneOf));
     const [renderLane] = renderLanes;
-    const shared = renderLane !== undefined && (lanes.get(renderLane) ?? []).some((name) => name !== REPUBLISH_OUTPUT_PIPELINE && name !== REFRESH_LLMS_PIPELINE);
+    const shared = renderLane !== undefined && (lanes.get(renderLane) ?? []).some((name) => !laned.includes(name));
     if (renders.length > 0 && (renderLanes.size !== 1 || renderLane === undefined || shared)) {
       sink.report({
         code: "preset/page-renders-lane",
-        message: `preset: module "${EVENTS_QUEUE_MODULE}" must run "${REPUBLISH_OUTPUT_PIPELINE}" and "${REFRESH_LLMS_PIPELINE}" together in a lane of their own – re-renders must never delay other queued work, and the export must follow them`,
+        message: `preset: module "${EVENTS_QUEUE_MODULE}" must run "${REPUBLISH_OUTPUT_PIPELINE}" and "${REFRESH_LLMS_PIPELINE}"${Object.hasOwn(pipelines, REFRESH_SEARCH_PIPELINE) ? ` and "${REFRESH_SEARCH_PIPELINE}"` : ""} together in a lane of their own – re-renders must never delay other queued work, and the export must follow them`,
       });
     }
     if (Object.hasOwn(pipelines, REFRESH_INDEXES_PIPELINE)) {
@@ -1423,9 +1430,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  if (searchConfigured(options.modules) && !enabledFeatures.has("delivery")) {
+    sink.report({ code: "preset/search-without-delivery", message: 'preset: delivery-static has "search.enabled" but feature "delivery" is not enabled – nothing writes or serves the search index' });
+  }
+
   const delayMap = configuredDelayMap(options.modules);
   if (configuredModules.has(EVENTS_QUEUE_MODULE) && delayMap !== undefined) {
-    const wrong = Object.entries(delaysFor([...enabledFeatures]))
+    const wrong = Object.entries(delaysFor([...enabledFeatures], { search: searchConfigured(options.modules) }))
       .filter(([name]) => Object.hasOwn(pipelines, name))
       .map(([name, expected]): { name: string; expected: number; actual: unknown } => ({ name, expected, actual: delayMap[name] }))
       .filter((entry) => entry.actual !== entry.expected);

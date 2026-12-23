@@ -125,6 +125,7 @@ interface ExpectedStaleStatus {
   exports: {
     indexes: ExpectedExportOutcome | null
     llmsFull: ExpectedExportOutcome | null
+    search: ExpectedExportOutcome | null
   }
   undelivered: {
     at: number

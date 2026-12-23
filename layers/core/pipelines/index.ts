@@ -49,6 +49,7 @@ export type {
   PresetBootstrap,
   PresetContentModel,
   PresetLlms,
+  PresetSearch,
   PresetMediaPolicy,
   PresetMigrations,
   PresetModuleConfigOptions,

@@ -22,6 +22,7 @@ import type { CollectionModel } from "./collections";
 import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { delaysFor, lanesFor, presetSchemas, referenceAccept, referenceSchemas, relayPipelinesFor } from "./index";
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
+import { SEARCH_INDEX_PATH } from "./delivery-names";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
@@ -100,6 +101,14 @@ export interface PresetRateLimit {
   knownDevice?: { limit: number; windowSeconds: number; maxBlockSeconds?: number };
   /** How the cookies of known devices are signed: `secretKey` (32 bytes as 64 hex digits or 43 base64url characters; default `deviceKeys()`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys), `previousSecretKeys` it replaced, whose cookies stay valid until they expire, and `maxAgeSeconds` (default 30 days). */
   deviceCookies?: { secretKey?: string; previousSecretKeys?: string[]; maxAgeSeconds?: number };
+}
+
+/** The limits of the search index files the `search` option writes; delivery-static's defaults apply to what is left out. */
+export interface PresetSearch {
+  /** Characters of a page's text the file keeps, cut at a word end; `null` (default) keeps all of it, `0` none. */
+  maxTextChars?: number | null;
+  /** A written file above this many bytes logs a warning; 4 MiB by default. */
+  warnBytes?: number;
 }
 
 export interface PresetLlms {
@@ -240,6 +249,16 @@ export interface PresetModuleConfigOptions {
   media?: PresetMediaPolicy;
   ratelimit?: PresetRateLimit;
   llms?: PresetLlms;
+  /**
+   * The site search: delivery-static writes `_search/<locale>.json` with the text of every delivered page, which
+   * `useSiteSearch()` reads. Off by default; needs the `delivery` feature.
+   */
+  search?: boolean | PresetSearch;
+  /**
+   * Public path prefixes whose pages sitemap.xml, llms.txt, llms-full.txt and the search index leave out, such as
+   * `"/intern"`: every folder that only the web server protects belongs here.
+   */
+  unlistedPaths?: string[];
   /** Whether delivery-static writes sitemap.xml; default `true`. */
   sitemap?: boolean;
   /**
@@ -583,7 +602,7 @@ function contentLiveWhen(types: Record<string, CollectionModel>, collectionsUi: 
   };
 }
 
-function siteConfig(types: Record<string, CollectionModel>, options: PresetModuleConfigOptions): Record<string, unknown> {
+function siteConfig(types: Record<string, CollectionModel>, options: PresetModuleConfigOptions, searchPaths: readonly string[]): Record<string, unknown> {
   const pages = types[PAGES_COLLECTION];
   if (pages === undefined) return {};
   const routes: Record<string, Record<string, unknown>> = {
@@ -600,7 +619,7 @@ function siteConfig(types: Record<string, CollectionModel>, options: PresetModul
     routes,
     ...(mounted.length === 0 ? {} : { mounts: { type: "settings", field: MOUNTS_FIELD } }),
     prefixPrimary: options.prefixPrimary ?? false,
-    reservedPaths: [...RESERVED_PATHS],
+    reservedPaths: [...RESERVED_PATHS, ...searchPaths],
     ...(options.paths?.maxCascade === undefined ? {} : { maxCascade: options.paths.maxCascade }),
   };
 }
@@ -780,6 +799,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
+  const search = options.search === undefined || options.search === false ? undefined : options.search === true ? {} : options.search;
+  if (search !== undefined && !enabled.has("delivery")) throw new Error('presetModuleConfig: search needs the "delivery" feature, whose export writes the index files – add it to features, or remove the option');
+  const searchPaths = search === undefined ? [] : [SEARCH_INDEX_PATH];
   const publicCopy = enabled.has("delivery") ? { publicCopy: { prefix: SITE_PREFIX } } : {};
   const mediaAllowedTypes = options.media?.allowedTypes ?? DEFAULT_MEDIA_ALLOWED_TYPES;
   const mediaDeniedTypes = options.media?.deniedTypes ?? DEFAULT_MEDIA_DENIED_TYPES;
@@ -826,7 +848,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: transferred ? withTransferRights(withMediaListing(roles.roles), bootstrap.roles ?? ["admin"]) : withMediaListing(roles.roles),
     anonymous: roles.anonymous,
-    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines, options.media?.replaceOriginals === true), roles.anonymousFields),
+    anonymousFields: withConsumerGrants(anonymousFieldGrants({ ...(model.locales === undefined ? {} : { locales: model.locales }), types }, features, roles.anonymous, options.pipelines, options.media?.replaceOriginals === true, options.search !== undefined && options.search !== false), roles.anonymousFields),
     ...(roles.fields === undefined ? {} : { fields: roles.fields }),
     ...presetAuthzPipelines(features, options.pipelines),
   }));
@@ -841,7 +863,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...contentLiveWhen(types, options.collectionsUi),
     ...(enabled.has("trash") ? { trashRetentionDays: collectionTrashRetention(options.trash), ...(options.trash?.recordActor === true ? { trashRecordsActor: true } : {}) } : {}),
   }));
-  modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options), {
+  modules.push(preset("@michaelthielemann/kestrel-site-default", siteConfig(types, options, searchPaths), {
     prefixPrimary: options.prefixPrimary,
     maxCascade: options.paths?.maxCascade,
     routes: { [PAGES_COLLECTION]: { home: options.homeSlug } },
@@ -869,7 +891,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       types: deliveryTypes(types, hiddenBlockFields({ collections: declaredTypes, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }), { ...declaredLiveValues(types, options.collectionsUi), ...workflowLive }),
       prefix: SITE_PREFIX,
       prefixPrimary: options.prefixPrimary ?? false,
-      reservedPaths: [...RESERVED_PATHS],
+      reservedPaths: [...RESERVED_PATHS, ...searchPaths],
+      ...(search === undefined ? {} : { search: { enabled: true, ...search } }),
+      ...(options.unlistedPaths === undefined ? {} : { unlistedPaths: [...options.unlistedPaths] }),
       ...(siteUrl === undefined ? {} : { siteUrl }),
       ...(options.sitemap === undefined ? {} : { sitemap: options.sitemap }),
       ...(options.redirectedFiles === undefined ? {} : { redirectedFiles: options.redirectedFiles }),
@@ -879,7 +903,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
         headings: options.llms?.headings ?? llmsHeadings(types, options.collectionsUi),
       },
       dependencies: renderDependencies(enabled.has("eventsQueue"), eventsQueue),
-    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, redirectedFiles: options.redirectedFiles, robots: options.robots, llms: options.llms }));
+    }, { prefixPrimary: options.prefixPrimary, sitemap: options.sitemap, redirectedFiles: options.redirectedFiles, robots: options.robots, llms: options.llms, search: options.search, unlistedPaths: options.unlistedPaths }));
   }
 
   if (options.revisions?.workingCopy !== undefined && options.revisions.workingCopy !== false && !enabled.has("revisions")) {
@@ -900,7 +924,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (workflowEntry !== undefined) modules.push(workflowEntry);
-  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: servedPathPrefixes(buildAssetsPath) }));
+  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: [...servedPathPrefixes(buildAssetsPath), ...searchPaths] }));
   for (const key of ["recordChanges", "recordTransferFailures"]) {
     if (options.audit !== undefined && Object.hasOwn(options.audit, key)) {
       throw new Error(`presetModuleConfig: audit.${key} is not a module setting – pass audit: { ${key} } to definePreset()`);
@@ -918,8 +942,8 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ? preset("@michaelthielemann/kestrel-events-queue", {
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
-          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
-          delayMs: delaysFor(features),
+          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
+          delayMs: delaysFor(features, { search: search !== undefined }),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
   );

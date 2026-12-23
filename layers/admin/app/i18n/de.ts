@@ -2008,6 +2008,8 @@ export const de: Record<CatalogKey, string> = {
   'delivery.exportSkippedMany': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {files} bleiben unverändert.',
   'delivery.indexExportRobotsWritten': 'robots.txt wurde geschrieben.',
   'delivery.indexExportNone': 'Noch kein Export aufgezeichnet.',
+  'delivery.searchIndexName': 'Suchindex',
+  'delivery.searchExportSkipped': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.',
   'delivery.robotsPolicyName': 'robots.txt-Policy',
   'delivery.robotsPolicyAllow': 'Suchmaschinen dürfen die Website indexieren.',
   'delivery.robotsPolicyDisallow': 'Suchmaschinen werden gebeten, fernzubleiben.',

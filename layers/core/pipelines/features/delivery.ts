@@ -6,7 +6,7 @@ import type { PresetContext, PresetModuleEntry } from "../base";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { PresetEntry } from "../compose";
-import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames } from "../delivery-names";
+import { INDEX_FILE_NAMES, INDEX_FILE_PIPELINES, indexFileRoute, PAGE_DELIVERY_PIPELINES, RESTORED_FROM_TRASH_CHANGE, routedPipelineNames, SEARCH_INDEX_PIPELINE, SEARCH_INDEX_ROUTE } from "../delivery-names";
 import type { FeatureModule } from "../index";
 import { mountedCollections, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
 
@@ -17,12 +17,14 @@ export const MEDIA_DEPENDENTS_PIPELINE = "mediaDependents";
 export const REPUBLISH_OUTPUT_PIPELINE = "republishOutput";
 export const REFRESH_LLMS_PIPELINE = "refreshLlms";
 export const REFRESH_INDEXES_PIPELINE = "refreshIndexes";
+export const REFRESH_SEARCH_PIPELINE = "refreshSearch";
 const BUILD_CHECK_PIPELINE = "deliveryBuildCheck";
 const RESUME_STALE_PIPELINE = "resumeStalePages";
 
 /** The step that asks delivery-static for an export of sitemap.xml, robots.txt and llms.txt (and llms-full.txt with `llms.full`) without running it in the request. */
 export const REQUEST_INDEXES_STEP = "delivery.requestIndexes";
 
+const DELIVERY_MODULE = "@michaelthielemann/kestrel-delivery-static";
 const PERSISTENCE_MODULE = "@michaelthielemann/kestrel-persistence-sqlite";
 const RESTORE_CHECKS: readonly { use: string; step: PresetStep }[] = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", step: "replication.checkRestored" },
@@ -46,6 +48,14 @@ export function restoreCheckSteps(modules: readonly PresetModuleEntry[] | undefi
   if (modules === undefined || database === undefined) return [];
   const check = RESTORE_CHECKS.find((candidate) => databaseFileOf(modules, candidate.use) === database);
   return check === undefined ? [] : [check.step];
+}
+
+/** Whether `delivery-static` in a module list writes the search index files: its `search.enabled`, off by default. */
+export function searchConfigured(modules: readonly { use: string; config?: unknown }[] | undefined): boolean {
+  const entry = modules?.find((candidate) => candidate.use === DELIVERY_MODULE);
+  const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
+  const search: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "search") : undefined;
+  return typeof search === "object" && search !== null && Reflect.get(search, "enabled") === true;
 }
 
 const MULTI_CHANGES = ["created", "updated", "deleted", "restored", RESTORED_FROM_TRASH_CHANGE, "translationRemoved"] as const;
@@ -140,6 +150,8 @@ export default function delivery(context: PresetContext): FeatureModule {
   const mounted = mountedDelivery(context.collections ?? DEFAULT_COLLECTIONS);
   const served = indexFiles();
   triggers.push(...mounted.triggers, ...marking.triggers, ...served.triggers);
+  const search = searchConfigured(context.modules);
+  if (search) triggers.push({ http: SEARCH_INDEX_ROUTE, pipeline: SEARCH_INDEX_PIPELINE });
   const pipelines: FeatureModule["pipelines"] = {
     [PAGE_DELIVERY_PIPELINES.publish]: ["delivery.publish:pages", REQUEST_INDEXES_STEP],
     [PAGE_DELIVERY_PIPELINES.unpublish]: ["delivery.unpublish:pages", REQUEST_INDEXES_STEP],
@@ -155,6 +167,7 @@ export default function delivery(context: PresetContext): FeatureModule {
     ...mounted.pipelines,
     ...marking.pipelines,
     ...served.pipelines,
+    ...(search ? { [SEARCH_INDEX_PIPELINE]: ["delivery.readSearchIndex"] } : {}),
   };
   if (context.eventsQueued) {
     pipelines[REPUBLISH_OUTPUT_PIPELINE] = ["delivery.republishOutput"];
@@ -165,9 +178,13 @@ export default function delivery(context: PresetContext): FeatureModule {
       { event: "delivery.indexesStale", pipeline: REFRESH_INDEXES_PIPELINE },
       { event: "delivery.llmsStale", pipeline: REFRESH_LLMS_PIPELINE },
     );
+    if (search) {
+      pipelines[REFRESH_SEARCH_PIPELINE] = ["delivery.exportSearchIndex"];
+      triggers.push({ event: "delivery.searchStale", pipeline: REFRESH_SEARCH_PIPELINE });
+    }
   }
   return {
-    modules: ["@michaelthielemann/kestrel-delivery-static", "@michaelthielemann/kestrel-renderer-nuxt"],
+    modules: [DELIVERY_MODULE, "@michaelthielemann/kestrel-renderer-nuxt"],
     pipelines,
     patches: [
       { pipeline: "repairPublicMedia", steps: ["images.syncPublic"], at: "end", when: "images" },

@@ -538,6 +538,8 @@ export interface AdminSchema {
   mediaTextOrigin?: boolean
   /** delivery-static writes llms-full.txt (`llms.full`); absent otherwise. */
   llmsFull?: boolean
+  /** delivery-static writes the search index files (`search.enabled`); absent otherwise. */
+  search?: boolean
   /** delivery-static writes robots.txt (`robots` is not `false`); absent otherwise. */
   robots?: boolean
   /** The policy robots.txt carries and where it comes from; absent when `robots` is. */

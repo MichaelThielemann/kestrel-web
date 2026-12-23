@@ -9,7 +9,7 @@ import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { reportScopesOf } from "../../utils/report-scope";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
-import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "../../utils/admin-schema";
+import { llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "../../utils/admin-schema";
 import { workflowsOf, workingCopyRulesOf } from "../../utils/workflows";
 import config from "~~/kestrel.config";
 
@@ -56,6 +56,7 @@ export default defineEventHandler((event) => {
       collections: contentTypes,
       maxCascade: maxCascadeOf(config.modules),
       llmsFull: llmsFullOf(config.modules),
+      search: searchOf(config.modules),
       robots: robotsOf(config.modules),
       robotsPolicy: robotsPolicyOf(config.modules, process.env),
       sitemap: sitemapOf(config.modules),

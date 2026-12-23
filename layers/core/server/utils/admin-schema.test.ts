@@ -8,7 +8,7 @@ import { checkPreset, definePreset, resolveWorkflowDefinitions } from "#kestrel/
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, sitemapOf } from "./admin-schema";
+import { buildAdminSchema, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -207,6 +207,15 @@ describe("buildAdminSchema", () => {
   it("reports llms-full.txt only when delivery-static writes it", () => {
     expect(buildAdminSchema({ ...sources, llmsFull: true }).llmsFull).toBe(true);
     expect(buildAdminSchema({ ...sources, llmsFull: false }).llmsFull).toBeUndefined();
+  });
+
+  it("reports the search index only when delivery-static writes it", () => {
+    expect(buildAdminSchema({ ...sources, search: true }).search).toBe(true);
+    expect(buildAdminSchema({ ...sources, search: false }).search).toBeUndefined();
+    const delivery = (config: unknown) => [{ use: "@michaelthielemann/kestrel-delivery-static", config }];
+    expect(searchOf(delivery({ search: { enabled: true } }))).toBe(true);
+    expect(searchOf(delivery({ search: { enabled: false } }))).toBe(false);
+    expect(searchOf(delivery({}))).toBe(false);
   });
 
   it("reports the effective robots.txt policy with its source, and leaves it out without one", () => {

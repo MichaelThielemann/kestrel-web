@@ -67,5 +67,14 @@ export function indexFileRoute(file: IndexFileName): string {
   return `GET /${file}`;
 }
 
+/** The pipeline that answers a search index file, `delivery.readSearchIndex`. */
+export const SEARCH_INDEX_PIPELINE = "serveSearchIndex";
+
+/** The folder the search index files are served under; reserved for them while the search is on. */
+export const SEARCH_INDEX_PATH = "/_search";
+
+/** The route of a search index file, such as `GET /_search/de.json`, which the site root answers too. */
+export const SEARCH_INDEX_ROUTE = "GET /_search/:file";
+
 /** The change an event name carries when a deleted entry is restored from the trash, as in `page.restoredFromTrash`; `restored` belongs to restoring a revision. */
 export const RESTORED_FROM_TRASH_CHANGE = "restoredFromTrash";

@@ -39,6 +39,8 @@ export interface AdminSchemaSources {
   maxCascade?: number | undefined;
   /** Whether delivery-static writes llms-full.txt (`llmsFullOf`), so System → Delivery lists its export. */
   llmsFull?: boolean;
+  /** Whether delivery-static writes the search index files (`searchOf`), so System → Delivery lists their export. */
+  search?: boolean;
   /** Whether delivery-static writes robots.txt (`robotsOf`), so System → Delivery names it with the index files. */
   robots?: boolean;
   /** The policy robots.txt carries and where it comes from (`robotsPolicyOf`), so System → Delivery can name it. */
@@ -122,7 +124,7 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -159,6 +161,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
+    ...(search === true ? { search: true } : {}),
     ...(robots === true ? { robots: true } : {}),
     ...(robotsPolicy === undefined ? {} : { robotsPolicy }),
     ...(sitemap === true ? { sitemap: true } : {}),
@@ -226,6 +229,12 @@ function deliveryConfig(modules: readonly { use: string; config?: unknown }[]): 
 export function llmsFullOf(modules: readonly { use: string; config?: unknown }[]): boolean {
   const config = deliveryConfig(modules);
   return config !== undefined && isRecord(config.llms) && config.llms.full === true;
+}
+
+/** Whether `delivery-static` in a module list writes the search index files: its `search.enabled`, off by default. */
+export function searchOf(modules: readonly { use: string; config?: unknown }[]): boolean {
+  const config = deliveryConfig(modules);
+  return config !== undefined && isRecord(config.search) && config.search.enabled === true;
 }
 
 /** Whether `delivery-static` in a module list writes robots.txt: always, unless its `robots` is `false`. */

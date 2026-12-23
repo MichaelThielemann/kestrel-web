@@ -29,6 +29,7 @@ export interface IndexFiles {
   sitemap: boolean
   robots: boolean
   llmsFull: boolean
+  search: boolean
 }
 
 /** How times and lists of file names read in the admin's language. */
@@ -54,8 +55,8 @@ function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outc
 
 /**
  * One line for the last export of the index files the site writes (sitemap.xml, robots.txt, llms.txt) and, while
- * `files.llmsFull` says the site writes it, one for llms-full.txt: when, how many entries, or why not. A skipped
- * index export keeps sitemap.xml and llms.txt and still writes robots.txt.
+ * `files.llmsFull` or `files.search` says the site writes it, one each for llms-full.txt and the search index: when,
+ * how many entries, or why not. A skipped index export keeps sitemap.xml and llms.txt and still writes robots.txt.
  */
 export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles): ExportLine[] {
   const kept = [...(files.sitemap ? ['sitemap.xml'] : []), 'llms.txt']
@@ -64,9 +65,13 @@ export function exportLines(t: Translate, exports: StaleStatus['exports'], forma
     const text = skippedText(t, at, kept, format)
     return files.robots ? `${text} ${t('delivery.indexExportRobotsWritten')}` : text
   })
-  if (!files.llmsFull) return [indexes]
-  const llmsFull = line(t, 'llmsFull', 'llms-full.txt', exports.llmsFull, format, (at) => skippedText(t, at, ['llms-full.txt'], format))
-  return [indexes, llmsFull]
+  const llmsFull = files.llmsFull
+    ? [line(t, 'llmsFull', 'llms-full.txt', exports.llmsFull, format, (at) => skippedText(t, at, ['llms-full.txt'], format))]
+    : []
+  const search = files.search
+    ? [line(t, 'search', t('delivery.searchIndexName'), exports.search, format, (at) => t('delivery.searchExportSkipped', { at }))]
+    : []
+  return [indexes, ...llmsFull, ...search]
 }
 
 /** A message split at its backtick pairs: the pieces between them are code. */

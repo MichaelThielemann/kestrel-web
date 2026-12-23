@@ -21,9 +21,9 @@ export interface StaleProgress { done: number, total: number, percent: number }
 
 /**
  * The static delivery's re-render backlog (`GET /admin/publish-status/pages`): loaded on mount, then polled every
- * two seconds while pages wait; after `watch()` until the index export and, while `files.llmsFull` is on, the
- * llms-full.txt export show a newer outcome than the status `watch()` started from, for at most a minute. A drained
- * backlog replaces that wait: while `files.llmsFull` is on, until llms-full.txt, which trails the re-renders, shows
+ * two seconds while pages wait; after `watch()` until the index export and, while `files.llmsFull` or
+ * `files.search` is on, the llms-full.txt and search index exports show a newer outcome than the status `watch()` started from, for at most a minute. A drained
+ * backlog replaces that wait: while one of the two is on, until those exports, which trail the re-renders, show
  * an outcome newer than the drain, for at most a minute; otherwise until the index export a last re-render may ask
  * for does, for at most a few seconds. Paused while the document is hidden, with at most one request in flight; a load asked for while one runs follows
  * it. `progress` counts from the largest backlog seen since it last reached zero, or from the number `watch()` was
@@ -43,7 +43,8 @@ export function useStaleStatus() {
   const announcement = ref('')
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
-  const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true }))
+  const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true, search: schema.value?.search === true }))
+  const trailing = (): ExportId[] => (['llmsFull', 'search'] as const).filter((id) => files.value[id])
   const robotsPolicy = computed(() => (schema.value?.robots === true ? schema.value.robotsPolicy : undefined))
 
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -77,8 +78,9 @@ export function useStaleStatus() {
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
       if (said.length > 0) announcement.value = said.join(' ')
       if (previous !== null && previous.stale > 0 && next.stale === 0) {
-        exportWait = files.value.llmsFull
-          ? { since: next.exports, ids: ['llmsFull'], until: Date.now() + EXPORT_WAIT_MS }
+        const after = trailing()
+        exportWait = after.length > 0
+          ? { since: next.exports, ids: after, until: Date.now() + EXPORT_WAIT_MS }
           : { since: next.exports, ids: ['indexes'], until: Date.now() + INDEX_TAIL_MS }
       }
       if (exportWait !== null && exportsRecordedSince(exportWait.since, next.exports, exportWait.ids)) exportWait = null
@@ -120,7 +122,7 @@ export function useStaleStatus() {
 
   async function watch(queued?: number): Promise<void> {
     if (queued !== undefined && queued > 0) total.value = Math.max(total.value, queued)
-    exportWait = { since: status.value?.exports ?? { indexes: null, llmsFull: null }, ids: files.value.llmsFull ? ['indexes', 'llmsFull'] : ['indexes'], until: Date.now() + EXPORT_WAIT_MS }
+    exportWait = { since: status.value?.exports ?? { indexes: null, llmsFull: null, search: null }, ids: ['indexes', ...trailing()], until: Date.now() + EXPORT_WAIT_MS }
     await tick()
   }
 

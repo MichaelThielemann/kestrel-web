@@ -36,7 +36,7 @@ const pageEditing: AdminSchema['collections'][number] = {
 }
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
+  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null }, undelivered: null, orphans: null, withheld: noneWithheld, ...over }
 }
 
 function text(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -167,8 +167,8 @@ describe('SystemDeliveryStale', () => {
   it('reads out an index export that failed after the re-renders it queued, in the row\'s words', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/publish-all/pages', { method: 'POST', handler: () => ({ marked: 2 }) }))
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const written = { indexes: { at: at - 60_000, entries: 3, error: null, skipped: false }, llmsFull: null }
-    const failed = { indexes: { at, entries: 0, error: 'EACCES: sitemap.xml', skipped: false }, llmsFull: null }
+    const written = { indexes: { at: at - 60_000, entries: 3, error: null, skipped: false }, llmsFull: null, search: null }
+    const failed = { indexes: { at, entries: 0, error: 'EACCES: sitemap.xml', skipped: false }, llmsFull: null, search: null }
     schema.llmsFull = false
     const wrapper = await mountWith(staleStatus({ exports: written }), staleStatus({ stale: 2, exports: written }), staleStatus({ exports: failed }))
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['delivery.upToDate']))
@@ -222,7 +222,7 @@ describe('SystemDeliveryStale', () => {
 
   it('lists the last index export and the last llms-full export with time and entries', async () => {
     const at = Date.UTC(2026, 10, 13, 8, 30, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 12, error: null, skipped: false }, llmsFull: { at, entries: 1, error: null, skipped: false } } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 12, error: null, skipped: false }, llmsFull: { at, entries: 1, error: null, skipped: false }, search: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     expect(wrapper.findAll('h2').map((heading) => heading.text())).toContain(en['delivery.indexExportsTitle'])
@@ -239,7 +239,7 @@ describe('SystemDeliveryStale', () => {
 
   it('shows a failed export with its error and a skipped one with the reason', async () => {
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, llmsFull: { at, entries: 0, error: null, skipped: true } } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, llmsFull: { at, entries: 0, error: null, skipped: true }, search: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const [failed, skipped] = wrapper.findAll('.delivery-exports__row')
@@ -262,7 +262,7 @@ describe('SystemDeliveryStale', () => {
   it('lists only the index export while llms.full is off, even after a failed llms-full export', async () => {
     delete schema.llmsFull
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 3, error: null, skipped: false }, llmsFull: { at, entries: 0, error: 'blobstore unavailable', skipped: false } } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 3, error: null, skipped: false }, llmsFull: { at, entries: 0, error: 'blobstore unavailable', skipped: false }, search: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(1))
     expect(wrapper.get('.delivery-exports__name').text()).toBe('sitemap.xml, robots.txt, and llms.txt')
     expect(wrapper.text()).not.toContain('blobstore unavailable')
@@ -273,7 +273,7 @@ describe('SystemDeliveryStale', () => {
     delete schema.robots
     delete schema.sitemap
     const at = Date.UTC(2026, 10, 13, 9, 0, 0)
-    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: null, skipped: true }, llmsFull: null } }))
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 0, error: null, skipped: true }, llmsFull: null, search: null } }))
     await vi.waitFor(() => expect(wrapper.findAll('.delivery-exports__row')).toHaveLength(2))
     const time = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(at))
     const [indexes] = wrapper.findAll('.delivery-exports__row')

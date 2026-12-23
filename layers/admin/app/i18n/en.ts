@@ -2006,6 +2006,8 @@ export const en = {
   'delivery.exportSkippedMany': 'Skipped at {at}: published pages have no rendered output yet, so {files} were left as they are.',
   'delivery.indexExportRobotsWritten': 'robots.txt was written.',
   'delivery.indexExportNone': 'No export recorded yet.',
+  'delivery.searchIndexName': 'Search index',
+  'delivery.searchExportSkipped': 'Skipped at {at}: published pages have no rendered output yet, so the search index was left as it is.',
   'delivery.robotsPolicyName': 'robots.txt policy',
   'delivery.robotsPolicyAllow': 'Search engines may index the site.',
   'delivery.robotsPolicyDisallow': 'Search engines are asked to stay away.',

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { customFieldTypes } from "../field-types";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
-import { definePreset, featureOrder, presetTransferConfig, staticPipelineNames, transferQueueConfig } from "./index";
+import { definePreset, featureOrder, presetTransferConfig, staticPipelineNames, transferQueueConfig, lanesFor } from "./index";
 import type { CollectionModel, Feature, PresetPipelineChanges } from "./index";
 import { DEFAULT_COLLECTIONS, collectionPipelines, isGenericCollection, pipelinesByName } from "./collections";
 
@@ -71,9 +71,15 @@ describe("featureOrder", () => {
   });
 });
 
+const searchingModules = allModules.map((entry) => {
+  if (entry.use === "@michaelthielemann/kestrel-delivery-static") return { ...entry, config: { search: { enabled: true }, dependencies: { render: "events" } } };
+  if (entry.use !== "@michaelthielemann/kestrel-events-queue") return entry;
+  return { ...entry, config: { lanes: { ...lanesFor(featureOrder, { search: true, replaceOriginals: true }), ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } };
+});
+
 describe("staticPipelineNames", () => {
   it("equals definePreset's pipeline names for every feature and the default collections, minus collection-derived names", () => {
-    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS, audit: { recordChanges: true } });
+    const preset = definePreset({ modules: searchingModules, features: featureOrder, collections: DEFAULT_COLLECTIONS, audit: { recordChanges: true } });
     const generated = new Set(preset.pipelines.map((pipeline) => pipeline.name));
 
     for (const [name, model] of Object.entries(DEFAULT_COLLECTIONS)) {
@@ -87,7 +93,7 @@ describe("staticPipelineNames", () => {
 
 describe("HTTP triggers", () => {
   it("binds every composed pipeline to at most one HTTP trigger", () => {
-    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
+    const preset = definePreset({ modules: searchingModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
     const httpTriggers = preset.triggers.filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger);
 
     const perPipeline = new Map<string, string[]>();
@@ -106,7 +112,7 @@ describe("permission gates", () => {
   const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "linksReportScope", "referencesReportScope"];
 
   it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
-    const preset = definePreset({ modules: allModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
+    const preset = definePreset({ modules: searchingModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });
     const ungated = preset.pipelines
       .filter((pipeline) => {
         const steps = pipelineSteps(pipeline.steps);
