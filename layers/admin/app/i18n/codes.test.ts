@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { imageFailureKeys } from '../utils/image-failures'
 import { redirectRuleError } from '../utils/redirect-rule-errors'
 import { replicationNoteView } from '../utils/replication-notes'
+import { serverReasonKeys, type ReasonArea } from '../utils/server-reasons'
 import { de } from './de'
 import { en } from './en'
 
@@ -17,7 +18,24 @@ interface Wording {
   belongs: (key: string) => boolean
 }
 
+const reasons = (area: ReasonArea): Wording => ({
+  keysOf: (code) => {
+    const { cause, fix, adminFix } = serverReasonKeys(area, code)
+    if (cause !== `reason.${area}.${code}`) return []
+    return [cause, fix, adminFix].filter((key) => key !== undefined)
+  },
+  belongs: (key) => key.startsWith(`reason.${area}.`),
+})
+
 const wordings: Record<string, Wording> = {
+  AUTHN_REASONS: reasons('authn'),
+  AUTHZ_REASONS: reasons('authz'),
+  CONTENT_REASONS: reasons('content'),
+  STORAGE_REASONS: reasons('storage'),
+  RESTART_REASONS: { keysOf: (code) => [serverReasonKeys('storage', code).cause], belongs: () => false },
+  REVISIONS_REASONS: reasons('revisions'),
+  SITE_REASONS: reasons('site'),
+  WORKFLOW_REASONS: reasons('workflow'),
   IMAGE_FAILURE_CODES: {
     keysOf: (code) => {
       const { cause, fix, editorFix } = imageFailureKeys(code)
@@ -40,25 +58,23 @@ const wordings: Record<string, Wording> = {
   },
 }
 
-function declarations(dir: string): string[] {
+function declarations(dir: string): { list: string, file: string }[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.d.ts'))
-    .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(DECLARATION)].map((match) => match[1]!))
+    .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(DECLARATION)].map((match) => ({ list: match[1]!, file: join(dir, file.replace(/\.d\.ts$/, '.js')) })))
 }
 
 const lists = readdirSync(scope)
   .filter((name) => name === 'kestrel' || name.startsWith('kestrel-'))
-  .flatMap((name) => [...new Set(declarations(join(scope, name, 'dist')))].map((list) => ({ name, list })))
+  .flatMap((name) => declarations(join(scope, name, 'dist')).map((found) => ({ name, ...found })))
 
-async function codesOf(name: string, list: string): Promise<string[]> {
-  for (const entry of ['', '/impl']) {
-    const exports: unknown = await import(/* @vite-ignore */ `@michaelthielemann/${name}${entry}`)
-    const value: unknown = typeof exports === 'object' && exports !== null ? Reflect.get(exports, list) : undefined
-    if (Array.isArray(value)) return value.map(String)
-    if (typeof value === 'object' && value !== null) return Object.keys(value)
-  }
-  throw new Error(`${list} is declared by ${name} but not exported`)
+async function codesOf(list: string, file: string): Promise<string[]> {
+  const exports: unknown = await import(/* @vite-ignore */ file)
+  const value: unknown = typeof exports === 'object' && exports !== null ? Reflect.get(exports, list) : undefined
+  if (Array.isArray(value) || value instanceof Set) return [...value].map(String)
+  if (typeof value === 'object' && value !== null) return Object.keys(value)
+  throw new Error(`${list} is declared but not exported by ${file}`)
 }
 
 const catalogs = { en: Object.keys(en), de: Object.keys(de) }
@@ -68,10 +84,14 @@ describe('the code lists the installed kestrel packages export under a name endi
     expect(lists.map(({ list }) => list)).toEqual(expect.arrayContaining(Object.keys(wordings)))
   })
 
-  it.each(lists)('has a text for every code of $list of $name in German and English, and no text without a code', async ({ name, list }) => {
+  it('reads at least one code from each list', async () => {
+    for (const { list, file } of lists) expect((await codesOf(list, file)).length, list).toBeGreaterThan(0)
+  })
+
+  it.each(lists)('has a text for every code of $list of $name in German and English, and no text without a code', async ({ list, file }) => {
     const wording = wordings[list]
     expect(wording, `the admin has no wording for the list ${list}`).toBeDefined()
-    const keys = new Map((await codesOf(name, list)).map((code) => [code, wording!.keysOf(code)]))
+    const keys = new Map((await codesOf(list, file)).map((code) => [code, wording!.keysOf(code)]))
     const used = new Set([...keys.values()].flat())
     for (const [lang, catalog] of Object.entries(catalogs)) {
       const missing = [...keys].filter(([, own]) => own.length === 0 || own.some((key) => !catalog.includes(key))).map(([code]) => code)
