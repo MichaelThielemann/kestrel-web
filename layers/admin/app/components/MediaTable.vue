@@ -159,11 +159,12 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-table__ai,
 .media-table__alt { margin-inline-start: var(--k-space-6); }
 .media-table__row { cursor: pointer; }
-.media-table__row.is-selected > td { background: var(--k-accent-tint); }
-.media-table__row.is-selected > td:first-child { box-shadow: inset var(--k-space-4) 0 0 var(--k-accent); }
+.media-table__row.is-selected { @include mixins.selected-row; }
 .media-table__row.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: calc(-1 * var(--k-focus-width)); background: var(--k-bg-surface); }
 .media-table__row.is-blocked { cursor: not-allowed; }
 .media-table__row.is-blocked .media-table__name { opacity: 0.6; }
