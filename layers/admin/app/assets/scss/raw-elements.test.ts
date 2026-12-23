@@ -208,9 +208,8 @@ describe('raw elements in admin components', () => {
 const KIT_TAGS: Record<string, string> = { code: 'KestrelUiCode', dl: 'KestrelUiFactList', details: 'KestrelUiDisclosure' }
 
 const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = [
-  { file: 'components/InsightsGraphPanel.vue', tag: 'dl', reason: 'contract lists in the narrow graph panel, spaced by the panel itself' },
-  { file: 'components/InsightsStepCard.vue', tag: 'details', reason: 'the whole step card folds, with a summary row of name, badge and text' },
-  { file: 'components/MediaDetail.vue', tag: 'dl', reason: 'file facts with labels and values at opposite edges, each pair on its own line' },
+  { file: 'components/InsightsGraphPanel.vue', tag: 'dl', reason: 'temporary: to be moved to KestrelUiFactList' },
+  { file: 'components/MediaDetail.vue', tag: 'dl', reason: 'temporary: to be moved to KestrelUiFactList' },
 ]
 
 function elementsOfTheKit(source: string): { tag: string; line: number }[] {

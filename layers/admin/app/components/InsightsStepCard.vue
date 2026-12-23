@@ -10,12 +10,14 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
 </script>
 
 <template>
-  <details class="insights-step">
-    <summary class="insights-step__summary">
-      <KestrelUiCode plain class="insights-step__name"><KestrelInsightsName :name="step.name" /></KestrelUiCode>
-      <span v-if="step.factory" class="insights-badge insights-badge--info">{{ t('insights.factoryBadge') }}</span>
-      <KestrelInlineCodeText class="insights-step__summary-text" :text="description.summary" />
-    </summary>
+  <KestrelUiDisclosure class="insights-step" plain>
+    <template #summary>
+      <span class="insights-step__summary">
+        <KestrelUiCode plain class="insights-step__name"><KestrelInsightsName :name="step.name" /></KestrelUiCode>
+        <span v-if="step.factory" class="insights-badge insights-badge--info">{{ t('insights.factoryBadge') }}</span>
+        <KestrelInlineCodeText class="insights-step__summary-text" :text="description.summary" />
+      </span>
+    </template>
 
     <div class="insights-step__body">
       <div class="insights-step__badges">
@@ -72,7 +74,7 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
         </KestrelUiTable>
       </div>
     </div>
-  </details>
+  </KestrelUiDisclosure>
 </template>
 
 <style lang="scss">
@@ -84,17 +86,26 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
     border-radius: var(--k-radius-md);
     padding: var(--k-space-6) var(--k-space-8);
 
-    &__summary {
-      cursor: pointer;
+    > .ui-disclosure__toggle {
       display: flex;
+      align-items: flex-start;
+      gap: var(--k-space-6);
+      color: var(--k-text);
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-regular);
+
+      > .ui-disclosure__chevron {
+        margin-block-start: 3px;
+      }
+    }
+
+    &__summary {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-6);
-      flex-wrap: wrap;
-
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: var(--k-focus-offset);
-      }
+      min-inline-size: 0;
     }
 
     &__name {

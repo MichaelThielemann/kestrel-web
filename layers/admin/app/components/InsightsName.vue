@@ -8,3 +8,11 @@ const parts = computed(() => wordBreakParts(props.name))
 <template>
   <span class="insights-name"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr></template></span>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root-where} .insights-name {
+  overflow-wrap: break-word;
+}
+</style>
