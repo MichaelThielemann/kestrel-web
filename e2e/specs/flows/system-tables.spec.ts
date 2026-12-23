@@ -6,8 +6,8 @@ test.use({ storageState: ADMIN_STATE, viewport: { width: 700, height: 900 } });
 
 const longName = "maximiliane-musterfrau-langenbach-veranstaltungsredaktion-nord";
 
-test("a long user name is cut, shown in full on focus, and the row menu stays reachable", async ({ page, adminApi }) => {
-  const id = idOf(await adminApi.call("POST", "/users", { username: longName, password: "long-enough-phrase", roles: ["editor"] }));
+test("a long user name is cut, shown in full on focus, and the row menu stays reachable", async ({ page, freshAdminApi }) => {
+  const id = idOf(await freshAdminApi.call("POST", "/users", { username: longName, password: "long-enough-phrase", roles: ["editor"] }));
   try {
     await page.goto("/admin/system?tab=users");
     const name = page.locator(".users .ui-clipped", { hasText: longName });
@@ -23,6 +23,6 @@ test("a long user name is cut, shown in full on focus, and the row menu stays re
     await region.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await expect(menu).toBeInViewport({ ratio: 1 });
   } finally {
-    await adminApi.raw("DELETE", `/users/${id}`, { reassignTo: null });
+    await freshAdminApi.raw("DELETE", `/users/${id}`, { reassignTo: null });
   }
 });
