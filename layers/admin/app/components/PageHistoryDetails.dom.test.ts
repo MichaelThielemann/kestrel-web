@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
@@ -133,6 +133,36 @@ describe('PageHistoryDetails', () => {
 
       expect(wrapper.text()).toContain('Changed fields: Title')
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
+    })
+
+    describe('of the block aliases', () => {
+      const body = [hero('a', 'A'), hero('b', 'B')]
+      async function mountAliases(before: unknown, after: unknown) {
+        const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { body, blockAliases: before } }, 'json')
+        const wrapper = await mountSuspended(PageHistoryDetails, {
+          props: { ...baseProps, canRestore: false, detail, fieldLabels: { blockAliases: 'Block aliases' }, values: { body, blockAliases: after }, fieldKeys: ['body', 'blockAliases'], blocksField: 'body' },
+        })
+        onTestFinished(() => wrapper.unmount())
+        return wrapper
+      }
+
+      it('has no line when no alias changed, however the two versions store that there is none', async () => {
+        for (const after of [{}, { en: {} }]) {
+          const wrapper = await mountAliases(null, after)
+          expect(wrapper.text()).toContain(en['revisions.diffEqual'])
+          expect(wrapper.text()).not.toContain('Block aliases')
+        }
+      })
+
+      it('names each block with its old and its new alias', async () => {
+        const wrapper = await mountAliases({ en: { a: 'Intro', b: 'Team' }, de: { x: 'Start' } }, { en: { a: 'Opening' }, de: { x: 'Anfang' } })
+        expect(wrapper.text()).toContain('Changed fields: Block aliases')
+        expect(wrapper.findAll('.history-details__blocks li').map((li) => li.text())).toEqual([
+          'Hero 1: alias "Intro" → "Opening"',
+          'Hero 2: alias "Team" → (empty)',
+          'Block in DE: alias "Start" → "Anfang"',
+        ])
+      })
     })
 
     it('does not list an empty field although the editor holds an object for it', async () => {

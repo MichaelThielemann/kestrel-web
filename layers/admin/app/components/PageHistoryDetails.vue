@@ -49,7 +49,7 @@ watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?
 
 const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
 
-const { diff, changedFields, blockEntries } = useRevisionComparison({
+const { diff, changedFields, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.detail?.snapshot ?? null,
   values: () => props.values,
   emptyValues: () => props.emptyValues,
@@ -58,6 +58,7 @@ const { diff, changedFields, blockEntries } = useRevisionComparison({
   fieldDefs: () => props.fieldDefs ?? {},
   blocksField: () => props.blocksField,
   against: () => props.against ?? 'editor',
+  locale: () => props.summary?.locale,
 })
 
 const comparingVersions = computed(() => (props.against ?? 'editor') === 'version')
@@ -120,6 +121,9 @@ useUnsavedInput(() => labelDirty.value)
         <p v-else-if="diff.equal" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}</p>
         <template v-else>
           <p v-if="changedFields.length" class="history-details__diff">{{ t('revisions.diffFields', { fields: changedFields.join(', ') }) }}</p>
+          <ul v-if="aliasEntries.length" class="history-details__blocks">
+            <li v-for="entry in aliasEntries" :key="entry.key">{{ entry.text }}</li>
+          </ul>
           <p v-if="diff.blocksBefore !== diff.blocksAfter" class="history-details__diff">
             {{ t(comparingVersions ? 'revisions.compareBlockCount' : 'revisions.diffBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
           </p>
@@ -225,6 +229,7 @@ useUnsavedInput(() => labelDirty.value)
 .history-details__blocks {
   margin: 0;
   padding-inline-start: var(--k-space-10);
+  list-style: none;
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
   overflow-wrap: anywhere;

@@ -58,7 +58,7 @@ const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fiel
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))
 const showGap = computed(() => hasRestoreGap(report.value))
 
-const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline))
+const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline, props.locale))
 
 const confirmOpen = ref(false)
 const offlineChange = computed(() => consequences.value.some((consequence) => consequence.kind === 'status' && consequence.change === 'offline'))
@@ -208,6 +208,7 @@ async function onLabel(label: string | null): Promise<void> {
         :field-defs="fieldDefs"
         :blocks-field="blocksField"
         :against="against"
+        :locale="locale"
         :from-label="selectedDate"
         :to-label="comparedDate"
       />

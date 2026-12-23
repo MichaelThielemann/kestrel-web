@@ -74,6 +74,7 @@ describe('PageHistoryCompare', () => {
     fieldDefs,
     blocksField: '',
     against: 'version' as const,
+    locale: 'en',
     fromLabel: 'Monday',
     toLabel: 'Tuesday',
   }
@@ -115,6 +116,24 @@ describe('PageHistoryCompare', () => {
     expect(wrapper.text()).toContain('Accent colour')
     expect(wrapper.findAll('dd').map((node) => node.text())).toEqual([en['revisions.valueNotStored'], en['editor.conflictValueEmpty']])
     expect(wrapper.text()).not.toContain('#2266cc')
+  })
+
+  it('shows the old and the new alias of each block, and no aliases that did not change', async () => {
+    const body = [{ id: 'a', type: 'hero', props: {} }, { id: 'b', type: 'hero', props: {} }]
+    const mount = async (before: unknown, after: unknown) => {
+      const wrapper = await mountSuspended(PageHistoryCompare, {
+        props: { ...baseProps, fieldKeys: ['body', 'blockAliases'], fieldLabels: { blockAliases: 'Block aliases' }, blocksField: 'body', snapshot: { body, blockAliases: before }, values: { body, blockAliases: after } },
+      })
+      onTestFinished(() => wrapper.unmount())
+      return wrapper
+    }
+    const wrapper = await mount({ en: { a: 'Intro', b: 'Team' } }, { en: { b: 'People' } })
+    expect(wrapper.findAll('.history-compare__label').map((node) => node.text())).toEqual(['Block aliases'])
+    expect(wrapper.findAll('.history-compare__prop').map((node) => [node.get('.history-compare__prop-label').text(), ...node.findAll('dd').map((value) => value.text())])).toEqual([
+      ['Hero 1', 'Intro', en['editor.conflictValueEmpty']],
+      ['Hero 2', 'Team', 'People'],
+    ])
+    expect((await mount(null, { en: {} })).text()).toContain(en['revisions.differencesNone'])
   })
 
   it('shows the whole text and every row of a block field the other version does not store', async () => {

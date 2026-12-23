@@ -2522,6 +2522,9 @@
   such a field opens empty in existing entries, as the site gets it; a required choice or yes/no field without a value
   has to be filled in before the entry can be saved, like any other required field. A version loaded into the editor
   no longer replaces a field the version does not have.
+- Admin: the version history lists the block aliases only when an alias changed, and names each block with its old and its
+  new alias. It listed "Block Aliases" also when one of the versions had stored an empty list, and showed "Changed
+  content" for both. The field has a name in the admin language now, unless the site gives it one with `fieldLabels`.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

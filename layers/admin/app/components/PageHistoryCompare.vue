@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { useRevisionComparison, type ComparisonTarget } from '../composables/useRevisionComparison'
+import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import { diffValue } from '../utils/revision-value-diff'
@@ -15,12 +16,13 @@ const props = defineProps<{
   fieldDefs: Record<string, SerializedField>
   blocksField: string
   against: ComparisonTarget
+  locale: string
   fromLabel: string
   toLabel: string
 }>()
 const { t, lang } = useT()
 
-const { diff, fieldChanges, blockEntries } = useRevisionComparison({
+const { diff, fieldChanges, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.snapshot,
   values: () => props.values,
   emptyValues: () => props.emptyValues,
@@ -29,9 +31,12 @@ const { diff, fieldChanges, blockEntries } = useRevisionComparison({
   fieldDefs: () => props.fieldDefs,
   blocksField: () => props.blocksField,
   against: () => props.against,
+  locale: () => props.locale,
 })
 
+const aliasLabel = computed(() => (aliasEntries.value.length ? fieldChanges.value.find((entry) => entry.name === BLOCK_ALIASES_FIELD)?.label : undefined))
 const fieldDiffs = computed(() => fieldChanges.value.flatMap((entry) => {
+  if (entry.name === BLOCK_ALIASES_FIELD && aliasLabel.value !== undefined) return []
   const value = diffValue(entry.field, props.snapshot?.[entry.name], props.values[entry.name])
   return value ? [{ ...entry, value }] : []
 }))
@@ -47,12 +52,21 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
     <template v-else>
       <p class="history-compare__legend">{{ t('revisions.differencesLegend') }}</p>
 
-      <section v-if="fieldDiffs.length" class="history-compare__section" :aria-label="t('revisions.differencesFields')">
+      <section v-if="fieldDiffs.length || aliasLabel" class="history-compare__section" :aria-label="t('revisions.differencesFields')">
         <h4 class="history-compare__heading">{{ t('revisions.differencesFields') }}</h4>
         <ul class="history-compare__list">
           <li v-for="entry in fieldDiffs" :key="entry.name" class="history-compare__item">
             <span class="history-compare__label">{{ entry.label }}</span>
             <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" :path="[entry.label]" />
+          </li>
+          <li v-if="aliasLabel" class="history-compare__item">
+            <span class="history-compare__label">{{ aliasLabel }}</span>
+            <ul class="history-compare__props">
+              <li v-for="entry in aliasEntries" :key="entry.key" class="history-compare__prop">
+                <span class="history-compare__prop-label">{{ entry.block }}</span>
+                <KestrelPageHistoryValueDiff :diff="entry.value" />
+              </li>
+            </ul>
           </li>
         </ul>
       </section>

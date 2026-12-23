@@ -1,5 +1,6 @@
 import type { ApiErrorDetails, BlockNode, RestoreReport } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
+import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { slugFromWire } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
@@ -148,13 +149,16 @@ const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : 
  * publishes or takes offline, a new address, a moved parent, fields that apply to every language, and the blocks that
  * visitors see again or no longer see. Compared with the
  * saved record, so a change the editor has not saved yet does not count. A redirect is promised only for a page that is
- * live before and after the restore.
+ * live before and after the restore. `locale` is the language of the version: its own block aliases are nothing a
+ * restore changes in every language.
  */
-export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline): RestoreConsequence[] {
+export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline, locale?: string): RestoreConsequence[] {
   if (snapshot === null) return []
   const { savedValues, fieldKeys, workflow } = baseline
   const comparable = fieldKeys.includes('slug') ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.homeSlug) } : snapshot
-  const changed = new Set(diffRevision(comparable, savedValues, fieldKeys, baseline.blocksField, undefined, baseline.emptyValues).fields)
+  const diff = diffRevision(comparable, savedValues, fieldKeys, baseline.blocksField, undefined, baseline.emptyValues, locale)
+  const changed = new Set(diff.fields)
+  if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale)) changed.delete(BLOCK_ALIASES_FIELD)
   const everyLocale = (field: string) => baseline.sharedFields.includes(field)
   const consequences: RestoreConsequence[] = []
 

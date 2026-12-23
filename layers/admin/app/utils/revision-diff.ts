@@ -1,4 +1,6 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
+import { BLOCK_ALIASES_FIELD } from './block-fields'
+import { diffBlockAliases, type AliasChange } from './revision-aliases'
 import { diffBlockTrees, type BlockListChange } from './revision-block-diff'
 import { asBlocks, normalizeBlocks, stable, type BlockFieldsByType } from './revision-normalize'
 import { isEmptyValue } from './kestrel/empty-value'
@@ -16,6 +18,8 @@ export interface BlockChange {
 
 export interface RevisionDiff {
   fields: string[]
+  /** The blocks whose alias differs; `fields` names the field of the aliases when there is one. */
+  aliases: AliasChange[]
   blocks: BlockChange[]
   blocksBefore: number
   blocksAfter: number
@@ -42,7 +46,8 @@ export function countRevisionBlocks(nodes: readonly BlockNode[]): BlockCount {
 
 /**
  * What differs between a stored version and the editor's content. `unsetValues` are the values the editor holds for a
- * field stored as `null`: a field that is empty in the version and holds that value in `current` is unchanged.
+ * field stored as `null`: a field that is empty in the version and holds that value in `current` is unchanged. `locale`
+ * is the language of both; the block aliases of the others have no blocks to name.
  */
 export function diffRevision(
   snapshot: Record<string, unknown> | null,
@@ -51,10 +56,18 @@ export function diffRevision(
   blocksField: string,
   fieldsByType?: BlockFieldsByType,
   unsetValues?: Record<string, unknown>,
+  locale?: string,
 ): RevisionDiff {
+  const aliases = blocksField && fieldKeys.includes(BLOCK_ALIASES_FIELD)
+    ? diffBlockAliases(snapshot?.[BLOCK_ALIASES_FIELD], current[BLOCK_ALIASES_FIELD], { locale, blocksBefore: snapshot?.[blocksField], blocksAfter: current[blocksField] })
+    : []
   const fields: string[] = []
   for (const key of fieldKeys) {
     if (key === blocksField) continue
+    if (blocksField && key === BLOCK_ALIASES_FIELD) {
+      if (aliases.length) fields.push(key)
+      continue
+    }
     const before = snapshot?.[key]
     const after = current[key]
     if (isEmptyValue(before) && isEmptyValue(after)) continue
@@ -76,6 +89,7 @@ export function diffRevision(
 
   return {
     fields,
+    aliases,
     blocks,
     blocksBefore: before.total,
     blocksAfter: after.total,

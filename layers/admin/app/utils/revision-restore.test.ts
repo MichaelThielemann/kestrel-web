@@ -203,6 +203,14 @@ describe('restoreConsequences', () => {
     expect(restoreConsequences(version({ period: { from: 1, to: 2 } }), withPeriod)).toContainEqual({ kind: 'shared', fields: ['period'] })
   })
 
+  it('names the block aliases among the fields of every language only when those of another language change', () => {
+    const blocks = [{ id: 'a', type: 'text' }]
+    const withAliases = baseline({ fieldKeys: [...FIELD_KEYS, 'blockAliases'], sharedFields: ['blockAliases'], savedValues: { ...saved, content: blocks, blockAliases: { de: { a: 'Intro' }, en: { a: 'Lead' } } } })
+    const shared = (blockAliases: unknown) => restoreConsequences(version({ content: blocks, blockAliases }), withAliases, 'de').filter((entry) => entry.kind === 'shared')
+    expect(shared({ de: { a: 'Start' }, en: { a: 'Lead' } })).toEqual([])
+    expect(shared({ de: { a: 'Intro' }, en: { a: 'Opening' } })).toEqual([{ kind: 'shared', fields: ['blockAliases'] }])
+  })
+
   it('has no consequences for a version without a stored snapshot', () => {
     expect(restoreConsequences(null, baseline())).toEqual([])
   })

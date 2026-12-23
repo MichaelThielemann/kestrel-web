@@ -2207,7 +2207,12 @@ siblings), `changed` (the block's own props, named; children count separately) a
 `hidden: true` differs). A block has one entry
 carrying all its kinds and its 1-based position in the depth-first order of the editor's tree (of the
 version's tree for a removed block); the entries are sorted by that position. A tree with a missing or
-repeated `id` has no list and shows the "block content changed" line alone. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
+repeated `id` has no list and shows the "block content changed" line alone. The block aliases are compared per block
+(`diffBlockAliases` in `utils/revision-aliases.ts`): the details pane and the differences dialog name each block with its
+old and its new alias, no alias counts as equal however it is stored (`null`, `{}`, an empty map), and an alias that came or
+went with its block is no change of its own. The aliases of the other languages follow with the language in place of the
+block, because a restore writes them too; only they make the confirmation name the field among those of every
+language. `actions/revisions.ts` holds the four UI actions (`loadRevisions`,
 `readRevision`, `restoreRevision`, `labelRevision`); `usePageHistory.ts` keeps the paging, the
 selection and the detail fetch.
 

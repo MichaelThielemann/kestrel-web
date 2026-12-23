@@ -5,7 +5,7 @@ import type { BlockChangeKind } from '../utils/revision-block-diff'
 import { diffRevision } from '../utils/revision-diff'
 import { asBlocks } from '../utils/revision-normalize'
 import { fieldNames } from '../utils/revision-restore'
-import { blockPropDiffs, type FieldChange } from '../utils/revision-value-diff'
+import { blockPropDiffs, type FieldChange, type WholeValueDiff } from '../utils/revision-value-diff'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -50,6 +50,8 @@ export interface ComparisonSource {
   fieldDefs: () => Record<string, SerializedField>
   blocksField: () => string
   against: () => ComparisonTarget
+  /** The language of the version. */
+  locale: () => string | undefined
 }
 
 export interface BlockEntry {
@@ -66,6 +68,16 @@ export interface BlockEntry {
   props: FieldChange[]
 }
 
+/** One block whose alias differs, as the details pane and the differences dialog show it. */
+export interface AliasEntry {
+  key: string
+  /** The name of the block, or the language it belongs to where the version does not hold it. */
+  block: string
+  /** The line for the details pane. */
+  text: string
+  value: WholeValueDiff
+}
+
 export function useRevisionComparison(source: ComparisonSource) {
   const { t, lang } = useT()
   const { blocks: blockDefinitions } = useBlocks()
@@ -76,7 +88,7 @@ export function useRevisionComparison(source: ComparisonSource) {
     if (!snapshot) return null
     const fieldsByType = Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def.fields]))
     const unset = source.against() === 'editor' ? source.emptyValues() : undefined
-    return diffRevision(snapshot, source.values(), source.fieldKeys(), source.blocksField(), fieldsByType, unset)
+    return diffRevision(snapshot, source.values(), source.fieldKeys(), source.blocksField(), fieldsByType, unset, source.locale())
   })
 
   const changedFields = computed(() => fieldNames(diff.value?.fields, source.fieldLabels()))
@@ -115,5 +127,18 @@ export function useRevisionComparison(source: ComparisonSource) {
     }
   }))
 
-  return { diff, changedFields, fieldChanges, blockEntries, blockDefinitionByType }
+  const aliasEntries = computed<AliasEntry[]>(() => (diff.value?.aliases ?? []).map((change) => {
+    const block = change.block === null
+      ? t('revisions.diffBlockInLocale', { locale: change.locale.toUpperCase() })
+      : t('revisions.diffBlockName', { block: resolveLocalized(blockDefinitionByType.value[change.block.type]?.label, lang.value) ?? humanizeFieldName(change.block.type), position: change.block.position })
+    const quoted = (alias: string): string => (alias === '' ? t('editor.conflictValueEmpty') : t('blocks.aliasQuote', { alias }))
+    return {
+      key: `${change.locale}:${change.id}`,
+      block,
+      text: t('revisions.diffAliasLine', { block, before: quoted(change.before), after: quoted(change.after) }),
+      value: { kind: 'value', before: change.before, after: change.after },
+    }
+  }))
+
+  return { diff, changedFields, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
 }
