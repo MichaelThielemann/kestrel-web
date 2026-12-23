@@ -12,6 +12,35 @@ export type InboxStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 interface Changed { unread: number }
 
+function inboxState() {
+  return {
+    unread: useState<number>('kestrel-admin-inbox-unread', () => 0),
+    items: useState<InboxMessage[]>('kestrel-admin-inbox-items', () => []),
+    status: useState<InboxStatus>('kestrel-admin-inbox-status', () => 'idle'),
+    total: useState<number>('kestrel-admin-inbox-total', () => 0),
+    loadingMore: useState<boolean>('kestrel-admin-inbox-loading-more', () => false),
+    failure: useState<DisplayText | null>('kestrel-admin-inbox-failure', () => null),
+    actionFailure: useState<DisplayText | null>('kestrel-admin-inbox-action-failure', () => null),
+    sequence: useState<number>('kestrel-admin-inbox-seq', () => 0),
+    applied: useState<number>('kestrel-admin-inbox-applied', () => 0),
+    account: useState<number>('kestrel-admin-inbox-account', () => 0),
+  }
+}
+
+/** Called on login/logout/identity change: forgets the messages and drops every answer still on its way. */
+export function clearInboxState(): void {
+  const state = inboxState()
+  state.account.value += 1
+  state.applied.value = ++state.sequence.value
+  state.unread.value = 0
+  state.items.value = []
+  state.status.value = 'idle'
+  state.total.value = 0
+  state.loadingMore.value = false
+  state.failure.value = null
+  state.actionFailure.value = null
+}
+
 /**
  * The signed-in user's messages for the bell. The unread count is shared by every caller and read when the admin
  * loads, when the window gains focus or the tab becomes visible again, and every 60 seconds while the tab is
@@ -27,15 +56,7 @@ export function useInbox(open: Ref<boolean>) {
   const { t } = useT()
   const capabilities = useCapabilities()
   const available = computed(() => capabilities.has('inboxMessages'))
-  const unread = useState<number>('kestrel-admin-inbox-unread', () => 0)
-  const items = useState<InboxMessage[]>('kestrel-admin-inbox-items', () => [])
-  const status = useState<InboxStatus>('kestrel-admin-inbox-status', () => 'idle')
-  const total = useState<number>('kestrel-admin-inbox-total', () => 0)
-  const loadingMore = useState<boolean>('kestrel-admin-inbox-loading-more', () => false)
-  const failure = useState<DisplayText | null>('kestrel-admin-inbox-failure', () => null)
-  const actionFailure = useState<DisplayText | null>('kestrel-admin-inbox-action-failure', () => null)
-  const sequence = useState<number>('kestrel-admin-inbox-seq', () => 0)
-  const applied = useState<number>('kestrel-admin-inbox-applied', () => 0)
+  const { unread, items, status, total, loadingMore, failure, actionFailure, sequence, applied, account } = inboxState()
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -97,6 +118,7 @@ export function useInbox(open: Ref<boolean>) {
   async function loadMore(): Promise<void> {
     if (!available.value || loadingMore.value || items.value.length >= total.value) return
     const seq = ++sequence.value
+    const asked = account.value
     loadingMore.value = true
     actionFailure.value = null
     try {
@@ -108,9 +130,9 @@ export function useInbox(open: Ref<boolean>) {
       total.value = page.total
       unread.value = page.unread
     } catch (e) {
-      actionFailure.value = apiErrorDisplay(t, e, t('inbox.loadError'))
+      if (account.value === asked) actionFailure.value = apiErrorDisplay(t, e, t('inbox.loadError'))
     } finally {
-      loadingMore.value = false
+      if (account.value === asked) loadingMore.value = false
     }
   }
 
@@ -140,15 +162,18 @@ export function useInbox(open: Ref<boolean>) {
 
   async function act(run: () => Promise<Changed>, apply: () => void): Promise<boolean> {
     actionFailure.value = null
+    const asked = account.value
     try {
       const answer = await run()
+      if (account.value !== asked) return false
       apply()
       unread.value = answer.unread
       return true
     } catch (e) {
+      if (account.value !== asked) return false
       const shown = apiErrorDisplay(t, e, t('inbox.actionFailed'))
       await readList(false)
-      actionFailure.value = shown
+      if (account.value === asked) actionFailure.value = shown
       return false
     }
   }
