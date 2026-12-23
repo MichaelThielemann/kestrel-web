@@ -86,8 +86,8 @@ describe('DashReplicationAlert', () => {
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'], en['replication.notes.unknown']])
-    expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['first', 'second'])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([en['replication.notes.empty-start'].split('. ')[0] + '.', en['replication.notes.unknown']])
+    expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['second'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
     expect(wrapper.get('a').text()).toBe(en['replication.noteTitle_other'].replace('{n}', '2'))
@@ -101,7 +101,7 @@ describe('DashReplicationAlert', () => {
     expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--error')
     expect(wrapper.get('svg').attributes('data-icon')).toBe('circle-x')
     expect(wrapper.get('a').text()).toBe(en['replication.errorTitle_one'])
-    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'], en['replication.notes.database-size']])
+    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'].split('. ')[0] + '.', en['replication.notes.database-size']])
     wrapper.unmount()
   })
 

@@ -127,6 +127,11 @@ describe('replication notes', () => {
       expect(b.more).toHaveLength(1)
       expect([b.brief, b.procedure, b.facts]).toEqual([false, undefined, []])
     })
+
+    it('leaves a short place with the first sentence of a longer note, unless the rest warns against losing data', () => {
+      expect(['empty-start', 'sync-behind', 'wal-lost', 'database-size'].map((code) => body(code, en).brief)).toEqual([true, true, false, false])
+      expect(body('not-yet-known', en).brief).toBe(false)
+    })
   })
 
   it('reads the lone note of an older kestrel with the generic summary', () => {

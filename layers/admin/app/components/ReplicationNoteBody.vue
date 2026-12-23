@@ -13,13 +13,10 @@ const facts = computed(() => (brief.value ? props.body.facts.filter((fact) => !f
   <div :id="brief ? summaryId : undefined" class="replication-body">
     <div :id="brief ? undefined : summaryId" class="replication-note__summary">
       <p><KestrelInlineCodeText :text="body.lead" /></p>
-      <template v-if="!body.brief">
+      <template v-if="!brief">
         <template v-for="(text, n) in body.more" :key="n">{{ ' ' }}<p><KestrelInlineCodeText :text="text" /></p></template>
       </template>
     </div>
-    <template v-if="body.brief && !brief">
-      <p v-for="(text, n) in body.more" :key="n"><KestrelInlineCodeText :text="text" /></p>
-    </template>
     <dl v-if="facts.length" class="replication-body__facts">
       <div v-for="fact in facts" :key="fact.label" class="replication-body__fact">
         <dt>{{ fact.label }}</dt>

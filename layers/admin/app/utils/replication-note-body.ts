@@ -113,5 +113,6 @@ export function replicationNoteBody(t: Translate, view: ReplicationNoteView, for
   if (view.code === 'replica-unused') return unusedReplica(t, view, [lead, ...rest].join(' '), formatMoment)
   if (view.code === 'restore-applied') return restoreApplied(t, lead)
   if (view.code === 'restore-superseded') return restoreSuperseded(t, lead)
-  return { lead, more: rest.length ? [rest.join(' ')] : [], facts: [], brief: false }
+  const brief = rest.length > 0 && view.summaryKey === `replication.notes.${view.code}` && view.code !== 'wal-lost'
+  return { lead, more: rest.length ? [rest.join(' ')] : [], facts: [], brief }
 }
