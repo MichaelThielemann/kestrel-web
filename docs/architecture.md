@@ -1083,14 +1083,13 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     folder; Enter on a folder always opens it. Ctrl/Cmd-click toggles and Shift-click selects a range at any
     time. Upload tiles are never selectable. `MediaItemCheck.vue` is the checkbox of a tile or row in both
     views. A focused tile shows a double ring inside its border, so focus stays visible on a selected tile.
-  - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) takes the toolbar's place in the library while
-    anything is selected: the count, "Select all n on this page", "Move to trash" ("Delete" without the
-    trash) when the role may delete everything selected (not rendered otherwise) and "Clear selection". It
-    lies over the hidden toolbar's box, so the listing keeps its place when the first item is selected. In a
-    multi-pick it takes the place of the path and the count only, so search, filters and upload stay reachable,
-    counts the listed picks as "selected here" (the footer counts all picks), and "Clear selection" drops only the
-    listed picks. "Use selected" stays in the footer. The upload panel and the follow-up line are not part of the
-    toolbar and stay where they are. A `LiveStatus` that stays mounted announces the count and "Selection cleared".
+  - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) sits at the bottom of the library above the pager while
+    anything is selected: the count, "Details" where the file details are not in view, "Select all n on this page",
+    "Move to trash" ("Delete" without the trash) when the role may delete everything selected (not rendered
+    otherwise) and "Clear selection". The toolbar stays where it is, so nothing moves when the first item is
+    selected. A multi-pick counts the listed picks as "selected here" (the footer counts all picks), and "Clear
+    selection" drops only the listed picks. "Use selected" stays in the footer. A `LiveStatus` that stays mounted
+    announces the count and "Selection cleared".
   - Keyboard (`useMediaKeyboard()`, one listener on the listing). The tiles or rows are one tab stop
     (roving `tabindex`); the arrow keys move it, Home and End to the ends. Up and down go to the tile in the
     same column of the next row, counting the cells of upload tiles, or to the nearest tile of that row when
