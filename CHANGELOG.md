@@ -1589,14 +1589,12 @@
 - Controls follow one set of sizes: field labels are secondary text in a 24px row, open menus, selects and date
   popovers have the strong border, the combobox is 30px high, buttons keep 8px between icon and text, button switches
   and the page search draw 16px icons, tabs in the header are medium weight without gaps, and empty states are smaller.
-- A selected history entry has a 4px accent bar on a rounded row (SCSS mixins `accent-slot` and `selected-accent`),
-  side lines in comparisons are 1px, and italics and uppercase headings are gone.
+- Side lines in comparisons are 1px, and italics and uppercase headings are gone.
 - The automatic redirects are a panel with its explanation behind the info button (`redirects-auto__head`,
   `redirects-auto__title` and `redirects-auto__desc` are gone).
-- A selected row of a collection list and of the trash has a tint and a 4px accent bar (SCSS mixin `selected-row`, class
-  `is-selected` on the row), and forced colours keep the bar. An empty trash has no action bar.
-- The accent bar of a selected row is a straight stripe over its full height: the mixin `selected-mark` squares the two
-  left corners.
+- A selected row of a collection list and of the trash has a tint and the same stripe (SCSS mixin `selected-row`, class
+  `is-selected` on the row). The SCSS mixins `selected-mark`, `selected-accent` and `accent-slot` give both to other
+  elements. An empty trash has no action bar.
 - Collection lists and the trash share one selection bar at the bottom above the pager, so ticking a row moves nothing.
   `KestrelUiBulkBar` carries its own position, spacing and shadow, takes `count` and a list of `actions` (secondary and
   danger buttons), and words the count and the clear button itself; `label` and `clearLabel` still override the words. A
