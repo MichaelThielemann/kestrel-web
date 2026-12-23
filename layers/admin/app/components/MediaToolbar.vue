@@ -4,6 +4,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import type { MediaTypeFilter } from '../utils/library'
 import type { MediaUsageFilter } from '../composables/useMediaUsage'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
 type View = 'grid' | 'table'
@@ -113,6 +114,10 @@ const resultLabel = computed(() => {
   return t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
 })
 
+const summaryText = computed(() => [resultLabel.value, props.namesOnly ? t('mediaToolbar.namesOnly') : ''].filter(Boolean).join(' · '))
+const summary = ref<HTMLElement | null>(null)
+const summaryClipped = useTruncated(summary, () => summaryText.value)
+
 function isView(value: string): value is View {
   return value === 'grid' || value === 'table'
 }
@@ -133,8 +138,13 @@ const fileInput = ref<{ open: () => void } | null>(null)
       <div class="media-toolbar__lead">
         <div class="media-toolbar__context" :class="{ 'media-toolbar__context--covered': $slots.selection }" :inert="$slots.selection ? true : undefined">
           <slot name="path" />
-          <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
-          <span v-if="namesOnly" class="media-toolbar__count" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
+          <KestrelUiTooltip :disabled="!summaryClipped" touch>
+            <span ref="summary" class="media-toolbar__summary" :tabindex="summaryClipped ? 0 : undefined">
+              <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
+              <span v-if="namesOnly" class="media-toolbar__count media-toolbar__count--note" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
+            </span>
+            <template #content>{{ summaryText }}</template>
+          </KestrelUiTooltip>
         </div>
         <slot name="selection" />
       </div>
@@ -183,6 +193,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
 @use '../assets/scss/mixins';
 
 .media-toolbar {
+  container-type: inline-size;
   min-inline-size: 0;
 
   &__row {
@@ -196,7 +207,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
   &__lead {
     display: grid;
-    flex: 0 1 auto;
+    flex: 999 1 22rem;
     min-inline-size: 0;
 
     > * {
@@ -211,9 +222,12 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
   &__context {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     column-gap: var(--k-space-8);
+
+    > :deep(*) {
+      min-inline-size: 0;
+    }
 
     &--covered {
       opacity: 0;
@@ -221,7 +235,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
   }
 
   &__search {
-    flex: 1 1 8rem;
+    flex: 1 1 10rem;
     min-width: 8rem;
     max-width: 20rem;
 
@@ -233,10 +247,23 @@ const fileInput = ref<{ open: () => void } | null>(null)
     }
   }
 
+  &__summary {
+    @include mixins.focus-ring;
+    flex: 1 1 0;
+    min-inline-size: 4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &__count {
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
     color: var(--k-text-muted);
+
+    &--note {
+      margin-inline-start: var(--k-space-8);
+    }
   }
 
   &__actions {
@@ -258,6 +285,12 @@ const fileInput = ref<{ open: () => void } | null>(null)
 
   &__filters :deep(.ui-badge) {
     margin-inline-start: var(--k-space-6);
+  }
+}
+
+@container (max-width: 44rem) {
+  .media-toolbar__lead {
+    flex-basis: 100%;
   }
 }
 

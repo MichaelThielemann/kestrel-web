@@ -1777,6 +1777,8 @@
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,
   `media.usage.filterEmpty` is gone).
+- The media toolbar wraps at fixed points: the length of the file count no longer moves the search. A count line that
+  does not fit is cut off and shows in full on hover and focus.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a

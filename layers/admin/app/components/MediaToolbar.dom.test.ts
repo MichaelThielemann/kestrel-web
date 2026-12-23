@@ -144,3 +144,20 @@ describe('MediaToolbar count line while loading', () => {
     expect(count.attributes('aria-busy')).toBeUndefined()
   })
 })
+
+describe('MediaToolbar count line that does not fit', () => {
+  it('can be focused and shows the whole line only while it is cut off', async () => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, resultCount: 3 }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const summary = wrapper.get<HTMLElement>('.media-toolbar__summary')
+    expect(summary.attributes('tabindex')).toBeUndefined()
+
+    Object.defineProperty(summary.element, 'clientWidth', { configurable: true, value: 40 })
+    Object.defineProperty(summary.element, 'scrollWidth', { configurable: true, value: 200 })
+    await wrapper.setProps({ resultCount: 25, namesOnly: true })
+    await vi.waitFor(() => expect(summary.attributes('tabindex')).toBe('0'))
+
+    await summary.trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('25 files · Searched file names only'))
+  })
+})
