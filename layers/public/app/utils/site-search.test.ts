@@ -36,20 +36,20 @@ const marked = (segments: SearchSegment[]) => segments.filter((segment) => segme
 const joined = (segments: SearchSegment[]) => segments.map((segment) => segment.text).join('')
 
 describe('parseSiteSearchFile', () => {
-  it('reads every entry of a version 1 file and fills a missing description', async () => {
+  it('reads every entry of a version 1 file and fills a missing description', () => {
     const entries = fixtureEntries()
     expect(entries.map((item) => item.url)).toEqual(['/', '/bauen/baugenehmigung', '/buergerbuero', '/formulare/e-mail', '/umwelt/muellabfuhr'])
     expect(entries[2]?.description).toBe('')
   })
 
-  it('refuses another version and anything that is not a search file', async () => {
+  it('refuses another version and anything that is not a search file', () => {
     expect(parseSiteSearchFile({ version: 2, locale: 'de', entries: [] })).toBeNull()
     expect(parseSiteSearchFile({ version: 1 })).toBeNull()
     expect(parseSiteSearchFile('<!doctype html>')).toBeNull()
     expect(parseSiteSearchFile(null)).toBeNull()
   })
 
-  it('ignores fields it does not know and leaves out an entry that points off the site', async () => {
+  it('ignores fields it does not know and leaves out an entry that points off the site', () => {
     const file = {
       version: 1,
       entries: ['/ok', 'https://example.org/', '//example.org/', '/\\example.org', 'javascript:alert(1)'].map((url) => ({ url, title: 't', headings: [], text: '', extra: 1 })),
@@ -59,13 +59,13 @@ describe('parseSiteSearchFile', () => {
 })
 
 describe('normalizeSearchToken', () => {
-  it('writes German umlauts out and drops other accents', async () => {
+  it('writes German umlauts out and drops other accents', () => {
     expect(normalizeSearchToken('Müll', 'de')).toBe('muell')
     expect(normalizeSearchToken('Straße', 'de-AT')).toBe('strasse')
     expect(normalizeSearchToken('Café', 'de')).toBe('cafe')
   })
 
-  it('only drops the accent outside German', async () => {
+  it('only drops the accent outside German', () => {
     expect(normalizeSearchToken('Müller', 'en')).toBe('muller')
     expect(normalizeSearchToken('Straße', 'en')).toBe('strasse')
   })
