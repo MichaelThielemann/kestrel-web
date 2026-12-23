@@ -57,6 +57,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
       return
     }
     const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')
+      ?? formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-repeater__head > .ui-repeater__toggle')
     if (!target) {
       const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
       if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })

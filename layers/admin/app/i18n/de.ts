@@ -2810,6 +2810,7 @@ export const de: Record<CatalogKey, string> = {
   'redirects.auto.confirm': '{from} leitet nicht mehr um und antwortet wieder mit „nicht gefunden“. Eine entfernte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
   'redirects.auto.removeConfirm': 'Weiterleitung entfernen',
   'redirects.rowReason': 'Zeile {row}: {text}',
+  'redirects.rowReasonNamed': 'Zeile {row}, „{label}“: {text}',
   'redirects.reason.from.blank': '„Von“ darf nicht leer sein.',
   'redirects.reason.from.tooLong': '„Von“ darf nicht länger als 512 Zeichen sein.',
   'redirects.reason.from.schemeOrHost': '„Von“ muss ein Pfad dieser Website sein, ohne Schema und Host.',

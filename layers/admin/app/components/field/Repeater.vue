@@ -9,7 +9,7 @@ import { useRepeaterDrag } from '../../composables/useRepeaterDrag'
 import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
 import { useRowDisclosure } from '../../composables/useRowDisclosure'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
-import { rowTitle } from '../../utils/row-title'
+import { rowSummary, rowTitle } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -63,7 +63,6 @@ const disclosure = useRowDisclosure(keys, {
 })
 onReplaced(disclosure.replaced)
 const collapsible = computed(() => rows.value.length > 3)
-const titleOf = (row: Record<string, unknown>, i: number) => rowTitle(subFields.value, row) || t('field.repeater.item_label', { n: i + 1 })
 
 function say(msg: string) {
   liveMessage.value = msg === liveMessage.value ? `${msg}\u200B` : msg
@@ -160,7 +159,9 @@ function insertRowAt(at: number) {
           <RepeaterRow
             :index="i"
             :total="rows.length"
-            :heading="titleOf(row, i)"
+            :heading="rowTitle(subFields, row)"
+            :summary="rowSummary(subFields, row)"
+            :locale="locale"
             :open="disclosure.isOpen(keys[i]!)"
             :error="!!rowErrors?.[i]"
             :note="!!scopeNotes[i]"

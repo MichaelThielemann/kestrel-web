@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, inject, provide, reactive, useId } from 'vue'
-import UiButton from '../ui/Button.vue'
 import UiIcon from '../ui/Icon.vue'
 import RepeaterRowActions from './RepeaterRowActions.vue'
+import RepeaterRowToggle from './RepeaterRowToggle.vue'
 import { heldRowKey } from '../../utils/editor-form-context'
-import { noticeIcon } from '../../utils/notice-icon'
 import { REVEAL_EVENT } from '../../utils/reveal'
+import type { RowPart } from '../../utils/row-title'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   index: number
   total: number
   heading: string
+  summary: RowPart | null
+  locale: string
   open: boolean
   error?: boolean
   note?: boolean
@@ -61,16 +63,17 @@ const invalid = computed(() => props.error || held.size > 0)
       >
         <UiIcon name="grip" :size="16" />
       </span>
-      <UiButton variant="bare" class="ui-repeater__toggle" :aria-expanded="open" :aria-controls="bodyId" @click="emit('toggle')">
-        <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
-        <span class="ui-repeater__title">{{ heading }}</span>
-        <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
-          <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_error') }}</span>
-        </span>
-        <span v-else-if="note" class="ui-repeater__marker ui-repeater__marker--note">
-          <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_note') }}</span>
-        </span>
-      </UiButton>
+      <RepeaterRowToggle
+        :index="index"
+        :heading="heading"
+        :summary="summary"
+        :locale="locale"
+        :open="open"
+        :controls="bodyId"
+        :invalid="invalid"
+        :note="note"
+        @toggle="emit('toggle')"
+      />
       <RepeaterRowActions
         v-if="!readonly"
         :index="index"
@@ -134,53 +137,8 @@ const invalid = computed(() => props.error || held.size > 0)
       &:active { cursor: grabbing; }
     }
 
-    &__toggle {
-      display: flex;
-      flex: 1 1 auto;
-      align-items: center;
-      gap: var(--k-space-4);
-      min-inline-size: 0;
-      block-size: var(--k-h-row);
-      padding: 0 var(--k-space-4);
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      color: var(--k-text);
-      font: inherit;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      text-align: start;
-      cursor: pointer;
-
-      > .ui-icon { flex: none; }
-
-      @include mixins.hover {
-        background: var(--k-bg-subtle);
-      }
-    }
-
     &__row.is-open > .ui-repeater__head > .ui-repeater__toggle {
       font-weight: var(--k-weight-semibold);
-    }
-
-    &__title {
-      min-inline-size: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &__marker {
-      display: flex;
-      flex: none;
-
-      &--error { color: var(--k-danger-text); }
-      &--note { color: var(--k-warning-icon); }
-    }
-
-    &__marker-text {
-      @include mixins.sr-only;
     }
 
     &__body {

@@ -1,7 +1,8 @@
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import type { FieldDef, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document } from '#kestrel-admin/types/api'
+import { rowTitle } from '../utils/row-title'
 import { blocksOf, snapshotValues, toSubmitResult, type SubmitResult } from '../utils/edit-form'
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
@@ -12,6 +13,13 @@ import type { DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
+
+function rowLabelOf(field: SerializedField | undefined, rows: unknown, index: number): string {
+  const row: unknown = Array.isArray(rows) ? rows[index] : undefined
+  if (field === undefined || typeof row !== 'object' || row === null) return ''
+  const subFields = boundaryCast<Record<string, FieldDef> | undefined>(field.options?.fields, 'json')
+  return rowTitle(subFields ?? {}, boundaryCast<Record<string, unknown>>(row, 'json'))
+}
 
 export interface UseEditFormActionsOptions {
   deps: ActionDeps
@@ -108,6 +116,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       status: () => (statusField.value ? boundaryCast<string | undefined>(values[statusField.value], 'json') ?? '' : ''),
       saving: () => saving.value,
       blocksField: () => blocksField.value,
+      rowLabel: (name, index) => rowLabelOf(fields.value[name], values[name], index),
       fieldKeys,
       locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
       dirtyKeys: () => dirtyKeys(),

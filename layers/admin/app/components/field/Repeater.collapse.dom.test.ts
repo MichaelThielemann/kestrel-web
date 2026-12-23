@@ -91,6 +91,20 @@ describe('Repeater rows that collapse', () => {
     expect(titles(wrapper)).toEqual(['One', 'Second'])
   })
 
+  it('shows the next filled field behind the title and numbers each row for a screen reader', async () => {
+    const rule: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text' }, to: { type: 'text' }, link: { type: 'link' } } } }
+    const wrapper = await mount([
+      { from: '/old', to: '/new' },
+      { from: '/shop', to: '', link: { type: 'external', url: 'https://example.com' } },
+      { from: '', to: '' },
+    ], { field: rule })
+    expect(toggles(wrapper).map((toggle) => toggle.find('.ui-repeater__summary').exists() ? toggle.get('.ui-repeater__summary').text() : null))
+      .toEqual(['/new', 'https://example.com', null])
+    expect(toggles(wrapper)[0]!.text()).toContain(label('field.repeater.item_label', { n: 1 }))
+    expect(titles(wrapper)).toEqual(['/old', '/shop', label('field.repeater.item_label', { n: 3 })])
+    expect(toggles(wrapper)[2]!.text()).toBe(label('field.repeater.item_label', { n: 3 }))
+  })
+
   it('offers to expand and collapse all rows from the fourth row on', async () => {
     const three = await mount(rowsOf('One', 'Two', 'Three'))
     expect(byText(three, en['field.repeater.expand_all'])).toBeUndefined()

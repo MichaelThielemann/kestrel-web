@@ -2808,6 +2808,7 @@ export const en = {
   'redirects.auto.confirm': '{from} stops redirecting and answers "not found" again. A removed automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
   'redirects.auto.removeConfirm': 'Remove redirect',
   'redirects.rowReason': 'Row {row}: {text}',
+  'redirects.rowReasonNamed': 'Row {row}, “{label}”: {text}',
   'redirects.reason.from.blank': '"From" must not be empty.',
   'redirects.reason.from.tooLong': '"From" must not be longer than 512 characters.',
   'redirects.reason.from.schemeOrHost': '"From" must be a path of this site, without a scheme or host.',

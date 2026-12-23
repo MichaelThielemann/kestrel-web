@@ -27,7 +27,7 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void> }
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void> }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
@@ -47,6 +47,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
     repeaterField: () => options.repeater ?? null,
+    ...(options.rowLabel === undefined ? {} : { rowLabel: options.rowLabel }),
     ...(options.liveRefused === undefined ? {} : { liveRefused: options.liveRefused }),
     formError: () => state.formError,
     formErrorTone: () => state.tone,
@@ -421,6 +422,14 @@ describe('formMapErrors on a rejected redirect rule', () => {
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', banner), 400, 'a1b2c3d4e5f6'))
     expect(state.formError).not.toContain('can match the reserved path')
     expect(state.fieldErrors).toEqual({})
+  })
+
+  it('names the refused row in the banner by what it says', () => {
+    const rowLabel = vi.fn(() => '/jobs')
+    const state = runMapErrors(rejected({ row: 2, field: 'from', reason: 'reserved-path', path: '/admin' }), fullAccessCapabilities, { ...redirects, rowLabel })
+    expect(rowLabel).toHaveBeenCalledWith('rules', 1)
+    const banner = `redirects.rowReasonNamed:${JSON.stringify({ row: 2, label: '/jobs', text })}`
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', banner), 400, 'a1b2c3d4e5f6'))
   })
 
   it('shows a rule reason that belongs to no field at the row', () => {

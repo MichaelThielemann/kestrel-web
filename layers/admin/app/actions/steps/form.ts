@@ -177,7 +177,9 @@ function mapRedirectRule(t: Translate, form: EditFormPort, details: ApiErrorDeta
     const error = rejected.field ? { fields: { [rejected.field]: rejected.text } } : { message: rejected.text }
     form.setRowErrors(repeater, { [rejected.row - 1]: error })
   }
-  const detail = rejected.row === undefined ? rejected.text : t('redirects.rowReason', { row: rejected.row, text: rejected.text })
+  const label = rejected.row !== undefined && repeater ? form.rowLabel?.(repeater, rejected.row - 1) : undefined
+  let detail = rejected.text
+  if (rejected.row !== undefined) detail = label ? t('redirects.rowReasonNamed', { row: rejected.row, label, text: rejected.text }) : t('redirects.rowReason', { row: rejected.row, text: rejected.text })
   setFormError(withDetail(t, t('editor.saveFailed'), detail))
   return true
 }

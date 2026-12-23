@@ -1639,13 +1639,15 @@
 - On a phone, long tables no longer let focus or `scrollIntoView` scroll the whole admin page away. Visually hidden
   admin content uses the `sr-only` SCSS mixin only.
 - Repeater rows in the admin collapse to a header with their title, the text of the row's first text field that holds
-  any, else "Item n". A list of more than three rows opens collapsed and offers "Expand all" and "Collapse all"; a row
+  any, else "Item n", followed by what the row says next: a further text, a file name or a link target. A list of more
+  than three rows opens collapsed and offers "Expand all" and "Collapse all"; a row
   that is added, inserted or duplicated opens and takes the focus, and a row with an error opens when a save is refused.
   The row number is gone, the handle, the move buttons (now arrows), duplicate and remove sit in the header, the gap
   between rows is 4px and the button that inserts a row shows on hover or keyboard focus of that gap (always on touch).
   A theme or a test that addressed `.ui-repeater__index` or counted on every row being open needs an update; the fields of
   a row are in `.ui-repeater__body` behind `.ui-repeater__toggle`. New text keys: `field.repeater.expand_all`,
-  `field.repeater.collapse_all`, `field.repeater.row_error`, `field.repeater.row_note`.
+  `field.repeater.collapse_all`, `field.repeater.row_error`, `field.repeater.row_note`, and `redirects.rowReasonNamed`,
+  which names a refused redirect rule by its number and its "From".
 - The actions of a repeater row are visible at all times, at 26 px, not only on hover or focus.
 - A chosen file in a media field shows its name in semibold, and the empty drop zone has more room around its content.
 - The rich text toolbar is 31 px high: the block type is a flat button without a border, a line separates it from the
