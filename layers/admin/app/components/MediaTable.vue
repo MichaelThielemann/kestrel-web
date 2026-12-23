@@ -177,7 +177,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__folder-line { display: block; max-inline-size: 24rem; overflow-wrap: anywhere; }
 .media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__name { overflow-wrap: anywhere; }
-.media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); }
+.media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); overflow-wrap: anywhere; }
 .media-table__col-size,
 .media-table__col-uploaded { white-space: nowrap; }
 td .media-table__usage-line { display: none; }

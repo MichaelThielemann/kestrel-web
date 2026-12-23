@@ -1777,6 +1777,7 @@
 - The count of a media listing under a type filter names the type ("37 images"), so a picker for an image field says
   that only images are listed (`mediaToolbar.imageCount*`, `videoCount*`, `otherCount*` and `countInAllFolders` are
   new).
+- A long folder name in the media table no longer widens the table past a phone's screen.
 - A media listing that a type or use filter empties says which filter did it and offers "Reset filters"
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,
