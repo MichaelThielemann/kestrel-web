@@ -166,7 +166,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
   .media-table__row:not(.is-selected):hover > :is(.ui-table__col--select, .ui-table__col--actions) { background: linear-gradient(var(--k-bg-subtle), var(--k-bg-subtle)), var(--k-bg-canvas); }
 }
 .media-table__row.is-selected > td { background: var(--k-accent-tint); }
-.media-table__row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
+.media-table__row.is-selected > td:first-child { box-shadow: inset var(--k-space-4) 0 0 var(--k-accent); }
 .media-table__row.is-drop-target { outline: 2px dashed var(--k-accent); outline-offset: calc(-1 * var(--k-focus-width)); background: var(--k-bg-surface); }
 .media-table__row.is-blocked { cursor: not-allowed; }
 .media-table__row.is-blocked .media-table__name { opacity: 0.6; }

@@ -110,7 +110,7 @@ const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchT
   inset-inline: var(--k-space-4);
   bottom: var(--k-space-4);
 }
-.media-grid__name--file { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-grid__name--file { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); }
 .media-grid__meta { margin-block-start: calc(var(--k-space-4) * -1); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-grid__note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
 .media-grid__usage { margin-block-start: calc(var(--k-space-4) * -1); }

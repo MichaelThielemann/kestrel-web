@@ -1774,6 +1774,8 @@
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.
+- Media tiles are at least 8.75rem wide with a medium file name and a 22px missing-alt-text pill, and the bar of a
+  selected media table row is 4px.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.

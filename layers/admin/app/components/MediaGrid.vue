@@ -161,7 +161,7 @@ function uploadProcessing(upload: UploadItem): boolean {
 </template>
 
 <style lang="scss" scoped>
-.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--k-space-8); list-style: none; padding: 0; margin: 0; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); gap: var(--k-space-10) var(--k-space-8); list-style: none; padding: 0; margin: 0; }
 .media-grid__cell { position: relative; }
 .media-grid__check,
 .media-grid__menu {
@@ -193,7 +193,7 @@ function uploadProcessing(upload: UploadItem): boolean {
 }
 .media-grid__tile[aria-pressed='true'] :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line-strong) var(--k-bg-surface), 0 0 0 calc(2 * var(--k-line-strong)) var(--k-accent); }
 .media-grid__tile[aria-pressed='true'] :deep(.media-grid__name) { font-weight: var(--k-weight-semibold); }
-.media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: calc(var(--k-space-4) + 2 * var(--k-line-strong)); }
+.media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: var(--k-space-6); }
 .media-grid__tile.is-drop-target :deep(.media-grid__thumb-wrap) { outline: var(--k-line-strong) dashed var(--k-accent); outline-offset: calc(-1 * var(--k-line-strong)); background: var(--k-accent-tint); }
 .media-grid__tile[aria-disabled='true'] { cursor: not-allowed; }
 .media-grid__tile[aria-disabled='true'] :deep(:is(.media-grid__thumb, .media-grid__badge, .media-grid__name, .media-grid__folder)) { opacity: 0.6; }

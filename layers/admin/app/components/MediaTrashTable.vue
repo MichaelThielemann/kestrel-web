@@ -92,7 +92,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
   .media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
 }
 .media-trash-table tbody tr.is-selected > td { background: var(--k-accent-tint); }
-.media-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--k-accent); }
+.media-trash-table tbody tr.is-selected > td:first-child { box-shadow: inset var(--k-space-4) 0 0 var(--k-accent); }
 .media-trash-table__size,
 .media-trash-table__line {
   display: block;

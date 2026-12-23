@@ -14,8 +14,9 @@ const { t } = useT()
   align-items: center;
   align-self: flex-start;
   max-inline-size: 100%;
-  gap: var(--k-space-4);
-  padding: 1px var(--k-space-6);
+  gap: var(--k-space-6);
+  min-block-size: var(--k-h-status);
+  padding: 0 var(--k-space-8);
   border-radius: var(--k-radius-sm);
   background: var(--k-warning-tint);
   color: var(--k-warning-text);
