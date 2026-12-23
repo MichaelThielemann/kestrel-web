@@ -48,10 +48,6 @@ function submit() {
   <div class="media-detail" :class="{ 'media-detail--titled': hideName }" data-test="media-detail">
     <div v-if="!hideName" class="media-detail__head">
       <h2 class="media-detail__name"><KestrelUiClipped :text="file.filename" /></h2>
-      <KestrelUiTooltip v-if="showDelete">
-        <KestrelUiButton variant="icon" size="sm" class="media-detail__delete" :aria-label="deleteLabel" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><KestrelUiIcon name="trash" :size="16" /></KestrelUiButton>
-        <template #content>{{ deleteLabel }}</template>
-      </KestrelUiTooltip>
     </div>
     <div class="media-detail__actions">
       <KestrelUiTooltip>
@@ -59,7 +55,10 @@ function submit() {
         <template #content>{{ t('mediaDetail.download', { name: file.filename }) }}</template>
       </KestrelUiTooltip>
       <KestrelUiButton size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
-      <KestrelUiButton v-if="hideName && showDelete" size="sm" variant="danger-ghost" icon="trash" class="media-detail__delete-text" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')">{{ deleteLabel }}</KestrelUiButton>
+      <KestrelUiTooltip v-if="showDelete">
+        <KestrelUiButton size="sm" variant="danger" icon="trash" class="media-detail__delete" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><span class="ui-button__hideable media-detail__delete-label">{{ deleteLabel }}</span></KestrelUiButton>
+        <template #content>{{ deleteLabel }}</template>
+      </KestrelUiTooltip>
     </div>
     <div class="media-detail__body">
       <div class="media-detail__preview">
@@ -96,6 +95,8 @@ function submit() {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-detail {
   display: flex;
   flex-direction: column;
@@ -111,9 +112,13 @@ function submit() {
   line-height: var(--k-leading-md);
   font-weight: var(--k-weight-semibold);
 }
-.media-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-2); padding: 0 var(--k-space-6) var(--k-space-6) var(--k-space-10); border-block-end: var(--k-line) solid var(--k-border); }
-.media-detail__delete { flex: none; color: var(--k-danger-text); }
-.media-detail__delete-text { margin-inline-start: auto; }
+.media-detail__actions { container: media-detail-actions / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-2); padding: 0 var(--k-space-4) var(--k-space-6) var(--k-space-8); border-block-end: var(--k-line) solid var(--k-border); }
+.media-detail__actions :deep(.ui-button) { padding-inline: var(--k-space-6); }
+.media-detail__delete { flex: none; margin-inline-start: auto; }
+
+@container media-detail-actions (max-width: 17rem) {
+  .media-detail__delete-label { @include mixins.sr-only; }
+}
 .media-detail__body { display: flex; flex-direction: column; gap: var(--k-space-8); padding: var(--k-space-8) var(--k-space-10); min-width: 0; }
 .media-detail--titled {
   .media-detail__actions,

@@ -249,9 +249,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
   }
 
   &__search {
-    flex: 1 1 10rem;
+    flex: 1 1 10.625rem;
     min-width: 8rem;
-    max-width: 20rem;
+    max-width: 10.625rem;
 
     :deep(.ui-input) {
       block-size: var(--k-h-row);
@@ -295,12 +295,20 @@ const fileInput = ref<{ open: () => void } | null>(null)
     align-items: center;
     gap: var(--ui-bar-gap);
     min-inline-size: 0;
+
+    :deep(.ui-button--sm) {
+      min-block-size: var(--k-h-row);
+    }
   }
 }
 
 @container (max-width: 44rem) {
   .media-toolbar__lead {
     flex-basis: 100%;
+  }
+
+  .media-toolbar__search {
+    max-width: none;
   }
 }
 

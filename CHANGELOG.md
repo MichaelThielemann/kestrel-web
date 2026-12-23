@@ -1797,7 +1797,8 @@
   `ui/ActionMenu.vue` takes a `tooltip`; the icon `arrow-up-down` is new.
 - The detail panel of a file has a head with a small name, a tool row closed by a line and the usage list as rows.
   `ReferenceList.vue` and `ReferrerList.vue` have `variant="rows"` for that, and `RowList.vue` takes `plain` for rows
-  without lines between them. A wrapped usage row has room above and below, and its language stays with its title.
+  without lines between them. The delete button sits at the end of the tool row with its label, and shrinks to its icon
+  where the label does not fit. A wrapped usage row has room above and below, and its language stays with its title.
 - The media table follows the width of its column, not the width of the screen: dimensions move out first, then the
   other columns into the name cell, and at the narrowest the size too. The marks of a file stand in one row below its
   name. A folder name breaks between words or at a hyphen, else it ends in an ellipsis and shows in full on hover, in
@@ -1809,6 +1810,7 @@
 - A type or use filter that empties a media listing says so above the folders, and the loading lines of the listing are
   `KestrelUiLoadingText`.
 - German says "Alternativtext" everywhere in the media area.
+- The media search is 170px wide on a desktop, and the filter and sort buttons are as high as the search field.
 - The media area is called "Mediathek" in German and "Media library" in English, and the German button that creates a
   folder reads "Ordner anlegen": `media.title`, `media.trash.back`, `media.newFolder`, `mediaToolbar.newFolder`,
   `transfer.area.media`.

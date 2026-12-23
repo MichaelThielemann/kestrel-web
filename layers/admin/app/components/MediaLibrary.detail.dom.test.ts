@@ -262,11 +262,13 @@ describe('the draft of the detail column', () => {
     expect(nameField(wrapper).element.value).toBe('b.jpg')
   })
 
-  it('offers no delete while it shows a file other than the selected one, and takes the delete into the name row', async () => {
+  it('offers no delete while it shows a file other than the selected one, and takes the delete into the tool row', async () => {
     const wrapper = await mountLibrary()
     await wrapper.get('[data-test="file-f1"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
-    expect(wrapper.find('.media-detail__head [data-test="media-detail-delete"]').exists()).toBe(true)
+    const remove = wrapper.get('.media-detail__actions [data-test="media-detail-delete"]')
+    expect(remove.classes()).toContain('ui-button--danger')
+    expect(remove.text()).toBe(en['common.delete'])
 
     await altField(wrapper).setValue('Something else')
     await wrapper.get('[data-test="file-f2"]').trigger('click')
