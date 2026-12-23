@@ -156,6 +156,16 @@ test.describe("on a touch screen", () => {
   }
 });
 
+test("count and first button start on one line in the narrowest form", async ({ page, adminApi }) => {
+  await withRows(adminApi, async () => {
+    await tick(page, TRASH, 320);
+    await expect(page.locator(`${BAR}[data-snug]`)).toBeVisible();
+    const start = (selector: string) => page.locator(selector).first().evaluate((node) => Math.round(node.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(node).paddingLeft)));
+    expect(await start(`${BAR} .ui-bulkbar__count`)).toBe(await start(`${BAR} .ui-bulkbar__actions button`));
+    expect(await geometry(page)).toEqual([]);
+  });
+});
+
 test("a running action leaves the width of the bar and its labels alone", async ({ page, adminApi }) => {
   await withRows(adminApi, async () => {
     const held: Route[] = [];

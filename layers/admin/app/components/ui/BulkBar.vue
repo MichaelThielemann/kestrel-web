@@ -213,6 +213,10 @@ onUnmounted(() => {
     padding-inline: var(--k-space-2);
   }
 
+  &[data-snug] &__count {
+    padding-inline-start: var(--k-space-4);
+  }
+
   &[data-snug] &__actions {
     gap: var(--k-space-4);
   }
