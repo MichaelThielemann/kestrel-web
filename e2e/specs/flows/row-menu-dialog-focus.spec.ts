@@ -53,7 +53,7 @@ for (const view of ["tree", "list"]) {
     await page.goto("/admin/pages");
     await page.getByRole("button", { name: view === "tree" ? "Baum" : "Liste", exact: true }).click();
     await expect(page.locator(view === "tree" ? ".collection-tree" : ".list-table").first()).toBeVisible();
-    const trigger = page.getByRole("button", { name: /^Weitere Aktionen für / }).first();
+    const trigger = page.getByRole("button", { name: /^Mehr Aktionen für / }).first();
     await expect(trigger).toBeVisible();
 
     await trigger.click();

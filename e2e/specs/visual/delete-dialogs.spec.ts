@@ -244,7 +244,7 @@ for (const setup of SETUPS) {
       await referrers(page, seed);
       await page.goto("/admin/pages");
       if (setup.width < 600) {
-        await page.getByRole("button", { name: "Weitere Aktionen für Projekte" }).click();
+        await page.getByRole("button", { name: "Mehr Aktionen für Projekte" }).click();
         await page.getByRole("menuitem", { name: "Löschen" }).click();
       } else {
         await page.getByRole("button", { name: "Projekte löschen" }).click();

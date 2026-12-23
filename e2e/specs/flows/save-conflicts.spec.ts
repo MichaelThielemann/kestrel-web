@@ -310,7 +310,7 @@ async function reorderedOnBothSides(page: Page, adminApi: Api, slug: string): Pr
   await openPage(page, id);
   await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", body: [blocks[2]!, blocks[0]!, blocks[1]!] });
   await treeBlock(page, "Fließtext").first().hover();
-  await page.getByRole("button", { name: /^Weitere Aktionen für / }).first().click();
+  await page.getByRole("button", { name: /^Mehr Aktionen für / }).first().click();
   await page.getByRole("menuitem", { name: "Nach unten" }).click();
   await expect(treeBlock(page, "Fließtext").first()).toContainText("Zweiter Absatz.");
   return id;

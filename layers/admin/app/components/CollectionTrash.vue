@@ -64,7 +64,10 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
         <KestrelRecordTitle ref="title" :heading="t('trash.title')" :list-path="back" :plural="plural" focusable />
       </template>
     </KestrelAdminBar>
-    <p class="collection-trash__lede">{{ t('trash.lede') }}</p>
+    <KestrelUiHeadingHelp :name="t('trash.title')" class="collection-trash__intro">
+      <p class="collection-trash__lede">{{ t('trash.lede') }}</p>
+      <template #help>{{ t('trash.help') }}</template>
+    </KestrelUiHeadingHelp>
     <div v-if="total > 0 && trash.canEmpty.value" class="collection-trash__bar">
       <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>
     </div>
@@ -101,10 +104,13 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
 
-.collection-trash__lede {
+.collection-trash__intro {
   flex-shrink: 0;
-  margin: 0;
   padding: var(--k-space-8) var(--k-space-10);
+}
+
+.collection-trash__lede {
+  margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
