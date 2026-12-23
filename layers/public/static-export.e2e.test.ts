@@ -432,26 +432,41 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       }
     }, 180_000);
 
-    it("writes the file of a page when it is published, follows a change and removes the file when it is withdrawn", async () => {
+    const searchText = (path: string): string | null => {
+      const index = join(siteRoot(), "_search", "de.json");
+      if (!existsSync(index)) return null;
+      const { entries } = record(JSON.parse(readFileSync(index, "utf8")), "the search index");
+      const list: unknown[] = Array.isArray(entries) ? entries : [];
+      const entry = list.find((candidate) => isRecord(candidate) && candidate.url === path);
+      return isRecord(entry) ? String(entry.text) : null;
+    };
+
+    it("writes the file and the search entry of a page when it is published, follows a change and removes both when it is withdrawn", async () => {
       const file = page("/aktuelles");
       const text = () => (existsSync(file) ? readFileSync(file, "utf8") : "");
       const created = await admin().call("POST", "/pages", { locale: "de", slug: "aktuelles", title: "Aktuelles", status: "draft", body: [prose("n1", "<p>Erste Fassung</p>")] });
       const save = (body: Json) => admin().write("PATCH", `/pages/${String(created.id)}`, { locale: "de", ...body });
       await settled(admin(), mode);
       expect(existsSync(file)).toBe(false);
+      expect(searchText("/aktuelles")).toBeNull();
 
       await save({ status: "published" });
       await until("the export of the published page", () => text().includes("Erste Fassung"));
+      await until("the search entry of the published page", () => searchText("/aktuelles")?.includes("Erste Fassung") === true);
       await settled(admin(), mode);
       expect(htmlAttribute(text(), "data-kestrel-delivery")).toBe("static");
 
       await save({ body: [prose("n1", "<p>Zweite Fassung</p>")] });
       await until("the export of the changed page", () => text().includes("Zweite Fassung"));
+      await until("the search entry of the changed page", () => searchText("/aktuelles")?.includes("Zweite Fassung") === true);
       await settled(admin(), mode);
       expect(text()).not.toContain("Erste Fassung");
+      expect(searchText("/aktuelles")).not.toContain("Erste Fassung");
 
       await save({ status: "draft" });
       await until("the removal of the withdrawn page", () => !existsSync(file));
+      await until("the removal of its search entry", () => searchText("/aktuelles") === null);
+      expect(searchText("/ueber-uns")).not.toBeNull();
       await settled(admin(), mode);
       expect(existsSync(file)).toBe(false);
     }, 180_000);
