@@ -113,7 +113,6 @@ export const de: Record<CatalogKey, string> = {
   'dash.statsLabel': 'Inhalte im Überblick',
   'insights.liveStatsLabel': 'Live-Zähler',
   'dash.countError': 'Anzahl nicht verfügbar',
-  'dash.lede': 'Wählen Sie einen Bereich, um seine Inhalte zu verwalten.',
   'dash.empty.title': 'Noch keine Sammlungen',
   'dash.empty.desc': 'Definieren Sie eine Sammlung, um Inhalte zu verwalten.',
   'dash.empty.unavailable.title': 'Nichts verfügbar',

@@ -58,6 +58,14 @@ describe('admin dashboard for a role without users.manage', () => {
     wrapper.unmount()
   })
 
+  it('puts no sentence beside the page title', async () => {
+    const wrapper = await mountSuspended(DashboardPage)
+
+    expect(wrapper.find('h1.admin-bar__title').exists()).toBe(true)
+    expect(wrapper.find('.admin-bar__context').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows a tile label as written and follows a language switch without remounting', async () => {
     useSchema().clear()
     const events: AdminSchema['collections'][number] = {

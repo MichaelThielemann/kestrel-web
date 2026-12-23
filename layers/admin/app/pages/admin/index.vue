@@ -108,9 +108,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
 <template>
   <section class="dash">
-    <KestrelAdminBar :title="t('dash.title')">
-      <template #context>{{ t('dash.lede') }}</template>
-    </KestrelAdminBar>
+    <KestrelAdminBar :title="t('dash.title')" />
 
     <div class="dash__body">
       <div class="dash__notices">
