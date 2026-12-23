@@ -2,7 +2,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { overflows } from '../utils/row-fit'
 
 /** The number of steps the record header can give way in, from nothing folded to the tightest form. */
-export const FOLD_STEPS = 12
+export const FOLD_STEPS = 11
 
 const TIGHT_STEP = 8
 

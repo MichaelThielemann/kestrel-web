@@ -298,7 +298,7 @@ test("moves no action when the first save of a live entry creates its working co
     const before = await positions(page);
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
     await page.locator(".record-actions button[type=submit]").click();
-    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^(Gespeichert, nicht live|Nicht live) — /);
+    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^Änderungen nicht live — /);
     const after = await positions(page);
     expect(after, `${width}`).toEqual(before);
   }

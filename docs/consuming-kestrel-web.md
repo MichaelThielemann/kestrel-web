@@ -1848,8 +1848,8 @@ a copy: `presetModuleConfig()` takes the lock off the live state of every collec
 module list with such a lock is reported as `preset/working-copy-locked-live`. The workflow guard stays in the apply
 pipeline.
 
-The editor saves into the copy while the language is live, shows the save status "Saved, not live" ("Not live" where
-the head is narrow) and an apply button, explains the copy behind an i button beside the live status, offers
+The editor saves into the copy while the language is live, shows the save status "Changes not live" and an apply
+button, explains the copy behind an i button beside the live status, offers
 discarding behind a confirmation, loads a history version into the form instead of restoring it, and the list shows a
 badge and a filter for entries with a copy. No editor names are stored or shown. The admin schema carries the verbs
 `workingCopy`, `saveWorkingCopy`, `applyWorkingCopy`, `discardWorkingCopy` and `listWorkingCopies`.

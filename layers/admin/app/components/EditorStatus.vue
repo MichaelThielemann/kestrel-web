@@ -50,7 +50,6 @@ const props = defineProps<{
 
   workingCopy?: boolean
   reserveWorkingCopy?: boolean
-  copyShort?: boolean
   copyInfo?: string
   reserveDate?: boolean
   neverSaved?: boolean
@@ -109,8 +108,6 @@ const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
 const narrowHead = useMediaQuery('(max-width: 1099px)')
 const short = computed(() => props.compact && (phone.value || narrow.value))
 
-const copyWord = computed(() => t(phone.value || props.copyShort ? 'workingCopy.word.savedShort' : 'workingCopy.word.saved'))
-
 function savedWord(at: number | null, reference: number): string {
   if (at === null || short.value) return t('editorStatus.word.saved')
   return savedWhen(at, reference)
@@ -131,7 +128,7 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    ...(props.reserveWorkingCopy || props.workingCopy ? [copyWord.value] : []),
+    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved')] : []),
     ...samples.map((age) => savedWord(at - age, at)),
     ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
@@ -152,7 +149,7 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
   const detail = pill.value?.detail ?? t('editorStatus.detail.saved')
-  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: copyWord.value, detail: props.status === props.workflow?.live ? t('workingCopy.detail.saved') : detail }
+  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value
   return { state: 'rest', tone: 'neutral', word: savedWord(at, now.value), detail, ...(short.value && at !== null ? { when: savedWhen(at, now.value) } : {}) }
@@ -281,26 +278,30 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
       <EditorStatusDetail :detail="save.detail" :when="save.when" />
     </KestrelUiPopover>
 
-    <KestrelUiPopover v-if="live" side="bottom" align="start" :tooltip="hideLiveWord ? live.word : ''">
-      <template #trigger>
-        <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
-          <span :class="steady && !narrowHead ? 'editor-status__slot' : 'editor-status__inline'">
-            <KestrelUiIcon v-if="liveIcon" :name="liveIcon" :size="14" class="editor-status-live__mark" />
-            <span v-else class="editor-status-live__dot" aria-hidden="true" />
-          </span>
-          <template v-if="!hideLiveWord">
-            <span v-if="steady && !narrowHead" class="editor-status-live__word editor-status__overlap">
-              <span>{{ live.word }}</span>
-              <span v-for="key in LIVE_WORDS" :key="key" class="editor-status__ghost" aria-hidden="true">{{ t(key) }}</span>
-            </span>
-            <span v-else class="editor-status-live__word">{{ live.word }}</span>
+    <span v-if="live || copyInfo" class="editor-status-live-room">
+      <span class="editor-status-live-room__shown">
+        <KestrelUiPopover v-if="live" side="bottom" align="start" :tooltip="hideLiveWord ? live.word : ''">
+          <template #trigger>
+            <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="live.note ? `${live.word} — ${live.detail} ${live.note}` : `${live.word} — ${live.detail}`">
+              <span :class="steady && !narrowHead ? 'editor-status__slot' : 'editor-status__inline'">
+                <KestrelUiIcon v-if="liveIcon" :name="liveIcon" :size="14" class="editor-status-live__mark" />
+                <span v-else class="editor-status-live__dot" aria-hidden="true" />
+              </span>
+              <span v-if="!hideLiveWord" class="editor-status-live__word">{{ live.word }}</span>
+            </KestrelUiButton>
           </template>
-        </KestrelUiButton>
+          <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
+        </KestrelUiPopover>
+        <KestrelUiFieldHelp v-if="copyInfo" :name="t('workingCopy.badge')" side="bottom">{{ copyInfo }}</KestrelUiFieldHelp>
+      </span>
+      <template v-if="live && steady && !narrowHead && !hideLiveWord">
+        <span v-for="key in LIVE_WORDS" :key="key" class="editor-status-live-room__ghost" aria-hidden="true">
+          <span class="editor-status__slot" />
+          <span class="editor-status-live-room__word">{{ t(key) }}</span>
+          <span v-if="copyInfo" class="editor-status-live-room__info" />
+        </span>
       </template>
-      <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :reference="live.reference" />
-    </KestrelUiPopover>
-
-    <KestrelUiFieldHelp v-if="copyInfo" :name="t('workingCopy.badge')" side="bottom">{{ copyInfo }}</KestrelUiFieldHelp>
+    </span>
 
     <a v-if="online && publicUrl" v-show="!hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
       <KestrelUiIcon name="globe" :size="14" />
@@ -428,6 +429,35 @@ const live = computed<{ tone: LiveTone; word: string; detail: string; icon?: Ico
     .editor-status__slot {
       inline-size: 14px;
     }
+  }
+}
+
+.editor-status-live-room {
+  display: inline-grid;
+  justify-items: start;
+
+  &__shown {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--k-space-4);
+  }
+  &__ghost {
+    display: flex;
+    gap: var(--k-space-6);
+    block-size: 0;
+    padding-inline: var(--k-space-4);
+    overflow: hidden;
+    visibility: hidden;
+  }
+  &__word {
+    font-size: var(--k-text-sm);
+    font-weight: var(--k-weight-medium);
+    line-height: var(--k-leading-sm);
+    white-space: nowrap;
+  }
+  &__info {
+    flex: none;
+    inline-size: calc(var(--k-h-target-min) - var(--k-space-2));
   }
 }
 

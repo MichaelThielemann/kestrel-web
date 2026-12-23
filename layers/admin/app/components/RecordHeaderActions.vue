@@ -82,9 +82,8 @@ const folded = computed(() => ({
   steps: level.value >= 7,
   tight: level.value >= 8,
   badge: level.value >= 9,
-  short: level.value >= 10,
-  quiet: level.value >= 11,
-  icons: level.value >= 12,
+  quiet: level.value >= 10,
+  icons: level.value >= 11,
 }))
 
 const copyReserved = ref(false)
@@ -202,7 +201,7 @@ const overflowItems = computed<MenuItem[]>(() => [
           : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
       ]
     : []),
-  ...((applies.value || awaitsCopy.value) ? [{ label: t('workingCopy.apply'), value: 'applyCopy', disabled: applyOff.value || props.copy?.applying === true, ...(applyBlock.value === undefined ? {} : { hint: applyBlock.value }) }] : []),
+  ...((applies.value || awaitsCopy.value) ? [{ label: t('common.publish'), value: 'applyCopy', disabled: applyOff.value || props.copy?.applying === true, ...(applyBlock.value === undefined ? {} : { hint: applyBlock.value }) }] : []),
   ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
   ...copyItems.value,
 ])
@@ -280,9 +279,8 @@ function onOverflowSelect(value: string) {
         :status="status"
         :state-word="stateWord"
         :saved-at="savedAt"
-        :working-copy="copy?.pending === true"
+        :working-copy="copy?.pending === true && copy.live"
         :reserve-working-copy="copyReserved"
-        :copy-short="folded.short"
         :copy-info="copyInfo"
         reserve-date
         :hide-open="folded.open"

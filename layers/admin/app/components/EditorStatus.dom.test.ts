@@ -548,18 +548,17 @@ describe('EditorStatus with a working copy', () => {
     expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.saved'])
   })
 
-  it('uses the short word where the header has no room for the long one, and on a phone', async () => {
-    const tight = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'published', workingCopy: true, copyShort: true } })
-    expect(tight.get('.editor-status__word').text()).toBe(en['workingCopy.word.savedShort'])
-    expect(tight.get('.editor-status').attributes('aria-label')).toBe(`${en['workingCopy.word.savedShort']} — ${en['workingCopy.detail.saved']}`)
-    tight.unmount()
+  it('shows the same word on a phone', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
-    expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.savedShort'])
+    expect(await word({ workingCopy: true })).toBe(en['workingCopy.word.saved'])
   })
 
-  it('describes a copy beside an entry that is not live by the status of the entry', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'draft', workingCopy: true } })
-    expect(wrapper.get('.editor-status').attributes('aria-label')).toBe(`${en['workingCopy.word.saved']} — ${en['editorStatus.detail.draft']}`)
+  it('reserves the width of the live words around the lamp and the i button, so the button follows the lamp', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, steady: true, workflow: live, status: 'published', deliveryEnabled: true, delivery: [], copyInfo: 'why' } })
+    const room = wrapper.get('.editor-status-live-room')
+    expect(wrapper.get('.editor-status-live').findAll('.editor-status__ghost')).toHaveLength(0)
+    expect(room.findAll('.editor-status-live-room__ghost').length).toBeGreaterThan(0)
+    expect(wrapper.get('.editor-status-live').element.nextElementSibling?.classList.contains('ui-field-help')).toBe(true)
     wrapper.unmount()
   })
 

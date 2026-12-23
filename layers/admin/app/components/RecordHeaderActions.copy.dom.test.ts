@@ -56,10 +56,10 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(wrapper.find('.ui-field-help').exists()).toBe(false)
   })
 
-  it('says in the status word that a waiting copy is not live, also beside an entry that went offline', async () => {
-    for (const live of [true, false]) {
+  it('says in the status word that the changes are not live, and leaves a draft beside a leftover copy as saved', async () => {
+    for (const [live, word] of [[true, en['workingCopy.word.saved']], [false, en['editorStatus.word.saved']]] as const) {
       const wrapper = await mount({ copy: { ...idle, live, pending: true }, status: live ? 'published' : 'draft' })
-      expect(wrapper.get('.editor-status__word > span').text()).toBe(en['workingCopy.word.saved'])
+      expect(wrapper.get('.editor-status__word > span').text()).toBe(word)
       wrapper.unmount()
     }
   })
@@ -97,8 +97,9 @@ describe('RecordHeaderActions with a working copy', () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } }, true)
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.includes(en['workingCopy.apply']))
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.trim().startsWith(en['common.publish']))
     expect(item?.textContent).toContain(en['workingCopy.blockedNoRight'])
+    expect(item?.textContent).not.toContain(en['workingCopy.apply'])
   })
 
   it('offers discarding in the menu of more actions, and asks the page to open its confirmation', async () => {
