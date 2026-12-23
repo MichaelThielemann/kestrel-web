@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const props = defineProps({
-  filterByCollection: booleanField({ default: true, label: { en: 'Filter by collection', de: 'Filter nach Sammlung' } }),
+  filterByCollection: booleanField({ default: true, label: { en: 'Filter by collection', de: 'Filter nach Sammlung' }, hint: { en: 'Visitors can narrow the hits to pages, blog and so on. Appears only with hits from several collections.', de: 'Besucher können die Treffer auf Seiten, Blog usw. eingrenzen. Erscheint nur bei Treffern aus mehreren Sammlungen.' } }),
 })
 defineBlock({
   label: { en: 'Search', de: 'Suche' },

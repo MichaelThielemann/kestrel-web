@@ -153,6 +153,10 @@ describe("projectFiles", () => {
     expect(text(files({}), "app/blocks/Search.vue")).toContain("description: { en: 'Search field with a list of hits. Finds published pages and entries of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten und Einträge dieser Website.' }");
   });
 
+  it("tells editors what the filter of the search block does and when it appears", () => {
+    expect(text(files({}), "app/blocks/Search.vue")).toContain("hint: { en: 'Visitors can narrow the hits to pages, blog and so on. Appears only with hits from several collections.', de: 'Besucher können die Treffer auf Seiten, Blog usw. eingrenzen. Erscheint nur bei Treffern aus mehreren Sammlungen.' }");
+  });
+
   it("draws the clear button under forced colours too, in the field's own text colour", () => {
     expect(text(files({}), "app/components/SiteField.vue")).toMatch(/@media \(forced-colors: active\) \{\s+forced-color-adjust: none;\s+color: FieldText;/);
   });
