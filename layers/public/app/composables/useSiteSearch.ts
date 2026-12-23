@@ -42,7 +42,7 @@ export interface SiteSearchOptions {
 export type SiteSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
 
 const REVALIDATE_AFTER_MS = 5 * 60_000
-const FETCH_LIMIT_MS = 30_000
+const STALL_LIMIT_MS = 30_000
 
 interface HeldIndex {
   built: Promise<SiteSearchIndex>
@@ -92,11 +92,24 @@ async function loadEngine(): Promise<typeof import('minisearch').default> {
 
 const isFresh = (source: Source): boolean => source.data !== undefined && Date.now() - source.checkedAt < REVALIDATE_AFTER_MS
 
-async function fetchData(url: string, known: Loaded | null | undefined, signal: AbortSignal): Promise<Loaded | null> {
+async function readText(response: Response, progress: () => void): Promise<string> {
+  const reader = response.body?.getReader()
+  if (!reader) return response.text()
+  const decoder = new TextDecoder()
+  let text = ''
+  for (;;) {
+    progress()
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
+async function fetchData(url: string, known: Loaded | null | undefined, signal: AbortSignal, progress: () => void): Promise<Loaded | null> {
   const [response, Engine] = await Promise.all([fetch(url, { signal, cache: 'no-cache' }), loadEngine()])
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`search index: HTTP ${response.status}`)
-  const raw = await response.text()
+  const raw = await readText(response, progress)
   if (known?.raw === raw) return known
   let parsed: unknown
   try {
@@ -115,11 +128,16 @@ function load(source: Source, url: string, user: symbol): Promise<void> {
   }
   const controller = new AbortController()
   let expired = false
-  const limit = setTimeout(() => {
-    expired = true
-    controller.abort(new Error('search index: no answer'))
-  }, FETCH_LIMIT_MS)
-  const promise = fetchData(url, source.data, controller.signal)
+  let limit: ReturnType<typeof setTimeout> | undefined
+  const progress = (): void => {
+    clearTimeout(limit)
+    limit = setTimeout(() => {
+      expired = true
+      controller.abort(new Error('search index: no progress'))
+    }, STALL_LIMIT_MS)
+  }
+  progress()
+  const promise = fetchData(url, source.data, controller.signal, progress)
     .then((data) => {
       source.data = data
       source.checkedAt = Date.now()
@@ -232,14 +250,13 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     const held = hold(data)
     if (!held.ready) {
       if (status.value !== 'ready') settle('loading')
-      try {
-        await held.built
-      } catch {
-        if (current !== run) return
+      const built = await held.built.then(() => true, () => false)
+      if (current !== run) return
+      if (source && source.data !== data) return show(source.data ?? null, current)
+      if (!built) {
         failed = true
         return settle('error')
       }
-      if (current !== run) return
     }
     index = held.ready!
     matches = runSiteSearch(index, query.value, matching)

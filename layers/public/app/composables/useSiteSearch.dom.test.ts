@@ -241,7 +241,23 @@ describe('useSiteSearch', () => {
     normalize.mockClear()
     const second = await mount({ locale, normalize })
     await vi.waitFor(() => expect(second.search.status.value).toBe('ready'))
-    expect(normalize.mock.calls.length).toBeGreaterThan(20)
+    expect(normalize.mock.calls.map(([token]) => token)).toContain('Restmülltonne')
+  })
+
+  it('does not let an index built from a replaced file overwrite the newer one', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
+    const pages = (count: number) => Array.from({ length: count }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    answer = () => file({ version: 1, locale: 'de', entries: pages(600) })
+    const normalize = (token: string) => token.toLowerCase()
+    const locale = ownLocale()
+    const first = await mount({ locale, normalize })
+    await searched(first.search, 'Hafen')
+    first.wrapper.unmount()
+    now.mockReturnValue(9_000_000 + 6 * 60_000)
+    answer = () => file({ version: 1, locale: 'de', entries: pages(1) })
+    const second = await mount({ locale, normalize })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect([second.search.status.value, second.search.total.value]).toEqual(['ready', 1])
   })
 
   it('keeps the index of the built-in normalisation for the next user', async () => {
@@ -277,6 +293,43 @@ describe('useSiteSearch', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     search.query.value = 'Anfahrt'
     await vi.advanceTimersByTimeAsync(31_000)
+    expect(search.status.value).toBe('error')
+    vi.useRealTimers()
+  })
+
+  it('takes as long as a download needs while it makes progress', async () => {
+    let body!: ReadableStreamDefaultController<Uint8Array>
+    answer = () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({ start: (controller) => { body = controller } })))
+    const { search } = await mount({ locale: ownLocale() })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    search.query.value = 'Anfahrt'
+    await vi.advanceTimersByTimeAsync(1)
+    const bytes = new TextEncoder().encode(JSON.stringify(fixture))
+    const size = Math.ceil(bytes.length / 4)
+    for (let at = 0; at < bytes.length; at += size) {
+      await vi.advanceTimersByTimeAsync(20_000)
+      body.enqueue(bytes.slice(at, at + size))
+    }
+    body.close()
+    vi.useRealTimers()
+    await vi.waitFor(() => expect(search.status.value).toBe('ready'))
+    expect(search.total.value).toBe(1)
+    expect(requests[0]!.signal?.aborted).toBe(false)
+  })
+
+  it('ends a download that stops making progress', async () => {
+    answer = () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        const signal = requests.at(-1)!.signal!
+        signal.addEventListener('abort', () => controller.error(signal.reason))
+        controller.enqueue(new TextEncoder().encode('{'))
+      },
+    })))
+    const { search } = await mount({ locale: ownLocale() })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    search.query.value = 'Anfahrt'
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(requests[0]!.signal?.aborted).toBe(true)
     expect(search.status.value).toBe('error')
     vi.useRealTimers()
   })
