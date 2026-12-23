@@ -234,6 +234,19 @@ describe('Repeater rows that collapse', () => {
     expect(toggles(wrapper)[1]!.find('.ui-repeater__note').exists()).toBe(false)
   })
 
+  it('offers the whole of a cut title in a tooltip when its header takes the focus', async () => {
+    const wrapper = await mount(rowsOf('A title far longer than its header', 'Short'))
+    const cut = wrapper.findAll('.ui-repeater__title')[0]!.element
+    Object.defineProperty(cut, 'clientWidth', { configurable: true, value: 40 })
+    Object.defineProperty(cut, 'scrollWidth', { configurable: true, value: 400 })
+    await toggles(wrapper)[1]!.trigger('focus')
+    await nextTick()
+    expect(document.querySelector('.ui-tooltip')).toBeNull()
+    await toggles(wrapper)[0]!.trigger('focus')
+    await nextTick()
+    expect(document.querySelector('.ui-tooltip')?.textContent).toContain('A title far longer than its header')
+  })
+
   it('collapses rows that can only be read', async () => {
     const wrapper = await mount(rowsOf(...FOUR), { provide: { [viewOnlyKey as symbol]: ref(true) } })
     expect(shown(wrapper)).toEqual([false, false, false, false])

@@ -3,11 +3,12 @@ import { onUnmounted, ref } from 'vue'
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number; disabled?: boolean; touch?: boolean }>(), {
+const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number; disabled?: boolean; touch?: boolean; when?: () => boolean }>(), {
   side: 'top',
   delay: 150,
   disabled: false,
   touch: false,
+  when: undefined,
 })
 
 const { target: portalTarget } = useAdminPortal()
@@ -15,6 +16,10 @@ const open = ref(false)
 let touched = false
 let openAtDown = false
 let openTimer: ReturnType<typeof setTimeout> | null = null
+
+function setOpen(value: boolean) {
+  open.value = value && (props.when?.() ?? true)
+}
 
 function onPointerdown(event: PointerEvent) {
   touched = event.pointerType === 'touch' || event.pointerType === 'pen'
@@ -27,7 +32,7 @@ function onClick() {
   if (openTimer) clearTimeout(openTimer)
   openTimer = setTimeout(() => {
     openTimer = null
-    open.value = reopen
+    setOpen(reopen)
   }, 0)
 }
 
@@ -39,7 +44,7 @@ onUnmounted(() => {
 
 <template>
   <TooltipProvider :delay-duration="delay" :disabled="disabled">
-    <TooltipRoot v-model:open="open">
+    <TooltipRoot :open="open" @update:open="setOpen">
       <TooltipTrigger as-child @pointerdown="onPointerdown" @click="onClick">
         <slot />
       </TooltipTrigger>

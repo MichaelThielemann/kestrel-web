@@ -5,6 +5,7 @@ import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
 import { useIsPhone } from '../../composables/useIsPhone'
+import { useMediaNames } from '../../composables/useMediaNames'
 import { useRepeater } from '../../composables/useRepeater'
 import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
 import { useRowDisclosure } from '../../composables/useRowDisclosure'
@@ -85,6 +86,8 @@ onReplaced((change) => {
 })
 onBeforeUnmount(() => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() }))
 const collapsible = computed(() => rows.value.length > 3)
+const headers = computed(() => rows.value.map((row) => ({ lead: rowHeading(subFields.value, row, lang.value), summary: rowSummary(subFields.value, row) })))
+const { names: fileNames } = useMediaNames(() => [...new Set(headers.value.flatMap(({ lead, summary }) => [lead, summary]).flatMap((part) => (part?.kind === 'media' ? part.ids : [])))].sort())
 
 function say(msg: string) {
   liveMessage.value = msg === liveMessage.value ? `${msg}\u200B` : msg
@@ -209,8 +212,9 @@ function insertRowAt(at: number) {
           :index="i"
           :position="position"
           :total="rows.length"
-          :lead="rowHeading(subFields, rows[i]!, lang)"
-          :summary="rowSummary(subFields, rows[i]!)"
+          :lead="headers[i]!.lead"
+          :summary="headers[i]!.summary"
+          :file-names="fileNames"
           :locale="locale"
           :narrow="phone"
           :open="disclosure.isOpen(keys[i]!)"

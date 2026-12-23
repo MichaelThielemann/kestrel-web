@@ -17,6 +17,7 @@ const props = defineProps<{
   position: number
   lead: RowPart | null
   summary: RowPart | null
+  fileNames: ReadonlyMap<string, string>
   locale: string
   open: boolean
   hintId: string
@@ -51,8 +52,8 @@ const { t } = useT()
 const bodyId = useId()
 provide(rowPathKey, props.path)
 
-const heading = useRowPartText(() => props.lead, () => props.locale)
-const summaryText = useRowPartText(() => props.summary, () => props.locale)
+const heading = useRowPartText(() => props.lead, () => props.locale, () => props.fileNames)
+const summaryText = useRowPartText(() => props.summary, () => props.locale, () => props.fileNames)
 const name = computed(() => (heading.value
   ? t('field.repeater.row_name', { n: props.index + 1, title: heading.value })
   : t('field.repeater.item_label', { n: props.index + 1 })))

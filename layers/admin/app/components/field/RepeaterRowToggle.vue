@@ -5,7 +5,6 @@ import UiIcon from '../ui/Icon.vue'
 import UiTooltip from '../ui/Tooltip.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
-import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 
 const props = defineProps<{
   index: number
@@ -22,22 +21,26 @@ const emit = defineEmits<{ toggle: [] }>()
 const { t } = useT()
 const position = computed(() => t('field.repeater.item_label', { n: props.index + 1 }))
 const title = computed(() => props.heading || position.value)
-const words = computed(() => [title.value, props.summary].filter(Boolean).join(' '))
-
 const lineEl = ref<HTMLElement | null>(null)
 const titleEl = ref<HTMLElement | null>(null)
 const summaryEl = ref<HTMLElement | null>(null)
-const lineClipped = useTruncated(lineEl, () => words.value, { lines: true })
-const titleClipped = useTruncated(titleEl, () => title.value)
-const summaryClipped = useTruncated(summaryEl, () => props.summary)
-const tipLines = computed(() => [
-  titleClipped.value || lineClipped.value ? title.value : '',
-  summaryClipped.value || lineClipped.value ? props.summary : '',
-].filter(Boolean))
+const tipLines = ref<string[]>([])
+
+const overflows = (el: HTMLElement | null) => el !== null && el.clientWidth > 1 && el.scrollWidth > el.clientWidth
+
+function measureCut() {
+  const line = lineEl.value
+  const cutLines = line !== null && line.scrollHeight > line.clientHeight + 1
+  tipLines.value = [
+    cutLines || overflows(titleEl.value) ? title.value : '',
+    cutLines || overflows(summaryEl.value) ? props.summary : '',
+  ].filter(Boolean)
+  return tipLines.value.length > 0
+}
 </script>
 
 <template>
-  <UiTooltip side="bottom" :disabled="tipLines.length === 0">
+  <UiTooltip side="bottom" :when="measureCut">
     <UiButton variant="bare" class="ui-repeater__toggle" :class="{ 'ui-repeater__toggle--narrow': narrow }" :aria-expanded="open" :aria-controls="controls" @click="emit('toggle')">
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
       <span class="ui-repeater__words">
