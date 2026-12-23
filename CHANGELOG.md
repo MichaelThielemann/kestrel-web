@@ -1774,6 +1774,9 @@
   and the open folder list of the path bar has the strong border.
 - The table of a media trash with many files scrolls inside itself, so the way back, the actions, the column head and
   the pager stay in view. An empty media trash has no action bar.
+- The count of a media listing under a type filter names the type ("37 images"), so a picker for an image field says
+  that only images are listed (`mediaToolbar.imageCount*`, `videoCount*`, `otherCount*` and `countInAllFolders` are
+  new).
 - A media listing that a type or use filter empties says which filter did it and offers "Reset filters"
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,

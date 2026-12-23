@@ -110,6 +110,12 @@ const COUNT_KEYS = {
   many: { all: 'mediaToolbar.resultCountPlural', search: 'mediaToolbar.resultCountSearchPlural' },
 } as const
 
+const TYPE_COUNT_KEYS = {
+  image: { one: 'mediaToolbar.imageCount', many: 'mediaToolbar.imageCountPlural' },
+  video: { one: 'mediaToolbar.videoCount', many: 'mediaToolbar.videoCountPlural' },
+  other: { one: 'mediaToolbar.otherCount', many: 'mediaToolbar.otherCountPlural' },
+} as const
+
 const resultLabel = computed(() => {
   const n = props.resultCount
   if (n === undefined) return props.loading ? t('mediaToolbar.loading') : ''
@@ -119,7 +125,11 @@ const resultLabel = computed(() => {
     return t(listed === 1 ? key : `${key}Plural`, { shown: props.usageShown, n: listed })
   }
   if (props.rootTotal != null && props.rootTotal >= n && (props.typeFilter ?? 'all') === 'all' && !props.searching) return t(n === 1 ? 'mediaToolbar.resultCountRoot' : 'mediaToolbar.resultCountRootPlural', { n, total: props.rootTotal })
-  return t(COUNT_KEYS[n === 1 ? 'one' : 'many'][props.searching ? 'search' : 'all'], { n })
+  const form = n === 1 ? 'one' : 'many'
+  const type = props.typeFilter ?? 'all'
+  if (type === 'all') return t(COUNT_KEYS[form][props.searching ? 'search' : 'all'], { n })
+  const count = t(TYPE_COUNT_KEYS[type][form], { n })
+  return props.searching ? t('mediaToolbar.countInAllFolders', { count }) : count
 })
 
 const summaryText = computed(() => [resultLabel.value, props.namesOnly ? t('mediaToolbar.namesOnly') : ''].filter(Boolean).join(' · '))
@@ -247,7 +257,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
   }
 
   &__search {
-    flex: 1 1 8rem;
+    flex: 1 1 10rem;
     min-width: 8rem;
     max-width: 20rem;
 

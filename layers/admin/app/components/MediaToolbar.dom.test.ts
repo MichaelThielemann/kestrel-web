@@ -196,3 +196,20 @@ describe('MediaToolbar count line that does not fit', () => {
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('25 files · Searched file names only'))
   })
 })
+
+describe('MediaToolbar count line under a type filter', () => {
+  const count = async (props: Record<string, unknown>) => {
+    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props } })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper.get('[data-test="media-count"]').text()
+  }
+
+  it('names the listed type, so a picker for images says that only images are listed', async () => {
+    expect(await count({ accept: 'image', typeFilter: 'image', resultCount: 1 })).toBe('1 image')
+    expect(await count({ typeFilter: 'image', resultCount: 37, rootTotal: 40 })).toBe('37 images')
+    expect(await count({ typeFilter: 'video', resultCount: 0 })).toBe('0 videos')
+    expect(await count({ typeFilter: 'other', resultCount: 2 })).toBe('2 other files')
+    expect(await count({ typeFilter: 'image', resultCount: 3, searching: true })).toBe('3 images in all folders')
+    expect(await count({ typeFilter: 'all', resultCount: 3 })).toBe('3 files')
+  })
+})

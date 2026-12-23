@@ -1357,7 +1357,7 @@ describe('MediaLibrary type filter', () => {
     if (!videosButton) throw new Error('expected a "Videos" filter button')
     await videosButton.trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.resultCount'].replace('{n}', '1')))
+    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.videoCount'].replace('{n}', '1')))
   })
 })
 
