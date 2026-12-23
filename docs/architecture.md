@@ -33,7 +33,7 @@ Every layer has one named entry; relative paths never cross a layer.
 | --- | --- | --- |
 | `#kestrel-core/*` | `layers/core` (the layer root, so `app/utils/*`, `app/types/api` and `pipelines/__fixtures__/*` are reachable) | `layers/admin`, `layers/public`, tests |
 | `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only; the lint rule limits the alias inside this repo, while the imports from it that the consumer guide documents are versioned |
-| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-logger`, `consumer-block-tags`, `consumer-site-i18n`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
+| `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-logger`, `consumer-block-tags`, `consumer-site-i18n`, `consumer-data`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
 
 `layers/public` has no alias: nothing imports the public layer. The aliases are registered in
 `layers/core/nuxt.config.ts` (Nuxt, Vite and Nitro resolvers), `layers/admin/nuxt.config.ts` and
@@ -42,8 +42,8 @@ Every layer has one named entry; relative paths never cross a layer.
 or an absolute `~~/layers/...` import that does the same;
 `kestrel/no-admin-from-public-or-core` refuses `#kestrel-admin/*` outside `layers/admin`;
 `kestrel/no-backend-in-ui-layers` refuses `@michaelthielemann/kestrel*`, including as `import type`, in
-`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and eight
-dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url`, contracts'
+`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and nine
+dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url` and `data-format`, contracts'
 `helpers/html-allowlist`, whose lists and attribute rules `useSanitizedHtml()` shares with the backend's
 HTML sanitizer, contracts' `helpers/mediaType`, whose matching the media picker shares with the
 backend's media type check, contracts' `helpers/session-headers`, the request headers and their reason that
@@ -328,8 +328,9 @@ exists at the app root, else to a default in `layers/core` — `presetModules(co
 picker), `#kestrel/consumer-admin-i18n` to the optional `shared/admin-i18n.ts`, `#kestrel/consumer-site-i18n` to the optional
 `shared/site-i18n.ts` (the public site's frame texts, resolved per text by `layers/public/app/utils/site-texts.ts`
 and read through `useSiteTexts()`) and `#kestrel/field-types`
-to the optional `shared/field-types.ts` (consumer-declared field types, see `docs/field-types.md`),
-each to an empty map when the file is absent. All of them stay statically imported either way, so Nitro and Vite bundle them
+to the optional `shared/field-types.ts` (consumer-declared field types, see `docs/field-types.md`), each to an empty
+map when the file is absent. `#kestrel/consumer-data` resolves to the optional `shared/data.ts` or to a declaration without
+collections; `useCollectionData()` imports only its type, so the content model does not reach the browser. All of them stay statically imported either way, so Nitro and Vite bundle them
 without dynamic loading and without "import is undefined" warnings. `http: null` — Kestrel serves through
 Nitro's `server/api/[...].ts`, not its own listener. Data lives in the consumer's `./data` (SQLite +
 blobs), git-ignored.
@@ -391,6 +392,7 @@ An app that extends `kestrel-web` provides, at its root:
 | `shared/model.ts` | The content model — `locales`, `defaultLocale`, `prefixPrimary` (whether public URLs prefix the default locale too; the backend resolves a default-locale path with or without the prefix, and builds `_paths`, internal links and the exported paths with it), `contentTypes` — and `features`, the `Feature[]` list passed to `definePreset`/`presetSchemas`/`presetCollectionsUi`. Backend config: consumed by `kestrel.config.ts`, by `shared/collections-ui.ts` and, server-side, by the `GET /api/admin/schema` route (so backend and admin UI can't drift). The admin browser bundle does not import it. |
 | `shared/collections-ui.ts` | The admin UI for each collection: labels, icon, editor, field layout/labels/overrides, and the optional `workflow`. `defineCollectionsUi({ ...presetCollectionsUi({ features }), ...ownEntries }, contentTypes)`, see **Collection UI**. |
 | `shared/field-types.ts` *(optional)* | Field types of your own: `defineFieldTypes({ color: { storage, schema, empty } })`. Passed to `presetModuleConfig`/`definePreset` as `fieldTypes`, read by the blocks module at build time and by the admin through `#kestrel/field-types`. See `docs/field-types.md`. |
+| `shared/data.ts` *(optional)* | The collections published as JSON files and the fields everyone may read there: `defineCollectionData(contentTypes, { team: { fields } })`. Passed to `presetModuleConfig`/`definePreset` as `data`; types `useCollectionData()`. See **Collections as data files**. |
 | `app/blocks/*.vue` | One SFC per block. Its `defineProps({ … field factories … })` IS the block schema and its `defineBlock({ … })` the block metadata; the file name is the block name. No registry, index or definitions file. |
 | `migrations/*.ts` *(optional)* | One `defineMigration({ id, collection, up })` per file, collected sorted by filename into `#kestrel/migrations` (`modules/migrations`, directory configurable via `kestrel.migrationsDir`). Needed only with the `migrations` feature on. |
 
@@ -3147,8 +3149,8 @@ have. `app/error.vue` replaces `app.vue` while it shows, so neither the
 announcer nor the plugin reaches it: its `<main id="site-main" tabindex="-1">` takes the focus itself when it mounts
 after hydration. `#site-main:focus` has no outline: the landmark is no control, and the skip link keeps its own focus style.
 
-`useMediaItem()` and `useSiteSettings()` treat a `404` as "nothing there": the media item is `null` and the settings
-are empty, without an error. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
+`useMediaItem()`, `useSiteSettings()` and `useCollectionData()` treat a `404` as "nothing there": the media item is `null`,
+the settings are empty and the collection is `unavailable`, without an error. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
 the empty settings). During the server render it also records a render problem for the page, which the response
 header `x-kestrel-render-problems` counts like a block that was left out; a page rendered on request still answers `200`
 without the image, the share image or the site texts, and the export refuses it. The settings are shared by the layout, the page and the preview, so one failed read is recorded once per render.
@@ -3186,6 +3188,16 @@ path with the anonymous grants (`pipelines/collection-data-check.ts`) and stops 
 the function that also builds the files, so the check and the export cannot disagree. A confirmed path is a note of the
 composition: logged at the start and reported by the upgrade tool as `preset/data-public-beyond-grants`.
 
+`useCollectionData()` (`layers/public/app/composables`) reads them. On the server it asks the route in the same process,
+through `$fetch` and not `useApi()`, so the render records what it read and the page is rendered again when an entry
+changes. The result, the first `limit` entries and the counts, is an ordinary `useAsyncData` value. In the browser
+`utils/data-files.ts` fetches the files, over `utils/exported-file.ts`, which `useSiteSearch()` shares: one request per
+file and tab, aborted when its last user unmounts, asked for again after five minutes. `readEntries()` starts over once
+when two parts carry different revisions. A use with a `filter` or a compare function has a key of its own from `useId()`,
+since two such uses cannot be told apart by their options, and reads the page data only while hydrating; after a client
+navigation it loads the file. Rich text is told from text by its form, because the type-only import leaves no field types
+at run time.
+
 ## Site search
 
 The preset option `search` sets `search.enabled` of `delivery-static` and reserves `/_search`; `features/delivery.ts`
@@ -3195,7 +3207,7 @@ files at the site root answers it, `asset-404` lets `/_search/<name>.json` pass,
 `exports.search`. `e2e/specs/flows/site-search.spec.ts` follows a page from the export to a search and out again.
 
 `app/composables/useSiteSearch.ts` (`layers/public`) holds the loading and the state: one file per URL and tab, shared
-by its users, the request aborted when the last one unmounts. `app/utils/site-search.ts` is the pure part: parsing the
+by its users, the request aborted when the last one unmounts (`app/utils/exported-file.ts`). `app/utils/site-search.ts` is the pure part: parsing the
 file, normalisation, matching, ranking and the highlight segments. MiniSearch is imported with `import()` in the
 composable only, in the browser only, and `layers/public/nuxt.config.ts` turns prefetch and preload off for its
 chunk; `layers/public/site-search-bundle.e2e.test.ts` builds a site with and without a search and checks both.

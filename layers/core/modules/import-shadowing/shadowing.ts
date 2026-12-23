@@ -38,6 +38,8 @@ export const PUBLIC_HELPERS: ReadonlySet<string> = new Set([
   "linkHrefOf",
   "useSanitizedHtml",
   "useMediaItem",
+  "useCollectionData",
+  "useSiteSearch",
   "resolveRichtextLinks",
   "stripBrokenPageLinks",
   "formatFieldDate",

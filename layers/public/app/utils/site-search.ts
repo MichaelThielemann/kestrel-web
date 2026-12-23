@@ -48,6 +48,8 @@ export interface SiteSearchIndex {
 
 export interface SiteSearchMatch {
   entry: SiteSearchEntry
+  /** Its place among the entries of the index. */
+  position: number
   score: number
   terms: ReadonlySet<string>
   /** How many words of the query the entry does not hold. */
@@ -161,19 +163,26 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
   return found
 }
 
+function compareAddress(a: SiteSearchEntry, b: SiteSearchEntry): number {
+  if (a.url === b.url) return 0
+  return a.url < b.url ? -1 : 1
+}
+
 /**
  * The entries that match `query`, best first. A page has to hold every word, or any word when none holds all. A page
  * that holds the words as they are or as word starts ranks above one that only holds them inside a word or misspelt;
- * among pages that lack a word, one such word is enough for that, and the score decides.
+ * among pages that lack a word, one such word is enough for that, and the score decides. `among` leaves entries out by
+ * their place in the index, as if it did not hold them.
  */
-export function runSiteSearch(index: SiteSearchIndex, query: string, matching: SiteSearchMatching): SiteSearchMatch[] {
+export function runSiteSearch(index: SiteSearchIndex, query: string, matching: SiteSearchMatching, among: (position: number) => boolean = () => true): SiteSearchMatch[] {
   const queried = [...new Set(words(query).map((token) => index.normalize(token, index.locale)).filter((word) => word !== ''))]
   const perWord = queried.map((word) => matchWord(index, word, matching))
-  const ids = new Set(perWord.flatMap((matches) => [...matches.keys()]))
+  const ids = new Set(perWord.flatMap((matches) => [...matches.keys()]).filter(among))
   const all = [...ids].map((id) => {
     const matches = perWord.map((byId) => byId.get(id)).filter((match) => match !== undefined)
     return {
       entry: index.entries[id]!,
+      position: id,
       score: matches.reduce((sum, match) => sum + match.score, 0),
       terms: new Set(matches.flatMap((match) => match.terms)),
       missing: queried.length - matches.length,
@@ -184,8 +193,8 @@ export function runSiteSearch(index: SiteSearchIndex, query: string, matching: S
   const partly = complete.length === 0
   const rank = (match: { loose: number, missing: number }): number => (partly ? Number(match.loose === queried.length - match.missing) : match.loose)
   return (partly ? all : complete)
-    .sort((a, b) => rank(a) - rank(b) || b.score - a.score || (a.entry.url < b.entry.url ? -1 : 1))
-    .map(({ entry, score, terms, missing }) => ({ entry, score, terms, missing }))
+    .sort((a, b) => rank(a) - rank(b) || b.score - a.score || compareAddress(a.entry, b.entry) || a.position - b.position)
+    .map(({ entry, position, score, terms, missing }) => ({ entry, position, score, terms, missing }))
 }
 
 interface Span {
@@ -264,12 +273,17 @@ function excerptOf(index: SiteSearchIndex, match: SiteSearchMatch, length: numbe
   return parts
 }
 
+/** The whole of `text` as segments, with the words among `terms` marked. */
+export function markTerms(index: SiteSearchIndex, text: string, terms: ReadonlySet<string>): SearchSegment[] {
+  return segments(text, matchedSpans(index, text, terms), 0, text.length)
+}
+
 /** A match as the segments a page renders: the title and an excerpt of about `excerptLength` characters. */
 export function siteSearchHit(index: SiteSearchIndex, match: SiteSearchMatch, excerptLength: number): SiteSearchHit {
   const { title, url } = match.entry
   return {
     url,
-    title: segments(title, matchedSpans(index, title, match.terms), 0, title.length),
+    title: markTerms(index, title, match.terms),
     excerpt: excerptOf(index, match, excerptLength),
     score: match.score,
   }

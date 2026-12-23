@@ -88,9 +88,11 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expectMessage(root, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
-  it("kestrel/no-backend-in-ui-layers: allows delivery-static's site-url subpath, and only that subpath of delivery-static", async () => {
-    const siteUrl = await lintVirtual('import { pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";\n', "layers/public/app/probe.ts");
-    expect(siteUrl.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  it("kestrel/no-backend-in-ui-layers: allows the dependency-free subpaths of delivery-static, and only those", async () => {
+    for (const source of ['import { pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";\n', 'import { dataFilePath } from "@michaelthielemann/kestrel-delivery-static/data-format";\n']) {
+      const messages = await lintVirtual(source, "layers/public/app/probe.ts");
+      expect(messages.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports"), source).toBe(false);
+    }
 
     const impl = await lintVirtual('import { createDeliveryStatic } from "@michaelthielemann/kestrel-delivery-static/impl";\n', "layers/public/app/probe.ts");
     expectMessage(impl, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");

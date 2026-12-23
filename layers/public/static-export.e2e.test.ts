@@ -17,14 +17,15 @@ const OUTPUT = join(REPO_ROOT, "playground", ".output");
 const BOOT_TIMEOUT_MS = 120_000;
 const SUITE_TIMEOUT_MS = 1_200_000;
 
-const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-user", "SENTINEL-DE-DRAFT", "sentinel-tool", "sentinel-model"];
-const PUBLISHED_PATHS = ["/", "/en", "/ueber-uns", "/en/about", "/kontakt", "/projekte", "/en/press"];
+const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-user", "SENTINEL-DE-DRAFT", "sentinel-tool", "sentinel-model", "SENTINEL-PHONE", "SENTINEL-DRAFT-PERSON"];
+const PUBLISHED_PATHS = ["/", "/en", "/ueber-uns", "/en/about", "/kontakt", "/projekte", "/en/press", "/team"];
 const UNPUBLISHED_TRANSLATIONS: Record<string, string> = { "/projekte": "en", "/en/press": "de" };
 
 const PAGE_FIELDS = new Set(["id", "_locale", "_locales", "_links", "_paths", "_translations", "slug", "title", "body", "seo", "status", "shareImage", "accent", "layout"]);
 const LOCALE_LINK_FIELDS = ["current", "locale", "path"];
 const SETTINGS_FIELDS = ["description", "navigation", "title", "titlePosition", "titleSeparator"];
 const MEDIA_FIELDS = ["alt", "contentType", "description", "filename", "focus", "framing", "height", "id", "path", "provenance", "size", "textOrigin", "title", "variants", "width"];
+const PERSON_FIELDS = ["bio", "department", "id", "name", "photo", "profile", "role"];
 const VARIANT_FIELDS = ["crop", "format", "height", "path", "size", "width"];
 
 type Json = Record<string, unknown>;
@@ -134,7 +135,7 @@ const faulty = (id: string, fault: string, slots?: Record<string, Json[]>): Json
 const image = (id: string, media: unknown, alt: string) => ({ id, type: "image", props: { image: String(media), alt } });
 const internal = (label: string, id: unknown) => ({ label, link: { type: "internal", collection: "pages", id: String(id) } });
 
-interface Seeded { admin: Api; photo: string; contact: string; navigation: Json[] }
+interface Seeded { admin: Api; photo: string; contact: string; person: string; navigation: Json[] }
 
 async function seed(base: string, mode: Mode): Promise<Seeded> {
   const api = await new Api(base).login("admin", "change-me");
@@ -163,6 +164,11 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const press = await create({ locale: "de", slug: "presse", title: "Presse", status: "draft", seo: { title: "SENTINEL-DE-DRAFT", description: "SENTINEL-DE-DRAFT" }, body: [prose("r1", "<p>Pressetext</p>")] });
   await translate(press.id, { locale: "en", slug: "press", title: "Press", status: "published", seo: {}, body: [prose("r1", "<p>Press kit</p>")] });
 
+  const department = await api.call("POST", "/departments", { locale: "de", name: "Planung", floor: 2 });
+  const person = await api.call("POST", "/team", { locale: "de", name: "Ada Beispiel", role: "Leitung", bio: "<p>Plant Brücken.</p>", phone: "SENTINEL-PHONE", photo: String(photo.id), department: String(department.id), status: "published" });
+  await api.call("POST", "/team", { locale: "de", name: "SENTINEL-DRAFT-PERSON", phone: "SENTINEL-PHONE", status: "draft" });
+  await create({ locale: "de", slug: "team", title: "Team", status: "published", body: [{ id: "t1", type: "team-list", props: { heading: "Unser Team" } }] });
+
   const navigation = [internal("Start", home.id), internal("Über uns", about.id), internal("Kontakt", contact.id), { label: "Fehlt", link: { type: "external", url: "/fehlt" } }];
   await api.write("PUT", "/settings", { locale: "de", title: "Kestrel Beispiel", mounts: {}, navigation });
   await api.write("PUT", "/settings", { locale: "en", title: "Kestrel Example", mounts: {}, navigation: [internal("Home", home.id), internal("About us", about.id), internal("Press", press.id)] });
@@ -173,7 +179,7 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const queued = await publisher.call("POST", "/admin/publish-all/pages");
   expect(queued.marked).toBeGreaterThanOrEqual(PUBLISHED_PATHS.length);
   await settled(api, mode);
-  return { admin: api, photo: String(photo.id), contact: String(contact.id), navigation };
+  return { admin: api, photo: String(photo.id), contact: String(contact.id), person: String(person.id), navigation };
 }
 
 const REVIVERS: Record<string, (value: unknown) => unknown> = Object.fromEntries(
@@ -227,6 +233,10 @@ function shapeProblems(key: string, value: unknown, unknown: string[]): string[]
   }
   if (key.startsWith("site:")) {
     return Object.keys(record(value, key)).filter((field) => !PAGE_FIELDS.has(field)).map((field) => `${key}: unexpected field ${field}`);
+  }
+  if (key.startsWith("data:team:")) {
+    const { items } = record(value, key);
+    return (Array.isArray(items) ? items : [null]).flatMap((item) => (JSON.stringify(sorted(record(item, key))) === JSON.stringify(PERSON_FIELDS) ? [] : [`${key}: ${sorted(record(item, key)).join(",")}`]));
   }
   unknown.push(key);
   return [];
@@ -648,5 +658,33 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         for (const id of ids) expect(await inState(id, "live")).toMatchObject({ error: null });
       }, 400_000);
     });
+
+    it("writes a collection without pages as a data file with the named fields, lists it in the page that shows it, and both follow a change", async () => {
+      if (seeded === null) throw new Error("expected the seed to have run");
+      const { person } = seeded;
+      const data = (): Json => record(JSON.parse(readFileSync(join(siteRoot(), "_data", "team", "de.json"), "utf8")), "the data file");
+      const people = (): Json[] => {
+        const { items } = data();
+        return Array.isArray(items) ? items.filter(isRecord) : [];
+      };
+      const shown = (name: string) => people().some((entry) => entry.name === name) && readFileSync(page("/team"), "utf8").includes(name);
+      const untouched = mtime(page("/ueber-uns"));
+      await until("the data file and its page", () => existsSync(join(siteRoot(), "_data", "team", "de.json")) && shown("Ada Beispiel"));
+      expect(people()).toHaveLength(1);
+      expect(Object.keys(people()[0] ?? {}).sort()).toEqual(PERSON_FIELDS);
+      expect(people()[0]).toMatchObject({ id: person, role: "Leitung", department: { name: "Planung" }, photo: { provenance: { origin: "mixed" } } });
+      expect(readFileSync(page("/team"), "utf8")).toContain(`id="team-${person}"`);
+      expect(await (await fetch(`${base}/_data/team/de.json`)).json()).toMatchObject({ items: people() });
+
+      await admin().write("PATCH", `/team/${person}`, { locale: "de", name: "Ada Neumann" });
+      await until("the changed entry", () => shown("Ada Neumann"));
+      await settled(admin(), mode);
+      expect(readFileSync(page("/team"), "utf8")).not.toContain("Ada Beispiel");
+      expect(mtime(page("/ueber-uns"))).toBe(untouched);
+
+      await admin().write("PATCH", `/team/${person}`, { locale: "de", status: "draft" });
+      await until("the withdrawn entry", () => people().length === 0 && !readFileSync(page("/team"), "utf8").includes("Ada Neumann"));
+      await settled(admin(), mode);
+    }, 180_000);
   });
 });

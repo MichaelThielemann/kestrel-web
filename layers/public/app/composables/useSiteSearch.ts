@@ -1,5 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { NuxtApp } from '#app'
+import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, type ExportedFile } from '../utils/exported-file'
+import { loadSearchEngine, type SearchEngine } from '../utils/search-engine'
 import {
   createSiteSearchIndex,
   normalizeSearchToken,
@@ -44,9 +46,6 @@ export interface SiteSearchOptions {
 /** `idle`: no search; `unavailable`: the site serves no index file this version reads; `error`: it could not be fetched. */
 export type SiteSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
 
-const REVALIDATE_AFTER_MS = 5 * 60_000
-const STALL_LIMIT_MS = 30_000
-
 interface HeldIndex {
   built: Promise<SiteSearchIndex>
   ready?: SiteSearchIndex
@@ -56,14 +55,8 @@ interface HeldIndex {
 interface Loaded {
   raw: string
   entries: SiteSearchEntry[]
-  Engine: typeof import('minisearch').default
+  Engine: SearchEngine
   indexes: Map<SiteSearchNormalize, HeldIndex>
-}
-
-interface Source {
-  data: Loaded | null | undefined
-  checkedAt: number
-  pending?: { promise: Promise<void>, controller: AbortController, users: Set<symbol> }
 }
 
 interface Memory {
@@ -71,7 +64,7 @@ interface Memory {
   revealed: { key: string, count: number }
 }
 
-const sources = new WeakMap<NuxtApp, Map<string, Source>>()
+const files = new WeakMap<NuxtApp, Map<string, ExportedFile<Loaded>>>()
 const memories = new WeakMap<NuxtApp, Memory>()
 
 function memoryOf(nuxtApp: NuxtApp): Memory {
@@ -80,88 +73,20 @@ function memoryOf(nuxtApp: NuxtApp): Memory {
   return memory
 }
 
-function sourceOf(nuxtApp: NuxtApp, url: string): Source {
-  const byUrl = sources.get(nuxtApp) ?? new Map<string, Source>()
-  sources.set(nuxtApp, byUrl)
-  const source = byUrl.get(url) ?? { data: undefined, checkedAt: 0 }
-  byUrl.set(url, source)
-  return source
+function sourceOf(nuxtApp: NuxtApp, url: string): ExportedFile<Loaded> {
+  const byUrl = files.get(nuxtApp) ?? new Map<string, ExportedFile<Loaded>>()
+  files.set(nuxtApp, byUrl)
+  return exportedFileAt(byUrl, url)
 }
 
-async function loadEngine(): Promise<typeof import('minisearch').default> {
-  if (!import.meta.client) throw new Error('the search index is built in the browser only')
-  return (await import('minisearch')).default
-}
-
-const isFresh = (source: Source): boolean => source.data !== undefined && Date.now() - source.checkedAt < REVALIDATE_AFTER_MS
-
-async function readText(response: Response, progress: () => void): Promise<string> {
-  const reader = response.body?.getReader()
-  if (!reader) return response.text()
-  const decoder = new TextDecoder()
-  let text = ''
-  for (;;) {
-    progress()
-    const { done, value } = await reader.read()
-    if (done) return text + decoder.decode()
-    text += decoder.decode(value, { stream: true })
-  }
-}
-
-async function fetchData(url: string, known: Loaded | null | undefined, signal: AbortSignal, progress: () => void): Promise<Loaded | null> {
-  const [response, Engine] = await Promise.all([fetch(url, { signal, cache: 'no-cache' }), loadEngine()])
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error(`search index: HTTP ${response.status}`)
-  const raw = await readText(response, progress)
-  if (known?.raw === raw) return known
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return null
-  }
-  const entries = parseSiteSearchFile(parsed)
-  return entries && { raw, entries, Engine, indexes: new Map() }
-}
-
-function load(source: Source, url: string, user: symbol): Promise<void> {
-  if (source.pending) {
-    source.pending.users.add(user)
-    return source.pending.promise
-  }
-  const controller = new AbortController()
-  let expired = false
-  let limit: ReturnType<typeof setTimeout> | undefined
-  const progress = (): void => {
-    clearTimeout(limit)
-    limit = setTimeout(() => {
-      expired = true
-      controller.abort(new Error('search index: no progress'))
-    }, STALL_LIMIT_MS)
-  }
-  progress()
-  const promise = fetchData(url, source.data, controller.signal, progress)
-    .then((data) => {
-      source.data = data
-      source.checkedAt = Date.now()
-    })
-    .catch((error: unknown) => {
-      if (!source.data || (controller.signal.aborted && !expired)) throw error
-      source.checkedAt = Date.now()
-    })
-    .finally(() => {
-      clearTimeout(limit)
-      if (source.pending?.controller === controller) source.pending = undefined
-    })
-  source.pending = { promise, controller, users: new Set([user]) }
-  return promise
-}
-
-function release(source: Source, user: symbol): void {
-  const pending = source.pending
-  if (!pending?.users.delete(user) || pending.users.size > 0) return
-  source.pending = undefined
-  pending.controller.abort()
+function load(source: ExportedFile<Loaded>, url: string, user: symbol): Promise<void> {
+  const loading = loadSearchEngine()
+  loading.catch(() => {})
+  return loadExportedFile(source, url, user, async (raw, known) => {
+    if (known?.raw === raw) return known
+    const entries = parseSiteSearchFile(jsonObject(raw))
+    return entries && { raw, entries, Engine: await loading, indexes: new Map<SiteSearchNormalize, HeldIndex>() }
+  })
 }
 
 function holdIndex(data: Loaded, locale: string, normalize: SiteSearchNormalize, user: symbol): HeldIndex {
@@ -216,7 +141,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const query = memory.query
 
   const user = Symbol('site-search')
-  let source: Source | undefined
+  let source: ExportedFile<Loaded> | undefined
   let index: SiteSearchIndex | undefined
   let matches: SiteSearchMatch[] = []
   let shown = limit
@@ -271,14 +196,14 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     status.value = 'ready'
   }
 
-  function use(next: string): Source {
+  function use(next: string): ExportedFile<Loaded> {
     const found = sourceOf(nuxtApp, next)
-    if (source && source !== found) release(source, user)
+    if (source && source !== found) releaseExportedFile(source, user)
     source = found
     return found
   }
 
-  async function revalidate(wanted: Source, target: string, current: number): Promise<void> {
+  async function revalidate(wanted: ExportedFile<Loaded>, target: string, current: number): Promise<void> {
     const before = wanted.data
     await load(wanted, target, user).catch(() => {})
     if (current === run && wanted.data !== before) await show(wanted.data ?? null, current)
@@ -294,7 +219,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     if (failed) return settle('error')
     const target = url.value
     const wanted = use(target)
-    if (!isFresh(wanted) && !wanted.data) {
+    if (!isFreshFile(wanted) && !wanted.data) {
       settle('loading')
       try {
         await load(wanted, target, user)
@@ -304,7 +229,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
         return settle('error')
       }
       if (current !== run) return
-    } else if (!isFresh(wanted)) {
+    } else if (!isFreshFile(wanted)) {
       void revalidate(wanted, target, current)
     }
     await show(wanted.data ?? null, current)
@@ -328,7 +253,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     disposed = true
     run++
     clearTimeout(timer)
-    if (source) release(source, user)
+    if (source) releaseExportedFile(source, user)
     if (holding) dropIndex(holding, normalize, user)
   })
 
@@ -361,7 +286,7 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
       const prepare = (): void => {
         if (wanted.data && !disposed) void hold(wanted.data).built.catch(() => {})
       }
-      if (isFresh(wanted)) prepare()
+      if (isFreshFile(wanted)) prepare()
       else load(wanted, target, user).then(prepare, () => {})
     },
     /** Searches again after `error`. */

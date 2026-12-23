@@ -103,7 +103,8 @@ export const features = ["references", "links", "delivery", "redirects"] as cons
 ```
 See `playground/shared/model.ts` for the full field-type list. A field type of your own — one
 declaration, usable on a collection field and on a block prop — goes in the optional
-`shared/field-types.ts`: [`docs/field-types.md`](field-types.md).
+`shared/field-types.ts`: [`docs/field-types.md`](field-types.md). Collections the static site reads as JSON files go in the
+optional `shared/data.ts`: §8.5, "Collections as data files".
 
 A collection name must match `^[a-z][a-z0-9_]*$`, the pattern the backend's content and validation
 modules accept, and must not be one the preset keeps for itself (`system`, `images`, `insights`, … — see
@@ -2843,9 +2844,10 @@ server log with the block type, its place and the page path, and the page carrie
 the comment `<!--kestrel:left-out-->` stands in the place of the block, without a type or a message. An HTML minifier
 that removes comments breaks the hydration of such a page, as it does for the comments of Vue.
 
-The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()` or
-the site settings answer with an error other than `404`, the server log names the item or the settings and the page
-path, the header counts it, and the page renders without the image or the site texts. A hook of the head that fails
+The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()`, a
+collection read by `useCollectionData()` or the site settings answer with an error other than `404`, the server log names
+the item, the collection or the settings and the page path, the header counts it, and the page renders without the image,
+the entries or the site texts. A hook of the head that fails
 (`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
 head does not wait for its hooks, so one that fails after the page is sent is only logged. An error a block handles itself,
 such as the `error` of a `useFetch()` it shows a text for, is no failure (see "Letting a block handle its own error").
@@ -4301,6 +4303,96 @@ through the API (§4, "What a visitor without a session receives") and stops the
 What you confirm is logged at every start and listed by `kestrel upgrade check`, so it can be reviewed in one place; a
 confirmation nothing needs is a warning.
 
+### Listing and searching a collection
+
+`useCollectionData()` reads the data files in a block or a page. It is auto-imported, needs no `await`, and knows the names
+of `shared/data.ts` and the type of every field:
+
+```ts
+const { items } = useCollectionData('team')                                                       // all entries
+const { items } = useCollectionData('team', { filter: (m) => !role.value || m.role === role.value }) // follows the ref `role`
+const { items, query } = useCollectionData('team', { search: ['name', 'role'], limit: 20 })       // a search over one collection
+const { item } = useCollectionData('hours')                                                       // the entry of a `single`
+```
+
+A block that lists, filters and searches, to copy:
+
+```vue
+<!-- app/blocks/Team.vue -->
+<script setup lang="ts">
+defineBlock({ label: { en: 'Team', de: 'Team' }, icon: 'users', imageSizes: [{ name: 'portrait', width: 320, height: 320, fit: 'cover' }] })
+
+const department = ref('')
+const { items: departments } = useCollectionData('departments')
+const { items, total, status, query, marked, retry, showMore } = useCollectionData('team', {
+  filter: (member) => !department.value || member.department?.id === department.value,
+  search: ['name', 'role', 'bio'],
+  limit: 12,
+})
+</script>
+
+<template>
+  <section>
+    <form role="search" @submit.prevent>
+      <label>Search <input v-model="query" type="search"></label>
+      <label>Department
+        <select v-model="department">
+          <option value="">All</option>
+          <option v-for="entry in departments" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
+        </select>
+      </label>
+    </form>
+    <p role="status">
+      <template v-if="status === 'loading'">Loading …</template>
+      <template v-else-if="status === 'unavailable'">The list is not available right now.</template>
+      <template v-else-if="status === 'ready'">{{ total }} people</template>
+    </p>
+    <p v-if="status === 'error'" role="alert">
+      The list could not be loaded. <button type="button" @click="retry">Load again</button>
+    </p>
+    <ul>
+      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id">
+        <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" />
+        <h3>
+          <template v-for="(part, index) in marked(member, 'name')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+        </h3>
+        <KestrelRichtext :html="member.bio" />
+      </li>
+    </ul>
+    <button v-if="items.length < total" type="button" @click="showMore">Show more</button>
+  </section>
+</template>
+```
+
+`playground/app/blocks/TeamList.vue` is the same block with styles and texts in two languages.
+
+| Returned | |
+|---|---|
+| `items`, `item`, `total` | the listed entries, the first of them, and how many `filter` and `query` leave |
+| `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails |
+| `error`, `retry()` | why loading failed, and another attempt |
+| `showMore()` | lists the next `limit` entries |
+| `query` | the words to look up in the texts `search` names, from two characters; matching and ranking are those of the site search, the first text counts most |
+| `marked(item, 'name')` | a text in segments `{ text, match }`, for `<mark>`; a rich text comes without its markup |
+
+| Option | |
+|---|---|
+| `filter` | `(item) => boolean`; a change of a ref it reads lists again from the first entries |
+| `sort` | a field, `'-field'` for descending, a ref to one of these, or `(a, b) => number`; without it the order of `shared/data.ts` |
+| `limit` | entries listed at first and added by `showMore()`; without it all |
+| `search` | the text and rich text fields for `query`; `'department.name'` for one of a referenced entry |
+| `locale` | the language, the one of the page by default |
+
+The type of an entry is `CollectionDataItem<'team'>`, for a prop of a component of yours.
+
+**What a page loads.** The entries are in the HTML the server renders, so the list works without JavaScript and is there
+for search engines, and a page that lists entries is exported again when one of them changes. With `limit: 12` the HTML
+carries twelve entries, and the browser loads the data file only when a visitor asks for more. `showMore()` reads a
+split collection part by part; a query or another order reads all of it once. A `filter` or a compare function needs every
+entry, so the browser loads the files once the page is shown; for a fixed selection such as "only active people", `where` in
+`shared/data.ts` spares that. Without `limit` all entries are in the HTML: set one above a hundred entries. The words of a
+query are not sent anywhere, and MiniSearch, the matching library, is loaded with the first of them.
+
 ### Forwarding paths to the origin
 
 **Hybrid: forwarding paths of the API to the origin.** A static host may forward the paths of the features of your
@@ -5153,7 +5245,7 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   `useSitePage` in your `app/composables` would take over your calls of `useSitePage()`, for example. The build warns
   once per name with both sources; it does not stop. Reported are the helpers this guide offers for your own calls:
   `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`,
-  `useSanitizedHtml`, `useMediaItem`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
+  `useSanitizedHtml`, `useMediaItem`, `useCollectionData`, `useSiteSearch`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
   `formatFieldDateRange`, `formatFieldTime`, `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`,
   `slugField`, `numberField`, `booleanField`, `datetimeField`, `dateRangeField`, `timeField`, `timeZoneField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and
   `repeaterField`.

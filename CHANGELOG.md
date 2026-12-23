@@ -647,6 +647,11 @@
   (information) lists what was confirmed. The Node server answers `GET /_data/:collection/:file`, and System →
   Delivery shows the export as "Data files". A host needs a rule for `/_data/`. Off until a collection is named. See
   "Collections as data files" in the consumer guide.
+- `useCollectionData('team')` in the public layer lists the entries of a collection from its data files, typed by
+  `shared/data.ts`, without `await` and without a request to the API: `items`, `item`, `total`, `status`, `error`,
+  `retry()`, `showMore()`, `query` and `marked()`, with the options `filter`, `sort`, `limit`, `search` and `locale`. The first
+  entries are in the HTML; the browser loads a file only when more is needed. `#kestrel/consumer-data` resolves to
+  `shared/data.ts`. See "Listing and searching a collection" in the consumer guide.
 - `search: { labels }` in `presetModuleConfig()` names the hits of a collection with pages, per language.
 - `unlistedPaths` in `presetModuleConfig()`. `sitemap.xml`, `llms.txt`, `llms-full.txt` and the search index files name
   or contain every delivered page, `llms-full.txt` with its whole text: a folder that only the web server protects is
