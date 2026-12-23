@@ -52,14 +52,19 @@ $bp-phone: 640px;
   .admin__rail {
     position: sticky;
     top: 0;
-    flex: 0 0 var(--k-w-rail);
-    width: var(--k-w-rail);
+    z-index: 1;
+    flex: 0 0 var(--admin-rail-width, var(--k-w-rail));
+    width: var(--admin-rail-width, var(--k-w-rail));
     height: 100svh;
     background: var(--k-bg-surface);
     border-inline-end: 1px solid var(--k-border);
     transition:
       flex-basis var(--k-duration) var(--k-ease),
       width var(--k-duration) var(--k-ease);
+
+    &--resizing {
+      transition: none;
+    }
   }
 
   .admin__main {
@@ -145,6 +150,8 @@ $bp-phone: 640px;
       border-top: var(--k-line) solid var(--k-border);
     }
     &__brand {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       gap: var(--k-space-10);
@@ -174,6 +181,10 @@ $bp-phone: 640px;
       display: flex;
       flex-direction: column;
       padding: var(--k-space-6);
+
+      &--scrolls {
+        margin-inline-end: calc(var(--k-space-16) + var(--k-line));
+      }
     }
 
     &__foot {
@@ -186,6 +197,7 @@ $bp-phone: 640px;
 
     &__item {
       position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       gap: var(--k-space-12);
@@ -214,7 +226,6 @@ $bp-phone: 640px;
         color: var(--k-text);
       }
       &:focus-visible {
-        z-index: 1;
         outline: var(--k-focus-width) solid var(--k-focus-ring);
         outline-offset: var(--k-focus-offset);
       }

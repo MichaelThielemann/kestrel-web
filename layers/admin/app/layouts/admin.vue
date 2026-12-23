@@ -13,6 +13,8 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useRailCollapsed } from '#kestrel-admin/composables/useRailCollapsed'
 import { useRailOverlay } from '#kestrel-admin/composables/useRailOverlay'
+import { useRailWidth } from '#kestrel-admin/composables/useRailWidth'
+import { useScrollsDown } from '#kestrel-admin/composables/useScrollsDown'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useSystemTabs } from '#kestrel-admin/composables/useSystemTabs'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -42,6 +44,12 @@ const { railOpen, railCollapsed, toggleRail, closeRailOverlay } = useRailOverlay
   autoCollapse,
 })
 provide(RAIL_COLLAPSED, railCollapsed)
+const { width: railWidth, setWidth: setRailWidth, resetWidth: resetRailWidth } = useRailWidth()
+const railResizing = ref(false)
+const railResizable = computed(() => !isPhone.value && !railCollapsed.value)
+const railNav = ref<HTMLElement | null>(null)
+const railNavScrolls = useScrollsDown(railNav)
+const railStyle = computed(() => (railWidth.value === null ? undefined : { '--admin-rail-width': `${railWidth.value}px` }))
 const toggleLabel = computed(() => {
   if (isPhone.value) return railOpen.value ? t('a11y.menuClose') : t('a11y.menuOpen')
   return railCollapsed.value ? t('a11y.expandSidebar') : t('a11y.collapseSidebar')
@@ -75,7 +83,7 @@ useHead(() => ({
   <div v-else class="admin" :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }" :data-theme="theme">
     <a v-if="framed" class="admin__skip" href="#admin-main">{{ t('a11y.skipToContent') }}</a>
     <div v-if="isPhone && railOpen" class="admin__scrim" aria-hidden="true" @click="closeRailOverlay" />
-    <aside v-if="framed" id="admin-rail" class="admin__rail">
+    <aside v-if="framed" id="admin-rail" class="admin__rail" :class="{ 'admin__rail--resizing': railResizing }" :style="railStyle">
       <div class="rail__panel">
         <NuxtLink to="/admin" class="rail__brand">
           <KestrelUiBrand />
@@ -87,7 +95,7 @@ useHead(() => ({
         </div>
 
         <nav class="rail__navigation" :aria-label="t('nav.main')">
-          <div class="rail__nav">
+          <div ref="railNav" class="rail__nav" :class="{ 'rail__nav--scrolls': railResizable && railNavScrolls }">
             <KestrelAdminRailLink to="/admin" exact class="rail__item--dashboard" icon="home" :label="t('nav.dashboard')" />
             <KestrelAdminNav />
           </div>
@@ -113,6 +121,7 @@ useHead(() => ({
           </KestrelAdminRailTip>
         </div>
       </div>
+      <KestrelAdminRailResize v-if="railResizable" :width="railWidth" @resize="setRailWidth" @reset="resetRailWidth" @drag="railResizing = $event" />
     </aside>
 
     <KestrelAdminProgress />

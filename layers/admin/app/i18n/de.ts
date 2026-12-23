@@ -54,6 +54,7 @@ export const de: Record<CatalogKey, string> = {
   'a11y.skipToContent': 'Zum Inhalt springen',
   'a11y.railCollapse': 'Einklappen',
   'a11y.railExpand': 'Ausklappen',
+  'a11y.railResize': 'Breite der Navigation ändern',
   'a11y.menuOpen': 'Menü öffnen',
   'a11y.menuClose': 'Menü schließen',
   'nav.main': 'Hauptnavigation',

@@ -294,3 +294,128 @@ describe('the admin frame', () => {
     wrapper.unmount()
   })
 })
+
+describe('resizing the admin rail', () => {
+  const unregisterAll: (() => void)[] = []
+  const wrappers: Array<{ unmount: () => void }> = []
+
+  afterEach(() => {
+    for (const wrapper of wrappers.splice(0)) wrapper.unmount()
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    document.cookie = 'kestrel-rail-width=; Max-Age=0; path=/'
+    document.cookie = 'kestrel-rail-collapsed=; Max-Age=0; path=/'
+    clearNuxtState()
+  })
+
+  async function mountRail(options: { phone?: boolean } = {}) {
+    const media = window.matchMedia
+    window.matchMedia = (query: string): MediaQueryList => ({ ...media(query), matches: options.phone === true && query === '(max-width: 640px)' })
+    unregisterAll.push(registerEndpoint('/api/ready', { method: 'GET', handler: () => ({}) }))
+    const wrapper = await mountSuspended(AdminLayout, { attachTo: document.body, slots: { default: () => 'content' } })
+    wrappers.push(wrapper)
+    await nextTick()
+    return wrapper
+  }
+
+  type Frame = Awaited<ReturnType<typeof mountRail>>
+  const handle = (wrapper: Frame) => wrapper.get('[role="separator"]')
+  const now = (wrapper: Frame) => handle(wrapper).attributes('aria-valuenow')
+  const railStyle = (wrapper: Frame) => wrapper.get('.admin__rail').attributes('style') ?? ''
+
+  it('offers a named, focusable separator with its range at the edge of the rail', async () => {
+    const wrapper = await mountRail()
+    const attributes = handle(wrapper).attributes()
+
+    expect(attributes).toMatchObject({ tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': en['a11y.railResize'], 'aria-controls': 'admin-rail', 'aria-valuemin': '176', 'aria-valuemax': '320', 'aria-valuenow': '208' })
+    expect(railStyle(wrapper)).not.toContain('--admin-rail-width')
+  })
+
+  it('steps by 16 px with the arrow keys, jumps to the ends with Home and End and stays in the range', async () => {
+    const wrapper = await mountRail()
+
+    await handle(wrapper).trigger('keydown', { key: 'ArrowRight' })
+    expect(now(wrapper)).toBe('224')
+    expect(railStyle(wrapper)).toContain('--admin-rail-width: 224px')
+    await handle(wrapper).trigger('keydown', { key: 'ArrowLeft' })
+    await handle(wrapper).trigger('keydown', { key: 'ArrowLeft' })
+    expect(now(wrapper)).toBe('192')
+    await handle(wrapper).trigger('keydown', { key: 'Home' })
+    expect(now(wrapper)).toBe('176')
+    await handle(wrapper).trigger('keydown', { key: 'ArrowLeft' })
+    expect(now(wrapper)).toBe('176')
+    await handle(wrapper).trigger('keydown', { key: 'End' })
+    await handle(wrapper).trigger('keydown', { key: 'ArrowRight' })
+    expect(now(wrapper)).toBe('320')
+  })
+
+  it('leaves arrow keys with a modifier to the browser', async () => {
+    const wrapper = await mountRail()
+
+    await handle(wrapper).trigger('keydown', { key: 'ArrowLeft', altKey: true })
+
+    expect(now(wrapper)).toBe('208')
+  })
+
+  it('follows a pointer drag from where it grabbed the handle and stops at the release', async () => {
+    const wrapper = await mountRail()
+
+    await handle(wrapper).trigger('pointerdown', { button: 0, clientX: 212, pointerId: 1 })
+    await handle(wrapper).trigger('pointermove', { clientX: 260, pointerId: 1 })
+    expect(now(wrapper)).toBe('256')
+    expect(wrapper.get('.admin__rail').classes()).toContain('admin__rail--resizing')
+    await handle(wrapper).trigger('pointermove', { clientX: 900, pointerId: 1 })
+    expect(now(wrapper)).toBe('320')
+    await handle(wrapper).trigger('pointerup', { clientX: 900, pointerId: 1 })
+    await handle(wrapper).trigger('pointermove', { clientX: 230, pointerId: 1 })
+    expect(now(wrapper)).toBe('320')
+    expect(wrapper.get('.admin__rail').classes()).not.toContain('admin__rail--resizing')
+  })
+
+  it('does not drag with a secondary button', async () => {
+    const wrapper = await mountRail()
+
+    await handle(wrapper).trigger('pointerdown', { button: 2, clientX: 208, pointerId: 1 })
+    await handle(wrapper).trigger('pointermove', { clientX: 260, pointerId: 1 })
+
+    expect(now(wrapper)).toBe('208')
+  })
+
+  it('goes back to the standard width on a double click', async () => {
+    const wrapper = await mountRail()
+    await handle(wrapper).trigger('keydown', { key: 'End' })
+
+    await handle(wrapper).trigger('dblclick')
+
+    expect(now(wrapper)).toBe('208')
+    expect(railStyle(wrapper)).not.toContain('--admin-rail-width')
+    await vi.waitFor(() => expect(document.cookie).not.toContain('kestrel-rail-width=320'))
+  })
+
+  it('remembers the width in this browser', async () => {
+    const wrapper = await mountRail()
+    await handle(wrapper).trigger('keydown', { key: 'ArrowRight' })
+    await vi.waitFor(() => expect(document.cookie).toContain('kestrel-rail-width=224'))
+  })
+
+  it.each([['240', '240'], ['90', '176'], ['4000', '320'], ['wide', '208']])('reads a remembered width of %s as %s', async (stored, shown) => {
+    document.cookie = `kestrel-rail-width=${stored}; path=/`
+    const wrapper = await mountRail()
+
+    expect(now(wrapper)).toBe(shown)
+  })
+
+  it('has no handle while the rail is collapsed', async () => {
+    document.cookie = 'kestrel-rail-collapsed=true; path=/'
+    const wrapper = await mountRail()
+
+    expect(wrapper.find('[role="separator"]').exists()).toBe(false)
+  })
+
+  it('has no handle on a phone, where the open rail keeps its standard width', async () => {
+    const wrapper = await mountRail({ phone: true })
+
+    expect(wrapper.find('[role="separator"]').exists()).toBe(false)
+    await wrapper.get('button.rail__toggle').trigger('click')
+    expect(wrapper.find('[role="separator"]').exists()).toBe(false)
+  })
+})
