@@ -45,6 +45,7 @@ export function summaryTotal(summary: Record<string, Record<string, number>> | n
 const KNOWN_REASONS = new Set([
   'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'no-route', 'not-checked', 'stopped',
   'own-account', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
+  'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
 ])
 const FAILURE_CODES = new Set(['VALIDATION', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND', 'TRANSIENT', 'UNAUTHENTICATED'])
 
@@ -107,11 +108,15 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
     if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
     return t(`transfer.failure.${code}`, { area: areaLabel })
   }
-  if (item.reason !== null) return t(`transfer.reason.${KNOWN_REASONS.has(item.reason) ? item.reason : 'other'}`, { area: areaLabel })
+  const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : 'transfer.reason.unknownCheck'
+  if (item.reason !== null) {
+    const reason = item.reason === 'differs' ? 'changed' : item.reason
+    return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
+  }
   if (item.check === 'conflict') return t('transfer.reason.conflict')
   if ((item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
   if (item.check === 'changed') return t('transfer.reason.changed')
-  return t('transfer.reason.other')
+  return t(unknown)
 }
 
 const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'expired', 'forbidden', 'unauthenticated'])

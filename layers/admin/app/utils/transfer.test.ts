@@ -40,7 +40,24 @@ describe('transfer texts', () => {
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'check-failed', failure: { code: 'VALIDATION', fields: [{ field: 'title', message: 'must NOT have more than 10 characters' }] } }), t, 'Blog', (field) => (field === 'title' ? 'Headline' : undefined))).toBe('Its content does not meet the rules of this site: Headline: Must be at most 10 characters.')
     expect(transferEntryReason(item({ outcome: 'failed', failure: { code: 'VALIDATION', fields: 'nope' } }), t, 'Blog')).toBe(en['transfer.failure.VALIDATION'])
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'missing-target' }), t, 'Pages')).toBe(en['transfer.reason.missing-target'])
-    expect(transferEntryReason(item({ outcome: 'skipped', reason: 'whatever' }), t, 'Pages')).toBe(en['transfer.reason.other'])
+    expect(transferEntryReason(item({ outcome: 'failed', reason: 'whatever' }), t, 'Pages')).toBe(en['transfer.reason.other'])
+  })
+
+  const checkVerdicts = [
+    ['changed', 'differs'], ['conflict', 'username'], ['conflict', 'unique'], ['conflict', 'exists'], ['conflict', 'location'], ['conflict', 'path'], ['conflict', 'path-duplicate'],
+    ['unchanged', 'same-file'], ['invalid', 'no-route'], ['invalid', 'references-not-rewritten'], ['invalid', 'missing-target'], ['invalid', 'required-cycle'], ['invalid', 'no-outcome'], ['invalid', 'check-failed'], ['invalid', 'attempts'],
+  ] as const
+
+  it.each(checkVerdicts)('has its own words before the import for a %s entry with reason %s, none of them a failed import', (check, reason) => {
+    const text = transferEntryReason(item({ outcome: null, check, reason }), t, 'Pages')
+    expect(text).not.toBe(en['transfer.reason.other'])
+    expect(text).not.toBe(en['transfer.reason.unknownCheck'])
+    expect(text).not.toContain('transfer.')
+  })
+
+  it.each([null, 'skipped'] as const)('says of an unknown reason only that it is unknown while nothing has failed (outcome %s)', (outcome) => {
+    expect(transferEntryReason(item({ outcome, check: 'conflict', reason: 'something-new' }), t, 'Pages')).toBe(en['transfer.reason.unknownCheck'])
+    expect(transferEntryReason(item({ outcome, check: 'new' }), t, 'Pages')).toBe(en['transfer.reason.unknownCheck'])
   })
 
   it('lists entries that need attention and leaves written and unchanged ones out', () => {
