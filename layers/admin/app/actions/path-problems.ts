@@ -1,7 +1,7 @@
 import type { ApiErrorDetails, ApiFieldError, ApiPathConflict } from '#kestrel-admin/types/api'
 import type { ActionDeps } from './types'
 import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
-import { isParentCode, isTreeReason, parentReasonText, treeReasonText } from '../utils/path-reasons'
+import { isParentCode, isTreeReason, parentReasonText, treeReasonText, type UneditableRecord } from '../utils/path-reasons'
 import { humanizeFieldName } from '../utils/humanize'
 
 export interface PathProblems {
@@ -24,11 +24,11 @@ function takenText(deps: ActionDeps, conflict: ApiPathConflict): string {
 
 const PATH_REASONS: readonly string[] = ['taken', 'locale', 'reserved']
 
-function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[]): string | undefined {
+function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[], record?: UneditableRecord): string | undefined {
   const { reason, path, locale } = field
   const parentField = field.field === PARENT_FIELD
   const pathReason = reason !== undefined && PATH_REASONS.includes(reason)
-  if (isTreeReason(reason)) return treeReasonText(deps.t, field, deps.collectionLabel ?? humanizeFieldName) ?? deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
+  if (isTreeReason(reason)) return treeReasonText(deps.t, field, deps.collectionLabel ?? humanizeFieldName, record) ?? deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (!parentField && field.field !== SLUG_FIELD && !pathReason) return undefined
   const unknown = deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (reason === undefined) return parentField ? unknown : undefined
@@ -52,13 +52,13 @@ function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: read
  * `details.conflicts` is worded even when no field error names it. The page that holds a path is named only for a
  * caller who may read its collection.
  */
-export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined): PathProblems {
+export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined, record?: UneditableRecord): PathProblems {
   const conflicts = details?.conflicts ?? []
   if (details === undefined) return { details, text: '', texts: [], rest: [] }
   const texts: string[] = []
   const rest: ApiFieldError[] = []
   const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field, conflicts)
+    const text = pathProblemText(deps, field, conflicts, record)
     if (text === undefined) {
       rest.push(field)
       return field

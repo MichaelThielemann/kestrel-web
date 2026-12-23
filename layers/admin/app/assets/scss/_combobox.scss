@@ -3,7 +3,7 @@
 @mixin ui-combobox {
   .ui-combobox {
     &__anchor {
-      @include field-frame('[aria-invalid="true"]', ':has(.ui-combobox__trigger:disabled)', '[data-readonly]', '.ui-combobox__trigger');
+      @include field-frame('[data-invalid]', ':has(.ui-combobox__trigger:disabled)', '[data-readonly]', '.ui-combobox__trigger');
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
@@ -11,7 +11,7 @@
       padding-block: var(--k-space-4);
       padding-inline: var(--k-space-8) var(--k-space-4);
 
-      &[aria-invalid='true']:has(.ui-combobox__trigger:focus-visible) {
+      &[data-invalid]:has(.ui-combobox__trigger:focus-visible) {
         @include field-ring;
       }
       &[data-multiple] {

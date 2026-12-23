@@ -24,7 +24,7 @@ describe('the sentences for a save that would make the page tree invalid', () =>
     [{ field: 'slug', reason: 'homeHasSubpages', count: 1 }, 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseite.'],
     [{ field: 'slug', reason: 'homeHasSubpages', count: 3 }, 'Diese Seite hat 3 Unterseiten und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseiten.'],
     [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, 'Hier läge diese Seite zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Wählen Sie eine höhere Seite.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Entfernen Sie die übergeordnete Seite.'],
     [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
     [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Unter der Startseite dürfen keine Seiten liegen. Wählen Sie eine andere übergeordnete Seite.'],
     [{ field: 'parent', reason: 'homeHasNoParent' }, 'Die Startseite kann keine übergeordnete Seite haben. Entfernen Sie die übergeordnete Seite.'],
@@ -45,6 +45,15 @@ describe('the sentences for a save that would make the page tree invalid', () =>
       expect(more).toEqual([])
       expect(text).not.toMatch(/\{|field\.|server text/)
     }
+  })
+
+  it.each([
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', 'Unter der Startseite dürfen keine Seiten liegen. Ändern Sie zuerst „Über uns“.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Unter der Startseite dürfen keine Seiten liegen. Ändern Sie zuerst die übergeordnete Seite.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Ändern Sie zuerst „Über uns“.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 1 }, 'Über uns', 'Hier läge diese Seite zu tief. Erlaubt ist eine Ebene. Entfernen Sie die übergeordnete Seite.'],
+  ])('words %o for an entry in the trash with the parent %s', (field, parent, sentence) => {
+    expect(localizedPathProblems(deps(de), { fields: [{ message: 'server text', ...field }] }, { parent }).texts).toEqual([sentence])
   })
 
   it('says a general sentence when the values are missing', () => {

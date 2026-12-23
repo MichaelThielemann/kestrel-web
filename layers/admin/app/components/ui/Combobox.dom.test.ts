@@ -412,3 +412,12 @@ describe('KestrelUiCombobox active option', () => {
     expect(list()?.classList.contains('is-keyboard')).toBe(false)
   })
 })
+
+describe('Combobox marked invalid', () => {
+  it('marks only the control that takes the focus, so that a refused save can move the focus there', async () => {
+    await mountBox({ invalid: true })
+
+    const marked = document.body.querySelectorAll('[aria-invalid="true"]')
+    expect(Array.from(marked).map((el) => el.getAttribute('role'))).toEqual(['combobox'])
+  })
+})

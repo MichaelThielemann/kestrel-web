@@ -19,12 +19,18 @@ export function isTreeReason(reason: string | undefined): boolean {
   return reason !== undefined && ['homeHasSubpages', 'homeHoldsMount', 'tooDeep', 'homeHasNoChildren', 'homeHasNoParent'].includes(reason)
 }
 
+/** A record the person cannot edit where the sentence shows, as in the trash: `parent` is the title of its parent page, `null` when it cannot be read. */
+export interface UneditableRecord {
+  parent: string | null
+}
+
 /** The sentence for a page tree reason, `undefined` when the values it names are missing. */
-export function treeReasonText(t: Translate, field: TreeReason, collectionLabel: (name: string) => string): string | undefined {
+export function treeReasonText(t: Translate, field: TreeReason, collectionLabel: (name: string) => string, record?: UneditableRecord): string | undefined {
   const { reason, count, maxDepth, collection } = field
+  const parent = (): string => (record?.parent ? t('trash.tree.namedParent', { title: record.parent }) : t('trash.tree.parent'))
   switch (reason) {
     case 'homeHasNoChildren':
-      return t('field.parent.reason.homeHasNoChildren')
+      return record === undefined ? t('field.parent.reason.homeHasNoChildren') : t('trash.tree.homeHasNoChildren', { parent: parent() })
     case 'homeHasNoParent':
       return t('field.parent.reason.homeHasNoParent')
     case 'homeHasSubpages':
@@ -37,8 +43,11 @@ export function treeReasonText(t: Translate, field: TreeReason, collectionLabel:
     case 'tooDeep': {
       if (count === undefined || maxDepth === undefined) return undefined
       const depth = maxDepth === 1 ? t('field.parent.reason.depthOne') : t('field.parent.reason.depthMany', { depth: maxDepth })
-      if (count === 0) return t('field.parent.reason.tooDeepSelf', { depth })
-      return count === 1 ? t('field.parent.reason.tooDeepOne', { depth }) : t('field.parent.reason.tooDeepMany', { depth, count })
+      const action = maxDepth === 1
+        ? t('field.parent.reason.removeParent')
+        : record === undefined ? t('field.parent.reason.chooseHigher') : t('trash.tree.changeParent', { parent: parent() })
+      if (count === 0) return t('field.parent.reason.tooDeepSelf', { depth, action })
+      return count === 1 ? t('field.parent.reason.tooDeepOne', { depth, action }) : t('field.parent.reason.tooDeepMany', { depth, count, action })
     }
     default:
       return undefined

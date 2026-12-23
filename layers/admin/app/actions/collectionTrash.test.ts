@@ -75,7 +75,16 @@ describe('restoreTrash', () => {
 
     expect(result.ok && result.result?.outcomes[0]?.message).toBe('trash.refusal.other')
     const lines = result.ok ? result.result?.outcomes[0]?.lines : undefined
-    expect(lines).toEqual([`field.parent.reason.tooDeepMany:${JSON.stringify({ depth: `field.parent.reason.depthMany:${JSON.stringify({ depth: 3 })}`, count: 2 })}`])
+    expect(lines).toEqual([`field.parent.reason.tooDeepMany:${JSON.stringify({ depth: `field.parent.reason.depthMany:${JSON.stringify({ depth: 3 })}`, count: 2, action: `trash.tree.changeParent:${JSON.stringify({ parent: 'trash.tree.parent' })}` })}`])
+  })
+
+  it('names the parent page of a trashed page by its title when the tree refuses it', async () => {
+    const { deps, calls } = fakeDeps([apiError(400, 'VALIDATION', 'server text', { fields: [{ field: 'parent', message: 'server text only', reason: 'homeHasNoChildren' }] }), { id: 'p9', title: 'Über uns' }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ fields: { parent: 'p9' } })], refresh: vi.fn(() => undefined) })
+
+    expect(calls[1]?.route.path).toBe('/admin/pages/p9')
+    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual([`trash.tree.homeHasNoChildren:${JSON.stringify({ parent: `trash.tree.namedParent:${JSON.stringify({ title: 'Über uns' })}` })}`])
   })
 
   it('names a missing reference by its field only', async () => {

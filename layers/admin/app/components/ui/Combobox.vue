@@ -141,7 +141,7 @@ function moveChip(from: number, to: number) {
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverAnchor as-child>
-      <div class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :aria-invalid="invalid || undefined">
+      <div class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :data-invalid="invalid || undefined">
         <ul v-if="multiple && selected.length" ref="chips" class="ui-combobox__chips" role="list" @dragleave="onDragLeave">
           <li
             v-for="(s, i) in selected"

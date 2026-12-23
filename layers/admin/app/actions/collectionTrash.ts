@@ -87,9 +87,9 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>): { lines: string[], worded: boolean } {
+function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>, parent: string | null): { lines: string[], worded: boolean } {
   const labels = [...new Set((details?.refs ?? []).map((ref) => resolveLocalized(fields[ref.field]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(ref.field)))]
-  const problems = localizedPathProblems(deps, details)
+  const problems = localizedPathProblems(deps, details, { parent })
   const names = Object.fromEntries(Object.entries(fields).flatMap(([key, field]) => {
     const label = resolveLocalized(field.label, deps.lang?.() ?? 'en')
     return label === undefined ? [] : [[key, label]]
@@ -99,9 +99,9 @@ function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['
   return { lines, worded }
 }
 
-function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
+function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string } {
   const err = toApiError(e)
-  const { lines, worded } = problemLines(deps, err.details, fields)
+  const { lines, worded } = problemLines(deps, err.details, fields, parent)
   const message = worded ? deps.t('trash.refusal.other') : apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
   if (err.status === 404) return { refusal: 'gone', lines, message }
   if (isStaleConflict(err)) return { refusal: 'stale', lines, message }
@@ -129,6 +129,20 @@ async function holderOf(deps: ActionDeps, collection: string, id: string): Promi
   }
 }
 
+const PARENT_REASONS = ['homeHasNoChildren', 'tooDeep']
+
+async function parentTitleOf(deps: ActionDeps, collection: string, item: CollectionTrashItem, e: unknown): Promise<string | null> {
+  const id = item.fields.parent
+  if (typeof id !== 'string' || !(toApiError(e).details?.fields ?? []).some((field) => PARENT_REASONS.includes(field.reason ?? ''))) return null
+  if (!deps.capabilities.hasVerb(collection, 'readAny')) return null
+  try {
+    const doc = await deps.api<Document>(deps.capabilities.verbRoute(collection, 'readAny', { id }))
+    return trashName({ fields: doc }, '') || null
+  } catch {
+    return null
+  }
+}
+
 async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, fields: Record<string, SerializedField>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
@@ -143,7 +157,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { refusal, path, holderId, lines, message } = refusalOf(deps, e, fields)
+    const { refusal, path, holderId, lines, message } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e))
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
     return { ...outcome, refusal, lines, message, ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
