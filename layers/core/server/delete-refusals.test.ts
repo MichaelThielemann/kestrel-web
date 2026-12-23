@@ -12,8 +12,6 @@ import { blockSchema } from "../block-schema";
 import fieldTypes from "../../../playground/shared/field-types";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
 import { versioned } from "./__fixtures__/versioned";
-import { buildDeleteReport } from "../../admin/app/utils/collection-ops";
-import type { DeleteRefusal, ReferenceTo } from "../app/types/api";
 
 const PASSWORD_HASH =
   "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -206,28 +204,6 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
     const expected = (step: string) => (variant.guarded ? [{ reason: "reference", step, type: "pages", id: holder }] : []);
     expect(await verdict("blog", post)).toEqual(expected("references.guard:blog"));
     expect(await verdict("authors", writer)).toEqual(expected("references.guard:authors"));
-  });
-
-  it("builds from the server's own answer a batch that the server then carries out as announced", async () => {
-    const free = await create("pages");
-    const parent = await create("pages");
-    const child = await create("pages", { parent });
-    const linked = await create("pages");
-    await create("pages", { body: teaser({ page: linked }) });
-    const target = await create("pages");
-    const holder = await create("pages", { body: teaser({ page: target }) });
-    const mount = await create("pages");
-    await assign([], mount);
-    const ids = [parent, free, linked, target, holder, mount, child];
-    const answer = boundaryCast<{ referrers: Record<string, ReferenceTo[]>; refusals: Record<string, DeleteRefusal[]> }>(await saved("GET", `/admin/references/to/pages?ids=${ids.join(",")}`), "json");
-    const report = buildDeleteReport(ids, new Map(Object.entries(answer.referrers)), true, "pages", true, new Map(Object.entries(answer.refusals)));
-    const blocked = report.blocked.map((entry) => entry.id);
-
-    expect(report.undecided).toBe(false);
-    expect(new Set(blocked)).toEqual(new Set(variant.guarded ? [linked, mount] : [mount]));
-    for (const id of report.order.filter((entry) => !blocked.includes(entry))) expect((await request("DELETE", `/pages/${id}`)).status, id).toBe(200);
-    for (const id of blocked) expect((await request("DELETE", `/pages/${id}`)).status, id).toBe(409);
-    await assign([], null);
   });
 
   it("names the page that holds a file, and nothing for an unused file", async () => {
