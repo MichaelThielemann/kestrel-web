@@ -1778,6 +1778,8 @@
   that only images are listed (`mediaToolbar.imageCount*`, `videoCount*`, `otherCount*` and `countInAllFolders` are
   new).
 - A long folder name in the media table no longer widens the table past a phone's screen.
+- The accent bar of a selected row is straight over its full height: the SCSS mixin `selected-mark` squares the two left
+  corners, and the media folder tree uses it.
 - A media listing that a type or use filter empties says which filter did it and offers "Reset filters"
   (`MediaNoResults.vue`; `media.filterReset`, `media.typeEmpty.*`, `media.typeSearchEmpty.*`,
   `media.usage.filterEmptyUsed`, `media.usage.filterEmptyUnused` and `media.usage.filterUnknown` are new,

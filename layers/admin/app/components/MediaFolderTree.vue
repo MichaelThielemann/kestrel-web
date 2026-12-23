@@ -220,6 +220,7 @@ onUnmounted(() => { items.clear() })
 
   &__row {
     @include mixins.focus-ring;
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--k-space-8);
