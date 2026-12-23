@@ -44,7 +44,9 @@
       "authz.requireRole",
       "authz.require:blog.manage",
       "references.referrers:blog?deletedBy=deleteBlog",
-      "site.refusals:blog?deletedBy=deleteBlog"
+      "site.refusals:blog?deletedBy=deleteBlog",
+      "content.translationRefusals:blog?deletedBy=deleteBlogTranslation",
+      "site.translationRefusals:blog?deletedBy=deleteBlogTranslation"
     ],
     "blogReferrersMany": [
       "authn.requireUser",
@@ -661,7 +663,9 @@
       "authz.requireRole",
       "authz.require:pages.manage",
       "references.referrers:pages?deletedBy=deletePage",
-      "site.refusals:pages?deletedBy=deletePage"
+      "site.refusals:pages?deletedBy=deletePage",
+      "content.translationRefusals:pages?deletedBy=deletePageTranslation",
+      "site.translationRefusals:pages?deletedBy=deletePageTranslation"
     ],
     "pageReferrersMany": [
       "authn.requireUser",

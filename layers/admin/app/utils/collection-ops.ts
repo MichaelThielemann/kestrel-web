@@ -1,4 +1,4 @@
-import type { DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
+import type { DeleteRefusal, ReferenceTo, TranslationRefusal } from '#kestrel-admin/types/api'
 import { PARENT_FIELD } from '../composables/usePathPreview'
 import { isMountField } from './referrer-label'
 
@@ -30,6 +30,8 @@ export interface BatchDeleteReport {
   order: string[]
   /** The reference check stopped because the session expired; nothing may be deleted until it is signed in again. */
   sessionExpired?: boolean
+  /** What removing the asked translation would be refused for, empty when nothing; absent when unknown. */
+  translation?: TranslationRefusal[]
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])

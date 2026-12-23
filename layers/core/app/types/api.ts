@@ -283,10 +283,31 @@ export interface DeleteRefusal {
   collection?: string
 }
 
+/** One thing that keeps the server from removing a translation; `reason` is the `details.reason` the removal answers with. */
+export interface TranslationRefusal {
+  reason: string
+  step: string
+  type: string
+  /** The language the reason is about: the one that loses something. */
+  locale: string
+  id?: string
+  /** For pages that would lose their address: how many, and the first of them. */
+  count?: number
+  ids?: string[]
+}
+
+/** What removing one translation would be refused for; an empty list means nothing. */
+export interface TranslationAnswer {
+  locale: string
+  refusals: TranslationRefusal[]
+}
+
 /** The answer of a referrers route. `refusals` is absent when the route does not speak for a delete: unknown, not allowed. */
 export interface ReferrersAnswer {
   referrers: ReferenceTo[]
   refusals?: DeleteRefusal[]
+  /** Only when `?locale=` was sent; absent means unknown, not allowed. */
+  translation?: TranslationAnswer
 }
 
 /** The answer of a referrers route for several ids, both keyed by id. */

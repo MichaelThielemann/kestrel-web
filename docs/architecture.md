@@ -1049,6 +1049,10 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   (`deleteTranslation`, **UI actions**) next to deleting the whole document, and lands the editor on the
   default locale afterwards if that one survives, else the first remaining one. On the last translation it
   offers only the whole-document delete, with a note explaining why.
+  The referrers answer of that one entry, asked with `?locale=`, carries `translation.refusals` for this delete
+  (`translationRefusalSteps` in `features/references.ts`); the dialog words one sentence per reason
+  (`utils/translation-refusals.ts`) and names pages the reader may read by title, counting the others. A missing
+  `translation` means unknown: the dialog then only knows the live state and the `DELETE` decides.
 - `app/actions/` — the declared step sequences behind every user-triggered write, see **UI actions**.
 - `app/composables/useMediaLibrary.ts` — media list and folder tree from `GET /media/folders` (persistent,
   including empty folders and implied ancestors), plus navigation state.

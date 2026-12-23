@@ -654,6 +654,26 @@ describe('previewDeleteRecord', () => {
     expect(result).toMatchObject({ ok: true, result: { checked: false } })
   })
 
+  it('asks the route of the one record what removing its translation would be refused for', async () => {
+    const translation = { locale: 'en', refusals: [{ reason: 'live', step: 'workflow.guard', type: 'pages', locale: 'en', id: 'p1' }] }
+    const { deps, calls } = fakeDeps([{ referrers: [], refusals: [], translation }])
+
+    const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers, many: pagesReferrers, translationLocale: 'en' })
+
+    expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/references/to/pages/p1' }, body: undefined, query: { locale: 'en' } }])
+    expect(result).toMatchObject({ ok: true, result: { translation: translation.refusals } })
+  })
+
+  it('knows nothing about the translation when the answer does not say, or says it of another language', async () => {
+    for (const answer of [{ referrers: [], refusals: [] }, { referrers: [], refusals: [], translation: { locale: 'de', refusals: [] } }]) {
+      const { deps } = fakeDeps([answer])
+
+      const result = await runAction(previewDeleteRecord, { deps, collection: 'pages', ids: ['p1'], capability: pagesReferrers, translationLocale: 'en' })
+
+      expect(result.ok && result.result && 'translation' in result.result).toBe(false)
+    }
+  })
+
   it('discards the partial result on a 403', async () => {
     const { deps } = fakeDeps([apiError(403, 'forbidden')])
 
@@ -879,6 +899,18 @@ describe('deleteTranslation', () => {
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages/p1?locale=de' })
     expect(toast.success).toHaveBeenCalledWith('toast.translationMovedToTrash')
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('words a refusal the preview did not announce like the preview would, as a warning', async () => {
+    const { deps, toast } = fakeDeps([apiError(409, 'the en translation is live; take it offline before removing it', { reason: 'live' }), apiError(400, 'x', { fields: [{ field: 'slug', message: 'server words', reason: 'taken' }] })])
+    const first = translationInput(deps)
+    await runAction(deleteTranslation, first.input)
+    const second = translationInput(deps)
+    await runAction(deleteTranslation, second.input)
+
+    expect(first.ops.setError).toHaveBeenCalledWith(`translationRefusal.live:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, 'warning')
+    expect(second.ops.setError).toHaveBeenCalledWith(`translationRefusal.taken:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, 'warning')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('shows what failed with the backend message on a 409 and stays in the editor', async () => {

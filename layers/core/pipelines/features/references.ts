@@ -44,9 +44,24 @@ export const PAGE_REFERENCE_PIPELINES = { referrers: "pageReferrers", referrersM
 
 const MEDIA_REFERENCE_PIPELINES = { referrers: "mediaReferrers", referrersMany: "mediaReferrersMany" } as const;
 
+function translationRefusalSteps(pipelines: Record<string, PresetEntry[]>, triggers: readonly TriggerConfig[], target: string, routed: boolean): PresetStep[] {
+  const deletedBy = triggers.find((trigger) => "http" in trigger && trigger.http === `DELETE /${target}/:id/translations/:locale`)?.pipeline;
+  const entries = deletedBy === undefined ? undefined : pipelines[deletedBy];
+  if (deletedBy === undefined || entries === undefined) return [];
+  const steps = entries.flatMap((entry) => (typeof entry === "string" ? [entry] : "atomic" in entry ? entry.atomic : []));
+  const runs = (name: string): boolean => steps.some((step) => typeof step === "string" && step.split("?")[0] === name);
+  if (!runs(`content.removeTranslation:${target}`)) return [];
+  return [
+    `content.translationRefusals:${target}?deletedBy=${deletedBy}`,
+    ...(runs(`workflow.guard:${target}`) ? [`workflow.translationRefusals:${target}?deletedBy=${deletedBy}` as const] : []),
+    ...(routed && runs(`site.indexPath:${target}`) ? [`site.translationRefusals:${target}?deletedBy=${deletedBy}` as const] : []),
+  ];
+}
+
 /**
  * The preset's referrer pipelines with the delete each one speaks for: the pipeline of the collection's
  * `DELETE /<collection>/:id` trigger as `?deletedBy=`, and after it `site.refusals` for a routed collection.
+ * The pipeline that answers one entry also says what removing one of its translations would be refused for.
  * A collection without such a trigger keeps its steps, so its answer carries no `refusals`; an overridden
  * referrer pipeline is left as written.
  */
@@ -68,7 +83,8 @@ export function withDeleteRefusals(
     for (const [name, step] of [[names.referrers, `references.referrers:${target}`], [names.referrersMany, `references.referrersMany:${target}`]] as const) {
       const entries = result[name];
       if (entries === undefined || overridden.has(name)) continue;
-      result[name] = entries.flatMap((entry) => (entry === step ? [`${step}?deletedBy=${deletedBy}`, ...(routed ? [`site.refusals:${target}?deletedBy=${deletedBy}`] : [])] : [entry]));
+      const translation = name === names.referrers ? translationRefusalSteps(pipelines, triggers, target, routed) : [];
+      result[name] = entries.flatMap((entry) => (entry === step ? [`${step}?deletedBy=${deletedBy}`, ...(routed ? [`site.refusals:${target}?deletedBy=${deletedBy}`] : []), ...translation] : [entry]));
     }
   }
   return result;

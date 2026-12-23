@@ -12,6 +12,8 @@ export interface PreviewDeleteInput extends WithDeps {
   ids: readonly string[]
   capability: Capability | undefined
   many?: Capability | undefined
+  /** The language the editor could remove on its own; the answer then says whether the server would refuse that. */
+  translationLocale?: string | undefined
 }
 
 export function previewDeleteAction(name: string): ActionDefinition<PreviewDeleteInput, BatchDeleteReport> {
@@ -23,10 +25,12 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         capability: (ctx) => ctx.input.capability,
         many: (ctx) => ctx.input.many,
         ids: (ctx) => ctx.input.ids,
+        translationLocale: (ctx) => ctx.input.translationLocale,
         onError: 'stop',
         onDone: (ctx, report) => {
           const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals)
-          ctx.result = report.sessionExpired === true ? { ...built, sessionExpired: true } : built
+          const known = report.translation === undefined ? built : { ...built, translation: report.translation }
+          ctx.result = report.sessionExpired === true ? { ...known, sessionExpired: true } : known
         },
       }),
     ],

@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -210,6 +210,8 @@ export interface PrecheckReport {
   verifiable: boolean
   /** The check stopped because the session expired. */
   sessionExpired?: boolean
+  /** What removing the asked translation would be refused for; absent when the answer does not say. */
+  translation?: TranslationRefusal[]
 }
 
 export interface SaveFailure {

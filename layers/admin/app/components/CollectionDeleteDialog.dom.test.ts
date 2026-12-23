@@ -511,3 +511,61 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
   })
 })
+
+describe('CollectionDeleteDialog: removing one translation that the server would refuse', () => {
+  const translation = { locale: 'de', others: ['en'], defaultLocale: 'en' }
+  const refused = [{ reason: 'live', step: 'workflow.guard', type: 'pages', locale: 'de', id: 'a' }]
+  const button = (label: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent?.trim() === label)
+  const only = en['list.deleteTranslationOnly'].replace('{locale}', 'DE')
+  const live = en['translationRefusal.live'].replace('{locale}', 'DE')
+
+  async function opened(props: Record<string, unknown>) {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, collection: 'pages', translation, report: reportOf({}), ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper
+  }
+
+  it('says why beforehand and offers no translation delete, while the whole entry can still go', async () => {
+    await opened({ report: reportOf({ translation: refused }) })
+
+    expect(document.body.textContent).toContain(live)
+    expect(document.body.textContent).toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+    expect(button(only)?.disabled).toBe(true)
+    expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(false)
+  })
+
+  it('does not call a language one of several when the answer says it is the only one', async () => {
+    await opened({ report: reportOf({ translation: [{ reason: 'lastTranslation', step: 'content.removeTranslation', type: 'pages', locale: 'de', id: 'a' }] }) })
+
+    expect(document.body.textContent).toContain(en['translationRefusal.lastTranslation'].replace('{locale}', 'DE'))
+    expect(document.body.textContent).not.toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+  })
+
+  it('offers only to close when neither the entry nor the translation can go', async () => {
+    await opened({ report: reportOf({ translation: refused, blocked: [linked('a', link('p1'))] }) })
+
+    expect(document.body.textContent).toContain(live)
+    expect(document.body.textContent).toContain(en['list.deleteBlockedOne'])
+    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
+  })
+
+  it('offers the translation delete when the answer refuses nothing, whatever the editor knows of the status', async () => {
+    await opened({ report: reportOf({ translation: [] }), translationLive: true })
+
+    expect(button(only)?.disabled).toBe(false)
+    expect(document.body.textContent).not.toContain(en['list.deleteTranslationLive'])
+  })
+
+  it('keeps to what the editor knows while the answer says nothing about the translation', async () => {
+    await opened({ translationLive: true })
+
+    expect(button(only)?.disabled).toBe(true)
+    expect(document.body.textContent).toContain(en['list.deleteTranslationLive'])
+  })
+
+  it('leaves the delete to the server while nothing is known', async () => {
+    await opened({})
+
+    expect(button(only)?.disabled).toBe(false)
+  })
+})

@@ -45,7 +45,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
     deleteError.value = null
     deleteConflicts.value = []
     deleteSessionExpired.value = false
-    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.() })
+    const r = await runAction(previewDeleteRecord, { deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(), translationLocale: input.others().length > 0 ? input.locale() : undefined })
     toastUnexpected(deps, r)
     deleteReport.value = r.ok ? (r.result ?? null) : null
     deleteOpen.value = true

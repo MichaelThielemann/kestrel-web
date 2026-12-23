@@ -3,6 +3,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay } from '../utils/api-failure'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
+import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
@@ -275,6 +276,15 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
           return
         }
         const below = err.details?.fields?.find((f) => f.reason === 'publishedBelowLosePath')
+        const reasons = [err.details?.reason, ...(err.details?.fields ?? []).map((f) => f.reason)]
+          .filter((reason): reason is string => reason !== undefined && isTranslationRefusalReason(reason))
+        if (!below && reasons.length > 0) {
+          const removed = ctx.input.locale
+          const refusals = reasons.map((reason) => ({ reason, step: '', type: ctx.input.collection, locale: removed }))
+          ctx.input.ops.setError?.(translationRefusalTexts(t, refusals, removed, () => null).join(' '), 'warning')
+          ctx.fail(err.message)
+          return
+        }
         if (below) {
           const locales = new Set((below.affected ?? []).map((a) => a.locale || ctx.input.locale))
           if (locales.size === 0) locales.add(ctx.input.locale)

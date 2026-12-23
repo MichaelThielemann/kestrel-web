@@ -1,4 +1,4 @@
-import type { Document, EventRelayStatus, DeleteRefusal, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { Document, EventRelayStatus, DeleteRefusal, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer, TranslationRefusal } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../../utils/in-blocks'
@@ -151,12 +151,15 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
   /** The route that answers for several ids, asked in blocks of 200. */
   many?: (ctx: ActionContext<I, R>) => Capability | undefined
   ids: (ctx: ActionContext<I, R>) => readonly string[]
+  /** The language whose removal is asked about, for a check of one id; the route of that id is asked then. */
+  translationLocale?: (ctx: ActionContext<I, R>) => string | undefined
   onError: 'stop' | 'skip'
   onDone: (ctx: ActionContext<I, R>, report: PrecheckReport) => void
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
     const one = opts.capability(ctx)
-    const many = opts.many?.(ctx)
+    const locale = opts.ids(ctx).length === 1 && one !== undefined ? opts.translationLocale?.(ctx) : undefined
+    const many = locale === undefined ? opts.many?.(ctx) : undefined
     if (one === undefined && many === undefined) {
       opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: false })
       return
@@ -165,6 +168,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
     const byId = new Map<string, ReferenceTo[]>()
     const refusals = new Map<string, DeleteRefusal[]>()
     let checked = true
+    let translation: TranslationRefusal[] | undefined
 
     const lookUp = async (ids: readonly string[]) => {
       if (many !== undefined) {
@@ -178,7 +182,10 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
       }
       if (one === undefined) return
       for (const id of ids) {
-        const answer = await ctx.input.deps.api<ReferrersAnswer>(routeFrom(one, { id }))
+        const answer = locale === undefined
+          ? await ctx.input.deps.api<ReferrersAnswer>(routeFrom(one, { id }))
+          : await ctx.input.deps.api<ReferrersAnswer>(routeFrom(one, { id }), { query: { locale } })
+        if (locale !== undefined && answer.translation?.locale === locale) translation = answer.translation.refusals
         byId.set(id, answer.referrers)
         if (answer.refusals !== undefined) refusals.set(id, answer.refusals)
       }
@@ -199,6 +206,6 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
       }
     }
 
-    opts.onDone(ctx, { byId, refusals, checked, verifiable: true })
+    opts.onDone(ctx, { byId, refusals, checked, verifiable: true, ...(translation === undefined ? {} : { translation }) })
   })
 }

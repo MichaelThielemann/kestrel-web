@@ -523,6 +523,12 @@
 
 ### Added
 
+- The delete dialog of an entry says before anything is sent whether one translation can be removed, and why not:
+  it is the only one, it is live, published pages below would lose their address (up to five named by title, the rest
+  counted), or the entry would be left without a valid address or parent. The referrer pipeline of one entry asks
+  `content.translationRefusals`, `workflow.translationRefusals` (with a workflow) and `site.translationRefusals`
+  (routed collections) about the delete pipeline of the translation. An overridden referrer pipeline is left as
+  written, and then the delete alone decides.
 - The upload dialog of the media library says when a dropped folder goes into a folder of the same name that is
   already there.
 - When the media library or the media picker cannot load its files or folders, the error message offers to load again

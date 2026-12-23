@@ -254,7 +254,7 @@ describe("mounted collections", () => {
     expect(stepsOf(preset, "publishBlog")).toEqual(["delivery.publish:blog", "delivery.requestIndexes"]);
     expect(stepsOf(preset, "unpublishBlog")).toEqual(["delivery.unpublish:blog", "delivery.requestIndexes"]);
     expect(stepsOf(preset, "blogPublishStatus")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "delivery.readStatus:blog"]);
-    expect(stepsOf(preset, "blogReferrers")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "references.referrers:blog?deletedBy=deleteBlog", "site.refusals:blog?deletedBy=deleteBlog"]);
+    expect(stepsOf(preset, "blogReferrers")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "references.referrers:blog?deletedBy=deleteBlog", "site.refusals:blog?deletedBy=deleteBlog", "content.translationRefusals:blog?deletedBy=deleteBlogTranslation", "site.translationRefusals:blog?deletedBy=deleteBlogTranslation"]);
     for (const trigger of [
       { http: "GET /routes/blog/*path", pipeline: "resolveBlog" },
       { http: "POST /admin/blog/path-preview", pipeline: "previewBlogPath" },

@@ -6,6 +6,7 @@ import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
+import KestrelCollectionDeleteTranslationReasons from './CollectionDeleteTranslationReasons.vue'
 
 export interface TranslationScope {
   locale: string
@@ -38,8 +39,13 @@ const trash = computed(() => props.collection !== undefined && capabilities.hasV
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
 const blockedCount = computed(() => props.report?.blocked.length ?? 0)
-const blocked = computed(() => blockedCount.value > 0 && blockedCount.value === props.report?.count && !canDeleteTranslationOnly.value)
-const closeOnly = computed(() => refused.value || declined.value || blocked.value)
+const translationRefused = computed(() => canDeleteTranslationOnly.value && (props.report?.translation?.length ?? 0) > 0)
+const onlyTranslation = computed(() => props.report?.translation?.some((refusal) => refusal.reason === 'lastTranslation') === true)
+const translationBlocked = computed(() => translationRefused.value || (props.report?.translation === undefined && props.translationLive === true))
+const entryBlocked = computed(() => blockedCount.value > 0 && blockedCount.value === props.report?.count)
+const blocked = computed(() => entryBlocked.value && (!canDeleteTranslationOnly.value || translationRefused.value))
+const nothingLeft = computed(() => translationRefused.value && !props.canDeleteAll)
+const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value)
 const title = computed(() => {
   if (blocked.value && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
@@ -130,17 +136,19 @@ onUnmounted(() => {
     <div v-else class="ui-dialog__stack">
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
-        <p v-if="canDeleteTranslationOnly">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
-        <KestrelUiAlert v-else-if="!blocked" variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="translationLive && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
+        <p v-if="translationRefused && !onlyTranslation">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <p v-else-if="canDeleteTranslationOnly && !translationRefused">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <KestrelUiAlert v-else-if="!canDeleteTranslationOnly && !blocked" variant="warning">{{ t('list.deleteLastTranslationNote') }}</KestrelUiAlert>
+        <KestrelCollectionDeleteTranslationReasons v-if="translationRefused && report?.translation" :refusals="report.translation" :locale="translation.locale" />
+        <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :translation-only="canDeleteTranslationOnly && !translationRefused" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
-          <KestrelUiButton variant="danger-primary" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-primary" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
           <p>{{ t('list.deleteWorkflowTranslation') }}</p>
         </li>
         <li v-if="canDeleteAll" class="collection-delete__choice">
@@ -161,7 +169,7 @@ onUnmounted(() => {
       <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationLive" @click="emit('confirmTranslation')">
+        <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
         <KestrelUiButton v-if="canDeleteAll && !choicesInBody" variant="danger-ghost" :loading="busy" :disabled="disabled || allBlocked" @click="emit('confirm')">

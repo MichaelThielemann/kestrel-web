@@ -230,7 +230,7 @@ describe("the preset's referrer pipelines", () => {
   };
   it("speak for the delete pipeline of their collection, with the path refusals for routed ones only", () => {
     const preset = definePreset(options());
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "pageReferrers")?.steps.slice(-2)).toEqual(["references.referrers:pages?deletedBy=deletePage", "site.refusals:pages?deletedBy=deletePage"]);
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "pageReferrers")?.steps.slice(-4)).toEqual(["references.referrers:pages?deletedBy=deletePage", "site.refusals:pages?deletedBy=deletePage", "content.translationRefusals:pages?deletedBy=deletePageTranslation", "site.translationRefusals:pages?deletedBy=deletePageTranslation"]);
     expect(preset.pipelines.find((pipeline) => pipeline.name === "blogReferrersMany")?.steps.slice(-2)).toEqual(["references.referrersMany:blog?deletedBy=deleteBlog", "site.refusals:blog?deletedBy=deleteBlog"]);
     expect(preset.pipelines.find((pipeline) => pipeline.name === "authorsReferrers")?.steps.at(-1)).toBe("references.referrers:authors?deletedBy=deleteAuthors");
     expect(preset.pipelines.find((pipeline) => pipeline.name === "mediaReferrersMany")?.steps.at(-1)).toBe("references.referrersMany:media?deletedBy=deleteMedia");
