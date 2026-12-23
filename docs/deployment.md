@@ -678,12 +678,13 @@ Points that matter:
   the application reads that file after the process has started. Alpine's musl has no such setting.
   Two settings of `kestrel-images-default` decide how high rendering goes, both set through
   `overrides: { "@michaelthielemann/kestrel-images-default": { … } }` of `presetModuleConfig()`. `renderConcurrency`
-  (default 1) is how many pictures one process renders at a time; further uploads and saved crops wait, and a saved
-  crop answers at once with its sizes still `pending`. Each further picture adds its own memory: measured for the
-  module alone in 512 MB with 2 cores, a 49-megapixel progressive JPEG took 281 MB at 1 and 448 to 475 MB at 2, and
+  (default 1) is how many pictures one process renders at a time; further renders wait. A saved crop renders in the
+  request when a slot is free, and otherwise answers at once with its sizes still `pending`. Uploads need no slot and
+  hold their original in memory on top of what the limit allows, which counts in 512 MB. Each further picture adds
+  its own memory: measured for the module alone in 512 MB with 2 cores, a 49-megapixel progressive JPEG took 281 MB at 1 and 448 to 475 MB at 2, and
   one that is also turned by its EXIF orientation 376 to 377 MB at 1 and ran out of memory at 2.
-  `decodeOnceMaxBytes` (default 160000000) caps the pixels kept decoded so that all sizes of a picture are rendered
-  from one decode; `0` turns that off and reads the original for every size, which is slower for progressive files.
+  `decodeOnceMaxBytes` (in bytes, default 160000000) caps the pixels kept decoded so that all sizes of a picture are
+  rendered from one decode; `0` turns that off and reads the original for every size, which is slower for progressive files.
   In a container of 512 MB keep `renderConcurrency` at 1 and set `decodeOnceMaxBytes: 0`, or about `80000000`, until
   you have measured there, with the server and your own originals.
 - **Client address.** The layer takes the socket peer by default, so behind a proxy every request
