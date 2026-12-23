@@ -1602,7 +1602,9 @@
 - Collection lists and the trash share one selection bar at the bottom above the pager, so ticking a row moves nothing.
   `KestrelUiBulkBar` carries its own position, spacing and shadow, takes `count` and a list of `actions` (secondary and
   danger buttons), and words the count and the clear button itself; `label` and `clearLabel` still override the words. A
-  view must not style it.
+  view must not style it. The bar takes at most two lines, with the count and the clear button in the first; where the
+  actions do not fit, those between the first and the destructive ones move into a "More actions" menu, and on the
+  narrowest screens the buttons drop their icons before the first label is cut.
 - `KestrelUiTable` centres the cells of a row vertically, its head included. With `folds="sm"` or `folds="md"` rows
   below 40rem or 48rem keep their checkbox and row actions on the first line, as the collection list, the trash and the
   media table do.

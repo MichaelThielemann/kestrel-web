@@ -149,3 +149,68 @@ test("the mark of a selected row is a straight stripe over its full height", asy
     await adminApi.raw("POST", "/pages/trash/purge", { ids: [gone] });
   }
 });
+
+async function actionNames(page: Page): Promise<{ names: string[]; menu: boolean }> {
+  const bar = page.locator(".ui-bulkbar");
+  const buttons = bar.locator("button:not(.ui-bulkbar__clear):visible");
+  const names: string[] = [];
+  let menu = false;
+  for (let index = 0; index < await buttons.count(); index++) {
+    const button = buttons.nth(index);
+    const name = await button.evaluate((el) => el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "");
+    if (name !== "Mehr Aktionen") {
+      names.push(name);
+      continue;
+    }
+    menu = true;
+    await button.click();
+    names.push(...(await page.getByRole("menuitem").allTextContents()).map((text) => text.trim()));
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+  }
+  return { names, menu };
+}
+
+async function barShape(page: Page) {
+  return page.locator(".ui-bulkbar").evaluate((bar) => {
+    const box = bar.getBoundingClientRect();
+    const count = bar.querySelector(".ui-bulkbar__count")?.getBoundingClientRect();
+    const clear = bar.querySelector(".ui-bulkbar__clear")?.getBoundingClientRect();
+    const buttons = Array.from(bar.querySelectorAll("button"), (button) => button.getBoundingClientRect()).filter((rect) => rect.width > 0);
+    return {
+      twoLinesAtMost: box.height <= 82,
+      clearInTheFirstLine: !!count && !!clear && clear.top < count.bottom && count.top < clear.bottom,
+      clearAtTheEnd: !!clear && buttons.every((button) => button.right <= clear.right + 0.5),
+      nothingCutOff: buttons.every((button) => button.left >= box.left && button.right <= box.right),
+    };
+  });
+}
+
+test("the selection bar takes two lines at most, keeps the way out in the first and every action in reach", async ({ page, adminApi }) => {
+  const post = idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: "zeilen", title: "Zeilen", status: "draft", body: [] }));
+  const gone = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zeilen-weg", title: "Weg", status: "draft", body: [] }));
+  try {
+    await adminApi.call("DELETE", `/pages/${gone}`);
+    for (const view of views) {
+      let all: string[] = [];
+      for (const [width, height] of SIZES) {
+        const where = `${view.name} at ${width}`;
+        await page.setViewportSize({ width, height });
+        await page.goto(view.url);
+        await page.locator(view.rows).first().getByRole("checkbox").check();
+        await expect(page.locator(".ui-bulkbar"), where).toBeVisible();
+        expect(await barShape(page), where).toEqual({ twoLinesAtMost: true, clearInTheFirstLine: true, clearAtTheEnd: true, nothingCutOff: true });
+        const offered = await actionNames(page);
+        if (width === SIZES[0][0]) {
+          all = offered.names;
+          expect(offered.menu, where).toBe(false);
+          expect(all.length, where).toBeGreaterThan(1);
+        }
+        expect(offered.names, where).toEqual(all);
+      }
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/blog/${post}`);
+    await adminApi.raw("POST", "/pages/trash/purge", { ids: [gone] });
+  }
+});

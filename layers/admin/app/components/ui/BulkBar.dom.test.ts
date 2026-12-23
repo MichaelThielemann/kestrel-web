@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import BulkBar from './BulkBar.vue'
@@ -57,6 +58,20 @@ describe('BulkBar', () => {
     await purge?.trigger('click')
     expect(ran).toEqual(['restore', 'purge'])
     wrapper.unmount()
+  })
+
+  it('folds the actions between the first and the destructive one from the end, keeping the order', async () => {
+    const inRow = '.ui-bulkbar__actions button:not(.ui-bulkbar__away)'
+    const needed = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) { return this.querySelectorAll(inRow).length * 100 })
+    const room = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
+    const actions = ['Submit', 'Approve', 'Reject', 'Withdraw', 'Delete'].map((label) => ({ key: label, label, danger: label === 'Delete', run: () => {} }))
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+    await flushPromises()
+
+    expect(wrapper.findAll(inRow).map((button) => button.attributes('aria-label') ?? button.text())).toEqual(['Submit', 'Approve', en['editor.moreActions'], 'Delete'])
+    wrapper.unmount()
+    needed.mockRestore()
+    room.mockRestore()
   })
 
   it('disables its actions while one of them runs', async () => {
