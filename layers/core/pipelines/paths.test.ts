@@ -344,7 +344,7 @@ describe("re-rendering everything", () => {
     expect(stepsOf(preset, "publishAllBlog")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "delivery.markAll:blog", "delivery.requestIndexes"]);
     expect(preset.triggers).toContainEqual({ http: "POST /admin/publish-all/blog", pipeline: "publishAllBlog" });
     expect(collectionVerbs("blog", blog).publishAll).toBe("publishAllBlog");
-    expect(stepsOf(preset, "rerenderBlog")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "content.get:blog", "delivery.publish:blog", "delivery.requestIndexes"]);
+    expect(stepsOf(preset, "rerenderBlog")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.write", "content.get:blog", "delivery.publish:blog", "delivery.requestIndexes"]);
     expect(preset.triggers).toContainEqual({ http: "POST /admin/rerender/blog/:id", pipeline: "rerenderBlog" });
     expect(collectionVerbs("blog", blog).rerender).toBe("rerenderBlog");
   });

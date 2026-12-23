@@ -32,15 +32,16 @@ const view = (problems: RenderProblem[], attempt: Attempt = {}) => renderFailure
 
 const FIX = {
   block: 'Hide the block (the page then shows without it) or correct its content, then save.',
+  blockRender: 'Hide the block (the page then shows without it) or correct its content, then save. Or render page again once the error is repaired.',
   hide: 'Hide the block (the page then shows without it), then save.',
   layout: 'Choose another layout, then save.',
 }
-const FIX_SOURCE = 'Render again once the data source is reachable. Or hide the block (the page then shows without it), then save.'
+const FIX_SOURCE = 'Render page again once the data source is reachable. Or hide the block (the page then shows without it), then save.'
 const IN_LOG = 'The cause is in the server log.'
 
 describe('what the editor says about a page its render left parts out of', () => {
   it('names the block by its label and its place in the form, and leads to it', () => {
-    expect(view([threw('b', '1')])).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'Error in the block.' }], where: IN_LOG, fix: FIX.block })
+    expect(view([threw('b', '1')])).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'Error in the block.' }], where: IN_LOG, fix: FIX.blockRender })
   })
 
   it('names the block and the slot a nested one sits in', () => {
@@ -71,7 +72,7 @@ describe('what the editor says about a page its render left parts out of', () =>
 
   it('says one fix once when it holds for every block', () => {
     const failure = view([threw('b', '1'), threw('c', '2', 'columns')])
-    expect(failure?.fix).toBe(FIX.block)
+    expect(failure?.fix).toBe(FIX.blockRender)
     expect(failure?.rows.every((row) => row.fix === undefined)).toBe(true)
   })
 
@@ -80,13 +81,14 @@ describe('what the editor says about a page its render left parts out of', () =>
     ['publishCopy', 'then save and publish the working copy.'],
     ['handOver', 'then save and have another person publish the working copy.'],
   ] as const)('ends the fix with the step the header offers: %s', (step, ending) => {
-    expect(view([threw('b', '1')], { step })?.fix).toBe(`Hide the block (the page then shows without it) or correct its content, ${ending}`)
+    expect(view([threw('b', '1')], { step, retry: false })?.fix).toBe(`Hide the block (the page then shows without it) or correct its content, ${ending}`)
     expect(view([UNKNOWN], { step })?.fix).toBe(`Hide the block (the page then shows without it), ${ending}`)
     expect(view([LAYOUT], { step })?.fix).toBe(`Choose another layout, ${ending}`)
   })
 
   it('names an administrator to a person who may not change the page', () => {
     expect(view([threw('b', '1'), LAYOUT], { step: 'none' })?.fix).toBe('Inform an administrator.')
+    expect(view([threw('b', '1')], { step: 'none', retry: false })?.fix).toBe('Inform an administrator.')
   })
 
   it('names no fix for a source that did not answer while the render is tried again', () => {
@@ -97,8 +99,16 @@ describe('what the editor says about a page its render left parts out of', () =>
   it('offers to render again only to a person who may', () => {
     expect(view([unreached('b', '1')])?.fix).toBe(FIX_SOURCE)
     expect(view([unreached('b', '1')], { retry: false })?.fix).toBe(FIX.hide)
-    expect(view([MEDIA])?.fix).toBe('Render again once the data source is reachable.')
+    expect(view([MEDIA])?.fix).toBe('Render page again once the data source is reachable.')
     expect(view([MEDIA], { retry: false })?.fix).toBe('Inform an administrator.')
+    expect(view([threw('b', '1')], { retry: false })?.fix).toBe(FIX.block)
+  })
+
+  it('names rendering again wherever it is offered, also where the reason names no part', () => {
+    const counted = { ...entryOf([], false), error: 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them' }
+    expect(renderFailureView(t, counted, optionsOf({}), nameOf)?.fix).toBe('Render page again once the error is repaired.')
+    expect(renderFailureView(t, counted, optionsOf({ retry: false }), nameOf)?.fix).toBeUndefined()
+    expect(view([threw('b', '1')], { step: 'none' })?.fix).toBe('Render page again once the error is repaired.')
   })
 
   it('does not name rendering again where another part of the page keeps it from helping', () => {
@@ -119,7 +129,7 @@ describe('what the editor says about a page its render left parts out of', () =>
     const failure = view(Array.from({ length: 12 }, () => threw('b', '1')))
     expect(failure?.rows).toHaveLength(10)
     expect(failure?.rows.every((row) => row.fix === undefined)).toBe(true)
-    expect(failure).toMatchObject({ more: '2 more parts of the page could not be rendered.', where: 'The causes are in the server log.', fix: FIX.block })
+    expect(failure).toMatchObject({ more: '2 more parts of the page could not be rendered.', where: 'The causes are in the server log.', fix: FIX.blockRender })
   })
 
   it('reads the last failed attempt rather than the delivery before it', () => {
@@ -158,10 +168,11 @@ describe('what the editor says at a block a render failed on', () => {
     ])
   })
 
-  it('offers to render again at a block whose source did not answer, as the status does', () => {
+  it('offers to render again at every block a new attempt can pass, as the status does', () => {
     const texts = failedBlockTexts(t, entryOf([threw('b', '1'), unreached('d', '2.left.1')], false), optionsOf({}))
     expect(texts.get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX_SOURCE, render: true })
-    expect(texts.get('b')?.render).toBeUndefined()
+    expect(texts.get('b')).toEqual({ cause: 'Error in the block.', where: IN_LOG, fix: FIX.blockRender, render: true })
+    expect([...failedBlockTexts(t, entryOf([threw('b', '1'), UNKNOWN], false), optionsOf({})).values()].some((text) => text.render)).toBe(false)
     expect(failedBlockTexts(t, entryOf([unreached('d', '2.left.1')], false), optionsOf({ retry: false })).get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX.hide })
   })
 

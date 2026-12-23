@@ -36,15 +36,19 @@ const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
   .ui-popover {
     min-width: 16rem;
     max-width: min(24rem, calc(100vw - 2 * var(--k-space-10)), var(--reka-popover-content-available-width, 100vw));
+    max-block-size: var(--reka-popover-content-available-height, 100vh);
+    overflow-y: auto;
     overflow-wrap: anywhere;
     padding: var(--k-space-8);
-    background: var(--k-bg-surface);
+    @include mixins.scroll-shadow;
+    background-color: var(--k-bg-surface);
     color: var(--k-text);
     border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);

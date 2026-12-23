@@ -78,6 +78,10 @@ function select(id: string | null): void {
   tree.select(id)
   if (!panel.isPhone.value) return
   panel.showFields()
+  focusFieldsTitle()
+}
+
+function focusFieldsTitle(): void {
   void nextTick(() => fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus())
 }
 
@@ -303,7 +307,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
             <div class="editor3__failure">
               <p>{{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template></p>
               <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
-              <DeliveryRetry v-if="selectedFailure.render" :collection="ctx.pageFieldsBindings.value.collection" :record-id="ctx.pageFieldsBindings.value.id" @retried="ctx.followRetry?.()" />
+              <DeliveryRetry v-if="selectedFailure.render" :collection="ctx.pageFieldsBindings.value.collection" :record-id="ctx.pageFieldsBindings.value.id" @retried="ctx.followRetry?.()" @focus-lost="focusFieldsTitle" />
             </div>
           </KestrelUiAlert>
           <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>

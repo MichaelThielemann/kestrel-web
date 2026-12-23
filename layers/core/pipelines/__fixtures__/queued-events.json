@@ -1025,7 +1025,7 @@
     "rerenderBlog": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:blog.manage",
+      "authz.require:blog.write",
       "content.get:blog",
       "delivery.publish:blog",
       "delivery.requestIndexes"
@@ -1033,7 +1033,7 @@
     "rerenderPage": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:pages.manage",
+      "authz.require:pages.write",
       "content.get:pages",
       "delivery.publish:pages",
       "delivery.requestIndexes"

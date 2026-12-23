@@ -38,10 +38,11 @@ const emit = defineEmits<{ jump: [id: string] }>()
     line-height: var(--k-leading-sm);
 
     &__list {
-      max-block-size: min(20rem, 45vh);
+      max-block-size: min(21.5rem, 45vh);
       margin: 0 calc(-1 * var(--k-space-4));
       padding-inline: var(--k-space-4);
       overflow-y: auto;
+      @include mixins.scroll-shadow;
     }
 
     &__row {

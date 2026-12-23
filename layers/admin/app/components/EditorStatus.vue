@@ -237,6 +237,7 @@ const live = computed<DeliveryLamp | null>(() => {
 const deliveryFailed = computed(() => live.value?.tone === 'red' || deliveryEntry.value?.staleFailed === true)
 
 const liveOpen = ref(false)
+const liveButton = useTemplateRef<{ focus: () => void }>('liveButton')
 const jumpId = ref<string | null>(null)
 
 function jump(id: string): void {
@@ -282,7 +283,7 @@ function onLiveClosed(event: Event): void {
       <span class="editor-status-live-room__shown">
         <KestrelUiPopover v-if="live" v-model:open="liveOpen" side="bottom" align="start" :tooltip="hideLiveWord ? live.word : ''" @close-auto-focus="onLiveClosed">
           <template #trigger>
-            <KestrelUiButton variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="`${live.word} — ${live.detail}`">
+            <KestrelUiButton ref="liveButton" variant="bare" class="editor-status-live" :data-tone="live.tone" :aria-label="`${live.word} — ${live.detail}`">
               <span :class="steady && !narrowHead ? 'editor-status__slot' : 'editor-status__inline'">
                 <KestrelUiIcon v-if="liveIcon" :name="liveIcon" :size="14" class="editor-status-live__mark" />
                 <span v-else class="editor-status-live__dot" aria-hidden="true" />
@@ -291,7 +292,7 @@ function onLiveClosed(event: Event): void {
             </KestrelUiButton>
           </template>
           <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="jump">
-            <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" />
+            <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" @focus-lost="liveButton?.focus()" />
           </EditorStatusDetail>
         </KestrelUiPopover>
         <KestrelUiFieldHelp v-if="copyInfo" :name="t('workingCopy.badge')" side="bottom">{{ copyInfo }}</KestrelUiFieldHelp>

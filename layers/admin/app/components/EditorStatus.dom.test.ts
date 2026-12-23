@@ -445,6 +445,19 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       wrapper.unmount()
     })
 
+    it('moves the focus to the status once the button to render again leaves', async () => {
+      rights.all = true
+      onTestFinished(() => { rights.all = false })
+      const wrapper = await opened(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), { collection: 'pages', recordId: 'p1' })
+      const button = [...document.body.querySelectorAll('button')].find((node) => node.textContent?.trim() === en['editorStatus.rerender'])
+      button?.focus()
+      expect(document.activeElement).toBe(button)
+      await wrapper.setProps({ delivery: [entry()] })
+      await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.editor-status-live').element))
+      expect(document.body.querySelector('.editor-status-detail__text')).not.toBeNull()
+      wrapper.unmount()
+    })
+
     it.each([
       ['an unknown block type', '/about: Block "hero" (position 1, id b1) has no component in app/blocks/'],
       ['the layout', '/about: Page failed to render outside its blocks: TypeError; the server log has the message'],

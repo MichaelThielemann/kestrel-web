@@ -1632,8 +1632,8 @@ it like this:
   gives the pages whose re-render failed every attempt new attempts. Both need `pages.manage`.
 - `rerenderPage` (`POST /admin/rerender/pages/:id`) renders one stored page again within the request, in every delivered
   language, and answers the page with `_delivery`, the publish status of each language; `404` for a page that does not
-  exist. It needs `pages.manage`. A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
-  `<name>.manage`. The editor uses it for its button **Render page again**.
+  exist. It needs `pages.write`, as saving does. A mounted collection has the same as `rerender<Name>` at `POST /admin/rerender/<name>/:id`, with
+  `<name>.write`. The editor uses it for its button **Render page again**.
 - `deliveryBuildCheck` (`delivery.checkBuild`, `delivery.requestIndexes`) has no trigger: the layer runs it
   once after start in a production server, with the running build's id and the pages' site URL
   (`NUXT_PUBLIC_SITE_URL`, normalised) as `<buildId>|<siteUrl>`. A new build or a changed site URL marks every page, so each deploy re-renders the
@@ -2835,8 +2835,8 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
 - The editor status lists the failed blocks by their label and their place in the form, with the cause and the fix, and
   says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
   the structure, where each failed block is marked; of failures beyond the first ten both give the number. After the
-  last attempt a user who may manage the collection finds **Render page again** there, for this page alone, and at a block whose data
-  source did not answer. It is not offered for an unknown block type or a failed layout, which a new attempt cannot
+  last attempt a user who may write the collection finds **Render page again** there and at each marked block, for this
+  page alone. It is not offered for an unknown block type or a failed layout, which a new attempt cannot
   repair. The status never quotes the error message, not to an administrator either, and names the server log to an
   administrator only.
 - The stored delivery status holds one line per failure, up to ten, with what failed, its place and a short cause: a

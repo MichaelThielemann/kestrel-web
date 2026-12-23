@@ -61,6 +61,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let shown = 0
   let reading: AbortController | null = null
   let failureToast: unknown = null
+  let outcomeToast: unknown = null
 
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
@@ -157,13 +158,20 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     failureToast = deps.toast.error(failedText(withdrawing) ?? deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'), RETRY_TOAST_MS)
   }
 
+  function takeDownOutcome(): void {
+    if (typeof outcomeToast === 'number') deps.toast.dismiss?.(outcomeToast)
+    outcomeToast = null
+  }
+
   function sayFailed(withdrawing: boolean): void {
-    deps.toast.error(failedText(withdrawing) ?? deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    takeDownOutcome()
+    outcomeToast = deps.toast.error(failedText(withdrawing) ?? deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
   }
 
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false, ran = false): void {
     stopFollowing()
     if (disposed || !(queued || ran) || !capabilities.hasVerb(collection, 'publishStatus') || (withdrawing && (before === null || before?.state === 'draft'))) return
+    takeDownOutcome()
     const locale = opts.locale?.() ?? ''
     const known = before
     const stale = held
@@ -238,6 +246,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   function followRetry(): void {
     stopFollowing()
     if (disposed) return
+    takeDownOutcome()
     const mine = follow
     const startedAt = Date.now()
     let step = 0

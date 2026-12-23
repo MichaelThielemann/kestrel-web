@@ -6,10 +6,15 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ collection: string, recordId: string }>()
-const emit = defineEmits<{ retried: [] }>()
+const emit = defineEmits<{ retried: [], focusLost: [] }>()
 const { t } = useT()
 const deps = useActionDeps()
 const busy = ref(false)
+const root = useTemplateRef<HTMLElement>('root')
+
+onBeforeUnmount(() => {
+  if (root.value?.contains(document.activeElement)) emit('focusLost')
+})
 
 async function onRetry(): Promise<void> {
   const result = await runAction(rerenderRecord, { deps, collection: props.collection, id: props.recordId, ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value } })
@@ -19,7 +24,7 @@ async function onRetry(): Promise<void> {
 </script>
 
 <template>
-  <div>
+  <div ref="root">
     <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="busy" @click="onRetry">{{ t('editorStatus.rerender') }}</KestrelUiButton>
   </div>
 </template>

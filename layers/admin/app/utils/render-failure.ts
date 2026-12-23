@@ -122,7 +122,9 @@ function blockSourceText(t: Translate, entry: FailedEntry, options: FailureOptio
 function blockText(t: Translate, entry: FailedEntry, kind: FailedBlock['kind'], options: FailureOptions): FailureText {
   if (kind === 'source') return blockSourceText(t, entry, options)
   if (kind === 'unknown') return { cause: t('editorStatus.failure.unknown'), fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
-  return { cause: t('editorStatus.failure.block'), fix: changeFix(t, 'editorStatus.failure.fixBlock', options.step) }
+  const cause = t('editorStatus.failure.block')
+  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'editorStatus.failure.fixBlock', options.step) }
+  return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixError') : changeFix(t, 'editorStatus.failure.fixBlockError', options.step) }
 }
 
 function whereText(t: Translate, errors: number, options: FailureOptions): string | undefined {
@@ -145,7 +147,8 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
   for (const subject of failure.requests) parts.push({ key: subject, name: t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page'), ...source })
   const errors = failure.blocks.filter(({ kind }) => kind === 'error').length + (failure.outside === 'layout' ? 1 : 0) + failure.others
   const where = whereText(t, errors, options)
-  const [fix, ...otherFixes] = new Set(parts.map((row) => row.fix))
+  const unnamedFix = offersRender(entry, options.retry) ? t('editorStatus.failure.fixError') : undefined
+  const [fix, ...otherFixes] = new Set(parts.length > 0 ? parts.map((row) => row.fix) : [unnamedFix])
   const shared = otherFixes.length === 0
   return {
     rows: shared ? parts.map(({ fix: _fix, ...row }) => row) : parts,
@@ -163,7 +166,7 @@ export function failedBlockTexts(t: Translate, entry: FailedEntry | null, option
   for (const { id, kind } of failureOf(entry)?.blocks ?? []) {
     if (id === undefined) continue
     const where = whereText(t, kind === 'error' ? 1 : 0, options)
-    texts.set(id, { ...blockText(t, entry, kind, options), ...(where === undefined ? {} : { where }), ...(render && kind === 'source' ? { render } : {}) })
+    texts.set(id, { ...blockText(t, entry, kind, options), ...(where === undefined ? {} : { where }), ...(render ? { render } : {}) })
   }
   return texts
 }

@@ -535,6 +535,25 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it('replaces the message of the attempt before, and takes it down when the next one goes through', async () => {
+    const failed = { ...failedOnce, staleFailed: true }
+    const api = vi.fn().mockResolvedValueOnce([failed]).mockResolvedValueOnce([{ ...failed, updatedAt: 13 }]).mockResolvedValue([entry({ updatedAt: 14 })])
+    let last = 0
+    const shown = new Set<number>()
+    const toast = { success: vi.fn(), error: vi.fn(() => { shown.add(++last); return last }), info: vi.fn(), dismiss: vi.fn((id: number) => { shown.delete(id) }) }
+    const form = useEditFormDelivery({ deps: deps({ api, toast }), collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000 })
+    form.followRetry()
+    await vi.advanceTimersByTimeAsync(0)
+    expect([...shown]).toEqual([1])
+    form.followRetry()
+    await vi.advanceTimersByTimeAsync(0)
+    expect([...shown]).toEqual([2])
+    form.followRetry()
+    await vi.advanceTimersByTimeAsync(0)
+    expect([...shown]).toEqual([])
+    expect(toast.success).toHaveBeenCalledOnce()
+  })
+
   it('stops waiting when the retry renders the page', async () => {
     const { form } = await followedRetry([failedOnce, entry({ updatedAt: 12, sourceUpdatedAt: 5 })])
     await vi.advanceTimersByTimeAsync(2000)
