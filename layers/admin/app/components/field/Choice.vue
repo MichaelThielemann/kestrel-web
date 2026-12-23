@@ -90,7 +90,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
   </UiFieldset>
   <UiField v-else-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :required="required">
     <template #default="f">
-      <UiSelect v-model="single" :options="singleOptions" :disabled="disabled" v-bind="f" />
+      <UiSelect v-model="single" :options="singleOptions" :placeholder="t('field.choice.placeholder')" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
   <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="limitWarning" :required="required">

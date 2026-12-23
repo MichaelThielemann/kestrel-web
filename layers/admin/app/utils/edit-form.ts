@@ -93,10 +93,15 @@ export function assertFormField(name: string, fields: Record<string, SerializedF
   throw new Error(`[kestrel] setField("${name}"): collection "${collection}" serves no field "${name}"`)
 }
 
+/** What a field without a `default` starts with in a new entry. */
+export function startValue(name: string, field: SerializedField): unknown {
+  return name in RESERVED_FIELD_EMPTY ? RESERVED_FIELD_EMPTY[name] : emptyForField(field)
+}
+
 export function initialValues(fields: Record<string, SerializedField>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [name, field] of Object.entries(fields)) {
-    out[name] = 'default' in field ? cloneDefault(field.default) : (name in RESERVED_FIELD_EMPTY ? RESERVED_FIELD_EMPTY[name] : emptyForField(field))
+    out[name] = 'default' in field ? cloneDefault(field.default) : startValue(name, field)
   }
   return out
 }

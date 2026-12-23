@@ -1436,6 +1436,7 @@ export const en = {
   'delivery.repairPublicEffect': 'Adds missing copies and deletes copies of files that no longer exist.',
   'images.pruneEffect': 'Removing orphaned variants deletes their files.',
   'media.reconcile.deleteEffect': 'Deleting orphaned files removes them for good.',
+  'field.choice.placeholder': 'Choose…',
   'field.choice.count': '{n} of {total}',
   'field.choice.count_of_one': '{n} of {max} option',
   'field.choice.count_of_other': '{n} of {max} options',

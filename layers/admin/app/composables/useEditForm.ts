@@ -156,7 +156,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
-    deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
+    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit,
@@ -296,7 +296,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function loadSnapshot(snapshot: Record<string, unknown>): void {
     const next = formValuesOf(snapshot)
     for (const key of fieldKeys()) {
-      if (key !== statusField.value) setField(key, next[key])
+      if (key !== statusField.value && key in snapshot) setField(key, next[key])
     }
   }
 

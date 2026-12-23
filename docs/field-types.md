@@ -65,7 +65,7 @@ export default defineFieldTypes({
 | the map key | the type name. `^[a-z][a-zA-Z0-9]*$`, and not one of the built-in backend or admin names |
 | `storage` | the `kestrel-content-default` type the value is stored as: `text`, `richtext`, `number`, `boolean`, `date`, `slug`, `json`, `enum` or `ref`. `enum` still needs `options` and `ref` still needs `to` on the field that uses it |
 | `schema` | a JSON-schema fragment for one value, not a document. It validates the collection field and the block prop |
-| `empty` | optional; the value a new, empty field of that type starts at. The admin registers it as the type's `registerFieldEmpty` at startup. Every new field gets its own copy, so `empty` must be a JSON value; a function throws, a class instance loses its prototype |
+| `empty` | optional; the value a field of that type starts at in a new entry; a field stored as `null` does not get it. The admin registers it as the type's `registerFieldEmpty` at startup. Every new field gets its own copy, so `empty` must be a JSON value; a function throws, a class instance loses its prototype |
 
 `defineFieldTypes` throws at config time for a bad name, a storage type the content module does not
 have, or a `schema` that is not an object.
@@ -163,6 +163,12 @@ layer's server answers before the collection's (`GET /ready` and `GET /limits`),
 A block that stores no value for a prop renders with the `default`, and `BlockFields.vue` shows it at the field
 (`withPropDefaults()` in `utils/edit-form.ts`) and decides by it which fields a `condition` shows; it is stored once an
 editor changes the field. A stored `null` stays empty in both. In a row of a repeater the default fills only a new row.
+
+A field of a collection gets its `default`, or the value its type starts with, in a new entry and, when it is localized,
+in a language the entry was never stored in (`storedValues()` in `utils/stored-values.ts`). In an existing entry a
+stored `null` is empty: `''`, `[]`, a date range without ends, or `null` for a type that starts with a value (a required
+choice, a boolean, a type with `empty`), so a field component has to take `null`. The API answers `null` for a field that
+was added to the type after the entry was stored, too; such a field is empty in that entry, as the site gets it.
 
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`

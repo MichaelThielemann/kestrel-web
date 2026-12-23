@@ -1,8 +1,8 @@
 import type { ComputedRef, Ref } from 'vue'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { initialValues } from '../utils/edit-form'
 import type { EditorExpose } from '../utils/editor-expose'
 import type { RestoreBaseline } from '../utils/revision-restore'
+import { emptiedValues } from '../utils/stored-values'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -20,7 +20,7 @@ export function useRestoreBaseline(collection: string, editor: Ref<EditorExpose 
     return {
       savedValues: editor.value?.savedValues ?? {},
       fieldKeys: editor.value?.fieldKeys ?? [],
-      emptyValues: initialValues(def?.fields ?? {}),
+      emptyValues: emptiedValues(def?.fields ?? {}, workflow?.field),
       blocksField: editor.value?.blocksField ?? '',
       workflow: workflow ? { field: workflow.field, live: workflow.live } : undefined,
       homeSlug: homeSlugOf(schema.value),

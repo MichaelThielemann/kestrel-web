@@ -2515,6 +2515,13 @@
   block. The version history tells the two apart as well: it lists the emptied field and writes "(not stored)" where a
   version does not store it, because the default may have been another one then. The text or the entries of the version
   that does store the field are shown in full beside it.
+- Admin: a field of an entry that was emptied stays empty when the entry is opened again. The form filled in the field's
+  `default`, the first choice of a required choice, "No" or the `empty` value of the site's own field type, and the next
+  save of a single entry or of a working copy stored it. These now fill only a new entry, a new translation and a field
+  an older version does not have. The API answers `null` for a field that was added to the content type later as well, so
+  such a field opens empty in existing entries, as the site gets it; a required choice or yes/no field without a value
+  has to be filled in before the entry can be saved, like any other required field. A version loaded into the editor
+  no longer replaces a field the version does not have.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

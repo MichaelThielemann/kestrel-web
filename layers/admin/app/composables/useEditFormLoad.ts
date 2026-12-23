@@ -2,9 +2,10 @@ import type { ComputedRef, Ref } from 'vue'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { initialValues, mergeInFlightEdits, slugFromWire, snapshotValues, stripLinkResolution } from '../utils/edit-form'
+import { mergeInFlightEdits, slugFromWire, snapshotValues } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { StoredRecord } from '../utils/save-conflict'
+import { storedValues } from '../utils/stored-values'
 import { boundaryCast } from '#kestrel/cast'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import type { ValueVersions, ValueVersionsHandle } from './useValueVersions'
@@ -16,6 +17,7 @@ export interface UseEditFormLoadOptions {
   collection: string
   id: string
   locale: Ref<string>
+  primaryLocale: Ref<string>
   values: Record<string, unknown>
   versions: ValueVersionsHandle
   savedVersions: Ref<ValueVersions>
@@ -47,7 +49,7 @@ export interface UseEditFormLoadOptions {
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const {
-    deps, schema, collection, id, locale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
+    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay, taken,
@@ -68,12 +70,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   }
 
   function formValuesOf(source: Record<string, unknown> | null): Record<string, unknown> {
-    const next = initialValues(fields.value)
-    if (source) {
-      for (const k of fieldKeys()) {
-        if (source[k] != null) next[k] = stripLinkResolution(source[k])
-      }
-    }
+    const next = storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
     if (blocksField.value) next[blocksField.value] ??= []
 
     for (const k of slugKeys.value) next[k] = slugFromWire(next[k], homeSlugOf(schema.value))

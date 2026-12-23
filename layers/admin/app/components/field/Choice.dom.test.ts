@@ -23,6 +23,19 @@ async function mountChoice(options: Record<string, unknown>, modelValue: string 
   return { wrapper, updates }
 }
 
+describe('field/Choice as a select', () => {
+  it('asks for a value where a required field has none, and shows an optional one as empty', async () => {
+    const shown = async (required: boolean) => {
+      const { wrapper } = await mountChoice({}, null, { field: boundaryCast<FieldDef>({ type: 'choice', required, options: { choices } }, 'json') })
+      const text = wrapper.get('[role="combobox"]').text()
+      wrapper.unmount()
+      return text
+    }
+    expect(await shown(true)).toBe(en['field.choice.placeholder'])
+    expect(await shown(false)).toBe('—')
+  })
+})
+
 describe('field/Choice sortable', () => {
   it('lists the chosen values in their stored order, numbered, with the unchosen ones to add', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'])

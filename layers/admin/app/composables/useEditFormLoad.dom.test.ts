@@ -24,6 +24,7 @@ function loader(verbs: CollectionVerb[]) {
     collection: 'notice',
     id: 'notice',
     locale: ref('de'),
+    primaryLocale: ref('de'),
     values: reactive({}),
     versions: useValueVersions(),
     savedVersions: ref({}),

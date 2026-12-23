@@ -1438,6 +1438,7 @@ export const de: Record<CatalogKey, string> = {
   'delivery.repairPublicEffect': 'Legt fehlende Kopien an und löscht Kopien von Dateien, die es nicht mehr gibt.',
   'images.pruneEffect': 'Das Entfernen verwaister Varianten löscht deren Dateien.',
   'media.reconcile.deleteEffect': 'Verwaiste Dateien werden endgültig gelöscht.',
+  'field.choice.placeholder': 'Auswählen…',
   'field.choice.count': '{n} von {total}',
   'field.choice.count_of_one': '{n} von {max} Option',
   'field.choice.count_of_other': '{n} von {max} Optionen',

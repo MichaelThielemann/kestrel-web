@@ -196,10 +196,11 @@ describe('restoreConsequences', () => {
     expect(restoreConsequences(version({ shareImage: null, parent: null }), baseline())).toEqual([status('republish')])
   })
 
-  it('reads a field the record never had as unchanged although the editor shows a placeholder value for it', () => {
-    const withAccent = baseline({ fieldKeys: [...FIELD_KEYS, 'accent'], emptyValues: { accent: '#2266cc' }, sharedFields: ['accent'], savedValues: { ...saved, accent: '#2266cc' } })
-    expect(restoreConsequences(version({ accent: null }), withAccent)).toEqual([status('republish')])
-    expect(restoreConsequences(version({ accent: '#aa0000' }), withAccent)).toContainEqual({ kind: 'shared', fields: ['accent'] })
+  it('reads an empty field as unchanged although the editor holds an object for it', () => {
+    const period = { from: null, to: null }
+    const withPeriod = baseline({ fieldKeys: [...FIELD_KEYS, 'period'], emptyValues: { period }, sharedFields: ['period'], savedValues: { ...saved, period } })
+    expect(restoreConsequences(version({ period: null }), withPeriod)).toEqual([status('republish')])
+    expect(restoreConsequences(version({ period: { from: 1, to: 2 } }), withPeriod)).toContainEqual({ kind: 'shared', fields: ['period'] })
   })
 
   it('has no consequences for a version without a stored snapshot', () => {

@@ -14,7 +14,8 @@ export function stable(value: unknown): string {
   return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(',')}}`
 }
 
-function isBlank(value: unknown): boolean {
+/** Whether a value is empty: `isEmptyValue`, or an object without entries. */
+export function isBlank(value: unknown): boolean {
   if (isEmptyValue(value)) return true
   return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0
 }

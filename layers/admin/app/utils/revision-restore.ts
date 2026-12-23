@@ -128,7 +128,7 @@ export interface RestoreBaseline {
   /** The saved record in the editor's form, not the editor's current content. */
   savedValues: Record<string, unknown>
   fieldKeys: readonly string[]
-  /** What the editor holds for a field the record has no value for, which is not always an empty value (a colour field, a default). */
+  /** What the editor holds for a field stored as `null`; for a date range or the status that is not `null` itself. */
   emptyValues: Record<string, unknown>
   blocksField: string
   workflow: { field: string, live: string } | undefined
