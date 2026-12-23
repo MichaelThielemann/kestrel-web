@@ -1,5 +1,6 @@
-import { computed, nextTick, ref, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import type { BulkAction } from '../utils/bulk-actions'
+import { focusLost } from './useMediaKeyboard'
 
 /** The `data-bulk-key` of the button that opens the overflow menu of a selection bar. */
 export const BULK_MORE = 'more'
@@ -9,11 +10,11 @@ export interface BulkMenu {
   close: () => void
 }
 
-interface Form { stacked: boolean; folded: number; bare?: boolean; snug?: boolean; tight?: boolean }
+interface Form { stacked: boolean; folded: number; bare?: boolean; snug?: boolean; tight?: boolean; squeeze?: boolean }
 
-interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[] }
+interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[]; order: string[] }
 
-/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. */
+/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one. */
 export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => readonly BulkAction[]) {
   const form = ref<Form>({ stacked: false, folded: 0 })
   const settled = ref(0)
@@ -29,6 +30,7 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   let run = 0
   let before: Before | null = null
   let redirect: string | null = null
+  let ran: string | undefined
 
   const nodeOf = (key: string | undefined) => Array.from(bar.value?.querySelectorAll<HTMLElement>('[data-bulk-key]') ?? []).find((node) => node.dataset.bulkKey === key)
 
@@ -41,7 +43,7 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   function snapshot(): Before {
     const active = document.activeElement
     const key = active instanceof HTMLElement && bar.value?.contains(active) ? active.dataset.bulkKey : undefined
-    return { key, open: menu.value?.isOpen() ?? false, shape: `${form.value.stacked}-${form.value.folded}`, hidden: keysFolded(form.value.folded) }
+    return { key, open: menu.value?.isOpen() ?? false, shape: `${form.value.stacked}-${form.value.folded}`, hidden: keysFolded(form.value.folded), order: [] }
   }
 
   function successor(from: Before, key: string): string | undefined {
@@ -49,7 +51,22 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
     return folded.value.has(key) ? BULK_MORE : key
   }
 
+  function passFocusOn(from: Before, gone: string) {
+    const listed = new Set(actions().map((action) => action.key))
+    const at = from.order.indexOf(gone)
+    const next = [...from.order.slice(at + 1), ...from.order.slice(0, at).reverse()].find((key) => listed.has(key))
+    if (next === undefined) return
+    redirect = folded.value.has(next) ? BULK_MORE : next
+    if (focusLost()) nodeOf(redirect)?.focus({ preventScroll: true })
+  }
+
   function keepFocus(from: Before) {
+    const gone = [ran, from.key].find((key) => key !== undefined && key !== BULK_MORE && from.order.includes(key) && !actions().some((action) => action.key === key))
+    ran = undefined
+    if (gone !== undefined) {
+      passFocusOn(from, gone)
+      return
+    }
     if (from.open) {
       if (from.shape === `${form.value.stacked}-${form.value.folded}`) return
       redirect = successor(from, BULK_MORE) ?? null
@@ -80,6 +97,7 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
       { stacked: true, folded: count, bare: true },
       { stacked: true, folded: count, bare: true, snug: true },
       { stacked: true, folded: count, bare: true, snug: true, tight: true },
+      { stacked: true, folded: count, bare: true, snug: true, tight: true, squeeze: true },
     ]
     for (const next of forms) {
       form.value = next
@@ -96,6 +114,16 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
     before = null
   }
 
+  watch(() => actions().map((action) => action.key).join('\n'), (_, earlier) => {
+    before ??= snapshot()
+    before.order = earlier.split('\n')
+  }, { flush: 'pre' })
+
+  function runListed(action: BulkAction) {
+    ran = action.key
+    action.run()
+  }
+
   function onMenuCloseFocus(event: Event) {
     const target = redirect === null ? undefined : nodeOf(redirect)
     redirect = null
@@ -104,5 +132,5 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
     target.focus({ preventScroll: true })
   }
 
-  return { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus }
+  return { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed }
 }

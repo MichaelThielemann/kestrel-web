@@ -1103,6 +1103,8 @@ export const de: Record<CatalogKey, string> = {
   'media.selection.countHerePlural': '{n} hier ausgewählt',
   'media.selection.cleared': 'Auswahl aufgehoben',
   'media.selection.selectAllOnPage': 'Alle {n} auf dieser Seite auswählen',
+  'media.selection.selectAllShort': 'Alle auswählen',
+  'media.selection.selectAllShortName': 'Alle auswählen ({n} auf dieser Seite)',
   'media.selection.selectAllPage': 'Alle auf dieser Seite auswählen',
   'media.selection.selectItem': '{name} auswählen',
   'media.selection.clear': 'Auswahl aufheben',

@@ -1101,6 +1101,8 @@ export const en = {
   'media.selection.countHerePlural': '{n} selected here',
   'media.selection.cleared': 'Selection cleared',
   'media.selection.selectAllOnPage': 'Select all {n} on this page',
+  'media.selection.selectAllShort': 'Select all',
+  'media.selection.selectAllShortName': 'Select all ({n} on this page)',
   'media.selection.selectAllPage': 'Select all on this page',
   'media.selection.selectItem': 'Select {name}',
   'media.selection.clear': 'Clear selection',

@@ -92,4 +92,35 @@ describe('BulkBar', () => {
     expect(wrapper.findAll('button')[0]?.attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
+
+  it('passes focus on to the next action when the focused one is gone after running', async () => {
+    const actions = [
+      { key: 'all', label: 'Select all', run: () => {} },
+      { key: 'delete', label: 'Delete', danger: true, run: () => {} },
+    ]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+    const [all] = wrapper.findAll('button')
+    all?.element.focus()
+    await all?.trigger('click')
+    await wrapper.setProps({ count: 3, actions: [actions[1]!] })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('[data-bulk-key="delete"]').element)
+    wrapper.unmount()
+  })
+
+  it('shows the short label of an action in the tight form, keeping a name that holds it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
+    const actions = [{ key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions } })
+    await flushPromises()
+
+    const all = wrapper.get('[data-bulk-key="all"]')
+    expect(wrapper.get('[role="toolbar"]').attributes('data-tight')).toBeDefined()
+    expect(all.text()).toBe('Select all')
+    expect(all.attributes('aria-label')).toBe('Select all (57 on this page)')
+    vi.restoreAllMocks()
+    wrapper.unmount()
+  })
 })

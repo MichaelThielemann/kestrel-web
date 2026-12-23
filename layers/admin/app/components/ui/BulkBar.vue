@@ -23,12 +23,15 @@ const clearText = computed(() => props.clearLabel ?? t('list.clearSelection'))
 const bar = ref<HTMLElement | null>(null)
 let resizes: ResizeObserver | null = null
 
-const { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus } = useBulkBarFit(bar, () => props.actions ?? [])
+const { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(bar, () => props.actions ?? [])
 const menuItems = computed(() => inMenu.value.map((action) => ({ label: action.label, value: action.key, disabled: props.busy || action.disabled || action.loading })))
 
 function chooseFromMenu(key: string) {
-  props.actions?.find((action) => action.key === key)?.run()
+  const action = props.actions?.find((candidate) => candidate.key === key)
+  if (action) runListed(action)
 }
+
+const shortened = (action: BulkAction) => (form.value.tight ? action.short : undefined)
 
 function setMenu(instance: unknown) {
   menu.value = isBulkMenu(instance) ? instance : null
@@ -91,6 +94,7 @@ onUnmounted(() => {
     :data-bare="form.bare || undefined"
     :data-snug="form.snug || undefined"
     :data-tight="form.tight || undefined"
+    :data-squeeze="form.squeeze || undefined"
     data-toast-clear
   >
     <p class="ui-bulkbar__count">{{ text }}</p>
@@ -102,7 +106,7 @@ onUnmounted(() => {
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key)">
+        <KestrelUiTooltip :disabled="!action.shortcut && !cut.has(action.key) && !shortened(action)">
           <KestrelUiButton
             type="button"
             size="sm"
@@ -113,10 +117,11 @@ onUnmounted(() => {
             :disabled="(busy && !action.loading) || action.disabled"
             :loading="action.loading"
             :aria-keyshortcuts="action.shortcut?.keys"
+            :aria-label="shortened(action)?.name"
             :data-test="action.test"
-            @click="action.run()"
-          >{{ action.label }}</KestrelUiButton>
-          <template #content><template v-if="cut.has(action.key)">{{ action.label }} </template><KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></template>
+            @click="runListed(action)"
+          >{{ shortened(action)?.label ?? action.label }}</KestrelUiButton>
+          <template #content><template v-if="cut.has(action.key) || shortened(action)">{{ action.label }} </template><KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></template>
         </KestrelUiTooltip>
       </template>
       <slot />
@@ -225,7 +230,7 @@ onUnmounted(() => {
     padding-inline: var(--k-space-4);
   }
 
-  &[data-tight] &__actions :deep(.ui-bulkbar__danger) {
+  &[data-squeeze] &__actions :deep(.ui-bulkbar__danger) {
     flex: 0 1 auto;
     min-inline-size: 0;
   }

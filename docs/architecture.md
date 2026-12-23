@@ -1261,7 +1261,9 @@ Kit inventory:
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
-  button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. The bar mounts with the
+  button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
+  shorter label with an accessible name that contains it, which a very narrow bar shows. When an action leaves the bar
+  after it has run, focus moves to the next one. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
 - `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen;

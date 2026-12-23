@@ -3,6 +3,8 @@ import type { IconName } from './icons'
 export interface BulkAction {
   key: string
   label: string
+  /** Shown instead of `label` where the bar is too narrow for it, with `name`, which contains it, as the button's name. */
+  short?: { label: string; name: string }
   icon?: IconName
   danger?: boolean
   disabled?: boolean
