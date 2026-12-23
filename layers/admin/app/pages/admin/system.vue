@@ -144,7 +144,7 @@ async function setTab(value: unknown) {
       </template>
       <template #default="{ primaryFirst }">
         <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" :present="singletonPresent" :presence-enabled="singletonPresenceEnabled" :primary-first="primaryFirst" />
-        <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="sm" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
+        <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="md" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
       </template>
     </KestrelAdminBar>
 

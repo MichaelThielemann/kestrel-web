@@ -591,6 +591,10 @@ onUnmounted(stopFit)
         flex: 0 0 auto;
       }
 
+      .admin-bar__actions {
+        min-block-size: var(--k-h-control);
+      }
+
       &[data-wrapped] .admin-bar__end .admin-bar__actions {
         flex: 1 0 calc(100% + var(--admin-bar-tools));
         max-width: calc(100% + var(--admin-bar-tools));

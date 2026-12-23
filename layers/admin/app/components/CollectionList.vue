@@ -190,7 +190,7 @@ await fetchRows()
 <template>
   <div ref="root" class="list">
     <KestrelAdminBar :title="title ?? pluralLabel">
-      <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" size="sm" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="canCreate" :to="`/admin/${collection}/new${localeQuery}`" variant="primary" size="md" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>
     </KestrelAdminBar>
 
     <div class="list__body">

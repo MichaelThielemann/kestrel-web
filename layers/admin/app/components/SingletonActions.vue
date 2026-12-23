@@ -55,7 +55,7 @@ function onHistorySelect(value: string) {
               type="submit"
               :form="editor?.formId"
               variant="primary"
-              size="sm"
+              size="md"
               icon="save"
               :loading="saving"
               :disabled="!canSave"
@@ -70,6 +70,7 @@ function onHistorySelect(value: string) {
           v-if="canWrite && part !== 'secondary' && isPhone"
           :items="historyItems"
           :label="t('editor.moreActions')"
+          size="md"
           @select="onHistorySelect"
         />
       </template>
