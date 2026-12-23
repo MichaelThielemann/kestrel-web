@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
+import { useInsertZone } from '#kestrel-admin/composables/useInsertZone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
 const props = defineProps<{
@@ -15,13 +16,34 @@ const emit = defineEmits<{ insert: [] }>()
 
 const touch = useMediaQuery('(hover: none)')
 const mode = computed(() => props.reveal ?? (touch.value ? 'always' : 'hover'))
+
+const { zone, handlers } = useInsertZone()
+const root = ref<HTMLElement | null>(null)
+const open = computed(() => mode.value === 'hover' && !props.idle && root.value !== null && zone.open.value === root.value)
+const openable = computed(() => mode.value === 'hover' && !props.idle && !props.still)
+
+function onFocus(event: FocusEvent) {
+  if (root.value && event.target instanceof Element && event.target.matches(':focus-visible')) zone.show(root.value)
+}
+
+function onBlur() {
+  if (root.value) zone.blur(root.value)
+}
+
+onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
 </script>
 
 <template>
-  <div class="ui-insert-divider" :class="[`ui-insert-divider--${mode}`, { 'ui-insert-divider--idle': idle, 'ui-insert-divider--still': still }]">
+  <div
+    ref="root"
+    class="ui-insert-divider"
+    :class="[`ui-insert-divider--${mode}`, { 'ui-insert-divider--idle': idle, 'ui-insert-divider--open': open }]"
+    :data-insert-gap="openable ? '' : undefined"
+    v-on="handlers"
+  >
     <div v-if="!idle" class="ui-insert-divider__room">
       <span class="ui-insert-divider__line" aria-hidden="true" />
-      <UiButton variant="bare" class="ui-insert-divider__button" :aria-label="label" :disabled="disabled" @click="emit('insert')">
+      <UiButton variant="bare" class="ui-insert-divider__button" :aria-label="label" :disabled="disabled" @focus="onFocus" @blur="onBlur" @click="emit('insert')">
         <UiIcon name="plus" :size="16" />
       </UiButton>
     </div>
@@ -87,15 +109,27 @@ const mode = computed(() => props.reveal ?? (touch.value ? 'always' : 'hover'))
     &--hover {
       transition: height var(--k-duration) var(--k-ease);
 
-      &:not(.ui-insert-divider--idle)::after {
-        content: '';
-        position: absolute;
-        inset: calc(-1 * var(--k-space-4)) 0;
-      }
-
       .ui-insert-divider__line,
       .ui-insert-divider__button {
         opacity: 0;
+      }
+
+      .ui-insert-divider__button {
+        pointer-events: none;
+      }
+    }
+
+    &--open {
+      height: var(--ui-insert-room);
+
+      .ui-insert-divider__line,
+      .ui-insert-divider__button {
+        opacity: 1;
+        transition: opacity 0s var(--k-duration);
+      }
+
+      .ui-insert-divider__button {
+        pointer-events: auto;
       }
 
       .ui-insert-divider__button::before {
@@ -105,34 +139,10 @@ const mode = computed(() => props.reveal ?? (touch.value ? 'always' : 'hover'))
       }
     }
 
-    &--hover:not(.ui-insert-divider--still):hover {
-      height: var(--ui-insert-room);
-      transition-delay: 150ms;
-
-      .ui-insert-divider__line,
-      .ui-insert-divider__button {
-        opacity: 1;
-        transition: opacity 0s calc(150ms + var(--k-duration));
-      }
-    }
-
-    &--hover:has(.ui-insert-divider__button:focus-visible) {
-      height: var(--ui-insert-room);
-      transition-delay: 0s;
-
-      .ui-insert-divider__line,
-      .ui-insert-divider__button {
-        opacity: 1;
-        transition: opacity 0s var(--k-duration);
-      }
-    }
-
-    &--idle:hover { height: var(--k-space-4); }
-
     @media (prefers-reduced-motion: reduce) {
       &--hover { transition-duration: 0s; }
-      &--hover:hover .ui-insert-divider__line,
-      &--hover:hover .ui-insert-divider__button { transition-delay: 150ms; }
+      &--open .ui-insert-divider__line,
+      &--open .ui-insert-divider__button { transition-delay: 0s; }
     }
   }
 }

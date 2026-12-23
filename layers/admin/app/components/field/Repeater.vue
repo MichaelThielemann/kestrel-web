@@ -4,6 +4,7 @@ import FieldLayout from './Layout.vue'
 import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
+import { useInsertZone } from '../../composables/useInsertZone'
 import { useIsPhone } from '../../composables/useIsPhone'
 import { useMediaNames } from '../../composables/useMediaNames'
 import { useRepeater } from '../../composables/useRepeater'
@@ -62,6 +63,7 @@ const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() =
 const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
 const phone = useIsPhone()
+const { handlers: insertZone } = useInsertZone()
 const liveMessage = ref('')
 
 const form = inject(editorFormContextKey, null)
@@ -188,6 +190,7 @@ function insertRowAt(at: number) {
 
 <template>
   <KestrelUiFieldset
+    v-on="insertZone"
     class="ui-repeater"
     :class="{ 'ui-repeater--readonly': viewOnly }"
     :id="id"

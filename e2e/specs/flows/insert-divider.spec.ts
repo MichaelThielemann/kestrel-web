@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -65,6 +65,100 @@ for (const deviceScaleFactor of [1, 2]) {
     });
   }
 }
+
+const wraps = (page: Page) => page.locator(".ui-repeater__row-wrap");
+const zoneAt = (page: Page, gap: number) => wraps(page).nth(gap).locator(".ui-insert-divider");
+const rowAt = (page: Page, row: number) => wraps(page).nth(row).locator(".ui-repeater__row");
+const names = (page: Page) => page.locator(".ui-repeater__title").allTextContents();
+
+async function fourRules(page: Page) {
+  await page.goto("/admin/system?tab=redirects");
+  const add = page.locator(".ui-repeater__add");
+  await expect(add).toBeVisible();
+  for (let n = 1; n <= 4; n++) {
+    await add.click();
+    const body = page.locator(".ui-repeater__body").nth(n - 1);
+    await body.getByRole("textbox", { name: "Von" }).fill(`/regel-${n}`);
+    await body.getByRole("textbox", { name: "Nach" }).fill(`/ziel-${n}`);
+  }
+  await page.getByRole("button", { name: "Alle zuklappen" }).click();
+  await expect(page.locator(".redirect-note")).toHaveCount(0);
+  await page.mouse.move(0, 0);
+}
+
+async function centre(target: Locator) {
+  const box = (await target.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+}
+
+async function openGap(page: Page, gap: number) {
+  const { x, y } = await centre(zoneAt(page, gap));
+  await page.mouse.move(x - 200, y, { steps: 4 });
+  await expect(zoneAt(page, gap)).toHaveCSS("height", "40px");
+}
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`an open gap keeps every row in its place under the pointer (motion: ${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await fourRules(page);
+
+    await openGap(page, 1);
+    const below = await centre(rowAt(page, 1).locator(".ui-repeater__remove"));
+    await page.mouse.move(below.x, below.y, { steps: 8 });
+    await page.waitForTimeout(400);
+    await expect(zoneAt(page, 1)).toHaveCSS("height", "40px");
+    expect((await centre(rowAt(page, 1).locator(".ui-repeater__remove"))).y).toBe(below.y);
+    await page.mouse.click(below.x, below.y);
+    await expect.poll(() => names(page)).toEqual(["/regel-1", "/regel-3", "/regel-4"]);
+
+    await page.mouse.move(0, 0);
+    await openGap(page, 1);
+    const above = await centre(rowAt(page, 0).locator(".ui-repeater__remove"));
+    await page.mouse.move(above.x, above.y, { steps: 8 });
+    await page.waitForTimeout(400);
+    expect((await centre(rowAt(page, 0).locator(".ui-repeater__remove"))).y).toBe(above.y);
+    await page.mouse.click(above.x, above.y);
+    await expect.poll(() => names(page)).toEqual(["/regel-3", "/regel-4"]);
+  });
+
+  test(`one gap is open at a time and the next one takes over without moving what lies beyond (motion: ${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await fourRules(page);
+    await openGap(page, 1);
+    const beyond = (await rowAt(page, 3).boundingBox())!.y;
+    await openGap(page, 2);
+    await expect(zoneAt(page, 1)).toHaveCSS("height", "4px");
+    expect((await rowAt(page, 3).boundingBox())!.y).toBe(beyond);
+
+    const add = await centre(page.locator(".ui-repeater__add"));
+    await page.mouse.move(add.x, add.y, { steps: 8 });
+    await page.waitForTimeout(400);
+    await expect(zoneAt(page, 2)).toHaveCSS("height", "40px");
+    await page.mouse.move(add.x, add.y + 300, { steps: 4 });
+    await expect(zoneAt(page, 2)).toHaveCSS("height", "4px");
+  });
+}
+
+test("a closed gap inserts nothing, and the edge of a row belongs to the row", async ({ page }) => {
+  await fourRules(page);
+  const gap = await centre(zoneAt(page, 1));
+  await page.mouse.click(gap.x, gap.y);
+  await expect(wraps(page)).toHaveCount(4);
+  for (const row of [0, 1]) {
+    const box = (await rowAt(page, row).boundingBox())!;
+    for (const y of [box.y + 1.5, box.y + box.height - 1.5]) {
+      expect(await page.evaluate(([x, at]) => document.elementFromPoint(x!, at!)?.closest(".ui-repeater__row") !== null, [box.x + box.width / 2, y])).toBe(true);
+    }
+  }
+});
+
+test("a pointer resting at the edge of a row opens the gap beside it without moving that row", async ({ page }) => {
+  await fourRules(page);
+  const box = (await rowAt(page, 0).boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + box.height - 2, { steps: 4 });
+  await expect(zoneAt(page, 1)).toHaveCSS("height", "40px");
+  expect((await rowAt(page, 0).boundingBox())!.y).toBe(box.y);
+});
 
 test("the gap opens for a resting pointer and for the keyboard, not for a pointer passing by", async ({ page }) => {
   await threeRules(page);

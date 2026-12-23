@@ -1655,7 +1655,8 @@
   every row being open needs an update; the fields of a row are in `.ui-repeater__body` behind `.ui-repeater__toggle`.
 - The line with the button that inserts a row is one component, `KestrelUiInsertDivider`, and looks the same with a
   mouse and on touch: 8px free above and below the button. With a mouse it opens when the pointer rests on the gap or
-  the button gets the keyboard focus; on touch it is always open. `.ui-repeater__insert` and `__insert-zone` are gone.
+  the button gets the keyboard focus, one gap at a time, and stays open while the pointer is in the field, so no row
+  moves under the pointer; a closed gap takes no click. On touch it is always open. `.ui-repeater__insert` and `__insert-zone` are gone.
 - The actions of a repeater row are visible at all times, at 26 px, not only on hover or focus.
 - A chosen file in a media field shows its name in semibold, and the empty drop zone has more room around its content.
 - The rich text toolbar is 31 px high: the block type is a flat button without a border, a line separates it from the
