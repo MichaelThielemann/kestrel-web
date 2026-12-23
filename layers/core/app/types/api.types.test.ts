@@ -65,6 +65,10 @@ interface ExpectedTextOrigin {
   tool: string
 }
 
+type ExpectedStorageReason =
+  | 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-read-only' | 'storage-unreachable'
+  | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'storage-unknown'
+
 interface ExpectedReplicationStatus {
   generation: string | null
   lastCheckpointAt: number | null
@@ -72,7 +76,18 @@ interface ExpectedReplicationStatus {
   lastSyncAt: number | null
   lineage: number
   note: string | null
-  notes: { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'restore-prepared' | 'replica-unused' | 'restore-superseded' | 'restore-applied' | 'restore-rejected' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost', text: string }[]
+  notes: (
+    | { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost'; text: string }
+    | { code: 'write-back-failed'; failing: boolean; reason: ExpectedStorageReason; shippedUntil: number | null; since: number; text: string; walBytes: number }
+    | { code: 'restore-prepared'; deferred: false; generation: string; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; restoreTo: number; text: string }
+    | { code: 'restore-prepared'; deferred: true; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; text: string }
+    | { code: 'restore-applied'; file: string; previousFile: string; replacedDatabase: true; text: string }
+    | { code: 'restore-applied'; file: string; replacedDatabase: false; text: string }
+    | { code: 'restore-superseded'; setAsideFile: string; text: string }
+    | { code: 'restore-rejected'; preparedBy: 'replication' | 'backup'; setAsideFile: string; text: string }
+    | { code: 'replica-unused'; dataAt: number | null; generation: string; keptUntil: number; replicaChecked: true; text: string }
+    | { code: 'replica-unused'; dataAt: number | null; replicaChecked: false; text: string }
+  )[]
   pendingRestore: string | null
   segmentsSinceSnapshot: number
   shippedFrames: number
@@ -91,7 +106,9 @@ interface ExpectedDeadEvent {
   runId: string
   attempts: number
   error: string
+  failure?: { code?: string; reason?: string; runId: string; step?: string }
   reason: 'abandoned' | 'crashed' | 'failed'
+  requestId?: string
   createdAt: number
   availableAt: number
 }
@@ -126,6 +143,7 @@ interface ExpectedStaleStatus {
     indexes: ExpectedExportOutcome | null
     llmsFull: ExpectedExportOutcome | null
     search: ExpectedExportOutcome | null
+    data: ExpectedExportOutcome | null
   }
   undelivered: {
     at: number
@@ -134,16 +152,13 @@ interface ExpectedStaleStatus {
   orphans: {
     at: number
     count: number
-    paths: string[]
   } | null
+  removals: number
+  failures: { total: number; retrying: number; withoutType: number }
   withheld: {
     redirected: number
     gone: number
     redirectedFiles: 'keep' | 'remove'
-    outputs: (
-      | { type: string; docId: string; locale: string; path: string; filesKept: boolean; reason: 'redirected'; target: string }
-      | { type: string; docId: string; locale: string; path: string; filesKept: boolean; reason: 'gone' }
-    )[]
   }
 }
 
@@ -151,6 +166,7 @@ interface ExpectedExportOutcome {
   at: number
   entries: number
   error: string | null
+  reason?: string
   skipped: boolean
 }
 
@@ -175,6 +191,7 @@ interface ExpectedImagesJob {
   failed: number
   finishedAt: number | null
   id: string
+  reason?: string | null
   startedAt: number
   state: 'running' | 'paused' | 'done' | 'error'
   total: number
@@ -205,6 +222,8 @@ interface ExpectedInsightsRecentFailure {
   status: number
   ms: number
   code?: string
+  reason?: string
+  requestId?: string
   step?: string
   message?: string
 }

@@ -345,6 +345,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/delivery-status/blog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The outputs of blog that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        get: operations["blogTypeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/delivery-status/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The outputs of pages that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        get: operations["pageTypeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/delivery-status/redirects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.manage → The outputs of redirects that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        get: operations["redirectsTypeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/delivery-status/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.manage → The outputs of settings that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        get: operations["settingsTypeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/events/{id}/abandon": {
         parameters: {
             query?: never;
@@ -6525,6 +6593,422 @@ export interface operations {
                 };
             };
             /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    blogTypeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        failures: {
+                            outputs: {
+                                attemptsLeft: number;
+                                docId: string;
+                                error: string;
+                                locale: string;
+                                path: string | null;
+                                since: number;
+                                type: string;
+                                /** @enum {string} */
+                                what: "render" | "removal";
+                            }[];
+                            total: number;
+                        };
+                        withheld: {
+                            gone: number;
+                            outputs: ({
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                                type: string;
+                            } | {
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "gone";
+                                type: string;
+                            })[];
+                            redirected: number;
+                        };
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    pageTypeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        failures: {
+                            outputs: {
+                                attemptsLeft: number;
+                                docId: string;
+                                error: string;
+                                locale: string;
+                                path: string | null;
+                                since: number;
+                                type: string;
+                                /** @enum {string} */
+                                what: "render" | "removal";
+                            }[];
+                            total: number;
+                        };
+                        withheld: {
+                            gone: number;
+                            outputs: ({
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                                type: string;
+                            } | {
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "gone";
+                                type: string;
+                            })[];
+                            redirected: number;
+                        };
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    redirectsTypeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        failures: {
+                            outputs: {
+                                attemptsLeft: number;
+                                docId: string;
+                                error: string;
+                                locale: string;
+                                path: string | null;
+                                since: number;
+                                type: string;
+                                /** @enum {string} */
+                                what: "render" | "removal";
+                            }[];
+                            total: number;
+                        };
+                        withheld: {
+                            gone: number;
+                            outputs: ({
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                                type: string;
+                            } | {
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "gone";
+                                type: string;
+                            })[];
+                            redirected: number;
+                        };
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    settingsTypeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        failures: {
+                            outputs: {
+                                attemptsLeft: number;
+                                docId: string;
+                                error: string;
+                                locale: string;
+                                path: string | null;
+                                since: number;
+                                type: string;
+                                /** @enum {string} */
+                                what: "render" | "removal";
+                            }[];
+                            total: number;
+                        };
+                        withheld: {
+                            gone: number;
+                            outputs: ({
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "redirected";
+                                target: string;
+                                type: string;
+                            } | {
+                                docId: string;
+                                filesKept: boolean;
+                                locale: string;
+                                path: string;
+                                /** @enum {string} */
+                                reason: "gone";
+                                type: string;
+                            })[];
+                            redirected: number;
+                        };
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.manage */
             403: {
                 headers: {
                     [name: string]: unknown;

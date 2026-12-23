@@ -361,6 +361,9 @@ export type PublishAllReport = ResponseOf<'publishAllPages', 200>
 /** The static delivery's re-render backlog: `stale` outputs wait, `failed` gave up after every attempt, `unknown` were rendered before their dependencies were recorded. */
 export type StaleStatus = ResponseOf<'pagesStaleStatus', 200>
 
+/** The failed and withheld outputs of one content type. */
+export type TypeStatus = ResponseOf<'pageTypeStatus', 200>
+
 export type RetryStaleReport = ResponseOf<'retryStalePages', 200>
 
 export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
