@@ -47,6 +47,21 @@ describe('useRecordDelete of an entry published in another language', () => {
 
     expect(form.deleteReport.value?.offline).toBe(1)
   })
+
+  it('does not read the language the editor already shows as published', async () => {
+    const { deps, calls } = fakeDeps([])
+    current.deps = deps
+    const editor = boundaryCast<EditorExpose>(JSON.parse(JSON.stringify({ savedStatus: 'published' })), 'json')
+    const form = useRecordDelete({
+      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+    })
+
+    await form.onDelete()
+
+    expect(calls).toEqual([])
+    expect(form.deleteReport.value).toMatchObject({ offline: 1, shownLive: true })
+  })
 })
 
 describe('useRecordDelete of a page whose removal failed', () => {
