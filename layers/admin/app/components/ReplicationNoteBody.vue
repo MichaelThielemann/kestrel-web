@@ -79,6 +79,14 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
     gap: var(--k-space-6);
   }
 
+  &__facts {
+    align-items: baseline;
+
+    @media (max-width: 40rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   &__facts dd {
     display: flex;
     align-items: center;

@@ -73,3 +73,24 @@ test("the history preview shows its loading text above the frame until the page 
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("a long value of a replication note stands below its label on a phone", async ({ page }) => {
+  await page.route("**/admin/replication/status", async (route) => {
+    const response = await route.fetch();
+    const status: unknown = await response.json();
+    const notes = [{ code: "restore-applied", text: "a restore was applied; the database that was there is kept as /srv/data/kestrel.db.before-restore-20261223. This note goes away with the next restart" }];
+    await route.fulfill({ response, json: Object.assign({}, status, { notes }) });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/system?tab=replication");
+  const facts = page.locator(".replication-body__facts");
+  await expect(facts.locator("dd")).toBeVisible();
+
+  const layout = await facts.evaluate((list) => {
+    const label = list.querySelector("dt")!.getBoundingClientRect();
+    const value = list.querySelector("dd")!.getBoundingClientRect();
+    return { below: value.top >= label.bottom - 0.5, share: value.width / list.getBoundingClientRect().width };
+  });
+  expect(layout.below).toBe(true);
+  expect(layout.share).toBeGreaterThan(0.95);
+});
