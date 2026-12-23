@@ -3205,7 +3205,10 @@ when two parts carry different revisions. The new entries are listed together wi
 is on never shows the whole list in between. A use with a `filter` or a compare function has a key of its own from `useId()`,
 since two such uses cannot be told apart by their options, and reads the page data only while hydrating; after a client
 navigation it loads the file. Entries the page carries in another order than the files never count as complete, so the
-file is read before they are arranged anew. `reveal()` reads one part after the other until it meets the entry. On the
+file is read before they are arranged anew. `reveal()` reads one part after the other until it meets the entry. With the
+option `anchor`, `utils/entry-anchor.ts` follows links to entries: it listens to `router.afterEach()`, which also reports
+a navigation to the address the page is on already, and keeps a register of the lists per app and collection, of which
+the first names its elements. On the
 server a list without a limit and with more than 100 entries is logged by `reportLargeList()`; the page is complete, so
 the `x-kestrel-render-problems` header does not count it. Rich text is told from text by its form, because the type-only import leaves no field types
 at run time.
@@ -3240,7 +3243,8 @@ hits of the page's own collection and their number keep it, so a search in the p
 With the `fragment` option, `utils/sync-search-fragment.ts` keeps the term in `#<name>=…` through
 `history.replaceState`, not the router, whose navigation would scroll; `playground/app/pages/search-link.vue` uses it.
 The layer renders no search interface: `playground/app/blocks/Search.vue` and the block of the `create-kestrel`
-template are the same file.
+template are the same file, as are the two components it uses, `SiteButton.vue` and `SiteField.vue` in `app/components`.
+The layer has neither: it ships no look for a site.
 
 ## Layouts
 `[...slug].vue` and `_preview/[key].vue` opt out of Nuxt's route-meta layout (`definePageMeta({ layout:

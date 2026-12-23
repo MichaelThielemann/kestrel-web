@@ -4255,8 +4255,9 @@ export default defineCollectionData(contentTypes, {
   team: {
     fields: ["name", "role", "bio", "photo", "department.name"],
     sort: ["name"],
+    fallback: true,
   },
-  departments: { fields: ["name"], sort: ["name"] },
+  departments: { fields: ["name"], sort: ["name"], fallback: true },
 });
 ```
 
@@ -4270,7 +4271,7 @@ export const preset = definePreset({ modules, …, data });
 
 Pass it to both functions: the first writes the files, the second checks what they make public. The option needs the
 `delivery` feature. The export then writes `_data/team/de.json` and one file per further language beside the pages; the
-Node server answers the same address, and System → Delivery shows the last export as "Data files". The names are checked
+Node server answers the same address, and System → Delivery shows the last export as "Data files of the collections". The names are checked
 against the content types while you type them, and a field that is not named is in no file.
 
 | Option | |
@@ -4328,84 +4329,111 @@ A block that lists, filters and searches, to copy:
 <script setup lang="ts">
 defineBlock({ label: { en: 'Team', de: 'Team' }, icon: 'users', imageSizes: [{ name: 'portrait', width: 320, height: 320, fit: 'cover' }] })
 
+const id = useId()
+const input = useTemplateRef<HTMLInputElement>('input')
+const list = useTemplateRef<HTMLUListElement>('list')
+
 const department = ref('')
 const { items: departments } = useCollectionData('departments')
-const { items, total, status, query, marked, refresh, reveal, showMore } = useCollectionData('team', {
+const { items, total, status, query, marked, markedHtml, anchorOf, refresh, showMore } = useCollectionData('team', {
   filter: (member) => !department.value || member.department?.id === department.value,
+  clearFilter: () => { department.value = '' },
   search: ['name', 'role', 'bio'],
   limit: 12,
+  anchor: 'team-{id}',
 })
+const failed = computed(() => status.value === 'error' || status.value === 'unavailable')
 
-async function follow(hash: string) {
-  const member = /^#team-(.+)$/.exec(hash)?.[1]
-  if (!member || !(await reveal(member))) return
-  await nextTick()
-  const entry = document.getElementById(`team-${member}`)
-  entry?.scrollIntoView()
-  entry?.focus({ preventScroll: true })
+function typed(event: Event) {
+  if (event.target instanceof HTMLInputElement) query.value = event.target.value
 }
 
-const router = useRouter()
-let stop: (() => void) | undefined
-onMounted(() => { stop = watch(() => router.currentRoute.value.hash, (hash) => void follow(hash), { immediate: true }) })
-onUnmounted(() => stop?.())
+async function more() {
+  if (status.value === 'loading') return
+  const first = items.value.length
+  if (first === 0) input.value?.focus()
+  const focused = document.activeElement
+  await (failed.value ? refresh() : showMore())
+  await nextTick()
+  if (first === 0 || (document.activeElement !== focused && document.activeElement !== document.body)) return
+  const next = list.value?.children[first] ?? (failed.value ? null : input.value)
+  if (next instanceof HTMLElement) next.focus()
+}
 </script>
 
 <template>
-  <section>
-    <form role="search" @submit.prevent>
-      <label>Search <input v-model="query" type="search"></label>
+  <section class="team">
+    <h2 :id="`${id}-heading`">Team</h2>
+    <form role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
+      <label>Search <input ref="input" :value="query" type="search" autocomplete="off" @input="typed"></label>
       <label>Department
         <select v-model="department">
           <option value="">All</option>
-          <option v-for="entry in departments" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
+          <option v-for="entry in departments" :key="entry.id" :value="entry.id" :lang="entry._lang?.name">{{ entry.name }}</option>
         </select>
       </label>
     </form>
-    <p role="status">
+    <p role="status" data-kestrel-search="off">
       <template v-if="status === 'loading'">Loading …</template>
-      <template v-else-if="status === 'unavailable'">The list is not available right now.</template>
-      <template v-else-if="status === 'ready'">{{ total }} people</template>
+      <template v-else-if="!failed">{{ total }} people</template>
     </p>
-    <p v-if="status === 'error'" role="alert">
-      The list could not be loaded. <button type="button" @click="refresh">Load again</button>
-    </p>
-    <ul>
-      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id" tabindex="-1">
+    <ul v-if="items.length" ref="list">
+      <li v-for="member in items" :id="anchorOf(member)" :key="member.id" tabindex="-1">
         <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" />
         <h3>
           <template v-for="(part, index) in marked(member, 'name')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
         </h3>
-        <KestrelRichtext :html="member.bio" />
+        <KestrelRichtext v-if="member.bio" :lang="member._lang?.bio" :html="markedHtml(member, 'bio')" />
       </li>
     </ul>
-    <button v-if="items.length < total" type="button" @click="showMore">Show more</button>
+    <p v-if="failed" role="alert">{{ items.length ? 'The list could not be loaded completely.' : 'The list could not be loaded.' }}</p>
+    <button v-if="failed || items.length < total" type="button" :aria-disabled="status === 'loading' || undefined" @click="more">
+      {{ status === 'loading' ? 'Loading …' : failed ? 'Try again' : 'Show more' }}
+    </button>
+    <noscript v-if="items.length < total">Without JavaScript the list shows only the first entries.</noscript>
   </section>
 </template>
+
+<style>
+@media (scripting: none) {
+  .team form,
+  .team button { display: none; }
+}
+</style>
 ```
 
-`playground/app/blocks/TeamList.vue` is the same block with styles and texts in two languages.
+One button loads more and tries again, below the list: it keeps the focus while it loads and when that fails, and the
+first new entry gets it afterwards. After a failed search the field gets it, since nobody is listed then. The number carries
+`data-kestrel-search="off"`, so the site search does not find the page by it.
+
+`playground/app/blocks/TeamList.vue` is the same block with styles and texts in two languages; its button and fields are
+`SiteButton.vue` and `SiteField.vue` in `playground/app/components`, which the search block uses, too.
 
 | Returned | |
 |---|---|
 | `items`, `item`, `total` | the listed entries, the first of them, and how many `filter` and `query` leave |
-| `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails |
+| `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails; for a query or a filter whose entries could not be loaded it is empty, so nobody looks like an answer to it. A file the list only wanted in the background fails without a word |
 | `error` | why loading failed |
-| `refresh()` | reads the files again: after an error, or to follow a change while the page is open |
-| `showMore()` | lists the next `limit` entries |
+| `refresh()` | reads the files again: after an error, or to follow a change while the page is open. When that fails, `status` is `error` and the list stays |
+| `showMore()` | lists the next `limit` entries. The promise of both resolves once the entries are listed, or once loading them failed |
 | `reveal(id)` | shows the list up to an entry and loads what that needs; resolves to `false` when the list has no such entry, also because `filter` or `query` leaves it out |
 | `query` | the words to look up in the texts `search` names, from two characters; matching and ranking are those of the site search, the first text counts most |
 | `marked(item, 'name')` | a text in segments `{ text, match }`, for `<mark>`; a rich text comes without its markup |
+| `markedHtml(item, 'bio')` | a rich text with its markup and what `query` found in `<mark>`, for `<KestrelRichtext>` |
+| `anchorOf(item)` | the `id` for the element of an entry, with the option `anchor` |
 
 | Option | |
 |---|---|
 | `filter` | `(item) => boolean`; a change of a ref it reads lists again from the first entries |
+| `clearFilter` | empties what `filter` reads; called when a link leads to an entry the filter leaves out |
 | `sort` | a field, `'-field'` for descending, a ref to one of these, or `(a, b) => number`; without it, or with `''`, the order of `shared/data.ts` |
 | `limit` | entries listed at first and added by `showMore()`; without it all |
 | `search` | the text and rich text fields for `query`; `'department.name'` for one of a referenced entry |
+| `anchor` | the id of an entry's element, such as `'team-{id}'`: the list then follows links to its entries, see below |
 | `locale` | the language, the one of the page by default |
 
-The type of an entry is `CollectionDataItem<'team'>`, for a prop of a component of yours.
+With `fallback` in `shared/data.ts`, `_lang` of an entry names the language of each field the default language filled, such
+as `{ bio: 'de' }`; put it into the `lang` attribute, as above. The type of an entry is `CollectionDataItem<'team'>`, for a prop of a component of yours.
 
 **What a page loads.** The entries are in the HTML the server renders, so the list works without JavaScript and is there
 for search engines, and a page that lists entries is exported again when one of them changes. With `limit: 12` the HTML
@@ -4417,9 +4445,18 @@ name of the page: set one there. The words of a
 query are not sent anywhere, and MiniSearch, the matching library, is loaded with the first of them.
 
 **A link to an entry.** An address such as `/team#team-3f2a…`, the one a hit of the site search opens with `anchor`, names an
-element that exists only while the entry is listed. `follow()` in the example watches the fragment of the address, on load
-and on every change, lists the entry with `reveal()` and moves the focus there. Without JavaScript only the entries in the
-HTML can be reached that way.
+element that exists only while the entry is listed. With the option `anchor: 'team-{id}'`, the same as in `search.anchor` of
+`shared/data.ts`, and `:id="anchorOf(member)"` on the element, the list follows such an address: on load, when it
+changes, and when the same link is followed again. It lists the entry, scrolls to it and moves the focus there; style `:focus`
+of the element to show which one is meant. A query or a filter that leaves the entry out is emptied, the filter by your
+`clearFilter`. Where a page has two lists of the collection, only the first one names its elements and follows, so that no id
+is there twice. Without JavaScript only the entries in the HTML can be reached that way.
+
+A header that stays at the top while the page scrolls would cover the entry. Tell the browser its height:
+
+```css
+html { scroll-padding-top: 5rem; }
+```
 
 ### Forwarding paths to the origin
 
@@ -4528,8 +4565,8 @@ takes it out of search engines; a block that repeats other pages' teasers carrie
 files of the collection, and the search reads them after it: their texts are not written twice. A hit opens the page the
 entry has of its own (`pageField`), else the page that lists the entries (`page`), at the element `anchor` names. An entry
 is no hit without a title, and none while the page it would open is not in the index file, because it is not published
-or set to `noindex`. When the list starts with a part of its entries, let the block follow the address as in "A link to an
-entry", or the hit opens the top of the page. A page that lists an entry holds its words too; it is left out of the hits
+or set to `noindex`. When the list starts with a part of its entries, give it the option `anchor` ("A link to an
+entry"), or the hit opens the top of the page. A page that lists an entry holds its words too; it is left out of the hits
 when the entries it lists hold all that was found on it, unless a word is in its title or description. Among the hits of
 its own collection it stays, so the numbers of the collections can add up to more than `totalOfAll`.
 
@@ -4549,9 +4586,10 @@ const { query, status, total, totalOfAll, hits, collections, collection, searche
 - `query` is shared by every user of the composable and survives a client-side navigation.
 - `status` is `idle` (no search, and always on the server), `loading`, `ready`, `unavailable` (no file, or one of
   another version) or `error` (the file could not be fetched; `retry()` asks again).
-- `hits` holds `{ key, url, collection, title, excerpt, score }`, best first, `limit` at a time; `showMore()` adds as many
+- `hits` holds `{ key, url, collection, title, excerpt, lang, score }`, best first, `limit` at a time; `showMore()` adds as many
   again and `total` counts all of them. Use `key` as the `:key` of a list. `title` and `excerpt` are lists of `{ text, match }`: render each `text` as text, with
-  `<mark>` around a match. Do not render them as HTML.
+  `<mark>` around a match. Do not render them as HTML. `lang.title` and `lang.excerpt` name the language of an entry's texts
+  that the default language filled, for the `lang` attribute.
 - `collections` holds `{ name, label, count }` for every collection the file names, `count` being its hits; `collection`
   on a hit is its `{ name, label }`, or `null` where the file names none. Set `collection.value = 'blog'` to narrow `hits`
   and `total` to one, and `null` for all of them. The counts and `totalOfAll` do not follow the choice, so a filter can
@@ -4608,8 +4646,9 @@ different words are looked up. A page set to `noindex` is not in the file, so it
 **The search block.** `create-kestrel` writes `app/blocks/Search.vue` into a project with `delivery`: a labelled search
 field, the number of hits, the hits as a list of links (with the path where two have the same title) and a button for
 more; the number is also announced to screen readers. Where the hits come from several collections, each says from which
-one, and radio buttons above the list narrow them: "All (12)", "Pages (8)", "Blog (4)". An editor can hide them in the
-block. It is a file of your project like any other block, so a later change to the starter's block does not reach it. Its texts are
+one, and radio buttons above the list narrow them: "All (12)", "Pages (8)", "Blog (4)". An editor can turn them off in the
+block. Its button and its field are components of their own, `app/components/SiteButton.vue` and `SiteField.vue`. All three are
+files of your project, so a later change to the starter's block does not reach them. Its texts are
 site texts ("The site's own frame texts", §5). While `incomplete`, it says so beside the number and offers to try again.
 
 ### A rate limit of your own

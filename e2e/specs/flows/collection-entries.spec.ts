@@ -52,6 +52,27 @@ test("an entry without a page is found by the site search, which leads to it bey
     await expect(page.locator(`#${last}`)).toBeFocused();
     await expect(page.locator(`#${last}`)).toBeInViewport();
 
+    const own = page.getByRole("searchbox", { name: "Name, Aufgabe oder Text" });
+    await own.fill("Anna");
+    await expect(page.locator(".block-team li")).toHaveCount(1);
+    await page.getByRole("link", { name: "Zoe Beispiel" }).click();
+    await expect(page.locator(`#${last}`)).toBeFocused();
+    await expect(own).toHaveValue("");
+
+    await page.goto("about:blank");
+    await page.route("**/_data/**", (route) => route.fulfill({ status: 404, body: "" }));
+    await page.goto("/team");
+    await expect(page.locator(".block-team").getByRole("status")).toHaveText(`${NAMES.length} Personen`);
+    await page.getByRole("button", { name: "Weitere anzeigen" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Die Liste konnte nicht vollständig geladen werden.");
+    const again = page.getByRole("button", { name: "Erneut versuchen" });
+    await expect(again).toBeFocused();
+    expect(await violations(page)).toEqual([]);
+    await page.unroute("**/_data/**");
+    await again.click();
+    await expect(page.locator(".block-team li").nth(6)).toBeFocused();
+    await expect(page.locator(".block-team li")).toHaveCount(NAMES.length);
+
     await page.goto("about:blank");
     await page.goto(`/team#${last}`);
     await expect(page.locator(`#${last}`)).toBeFocused();

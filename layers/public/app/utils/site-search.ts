@@ -22,6 +22,8 @@ export interface SiteSearchHit {
   collection: SiteSearchCollection | null
   title: SearchSegment[]
   excerpt: SearchSegment[]
+  /** The language of the title and of the excerpt where it is another than the one searched, for their `lang` attribute. */
+  lang: { title?: string, excerpt?: string }
   score: number
 }
 
@@ -34,6 +36,7 @@ export interface SiteSearchEntry {
   description: string
   headings: string[]
   text: string
+  lang?: { title?: string, text?: string }
 }
 
 /** What a search index file holds. */
@@ -330,15 +333,23 @@ export function markTerms(index: SiteSearchIndex, text: string, terms: ReadonlyS
   return segments(text, matchedSpans(index, text, terms), 0, text.length)
 }
 
+const MARKUP = /(<(?:"[^"]*"|'[^']*'|[^'">])*>|&[^\s;&]{1,31};)/
+
+/** The rich text `html` with the words among `terms` in `<mark>`. It is as safe as `html` was: only text outside of tags is touched. */
+export function markHtml(index: SiteSearchIndex, html: string, terms: ReadonlySet<string>): string {
+  return html.split(MARKUP).map((part, position) => (position % 2 === 1 ? part : markTerms(index, part, terms).map(({ text, match }) => (match ? `<mark>${text}</mark>` : text)).join(''))).join('')
+}
+
 /** A match as the segments a page renders: the title and an excerpt of about `excerptLength` characters. */
 export function siteSearchHit(index: SiteSearchIndex, match: SiteSearchMatch, excerptLength: number): SiteSearchHit {
-  const { title, url, key = url, collection = null } = match.entry
+  const { title, url, key = url, collection = null, lang } = match.entry
   return {
     key,
     url,
     collection,
     title: markTerms(index, title, match.terms),
     excerpt: excerptOf(index, match, excerptLength),
+    lang: { ...(lang?.title && { title: lang.title }), ...(lang?.text && { excerpt: lang.text }) },
     score: match.score,
   }
 }

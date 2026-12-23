@@ -111,7 +111,7 @@ describe('useCollectionData', () => {
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     expect(list.error.value?.message).toContain('HTTP 503')
     answer = files(PEOPLE)
-    list.refresh()
+    void list.refresh()
     await ready(list)
     expect(names(list)).toHaveLength(5)
   })
@@ -121,7 +121,7 @@ describe('useCollectionData', () => {
     const { list } = await mount({ limit: 2, search: ['name'] })
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     answer = files(PEOPLE)
-    list.showMore()
+    void list.showMore()
     await ready(list)
     expect([names(list).length, list.error.value]).toEqual([4, null])
     list.query.value = 'Ada'
@@ -132,10 +132,10 @@ describe('useCollectionData', () => {
   it('reads the files again on refresh() although nothing failed, and keeps the list meanwhile', async () => {
     const { list } = await mount({ limit: 2 })
     await ready(list)
-    list.showMore()
+    void list.showMore()
     await ready(list)
     answer = files(PEOPLE.slice(1), PEOPLE.length, 'r2')
-    list.refresh()
+    void list.refresh()
     expect([list.status.value, names(list)]).toEqual(['loading', ['Ada', 'Ben', 'Cem', 'Dora']])
     await ready(list)
     expect([names(list), list.total.value]).toEqual([['Ben', 'Cem', 'Dora', 'Emil'], 4])
@@ -148,12 +148,12 @@ describe('useCollectionData', () => {
       const { list } = await mount()
       await ready(list)
       answer = fail
-      list.refresh()
+      void list.refresh()
       await vi.waitFor(() => expect(list.status.value).toBe('error'))
       expect([names(list).length, list.total.value]).toEqual([5, 5])
       expect(list.error.value?.message).toMatch(/HTTP 503|offline/)
       answer = files(PEOPLE.slice(1), PEOPLE.length, 'r2')
-      list.refresh()
+      void list.refresh()
       await ready(list)
       expect([names(list).length, list.error.value]).toEqual([4, null])
     }
@@ -165,7 +165,7 @@ describe('useCollectionData', () => {
     await ready(list)
     const next = files(PEOPLE, 2, 'r2')
     answer = (url) => (partOf(url) === 2 ? code(503)() : next(url))
-    list.refresh()
+    void list.refresh()
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     expect([names(list).length, list.error.value?.message]).toEqual([5, expect.stringContaining('HTTP 503')])
   })
@@ -190,7 +190,7 @@ describe('useCollectionData', () => {
     const seen: string[][] = []
     const stop = watch(list.items, () => seen.push(names(list)))
     answer = files([person('Adam', 'sales'), ...PEOPLE], PEOPLE.length + 1, 'r2')
-    list.refresh()
+    void list.refresh()
     await vi.waitFor(() => expect(names(list)).toHaveLength(2))
     stop()
     expect(seen).toEqual([['Ada', 'Adam']])
@@ -202,12 +202,12 @@ describe('useCollectionData', () => {
     await ready(list)
     expect([names(list), list.total.value]).toEqual([['Ada', 'Ben'], 5])
     expect(requests.map(({ url }) => partOf(url))).toEqual([1])
-    list.showMore()
+    void list.showMore()
     await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora']))
     expect(requests.map(({ url }) => partOf(url))).toEqual([1, 2])
-    list.showMore()
+    void list.showMore()
     await vi.waitFor(() => expect(names(list)).toHaveLength(5))
-    list.showMore()
+    void list.showMore()
     await ready(list)
     expect(names(list)).toHaveLength(5)
   })
@@ -217,11 +217,11 @@ describe('useCollectionData', () => {
     const { list } = await mount({ limit: 2 })
     await ready(list)
     answer = code(503)
-    list.showMore()
+    void list.showMore()
     await vi.waitFor(() => expect(list.status.value).toBe('error'))
     expect(names(list)).toEqual(['Ada', 'Ben'])
     answer = files(PEOPLE, 2)
-    list.refresh()
+    void list.refresh()
     await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora']))
     expect(list.status.value).toBe('ready')
   })
@@ -232,7 +232,7 @@ describe('useCollectionData', () => {
     const { list } = await mount({ limit: 1, filter: (member) => !role.value || member.role === role.value })
     await ready(list)
     await vi.waitFor(() => expect(list.total.value).toBe(5))
-    list.showMore()
+    void list.showMore()
     expect(names(list)).toEqual(['Ada', 'Ben'])
     role.value = 'build'
     await vi.waitFor(() => expect(names(list)).toEqual(['Ben']))
@@ -272,7 +272,7 @@ describe('useCollectionData', () => {
     const order = ref<'-name' | undefined>()
     const { list } = await mount({ sort: order, limit: 2 })
     await ready(list)
-    list.showMore()
+    void list.showMore()
     await vi.waitFor(() => expect(names(list)).toHaveLength(4))
     order.value = '-name'
     await vi.waitFor(() => expect(names(list)).toEqual(['Emil', 'Dora']))
@@ -347,6 +347,51 @@ describe('useCollectionData', () => {
     expect(names(list)).toEqual(['Zoe', 'Ada'])
   })
 
+  it('marks what a query found inside the rich text of an entry', async () => {
+    const { list } = await mount({ search: ['bio'] })
+    await ready(list)
+    const ben = (): Member => list.items.value.find((member) => member.name === 'Ben')!
+    expect(list.markedHtml(ben(), 'bio')).toBe('<p>Baut <em>Brücken</em></p>')
+    list.query.value = 'Brücke'
+    await vi.waitFor(() => expect(names(list)).toEqual(['Ben']))
+    expect(list.markedHtml(ben(), 'bio')).toBe('<p>Baut <em><mark>Brücken</mark></em></p>')
+  })
+
+  describe('with an anchor', () => {
+    const anchored = (list: CollectionDataResult<Member>) => list.items.value.map((member) => list.anchorOf(member))
+
+    it('names the elements of the first list of a page, and of the next one once the first is gone', async () => {
+      const first = await mount({ anchor: 'team-{id}', limit: 2 })
+      const second = await mount({ anchor: 'team-{id}', limit: 2 })
+      const other = await mount({ limit: 2 })
+      for (const { list } of [first, second, other]) await ready(list)
+      expect([first, second, other].map(({ list }) => anchored(list))).toEqual([['team-ada', 'team-ben'], [undefined, undefined], [undefined, undefined]])
+      first.unmount()
+      expect(anchored(second.list)).toEqual(['team-ada', 'team-ben'])
+    })
+
+    it('shows the entry an address names, and clears a query and a filter that leave it out, but not for an entry that is not there', async () => {
+      const role = ref('build')
+      const { list } = await mount({ anchor: 'team-{id}', limit: 1, search: ['name'], filter: (member) => !role.value || member.role === role.value, clearFilter: () => { role.value = '' } })
+      await ready(list)
+      await vi.waitFor(() => expect(list.total.value).toBe(2))
+      await useRouter().push('/#team-dora')
+      await vi.waitFor(() => expect(names(list)).toEqual(['Ben', 'Dora']))
+      await useRouter().push('/#team-nobody')
+      await useRouter().push('/#other')
+      await quiet()
+      expect(role.value).toBe('build')
+      await useRouter().push('/#team-cem')
+      await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem']))
+      role.value = 'build'
+      list.query.value = 'Ben'
+      await vi.waitFor(() => expect(names(list)).toEqual(['Ben']))
+      await useRouter().push('/#team-cem')
+      await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem']))
+      expect([role.value, list.query.value]).toEqual(['', ''])
+    })
+  })
+
   it('searches only what the filter leaves', async () => {
     const role = ref('design')
     const { list } = await mount({ search: ['name'], filter: (member) => member.role === role.value })
@@ -388,7 +433,7 @@ describe('useCollectionData', () => {
       expect([list.status.value, names(list), list.total.value]).toEqual(['ready', ['Ada', 'Ben'], 5])
       await quiet()
       expect(requests).toEqual([])
-      list.showMore()
+      void list.showMore()
       await vi.waitFor(() => expect(names(list)).toEqual(['Ada', 'Ben', 'Cem', 'Dora']))
       expect(requests).toHaveLength(1)
     })
@@ -411,6 +456,33 @@ describe('useCollectionData', () => {
       list.query.value = 'Emil'
       await vi.waitFor(() => expect(names(list)).toEqual(['Emil']))
       expect(requests).toEqual([])
+    })
+
+    it('says nothing when the file it wants in the background is not there, and says so once more is asked for', async () => {
+      const locale = ownLocale()
+      answer = code(404)
+      const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), { locale, limit: 2, search: ['name'] })
+      list.query.value = 'x'
+      await quiet()
+      expect([list.status.value, names(list)]).toEqual(['ready', ['Ada', 'Ben']])
+      await list.showMore()
+      expect([list.status.value, names(list), list.total.value]).toEqual(['unavailable', ['Ada', 'Ben'], 5])
+      answer = files(PEOPLE)
+      await list.refresh()
+      expect([list.status.value, names(list)]).toEqual(['ready', ['Ada', 'Ben', 'Cem', 'Dora']])
+    })
+
+    it('lists nobody for a query whose entries could not be loaded, and the entries of before without it', async () => {
+      for (const respond of [code(503), code(404)]) {
+        const locale = ownLocale()
+        answer = respond
+        const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), { locale, limit: 2, search: ['name'] })
+        list.query.value = 'Ada'
+        await vi.waitFor(() => expect(['error', 'unavailable']).toContain(list.status.value))
+        expect([names(list), list.total.value]).toEqual([[], 0])
+        list.query.value = ''
+        await vi.waitFor(() => expect([names(list), list.total.value]).toEqual([['Ada', 'Ben'], 5]))
+      }
     })
 
     it('loads the file for a search in a list the page carries in part', async () => {

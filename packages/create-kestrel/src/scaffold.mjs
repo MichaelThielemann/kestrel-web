@@ -6,7 +6,7 @@ import { envFile, renderTemplate, templateValues } from "./render.mjs";
 
 const ENV_FILE = ".env";
 const OWNER_ONLY = 0o600;
-const FEATURE_FILES = { "app/blocks/Search.vue": "delivery" };
+const FEATURE_FILES = { "app/blocks/Search.vue": "delivery", "app/components/SiteButton.vue": "delivery", "app/components/SiteField.vue": "delivery" };
 
 export function readVersions(packageRoot) {
   const parsed = JSON.parse(readFileSync(join(packageRoot, "versions.json"), "utf8"));

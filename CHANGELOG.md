@@ -642,12 +642,12 @@
   not read through the API, unless `confirmPublic` names it, and for a hand-written module list whose `liveWhen` leaves out
   a condition of `where` (`preset/data-where-differs`); the upgrade rule `preset/data-public-beyond-grants`
   (information) lists what was confirmed. The Node server answers `GET /_data/:collection/:file`, and System →
-  Delivery shows the export as "Data files". A host needs a rule for `/_data/`. Off until a collection is named. See
+  Delivery shows the export as "Data files of the collections". A host needs a rule for `/_data/`. Off until a collection is named. See
   "Collections as data files" in the consumer guide.
 - `useCollectionData('team')` in the public layer lists the entries of a collection from its data files, typed by
   `shared/data.ts`, without `await` and without a request to the API: `items`, `item`, `total`, `status`, `error`,
-  `refresh()`, `showMore()`, `reveal()`, `query` and `marked()`, with the options `filter`, `sort`, `limit`, `search` and
-  `locale`. The first entries are in the HTML; the browser loads a file only when more is needed. The server log warns when
+  `refresh()`, `showMore()`, `reveal()`, `query`, `marked()`, `markedHtml()` and `anchorOf()`, with the options `filter`,
+  `clearFilter`, `sort`, `limit`, `search`, `anchor` and `locale`. With `anchor` the list follows links to its entries. The first entries are in the HTML; the browser loads a file only when more is needed. The server log warns when
   a list without a `limit` puts more than 100 entries into a page. `#kestrel/consumer-data` resolves to
   `shared/data.ts`. See "Listing and searching a collection" in the consumer guide.
 - With `search` and hits from more than one collection, each has a name visitors read beside the hits, in every language
@@ -665,13 +665,14 @@
   `minisearch`, which only a site that searches loads. See "Site search" in the consumer guide.
 - The site search tells hits by their collection: `useSiteSearch()` returns `collections` with the number of hits of each
   one, `collection` to narrow the hits to one (also an option, for a search in one collection alone), `totalOfAll`, and on
-  each hit its `collection` and a `key`. The search block shows the collection on each hit and radio buttons with the
-  numbers above the list; an editor can hide them. New site texts: `searchFilter`, `searchAll`, `searchEmptyCollection`.
+  each hit its `collection`, a `key` and `lang`. The search block shows the collection on each hit and radio buttons with the
+  numbers above the list; an editor can turn them off. New site texts: `searchFilter`, `searchAll`, `searchEmptyCollection`.
 - Entries of a collection without pages are hits of the site search when `shared/data.ts` names their `search`: a hit opens
   the page of the entry or its place in the list that shows it. `incomplete` says that a data file is missing;
   `retry()` fetches it again, and the search block offers that. A page that only repeats an entry that was found is no
   hit beside it, but stays one in its own collection. New site text: `searchIncomplete`; `searchPartial` now reads "No result contains all the words."
-- `create-kestrel` writes a search block, `app/blocks/Search.vue`, into a project with `delivery`, and the site texts
+- `create-kestrel` writes a search block, `app/blocks/Search.vue`, with its components `app/components/SiteButton.vue` and
+  `SiteField.vue`, into a project with `delivery`, and the site texts
   gain `searchLabel`, `searchMore`, `searchLoading`, `searchEmpty`, `searchResults`, `searchResultsOne`,
   `searchPartial`, `searchHint`, `searchError`, `searchRetry`, `searchUnavailable` and `searchNoScript`.
 - The media library shows the progress of the listed images that are still being rendered, in the grid and in the table,

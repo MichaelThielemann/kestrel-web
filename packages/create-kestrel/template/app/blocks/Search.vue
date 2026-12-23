@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const props = defineProps({
-  hideFilter: booleanField({ label: { en: 'Hide the filter by kind of result', de: 'Filter nach Art der Ergebnisse ausblenden' } }),
+  filterByCollection: booleanField({ default: true, label: { en: 'Filter by collection', de: 'Filter nach Sammlung' } }),
 })
 defineBlock({
   label: { en: 'Search', de: 'Suche' },
@@ -14,7 +14,7 @@ const QUERY_SHOWN_CHARACTERS = 60
 const locale = useSiteLocale()
 const texts = useSiteTexts(locale)
 const choice = useState<string | null>('site-search-collection', () => null)
-const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, incomplete, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.hideFilter ? {} : { collection: choice })
+const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, incomplete, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.filterByCollection ? { collection: choice } : {})
 
 const fieldId = `site-search-${useId()}`
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -39,7 +39,7 @@ let hintTimer: ReturnType<typeof setTimeout> | undefined
 const chosen = computed(() => collections.value.find(({ name }) => name === collection.value))
 const filter = computed(() => {
   const found = collections.value.filter(({ name, count }) => count > 0 || name === collection.value)
-  if (props.hideFilter || totalOfAll.value === 0 || (found.length < 2 && collection.value === null)) return []
+  if (!props.filterByCollection || totalOfAll.value === 0 || (found.length < 2 && collection.value === null)) return []
   const all = { name: '', label: texts.text('searchAll'), count: totalOfAll.value, lang: texts.lang('searchAll') }
   return [all, ...found.map((option) => ({ ...option, lang: undefined }))]
 })
@@ -120,8 +120,9 @@ async function more(): Promise<void> {
 <template>
   <section class="block-search">
     <form role="search" class="block-search__form" @submit.prevent="searchNow">
-      <label :for="fieldId" :lang="texts.lang('searchLabel')">{{ texts.text('searchLabel') }}</label>
-      <input :id="fieldId" ref="input" :value="query" type="search" autocomplete="off" enterkeyhint="search" @input="typed" @focus="warm">
+      <SiteField :input-id="fieldId" :label="texts.text('searchLabel')" :label-lang="texts.lang('searchLabel')">
+        <input :id="fieldId" ref="input" :value="query" type="search" autocomplete="off" enterkeyhint="search" @input="typed" @focus="warm">
+      </SiteField>
     </form>
 
     <noscript :lang="texts.lang('searchNoScript')">{{ texts.text('searchNoScript') }}</noscript>
@@ -133,11 +134,11 @@ async function more(): Promise<void> {
       <template v-for="(line, index) in lines" :key="line.key">{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template>
     </p>
 
-    <button v-if="status === 'ready' && incomplete" type="button" class="block-search__button" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</button>
+    <SiteButton v-if="status === 'ready' && incomplete" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
 
     <div v-if="status === 'error'" class="block-search__error" role="alert">
       <p :lang="texts.lang('searchError')">{{ texts.text('searchError') }}</p>
-      <button type="button" class="block-search__button" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</button>
+      <SiteButton :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
     </div>
 
     <fieldset v-if="filter.length" class="block-search__filter">
@@ -150,19 +151,19 @@ async function more(): Promise<void> {
 
     <ol v-if="hits.length" ref="list" role="list" class="block-search__hits">
       <li v-for="hit in hits" :key="hit.key">
-        <NuxtLink :to="hit.url" :prefetch="false" class="block-search__link">
+        <NuxtLink :to="hit.url" :prefetch="false" class="block-search__link" :lang="hit.lang.title">
           <template v-for="(segment, index) in hit.title" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template>
           <template v-if="!hit.title.length">{{ hit.url }}</template>
         </NuxtLink>
         <p v-if="hit.collection && collections.length > 1" class="block-search__collection">{{ hit.collection.label }}</p>
         <p v-if="sharedTitles.has(hit.key)" class="block-search__path">{{ hit.url.split('#')[0] }}</p>
-        <p v-if="hit.excerpt.length" class="block-search__excerpt">
+        <p v-if="hit.excerpt.length" class="block-search__excerpt" :lang="hit.lang.excerpt">
           <template v-for="(segment, index) in hit.excerpt" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><span v-else>{{ segment.text }}</span></template>
         </p>
       </li>
     </ol>
 
-    <button v-if="hits.length < total" type="button" class="block-search__button" :lang="texts.lang('searchMore')" @click="more">{{ texts.text('searchMore') }}</button>
+    <SiteButton v-if="hits.length < total" :lang="texts.lang('searchMore')" @click="more">{{ texts.text('searchMore') }}</SiteButton>
   </section>
 </template>
 
@@ -179,37 +180,10 @@ async function more(): Promise<void> {
     margin: 0;
   }
   &__form {
-    display: grid;
-    gap: var(--space-2);
     margin: 0;
 
-    label {
-      font-weight: var(--weight-bold);
-    }
-    input {
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 2.75rem;
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-text-muted);
-      border-radius: var(--radius-md);
-      background: transparent;
-      color: inherit;
-      font: inherit;
-    }
-    input::-webkit-search-cancel-button {
-      appearance: none;
-      width: 1.5rem;
-      height: 1.5rem;
-      cursor: pointer;
-      background:
-        linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
-        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
-
-      @media (forced-colors: active) {
-        forced-color-adjust: none;
-        color: FieldText;
-      }
+    @media (scripting: none) {
+      display: none;
     }
   }
   &__count span {
@@ -228,17 +202,6 @@ async function more(): Promise<void> {
     justify-items: start;
     gap: var(--space-3);
     color: var(--color-danger);
-  }
-  &__button {
-    justify-self: start;
-    min-height: 2.5rem;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-accent);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--color-accent);
-    font: inherit;
-    cursor: pointer;
   }
   &__filter {
     display: flex;
@@ -344,8 +307,6 @@ async function more(): Promise<void> {
       color: MarkText;
     }
   }
-  &__form input:focus-visible,
-  &__button:focus-visible,
   &__link:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;

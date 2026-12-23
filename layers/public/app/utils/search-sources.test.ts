@@ -59,6 +59,14 @@ describe('sourceEntries', () => {
     expect(entriesOf([person('ada')], { page: undefined })).toEqual([])
   })
 
+  it('tells the language of a title and of texts that stand in for a missing translation, but not of texts in several', () => {
+    const lang = (fields: Record<string, unknown>) => entriesOf([person('ada', { role: 'Planung', ...fields })])[0]?.lang
+    expect(lang({})).toBeUndefined()
+    expect(lang({ _lang: { name: 'de', role: 'de' } })).toEqual({ title: 'de', text: 'de' })
+    expect(lang({ _lang: { role: 'de' }, department: { id: 'd', name: 'Tiefbau', _lang: { name: 'de' } } })).toEqual({ text: 'de' })
+    expect(lang({ _lang: { role: 'de' }, department: { id: 'd', name: 'Civil engineering' } })).toBeUndefined()
+  })
+
   it('names an entry of a collection that is a single by the label, and skips texts of a kind it does not know', () => {
     expect(entriesOf([person('hours', { role: 'Mo bis Fr' })], { title: undefined, text: [{ path: 'role', kind: 'text' }, { path: 'bio', kind: 'markdown' }] })).toMatchObject([{ title: 'Team', text: 'Mo bis Fr' }])
     expect(entriesOf([person('ada')], { title: { path: 'name', kind: 'markdown' } })).toEqual([])

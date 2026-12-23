@@ -79,10 +79,10 @@ describe('exportLines', () => {
     const publishing = { ...noLlmsFull, data: true }
     const of = (data: StaleStatus['exports']['data'], catalog = en) => exportLines(tFor(catalog), exports({ data }), format, publishing)[1]
     expect(exportLines(tFor(en), exports({ data: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
-    expect(of(null)).toEqual({ id: 'data', name: 'Data files', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
+    expect(of(null)).toEqual({ id: 'data', name: 'Data files of the collections', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
     expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
     expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'team: blobstore unavailable', hint: 'The site shows the last successful export; without one the entries are missing. Retried automatically.' })
-    expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false }, de)).toMatchObject({ name: 'Datendateien', hint: 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.' })
+    expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false }, de)).toMatchObject({ name: 'Datendateien der Sammlungen', hint: 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.' })
   })
 
   it('says under a failure that it is retried, and what visitors find only for the search', () => {

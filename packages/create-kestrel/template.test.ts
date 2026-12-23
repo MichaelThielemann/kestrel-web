@@ -103,6 +103,8 @@ describe("projectFiles", () => {
       "app/blocks/Hero.vue",
       "app/blocks/Prose.vue",
       "app/blocks/Search.vue",
+      "app/components/SiteButton.vue",
+      "app/components/SiteField.vue",
       "kestrel.config.ts",
       "nuxt.config.ts",
       "package.json",
@@ -130,9 +132,12 @@ describe("projectFiles", () => {
     }
   });
 
-  it("writes the search block only for a site with static delivery, which writes the file it searches", () => {
-    expect(files({ features: ["sanitizeSvg", "delivery"] }).has("app/blocks/Search.vue")).toBe(true);
-    expect(files({ features: ["sanitizeSvg", "links"] }).has("app/blocks/Search.vue")).toBe(false);
+  const SEARCH_FILES = ["app/blocks/Search.vue", "app/components/SiteButton.vue", "app/components/SiteField.vue"];
+
+  it("writes the search block and its components only for a site with static delivery, which writes the file it searches", () => {
+    const written = (features: string[]) => SEARCH_FILES.map((path) => files({ features }).has(path));
+    expect(written(["sanitizeSvg", "delivery"])).toEqual([true, true, true]);
+    expect(written(["sanitizeSvg", "links"])).toEqual([false, false, false]);
   });
 
   it("turns the search on in the preset only for a site with static delivery", () => {
@@ -140,9 +145,8 @@ describe("projectFiles", () => {
     expect(text(files({ features: ["sanitizeSvg", "links"] }), "kestrel.config.ts")).not.toContain("search:");
   });
 
-  it("uses the same search block as the playground", () => {
-    const playground = readFileSync(new URL("../../playground/app/blocks/Search.vue", import.meta.url), "utf8");
-    expect(text(files({}), "app/blocks/Search.vue")).toBe(playground);
+  it.each(SEARCH_FILES)("uses the same %s as the playground", (path) => {
+    expect(text(files({}), path)).toBe(readFileSync(new URL(`../../playground/${path}`, import.meta.url), "utf8"));
   });
 
   it("describes the search block for the block picker in English and German", () => {
@@ -150,7 +154,7 @@ describe("projectFiles", () => {
   });
 
   it("draws the clear button under forced colours too, in the field's own text colour", () => {
-    expect(text(files({}), "app/blocks/Search.vue")).toMatch(/@media \(forced-colors: active\) \{\s+forced-color-adjust: none;\s+color: FieldText;/);
+    expect(text(files({}), "app/components/SiteField.vue")).toMatch(/@media \(forced-colors: active\) \{\s+forced-color-adjust: none;\s+color: FieldText;/);
   });
 
   it("leaves the colour scheme to the site and marks found words in the block's own text colour", () => {
@@ -160,9 +164,9 @@ describe("projectFiles", () => {
   });
 
   it("draws the search field's clear button without clipping it, which would leave only the strokes to click", () => {
-    const block = text(files({}), "app/blocks/Search.vue");
-    expect(block).toContain("input::-webkit-search-cancel-button");
-    expect(block).not.toContain("clip-path: polygon");
+    const field = text(files({}), "app/components/SiteField.vue");
+    expect(field).toContain("input::-webkit-search-cancel-button");
+    expect(field).not.toContain("clip-path: polygon");
   });
 
   it("marks found words with the system's mark colours under forced colours", () => {

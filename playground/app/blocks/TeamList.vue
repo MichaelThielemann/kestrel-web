@@ -10,28 +10,31 @@ defineBlock({
 })
 
 const TEXTS = {
-  de: { search: 'Name, Aufgabe oder Text', department: 'Abteilung', all: 'Alle Abteilungen', one: '1 Person', many: 'Personen', none: 'Keine Person passt zu dieser Auswahl.', empty: 'Hier ist noch niemand eingetragen.', loading: 'Wird geladen …', error: 'Die Liste konnte nicht vollständig geladen werden.', unavailable: 'Die Liste ist gerade nicht verfügbar.', retry: 'Erneut laden', more: 'Weitere anzeigen' },
-  en: { search: 'Name, role or text', department: 'Department', all: 'All departments', one: '1 person', many: 'people', none: 'Nobody matches this choice.', empty: 'Nobody is listed here yet.', loading: 'Loading …', error: 'The list could not be loaded completely.', unavailable: 'The list is not available right now.', retry: 'Load again', more: 'Show more' },
+  de: { search: 'Name, Aufgabe oder Text', department: 'Abteilung', all: 'Alle Abteilungen', one: '1 Person', many: 'Personen', none: 'Keine Person passt zu dieser Auswahl.', empty: 'Hier ist noch niemand eingetragen.', loading: 'Wird geladen …', error: 'Die Liste konnte nicht geladen werden.', partial: 'Die Liste konnte nicht vollständig geladen werden.', retry: 'Erneut versuchen', more: 'Weitere anzeigen', noScript: 'Ohne JavaScript zeigt die Liste nur die ersten Einträge.' },
+  en: { search: 'Name, role or text', department: 'Department', all: 'All departments', one: '1 person', many: 'people', none: 'Nobody matches this choice.', empty: 'Nobody is listed here yet.', loading: 'Loading …', error: 'The list could not be loaded.', partial: 'The list could not be loaded completely.', retry: 'Try again', more: 'Show more', noScript: 'Without JavaScript the list shows only the first entries.' },
 }
 
 const locale = useSiteLocale()
 const texts = computed(() => (locale.value === 'en' ? TEXTS.en : TEXTS.de))
 const id = useId()
+const input = useTemplateRef<HTMLInputElement>('input')
+const list = useTemplateRef<HTMLUListElement>('list')
 
 const department = ref('')
 const { items: departments } = useCollectionData('departments')
-const { items, total, status, query, marked, refresh, reveal, showMore } = useCollectionData('team', {
+const { items, total, status, query, marked, markedHtml, anchorOf, refresh, showMore } = useCollectionData('team', {
   filter: (member) => !department.value || member.department?.id === department.value,
+  clearFilter: () => { department.value = '' },
   search: ['name', 'role', 'bio'],
   limit: 6,
+  anchor: 'team-{id}',
 })
 
-const chosen = computed(() => department.value !== '' || query.value.trim() !== '')
+const failed = computed(() => status.value === 'error' || status.value === 'unavailable')
 const message = computed(() => {
   if (status.value === 'loading') return texts.value.loading
-  if (status.value === 'unavailable') return texts.value.unavailable
-  if (status.value === 'error') return ''
-  if (total.value === 0) return chosen.value ? texts.value.none : texts.value.empty
+  if (failed.value) return ''
+  if (total.value === 0) return department.value !== '' || query.value.trim() !== '' ? texts.value.none : texts.value.empty
   return total.value === 1 ? texts.value.one : `${total.value} ${texts.value.many}`
 })
 
@@ -39,70 +42,59 @@ function typed(event: Event): void {
   if (event.target instanceof HTMLInputElement) query.value = event.target.value
 }
 
-async function follow(hash: string): Promise<void> {
-  const member = /^#team-(.+)$/.exec(hash)?.[1]
-  if (member === undefined) return
-  let found = await reveal(member)
-  if (!found && chosen.value) {
-    department.value = ''
-    query.value = ''
-    await nextTick()
-    found = await reveal(member)
-  }
-  if (!found) return
+async function more(): Promise<void> {
+  if (status.value === 'loading') return
+  const first = items.value.length
+  if (first === 0) input.value?.focus()
+  const focused = document.activeElement
+  await (failed.value ? refresh() : showMore())
   await nextTick()
-  const entry = document.getElementById(`team-${member}`)
-  entry?.scrollIntoView()
-  entry?.focus({ preventScroll: true })
+  if (first === 0 || (document.activeElement !== focused && document.activeElement !== document.body)) return
+  const next = list.value?.children[first] ?? (failed.value ? null : input.value)
+  if (next instanceof HTMLElement) next.focus()
 }
-
-const router = useRouter()
-let stop: (() => void) | undefined
-onMounted(() => { stop = watch(() => router.currentRoute.value.hash, (hash) => void follow(hash), { immediate: true }) })
-onUnmounted(() => stop?.())
 </script>
 
 <template>
   <section class="block-team">
-    <h2 class="block-team__heading">{{ heading }}</h2>
+    <h2 :id="`${id}-heading`" class="block-team__heading">{{ heading }}</h2>
 
-    <form class="block-team__form" role="search" @submit.prevent>
-      <div class="block-team__field">
-        <label :for="`${id}-query`">{{ texts.search }}</label>
-        <input :id="`${id}-query`" :value="query" type="search" autocomplete="off" @input="typed">
-      </div>
-      <div v-if="departments.length > 1" class="block-team__field">
-        <label :for="`${id}-department`">{{ texts.department }}</label>
+    <form class="block-team__form" role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
+      <SiteField :input-id="`${id}-query`" :label="texts.search">
+        <input :id="`${id}-query`" ref="input" :value="query" type="search" autocomplete="off" @input="typed">
+      </SiteField>
+      <SiteField v-if="departments.length > 1" :input-id="`${id}-department`" :label="texts.department">
         <select :id="`${id}-department`" v-model="department">
           <option value="">{{ texts.all }}</option>
-          <option v-for="entry in departments" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
+          <option v-for="entry in departments" :key="entry.id" :value="entry.id" :lang="entry._lang?.name">{{ entry.name }}</option>
         </select>
-      </div>
+      </SiteField>
     </form>
 
-    <p class="block-team__count" role="status">{{ message }}</p>
-    <div v-if="status === 'error'" class="block-team__error" role="alert">
-      <p>{{ texts.error }}</p>
-      <button type="button" class="block-team__button" @click="refresh">{{ texts.retry }}</button>
-    </div>
+    <p class="block-team__count" role="status" data-kestrel-search="off">{{ message }}</p>
 
-    <ul v-if="items.length" role="list" class="block-team__list">
-      <li v-for="member in items" :id="`team-${member.id}`" :key="member.id" tabindex="-1" class="block-team__member">
+    <ul v-if="items.length" ref="list" role="list" class="block-team__list">
+      <li v-for="member in items" :id="anchorOf(member)" :key="member.id" tabindex="-1" class="block-team__member">
         <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" sizes="10rem" class="block-team__photo" />
         <div class="block-team__text">
           <h3>
             <template v-for="(part, index) in marked(member, 'name')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
           </h3>
           <p v-if="member.role || member.department" class="block-team__role">
-            <template v-for="(part, index) in marked(member, 'role')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
-            <template v-if="member.role && member.department"> · </template>{{ member.department?.name }}
+            <span v-if="member.role" :lang="member._lang?.role"><template v-for="(part, index) in marked(member, 'role')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+            <template v-if="member.role && member.department"> · </template>
+            <span v-if="member.department" :lang="member.department._lang?.name">{{ member.department.name }}</span>
           </p>
-          <KestrelRichtext v-if="member.bio" :html="member.bio" />
+          <KestrelRichtext v-if="member.bio" :lang="member._lang?.bio" :html="markedHtml(member, 'bio')" />
         </div>
       </li>
     </ul>
 
-    <button v-if="items.length < total" type="button" class="block-team__button" @click="showMore">{{ texts.more }}</button>
+    <p v-if="failed" class="block-team__error" role="alert">{{ items.length ? texts.partial : texts.error }}</p>
+    <SiteButton v-if="failed || items.length < total" class="block-team__more" :busy="status === 'loading'" @click="more">
+      {{ status === 'loading' ? texts.loading : failed ? texts.retry : texts.more }}
+    </SiteButton>
+    <noscript v-if="items.length < total">{{ texts.noScript }}</noscript>
   </section>
 </template>
 
@@ -125,57 +117,6 @@ onUnmounted(() => stop?.())
     gap: var(--space-4);
     margin: 0;
   }
-  &__field {
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
-
-    label {
-      font-weight: var(--weight-bold);
-    }
-    input,
-    select {
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 2.75rem;
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-text-muted);
-      border-radius: var(--radius-md);
-      background: var(--site-bg, transparent);
-      color: inherit;
-      font: inherit;
-    }
-    select {
-      appearance: none;
-      padding-right: var(--space-8);
-      background-image:
-        linear-gradient(45deg, transparent 50%, currentColor 0),
-        linear-gradient(-45deg, transparent 50%, currentColor 0);
-      background-position: right 1.0625rem center, right 0.75rem center;
-      background-size: 0.3125rem 0.3125rem;
-      background-repeat: no-repeat;
-
-      @media (forced-colors: active) {
-        appearance: auto;
-        padding-right: var(--space-3);
-        background-image: none;
-      }
-    }
-    input::-webkit-search-cancel-button {
-      appearance: none;
-      width: 1.5rem;
-      height: 1.5rem;
-      cursor: pointer;
-      background:
-        linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
-        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
-
-      @media (forced-colors: active) {
-        forced-color-adjust: none;
-        color: FieldText;
-      }
-    }
-  }
   &__count:empty {
     position: absolute;
   }
@@ -184,29 +125,16 @@ onUnmounted(() => stop?.())
     color: var(--color-text-muted);
   }
   &__error {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
     color: var(--color-danger);
-  }
-  &__button {
-    justify-self: start;
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-accent);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--color-accent);
-    font: inherit;
-    cursor: pointer;
   }
   &__list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-    gap: var(--space-6);
+    gap: var(--space-6) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
+    hyphens: auto;
   }
   &__member {
     display: flex;
@@ -237,15 +165,15 @@ onUnmounted(() => stop?.())
       color: MarkText;
     }
   }
-  input:focus-visible,
-  select:focus-visible,
-  &__button:focus-visible,
   &__member:focus {
     outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-  &__member:focus {
     outline-offset: var(--space-2);
+  }
+  @media (scripting: none) {
+    &__form,
+    &__more {
+      display: none;
+    }
   }
 }
 </style>

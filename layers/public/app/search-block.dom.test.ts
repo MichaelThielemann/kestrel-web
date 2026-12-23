@@ -270,12 +270,12 @@ describe('the search block', () => {
       await vi.waitFor(() => expect(count(again)).toBe('12 Treffer für „Hafen“'))
     })
 
-    it('leaves the filter out where an editor hid it, whatever was chosen elsewhere', async () => {
+    it('leaves the filter out where an editor turned it off, whatever was chosen elsewhere', async () => {
       const other = await typed('Hafen')
       await vi.waitFor(() => expect(other.find('fieldset').exists()).toBe(true))
       await choose(other, 'blog')
       other.unmount()
-      const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/', props: { hideFilter: true } })
+      const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/', props: { filterByCollection: false } })
       await vi.waitFor(() => expect(count(wrapper)).toBe('12 Treffer für „Hafen“'))
       expect(wrapper.find('fieldset').exists()).toBe(false)
     })
@@ -299,7 +299,14 @@ describe('the search block', () => {
       expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual(['/team#team-ada', '/team#team-ben'])
       expect(wrapper.findAll('.block-search__path').map((path) => path.text())).toEqual(['/team', '/team'])
       expect(wrapper.findAll('.block-search__collection').map((label) => label.text())).toEqual(['Team', 'Team'])
-      expect(wrapper.find('.block-search__button').exists()).toBe(false)
+      expect(wrapper.find('.site-button').exists()).toBe(false)
+    })
+
+    it('names the language of a hit that stands in for a missing translation', async () => {
+      data = file({ ...people, revision: `r${++revision}`, items: [{ id: 'ada', name: 'Alex', role: 'Planning', _lang: { role: 'en' } }, { id: 'ben', name: 'Kim', role: 'Planung' }] })
+      const wrapper = await typed('Alex')
+      await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(1))
+      expect([wrapper.get('ol a').attributes('lang'), wrapper.get('.block-search__excerpt').attributes('lang')]).toEqual([undefined, 'en'])
     })
 
     it('says that results are missing, announces it and loads them on request', async () => {
@@ -309,12 +316,12 @@ describe('the search block', () => {
       await vi.waitFor(() => expect(message(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
       data = file({ ...people, revision: `r${++revision}` })
-      const again = wrapper.get('.block-search__button')
+      const again = wrapper.get('.site-button')
       expect(again.text()).toBe('Erneut versuchen')
       await again.trigger('click')
       expect(document.activeElement).toBe(wrapper.get('input').element)
       await vi.waitFor(() => expect(count(wrapper)).toBe('3 Treffer für „Planung“'))
-      expect(wrapper.find('.block-search__button').exists()).toBe(false)
+      expect(wrapper.find('.site-button').exists()).toBe(false)
     })
 
     it('says so beside no hits, too', async () => {

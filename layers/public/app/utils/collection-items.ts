@@ -80,10 +80,26 @@ export function richtextToText(html: string): string {
 
 const isRichtext = (value: string): boolean => /^\s*<[a-z][a-z\d]*[\s/>]/i.test(value) && value.trimEnd().endsWith('>')
 
-/** The text at a path of an entry, such as `name` or `department.name`: rich text without its markup, `''` for anything but text. */
+function memberAt(item: DataItem, names: readonly string[]): DataValue | undefined {
+  return names.reduce<DataValue | undefined>((holder, name) => (typeof holder === 'object' && holder !== null && !Array.isArray(holder) ? holder[name] : undefined), item)
+}
+
+/** The text at a path of an entry as the data file has it, such as `name` or `department.name`; `''` for anything but text. */
+export function valueAt(item: DataItem, path: string): string {
+  const value = memberAt(item, path.split('.'))
+  return typeof value === 'string' ? value : ''
+}
+
+/** The language of the text at a path of an entry when it stands in for a missing translation. */
+export function languageAt(item: DataItem, path: string): string | undefined {
+  const names = path.split('.')
+  const language = memberAt(item, [...names.slice(0, -1), '_lang', ...names.slice(-1)])
+  return typeof language === 'string' ? language : undefined
+}
+
+/** `valueAt` with rich text without its markup. */
 export function textAt(item: DataItem, path: string): string {
-  const value = path.split('.').reduce<DataValue | undefined>((holder, name) => (typeof holder === 'object' && holder !== null && !Array.isArray(holder) ? holder[name] : undefined), item)
-  if (typeof value !== 'string') return ''
+  const value = valueAt(item, path)
   return isRichtext(value) ? richtextToText(value) : value
 }
 

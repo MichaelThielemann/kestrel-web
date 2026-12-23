@@ -2449,7 +2449,7 @@ export const de: Record<CatalogKey, string> = {
   'delivery.searchIndexName': 'Suchindex',
   'delivery.searchExportFailedHint': 'Die Suche zeigt den letzten erfolgreichen Export; ohne ihn ist sie nicht verfügbar. Neuer Versuch automatisch.',
   'delivery.searchExportSkipped': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.',
-  'delivery.dataFilesName': 'Datendateien',
+  'delivery.dataFilesName': 'Datendateien der Sammlungen',
   'delivery.dataExportFailedHint': 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.',
   'delivery.robotsPolicyName': 'robots.txt-Policy',
   'delivery.robotsPolicyAllow': 'Suchmaschinen dürfen die Website indexieren.',

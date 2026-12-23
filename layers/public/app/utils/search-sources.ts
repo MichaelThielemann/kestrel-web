@@ -1,7 +1,7 @@
 import { dataFilePath, type DataFile, type DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { searchTargetsOf, searchValueOf, type SearchField, type SearchSource } from '@michaelthielemann/kestrel-delivery-static/search-format'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
-import { readEntries, richtextToText } from './collection-items'
+import { languageAt, readEntries, richtextToText } from './collection-items'
 import { entriesWith, isSitePath, type SiteSearchCollection, type SiteSearchEntry, type SiteSearchIndex, type SiteSearchMatch } from './site-search'
 
 /** A collection without pages whose entries the site search finds. */
@@ -57,8 +57,11 @@ export function sourceEntries({ collection, source }: CollectionSource, items: r
     const url = target(item)
     const title = source.title ? textOf(item, source.title) : collection.label
     if (url === null || title === '') return []
-    const text = source.text.map((field) => textOf(item, field)).filter((part) => part !== '').join(' · ')
-    return [{ key: `${collection.name}/${item.id}`, url, title, description: '', headings: [], text, collection }]
+    const texts = source.text.map((field) => ({ text: textOf(item, field), lang: languageAt(item, field.path) })).filter(({ text }) => text !== '')
+    const own = source.title && languageAt(item, source.title.path)
+    const shared = texts.every(({ lang }) => lang === texts[0]?.lang) ? texts[0]?.lang : undefined
+    const lang = { ...(own && { title: own }), ...(shared && { text: shared }) }
+    return [{ key: `${collection.name}/${item.id}`, url, title, description: '', headings: [], text: texts.map(({ text }) => text).join(' · '), collection, ...(own || shared ? { lang } : {}) }]
   })
 }
 

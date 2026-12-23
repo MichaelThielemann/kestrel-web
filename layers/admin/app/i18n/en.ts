@@ -2447,7 +2447,7 @@ export const en = {
   'delivery.searchIndexName': 'Search index',
   'delivery.searchExportFailedHint': 'Search shows the last successful export; without one it is not available. Retried automatically.',
   'delivery.searchExportSkipped': 'Skipped at {at}: published pages have no rendered output yet, so the search index was left as it is.',
-  'delivery.dataFilesName': 'Data files',
+  'delivery.dataFilesName': 'Data files of the collections',
   'delivery.dataExportFailedHint': 'The site shows the last successful export; without one the entries are missing. Retried automatically.',
   'delivery.robotsPolicyName': 'robots.txt policy',
   'delivery.robotsPolicyAllow': 'Search engines may index the site.',

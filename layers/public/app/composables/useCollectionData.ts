@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, shallowRef, toValue, unref, useId, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, toValue, unref, useId, watch, type ComputedRef, type Ref } from 'vue'
 import { dataFilePath, type DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import type data from '#kestrel/consumer-data'
 import type fieldTypes from '#kestrel/field-types'
@@ -6,11 +6,12 @@ import type { DataItemOf } from '#kestrel/collections-ui'
 import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import type { CollectionDataStatus, CollectionDataUse, CollectionTextPath } from '../utils/collection-data-options'
-import { orderByField, parseDataFile, readEntries, textAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
+import { orderByField, parseDataFile, readEntries, textAt, valueAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
+import { useEntryAnchor } from '../utils/entry-anchor'
 import { reportLargeList, reportRequestProblem } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
-import { createSiteSearchIndex, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
+import { createSiteSearchIndex, markHtml, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
 import { useSiteLocale } from './useSite'
 
 /** The name of a collection `shared/data.ts` publishes. */
@@ -21,7 +22,7 @@ export type CollectionDataItem<Name extends CollectionDataName> = DataItemOf<typ
 
 /** What `useCollectionData()` returns. */
 export interface CollectionDataResult<Item> {
-  /** The listed entries. */
+  /** The listed entries. They stay while more are loaded and when that fails; only for a `filter` or `query` whose entries could not be loaded there are none. */
   items: ComputedRef<readonly Item[]>
   /** The first listed entry, which is the only one of a collection of kind `single`. */
   item: ComputedRef<Item | null>
@@ -30,16 +31,20 @@ export interface CollectionDataResult<Item> {
   status: ComputedRef<CollectionDataStatus>
   /** Why `status` is `error`. */
   error: ComputedRef<Error | null>
-  /** Reads the files again: after `error`, or to follow a change while the page is open. The list stays until they are read. */
-  refresh: () => void
-  /** Lists the next `limit` entries. */
-  showMore: () => void
+  /** Reads the files again: after `error`, or to follow a change while the page is open. The list stays until they are read. Resolves once they are, or once that failed. */
+  refresh: () => Promise<void>
+  /** Lists the next `limit` entries. Resolves once they are listed, or once loading them failed. */
+  showMore: () => Promise<void>
   /** Shows the list up to an entry by its id and loads what that needs, for a link to the entry. Resolves to whether the list has it: `filter` or `query` may leave it out. */
   reveal: (id: string) => Promise<boolean>
   /** The words looked up in the texts `search` names; best matches first, from two characters. */
   query: Ref<string>
   /** A text of an entry in segments, those `query` found marked; rich text without its markup. */
   marked: (item: Item, path: CollectionTextPath<Item>) => SearchSegment[]
+  /** A rich text of an entry for `<KestrelRichtext>`, with the words `query` found in `<mark>`. */
+  markedHtml: (item: Item, path: CollectionTextPath<Item>) => string
+  /** The `id` for the element of an entry, with the option `anchor`. Of several lists of the collection on a page only the first gets it. */
+  anchorOf: (item: Item) => string | undefined
 }
 
 interface CollectionView extends CollectionEntries {
@@ -79,7 +84,7 @@ async function readOnServer(path: string) {
  * `const { items } = useCollectionData('team')`
  */
 export function useCollectionData<Name extends CollectionDataName>(name: Name, options: CollectionDataUse<CollectionDataItem<Name>> = {}): CollectionDataResult<CollectionDataItem<Name>> {
-  const { filter, sort, limit = Number.POSITIVE_INFINITY, search = [] } = boundaryCast<CollectionDataUse<DataItem> & { search?: readonly string[] }>(options, 'host')
+  const { filter, clearFilter, sort, limit = Number.POSITIVE_INFINITY, search = [], anchor } = boundaryCast<CollectionDataUse<DataItem> & { search?: readonly string[] }>(options, 'host')
   const compare = typeof sort === 'function' ? sort : undefined
   const orderNow = (): string => (typeof sort === 'function' ? '' : String(unref(sort) ?? ''))
   const needsAll = (): boolean => filter !== undefined || compare !== undefined || orderNow() !== ''
@@ -157,9 +162,12 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   })
   const termsOf = computed(() => new Map(matches.value?.map(({ item, terms }) => [item.id, terms])))
 
-  const listed = computed(() => matches.value?.map(({ item }) => item) ?? arranged.value ?? (loaded.value ?? view.value)?.items ?? [])
+  const held = computed(() => arranged.value ?? (loaded.value ?? view.value)?.items ?? [])
+  const isUnknown = computed(() => matches.value === null && (failure.value !== null || gone.value) && (searched.value !== '' || (filter !== undefined && !held.value.every((item) => filter(item)))))
+  const listed = computed(() => (isUnknown.value ? [] : matches.value?.map(({ item }) => item) ?? held.value))
   const items = computed(() => (Number.isFinite(shown.value) ? listed.value.slice(0, shown.value) : listed.value))
   const total = computed(() => {
+    if (isUnknown.value) return 0
     if (matches.value) return matches.value.length
     if (entries.value === null) return view.value?.matching ?? 0
     return entries.value.complete ? (arranged.value?.length ?? 0) : entries.value.total
@@ -198,7 +206,7 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
       if (current !== run) return
       if (!enough) {
         answered.value = true
-        gone.value = found === null
+        if (found !== null || asked) gone.value = found === null
         loaded.value = found ?? loaded.value
       }
       index.value = built
@@ -238,6 +246,17 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
       if (failure.value !== null || gone.value || (!entries.value?.complete && (loaded.value?.items.length ?? 0) <= held)) return false
     }
   }
+
+  async function show(id: string): Promise<boolean> {
+    if (await reveal(id)) return true
+    if (!entries.value?.items.some((item) => item.id === id)) return false
+    query.value = ''
+    clearFilter?.()
+    await nextTick()
+    return reveal(id)
+  }
+
+  const anchorOf = anchor === undefined ? () => undefined : useEntryAnchor(nuxtApp, { collection: name, pattern: anchor, path: route, show })
 
   if (import.meta.client) {
     watch(query, () => {
@@ -293,13 +312,11 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     total,
     status,
     error,
-    refresh(): void {
-      void ensure(true, true)
-    },
-    showMore(): void {
+    refresh: (): Promise<void> => ensure(true, true),
+    async showMore(): Promise<void> {
       if (!Number.isFinite(limit)) return
       shown.value += limit
-      void ensure(true)
+      await ensure(true)
     },
     reveal,
     query,
@@ -309,5 +326,11 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
       if (terms && index.value) return markTerms(index.value.engine, text, terms)
       return text === '' ? [] : [{ text, match: false }]
     },
+    markedHtml(item: DataItem, path: string): string {
+      const html = valueAt(item, path)
+      const terms = termsOf.value.get(item.id)
+      return terms && index.value ? markHtml(index.value.engine, html, terms) : html
+    },
+    anchorOf: ({ id }: DataItem) => anchorOf(id),
   }, 'host')
 }
