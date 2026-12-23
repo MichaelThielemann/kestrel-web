@@ -33,6 +33,14 @@ describe('KestrelUiReferenceList', () => {
     expect(link.element.lastElementChild?.getAttribute('data-icon')).toBe('chevron-right')
   })
 
+  it('draws an entry without a target as text in the rows variant, with no arrow that promises a page', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'gone', label: 'Gone' }], variant: 'rows' } })
+
+    const entry = wrapper.get('.ui-reference-list__chip')
+    expect(entry.element.tagName).toBe('SPAN')
+    expect(entry.find('[data-icon]').exists()).toBe(false)
+  })
+
   it('keeps the detail of an entry in one line box with its label', async () => {
     const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: 'Startseite', to: '/admin/pages/a', detail: 'DE' }], variant: 'rows' } })
 

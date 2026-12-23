@@ -126,6 +126,22 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
+  it('passes no focus to a destructive action that is running', async () => {
+    const actions = [
+      { key: 'all', label: 'Select all', run: () => {} },
+      { key: 'delete', label: 'Delete', danger: true, loading: true, run: () => {} },
+    ]
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+    const [all] = wrapper.findAll('button')
+    all?.element.focus()
+    await all?.trigger('click')
+    await wrapper.setProps({ count: 3, busy: true, actions: [actions[1]!] })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('.ui-bulkbar__clear').element)
+    wrapper.unmount()
+  })
+
   it('takes a held Enter once: its repeats neither press a button nor reach it', async () => {
     const reached: boolean[] = []
     const actions = [
