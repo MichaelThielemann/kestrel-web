@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import ActionMenu from './ActionMenu.vue'
 import type { MenuItem } from './Menu.vue'
 import PortalHost from './PortalHost.vue'
@@ -172,24 +172,61 @@ describe('ActionMenu without a trigger of the caller', () => {
 })
 
 describe('ActionMenu while busy', () => {
-  it.each(['Enter', ' ', 'ArrowDown'])('does not open on %j, and opens on it again once it is idle', async (key) => {
-    const host = await mountSuspended(PortalHost, { attachTo: document.body })
-    onTestFinished(() => host.unmount())
-    const menu = await mountSuspended(ActionMenu, { props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', busy: true }, attachTo: document.body })
-    onTestFinished(() => menu.unmount())
-    const press = () => {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-      menu.get('button').element.dispatchEvent(event)
-      return event
+  const props = { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', busy: true }
+  const forms = {
+    'its own button': {},
+    'a button around the default slot': { default: () => 'dots' },
+    'a trigger of the caller': { trigger: () => h('button', { type: 'button' }, 'More') },
+  }
+
+  describe.each(Object.entries(forms))('with %s', (_, slots) => {
+    async function mountBusy() {
+      const host = await mountSuspended(PortalHost, { attachTo: document.body })
+      onTestFinished(() => host.unmount())
+      const menu = await mountSuspended(ActionMenu, { props, slots, attachTo: document.body })
+      onTestFinished(() => menu.unmount())
+      return menu
     }
+    const key = (element: Element, name: string) => element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
 
-    expect(press().defaultPrevented).toBe(true)
-    await nextTick()
-    expect(document.querySelector('.ui-menu')).toBeNull()
-    expect(menu.get('button').attributes('aria-expanded')).toBe('false')
+    it('stays focusable, says that it is busy and opens neither by click nor by key', async () => {
+      const menu = await mountBusy()
+      const button = menu.get('button')
+      button.element.focus()
 
-    await menu.setProps({ busy: false })
-    press()
-    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      expect(document.activeElement).toBe(button.element)
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('aria-busy')).toBe('true')
+
+      await button.trigger('click')
+      for (const name of ['Enter', ' ', 'ArrowDown']) key(button.element, name)
+      await nextTick()
+      expect(document.querySelector('.ui-menu')).toBeNull()
+      expect(button.attributes('aria-expanded')).toBe('false')
+    })
+
+    it('opens again once it is idle', async () => {
+      const menu = await mountBusy()
+      await menu.setProps({ busy: false })
+      const button = menu.get('button')
+
+      expect(button.attributes('aria-disabled')).toBeUndefined()
+      key(button.element, 'Enter')
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    })
+
+    it('closes when it gets busy while open and stays closed afterwards', async () => {
+      const menu = await mountBusy()
+      await menu.setProps({ busy: false })
+      key(menu.get('button').element, 'Enter')
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+
+      await menu.setProps({ busy: true })
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())
+      await menu.setProps({ busy: false })
+      await nextTick()
+      expect(document.querySelector('.ui-menu')).toBeNull()
+    })
   })
 })

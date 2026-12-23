@@ -296,7 +296,7 @@ describe('RecordHeaderActions', () => {
       await vi.waitFor(() => expect(wrapper.emitted('delete')).toEqual([[]]))
     })
 
-    it.each([['gone', { gone: true }], ['deleting', { deleting: true }], ['saving', { saving: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
+    it.each([['gone', { gone: true }], ['saving', { saving: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
       const { items } = await openCompactMenu(props)
       const remove = items.find((el) => el.textContent === en['common.delete'])
       expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
@@ -311,6 +311,20 @@ describe('RecordHeaderActions', () => {
     const trigger = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
     expect(trigger.attributes('aria-busy')).toBe('true')
     expect(trigger.text()).toBe(en['editor.moreShort'])
+  })
+
+  it.each<[Viewport, Record<string, unknown>]>([['compact', { duplicating: true }], ['compact', { deleting: true }], ['phone', { deleting: true }], ['phone', { stepping: 'publish' as const }]])('keeps the menu closed at %s width while the record is busy: %o', async (width, props) => {
+    stubMatchMedia(width)
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const more = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
+
+    expect(more.attributes('aria-disabled')).toBe('true')
+    await more.trigger('click')
+    more.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(more.attributes('aria-expanded')).toBe('false')
   })
 
   it('keeps Cancel inline and shows no menu when Cancel would be its only entry', async () => {

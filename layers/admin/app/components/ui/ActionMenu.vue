@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
@@ -10,7 +10,7 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 export interface ActionMenuSlots {
   /** Content of a button the caller styles through `triggerClass`. Without this and `trigger`, the menu draws its own icon button with three dots, sized by `size`. */
   default?: () => unknown
-  /** Custom trigger element in place of the default button. With it `label`, `busy`, `disabled`, `triggerClass` and `triggerTabindex` have no effect; set `aria-label` and `aria-busy` on the element. */
+  /** Custom trigger element in place of the default button. With it `label`, `disabled`, `triggerClass` and `triggerTabindex` have no effect; set `aria-label` on the element. `busy` applies to every trigger. */
   trigger?: () => unknown
 }
 
@@ -35,12 +35,12 @@ defineExpose({ isOpen: () => open.value, close: () => { open.value = false } })
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
 
-const OPENING_KEYS = ['Enter', ' ', 'ArrowDown']
+watch(() => props.busy, (busy) => {
+  if (busy) open.value = false
+})
 
-function blockOpeningWhileBusy(event: KeyboardEvent) {
-  if (!props.busy || !OPENING_KEYS.includes(event.key)) return
-  event.preventDefault()
-  event.stopImmediatePropagation()
+function setOpen(value: boolean) {
+  open.value = value && !props.busy
 }
 
 function choose(event: Event, value: string) {
@@ -50,13 +50,13 @@ function choose(event: Event, value: string) {
 </script>
 
 <template>
-  <DropdownMenuRoot v-model:open="open">
-    <DropdownMenuTrigger as-child>
+  <DropdownMenuRoot :open="open" @update:open="setOpen">
+    <DropdownMenuTrigger as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
       <slot name="trigger">
-        <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-busy="busy || undefined" :aria-label="label" :tabindex="triggerTabindex">
+        <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
           <slot />
         </button>
-        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" @keydown.capture="blockOpeningWhileBusy">
+        <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
           <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
         </UiButton>
       </slot>
