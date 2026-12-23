@@ -286,7 +286,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a blog under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -303,7 +303,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a blog → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -1140,7 +1140,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Create a pages under params.id, which must be a lower-case UUID; otherwise exactly content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1157,7 +1157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Update a pages → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -6222,6 +6222,17 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
+                        _incomplete?: {
+                            gaps: {
+                                locale?: string;
+                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                                paths: string[];
+                                total: number;
+                            }[];
+                            locale?: string;
+                            total: number;
+                        };
                         /** @description origin locale per field, only with fallback */
                         _locales?: {
                             [key: string]: string;
@@ -6284,7 +6295,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6369,6 +6380,17 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
+                        _incomplete?: {
+                            gaps: {
+                                locale?: string;
+                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                                paths: string[];
+                                total: number;
+                            }[];
+                            locale?: string;
+                            total: number;
+                        };
                         /** @description origin locale per field, only with fallback */
                         _locales?: {
                             [key: string]: string;
@@ -6431,7 +6453,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11836,6 +11858,17 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
+                        _incomplete?: {
+                            gaps: {
+                                locale?: string;
+                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                                paths: string[];
+                                total: number;
+                            }[];
+                            locale?: string;
+                            total: number;
+                        };
                         /** @description origin locale per field, only with fallback */
                         _locales?: {
                             [key: string]: string;
@@ -11896,7 +11929,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11979,6 +12012,17 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
+                        _incomplete?: {
+                            gaps: {
+                                locale?: string;
+                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                                paths: string[];
+                                total: number;
+                            }[];
+                            locale?: string;
+                            total: number;
+                        };
                         /** @description origin locale per field, only with fallback */
                         _locales?: {
                             [key: string]: string;
@@ -12039,7 +12083,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14855,6 +14899,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -15023,6 +15088,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -15213,6 +15299,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -15647,6 +15754,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -15837,6 +15965,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -16022,6 +16171,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -16221,6 +16391,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -16417,6 +16608,18 @@ export interface operations {
                                     count: number | null;
                                     field: string;
                                 }[];
+                                /** @description The empty required fields the entry would bring into live content. action offline: it is written in the initial state; skip: it is not written, since a live document would get the gaps or the type has no state that is not live. shared: the languages of the document share the state, so the whole document stays offline */
+                                incomplete?: {
+                                    /** @enum {string} */
+                                    action: "offline" | "skip";
+                                    gaps: {
+                                        locale?: string;
+                                        paths: string[];
+                                        total: number;
+                                    }[];
+                                    shared?: boolean;
+                                    total: number;
+                                };
                                 missing?: {
                                     field: string;
                                     id: string;
@@ -16553,6 +16756,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -16730,6 +16954,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -17012,6 +17257,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;
@@ -17197,6 +17463,27 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        incomplete: {
+                            areas: {
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    skipped: number;
+                                };
+                            };
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                offline: number;
+                                /** @description the same with conflictMode overwrite */
+                                offlineOverwrite: number;
+                                /** @description entries left out with reason incomplete, whatever the choices */
+                                skipped: number;
+                            };
+                        } | null;
                         /** @enum {string} */
                         kind: "import" | "export";
                         manifest: Record<string, never> | null;

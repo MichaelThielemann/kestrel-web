@@ -25,6 +25,7 @@ const REASONS = {
     unknown: { cause: 'reason.authz.unknown' },
   },
   content: {
+    incomplete: { cause: 'reason.content.incomplete', fix: 'reason.content.incomplete.fix' },
     exists: { cause: 'reason.content.exists' },
     stale: { cause: 'reason.content.stale' },
     unique: { cause: 'reason.content.unique', named: { param: 'field', cause: 'reason.content.unique.named' }, fix: 'reason.content.unique.fix' },

@@ -345,7 +345,7 @@ export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-migrations-default": ["migrations.applied"],
   "@michaelthielemann/kestrel-site-default": ["site.pathsMoved"],
   "@michaelthielemann/kestrel-transfer-default": ["transfer.finished", "transfer.failed"],
-  "@michaelthielemann/kestrel-workflow-default": ["workflow.due"],
+  "@michaelthielemann/kestrel-workflow-default": ["workflow.due", "workflow.missed"],
 };
 
 /** The event-triggered pipelines the `eventsQueue` module's relay may keep in the request; see `relayPipelinesFor`. */

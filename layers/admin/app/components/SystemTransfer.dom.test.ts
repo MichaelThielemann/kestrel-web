@@ -37,7 +37,7 @@ function job(changes: Partial<TransferJob>): TransferJob {
     id: 'job-1', kind: 'import', phase: 'checked', size: 2048, received: 2048, parts: 1, failure: null, createdAt: 1, expiresAt: 2, manifest: null, notChecked: [],
     counts: { content: { pages: 3 }, media: 0, framing: 0, users: 0 }, mode: 'migration', conflictMode: null, includeBroken: false,
     removeHiddenBlocks: false, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
-    summary: { 'content.pages': { new: 1, changed: 2 } }, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null,
+    summary: { 'content.pages': { new: 1, changed: 2 } }, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
     ...changes,
   }
 }

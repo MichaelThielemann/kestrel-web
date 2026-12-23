@@ -333,6 +333,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.authz.unreadable-field': 'Die Liste sortiert, sucht oder filtert nach einem Feld, das Sie nicht lesen dürfen.',
   'reason.authz.unreadable-field.fix': 'Sortierung, Suche und Filter zurücksetzen.',
   'reason.authz.unknown': 'Der Zugriff wurde abgelehnt; Ursache unbekannt.',
+  'reason.content.incomplete': 'Ein Pflichtfeld wäre in einem veröffentlichten Eintrag leer. Nichts wurde gespeichert.',
+  'reason.content.incomplete.fix': 'Die leeren Pflichtfelder ausfüllen.',
   'reason.content.exists': 'Ein Eintrag mit dieser ID ist bereits gespeichert.',
   'reason.content.stale': 'Der Eintrag wurde seit dem Laden geändert. Nichts wurde gespeichert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'reason.content.unique': 'Ein anderer Eintrag hat denselben Wert in einem Feld, das eindeutig sein muss.',

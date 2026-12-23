@@ -24,7 +24,7 @@ function job(changes: Partial<TransferJob>): TransferJob {
   return {
     id: 'job-1', kind: 'import', phase: 'staged', size: 1, received: 1, parts: 1, failure: null, createdAt: 1, expiresAt: 2, manifest: null, notChecked: [],
     counts: null, mode: null, conflictMode: null, includeBroken: false, removeHiddenBlocks: false, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
-    summary: null, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null,
+    summary: null, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
     ...changes,
   }
 }

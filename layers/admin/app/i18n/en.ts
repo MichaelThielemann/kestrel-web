@@ -331,6 +331,8 @@ export const en = {
   'reason.authz.unreadable-field': 'The list is sorted, searched or filtered by a field you may not read.',
   'reason.authz.unreadable-field.fix': 'Reset the sorting, the search and the filters.',
   'reason.authz.unknown': 'Access was refused; cause unknown.',
+  'reason.content.incomplete': 'A required field would be empty in an entry that is live. Nothing was saved.',
+  'reason.content.incomplete.fix': 'Fill in the empty required fields.',
   'reason.content.exists': 'An entry with this id is already stored.',
   'reason.content.stale': 'The entry was changed after it was loaded. Nothing was saved. Loading the page again discards unsaved input.',
   'reason.content.unique': 'Another entry holds the same value in a field that has to be unique.',
