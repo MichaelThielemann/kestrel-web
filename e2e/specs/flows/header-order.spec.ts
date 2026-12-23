@@ -69,3 +69,26 @@ test("a record head gives up the text of the way back before an action, and keep
   await expect(back).toHaveAccessibleName("Seiten");
   expect((await back.boundingBox())?.width).toBeGreaterThanOrEqual(24);
 });
+
+test("a second person on a record stays clear of the header tools on a narrow phone", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `zu-zweit-${Date.now()}`, title: "Ein sehr langer Seitentitel, der am Telefon gekürzt werden muss", status: "draft", body: [] }));
+  await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: ["Alexandra Beispiel"] } }));
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await expect(page.locator("main header.admin-bar .presence-status")).toBeVisible();
+  for (const width of [320, 330, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(async () => {
+      const found = await page.locator("main header.admin-bar").first().evaluate((bar) => {
+        const boxes = (selector: string) => Array.from(bar.querySelectorAll(selector), (element) => element.getBoundingClientRect()).filter((box) => box.width > 1);
+        const tools = boxes(".admin-bar__tools button, .admin-bar__tools a");
+        const covered = boxes(".record-title__back, .record-title__heading, .presence-status")
+          .filter((box) => tools.some((tool) => Math.min(box.right, tool.right) - Math.max(box.left, tool.left) > 0.5 && Math.min(box.bottom, tool.bottom) - Math.max(box.top, tool.top) > 0.5)).length;
+        const person = boxes(".presence-status")[0];
+        return { covered, target: Math.floor(Math.min(person?.width ?? 0, person?.height ?? 0)) };
+      });
+      expect(found.covered, `covered by the tools at ${width} px`).toBe(0);
+      expect(found.target, `target of the people at ${width} px`).toBeGreaterThanOrEqual(24);
+    }).toPass({ timeout: 5_000 });
+  }
+});

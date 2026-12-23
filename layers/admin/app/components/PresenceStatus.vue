@@ -176,6 +176,26 @@ onUnmounted(() => {
     min-width: calc(12ch - var(--k-space-16) - var(--k-space-2));
   }
 
+  @media (max-width: 40rem) {
+    .admin-bar__head:has(.presence-status) {
+      .presence-slot {
+        min-width: var(--k-h-target-min);
+      }
+
+      .presence-status {
+        justify-content: center;
+        gap: var(--k-space-2);
+        min-width: var(--k-h-target-min);
+        min-height: var(--k-h-target-min);
+        padding: 0;
+      }
+
+      .record-title--fit .record-title__text {
+        min-width: 6ch;
+      }
+    }
+  }
+
   .presence-status {
     display: inline-flex;
     align-items: center;
