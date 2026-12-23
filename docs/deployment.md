@@ -338,9 +338,10 @@ A process that crashes, runs out of memory or exceeds `renderTimeoutMs` then end
 failure (`render-crashed`, `render-over-memory` or `render-timeout`, shown under **System → Images**) and the server
 goes on. Use it when originals come from people you do not choose, or when a render has taken the server down.
 
-It does not save memory. Measured with 18 sizes of one 24-megapixel progressive JPEG, the server and its process
-together took 267–273 MB instead of 199–212 MB, about 60 MB more. Count the child processes into the memory limit of
-the service or container.
+It does not save memory. With 18 sizes of one 24-megapixel progressive JPEG, rendered through `images-default` in a
+process without a server and with `MALLOC_MMAP_THRESHOLD_=131072`, the calling process and its child together took
+267–273 MB instead of 199–212 MB, about 60 MB more. Count the child processes into the memory limit of the service or
+container.
 
 `memoryLimitMb` (at least 128) is the most resident memory one process may use; without it a process has no limit of
 its own. Set it so that the server and `renderConcurrency` + 1 processes of that size fit into the limit of the
