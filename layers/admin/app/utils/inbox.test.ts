@@ -19,7 +19,8 @@ describe('badgeCount', () => {
 
 describe('inboxText', () => {
   it('words an account message without naming a person', () => {
-    expect(inboxText(english, message('account.passwordSet')).text).toBe('Your password was changed by someone else.')
+    expect(inboxText(english, message('account.passwordSet')).text).toBe('Your password was changed by someone else. If you did not ask for this, contact an administrator.')
+    expect(inboxText(english, message('account.secondFactorReset')).text).toBe('Your second factor was reset. If you did not ask for this, contact an administrator.')
     expect(inboxText(german, message('account.updated')).text).toBe('Ihr Konto wurde von jemand anderem geändert.')
   })
 

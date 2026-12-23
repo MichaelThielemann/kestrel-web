@@ -129,7 +129,7 @@ describe('the bell', () => {
     backend.messages = [msg('a', 'account.passwordSet'), msg('b', 'transfer.finished', { read: true, params: { kind: 'import', jobId: 'j', failed: 2 } })]
     const wrapper = await mountBell()
     await openPanel(wrapper)
-    expect(rows().map((row) => row.querySelector('.bell-row__text')?.textContent)).toEqual(['Your password was changed by someone else.', 'Your import has finished.'])
+    expect(rows().map((row) => row.querySelector('.bell-row__text')?.textContent)).toEqual(['Your password was changed by someone else. If you did not ask for this, contact an administrator.', 'Your import has finished.'])
     expect(rows().map((row) => row.getAttribute('data-unread'))).toEqual(['true', null])
     expect(rows()[1]?.querySelector('.bell-row__detail')?.textContent).toBe('Entries that failed: 2')
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
