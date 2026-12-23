@@ -286,3 +286,28 @@ describe('MediaTable with images still being rendered', () => {
     expect(wrapper.find('[data-test="row-file-f1"] .media-variant-chip--stalled').exists()).toBe(true)
   })
 })
+
+describe('MediaTable note under a variant chip', () => {
+  const failed = { variantCounts: { done: 7, pending: 0, error: 0, failed: 6 } }
+  const polled: VariantWatchEntry = { variants: [], variantCounts: { done: 7, pending: 6, error: 0, failed: 0 }, available: true }
+  const note = '[data-test="row-file-f1"] .media-table__variant-note'
+
+  it('shows the next step of failed variants', async () => {
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(file(failed))], isSelected: () => false } })
+    expect(wrapper.get(note).text()).toBe('Some variants could not be generated. An administrator can retry them.')
+  })
+
+  it('shows the next step of delayed variants', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [libraryItem(file())], isSelected: () => false, variantOverride: new Map([['f1', polled]]), stalledIds: new Set(['f1']) },
+    })
+    expect(wrapper.get(note).text()).toBe('Variants are still being generated. Check again later.')
+  })
+
+  it('adds no note to the progress', async () => {
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [libraryItem(file())], isSelected: () => false, variantOverride: new Map([['f1', polled]]) },
+    })
+    expect(wrapper.find(note).exists()).toBe(false)
+  })
+})
