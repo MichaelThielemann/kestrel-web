@@ -13,6 +13,7 @@ defineProps<{ values?: 'end'; labels?: 'secondary' }>()
 
 #{$root-where} .ui-fact-list {
   display: grid;
+  align-self: stretch;
   grid-template-columns: fit-content(60%) minmax(0, 1fr);
   gap: var(--k-space-4) var(--k-space-8);
   min-inline-size: 0;

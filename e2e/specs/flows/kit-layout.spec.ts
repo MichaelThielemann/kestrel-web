@@ -21,6 +21,7 @@ test("boot warnings keep the value readable next to a label without a break at 3
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/admin/insights?tab=contracts");
   const warnings = page.locator(".insights-warnings");
+  await warnings.locator("summary").click();
   await expect(warnings.getByText("Zweite Warnung.")).toBeVisible();
 
   const facts = await warnings.locator(".ui-fact-list").evaluate((list) => {
@@ -94,3 +95,77 @@ test("a long value of a replication note stands below its label on a phone", asy
   expect(layout.below).toBe(true);
   expect(layout.share).toBeGreaterThan(0.95);
 });
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`many boot warnings stay folded, and opened they leave the tab in view at ${width} px`, async ({ page }) => {
+    await page.route("**/admin/insights/manifest", async (route) => {
+      const response = await route.fetch();
+      const manifest: unknown = await response.json();
+      const warnings = Array.from({ length: 12 }, (_, n) => ({ code: `warning-${n}`, message: `Warnung ${n}.`, pipeline: "restorePageTranslationFromTrash", step: "workflow.guard:pages" }));
+      await route.fulfill({ response, json: Object.assign({}, manifest, { warnings }) });
+    });
+    await page.setViewportSize({ width, height });
+    await page.goto("/admin/insights?tab=modules");
+    const box = page.locator(".insights-warnings");
+    await expect(box.locator("summary")).toContainText("12");
+    await expect(box.getByText("Warnung 0.")).toBeHidden();
+
+    await box.locator("summary").click();
+    await expect(box.getByText("Warnung 0.")).toBeVisible();
+    const room = await page.locator(".insights__body").evaluate((body) => ({
+      list: body.querySelector("[role=region]")!.clientHeight / body.clientHeight,
+      tabs: body.querySelector(".insights__tabs")!.getBoundingClientRect().height / body.clientHeight,
+    }));
+    expect(room.list).toBeLessThan(0.4);
+    expect(room.tabs).toBeGreaterThan(0.4);
+
+    const region = box.getByRole("region");
+    await box.locator("summary").focus();
+    await page.keyboard.press("Tab");
+    await expect(region).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(box.getByText("Warnung 11.")).toBeInViewport();
+  });
+}
+
+test("the labels of a boot warning stay whole on a wide screen", async ({ page }) => {
+  await page.route("**/admin/insights/manifest", async (route) => {
+    const response = await route.fetch();
+    const manifest: unknown = await response.json();
+    const warnings = [{ code: "first", message: "Erste Warnung.", pipeline: "page.save", [LABEL]: VALUE }];
+    await route.fulfill({ response, json: Object.assign({}, manifest, { warnings }) });
+  });
+  await page.goto("/admin/insights?tab=modules");
+  await page.locator(".insights-warnings summary").click();
+  const labels = page.locator(".insights-warnings dt");
+  await expect(labels.first()).toBeVisible();
+  expect(await labels.evaluateAll((terms) => terms.map((term) => Math.round(term.getBoundingClientRect().height)))).toEqual([20, 20]);
+});
+
+for (const width of [1440, 390]) {
+  test(`a step name in the failures breaks only between its words at ${width} px`, async ({ page }) => {
+    await page.route("**/admin/insights/stats", async (route) => {
+      const response = await route.fetch();
+      const stats: unknown = await response.json();
+      const recentFailures = [{ at: 0, pipeline: "updatePages", trigger: { kind: "http", name: "PATCH /pages/:id" }, status: 500, code: "persistence/write-failed", step: "persistence.updateDocument", message: "The document could not be written because the disk that holds the database has no space left.", runId: "3f6a0c1e-9b7d-4a52-8c31-5d2e7f1a9b04" }];
+      await route.fulfill({ response, json: Object.assign({}, stats, { recentFailures }) });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/insights?tab=live");
+    const name = page.locator(".insights-failures__message").locator("xpath=preceding-sibling::td[1]").locator("code");
+    await expect(name).toBeAttached();
+    const lines = await name.evaluate((code) => {
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      const broken: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const word = node.textContent?.trim();
+        if (!word) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size > 1) broken.push(word);
+      }
+      return broken;
+    });
+    expect(lines).toEqual([]);
+  });
+}

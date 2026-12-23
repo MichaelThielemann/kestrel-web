@@ -27,6 +27,15 @@ describe('InsightsBootWarnings', () => {
     expect(wrapper.text()).toContain('thing')
   })
 
+  it('is folded until asked for, and scrolls its warnings in a region the keyboard reaches', async () => {
+    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [{ code: 'x', message: 'y' }] } })
+
+    expect(wrapper.get('details').attributes('open')).toBeUndefined()
+    const region = wrapper.get('[role="region"]')
+    expect(region.attributes('tabindex')).toBe('0')
+    expect(region.attributes('aria-label')).toBe('1 boot warning')
+  })
+
   it('counts one warning in the singular and several in the plural', async () => {
     const one: InsightsBootWarning[] = [{ code: 'unemitted-event', message: 'a' }]
     const single = await mountSuspended(InsightsBootWarnings, { props: { warnings: one } })

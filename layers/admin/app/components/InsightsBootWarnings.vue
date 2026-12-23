@@ -6,6 +6,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 const props = defineProps<{ warnings: readonly InsightsBootWarning[] }>()
 const { t } = useT()
 
+const title = computed(() => t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }))
+
 function keyOf(warning: InsightsBootWarning): string {
   return [warning.code, ...contextFields(warning).map((field) => field.value)].join(':')
 }
@@ -13,31 +15,34 @@ function keyOf(warning: InsightsBootWarning): string {
 
 <template>
   <div v-if="props.warnings.length" class="insights-warnings">
-    <KestrelUiDisclosure open plain>
+    <KestrelUiDisclosure plain>
       <template #summary>
         <span class="insights-warnings__summary-label">
           <KestrelUiIcon name="triangle-alert" :size="16" />
-          {{ t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }) }}
+          {{ title }}
         </span>
       </template>
-      <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
-      <ul class="insights-warnings__list">
-        <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
-          <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
-          <span class="insights-warnings__message">{{ warning.message }}</span>
-          <KestrelUiFactList v-if="contextFields(warning).length">
-            <template v-for="field in contextFields(warning)" :key="field.key">
-              <dt>{{ field.label ? t(field.label) : field.key }}</dt>
-              <dd><KestrelUiCode plain>{{ field.value }}</KestrelUiCode></dd>
-            </template>
-          </KestrelUiFactList>
-        </li>
-      </ul>
+      <div class="insights-warnings__scroll" role="region" tabindex="0" :aria-label="title">
+        <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
+        <ul class="insights-warnings__list">
+          <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
+            <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
+            <span class="insights-warnings__message">{{ warning.message }}</span>
+            <KestrelUiFactList v-if="contextFields(warning).length">
+              <template v-for="field in contextFields(warning)" :key="field.key">
+                <dt>{{ field.label ? t(field.label) : field.key }}</dt>
+                <dd><KestrelUiCode plain>{{ field.value }}</KestrelUiCode></dd>
+              </template>
+            </KestrelUiFactList>
+          </li>
+        </ul>
+      </div>
     </KestrelUiDisclosure>
   </div>
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -55,8 +60,17 @@ function keyOf(warning: InsightsBootWarning): string {
       line-height: var(--k-leading-md);
     }
 
+    &__scroll {
+      @include mixins.focus-ring;
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-12);
+      max-block-size: 30vh;
+      overflow-y: auto;
+    }
+
     &__hint {
-      margin: var(--k-space-6) 0 0;
+      margin: 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
@@ -68,7 +82,7 @@ function keyOf(warning: InsightsBootWarning): string {
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: var(--k-space-6);
+      gap: var(--k-space-12);
     }
 
     &__item {
