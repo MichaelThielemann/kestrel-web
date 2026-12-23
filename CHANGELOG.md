@@ -2356,6 +2356,12 @@
   notifications and the failed-event count of the previous account are emptied.
 - In the media library, a folder opened by keyboard before the first file list and failing to load leaves the focus in
   the library.
+- Moving or removing an entry no longer leaves the focus on a delete button, where the next press of Enter removed an
+  entry without a warning. A move arrow at the end of its list stays focusable as `aria-disabled` instead of `disabled`
+  (repeater rows, chips of a multiple choice, the block inspector); a repeater announces "Row {n} is the last"
+  (`field.repeater.first_row`, `field.repeater.last_row`). After a removal the focus goes to the header of the next
+  entry, or the one before it, or the add button.
+
 - When a dropped empty folder cannot be created, the other dropped folders and files are still added and the message
   names the folder that failed, instead of the whole drop being given up.
 - Under System, Images, the failed variants stack into one card each on a phone instead of a table that scrolls

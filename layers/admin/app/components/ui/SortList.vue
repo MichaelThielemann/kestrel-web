@@ -92,9 +92,11 @@ function onRemove(key: string) {
   announce(t('sortList.removed', { label }))
   void nextTick(() => {
     const next = props.items[Math.min(index, props.items.length - 1)]
-    if (next) focusIn(next.key, 'remove')
+    const row = next && [...(listRef.value?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.key === next.key)
+    const safe = row?.querySelector<HTMLElement>('[data-sort="grip"], [data-sort="up"]')
+    if (safe) safe.focus()
     else {
-      emit('empty')
+      if (!next) emit('empty')
       focusAfterList()
     }
   })

@@ -18,14 +18,12 @@ export function useRepeaterFocus() {
     target?.focus()
   }
 
-  function remove(i: number): HTMLElement | undefined {
-    return rowAt(i)?.querySelector<HTMLElement>(`${ACTIONS} > .ui-repeater__remove`) ?? undefined
+  function toggle(i: number): HTMLElement | undefined {
+    return rowAt(i)?.querySelector<HTMLElement>(':scope > .ui-repeater__head > .ui-repeater__toggle') ?? undefined
   }
 
   function move(i: number, direction: 'up' | 'down') {
-    const buttons = rowAt(i)?.querySelectorAll<HTMLButtonElement>(`${ACTIONS} > .ui-repeater__move`)
-    const wanted = buttons?.[direction === 'up' ? 0 : 1]
-    ;(wanted && !wanted.disabled ? wanted : remove(i))?.focus()
+    rowAt(i)?.querySelectorAll<HTMLButtonElement>(`${ACTIONS} > .ui-repeater__move`)[direction === 'up' ? 0 : 1]?.focus()
   }
 
   function reveal(i: number) {
@@ -33,5 +31,5 @@ export function useRepeaterFocus() {
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
   }
 
-  return { rowsEl, body, move, remove, reveal }
+  return { rowsEl, body, move, toggle, reveal }
 }

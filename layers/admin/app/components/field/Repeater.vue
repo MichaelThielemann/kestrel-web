@@ -90,11 +90,15 @@ function moveRow(from: number, to: number) {
   })
 }
 
+function sayEnd(i: number, dir: -1 | 1) {
+  say(t(dir < 0 ? 'field.repeater.first_row' : 'field.repeater.last_row', { n: i + 1 }))
+}
+
 function removeRowAt(i: number) {
   removeRow(i)
   say(t('field.repeater.removed', { n: i + 1, remaining: rows.value.length }))
   void nextTick(() => {
-    const next = rows.value.length > 0 ? focus.remove(Math.min(i, rows.value.length - 1)) : undefined
+    const next = rows.value.length > 0 ? focus.toggle(Math.min(i, rows.value.length - 1)) : undefined
     if (next) next.focus()
     else addEl.value?.focus()
   })
@@ -172,6 +176,7 @@ function insertRowAt(at: number) {
             @reveal="disclosure.show(keys[i]!)"
             @dragstart="drag.start(i, $event)"
             @move="(dir) => moveRow(i, i + dir)"
+            @end="(dir) => sayEnd(i, dir)"
             @duplicate="duplicateRowAt(i)"
             @remove="removeRowAt(i)"
           >

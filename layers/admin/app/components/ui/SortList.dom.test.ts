@@ -108,6 +108,21 @@ describe('KestrelUiSortList', () => {
     wrapper.unmount()
   })
 
+  it('moves focus to the grip of the next entry after a removal, never to a remove button', async () => {
+    const Host = defineComponent({
+      setup() {
+        const list = ref([...items])
+        return () => h(SortList, { items: list.value, label: 'Team', removable: true, onRemove: (key: string) => { list.value = list.value.filter((item) => item.key !== key) } })
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    await wrapper.get('li[data-key="a"] [data-sort="remove"]').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(wrapper.get('li[data-key="b"] [data-sort="grip"]').element)
+    wrapper.unmount()
+  })
+
   it('moves focus to the control after the list when its last entry is removed', async () => {
     const Host = defineComponent({
       setup() {

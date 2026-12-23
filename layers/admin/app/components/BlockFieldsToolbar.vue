@@ -20,11 +20,11 @@ const { t } = useT()
 <template>
   <div class="block-fields-toolbar" role="toolbar" :aria-label="t('blocks.inspectorActions', { name })">
     <KestrelUiTooltip side="bottom">
-      <KestrelUiButton type="button" variant="icon" size="sm" icon="chevron-up" :disabled="disabled || !canUp" :aria-label="t('blocks.inspectorUp')" @click="emit('move', -1)" />
+      <KestrelUiButton type="button" variant="icon" size="sm" icon="chevron-up" :disabled="disabled" :aria-disabled="!canUp ? 'true' : undefined" :aria-label="t('blocks.inspectorUp')" @click="emit('move', -1)" />
       <template #content>{{ t('blocks.inspectorUp') }}</template>
     </KestrelUiTooltip>
     <KestrelUiTooltip side="bottom">
-      <KestrelUiButton type="button" variant="icon" size="sm" icon="chevron-down" :disabled="disabled || !canDown" :aria-label="t('blocks.inspectorDown')" @click="emit('move', 1)" />
+      <KestrelUiButton type="button" variant="icon" size="sm" icon="chevron-down" :disabled="disabled" :aria-disabled="!canDown ? 'true' : undefined" :aria-label="t('blocks.inspectorDown')" @click="emit('move', 1)" />
       <template #content>{{ t('blocks.inspectorDown') }}</template>
     </KestrelUiTooltip>
     <KestrelUiSeparator size="sm" />

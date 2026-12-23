@@ -116,6 +116,13 @@ function addAndFocus(parentId: string | null, slotName: string | null, type: str
   void nextTick(tryFocus)
 }
 
+function removeBlock(id: string): void {
+  tree.remove(id)
+  const next = selectedId.value
+  if (next && !panel.isPhone.value) focusRequest.value = { id: next }
+  else void nextTick(() => fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus())
+}
+
 function setHidden(id: string, hidden: boolean): void {
   const block = findInTree(tree.blocks.value, id)?.block
   if (!block || !ctx.canWrite.value || (hidden && !hideable.value)) return
@@ -150,7 +157,7 @@ const treeCtx: BlockTreeCtx = {
   ops: {
     select,
     add: addAndFocus,
-    remove: tree.remove,
+    remove: removeBlock,
     move: tree.move,
     reorder: tree.reorder,
     duplicate: duplicateBlock,
@@ -278,7 +285,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         @update-hidden="(v) => selectedId && setHidden(selectedId, v)"
         @move="moveSelected"
         @duplicate="selectedId && duplicateBlock(selectedId)"
-        @remove="selectedId && tree.remove(selectedId)"
+        @remove="selectedId && removeBlock(selectedId)"
       >
         <template v-if="selectedKept" #notice>
           <KestrelUiAlert variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>

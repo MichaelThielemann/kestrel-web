@@ -77,10 +77,52 @@ describe('Repeater', () => {
     expect(emitted?.at(-1)?.[0]).toEqual([{ label: 'Second' }, { label: 'First' }])
   })
 
-  it('disables the move-up control on the first row and the move-down control on the last row', async () => {
+  it('marks the move-up control on the first row and the move-down control on the last row as disabled, keeping them focusable', async () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
-    expect(wrapper.get(`button[aria-label="${moveUpLabel(1)}"]`).attributes('disabled')).toBeDefined()
-    expect(wrapper.get(`button[aria-label="${moveDownLabel(2)}"]`).attributes('disabled')).toBeDefined()
+    for (const name of [moveUpLabel(1), moveDownLabel(2)]) {
+      const button = wrapper.get(`button[aria-label="${name}"]`)
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('disabled')).toBeUndefined()
+    }
+  })
+
+  it('keeps the focus on the arrow of a row that reached the end, where pressing again moves and deletes nothing', async () => {
+    const wrapper = await mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] } })
+    const press = async () => {
+      const focused = document.activeElement
+      if (focused instanceof HTMLElement) focused.click()
+      await nextTick()
+      await nextTick()
+    }
+    const start = wrapper.get(`button[aria-label="${moveDownLabel(2)}"]`).element
+    if (start instanceof HTMLElement) start.focus()
+    await press()
+    const reached = wrapper.get(`button[aria-label="${moveDownLabel(3)}"]`).element
+    expect(document.activeElement).toBe(reached)
+    const changes = wrapper.emitted('update:modelValue')?.length
+    for (let n = 0; n < 5; n++) await press()
+    expect(wrapper.findAll('[role="group"]')).toHaveLength(3)
+    expect(wrapper.emitted('update:modelValue')?.length).toBe(changes)
+    expect(document.activeElement).toBe(reached)
+    expect(wrapper.get('.ui-repeater__live').text().replace(/\u200B/g, '')).toBe(interpolate(en['field.repeater.last_row'], { n: 3 }))
+    wrapper.unmount()
+  })
+
+  it('puts the focus on a row header after a removal, the next one, else the one before, else on the add button', async () => {
+    const wrapper = await mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] } })
+    const toggle = (n: number) => wrapper.findAll('.ui-repeater__toggle')[n]!.element
+    const remove = async (n: number) => {
+      await wrapper.get(`button[aria-label="${removeLabel(n)}"]`).trigger('click')
+      await nextTick()
+      await nextTick()
+    }
+    await remove(2)
+    expect(document.activeElement).toBe(toggle(1))
+    await remove(2)
+    expect(document.activeElement).toBe(toggle(0))
+    await remove(1)
+    expect(document.activeElement).toBe(wrapper.get('.ui-repeater__add').element)
+    wrapper.unmount()
   })
 })
 

@@ -133,7 +133,7 @@ function moveChip(from: number, to: number) {
     if (!chip) return
     const moveBtns = chip.querySelectorAll<HTMLButtonElement>('.ui-combobox__chip-move')
     const dirBtn = dir === 'earlier' ? moveBtns[0] : moveBtns[1]
-    ;(dirBtn && !dirBtn.disabled ? dirBtn : chip.querySelector<HTMLButtonElement>('.ui-combobox__chip-remove'))?.focus()
+    dirBtn?.focus()
   })
 }
 </script>
@@ -160,7 +160,8 @@ function moveChip(from: number, to: number) {
               draggable="false"
               class="ui-combobox__chip-move"
               :aria-label="t('combobox.move_earlier', { label: s.label })"
-              :disabled="disabled || i === 0"
+              :disabled="disabled"
+              :aria-disabled="i === 0 ? 'true' : undefined"
               @click="moveChip(i, i - 1)"
             ><UiIcon name="chevron-left" :size="14" /></button>
             <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
@@ -170,7 +171,8 @@ function moveChip(from: number, to: number) {
               draggable="false"
               class="ui-combobox__chip-move"
               :aria-label="t('combobox.move_later', { label: s.label })"
-              :disabled="disabled || i === selected.length - 1"
+              :disabled="disabled"
+              :aria-disabled="i === selected.length - 1 ? 'true' : undefined"
               @click="moveChip(i, i + 1)"
             ><UiIcon name="chevron-right" :size="14" /></button>
             <button

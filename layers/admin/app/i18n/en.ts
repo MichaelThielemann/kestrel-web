@@ -1370,6 +1370,8 @@ export const en = {
   'field.repeater.collapse_all': 'Collapse all',
   'field.repeater.row_error': 'has errors',
   'field.repeater.row_note': 'has a note',
+  'field.repeater.first_row': 'Row {n} is the first',
+  'field.repeater.last_row': 'Row {n} is the last',
   'field.repeater.move_up': 'Move item {n} up',
   'field.repeater.move_down': 'Move item {n} down',
   'field.repeater.duplicate_label': 'Duplicate item {n}',

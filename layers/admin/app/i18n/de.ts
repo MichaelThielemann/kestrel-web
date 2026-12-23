@@ -1372,6 +1372,8 @@ export const de: Record<CatalogKey, string> = {
   'field.repeater.collapse_all': 'Alle zuklappen',
   'field.repeater.row_error': 'enthält Fehler',
   'field.repeater.row_note': 'mit Hinweis',
+  'field.repeater.first_row': 'Zeile {n} ist die erste',
+  'field.repeater.last_row': 'Zeile {n} ist die letzte',
   'field.repeater.move_up': 'Eintrag {n} nach oben verschieben',
   'field.repeater.move_down': 'Eintrag {n} nach unten verschieben',
   'field.repeater.duplicate_label': 'Eintrag {n} duplizieren',

@@ -12,20 +12,28 @@ defineProps<{
 
 const emit = defineEmits<{
   move: [dir: -1 | 1]
+  end: [dir: -1 | 1]
   duplicate: []
   remove: []
 }>()
 
 const { t } = useT()
+
+function onPress(event: Event) {
+  const arrow = event.target instanceof Element ? event.target.closest('.ui-repeater__move[aria-disabled="true"]') : null
+  if (arrow) emit('end', arrow.getAttribute('data-dir') === 'up' ? -1 : 1)
+}
 </script>
 
 <template>
-  <div class="ui-repeater__actions">
+  <div class="ui-repeater__actions" @click.capture="onPress">
     <UiButton
       variant="icon"
       class="ui-repeater__move"
       :aria-label="t('field.repeater.move_up', { n: index + 1 })"
-      :disabled="disabled || index === 0"
+      data-dir="up"
+      :disabled="disabled"
+      :aria-disabled="index === 0 ? 'true' : undefined"
       @click="emit('move', -1)"
     >
       <UiIcon name="arrow-up" :size="16" />
@@ -34,7 +42,9 @@ const { t } = useT()
       variant="icon"
       class="ui-repeater__move"
       :aria-label="t('field.repeater.move_down', { n: index + 1 })"
-      :disabled="disabled || index === total - 1"
+      data-dir="down"
+      :disabled="disabled"
+      :aria-disabled="index === total - 1 ? 'true' : undefined"
       @click="emit('move', 1)"
     >
       <UiIcon name="arrow-down" :size="16" />
@@ -93,13 +103,14 @@ const { t } = useT()
         color var(--k-duration) var(--k-ease);
 
       @include mixins.hover {
-        &:not(:disabled) {
+        &:not(:disabled, [aria-disabled='true']) {
           background: var(--k-bg-subtle);
           color: var(--k-text);
         }
       }
 
-      &:disabled {
+      &:disabled,
+      &[aria-disabled='true'] {
         color: var(--k-disabled-text);
         cursor: not-allowed;
       }

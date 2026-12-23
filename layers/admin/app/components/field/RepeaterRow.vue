@@ -27,6 +27,7 @@ const emit = defineEmits<{
   reveal: []
   dragstart: [event: DragEvent]
   move: [dir: -1 | 1]
+  end: [dir: -1 | 1]
   duplicate: []
   remove: []
 }>()
@@ -81,6 +82,7 @@ const invalid = computed(() => props.error || held.size > 0)
         :disabled="disabled"
         :duplicate-blocked="duplicateBlocked"
         @move="(dir) => emit('move', dir)"
+        @end="(dir) => emit('end', dir)"
         @duplicate="emit('duplicate')"
         @remove="emit('remove')"
       />

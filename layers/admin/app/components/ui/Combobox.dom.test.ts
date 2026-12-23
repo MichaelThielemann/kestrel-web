@@ -421,3 +421,21 @@ describe('Combobox marked invalid', () => {
     expect(Array.from(marked).map((el) => el.getAttribute('role'))).toEqual(['combobox'])
   })
 })
+
+describe('Combobox chips that are moved by keyboard', () => {
+  it('keeps the focus on the arrow of a chip that reached the end and never puts it on a remove button', async () => {
+    const byId: Record<string, FieldOption> = { home, about }
+    const follow = (value: string[]) => { void wrapper.setProps({ modelValue: value, selected: value.flatMap((id) => byId[id] ?? []) }) }
+    const wrapper: Awaited<ReturnType<typeof mountBox>> = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, 'onUpdate:modelValue': follow })
+    const later = wrapper.findAll('.ui-combobox__chips li:first-child .ui-combobox__chip-move')[1]!
+    expect(wrapper.findAll('.ui-combobox__chips li:last-child .ui-combobox__chip-move')[1]!.attributes('aria-disabled')).toBe('true')
+    await later.trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['about', 'home']])
+    await nextTick()
+    await nextTick()
+    const reached = wrapper.findAll('.ui-combobox__chips li:last-child .ui-combobox__chip-move')[1]!
+    expect(document.activeElement).toBe(reached.element)
+    await reached.trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+  })
+})

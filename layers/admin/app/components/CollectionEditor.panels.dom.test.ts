@@ -116,7 +116,8 @@ describe('block editor panels', () => {
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     const toolbar = wrapper.get('.block-fields-toolbar')
     expect(toolbar.attributes('role')).toBe('toolbar')
-    expect(toolbar.get(`[aria-label="${en['blocks.inspectorUp']}"]`).attributes('disabled')).toBeDefined()
+    expect(toolbar.get(`[aria-label="${en['blocks.inspectorUp']}"]`).attributes('aria-disabled')).toBe('true')
+    expect(toolbar.get(`[aria-label="${en['blocks.inspectorUp']}"]`).attributes('disabled')).toBeUndefined()
 
     await toolbar.get(`[aria-label="${en['blocks.inspectorDown']}"]`).trigger('click')
     expect(order(wrapper)).toEqual(['b2', 'b1'])
@@ -127,6 +128,25 @@ describe('block editor panels', () => {
     const remove = wrapper.findAll('.block-fields-toolbar button').find((button) => button.text() === en['blocks.menuRemove'])
     await remove!.trigger('click')
     expect(order(wrapper)).toHaveLength(2)
+  })
+
+  it('keeps the focus on an inspector arrow at the end and takes it off delete after a removal', async () => {
+    const wrapper = await mountSingle('hideHome')
+    await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+    const down = wrapper.get(`.block-fields-toolbar [aria-label="${en['blocks.inspectorDown']}"]`)
+    const arrow = down.element
+    if (arrow instanceof HTMLElement) arrow.focus()
+    await down.trigger('click')
+    await down.trigger('click')
+    expect(order(wrapper)).toEqual(['b2', 'b1'])
+    expect(document.activeElement).toBe(arrow)
+
+    const remove = wrapper.findAll('.block-fields-toolbar button').find((button) => button.text() === en['blocks.menuRemove'])!
+    const button = remove.element
+    if (button instanceof HTMLElement) button.focus()
+    await remove.trigger('click')
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-block-id="b2"] .block-tree__node-label').element))
+    wrapper.unmount()
   })
 
   it('offers no block actions in the inspector to a reader who may not write', async () => {
