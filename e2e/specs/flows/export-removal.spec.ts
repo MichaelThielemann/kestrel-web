@@ -80,8 +80,9 @@ test("a page that other pages link to is not deleted, and once the link is gone 
   try {
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await headerAction(page, "Löschen");
-    let dialog = page.getByRole("dialog", { name: "Löschen nicht möglich" });
-    await expect(dialog.getByText("Dieser Eintrag kann nicht gelöscht werden, weil andere Einträge darauf verweisen.")).toBeVisible();
+    let dialog = page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ });
+    await expect(dialog.getByText("Dieser Eintrag kann nicht gelöscht werden.")).toBeVisible();
+    await expect(dialog.getByText("Entfernen Sie zuerst die Links in:")).toBeVisible();
     await expect(dialog.getByText("Verweis geloescht")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Löschen", exact: true })).toHaveCount(0);
     await dialog.getByRole("contentinfo").getByRole("button", { name: "Schließen" }).click();
@@ -93,7 +94,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await adminApi.write("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await headerAction(page, "Löschen");
-    dialog = page.getByRole("dialog", { name: "Löschen" });
+    dialog = page.getByRole("dialog", { name: /löschen$/ });
     await expect(dialog.getByText("Verweis geloescht")).toBeHidden();
     const deleted = waitForPageWrite(page, "DELETE");
     await dialog.getByRole("button", { name: "Löschen", exact: true }).click();

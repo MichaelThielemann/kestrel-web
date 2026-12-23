@@ -95,6 +95,8 @@ const warnings = computed(() => [
 
 .delete-reasons__entry + .delete-reasons__entry { border-top: 1px solid var(--k-border); }
 
+.delete-reasons__entry :deep(.ui-progress-row__title) { font-weight: var(--k-weight-semibold); }
+
 .delete-reasons__section {
   display: flex;
   flex-direction: column;

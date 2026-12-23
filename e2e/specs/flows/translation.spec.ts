@@ -30,7 +30,7 @@ test("a translation created from the copied content is published under its own a
     expect((await visitor.get("/uebersetzung")).status()).toBe(200);
 
     await headerAction(page, "Löschen");
-    const dialog = page.getByRole("dialog", { name: "Löschen" });
+    const dialog = page.getByRole("dialog", { name: /löschen$/i });
     await expect(dialog.getByText(/EN ist eine von 2 Sprachen/)).toBeVisible();
     const removed = page.waitForResponse((response) => response.request().method() === "DELETE" && response.ok());
     await dialog.getByRole("button", { name: "Nur die Übersetzung EN löschen" }).click();
