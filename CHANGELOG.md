@@ -1664,7 +1664,8 @@
   `redirects-auto__title` and `redirects-auto__desc` are gone).
 - A selected row of a collection list and of the trash has a tint and the same stripe (SCSS mixin `selected-row`, class
   `is-selected` on the row). The SCSS mixins `selected-mark`, `selected-accent` and `accent-slot` give both to other
-  elements. An empty trash has no action bar.
+  elements. An empty trash has no action bar. The media
+  table and the media trash use the same mixin.
 - Collection lists and the trash share one selection bar at the bottom above the pager, so ticking a row moves nothing.
   `KestrelUiBulkBar` carries its own position, spacing and shadow, takes `count` and a list of `actions` (secondary and
   danger buttons), and words the count and the clear button itself; `label` and `clearLabel` still override the words. A
@@ -1781,6 +1782,8 @@
   does not fit is cut off and shows in full on hover and focus.
 - The media path bar of a folder three or more levels deep shows the top level and the current folder, with the levels
   between in a menu (`mediaPath.middleAriaLabel` is new).
+- A media folder or file name that is cut off shows in full on focus too: the folder rows and the detail head use
+  `ui/Clipped.vue` (`MediaFolderName.vue` is gone).
 - A button whose label is hidden at narrow widths keeps its icon centred: mark the label with `ui-button__hideable`.
 - The sort order of the media library stays in the toolbar beside the filter menu, as an icon button that names the
   chosen order where the toolbar is phone-wide, and the menu clears the filters with "Clear all filters".

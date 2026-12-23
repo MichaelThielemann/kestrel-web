@@ -152,7 +152,7 @@ onUnmounted(() => { items.clear() })
           @focusin="focusedPath = row.path"
         >
           <KestrelUiIcon :name="row.root ? 'image' : 'folder'" :size="16" class="media-folders__icon" aria-hidden="true" />
-          <KestrelMediaFolderName :name="row.name" />
+          <KestrelUiClipped :text="row.name" class="media-folders__name" />
           <span v-if="row.hasChildren" class="media-folders__chevron" aria-hidden="true" data-test="tree-toggle" @click.stop="setExpanded(row.path, !row.expanded)">
             <KestrelUiIcon :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
           </span>
@@ -170,6 +170,7 @@ onUnmounted(() => { items.clear() })
 @use '../assets/scss/mixins';
 
 .media-folders__vh { @include mixins.sr-only; }
+.media-folders__row :deep(.media-folders__name) { @include mixins.focus-ring; flex: 1 1 auto; }
 .media-folders__phone-chevron { flex: none; margin-inline-start: auto; transition: transform var(--k-duration) var(--k-ease); }
 .media-folders--open .media-folders__phone-chevron { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .media-folders__phone-chevron { transition: none; } }

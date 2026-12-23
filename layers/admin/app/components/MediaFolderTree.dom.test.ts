@@ -10,7 +10,7 @@ async function mountTree(props: Partial<InstanceType<typeof MediaFolderTree>['$p
   return wrapper
 }
 
-const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folder-name').map((el) => el.text())
+const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folders__name').map((el) => el.text())
 
 describe('MediaFolderTree selected row', () => {
   it('scrolls the selected row into view on mount and when the folder changes', async () => {
@@ -75,7 +75,7 @@ describe('MediaFolderTree row layout', () => {
     const wrapper = await mountTree()
 
     for (const row of wrapper.findAll('[role="treeitem"]')) expect(row.element.firstElementChild?.classList.contains('media-folders__icon')).toBe(true)
-    expect(wrapper.get('[data-test="tree-brand"] .media-folder-name').element.nextElementSibling?.getAttribute('data-test')).toBe('tree-toggle')
+    expect(wrapper.get('[data-test="tree-brand"] .media-folders__name').element.nextElementSibling?.getAttribute('data-test')).toBe('tree-toggle')
     expect(wrapper.find('[data-test="tree-events"] [data-test="tree-toggle"]').exists()).toBe(false)
   })
 })
@@ -166,6 +166,21 @@ describe('MediaFolderTree keyboard', () => {
     await key(wrapper, 'brand', ' ')
 
     expect(wrapper.emitted('navigate')).toEqual([['events'], ['brand']])
+  })
+})
+
+describe('MediaFolderTree long names', () => {
+  it('makes a folder name that is cut off a tab stop, and leaves one that fits alone', async () => {
+    const widths = { clientWidth: 40, scrollWidth: 200 }
+    for (const [name, value] of Object.entries(widths)) {
+      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return this.textContent === 'events' ? value : 0 } })
+      onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, name) })
+    }
+    const wrapper = await mountTree()
+    const name = (path: string) => wrapper.get(`[data-test="tree-${path}"] .media-folders__name`)
+
+    await vi.waitFor(() => expect(name('events').attributes('tabindex')).toBe('0'))
+    expect(name('brand').attributes('tabindex')).toBeUndefined()
   })
 })
 

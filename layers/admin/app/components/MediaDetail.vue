@@ -47,7 +47,7 @@ function submit() {
 <template>
   <div class="media-detail" :class="{ 'media-detail--titled': hideName }" data-test="media-detail">
     <div v-if="!hideName" class="media-detail__head">
-      <h2 class="media-detail__name"><KestrelMediaFolderName :name="file.filename" /></h2>
+      <h2 class="media-detail__name"><KestrelUiClipped :text="file.filename" /></h2>
       <KestrelUiTooltip v-if="showDelete">
         <KestrelUiButton variant="icon" size="sm" class="media-detail__delete" :aria-label="deleteLabel" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><KestrelUiIcon name="trash" :size="16" /></KestrelUiButton>
         <template #content>{{ deleteLabel }}</template>
