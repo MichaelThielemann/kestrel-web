@@ -5,22 +5,25 @@ import { isEmptyValue } from './kestrel/empty-value'
 import { dropEmpty, hasDefault, stable } from './revision-normalize'
 import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
 
-export interface WordsDiff {
+export interface DiffSides {
+  /** The side that does not store the value although its field has a default; what the site showed then is not known. */
+  notStored?: 'before' | 'after'
+}
+
+export interface WordsDiff extends DiffSides {
   kind: 'words'
   ops: WordOp[]
   /** Richtext whose text is equal in both values while the markup differs. */
   formattingOnly: boolean
 }
 
-export interface WholeValueDiff {
+export interface WholeValueDiff extends DiffSides {
   kind: 'value'
   before: unknown
   after: unknown
-  /** The side that does not store the value although its field has a default; what the site showed then is not known. */
-  notStored?: 'before' | 'after'
 }
 
-export interface RowsDiff {
+export interface RowsDiff extends DiffSides {
   kind: 'rows'
   rows: RowDiff[]
   /** The number of rows that are equal in both lists. */
@@ -133,14 +136,18 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
 }
 
 function diffProp(field: SerializedField | undefined, before: unknown, after: unknown): ValueDiff | null {
-  if (!hasDefault(field) || (before === undefined) === (after === undefined)) return diffValue(field, before, after)
-  return { kind: 'value', before, after, notStored: before === undefined ? 'before' : 'after' }
+  const diff = diffValue(field, before, after)
+  if (!hasDefault(field) || (before === undefined) === (after === undefined)) return diff
+  const notStored = before === undefined ? 'before' : 'after'
+  if (diff === null || (diff.kind === 'words' && diff.formattingOnly)) return { kind: 'value', before, after, notStored }
+  return { ...diff, notStored }
 }
 
 /**
  * The props that differ in the blocks present in both trees with the same id and type, by block id. A prop with a
- * default that only one side stores is a `notStored` difference: the default may have been another one when the version
- * was stored. Returns nothing for a tree whose blocks cannot be told apart (a missing or repeated id).
+ * default that only one side stores is always a difference, with the other side as `notStored`: the default may have
+ * been another one when the version was stored. Returns nothing for a tree whose blocks cannot be told apart (a missing
+ * or repeated id).
  */
 export function blockPropDiffs(
   before: readonly BlockNode[],

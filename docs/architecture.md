@@ -2218,8 +2218,10 @@ added run), a `repeater` row by row (rows are aligned by their normalized known 
 are paired in order as changed, the rest is added or removed) with the same comparison recursively for every field
 of a row, everything else as a before/after pair. A repeater without sub-fields is compared as a whole value, and
 block props are compared against the block's definition (a type without a definition is compared prop by prop). A prop
-with a default that only one version stores is a before/after pair with `notStored` on the other side, which reads
-"(not stored)": the default of today says nothing about the one the site had when the version was stored.
+with a default that only one version stores always counts as different, and `notStored` names the other side: its words
+or rows are shown in full below a line that reads "(not stored)" for that side, any other value as a before/after pair
+with "(not stored)" in it. The default itself is never shown, because the one of today says nothing about the one the
+site had when the version was stored.
 `composables/useRevisionComparison.ts` turns a snapshot and a second set of values (the editor's, or a second
 snapshot) into the changed fields and block entries; `usePageHistory` keeps `compareId`/`compareDetail` for the
 second version, read through the same `readRevision` endpoint. The details pane offers the target in a select

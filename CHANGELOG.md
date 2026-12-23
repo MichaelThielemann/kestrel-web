@@ -2513,7 +2513,8 @@
   meanwhile. The merge took "empty" and "not stored" for the same, so the default came back unnoticed when the field
   was not stored before; now it is a change like any other, and the conflict dialog asks when both sides changed the
   block. The version history tells the two apart as well: it lists the emptied field and writes "(not stored)" where a
-  version does not store it, because the default may have been another one then.
+  version does not store it, because the default may have been another one then. The text or the entries of the version
+  that does store the field are shown in full beside it.
 - Admin: a click on the chosen "Yes" or "No" of a boolean field no longer takes the highlight away while the value stays.
 - Admin: after a partial publish the list announced the number beside the dialog that said the same; it now reports
   the total once the dialog closes.

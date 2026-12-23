@@ -7,11 +7,13 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import fullAccessSchemaFixture from '#kestrel-core/server/__fixtures__/admin-schema.json'
 import type { RestoreBaseline } from '../utils/revision-restore'
+import { blockPropDiffs } from '../utils/revision-value-diff'
 import type { WordOp } from '../utils/revision-word-diff'
 import PageHistory from './PageHistory.vue'
 import PageHistoryDetails from './PageHistoryDetails.vue'
 import PageHistoryCompare from './PageHistoryCompare.vue'
 import PageHistoryPreview from './PageHistoryPreview.vue'
+import PageHistoryValueDiff from './PageHistoryValueDiff.vue'
 import PageHistoryWords from './PageHistoryWords.vue'
 
 const schema = boundaryCast<AdminSchema>(fullAccessSchemaFixture, 'json')
@@ -113,6 +115,30 @@ describe('PageHistoryCompare', () => {
     expect(wrapper.text()).toContain('Accent colour')
     expect(wrapper.findAll('dd').map((node) => node.text())).toEqual([en['revisions.valueNotStored'], en['editor.conflictValueEmpty']])
     expect(wrapper.text()).not.toContain('#2266cc')
+  })
+
+  it('shows the whole text and every row of a block field the other version does not store', async () => {
+    const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ')
+    const definitions: Record<string, SerializedField> = {
+      text: { ...field('text'), default: 'News' },
+      list: { ...field('repeater', { fields: { title: field('text') } }), default: [{ title: 'News' }] },
+    }
+    const props = { text: long, list: [{ title: 'One' }, { title: 'Two' }] }
+    for (const [notStored, before, after] of [['after', props, {}], ['before', {}, props]] as const) {
+      const changes = blockPropDiffs([{ id: 'a', type: 'notice', props: before }], [{ id: 'a', type: 'notice', props: after }], { notice: definitions }).a ?? []
+      expect(changes.map((change) => change.name)).toEqual(['text', 'list'])
+      const [words, rows] = await Promise.all(changes.map((change) => mountSuspended(PageHistoryValueDiff, { props: { diff: change.diff, field: definitions[change.name] } })))
+      onTestFinished(() => { words?.unmount(); rows?.unmount() })
+      for (const wrapper of [words, rows]) {
+        expect(wrapper?.findAll('.value-diff > dl dt').map((node) => node.text())).toEqual([en[notStored === 'before' ? 'revisions.diffBefore' : 'revisions.diffAfter']])
+        expect(wrapper?.findAll('.value-diff > dl dd').map((node) => node.text())).toEqual([en['revisions.valueNotStored']])
+        expect(wrapper?.text()).not.toContain('News')
+      }
+      expect(words?.find(notStored === 'before' ? 'ins' : 'del').text()).toContain(long)
+      expect(rows?.findAll('.value-diff__row')).toHaveLength(2)
+      expect(rows?.text()).toContain('One')
+      expect(rows?.text()).toContain('Two')
+    }
   })
 
   it('says so when both versions are equal', async () => {

@@ -22,6 +22,11 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
 
 <template>
   <div class="value-diff">
+    <KestrelUiFactList v-if="diff.notStored && diff.kind !== 'value'" labels="secondary">
+      <dt>{{ t(diff.notStored === 'before' ? 'revisions.diffBefore' : 'revisions.diffAfter') }}</dt>
+      <dd>{{ t('revisions.valueNotStored') }}</dd>
+    </KestrelUiFactList>
+
     <template v-if="diff.kind === 'words'">
       <KestrelPageHistoryWords :ops="diff.ops" />
       <p v-if="diff.formattingOnly" class="value-diff__note">{{ t('revisions.diffFormattingOnly') }}</p>

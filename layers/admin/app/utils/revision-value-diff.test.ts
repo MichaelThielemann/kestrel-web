@@ -157,10 +157,37 @@ describe('blockPropDiffs', () => {
         { name: 'dated', diff: { kind: 'value', before: undefined, after: null, notStored: 'before' } },
       ],
     })
-    expect(blockPropDiffs(child({ heading: 'News' }), child({}), withDefaults)).toEqual({
-      n: [{ name: 'heading', diff: { kind: 'value', before: 'News', after: undefined, notStored: 'after' } }],
+    expect(blockPropDiffs(child({ dated: false }), child({}), withDefaults)).toEqual({
+      n: [{ name: 'dated', diff: { kind: 'value', before: false, after: undefined, notStored: 'after' } }],
     })
     expect(blockPropDiffs(child({ heading: 'News' }), child({ heading: '' }), withDefaults).n?.[0]?.diff).toMatchObject({ kind: 'words' })
     expect(blockPropDiffs(child({}), child({}), withDefaults)).toEqual({})
+  })
+
+  describe('of a prop with a default that one side does not store', () => {
+    const lines = field('repeater', { fields: { title: text } })
+    const withDefaults = { notice: { heading: { ...text, default: 'News' }, body: { ...richtext, default: '<p>News</p>' }, lines: { ...lines, default: [{ title: 'News' }] } } }
+    const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ')
+    const diffOf = (before: Record<string, unknown>, after: Record<string, unknown>) => blockPropDiffs([block('n', 'notice', before)], [block('n', 'notice', after)], withDefaults).n?.[0]?.diff
+
+    it.each([['heading', long], ['body', `<p>${long}</p>`]])('keeps the whole text of %s', (name, value) => {
+      expect(diffOf({ [name]: value }, {})).toEqual({ kind: 'words', ops: [{ kind: 'removed', text: long }], formattingOnly: false, notStored: 'after' })
+      expect(diffOf({}, { [name]: value })).toEqual({ kind: 'words', ops: [{ kind: 'added', text: long }], formattingOnly: false, notStored: 'before' })
+    })
+
+    it('keeps every row of a repeater', () => {
+      const rows = [{ title: 'One' }, { title: 'Two' }]
+      const removed = diffOf({ lines: rows }, {})
+      expect(removed).toMatchObject({ kind: 'rows', notStored: 'after' })
+      expect(rowsOf(removed ?? null).map((row) => [row.status, row.position])).toEqual([['removed', 1], ['removed', 2]])
+      const added = diffOf({}, { lines: rows })
+      expect(added).toMatchObject({ kind: 'rows', notStored: 'before' })
+      expect(rowsOf(added ?? null).map((row) => [row.status, row.position])).toEqual([['added', 1], ['added', 2]])
+    })
+
+    it('shows both sides where there is no text and no row to show', () => {
+      expect(diffOf({}, { lines: [] })).toEqual({ kind: 'value', before: undefined, after: [], notStored: 'before' })
+      expect(diffOf({ body: '<p></p>' }, {})).toEqual({ kind: 'value', before: '<p></p>', after: undefined, notStored: 'after' })
+    })
   })
 })
