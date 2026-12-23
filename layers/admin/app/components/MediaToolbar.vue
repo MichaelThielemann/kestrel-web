@@ -146,7 +146,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
           :model-value="search"
           type="search"
           icon="search"
-          slim
           :disabled="disabled && !search"
           :placeholder="t('mediaToolbar.searchPlaceholder')"
           :aria-label="t('mediaToolbar.searchAriaLabel')"
@@ -227,7 +226,10 @@ const fileInput = ref<{ open: () => void } | null>(null)
     max-width: 20rem;
 
     :deep(.ui-input) {
+      block-size: var(--k-h-row);
       min-block-size: var(--k-h-row);
+      padding-block: 0;
+      text-overflow: ellipsis;
     }
   }
 

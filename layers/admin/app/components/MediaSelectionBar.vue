@@ -58,6 +58,7 @@ const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selectio
   .media-selection-bar :deep(.media-selection-bar__all) {
     flex: 1 1 0;
     min-inline-size: 0;
+    padding-block: 0;
     padding-inline: var(--k-space-4);
   }
 }
