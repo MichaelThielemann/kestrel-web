@@ -231,6 +231,7 @@ function requestsFor(s: Seeded): Record<string, string[]> {
     "GET /robots.txt": ["/robots.txt"],
     "GET /llms.txt": ["/llms.txt"],
     "GET /llms-full.txt": ["/llms-full.txt"],
+    "GET /_search/:file": ["/_search/de.json"],
   };
 }
 
@@ -266,6 +267,8 @@ describe("the playground preset: what a caller without a session receives", () =
     const exported = join(appRoot, "data", "blobs", "site");
     mkdirSync(exported, { recursive: true });
     for (const name of ["sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt"]) writeFileSync(join(exported, name), `${name}\n`);
+    mkdirSync(join(exported, "_search"));
+    writeFileSync(join(exported, "_search", "de.json"), "{}\n");
   }, 60_000);
 
   afterAll(async () => {
@@ -287,7 +290,7 @@ describe("the playground preset: what a caller without a session receives", () =
     expect(anonymousPipelines(config, manifest).map((p) => p.name).sort()).toEqual(
       [
         "downloadMedia", "getMedia", "getSettings", "listBlog", "listMedia", "listPages", "readBlog", "readPage", "renderRedirects", "resolveBlog", "resolvePage",
-        "serveImageVariant", "serveLlmsFullTxt", "serveLlmsTxt", "serveMediaFile", "serveRobotsTxt", "serveSitemapXml",
+        "serveImageVariant", "serveLlmsFullTxt", "serveLlmsTxt", "serveMediaFile", "serveRobotsTxt", "serveSearchIndex", "serveSitemapXml",
       ],
     );
   });
