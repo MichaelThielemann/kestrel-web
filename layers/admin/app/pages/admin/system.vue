@@ -223,6 +223,19 @@ async function setTab(value: unknown) {
       &--form {
         overflow-y: auto;
         padding: var(--k-space-12);
+
+        &:has(> .singleton--stacked) {
+          padding: 0;
+
+          > .singleton {
+            margin: 0;
+            padding: 0;
+          }
+
+          > .singleton > .editor {
+            padding: var(--k-space-12);
+          }
+        }
       }
 
       &:focus-visible {

@@ -70,9 +70,14 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     > .editor {
       min-height: 16rem;
     }
-    &--stacked > .editor {
-      flex: 0 0 auto;
-      min-height: 0;
+    &--stacked {
+      gap: 0;
+
+      > .editor {
+        flex: 0 0 auto;
+        min-height: 0;
+        padding-block-end: var(--k-space-12);
+      }
     }
 
     &__bar {
