@@ -54,8 +54,9 @@ function errorAnswer(xhr: XMLHttpRequest, data: unknown, requestId: string): Api
 export function useUploadTransport(): UploadTransport {
   const guard = useAccountGuard()
   return function uploadRequest<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions = {}): Promise<T> {
+    const asAccount = guard.forAccount()
     const wait = guard.check()
-    const run = () => guard.asHeldAccount((account) => send<T>(route, body, options, account))
+    const run = () => asAccount((account) => send<T>(route, body, options, account))
     return wait === null ? run() : wait.then(run)
   }
 

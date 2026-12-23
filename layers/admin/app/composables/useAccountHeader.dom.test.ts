@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { plainText } from '../utils/display-text'
+import { holdAccount, suspectAccount } from '../utils/account-state'
 import { useAccountChange } from './useAccountChange'
 import { useAdminApi } from './useAdminApi'
 import { useAuth } from './useAuth'
@@ -18,14 +19,23 @@ const { reload, navigate } = vi.hoisted(() => ({ reload: vi.fn(), navigate: vi.f
 mockNuxtImport('reloadNuxtApp', () => reload)
 mockNuxtImport('navigateTo', () => navigate)
 
-const server = { account: 'u1', seen: [] as [string, string | undefined][], logouts: 0 }
+const server = { account: 'u1', seen: [] as [string, string | undefined][], logouts: 0, refuse: 0, me: 200, onMe: undefined as (() => void) | undefined }
 const unregister: (() => void)[] = []
 const stops: (() => void)[] = []
 
 function answered<T>(event: H3Event, name: string, body: () => T) {
   const sent = getRequestHeader(event, ACCOUNT_HEADER)
   server.seen.push([name, sent])
-  if (sent !== undefined && decodeURIComponent(sent) !== server.account) {
+  if (name === 'me') {
+    server.onMe?.()
+    if (server.me !== 200) {
+      setResponseStatus(event, server.me)
+      return { error: 'no answer', code: 'TRANSIENT', retryable: false }
+    }
+  }
+  const refused = name !== 'me' && name !== 'login' && server.refuse > 0
+  if (refused) server.refuse--
+  if (refused || (sent !== undefined && decodeURIComponent(sent) !== server.account)) {
     setResponseStatus(event, 409)
     return { error: 'another account', code: 'CONFLICT', retryable: false, details: { reason: OTHER_ACCOUNT_REASON } }
   }
@@ -71,7 +81,7 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   vi.unstubAllGlobals()
-  Object.assign(server, { account: 'u1', seen: [], logouts: 0 })
+  Object.assign(server, { account: 'u1', seen: [], logouts: 0, refuse: 0, me: 200, onMe: undefined })
   FakeXhr.headers = []
   navigate.mockClear()
 })
@@ -200,5 +210,68 @@ describe('a request the server refuses because the session is another account\'s
     const error = toApiError(await write().catch((e: unknown) => e))
 
     expect([error.status, error.code, error.details?.reason]).toEqual([400, 'ACCOUNT_CHANGED', undefined])
+  })
+})
+
+describe('a refusal that no other account explains', () => {
+  it('sends the request once more when the server then confirms the account of the page', async () => {
+    const { write } = await page()
+    server.refuse = 1
+
+    await expect(write()).resolves.toEqual({})
+
+    expect(sentFor('write')).toEqual(['u1', 'u1'])
+    expect(useAccountChange().pending.value).toBeNull()
+  })
+
+  it('says so, without a dialog, when the request is refused again', async () => {
+    const { write } = await page()
+    server.refuse = 2
+
+    const error = toApiError(await write().catch((e: unknown) => e))
+    toastFailure({ t: (key) => key, toast: useToast() }, 'Could not save.', error)
+
+    expect(error.code).toBe('ACCOUNT_REFUSED')
+    expect(useToast().items).toHaveLength(1)
+    expect(sentFor('write')).toEqual(['u1', 'u1'])
+    expect(useAccountChange().pending.value).toBeNull()
+  })
+
+  it('says that the browser was signed out when the server knows no session', async () => {
+    const { write } = await page()
+    server.refuse = 1
+    server.me = 401
+
+    await expect(codeOf(write())).resolves.toBe('SIGNED_OUT')
+    expect(sentFor('write')).toEqual(['u1'])
+  })
+
+  it('keeps the page signed in when the sign-out is refused and the server does not say who is signed in', async () => {
+    await page()
+    server.refuse = 1
+    server.me = 503
+
+    await useAuth().logout()
+    await flushPromises()
+
+    expect(server.logouts).toBe(0)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(useAuth().identity.value?.id).toBe('u1')
+    expect(useToast().items).toHaveLength(1)
+  })
+})
+
+describe('a request that waited while the page changed its account', () => {
+  it('is not sent', async () => {
+    const { write } = await page()
+    server.onMe = () => {
+      server.account = 'u2'
+      holdAccount('u2', 'u2')
+    }
+    suspectAccount()
+
+    await expect(codeOf(write())).resolves.toBe('ACCOUNT_STALE')
+
+    expect(sentFor('write')).toEqual([])
   })
 })

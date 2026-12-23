@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, type FailureTrace } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, retryableMessage, withDetail, type FailureTrace } from '../../utils/api-failure'
 import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
@@ -37,6 +37,9 @@ function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): 
   if (isAnsweredRefusal(trace) && deps.toast.warning) deps.toast.warning(text)
   else toastFailureText(deps, text, trace)
 }
+
+/** Whether the request was not carried out because another account is signed in, which a dialog says. */
+export const isAccountRefusal = (trace: Pick<FailureTrace, 'code'>): boolean => trace.code === 'ACCOUNT_CHANGED'
 
 /** The name an item is shown under, or undefined when it has none. */
 export type ItemNames = (id: string) => string | undefined
@@ -87,7 +90,8 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     if (!last) return
     const { t } = ctx.input.deps
     const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
-    const failure = failureDisplay(t, answeredMessage(t, last, itemLead(t, lead(ctx.input), last.id)), last)
+    const named = itemLead(t, lead(ctx.input), last.id)
+    const failure = failureDisplay(t, isAccountRefusal(last) ? withDetail(t, named, t('account.write.changedPartial')) : answeredMessage(t, last, named), last)
     toastOutcome(ctx.input.deps, withMessage(failure, (message) => `${outcome} ${message}`), last)
   })
 }
@@ -99,6 +103,7 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
 
 /** Why `item` failed, as one sentence without its error id: a save elsewhere since the list was read, the refusal, the request to try again, or the failed request. */
 export function itemReason(t: Translate, item: EachItemResult<unknown>): string {
+  if (isAccountRefusal(item)) return t('account.write.changedPartial')
   if (isStaleConflict(item)) return t('list.statusStale')
   if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)

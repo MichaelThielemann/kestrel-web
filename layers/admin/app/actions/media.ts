@@ -15,7 +15,7 @@ import type { MediaTextOrigins } from '../utils/text-origin'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
-import { opsBusy, toastError, toastSuccess, withDisplayNote } from './steps/notify'
+import { isAccountRefusal, opsBusy, toastError, toastSuccess, withDisplayNote } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
 import type { ActionDeps, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
@@ -175,7 +175,9 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
       }
     }
   } catch (e) {
-    const { err, message } = applyFailureMessage(deps.t, target, e)
+    const failure = applyFailureMessage(deps.t, target, e)
+    const { err } = failure
+    const message = result.moved > 0 && isAccountRefusal(err) ? deps.t('account.write.changedPartial') : failure.message
     result.failed = true
     result.message = message
     result.status = err.status

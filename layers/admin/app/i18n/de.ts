@@ -20,6 +20,8 @@ export const de: Record<CatalogKey, string> = {
   'account.change.later': 'Noch nicht',
   'account.change.reload': 'Neu laden',
   'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gespeichert.',
+  'account.write.changedPartial': 'In diesem Browser ist ein anderes Konto angemeldet.',
+  'account.write.refused': 'Der Server hat die Anfrage zweimal wegen eines anderen Kontos abgelehnt, bestätigt aber dieses Konto. Nichts wurde gespeichert.',
   'account.write.kept': 'Die lokale Sicherung bleibt erhalten.',
   'account.write.lost': 'Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'account.write.signedOut': 'In diesem Browser wurde abgemeldet. Nichts wurde gesendet.',

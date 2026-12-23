@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactText, joinTexts, plainText, shownErrorId, withMessage } from './display-text'
+import { compactText, isSilent, joinTexts, plainText, shownErrorId, withMessage } from './display-text'
 
 const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
 
@@ -34,5 +34,13 @@ describe('display-text', () => {
     expect(shownErrorId('Failed (error ID f0e1)', 'f0e1')).toBe('f0e1')
     expect(shownErrorId('Failed.', 'f0e1')).toBeUndefined()
     expect(shownErrorId({ message: 'Failed.' }, undefined)).toBeUndefined()
+  })
+
+  it('is no longer silent once it says something of its own', () => {
+    const silent = { message: 'Refused.', silent: true }
+
+    expect(isSilent(withMessage(silent, (message) => message))).toBe(true)
+    expect(isSilent(withMessage(silent, (message) => `2 of 3 deleted. ${message}`))).toBe(false)
+    expect(isSilent(joinTexts([silent, 'Done.']))).toBe(false)
   })
 })

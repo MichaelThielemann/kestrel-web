@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import { holdAccount, isAccountChanged, isOtherAccount, publishAccount, publishedAccount } from '../utils/account-state'
 import { useAccountChange } from './useAccountChange'
-import { useAccountGuard } from './useAccountGuard'
+import { useAccountGuard, type AsAccount } from './useAccountGuard'
 import { useAccountReset } from './useAccountReset'
 import { ADMIN_BOOTSTRAP_ROUTES, ADMIN_OPTIONAL_BOOTSTRAP_ROUTES } from '#kestrel-core/fixed-routes'
 import type { Identity, LoginResponse } from '#kestrel-admin/types/api'
@@ -21,6 +21,8 @@ interface AuthState {
   checked: boolean
   error: string | null
 }
+
+const SIGN_OUT_REFUSALS: ReadonlySet<string> = new Set(['ACCOUNT_CHANGED', 'ACCOUNT_UNCHECKED', 'ACCOUNT_REFUSED', 'ACCOUNT_STALE'])
 
 export interface LogoutDeps {
   call: () => Promise<unknown>
@@ -70,8 +72,8 @@ export function useAuth() {
   const signingOut = useSigningOut()
   const rawApi = useApi()
   const api = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
-  const asAccount = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
-    guard.asHeldAccount((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
+  const asAccount = <T,>(as: AsAccount, route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
+    as((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
   const { t } = useT()
   const toast = useToast()
   const schema = useSchema()
@@ -125,6 +127,7 @@ export function useAuth() {
   }
 
   async function logout() {
+    const account = guard.forAccount()
     try {
       await guard.check()
     } catch (e) {
@@ -139,14 +142,20 @@ export function useAuth() {
     signingOut.value = true
     await logoutAndReset({
       call: async () => {
-        await asAccount(ADMIN_BOOTSTRAP_ROUTES.logout)
+        try {
+          await asAccount(account, ADMIN_BOOTSTRAP_ROUTES.logout)
+        } catch (e) {
+          if (apiErrorCode(e) !== 'SIGNED_OUT') throw e
+        }
         publishAccount(site, '')
       },
       reset,
       navigate: (to) => navigateTo(to),
       stays: (e) => {
-        if (apiErrorCode(e) !== 'ACCOUNT_CHANGED') return false
+        const code = apiErrorCode(e) ?? ''
+        if (!SIGN_OUT_REFUSALS.has(code)) return false
         signingOut.value = false
+        if (code !== 'ACCOUNT_CHANGED') toastFailure({ toast, t }, answeredMessage(t, toApiError(e), t('toast.logoutFailed')), toApiError(e))
         return true
       },
       toast,
@@ -160,8 +169,9 @@ export function useAuth() {
   }
 
   async function changePassword(currentPassword: string, newPassword: string) {
+    const account = guard.forAccount()
     await guard.check()
-    await asAccount(capabilities.route('changePassword'), { body: { currentPassword, newPassword } })
+    await asAccount(account, capabilities.route('changePassword'), { body: { currentPassword, newPassword } })
   }
 
   return {

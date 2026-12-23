@@ -18,6 +18,8 @@ export const en = {
   'account.change.later': 'Not yet',
   'account.change.reload': 'Reload',
   'account.write.changed': 'This browser is now signed in as another account. Nothing was saved.',
+  'account.write.changedPartial': 'This browser is now signed in as another account.',
+  'account.write.refused': 'The server refused the request twice for another account, yet it confirms this one. Nothing was saved.',
   'account.write.kept': 'The local backup is kept.',
   'account.write.lost': 'Loading the page again discards unsaved input.',
   'account.write.signedOut': 'This browser has been signed out. Nothing was sent.',

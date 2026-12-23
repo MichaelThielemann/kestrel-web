@@ -13,7 +13,7 @@ import { formRebase } from './steps/rebase'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
-import { hasReportedFailure, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import { hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -149,7 +149,7 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
       const { deps, form } = ctx.input
       if (form.sessionExpired()) return
       const failure = ctx.result.failure ?? {}
-      if (isStaleConflict(failure)) return
+      if (isStaleConflict(failure) || isAccountRefusal(failure)) return
       if (form.limitsBlock() && !form.formError()) {
         const refused = deps.t('editor.limit.refused')
         if (deps.toast.warning) deps.toast.warning(refused)

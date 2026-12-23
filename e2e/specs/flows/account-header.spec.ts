@@ -61,7 +61,7 @@ test("a save and the polls of a page whose account another tab replaced unheard 
   const changed = dialogOfAnotherAccount(page);
   await expect(changed).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Inzwischen geändert" })).toHaveCount(0);
-  await expect(page.locator(".ui-toasts [role='alert']")).toHaveCount(0);
+  await expect(page.locator(".ui-toast--error, .ui-toast--warning")).toHaveCount(0);
   await expect(page.getByLabel(/^Titel/).first()).toHaveValue("Nachher");
 
   await page.waitForTimeout(1000);
@@ -91,7 +91,7 @@ test("an upload of a page whose account another tab replaced unheard stores noth
   await upload.getByRole("button", { name: "1 Datei hochladen" }).click();
 
   await expect(dialogOfAnotherAccount(page)).toBeVisible();
-  await expect(page.locator(".ui-toasts [role='alert']")).toHaveCount(0);
+  await expect(page.locator(".ui-toast--error, .ui-toast--warning")).toHaveCount(0);
   for (const request of sent.filter((entry) => entry.method !== "GET")) expect(request.status).toBe(409);
   expect((await api.raw("GET", "/media?limit=200")).text).not.toContain(name);
 });

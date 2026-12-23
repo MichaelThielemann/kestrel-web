@@ -9,6 +9,11 @@ import { useT } from '#kestrel-admin/composables/useT'
 /** The header that marks a request as no activity for the server's idle limit. */
 export const BACKGROUND_HEADER = 'x-kestrel-background'
 
+type Send<T> = (headers: Record<string, string>) => Promise<T>
+
+/** Sends a request for the account the page held when this was taken: not at all once the page holds another, and once more when the server refuses it although the account is confirmed. */
+export type AsAccount = <T>(send: Send<T>) => Promise<T>
+
 export function useAccountGuard() {
   const site = useRuntimeConfig().app.baseURL
   const probe = useSessionProbe()
@@ -70,24 +75,32 @@ export function useAccountGuard() {
 
   const held = (): ApiError | null => (isAccountChanged() ? changedRefusal() : null)
 
-  async function otherAccount(quiet: boolean): Promise<ApiError> {
-    try {
-      await decide({ quiet })
-    } catch (e) {
-      return toApiError(e)
-    }
-    return changedRefusal()
+  async function confirm(quiet: boolean): Promise<void> {
+    const me = await ask()
+    if (me === null) throw refusal('account.write.signedOut', 'SIGNED_OUT')
+    await compare(me, { quiet })
   }
 
-  async function asHeldAccount<T>(send: (headers: Record<string, string>) => Promise<T>, quiet = false): Promise<T> {
-    const id = heldAccount.value
+  function replaced(): ApiError {
+    return heldAccount.value === null ? refusal('account.write.signedOut', 'SIGNED_OUT') : new ApiError(400, t('account.write.changed'), 'ACCOUNT_STALE')
+  }
+
+  async function sendAs<T>(account: string | null, send: Send<T>, quiet: boolean, repeated: boolean): Promise<T> {
+    if (account !== null && heldAccount.value !== account) throw replaced()
     try {
-      return await send(id === null ? {} : { [ACCOUNT_HEADER]: accountHeaderValue(id) })
+      return await send(account === null ? {} : { [ACCOUNT_HEADER]: accountHeaderValue(account) })
     } catch (e) {
       const error = toApiError(e)
       if (error.status !== 409 || error.details?.reason !== OTHER_ACCOUNT_REASON) throw e
-      throw await otherAccount(quiet)
+      if (repeated) throw new ApiError(400, t('account.write.refused'), 'ACCOUNT_REFUSED')
+      await confirm(quiet)
+      return sendAs(account, send, quiet, true)
     }
+  }
+
+  function forAccount(quiet = false): AsAccount {
+    const account = heldAccount.value
+    return <T>(send: Send<T>) => sendAs(account, send, quiet, false)
   }
 
   async function recheck(): Promise<void> {
@@ -101,5 +114,5 @@ export function useAccountGuard() {
     }
   }
 
-  return { check, recheck, held, asHeldAccount }
+  return { check, recheck, held, forAccount }
 }

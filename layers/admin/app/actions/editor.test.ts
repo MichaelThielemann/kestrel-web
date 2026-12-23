@@ -244,6 +244,19 @@ describe('saveRecord', () => {
     expect(unmarked.toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
   })
 
+  it('raises no toast beside the dialog of another account', async () => {
+    const { deps, toast } = fakeDeps([new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
+    const warning = vi.fn()
+    deps.toast.warning = warning
+    const { form, state } = fakeForm()
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(state.formError).not.toBe('')
+    expect(warning).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('shows a request that is too large as a warning in the notice and in the toast', async () => {
     const tooLarge = fakeDeps([apiError(413, '')])
     const warning = vi.fn()

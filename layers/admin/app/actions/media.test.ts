@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { errorIdOf } from '../utils/api-failure'
-import { technicalOf } from '../utils/display-text'
+import { isSilent, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -122,6 +122,20 @@ describe('renameOrMove', () => {
     })
 
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
+  })
+
+  it('does not claim that nothing was saved once some of the files were moved', async () => {
+    const { deps, toast } = fakeDeps([{ id: 'f1' }, new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
+
+    await runAction(renameOrMove, {
+      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
+    })
+
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    const shown = boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
+    expect(isSilent(shown)).toBe(false)
+    expect(plainText(shown)).toContain('account.write.changedPartial')
+    expect(plainText(shown)).toContain('media.movedBefore')
   })
 
   it('reports a failed drop once: the toast carries a server error, the inline alert stays unset', async () => {

@@ -6,7 +6,7 @@ import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import { isAccountRefusal, itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import type { DisplayText } from '../utils/display-text'
 import { listRefresh } from './steps/route'
 import { errorIdPart, isAnsweredRefusal, type FailureTrace } from '../utils/api-failure'
@@ -106,7 +106,9 @@ function toastStatusOutcome() {
       deps.toast.warningWithAction(text, { label: deps.t('list.openEntry'), run: () => open(id) }, OPEN_TOAST_MS)
       return
     }
-    const trace = failed.find((item) => !isAnsweredRefusal(item) && !isVersionUnknown(item)) ?? failed.find((item) => isAnsweredRefusal(item))
+    const explained = failed.filter((item) => !isAccountRefusal(item))
+    if (report.succeeded === 0 && explained.length === 0) return
+    const trace = explained.find((item) => !isAnsweredRefusal(item) && !isVersionUnknown(item)) ?? explained.find((item) => isAnsweredRefusal(item))
     if (trace?.reached === false) toastFailureText(deps, unreachedOutcome(deps.t, text, trace), trace)
     else if (trace) toastFailure(deps, text, trace)
     else (deps.toast.warning ?? deps.toast.error)(text)

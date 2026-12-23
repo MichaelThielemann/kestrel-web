@@ -96,7 +96,7 @@ export function useSchema() {
   const rawApi = useApi()
   const guard = useAccountGuard()
   const api: ApiClient = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
-    guard.asHeldAccount((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
+    guard.forAccount()((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
   const scope = useNuxtApp()
   const site = useRuntimeConfig().app.baseURL
   const { t } = useT()

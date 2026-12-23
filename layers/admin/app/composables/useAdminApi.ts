@@ -10,7 +10,7 @@ import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
 import { suspectAccount } from '../utils/account-state'
-import { BACKGROUND_HEADER, useAccountGuard } from './useAccountGuard'
+import { BACKGROUND_HEADER, useAccountGuard , type AsAccount } from './useAccountGuard'
 import { noteAdminWrite } from '../utils/record-lists'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -38,7 +38,7 @@ export function useAdminApi(): ApiClient {
   const client = $fetch.create({ ...base, onResponseError })
   const unloading = $fetch.create(base)
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, ...options }: ApiRequestOptions): Promise<T> => {
+  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, ...options }: ApiRequestOptions, asAccount: AsAccount): Promise<T> => {
     try {
       const refused = background === true ? guard.held() : null
       if (refused !== null) throw refused
@@ -62,12 +62,16 @@ export function useAdminApi(): ApiClient {
         })
         return body
       }
-      const answer = boundaryCast<T>(await guard.asHeldAccount(request, background === true || quiet === true), 'json')
+      const answer = boundaryCast<T>(await asAccount(request), 'json')
       if (route.method !== 'GET' && background !== true) noteAdminWrite()
       return answer
     } catch (e) {
       throw toApiError(e)
     }
   }
-  return <T>(route: ApiRoute, options: ApiRequestOptions = {}): Promise<T> => (options.keepalive === true ? once<T>(route, options) : retryAfterReauth(() => once<T>(route, options), reauth.request))
+  return <T>(route: ApiRoute, options: ApiRequestOptions = {}): Promise<T> => {
+    const asAccount = guard.forAccount(options.background === true || options.quiet === true)
+    const call = () => once<T>(route, options, asAccount)
+    return options.keepalive === true ? call() : retryAfterReauth(call, reauth.request)
+  }
 }

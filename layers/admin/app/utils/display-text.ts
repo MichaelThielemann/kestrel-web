@@ -31,9 +31,13 @@ export const isSilent = (text: DisplayText): boolean => typeof text !== 'string'
 /** `parts` as a plain string when it has neither a fix nor a technical segment, so that a plain failure stays plain. */
 export const compactText = (parts: FailureParts): DisplayText => (parts.technical?.length || parts.fix || parts.silent ? parts : parts.message)
 
-/** `text` with its sentence changed by `change` and its technical line kept. */
-export const withMessage = (text: DisplayText, change: (message: string) => string): DisplayText =>
-  typeof text === 'string' ? change(text) : { ...text, message: change(text.message) }
+/** `text` with its sentence changed by `change` and its technical line kept; one that then says something else is no longer silent. */
+export function withMessage(text: DisplayText, change: (message: string) => string): DisplayText {
+  if (typeof text === 'string') return change(text)
+  const { silent, ...rest } = text
+  const message = change(text.message)
+  return { ...rest, message, ...(silent === true && message === text.message ? { silent } : {}) }
+}
 
 /** `text` with `fix` as what to do about it; unchanged without one. */
 export const withFix = (text: DisplayText, fix: string | undefined): DisplayText =>

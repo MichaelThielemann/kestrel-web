@@ -9,7 +9,7 @@ import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
 import { buildDeleteReport } from '../utils/collection-ops'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
-import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
+import { isSilent, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 
@@ -576,5 +576,39 @@ describe('bulkDelete in the order the delete preview gives', () => {
 
     expect(order).toEqual([...ids].reverse())
     expect(calls).toHaveLength(32)
+  })
+})
+
+describe('a bulk run that another account cuts short', () => {
+  const refused = () => new ApiError(400, en['account.write.changed'], 'ACCOUNT_CHANGED')
+  const withWarning = (responses: Array<unknown | Error>) => {
+    const { deps, toast } = englishDeps(responses)
+    const warning = vi.fn()
+    deps.toast.warning = warning
+    const shown = (): DisplayText[] => [...toast.error.mock.calls, ...warning.mock.calls].map((call) => boundaryCast<DisplayText>(call[0], 'host'))
+    return { deps, shown }
+  }
+
+  it.each(['delete', 'status'] as const)('says what went through of a %s run, without claiming that nothing was saved', async (run) => {
+    const { deps, shown: toasted } = withWarning([null, null, refused()])
+    const ids = ['a', 'b', 'c']
+
+    if (run === 'delete') await runAction(bulkDelete, { deps, collection: 'pages', ids, confirmed: true, ops: fakeOps(), refresh: vi.fn() })
+    else await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids, workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
+
+    const shown = toasted()
+    expect(shown).toHaveLength(1)
+    expect(isSilent(shown[0]!)).toBe(false)
+    expect(messageOf(shown[0]!)).toContain('2')
+    expect(messageOf(shown[0]!)).toContain(en['account.write.changedPartial'])
+    expect(messageOf(shown[0]!)).not.toContain('Nothing was saved')
+  })
+
+  it('leaves a status run that changed nothing to the dialog', async () => {
+    const { deps, shown } = withWarning([refused(), refused()])
+
+    await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
+
+    expect(shown().filter((text) => !isSilent(text))).toEqual([])
   })
 })
