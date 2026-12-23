@@ -1726,6 +1726,8 @@
 - In the page editor the "SEO & GEO" heading stands at the start of its section in semibold, and the noindex checkbox sits
   on the first line of its text.
 - The dashboard no longer prints a sentence beside its title. The admin string `dash.lede` is gone.
+- In the admin rail the icon of the active entry takes the text colour, and the line above the lower entries stops
+  6 px short of both edges.
 - The notification bell in the admin header is 30 by 30 px, its unread count lies over its corner instead of widening
   the button, and a divider (class `admin-bar__divider`, hidden on a phone) sets the header tools off.
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
