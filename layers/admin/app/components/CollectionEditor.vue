@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isLeavingForAccount } from '../utils/account-state'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { rowMemoryKey } from '../utils/row-memory'
 import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
@@ -121,6 +122,7 @@ const pathPreview = usePathPreview(useActionDeps(), {
   live: () => workflow.value !== undefined && status.value === workflow.value.live,
 })
 provide(pathPreviewKey, pathPreview)
+provide(rowMemoryKey, new Map())
 
 provide(viewOnlyKey, computed(() => !canWrite.value))
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import UiSortRow from './SortRow.vue'
-import { reorder } from '../../utils/reorder'
 import { useBlockPointerDrag } from '#kestrel-admin/composables/useBlockPointerDrag'
+import { useKeyboardLift } from '#kestrel-admin/composables/useKeyboardLift'
 import { useT } from '#kestrel-admin/composables/useT'
 
 /** One entry of a sortable list: a stable key and the name the controls and announcements use. */
@@ -46,14 +46,6 @@ function focusAfterList() {
 }
 const live = ref('')
 
-const lifted = ref<{ key: string; from: number; order: string[] } | null>(null)
-const shown = computed<SortListItem[]>(() => {
-  const state = lifted.value
-  if (!state) return [...props.items]
-  const byKey = new Map(props.items.map((item) => [item.key, item]))
-  return state.order.map((key) => byKey.get(key)).filter((item): item is SortListItem => item !== undefined)
-})
-
 function announce(text: string) {
   live.value = ''
   void nextTick(() => { live.value = text })
@@ -70,6 +62,18 @@ function focusIn(key: string, control: string) {
     target?.focus()
   })
 }
+
+const { order, liftedKey, onGripKeydown, onGripBlur } = useKeyboardLift<string>({
+  keys: () => props.items.map((item) => item.key),
+  disabled: () => !!props.disabled,
+  say: (message, key, at) => { say(`sortList.${message}`, props.items.find((item) => item.key === key)?.label ?? key, at) },
+  commit: (from, to) => emit('move', from, to),
+  focusGrip: (key) => focusIn(key, 'grip'),
+})
+const shown = computed<SortListItem[]>(() => {
+  const byKey = new Map(props.items.map((item) => [item.key, item]))
+  return order.value.map((key) => byKey.get(key)).filter((item): item is SortListItem => item !== undefined)
+})
 
 function commit(from: number, to: number) {
   const item = props.items[from]
@@ -102,57 +106,8 @@ function onRemove(key: string) {
   })
 }
 
-function cancelLift() {
-  const state = lifted.value
-  if (!state) return
-  lifted.value = null
-  const item = props.items[state.from]
-  if (item) say('sortList.cancelled', item.label, state.from)
-}
-
-function onGripKeydown(item: SortListItem, event: KeyboardEvent) {
-  if (props.disabled || props.items.length < 2) return
-  const state = lifted.value
-  if (event.key === ' ' || event.key === 'Spacebar') {
-    event.preventDefault()
-    if (!state) {
-      const from = props.items.findIndex((entry) => entry.key === item.key)
-      lifted.value = { key: item.key, from, order: props.items.map((entry) => entry.key) }
-      say('sortList.lifted', item.label, from)
-      return
-    }
-    const to = state.order.indexOf(state.key)
-    lifted.value = null
-    if (to !== state.from) emit('move', state.from, to)
-    say('sortList.dropped', item.label, to)
-    focusIn(item.key, 'grip')
-    return
-  }
-  if (!state) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    cancelLift()
-    focusIn(item.key, 'grip')
-    return
-  }
-  const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
-  if (!dir) return
-  event.preventDefault()
-  const at = state.order.indexOf(state.key)
-  const to = at + dir
-  if (to < 0 || to >= state.order.length) return
-  state.order = reorder(state.order, at, to)
-  say('sortList.moved', item.label, to)
-  focusIn(item.key, 'grip')
-}
-
-function onGripBlur(event: FocusEvent) {
-  if (lifted.value && event.relatedTarget instanceof Element) cancelLift()
-}
-
 const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
-  disabled: () => props.disabled || lifted.value !== null,
+  disabled: () => !!props.disabled || liftedKey.value !== undefined,
   count: () => props.items.length,
   commit,
 })
@@ -181,14 +136,14 @@ const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === 
         :removable="removable"
         :reorderable="reorderable"
         :numbered="numbered"
-        :lifted="lifted?.key === item.key"
+        :lifted="liftedKey === item.key"
         :dragging="dragIndex === i"
         :drop-before="showsGap(i)"
         :drop-after="i === shown.length - 1 && showsGap(shown.length)"
         :warning="warnings.includes(item.key)"
         :warning-label="warningLabels[item.key]"
         :style="dragIndex === i ? { transform: `translateY(${dragOffset}px)` } : undefined"
-        @grip-keydown="onGripKeydown(item, $event)"
+        @grip-keydown="onGripKeydown(item.key, $event)"
         @grip-blur="onGripBlur"
         @pointerdown="onHandleDown(i, $event)"
         @pointermove="onHandleMove"

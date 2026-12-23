@@ -11,6 +11,8 @@ export interface UseRowDisclosureOptions {
   restores: () => number | undefined
   /** An undo or redo changed the row at `index`. */
   restored: (index: number) => void
+  /** The keys that were open when the list last left the screen. */
+  remembered?: readonly number[]
 }
 
 /** Which rows of a list are open, by row key: the state of the screen, not of the content. */
@@ -24,7 +26,8 @@ export function useRowDisclosure(keys: Ref<number[]>, opts: UseRowDisclosureOpti
     open.clear()
     if (keys.value.length <= OPEN_UP_TO) openAll(keys.value)
   }
-  startOpen()
+  if (opts.remembered) openAll(opts.remembered.filter((key) => keys.value.includes(key)))
+  else startOpen()
 
   let seen = opts.restores()
   watch(opts.restores, (value) => { seen = value }, { flush: 'post' })
@@ -45,6 +48,7 @@ export function useRowDisclosure(keys: Ref<number[]>, opts: UseRowDisclosureOpti
 
   return {
     replaced,
+    openKeys: () => keys.value.filter((key) => open.has(key)),
     isOpen: (key: number) => open.has(key),
     show: (key: number) => { open.add(key) },
     toggle: (key: number) => { if (!open.delete(key)) open.add(key) },

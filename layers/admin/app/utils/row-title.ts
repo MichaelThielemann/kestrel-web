@@ -1,7 +1,10 @@
-import type { FieldDef, LinkValue } from '#kestrel-admin/types/kestrel'
+import { fieldIs, type FieldDef, type LinkValue } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
+import { formatFieldDate } from '#kestrel-core/app/utils/field-date'
 import { plainText } from './block-tree'
 import { resolveFieldComponent } from './field-registry'
+import { datetimePrecision, isDatetimeField } from './kestrel/datetime-value'
+import { resolveLocalized } from './localized'
 
 /** What one field of a repeater row contributes to the row's header. */
 export type RowPart =
@@ -49,9 +52,32 @@ export function rowTitle(fields: Record<string, FieldDef>, row: Record<string, u
   return ''
 }
 
+function plainValue(field: FieldDef, value: unknown, lang: string): string {
+  if (value === field.default) return ''
+  if (fieldIs(field, 'choice')) {
+    const choice = field.options.choices.find((entry) => entry.value === value)
+    return choice ? resolveLocalized(choice.label, lang) || choice.value : ''
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ''
+  if (isDatetimeField(field)) return formatFieldDate(value, lang, datetimePrecision(field))
+  return field.type === 'number' ? new Intl.NumberFormat(lang).format(value) : ''
+}
+
+/** What names a repeater row in its header: `rowTitle`, else the label of a choice, a number, a date or a file. */
+export function rowHeading(fields: Record<string, FieldDef>, row: Record<string, unknown>, lang: string): RowPart | null {
+  const title = rowTitle(fields, row)
+  if (title) return { kind: 'text', text: title }
+  for (const [name, field] of Object.entries(fields)) {
+    if (!isFieldVisible(field, row) || resolveFieldComponent(field.type)) continue
+    const text = plainValue(field, row[name], lang)
+    if (text) return { kind: 'text', text }
+  }
+  return filled(fields, row).find(({ part }) => part.kind === 'media')?.part ?? null
+}
+
 /** What tells rows of one title apart: the first shown field with content other than the one `rowTitle` takes. */
 export function rowSummary(fields: Record<string, FieldDef>, row: Record<string, unknown>): RowPart | null {
   const parts = filled(fields, row)
-  const title = parts.find(({ part }) => part.kind === 'text')
+  const title = parts.find(({ part }) => part.kind === 'text') ?? parts.find(({ part }) => part.kind === 'media')
   return parts.find((entry) => entry !== title)?.part ?? null
 }

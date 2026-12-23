@@ -1,39 +1,62 @@
 <script setup lang="ts">
 import { computed, inject, provide, reactive, useId } from 'vue'
-import UiIcon from '../ui/Icon.vue'
 import RepeaterRowActions from './RepeaterRowActions.vue'
 import RepeaterRowToggle from './RepeaterRowToggle.vue'
+import UiSortRow from '../ui/SortRow.vue'
 import { heldRowKey } from '../../utils/editor-form-context'
 import { REVEAL_EVENT } from '../../utils/reveal'
+import { rowPathKey } from '../../utils/row-memory'
 import type { RowPart } from '../../utils/row-title'
+import { useRowPartText } from '../../composables/useRowPartText'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
+  path: string
   index: number
   total: number
-  heading: string
+  position: number
+  lead: RowPart | null
   summary: RowPart | null
   locale: string
   open: boolean
+  hintId: string
   error?: boolean
-  note?: boolean
+  note?: string
   disabled?: boolean
   duplicateBlocked?: boolean
   readonly?: boolean
+  narrow?: boolean
+  lifted?: boolean
+  dragging?: boolean
+  dropBefore?: boolean
+  dropAfter?: boolean
 }>()
 
 const emit = defineEmits<{
   toggle: []
   reveal: []
-  dragstart: [event: DragEvent]
   move: [dir: -1 | 1]
   end: [dir: -1 | 1]
   duplicate: []
   remove: []
+  gripKeydown: [event: KeyboardEvent]
+  gripBlur: [event: FocusEvent]
+  pointerdown: [event: PointerEvent]
+  pointermove: [event: PointerEvent]
+  pointerup: [event: PointerEvent]
+  pointercancel: [event: PointerEvent]
 }>()
 
 const { t } = useT()
 const bodyId = useId()
+provide(rowPathKey, props.path)
+
+const heading = useRowPartText(() => props.lead, () => props.locale)
+const summaryText = useRowPartText(() => props.summary, () => props.locale)
+const name = computed(() => (heading.value
+  ? t('field.repeater.row_name', { n: props.index + 1, title: heading.value })
+  : t('field.repeater.item_label', { n: props.index + 1 })))
+const named = computed(() => ({ n: props.index + 1, row: name.value }))
 
 const outer = inject(heldRowKey, null)
 const held = reactive(new Set<symbol>())
@@ -46,51 +69,66 @@ const invalid = computed(() => props.error || held.size > 0)
 </script>
 
 <template>
-  <div
+  <UiSortRow
+    as="div"
     class="ui-repeater__row"
     :class="{ 'is-open': open, 'is-invalid': invalid && !open, 'ui-repeater__row--readonly': readonly }"
     role="group"
-    :aria-label="t('field.repeater.item_label', { n: index + 1 })"
+    :aria-label="name"
     :data-row-invalid="invalid || undefined"
+    :data-row-title="heading || undefined"
     v-on="{ [REVEAL_EVENT]: () => emit('reveal') }"
+    :label="name"
+    :index="position"
+    :total="total"
+    :hint-id="hintId"
+    :disabled="disabled"
+    :reorderable="!readonly"
+    :lifted="lifted"
+    :dragging="dragging"
+    :drop-before="dropBefore"
+    :drop-after="dropAfter"
+    :up-label="t('field.repeater.move_up', named)"
+    :down-label="t('field.repeater.move_down', named)"
+    @grip-keydown="emit('gripKeydown', $event)"
+    @grip-blur="emit('gripBlur', $event)"
+    @pointerdown="emit('pointerdown', $event)"
+    @pointermove="emit('pointermove', $event)"
+    @pointerup="emit('pointerup', $event)"
+    @pointercancel="emit('pointercancel', $event)"
+    @move="(dir) => emit('move', dir)"
+    @end="(dir) => emit('end', dir)"
   >
-    <div class="ui-repeater__head">
-      <span
-        v-if="!readonly"
-        class="ui-repeater__gutter"
-        :draggable="!disabled"
-        aria-hidden="true"
-        @dragstart="emit('dragstart', $event)"
-      >
-        <UiIcon name="grip" :size="16" />
-      </span>
+    <template #heading>
       <RepeaterRowToggle
         :index="index"
         :heading="heading"
-        :summary="summary"
-        :locale="locale"
+        :summary="summaryText"
+        :note="open ? undefined : note"
         :open="open"
         :controls="bodyId"
         :invalid="invalid"
-        :note="note"
+        :narrow="narrow"
         @toggle="emit('toggle')"
       />
+    </template>
+    <template v-if="!readonly" #trailing>
       <RepeaterRowActions
-        v-if="!readonly"
-        :index="index"
-        :total="total"
+        :name="name"
+        :n="index + 1"
         :disabled="disabled"
         :duplicate-blocked="duplicateBlocked"
-        @move="(dir) => emit('move', dir)"
-        @end="(dir) => emit('end', dir)"
+        :narrow="narrow"
         @duplicate="emit('duplicate')"
         @remove="emit('remove')"
       />
-    </div>
-    <div v-show="open" :id="bodyId" class="ui-repeater__body">
-      <slot />
-    </div>
-  </div>
+    </template>
+    <template #body>
+      <div v-show="open" :id="bodyId" class="ui-repeater__body">
+        <slot />
+      </div>
+    </template>
+  </UiSortRow>
 </template>
 
 <style lang="scss">
@@ -101,45 +139,14 @@ const invalid = computed(() => props.error || held.size > 0)
   .ui-repeater {
     &__row {
       min-inline-size: 0;
-      border: var(--k-line) solid var(--k-border);
-      border-radius: var(--k-radius-md);
-      background: var(--k-bg-surface);
 
-      &.is-open { border-color: var(--k-border-strong); }
-      &.is-invalid { @include mixins.invalid-frame; }
+      &.ui-sort-row { border-color: var(--k-border); }
+      &.ui-sort-row.is-open { border-color: var(--k-border-strong); }
+      &.ui-sort-row.is-dragging { border-color: var(--k-accent); }
+      &.ui-sort-row.is-invalid { @include mixins.invalid-frame; }
     }
 
-    &__row-wrap--over .ui-repeater__row {
-      outline: var(--k-line-strong) solid var(--k-accent);
-      outline-offset: calc(-1 * var(--k-line-strong));
-    }
-
-    &__head {
-      display: flex;
-      align-items: center;
-      min-block-size: var(--k-h-row-lg);
-      padding: var(--k-space-2) var(--k-space-2) var(--k-space-2) 0;
-    }
-
-    &__row--readonly > .ui-repeater__head {
-      padding-inline-start: var(--k-space-2);
-    }
-
-    &__gutter {
-      display: flex;
-      flex: none;
-      align-items: center;
-      justify-content: center;
-      inline-size: var(--k-h-control-sm);
-      block-size: var(--k-h-control-sm);
-      cursor: grab;
-      color: var(--k-text-muted);
-      user-select: none;
-
-      &:active { cursor: grabbing; }
-    }
-
-    &__row.is-open > .ui-repeater__head > .ui-repeater__toggle {
+    &__row.is-open > .ui-sort-row__head > .ui-repeater__toggle {
       font-weight: var(--k-weight-semibold);
     }
 

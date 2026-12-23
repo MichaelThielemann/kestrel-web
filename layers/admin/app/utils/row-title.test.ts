@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fieldComponents, registerFieldComponent } from './field-registry'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
-import { rowSummary, rowTitle } from './row-title'
+import { rowHeading, rowSummary, rowTitle } from './row-title'
 
 const fields: Record<string, FieldDef> = {
   count: { type: 'number' },
@@ -51,10 +51,10 @@ describe('rowSummary', () => {
     expect(rowSummary(fields, { name: 'A', image: [], link: { type: 'external', url: 'https://example.com' } })).toEqual({ kind: 'link', link: { type: 'external', url: 'https://example.com' } })
   })
 
-  it('takes a media or link field that stands before the title, and one of a row without a title', () => {
+  it('takes a media or link field that stands before the title, and not twice the file that names a row without one', () => {
     const fields: Record<string, FieldDef> = { image: { type: 'media' }, caption: { type: 'text' } }
     expect(rowSummary(fields, { image: 'm1', caption: 'A' })).toEqual({ kind: 'media', ids: ['m1'] })
-    expect(rowSummary(fields, { image: ['m1', 'm2'], caption: '' })).toEqual({ kind: 'media', ids: ['m1', 'm2'] })
+    expect(rowSummary(fields, { image: ['m1', 'm2'], caption: '' })).toBeNull()
   })
 
   it('takes nothing from a hidden field or from a field with an editor of its own', () => {
@@ -69,5 +69,28 @@ describe('rowSummary', () => {
     expect(rowSummary(fields, row)).toEqual({ kind: 'text', text: 'shown' })
     expect(rowTitle(fields, { ...row, name: '' })).toBe('shown')
     delete fieldComponents.passphrase
+  })
+})
+
+describe('rowHeading', () => {
+  const fields: Record<string, FieldDef> = {
+    name: { type: 'text' },
+    status: { type: 'choice', default: '301', options: { choices: [{ value: '301', label: 'Permanent' }, { value: '410', label: { en: 'Gone', de: 'Entfernt' } }] } },
+    year: { type: 'number' },
+    image: { type: 'media' },
+  }
+
+  it('is the text the row holds', () => {
+    expect(rowHeading(fields, { name: 'About', status: '410', year: 7 }, 'en')).toEqual({ kind: 'text', text: 'About' })
+  })
+
+  it('without text is the first choice or number that differs from its default', () => {
+    expect(rowHeading(fields, { status: '410', year: 7 }, 'de')).toEqual({ kind: 'text', text: 'Entfernt' })
+    expect(rowHeading(fields, { status: '301', year: 1248 }, 'de')).toEqual({ kind: 'text', text: '1.248' })
+  })
+
+  it('else is a file, else nothing', () => {
+    expect(rowHeading(fields, { status: '301', image: 'm1' }, 'en')).toEqual({ kind: 'media', ids: ['m1'] })
+    expect(rowHeading(fields, { status: '301' }, 'en')).toBeNull()
   })
 })

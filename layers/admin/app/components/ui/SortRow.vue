@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useSlots } from 'vue'
 import UiIcon from './Icon.vue'
+import type { IconName } from '../../utils/icons'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -18,6 +19,10 @@ const props = defineProps<{
   dropAfter?: boolean
   warning?: boolean
   warningLabel?: string
+  as?: 'li' | 'div'
+  upLabel?: string
+  downLabel?: string
+  removeIcon?: IconName
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +33,7 @@ const emit = defineEmits<{
   pointerup: [event: PointerEvent]
   pointercancel: [event: PointerEvent]
   move: [dir: -1 | 1]
+  end: [dir: -1 | 1]
   remove: []
 }>()
 
@@ -36,18 +42,22 @@ const { t } = useT()
 
 function step(dir: -1 | 1) {
   if (props.disabled) return
-  if (dir === -1 && props.index === 0) return
-  if (dir === 1 && props.index === props.total - 1) return
+  if (dir === -1 ? props.index === 0 : props.index === props.total - 1) {
+    emit('end', dir)
+    return
+  }
   emit('move', dir)
 }
 </script>
 
 <template>
-  <li
+  <component
+    :is="as ?? 'li'"
     class="ui-sort-row"
-    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'is-dragging': dragging || lifted, 'is-warning': warning }"
+    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body, 'is-dragging': dragging || lifted, 'is-warning': warning }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
+    <div class="ui-sort-row__head">
     <span v-if="reorderable && total < 2" class="ui-sort-row__grip-room" aria-hidden="true"></span>
     <KestrelUiTooltip v-else-if="reorderable" touch>
       <button
@@ -72,10 +82,12 @@ function step(dir: -1 | 1) {
     </KestrelUiTooltip>
     <span v-if="numbered" class="ui-sort-row__pos" aria-hidden="true">{{ index + 1 }}</span>
     <span v-if="slots.lead" class="ui-sort-row__lead"><slot name="lead" /></span>
-    <span class="ui-sort-row__body">
-      <KestrelUiClipped class="ui-sort-row__label" :text="label"><slot name="label">{{ label }}</slot></KestrelUiClipped>
-      <slot name="meta" />
-    </span>
+    <slot name="heading">
+      <span class="ui-sort-row__body">
+        <KestrelUiClipped class="ui-sort-row__label" :text="label"><slot name="label">{{ label }}</slot></KestrelUiClipped>
+        <slot name="meta" />
+      </span>
+    </slot>
     <KestrelUiTooltip v-if="warning" touch>
       <span class="ui-sort-row__warning" tabindex="0">
         <UiIcon name="triangle-alert" :size="16" />
@@ -89,29 +101,30 @@ function step(dir: -1 | 1) {
         type="button"
         class="ui-sort-row__btn"
         data-sort="up"
-        :aria-label="t('sortList.up', { label })"
+        :aria-label="upLabel ?? t('sortList.up', { label })"
         :aria-disabled="index === 0 ? 'true' : undefined"
         :disabled="disabled"
         @click="step(-1)"
       >
         <UiIcon name="arrow-up" :size="16" />
       </button>
-      <template #content>{{ t('sortList.up', { label }) }}</template>
+      <template #content>{{ upLabel ?? t('sortList.up', { label }) }}</template>
     </KestrelUiTooltip>
     <KestrelUiTooltip v-if="reorderable && total > 1">
       <button
         type="button"
         class="ui-sort-row__btn"
         data-sort="down"
-        :aria-label="t('sortList.down', { label })"
+        :aria-label="downLabel ?? t('sortList.down', { label })"
         :aria-disabled="index === total - 1 ? 'true' : undefined"
         :disabled="disabled"
         @click="step(1)"
       >
         <UiIcon name="arrow-down" :size="16" />
       </button>
-      <template #content>{{ t('sortList.down', { label }) }}</template>
+      <template #content>{{ downLabel ?? t('sortList.down', { label }) }}</template>
     </KestrelUiTooltip>
+    <slot name="trailing" />
     <KestrelUiTooltip v-if="removable">
       <button
         type="button"
@@ -121,12 +134,14 @@ function step(dir: -1 | 1) {
         :disabled="disabled"
         @click="emit('remove')"
       >
-        <UiIcon name="x" :size="16" />
+        <UiIcon :name="removeIcon ?? 'x'" :size="16" />
       </button>
       <template #content>{{ t('sortList.remove', { label }) }}</template>
     </KestrelUiTooltip>
+    </div>
+    <slot name="body" />
     <div v-if="dropAfter" class="ui-sort-row__drop ui-sort-row__drop--after is-drop-target" aria-hidden="true"></div>
-  </li>
+  </component>
 </template>
 
 <style lang="scss">
@@ -161,6 +176,28 @@ function step(dir: -1 | 1) {
     &.is-warning {
       border-color: var(--k-warning-icon);
       box-shadow: inset 0 0 0 var(--k-line) var(--k-warning-icon);
+    }
+  }
+
+  .ui-sort-row__head {
+    display: contents;
+  }
+
+  .ui-sort-row--expandable {
+    display: block;
+    min-height: 0;
+    padding: 0;
+
+    > .ui-sort-row__head {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-2);
+      min-height: var(--k-h-row-lg);
+      padding: var(--k-space-2) var(--k-space-2) var(--k-space-2) 0;
+    }
+
+    &.ui-sort-row--fixed > .ui-sort-row__head {
+      padding-inline-start: var(--k-space-6);
     }
   }
 

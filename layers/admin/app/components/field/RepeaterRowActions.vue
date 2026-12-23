@@ -1,59 +1,51 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiIcon from '../ui/Icon.vue'
+import type { MenuItem } from '../ui/Menu.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{
-  index: number
-  total: number
+const props = defineProps<{
+  name: string
+  n: number
   disabled?: boolean
   duplicateBlocked?: boolean
+  narrow?: boolean
 }>()
 
 const emit = defineEmits<{
-  move: [dir: -1 | 1]
-  end: [dir: -1 | 1]
   duplicate: []
   remove: []
 }>()
 
 const { t } = useT()
+const named = computed(() => ({ n: props.n, row: props.name }))
+const items = computed<MenuItem[]>(() => [
+  ...(props.duplicateBlocked ? [] : [{ value: 'duplicate', label: t('field.repeater.duplicate'), disabled: props.disabled }]),
+  { value: 'remove', label: t('common.delete'), danger: true, disabled: props.disabled },
+])
 
-function onPress(event: Event) {
-  const arrow = event.target instanceof Element ? event.target.closest('.ui-repeater__move[aria-disabled="true"]') : null
-  if (arrow) emit('end', arrow.getAttribute('data-dir') === 'up' ? -1 : 1)
+let chosen = ''
+
+function act(event: Event) {
+  if (chosen === '') return
+  event.preventDefault()
+  if (chosen === 'duplicate') emit('duplicate')
+  else emit('remove')
+  chosen = ''
 }
 </script>
 
 <template>
-  <div class="ui-repeater__actions" @click.capture="onPress">
-    <UiButton
-      variant="icon"
-      class="ui-repeater__move"
-      :aria-label="t('field.repeater.move_up', { n: index + 1 })"
-      data-dir="up"
-      :disabled="disabled"
-      :aria-disabled="index === 0 ? 'true' : undefined"
-      @click="emit('move', -1)"
-    >
-      <UiIcon name="arrow-up" :size="16" />
-    </UiButton>
-    <UiButton
-      variant="icon"
-      class="ui-repeater__move"
-      :aria-label="t('field.repeater.move_down', { n: index + 1 })"
-      data-dir="down"
-      :disabled="disabled"
-      :aria-disabled="index === total - 1 ? 'true' : undefined"
-      @click="emit('move', 1)"
-    >
-      <UiIcon name="arrow-down" :size="16" />
-    </UiButton>
+  <KestrelUiActionMenu v-if="narrow" :items="items" :label="t('field.repeater.row_more', named)" trigger-class="ui-sort-row__btn ui-repeater__more" @select="(value: string) => { chosen = value }" @close-auto-focus="act">
+    <UiIcon name="more-horizontal" :size="16" />
+  </KestrelUiActionMenu>
+  <span v-else class="ui-repeater__actions">
     <UiButton
       v-if="!duplicateBlocked"
-      variant="icon"
-      class="ui-repeater__duplicate"
-      :aria-label="t('field.repeater.duplicate_label', { n: index + 1 })"
+      variant="bare"
+      class="ui-sort-row__btn ui-repeater__duplicate"
+      :aria-label="t('field.repeater.duplicate_label', named)"
       :disabled="disabled"
       @click="emit('duplicate')"
     >
@@ -61,19 +53,18 @@ function onPress(event: Event) {
     </UiButton>
     <span v-else class="ui-repeater__duplicate-gap" aria-hidden="true" />
     <UiButton
-      variant="icon"
-      class="ui-repeater__remove"
-      :aria-label="t('field.repeater.remove_label', { n: index + 1 })"
+      variant="bare"
+      class="ui-sort-row__btn ui-sort-row__btn--remove ui-repeater__remove"
+      :aria-label="t('field.repeater.remove_label', named)"
       :disabled="disabled"
       @click="emit('remove')"
     >
       <UiIcon name="trash" :size="16" />
     </UiButton>
-  </div>
+  </span>
 </template>
 
 <style lang="scss">
-@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -81,61 +72,12 @@ function onPress(event: Event) {
     &__actions {
       display: flex;
       flex: none;
-    }
-
-    &__move,
-    &__duplicate,
-    &__remove {
-      @include mixins.focus-ring;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: var(--k-h-control-sm);
-      height: var(--k-h-control-sm);
-      padding: 0;
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      cursor: pointer;
-      color: var(--k-text-secondary);
-      transition:
-        background-color var(--k-duration) var(--k-ease),
-        color var(--k-duration) var(--k-ease);
-
-      @include mixins.hover {
-        &:not(:disabled, [aria-disabled='true']) {
-          background: var(--k-bg-subtle);
-          color: var(--k-text);
-        }
-      }
-
-      &:disabled,
-      &[aria-disabled='true'] {
-        color: var(--k-disabled-text);
-        cursor: not-allowed;
-      }
+      gap: var(--k-space-2);
     }
 
     &__duplicate-gap {
       width: var(--k-h-control-sm);
       height: var(--k-h-control-sm);
-    }
-
-    &__remove {
-      color: var(--k-danger-text);
-
-      @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-danger-tint);
-          color: var(--k-danger-text);
-        }
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      &__move,
-      &__duplicate,
-      &__remove { transition: none; }
     }
   }
 }

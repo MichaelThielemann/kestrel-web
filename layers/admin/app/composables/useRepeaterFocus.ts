@@ -1,29 +1,33 @@
 import { ref } from 'vue'
+import type { Ref } from 'vue'
 
-const ROWS = ':scope > .ui-repeater__row-wrap > .ui-repeater__row'
-const ACTIONS = ':scope > .ui-repeater__head > .ui-repeater__actions'
+const HEAD = ':scope > .ui-sort-row__head'
 const CONTROLS = 'input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [contenteditable="true"]'
 const OTHER = 'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/** Puts the focus on the rows of a list, by their position. */
-export function useRepeaterFocus() {
+/** Puts the focus on the rows of a list, by their position, and reads what each is called. */
+export function useRepeaterFocus(keys: Ref<number[]>) {
   const rowsEl = ref<HTMLElement | null>(null)
-  const rowAt = (i: number) => rowsEl.value?.querySelectorAll<HTMLElement>(ROWS)[i]
+  const rowAt = (i: number) => rowsEl.value?.querySelector<HTMLElement>(`:scope > .ui-repeater__row-wrap[data-key="${keys.value[i]}"] > .ui-repeater__row`)
+  const inHead = (i: number, selector: string) => rowAt(i)?.querySelector<HTMLElement>(`${HEAD} > ${selector}`) ?? undefined
+
+  const toggle = (i: number) => inHead(i, '.ui-repeater__toggle')
 
   function body(i: number) {
     const inside = rowAt(i)?.querySelector<HTMLElement>(':scope > .ui-repeater__body')
     const target = inside?.querySelector<HTMLElement>(CONTROLS)
       ?? inside?.querySelector<HTMLElement>(OTHER)
-      ?? rowAt(i)?.querySelector<HTMLElement>('.ui-repeater__toggle')
+      ?? toggle(i)
     target?.focus()
   }
 
-  function toggle(i: number): HTMLElement | undefined {
-    return rowAt(i)?.querySelector<HTMLElement>(':scope > .ui-repeater__head > .ui-repeater__toggle') ?? undefined
+  function control(i: number, name: 'grip' | 'up' | 'down') {
+    inHead(i, `[data-sort="${name}"]`)?.focus()
   }
 
-  function move(i: number, direction: 'up' | 'down') {
-    rowAt(i)?.querySelectorAll<HTMLButtonElement>(`${ACTIONS} > .ui-repeater__move`)[direction === 'up' ? 0 : 1]?.focus()
+  function naming(i: number): { name: string, title: string } {
+    const row = rowAt(i)
+    return { name: row?.getAttribute('aria-label') ?? '', title: row?.dataset.rowTitle ?? '' }
   }
 
   function reveal(i: number) {
@@ -31,5 +35,5 @@ export function useRepeaterFocus() {
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
   }
 
-  return { rowsEl, body, move, toggle, reveal }
+  return { rowsEl, body, control, toggle, naming, reveal }
 }

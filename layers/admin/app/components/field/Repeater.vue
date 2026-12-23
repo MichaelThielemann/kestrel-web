@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, inject, provide, readonly, ref, nextTick } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, readonly, ref, nextTick, useId } from 'vue'
 import FieldLayout from './Layout.vue'
-import RepeaterInsert from './RepeaterInsert.vue'
+import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
+import { useIsPhone } from '../../composables/useIsPhone'
 import { useRepeater } from '../../composables/useRepeater'
-import { useRepeaterDrag } from '../../composables/useRepeaterDrag'
 import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
 import { useRowDisclosure } from '../../composables/useRowDisclosure'
+import { useRowRemoval } from '../../composables/useRowRemoval'
+import { useRowReorder } from '../../composables/useRowReorder'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
-import { rowSummary, rowTitle } from '../../utils/row-title'
+import { rowMemoryKey, rowPathKey } from '../../utils/row-memory'
+import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -33,9 +36,15 @@ const subLayout = computed<LayoutNode[] | undefined>(() => {
   return fieldIs(field, 'repeater') ? field.options.fieldLayout : undefined
 })
 const renderedSubFields = computed(() => localizedSubFields(subFields.value, props.field.localized))
-const { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields)
+const scope = inject(fieldScopeKey, null) ?? props.fieldKey
+if (scope) provide(fieldScopeKey, scope)
+const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? props.name}`
+const memory = inject(rowMemoryKey, null)
+const saved = memory?.get(path)
+const { rows, keys, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
+const hintId = `${useId()}-repeater-hint`
 
 const max = computed(() => entryLimits(props.field).max)
 const limit = computed(() => limitState(rows.value.length, max.value))
@@ -47,12 +56,11 @@ const warning = computed(() => {
   return limit.value.full ? t(`field.repeater.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 
-const scope = inject(fieldScopeKey, null) ?? props.fieldKey
-if (scope) provide(fieldScopeKey, scope)
 const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
 
-const { rowsEl, ...focus } = useRepeaterFocus()
+const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
+const phone = useIsPhone()
 const liveMessage = ref('')
 
 const form = inject(editorFormContextKey, null)
@@ -60,8 +68,11 @@ const disclosure = useRowDisclosure(keys, {
   rowErrors: () => props.rowErrors,
   restores: () => form?.restores?.value,
   restored: (i) => void nextTick(() => focus.reveal(i)),
+  remembered: saved?.open,
 })
+const removal = useRowRemoval({ stale: () => `${props.locale}|${form?.restores?.value ?? 0}` })
 onReplaced(disclosure.replaced)
+onBeforeUnmount(() => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() }))
 const collapsible = computed(() => rows.value.length > 3)
 
 function say(msg: string) {
@@ -70,43 +81,66 @@ function say(msg: string) {
 const rowNotes = inject(rowNotesKey, null)
 const scopeNotes = computed(() => (scope ? rowNotes?.value[scope] : undefined) ?? {})
 useRowNoteAnnouncer(() => scopeNotes.value, say)
-function announce(to: number) {
-  say(t('field.repeater.moved', { n: to + 1, total: rows.value.length }))
+
+function announceMoved(to: number) {
+  say(t('field.repeater.moved', { n: to + 1, total: rows.value.length, row: focus.naming(to).name }))
 }
 
-const drag = useRepeaterDrag({
-  disabled: () => props.disabled,
-  drop: (from, to) => {
+function focusControl(key: number, control: 'grip' | 'up' | 'down') {
+  void nextTick(() => focus.control(keys.value.indexOf(key), control))
+}
+
+const order = useRowReorder({
+  keys,
+  list: rowsEl,
+  disabled: () => !!props.disabled || viewOnly.value,
+  say: (message, key, at) => say(t(`sortList.${message}`, { label: focus.naming(keys.value.indexOf(key)).name, pos: at + 1, total: rows.value.length })),
+  move,
+  dragged: (from, to) => {
     move(from, to)
-    void nextTick(() => announce(to))
+    void nextTick(() => announceMoved(to))
   },
+  focusGrip: (key) => focusControl(key, 'grip'),
 })
 
 function moveRow(from: number, to: number) {
+  const key = keys.value[from]!
   move(from, to)
   void nextTick(() => {
-    announce(to)
-    focus.move(to, to < from ? 'up' : 'down')
+    announceMoved(to)
+    focus.control(keys.value.indexOf(key), to < from ? 'up' : 'down')
   })
 }
 
 function sayEnd(i: number, dir: -1 | 1) {
-  say(t(dir < 0 ? 'field.repeater.first_row' : 'field.repeater.last_row', { n: i + 1 }))
+  say(t(dir < 0 ? 'field.repeater.first_row' : 'field.repeater.last_row', { n: i + 1, row: focus.naming(i).name }))
+}
+
+function focusHead(i: number) {
+  const next = rows.value.length > 0 ? focus.toggle(Math.min(i, rows.value.length - 1)) : undefined
+  if (next) next.focus()
+  else addEl.value?.focus()
 }
 
 function removeRowAt(i: number) {
+  const row = rows.value[i]!
+  const key = keys.value[i]!
+  const { title } = focus.naming(i)
   removeRow(i)
-  say(t('field.repeater.removed', { n: i + 1, remaining: rows.value.length }))
-  void nextTick(() => {
-    const next = rows.value.length > 0 ? focus.toggle(Math.min(i, rows.value.length - 1)) : undefined
-    if (next) next.focus()
-    else addEl.value?.focus()
+  const message = title
+    ? t('field.repeater.removed_named', { n: i + 1, title })
+    : t('field.repeater.removed', { n: i + 1, remaining: rows.value.length })
+  removal.offer(message, () => {
+    restoreRow(i, row, key)
+    disclosure.show(key)
+    void nextTick(() => focusHead(keys.value.indexOf(key)))
   })
+  void nextTick(() => focusHead(i))
 }
 
-function openNewRow(at: number) {
+function openNewRow(at: number, then: (at: number) => void = focus.body) {
   disclosure.show(keys.value[at]!)
-  void nextTick(() => focus.body(at))
+  void nextTick(() => then(at))
 }
 
 function addNewRow() {
@@ -117,9 +151,10 @@ function addNewRow() {
 
 function duplicateRowAt(i: number) {
   if (atLimit.value) return
+  const { name } = focus.naming(i)
   duplicateRow(i)
-  say(t('field.repeater.duplicated', { n: i + 1 }))
-  openNewRow(i + 1)
+  say(t('field.repeater.duplicated', { n: i + 1, row: name }))
+  openNewRow(i + 1, focusHead)
 }
 
 function insertRowAt(at: number) {
@@ -148,60 +183,70 @@ function insertRowAt(at: number) {
       <KestrelUiButton size="sm" variant="ghost" @click="disclosure.collapseAll">{{ t('field.repeater.collapse_all') }}</KestrelUiButton>
     </div>
 
-    <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows" @dragleave="drag.leave">
-      <template v-for="(row, i) in rows" :key="keys[i]">
-        <RepeaterInsert v-if="!viewOnly" :at="i + 1" :full="atLimit" :disabled="disabled" @insert="insertRowAt(i)" />
-
-        <div
-          class="ui-repeater__row-wrap"
-          :class="{ 'ui-repeater__row-wrap--over': drag.overIndex.value === i && drag.dragIndex.value !== i }"
-          @dragenter="drag.enter(i)"
-          @dragover.prevent="drag.enter(i)"
-          @drop.prevent="drag.drop(i)"
-          @dragend="drag.end"
+    <p v-if="rows.length > 1 && !viewOnly" :id="hintId" class="ui-repeater__hint">{{ t('sortList.keyHint') }}</p>
+    <div v-if="rows.length" ref="rowsEl" class="ui-repeater__rows">
+      <div v-for="(i, position) in order.shown.value" :key="keys[i]" class="ui-repeater__row-wrap" :data-key="keys[i]">
+        <UiInsertDivider
+          v-if="!viewOnly"
+          :label="t('field.repeater.insert_label', { n: position + 1 })"
+          :idle="atLimit"
+          :still="order.drag.dragIndex.value !== null"
+          :disabled="disabled"
+          @insert="insertRowAt(i)"
+        />
+        <RepeaterRow
+          :path="`${path}#${keys[i]}`"
+          :index="i"
+          :position="position"
+          :total="rows.length"
+          :lead="rowHeading(subFields, rows[i]!, lang)"
+          :summary="rowSummary(subFields, rows[i]!)"
+          :locale="locale"
+          :narrow="phone"
+          :open="disclosure.isOpen(keys[i]!)"
+          :hint-id="hintId"
+          :error="!!rowErrors?.[i]"
+          :note="scopeNotes[i]?.text"
+          :disabled="disabled"
+          :duplicate-blocked="atLimit"
+          :readonly="viewOnly"
+          :lifted="order.lift.liftedKey.value === keys[i]"
+          :dragging="order.drag.dragIndex.value === i"
+          :drop-before="order.showsGap(i)"
+          :drop-after="i === rows.length - 1 && order.showsGap(rows.length)"
+          :style="order.drag.dragIndex.value === i ? { transform: `translateY(${order.drag.dragOffset.value}px)` } : undefined"
+          @toggle="disclosure.toggle(keys[i]!)"
+          @reveal="disclosure.show(keys[i]!)"
+          @grip-keydown="order.lift.onGripKeydown(keys[i]!, $event)"
+          @grip-blur="order.lift.onGripBlur"
+          @pointerdown="order.drag.onHandleDown(i, $event)"
+          @pointermove="order.drag.onHandleMove"
+          @pointerup="order.drag.onHandleUp"
+          @pointercancel="order.drag.onHandleCancel"
+          @move="(dir) => moveRow(i, i + dir)"
+          @end="(dir) => sayEnd(i, dir)"
+          @duplicate="duplicateRowAt(i)"
+          @remove="removeRowAt(i)"
         >
-          <RepeaterRow
-            :index="i"
-            :total="rows.length"
-            :heading="rowTitle(subFields, row)"
-            :summary="rowSummary(subFields, row)"
-            :locale="locale"
-            :open="disclosure.isOpen(keys[i]!)"
-            :error="!!rowErrors?.[i]"
-            :note="!!scopeNotes[i]"
-            :disabled="disabled"
-            :duplicate-blocked="atLimit"
-            :readonly="viewOnly"
-            @toggle="disclosure.toggle(keys[i]!)"
-            @reveal="disclosure.show(keys[i]!)"
-            @dragstart="drag.start(i, $event)"
-            @move="(dir) => moveRow(i, i + dir)"
-            @end="(dir) => sayEnd(i, dir)"
-            @duplicate="duplicateRowAt(i)"
-            @remove="removeRowAt(i)"
-          >
-            <div class="ui-repeater__fields">
-              <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
-                {{ rowAlert(i) }}
-              </KestrelUiAlert>
-              <RepeaterRowNote :note="scopeNotes[i]">
-                <FieldLayout
-                  :layout="subLayout"
-                  :fields="renderedSubFields"
-                  :values="readonly(row)"
-                  :errors="rowScalarErrors(i)"
-                  :row-errors="rowNestedErrors(i)"
-                  :locale="locale"
-                  :disabled="disabled"
-                  @update="(key, value) => setCell(i, key, value)"
-                />
-              </RepeaterRowNote>
-            </div>
-          </RepeaterRow>
-        </div>
-      </template>
-
-      <RepeaterInsert v-if="!viewOnly" :at="rows.length + 1" :full="atLimit" :disabled="disabled" @insert="insertRowAt(rows.length)" />
+          <div class="ui-repeater__fields">
+            <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
+              {{ rowAlert(i) }}
+            </KestrelUiAlert>
+            <RepeaterRowNote :note="scopeNotes[i]">
+              <FieldLayout
+                :layout="subLayout"
+                :fields="renderedSubFields"
+                :values="readonly(rows[i]!)"
+                :errors="rowScalarErrors(i)"
+                :row-errors="rowNestedErrors(i)"
+                :locale="locale"
+                :disabled="disabled"
+                @update="(key, value) => setCell(i, key, value)"
+              />
+            </RepeaterRowNote>
+          </div>
+        </RepeaterRow>
+      </div>
     </div>
 
     <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
@@ -247,6 +292,7 @@ function insertRowAt(at: number) {
     &__rows {
       display: flex;
       flex-direction: column;
+      overflow-anchor: none;
     }
 
     &__all {
@@ -279,7 +325,8 @@ function insertRowAt(at: number) {
       @include mixins.invalid-frame($shadow: false, $focus: true);
     }
 
-    &__live {
+    &__live,
+    &__hint {
       @include mixins.sr-only;
     }
   }

@@ -23,6 +23,8 @@ export interface UseRepeater {
   setCell: (i: number, key: string, val: unknown) => void
   insertRow: (at: number) => void
   duplicateRow: (i: number) => void
+  /** Puts a removed row back under its old key. */
+  restoreRow: (at: number, row: Record<string, unknown>, key: number) => void
   /** Calls `listener` after a value from outside replaced the rows. */
   onReplaced: (listener: (change: RowsReplaced) => void) => void
 }
@@ -30,8 +32,9 @@ export interface UseRepeater {
 export function useRepeater(
   model: Ref<Record<string, unknown>[] | null | undefined>,
   subFields: Ref<Record<string, FieldDef>>,
+  saved?: { rows: Record<string, unknown>[], keys: number[] },
 ): UseRepeater {
-  let seq = 0
+  let seq = saved ? Math.max(-1, ...saved.keys) + 1 : 0
   let replaced: ((change: RowsReplaced) => void) | undefined
 
   function cloneRows(v: unknown): Record<string, unknown>[] {
@@ -40,7 +43,7 @@ export function useRepeater(
   }
 
   const rows = ref<Record<string, unknown>[]>(cloneRows(model.value))
-  const keys = ref<number[]>(rows.value.map(() => seq++))
+  const keys = ref<number[]>(saved ? reconcileKeys(saved.rows, saved.keys, rows.value, () => seq++).keys : rows.value.map(() => seq++))
 
   function emit(): void {
     model.value = rows.value.map(r => ({ ...r }))
@@ -95,6 +98,17 @@ export function useRepeater(
     emit()
   }
 
+  function restoreRow(at: number, row: Record<string, unknown>, key: number): void {
+    const clamped = Math.max(0, Math.min(at, rows.value.length))
+    const newRows = [...rows.value]
+    const newKeys = [...keys.value]
+    newRows.splice(clamped, 0, row)
+    newKeys.splice(clamped, 0, key)
+    rows.value = newRows
+    keys.value = newKeys
+    emit()
+  }
+
   function removeRow(i: number): void {
     rows.value = rows.value.filter((_, idx) => idx !== i)
     keys.value = keys.value.filter((_, idx) => idx !== i)
@@ -115,5 +129,5 @@ export function useRepeater(
 
   const onReplaced = (listener: (change: RowsReplaced) => void) => { replaced = listener }
 
-  return { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, onReplaced }
+  return { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
 }

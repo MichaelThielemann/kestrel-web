@@ -15,10 +15,12 @@ const field: FieldDef = { type: 'repeater', options: { fields: subFields } }
 
 const itemLabel = (n: number) => interpolate(en['field.repeater.item_label'], { n })
 const insertLabel = (n: number) => interpolate(en['field.repeater.insert_label'], { n })
-const moveUpLabel = (n: number) => interpolate(en['field.repeater.move_up'], { n })
-const moveDownLabel = (n: number) => interpolate(en['field.repeater.move_down'], { n })
-const duplicateLabel = (n: number) => interpolate(en['field.repeater.duplicate_label'], { n })
-const removeLabel = (n: number) => interpolate(en['field.repeater.remove_label'], { n })
+const rowName = (n: number, title: string) => interpolate(en['field.repeater.row_name'], { n, title })
+const controlLabel = (key: 'move_up' | 'move_down' | 'duplicate_label' | 'remove_label') => (n: number, title: string) => interpolate(en[`field.repeater.${key}`], { row: rowName(n, title) })
+const moveUpLabel = controlLabel('move_up')
+const moveDownLabel = controlLabel('move_down')
+const duplicateLabel = controlLabel('duplicate_label')
+const removeLabel = controlLabel('remove_label')
 
 function mountRepeater(modelValue: Record<string, unknown>[]) {
   return mountSuspended(Repeater, {
@@ -31,20 +33,22 @@ describe('Repeater', () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
     const rows = wrapper.findAll('[role="group"]')
     expect(rows).toHaveLength(2)
-    expect(rows[0]!.attributes('aria-label')).toBe(itemLabel(1))
-    expect(rows[1]!.attributes('aria-label')).toBe(itemLabel(2))
+    expect(rows[0]!.attributes('aria-label')).toBe(rowName(1, 'First'))
+    expect(rows[1]!.attributes('aria-label')).toBe(rowName(2, 'Second'))
     const inputs = wrapper.findAll('input')
     expect(inputs[0]!.element.value).toBe('First')
     expect(inputs[1]!.element.value).toBe('Second')
   })
 
   it('gives every row control an accessible name from the i18n table', async () => {
-    const wrapper = await mountRepeater([{ label: 'First' }])
+    const wrapper = await mountRepeater([{ label: 'First' }, { label: '' }])
     expect(wrapper.get(`button[aria-label="${insertLabel(1)}"]`)).toBeTruthy()
-    expect(wrapper.get(`button[aria-label="${moveUpLabel(1)}"]`)).toBeTruthy()
-    expect(wrapper.get(`button[aria-label="${moveDownLabel(1)}"]`)).toBeTruthy()
-    expect(wrapper.get(`button[aria-label="${duplicateLabel(1)}"]`)).toBeTruthy()
-    expect(wrapper.get(`button[aria-label="${removeLabel(1)}"]`)).toBeTruthy()
+    expect(wrapper.get(`button[aria-label="${moveUpLabel(1, 'First')}"]`)).toBeTruthy()
+    expect(wrapper.get(`button[aria-label="${moveDownLabel(1, 'First')}"]`)).toBeTruthy()
+    expect(wrapper.get(`button[aria-label="${duplicateLabel(1, 'First')}"]`)).toBeTruthy()
+    expect(wrapper.get(`button[aria-label="${removeLabel(1, 'First')}"]`)).toBeTruthy()
+    expect(wrapper.findAll('[role="group"]')[1]!.attributes('aria-label')).toBe(itemLabel(2))
+    expect(wrapper.get(`button[aria-label="${interpolate(en['field.repeater.remove_label'], { row: itemLabel(2) })}"]`)).toBeTruthy()
     expect(wrapper.get('.ui-repeater__add').text()).toBe(en['field.repeater.add'])
     expect(wrapper.get('.ui-repeater__add .ui-button__icon').attributes('data-icon')).toBe('plus')
   })
@@ -59,7 +63,7 @@ describe('Repeater', () => {
 
   it('removes a row through its remove button and emits the updated value', async () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
-    await wrapper.get(`button[aria-label="${removeLabel(1)}"]`).trigger('click')
+    await wrapper.get(`button[aria-label="${removeLabel(1, 'First')}"]`).trigger('click')
     expect(wrapper.findAll('[role="group"]')).toHaveLength(1)
     const emitted = wrapper.emitted('update:modelValue')
     expect(emitted?.at(-1)?.[0]).toEqual([{ label: 'Second' }])
@@ -67,7 +71,7 @@ describe('Repeater', () => {
 
   it('reorders a row when its move-down control is activated (a native, enabled button a real browser also activates with Enter or Space)', async () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
-    const moveDown = wrapper.get(`button[aria-label="${moveDownLabel(1)}"]`)
+    const moveDown = wrapper.get(`button[aria-label="${moveDownLabel(1, 'First')}"]`)
     expect(moveDown.element.tagName).toBe('BUTTON')
     expect(moveDown.attributes('type')).toBe('button')
     expect(moveDown.attributes('tabindex')).toBeUndefined()
@@ -79,7 +83,7 @@ describe('Repeater', () => {
 
   it('marks the move-up control on the first row and the move-down control on the last row as disabled, keeping them focusable', async () => {
     const wrapper = await mountRepeater([{ label: 'First' }, { label: 'Second' }])
-    for (const name of [moveUpLabel(1), moveDownLabel(2)]) {
+    for (const name of [moveUpLabel(1, 'First'), moveDownLabel(2, 'Second')]) {
       const button = wrapper.get(`button[aria-label="${name}"]`)
       expect(button.attributes('aria-disabled')).toBe('true')
       expect(button.attributes('disabled')).toBeUndefined()
@@ -94,33 +98,33 @@ describe('Repeater', () => {
       await nextTick()
       await nextTick()
     }
-    const start = wrapper.get(`button[aria-label="${moveDownLabel(2)}"]`).element
+    const start = wrapper.get(`button[aria-label="${moveDownLabel(2, 'Two')}"]`).element
     if (start instanceof HTMLElement) start.focus()
     await press()
-    const reached = wrapper.get(`button[aria-label="${moveDownLabel(3)}"]`).element
+    const reached = wrapper.get(`button[aria-label="${moveDownLabel(3, 'Two')}"]`).element
     expect(document.activeElement).toBe(reached)
     const changes = wrapper.emitted('update:modelValue')?.length
     for (let n = 0; n < 5; n++) await press()
     expect(wrapper.findAll('[role="group"]')).toHaveLength(3)
     expect(wrapper.emitted('update:modelValue')?.length).toBe(changes)
     expect(document.activeElement).toBe(reached)
-    expect(wrapper.get('.ui-repeater__live').text().replace(/\u200B/g, '')).toBe(interpolate(en['field.repeater.last_row'], { n: 3 }))
+    expect(wrapper.get('.ui-repeater__live').text().replace(/\u200B/g, '')).toBe(interpolate(en['field.repeater.last_row'], { row: rowName(3, 'Two') }))
     wrapper.unmount()
   })
 
   it('puts the focus on a row header after a removal, the next one, else the one before, else on the add button', async () => {
     const wrapper = await mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] } })
     const toggle = (n: number) => wrapper.findAll('.ui-repeater__toggle')[n]!.element
-    const remove = async (n: number) => {
-      await wrapper.get(`button[aria-label="${removeLabel(n)}"]`).trigger('click')
+    const remove = async (n: number, title: string) => {
+      await wrapper.get(`button[aria-label="${removeLabel(n, title)}"]`).trigger('click')
       await nextTick()
       await nextTick()
     }
-    await remove(2)
+    await remove(2, 'Two')
     expect(document.activeElement).toBe(toggle(1))
-    await remove(2)
+    await remove(2, 'Three')
     expect(document.activeElement).toBe(toggle(0))
-    await remove(1)
+    await remove(1, 'One')
     expect(document.activeElement).toBe(wrapper.get('.ui-repeater__add').element)
     wrapper.unmount()
   })
@@ -167,7 +171,7 @@ describe('Repeater and input a field cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountJsonRepeater()
     await wrapper.findAll('textarea')[0]!.setValue('{')
     const token = markInvalid.mock.calls[0]?.[1]
-    await wrapper.get(`button[aria-label="${removeLabel(1)}"]`).trigger('click')
+    await wrapper.get('.ui-repeater__remove').trigger('click')
     expect(markInvalid).toHaveBeenLastCalledWith('items', token, false, expect.any(String))
     wrapper.unmount()
   })
@@ -245,7 +249,7 @@ describe('Repeater and the language of the edited content', () => {
       expect(wrapper.get('.ui-fieldset__counter').text()).toBe(interpolate(en['field.repeater.count_of_other'], { n: 2, max: 3 }))
       expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
       expect(wrapper.get('.ui-repeater__add').attributes('aria-disabled')).toBeUndefined()
-      expect(wrapper.get(`button[aria-label="${duplicateLabel(1)}"]`).attributes('disabled')).toBeUndefined()
+      expect(wrapper.get(`button[aria-label="${duplicateLabel(1, 'First')}"]`).attributes('disabled')).toBeUndefined()
       wrapper.unmount()
     })
 
@@ -266,9 +270,9 @@ describe('Repeater and the language of the edited content', () => {
       const wrapper = await mountLimited(1, [{ label: 'First' }])
       await wrapper.get('.ui-repeater__add').trigger('click')
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      for (const label of [insertLabel(1), insertLabel(2), duplicateLabel(1)]) expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(false)
-      expect(wrapper.find(`button[aria-label="${removeLabel(1)}"]`).exists()).toBe(true)
-      expect(wrapper.findAll('.ui-repeater__insert-zone')).toHaveLength(2)
+      for (const label of [insertLabel(1), insertLabel(2), duplicateLabel(1, 'First')]) expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(false)
+      expect(wrapper.find(`button[aria-label="${removeLabel(1, 'First')}"]`).exists()).toBe(true)
+      expect(wrapper.findAll('.ui-insert-divider--idle')).toHaveLength(1)
       expect(wrapper.findAll('.ui-repeater__duplicate-gap')).toHaveLength(1)
       expect(wrapper.get('.ui-fieldset__warning').text()).toBe(interpolate(en['field.repeater.limit_reached_one'], { count: 1 }))
       wrapper.unmount()
@@ -279,7 +283,7 @@ describe('Repeater and the language of the edited content', () => {
       expect(wrapper.get('.ui-fieldset__warning').text()).toBe(interpolate(en['field.repeater.over_limit'], { n: 2, max: 1 }))
       expect(wrapper.findAll('[role="group"]')).toHaveLength(2)
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      await wrapper.get(`button[aria-label="${removeLabel(2)}"]`).trigger('click')
+      await wrapper.get(`button[aria-label="${removeLabel(2, 'Second')}"]`).trigger('click')
       expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([{ label: 'First' }])
       wrapper.unmount()
     })

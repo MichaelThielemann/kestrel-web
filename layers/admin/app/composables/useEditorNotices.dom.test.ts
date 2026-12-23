@@ -14,7 +14,7 @@ describe('useEditorNotices focusFirstInvalid', () => {
         focus = focusFirstInvalid
         return () => h('form', { ref: formEl }, [
           h('div', { class: 'ui-repeater__row', 'data-row-invalid': 'true' }, [
-            h('div', { class: 'ui-repeater__head' }, [h('button', { type: 'button', class: 'ui-repeater__toggle' }, 'Row')]),
+            h('div', { class: 'ui-sort-row__head' }, [h('button', { type: 'button', class: 'ui-repeater__toggle' }, 'Row')]),
           ]),
         ])
       },
