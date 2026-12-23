@@ -119,6 +119,18 @@ function onMode(next: string | string[] | null | undefined): void {
     &__row > .ui-btngroup {
       grid-area: mode;
       justify-self: start;
+
+      @container (max-width: 35rem) {
+        .ui-btngroup__item {
+          gap: var(--k-space-4);
+          padding-inline: var(--k-space-4);
+        }
+      }
+      @container (max-width: 18rem) {
+        .ui-btngroup__item svg {
+          display: none;
+        }
+      }
     }
 
     &__size {

@@ -446,6 +446,9 @@ function onTreeKeydown(e: KeyboardEvent): void {
       .editor3__preview {
         padding: var(--k-space-8) var(--k-space-12);
       }
+      .block-tree__head {
+        position: static;
+      }
     }
   }
 }
