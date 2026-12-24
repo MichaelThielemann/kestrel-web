@@ -62,10 +62,10 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
         <KestrelRecordTitle ref="title" :heading="t('media.trash.title')" :list-path="back" :plural="t('media.trash.back')" focusable />
       </template>
     </KestrelAdminBar>
-    <p class="media-trash__lede">{{ t('media.trash.lede') }}</p>
-    <div v-if="total > 0 && trash.canEmpty.value" class="media-trash__bar">
-      <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
-    </div>
+    <KestrelTrashBar
+      class="media-trash__bar" :name="t('media.trash.title')" :text="t('media.trash.lede')"
+      :empty-label="t('media.trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" @empty="trash.askEmpty()"
+    />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -92,22 +92,5 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 
 #{$root} .media-trash {
   @include mixins.list-body;
-}
-</style>
-
-<style lang="scss" scoped>
-@use '../assets/scss/mixins';
-
-.media-trash__lede {
-  flex-shrink: 0;
-  margin: 0;
-  padding: var(--k-space-8) var(--k-space-12);
-  color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-}
-.media-trash__bar {
-  @include mixins.list-bar;
-  padding-inline-start: var(--k-space-4);
 }
 </style>

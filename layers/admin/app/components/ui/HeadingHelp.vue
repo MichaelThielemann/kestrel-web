@@ -5,7 +5,7 @@ defineProps<{ name: string }>()
 <template>
   <div class="ui-heading-help">
     <slot />
-    <KestrelUiFieldHelp :name="name"><slot name="help" /></KestrelUiFieldHelp>
+    <KestrelUiFieldHelp v-if="$slots.help" :name="name"><slot name="help" /></KestrelUiFieldHelp>
   </div>
 </template>
 

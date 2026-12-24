@@ -527,17 +527,21 @@ describe('CollectionTrash', () => {
     const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['trash.empty']))
-    expect(wrapper.find('.collection-trash__bar').exists()).toBe(false)
+    expect(wrapper.get('.collection-trash__bar').text()).toBe(en['trash.lede'])
+    expect(button(wrapper, en['trash.emptyAll'])).toBeUndefined()
   })
 
-  it('shows the selection bar above the pager and leaves the button that empties the trash where it is', async () => {
+  it('shows the selection bar above the pager and leaves the button that empties the trash at the end of the bar with the text', async () => {
     const wrapper = await mountTrash()
     await select(wrapper, 'Home')
 
     const bar = wrapper.get('.ui-bulkbar')
     expect(bar.get('.ui-bulkbar__count').text()).toBe(text('selection.count'))
     expect(bar.element.nextElementSibling?.classList.contains('list__pager')).toBe(true)
-    expect(wrapper.get('.collection-trash__bar').text()).toBe(en['trash.emptyAll'])
+    const top = wrapper.get('.collection-trash__bar')
+    expect(top.text()).toContain(en['trash.lede'])
+    expect(top.find('.ui-field-help').exists()).toBe(true)
+    expect(top.element.lastElementChild).toBe(button(wrapper, en['trash.emptyAll'])?.element)
     expect(wrapper.find('.ui-table-scroll table').exists()).toBe(true)
   })
 })

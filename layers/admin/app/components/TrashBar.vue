@@ -1,0 +1,34 @@
+<script setup lang="ts">
+defineProps<{ name: string; text: string; help?: string; emptyLabel: string; canEmpty: boolean; busy?: boolean }>()
+const emit = defineEmits<{ empty: [] }>()
+</script>
+
+<template>
+  <div class="trash-bar">
+    <KestrelUiHeadingHelp class="trash-bar__text" :name="name">
+      <p>{{ text }}</p>
+      <template v-if="help" #help>{{ help }}</template>
+    </KestrelUiHeadingHelp>
+    <KestrelUiButton v-if="canEmpty" size="sm" variant="danger-ghost" icon="trash" class="trash-bar__empty" :disabled="busy" @click="emit('empty')">{{ emptyLabel }}</KestrelUiButton>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
+.trash-bar {
+  min-block-size: calc(var(--k-h-control-sm) + 2 * var(--k-space-4) + var(--k-line));
+  @include mixins.list-bar;
+
+  &__text {
+    flex: 1 1 14rem;
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
+  }
+
+  &__empty {
+    margin-inline-start: auto;
+  }
+}
+</style>

@@ -218,7 +218,9 @@ describe('MediaTrash', () => {
 
     await select(wrapper, 'a.png')
 
-    expect(wrapper.get('.media-trash__bar').text()).toBe(en['media.trash.emptyAll'])
+    const top = wrapper.get('.media-trash__bar')
+    expect(top.text()).toContain(en['media.trash.lede'])
+    expect(top.element.lastElementChild).toBe(button(wrapper, en['media.trash.emptyAll'])?.element)
     const bar = wrapper.get('[role="toolbar"]')
     expect(bar.element.closest('.media-trash__bar')).toBeNull()
     expect(bar.element.nextElementSibling).toBe(wrapper.get('.list__pager').element)
@@ -234,7 +236,7 @@ describe('MediaTrash', () => {
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.empty']))
-    expect(wrapper.find('.media-trash__bar').exists()).toBe(false)
+    expect(wrapper.get('.media-trash__bar').text()).toBe(en['media.trash.lede'])
     expect(posted).toEqual([{ path: '/media/trash/empty', body: {} }])
   })
 

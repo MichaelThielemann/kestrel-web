@@ -2758,6 +2758,9 @@
   stays in the bar, and a bar with one action keeps it.
 - Admin: the media library says "Delete" where the lists of entries do: in the selection bar, the menus, the file details
   and the large view. The dialog and the notice go on saying that the files go to the trash.
+- Admin: both trashes have one bar over the table, with their text at the left and "Empty trash" at the right end; it
+  stays in place, without the button, while the trash is empty. The new component is `KestrelTrashBar`;
+  `KestrelUiHeadingHelp` without its `help` slot shows no help button.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

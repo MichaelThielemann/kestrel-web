@@ -65,13 +65,10 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
         <KestrelRecordTitle ref="title" :heading="t('trash.title')" :list-path="back" :plural="plural" focusable />
       </template>
     </KestrelAdminBar>
-    <KestrelUiHeadingHelp :name="t('trash.title')" class="collection-trash__intro">
-      <p class="collection-trash__lede">{{ t('trash.lede') }}</p>
-      <template #help>{{ t('trash.help') }}</template>
-    </KestrelUiHeadingHelp>
-    <div v-if="total > 0 && trash.canEmpty.value" class="collection-trash__bar">
-      <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('trash.emptyAll') }}</KestrelUiButton>
-    </div>
+    <KestrelTrashBar
+      class="collection-trash__bar" :name="t('trash.title')" :text="t('trash.lede')" :help="t('trash.help')"
+      :empty-label="t('trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" @empty="trash.askEmpty()"
+    />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -103,23 +100,6 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 </style>
 
 <style lang="scss" scoped>
-@use '../assets/scss/mixins';
-
-.collection-trash__intro {
-  flex-shrink: 0;
-  padding: var(--k-space-8) var(--k-space-12);
-}
-
-.collection-trash__lede {
-  margin: 0;
-  color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-}
-.collection-trash__bar {
-  @include mixins.list-bar;
-  padding-inline-start: var(--k-space-4);
-}
 .collection-trash__loading {
   padding: var(--k-space-12) var(--k-space-10);
 }
