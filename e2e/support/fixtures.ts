@@ -39,7 +39,8 @@ export interface CspWatch {
   context: (context: BrowserContext) => void;
 }
 
-function cspWatch(): CspWatch {
+/** A watch of its own, for pages that are made outside the fixtures of a test. */
+export function cspWatch(): CspWatch {
   const violations: string[] = [];
   const page = (target: Page): void => {
     target.on("console", (message) => {

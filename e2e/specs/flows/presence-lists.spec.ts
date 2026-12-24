@@ -1,10 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
-import { Api, idOf, isRecord } from "../../support/api.ts";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { Api, idOf, isRecord, type ApiAnswer } from "../../support/api.ts";
 import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
-import { expect, test } from "../../support/fixtures.ts";
+import { cspWatch, expect, test, type CspWatch } from "../../support/fixtures.ts";
 
 const URL = `http://127.0.0.1:${EXTRA_PORTS.presenceLists}`;
 const DIR = join(WORK_DIR, "presence-lists");
@@ -17,6 +17,7 @@ let server: ExtraServer | undefined;
 let people: Api[] = [];
 let pageIds: string[] = [];
 let newsIds: string[] = [];
+let leftOpen: LeftOpen | undefined;
 
 test.use({ baseURL: URL, storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
@@ -34,15 +35,19 @@ async function seed(url: string): Promise<{ pages: string[]; news: string[] }> {
   return { pages, news };
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
   server = await startExtraServer(EXTRA_PORTS.presenceLists, DIR, { KESTREL_PLAYGROUND_PRESENCE_LISTS: "1", KESTREL_PLAYGROUND_IDLE_TIMEOUT: String(IDLE_SECONDS) });
   offServer = await startExtraServer(EXTRA_PORTS.presenceListsOff, `${DIR}-off`);
   ({ pages: pageIds, news: newsIds } = await seed(URL));
   await seed(OFF_URL);
   people = await Promise.all(PEOPLE.map((person) => new Api(URL).login(person.username, person.password)));
+  leftOpen = await leaveOpenForTheLastTest(browser);
 });
 
 test.afterAll(async () => {
+  clearTimeout(leftOpen?.timer);
+  await leftOpen?.context.close();
+  leftOpen = undefined;
   await server?.stop();
   await offServer?.stop();
   server = undefined;
@@ -74,6 +79,36 @@ async function signIn(page: Page, url = URL): Promise<void> {
   await page.getByLabel("Passwort", { exact: true }).fill(ADMIN.password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+}
+
+interface LeftOpen {
+  context: BrowserContext;
+  atTheLimit: Promise<{ asked: { status: number; background: string | undefined }[]; after: ApiAnswer }>;
+  timer: NodeJS.Timeout | undefined;
+  watch: CspWatch;
+}
+
+async function leaveOpenForTheLastTest(browser: Browser): Promise<LeftOpen> {
+  const context = await browser.newContext({ baseURL: URL, locale: "de-DE", storageState: { cookies: [], origins: [] } });
+  const watch = cspWatch();
+  watch.context(context);
+  const page = await context.newPage();
+  const asked: { status: number; background: string | undefined }[] = [];
+  page.on("response", (response) => {
+    if (/\/api\/admin\/[^/]+\/presence/.test(response.url())) asked.push({ status: response.status(), background: response.request().headers()["x-kestrel-background"] });
+  });
+  await signIn(page);
+  await page.goto("/admin/pages");
+  await expect(page.locator("main tbody tr").first()).toBeVisible();
+  const cookie = (await context.cookies()).find((entry) => entry.name === "__Host-kestrel_token");
+  const session = new Api(URL);
+  session.token = cookie?.value ?? null;
+  expect(session.token).not.toBeNull();
+  let timer: NodeJS.Timeout | undefined;
+  const atTheLimit: LeftOpen["atTheLimit"] = new Promise<void>((resolve) => { timer = setTimeout(resolve, (IDLE_SECONDS + 10) * 1000); })
+    .then(async () => ({ asked: [...asked], after: await session.raw("GET", "/me") }));
+  atTheLimit.catch(() => {});
+  return { context, atTheLimit, timer, watch };
 }
 
 async function setHidden(page: Page, hidden: boolean): Promise<void> {
@@ -430,23 +465,13 @@ test("the list view of pages marks its rows", async ({ page }) => {
   await shot(page, "list-pages-light-1440-names");
 });
 
-test("a list left open keeps asking in the background and the session still ends after the idle limit", async ({ page, context }) => {
-  test.setTimeout((IDLE_SECONDS + 150) * 1000);
-  const asked: { status: number; background: string | undefined }[] = [];
-  page.on("response", (response) => {
-    if (/\/api\/admin\/[^/]+\/presence/.test(response.url())) asked.push({ status: response.status(), background: response.request().headers()["x-kestrel-background"] });
-  });
-  await signIn(page);
-  await page.goto("/admin/pages");
-  await expect(page.locator("main tbody tr").first()).toBeVisible();
-  const cookie = (await context.cookies()).find((entry) => entry.name === "__Host-kestrel_token");
-  const session = new Api(URL);
-  session.token = cookie?.value ?? null;
-  expect(session.token).not.toBeNull();
-  await page.waitForTimeout((IDLE_SECONDS + 75) * 1000);
+test("a list left open keeps asking in the background and the session still ends after the idle limit", async () => {
+  test.setTimeout((IDLE_SECONDS + 60) * 1000);
+  if (leftOpen === undefined) throw new Error("no list was left open");
+  const { asked, after } = await leftOpen.atTheLimit;
   expect(asked.length).toBeGreaterThanOrEqual(3);
   expect(asked.every((answer) => answer.background !== undefined)).toBe(true);
-  const after = await session.raw("GET", "/me");
   expect(after.status).toBe(401);
   expect(isRecord(after.body)).toBe(true);
+  expect(leftOpen.watch.violations, "Content Security Policy violations").toEqual([]);
 });
