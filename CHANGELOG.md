@@ -2749,6 +2749,10 @@
   it, instead of a table with the numbers at the far edge. The text keys `transfer.staged.entries_one` and
   `transfer.staged.entries_other` replace `transfer.status.entries` and `transfer.staged.summary`.
 - Insights: on a phone the search over a list takes the whole row, and the count starts below it at the left.
+- Admin: on a phone the search of a list of entries takes the whole row too. The trash of the list stands ahead of it,
+  in the row of the language and of "Tree" and "List", as an icon like in the media library. The bar over the entries is
+  the new component `KestrelCollectionListBar`; its classes `list-bar__search` and `list-bar__trash` replace
+  `list__search` and `list__trash`, and `list__bar` and `list__locales` are gone.
 - Admin: the empty detail column of the media library is the dashed box with an icon, as beside the module graph, and
   the texts of both have one form.
 - System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new

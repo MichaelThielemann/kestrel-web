@@ -127,7 +127,7 @@ test("Escape clears the selection of the list, but not from the search field or 
     const clear = page.locator(`${BAR} .ui-bulkbar__clear`);
     await expect(clear).toHaveAccessibleName("Auswahl aufheben");
     await expect(clear).toHaveAttribute("aria-keyshortcuts", "Escape");
-    await page.locator(".list__search input").focus();
+    await page.locator(".list-bar__search input").focus();
     await page.keyboard.press("Escape");
     await expect(page.locator(BAR)).toBeVisible();
     await page.locator(BAR).getByRole("button", { name: "Löschen" }).click();

@@ -11,7 +11,7 @@ const REGISTERS = /\b(?:useUnsavedInput|useUnsavedGuard|beforeAccountLeave|useEd
 const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/BlockAlias.vue': 'the record\'s form holds it and registers',
   'components/BlockPicker.vue': 'a search, filter, selection or view switch',
-  'components/CollectionList.vue': 'a search, filter, selection or view switch',
+  'components/CollectionListBar.vue': 'a search, filter, selection or view switch',
   'components/CollectionListPager.vue': 'a search, filter, selection or view switch',
   'components/CollectionListTable.vue': 'a search, filter, selection or view switch',
   'components/CollectionTrashTable.vue': 'a search, filter, selection or view switch',

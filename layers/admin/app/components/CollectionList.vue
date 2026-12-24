@@ -27,7 +27,7 @@ import { pluralRule } from '#kestrel-admin/utils/validation-text'
 const props = defineProps<{ schema: SerializedCollection; locale?: string; title?: string }>()
 
 const { t, lang } = useT()
-const { locales, primary } = useContentLocales()
+const { primary } = useContentLocales()
 const capabilities = useCapabilities()
 
 const collection = computed(() => props.schema.name)
@@ -40,16 +40,11 @@ const newLabel = computed(() => resolveLocalized(props.schema.label?.new, lang.v
 const localeQuery = computed(() => (props.locale ? `?locale=${props.locale}` : ''))
 const hasTrash = computed(() => capabilities.hasVerb(collection.value, 'trash'))
 const trashCount = useCollectionTrashCount(collection)
-const trashLink = computed(() => `/admin/${collection.value}?${props.locale ? `locale=${props.locale}&` : ''}trash=1`)
 
 const columns = listColumns(props.schema)
 const titleKey = () => titleKeyOf(props.schema.fields)
 const hasTree = computed(() => capabilities.hasVerb(collection.value, 'tree'))
 const view = ref<string>(hasTree.value ? 'tree' : 'list')
-const viewOptions = computed(() => [
-  { value: 'tree', label: t('tree.viewTree') },
-  { value: 'list', label: t('tree.viewList') },
-])
 const pluralLabel = computed(() => resolveLocalized(props.schema.label?.plural, lang.value) ?? props.schema.name)
 const workflow = computed(() => props.schema.workflow)
 const statusChoices = computed(() => choicesOf(props.schema, t))
@@ -73,9 +68,6 @@ const rowIds = computed(() => rows.value.map((row) => String(row.id)))
 const { staleIds } = useStaleTranslations(() => collection.value, () => props.locale, rowIds)
 
 const search = ref('')
-function setView(next: string | string[] | null | undefined) {
-  if (typeof next === 'string') view.value = next
-}
 const showTree = computed(() => hasTree.value && view.value === 'tree' && selected.size === 0)
 const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, failure: searchFailure, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
   collection,
@@ -107,11 +99,6 @@ const liveLabel = computed(() => {
   const choice = statusChoices.value.find((c) => c.value === live)
   return choice ? (resolveLocalized(choice.label, lang.value) ?? String(live)) : t('tree.live')
 })
-
-const localeOptions = computed(() => locales.value.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
-function setLocale(loc: string | string[] | null | undefined) {
-  if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
-}
 
 const rowOf = (id: string) => [...filteredRows.value, ...rows.value].find((r) => String(r.id) === id)
 function rowName(id: string): string | undefined {
@@ -194,19 +181,7 @@ await fetchRows()
     </KestrelAdminBar>
 
     <div class="list__body">
-      <div class="list__bar">
-        <KestrelUiButtonGroup v-if="locale" :model-value="locale" :options="localeOptions" :aria-label="t('a11y.contentLocale')" class="list__locales" @update:model-value="setLocale" />
-
-        <KestrelUiButtonGroup v-if="hasTree" :model-value="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" @update:model-value="setView" />
-
-        <div class="list__search">
-          <KestrelUiTextInput v-model="search" type="search" icon="search" :aria-label="t('list.search')" :placeholder="t('list.searchPlaceholder')" />
-        </div>
-
-        <KestrelListCopyFilter v-model="copiesOnly" :collection="collection" />
-
-        <KestrelUiButton v-if="hasTrash" :to="trashLink" variant="ghost" size="sm" icon="trash" class="list__trash">{{ trashCount.count.value === null ? t('trash.title') : t('trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
-      </div>
+      <KestrelCollectionListBar v-model:view="view" v-model:search="search" v-model:copies-only="copiesOnly" :collection="collection" :locale="locale" :has-tree="hasTree" :has-trash="hasTrash" :trash-count="trashCount.count.value" />
 
       <KestrelUiAlert v-if="error" variant="error" band class="list__error">
         <KestrelUiMessageLines :text="error" />
@@ -368,17 +343,6 @@ await fetchRows()
     &__error,
     &__pager {
       flex: 0 0 auto;
-    }
-
-    &__bar {
-      @include mixins.list-bar;
-    }
-    &__trash { margin-inline-start: auto; }
-    &__search {
-      display: inline-flex;
-      align-items: center;
-      flex: 0 1 16rem;
-      min-width: 10rem;
     }
 
     &__search-status {
