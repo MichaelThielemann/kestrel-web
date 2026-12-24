@@ -58,7 +58,7 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
   if (!map.size) return false
 
   form.setBlockErrors(map)
-  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)))
+  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)), 'warning')
   return true
 }
 
@@ -80,8 +80,8 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
   }
   if (blockErrors.size) {
     form.setBlockErrors(blockErrors)
-    form.setFormError(blocksProblemText(t, lang, form, blockErrors.size, refusedLead(t, change)))
-  } else if (fieldMapped) form.setFormError(t('editor.fixPageFields'))
+    form.setFormError(blocksProblemText(t, lang, form, blockErrors.size, refusedLead(t, change)), 'warning')
+  } else if (fieldMapped) form.setFormError(t('editor.fixPageFields'), 'warning')
   return blockErrors.size > 0 || fieldMapped
 }
 
@@ -113,7 +113,7 @@ function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPor
   if (map.size) form.setBlockErrors(map)
   if (unmapped || !map.size) return false
 
-  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)))
+  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)), 'warning')
   return true
 }
 
@@ -143,7 +143,7 @@ function mapFieldSchemaError(t: Translate, lang: string | undefined, form: EditF
   const problem = field === undefined ? undefined : schemaProblemsOf(failure, `${form.collection}.${field}`)?.[0]
   if (field === undefined || problem === undefined) return false
   form.setFieldError(field, humanizeSchemaMessage(t, lang, problem.message))
-  form.setFormError(t('editor.fixPageFields'))
+  form.setFormError(t('editor.fixPageFields'), 'warning')
   return true
 }
 
@@ -219,7 +219,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
 
     if (!form.validateAll()) {
       form.validateBlocks()
-      if (!refusedForGaps()) form.setFormError(invalidText(deps.t, form, status !== undefined))
+      if (!refusedForGaps()) form.setFormError(invalidText(deps.t, form, status !== undefined), 'warning')
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
@@ -227,7 +227,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     const n = form.validateBlocks()
     if (n > 0) {
       const lead = status === undefined ? deps.t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved') : undefined
-      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), form, n, lead))
+      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), form, n, lead), 'warning')
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
@@ -380,8 +380,8 @@ function showSaveFailure(
     const rows = mapRows(t, deps.lang?.(), form, failure)
     if (rows) {
       if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
-        if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-        else setFormError(withDetail(t, saveFailed, rows.unmapped.join('; ')))
+        if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'), 'warning')
+        else setFormError(withDetail(t, saveFailed, rows.unmapped.join('; ')), 'warning')
       } else setFormError(shown, problems.text ? 'warning' : undefined)
       return
     }
@@ -389,8 +389,8 @@ function showSaveFailure(
     const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
     if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && (mappedFields.length || hasOtherLocaleProblem(details, form))) {
       const unmapped = unmappedProblems(problems.details, mappedFields, form)
-      if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-      else setFormError(withDetail(t, saveFailed, unmapped.join('; ')))
+      if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'), 'warning')
+      else setFormError(withDetail(t, saveFailed, unmapped.join('; ')), 'warning')
       return
     }
     if (hasAdditionalPropertiesProblem(details)) {

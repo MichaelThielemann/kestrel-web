@@ -130,6 +130,7 @@ describe('a block with an empty required field', () => {
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
     expect(wrapper.find('.editor__error a').exists()).toBe(false)
+    expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
 
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     await wrapper.get('.editor__error-action').trigger('click')
