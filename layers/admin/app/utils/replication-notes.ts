@@ -73,6 +73,7 @@ export const WRITE_BACK_FIXES: Readonly<Partial<Record<string, string>>> = {
   'storage-full': 'replication.notes.write-back-failed.fix.storage-full',
   'storage-read-only': 'replication.notes.write-back-failed.fix.storage-read-only',
   'storage-access-denied': 'replication.notes.write-back-failed.fix.storage-access-denied',
+  'storage-io-failed': 'replication.notes.write-back-failed.fix.storage-io-failed',
 }
 
 const WRITE_BACK_SUMMARY = 'replication.notes.write-back-failed'

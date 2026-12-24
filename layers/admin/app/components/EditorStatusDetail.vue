@@ -15,10 +15,9 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
-    <span v-if="cause" class="editor-status-detail__note"><KestrelInlineCodeText :text="cause" /></span>
     <span v-if="note" class="editor-status-detail__note">{{ note }}</span>
     <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)" />
-    <KestrelUiFixLine v-if="fix" :fix="fix" class="editor-status-detail__note" />
+    <KestrelUiFailureLines v-if="cause || fix" :cause="cause" :fix="fix" class="editor-status-detail__note" />
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">

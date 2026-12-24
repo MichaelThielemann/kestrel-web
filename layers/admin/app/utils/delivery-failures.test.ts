@@ -92,3 +92,18 @@ describe('deliveryNotes', () => {
     expect(notes[0]?.failure?.fix).toBe('editorStatus.failure.fixBlockError{"step":"editorStatus.failure.step.save"}')
   })
 })
+
+describe('deliveryNotes for failures with a reason', () => {
+  it('groups them by the reason, not by a server text that names each page, and shows the newest text', () => {
+    const listed: FailedOutput[] = [
+      { ...output('a', 'put "a/index.html" failed'), reason: 'storage-full', since: 1 },
+      { ...output('b', 'put "b/index.html" failed'), reason: 'storage-full', since: 2 },
+    ]
+
+    const notes = deliveryNotes(t, status({ total: 2, withoutType: 0 }), listed, reader(true))
+
+    expect(notes).toHaveLength(1)
+    expect(notes[0]?.server).toBe('put "b/index.html" failed')
+    expect(notes[0]?.rows).toHaveLength(2)
+  })
+})

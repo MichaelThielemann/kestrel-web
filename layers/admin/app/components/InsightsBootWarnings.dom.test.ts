@@ -33,6 +33,8 @@ describe('InsightsBootWarnings', () => {
 
     expect(wrapper.get('.fix-line').text()).toBe('Fix: set store.path')
     expect(wrapper.find('dt').exists()).toBe(false)
+    expect(wrapper.get('.fix-line [lang="en"]').text()).toBe('set store.path')
+    expect(wrapper.get('.insights-warnings__message').attributes('lang')).toBe('en')
   })
 
   it('is folded until asked for, and scrolls its warnings in a region the keyboard reaches', async () => {

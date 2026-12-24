@@ -56,10 +56,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
-          <span v-if="item.deleteStarted" class="media-trash-table__started">
-            {{ t('media.trash.deleteStarted') }}
-            <KestrelUiFixLine as="span" :fix="t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator')" />
-          </span>
+          <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator')" />
           <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
@@ -69,6 +66,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canRestore && !item.deleteStarted" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
+            <KestrelUiButton v-else-if="canRestore" variant="ghost" size="sm" icon="rotate-ccw" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
             <KestrelUiButton v-if="canPurge" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('media.trash.purgeItem', { name: item.filename })" @click="emit('purge', [item.id])" />
           </div>
         </td>

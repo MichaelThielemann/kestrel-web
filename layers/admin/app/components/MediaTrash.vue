@@ -26,7 +26,7 @@ onUnmounted(() => clearInterval(clock))
 
 const back = computed(() => (typeof route.query.folder === 'string' && route.query.folder ? `/admin/media?folder=${encodeURIComponent(route.query.folder)}` : '/admin/media'))
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
-const restorable = computed(() => items.value.some((item) => selection.selected.has(item.id) && !item.deleteStarted))
+const restorable = computed(() => items.value.filter((item) => selection.selected.has(item.id) && !item.deleteStarted).map((item) => item.id))
 const label = computed(() => countMessage(t, 'media.selection.count', selectedIds.value.length))
 const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'media.selection.count', n), () => t('media.selection.cleared'))
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
@@ -38,7 +38,7 @@ const focus = useListFocusReturn({
   holding: () => busy.value || !!dialog.value,
   heading: () => heading.value,
 })
-function onRestore(ids: string[]) { focus.acted(ids); void trash.restore(ids) }
+function onRestore(ids: string[], leftOut = 0) { focus.acted(ids); void trash.restore(ids, leftOut) }
 function onPurge(ids: string[]) { focus.acted(ids); trash.askPurge(ids) }
 function onClear() {
   selection.clear()
@@ -46,7 +46,7 @@ function onClear() {
 }
 
 const actions = computed<BulkAction[]>(() => [
-  ...(trash.canRestore.value && restorable.value ? [{ key: 'restore', label: t('media.trash.restore'), icon: 'rotate-ccw' as const, run: () => onRestore(selectedIds.value) }] : []),
+  ...(trash.canRestore.value && restorable.value.length ? [{ key: 'restore', label: t('media.trash.restore'), icon: 'rotate-ccw' as const, run: () => onRestore(restorable.value, selectedIds.value.length - restorable.value.length) }] : []),
   ...(trash.canPurge.value ? [{ key: 'purge', label: t('media.trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
 ])
 

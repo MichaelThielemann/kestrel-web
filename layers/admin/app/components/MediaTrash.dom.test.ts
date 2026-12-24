@@ -499,3 +499,18 @@ describe('MediaTrash with an item whose delete has begun', () => {
     expect(wrapper.find(`[aria-label="${text('media.trash.purgeItem', { name: 'a.png' })}"]`).exists()).toBe(true)
   })
 })
+
+describe('MediaTrash bulk restore with an item whose delete has begun', () => {
+  it('sends only what can be restored and says how many were left out, and keeps the slot of the restore icon', async () => {
+    items = [{ ...trashedItem('f1', 'a.png'), deleteStarted: true }, trashedItem('f2', 'b.png')]
+    const wrapper = await mountSuspended(MediaTrash)
+    await vi.waitFor(() => expect(wrapper.text()).toContain('a.png'))
+    expect(wrapper.findAll('.ui-table__action-gap')).toHaveLength(1)
+
+    await wrapper.find('thead input[type="checkbox"]').setValue(true)
+    await button(wrapper, en['media.trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(posted).toContainEqual({ path: '/media/trash/restore', body: { ids: ['f2'] } }))
+    await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContain(en['media.trash.leftOut']))
+  })
+})

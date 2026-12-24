@@ -16,7 +16,7 @@ const REASONS = {
     'restored-image-damaged': { cause: 'reason.replication.restored-image-damaged', adminFix: 'reason.replication.restored-image-damaged.adminFix' },
   },
   delivery: {
-    'render-timeout': { cause: 'reason.delivery.render-timeout', adminFix: 'reason.delivery.render-timeout.adminFix' },
+    'render-timeout': { cause: 'reason.delivery.render-timeout', fix: 'reason.delivery.render-timeout.fix', adminFix: 'reason.delivery.render-timeout.adminFix' },
     'render-failed': { cause: 'reason.delivery.render-failed', adminFix: 'reason.delivery.render-failed.adminFix' },
     'render-unavailable': { cause: 'reason.delivery.render-unavailable', fix: 'reason.delivery.render-unavailable.fix' },
     'render-threw': { cause: 'reason.delivery.render-threw', adminFix: 'reason.delivery.render-threw.adminFix' },

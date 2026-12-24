@@ -31,7 +31,7 @@ describe('the reason of a failed delivery', () => {
     const notes = deliveryNotes(t, status, [output('a'), output('b')], reader(false))
 
     expect(notes).toHaveLength(1)
-    expect(notes[0]).toMatchObject({ cause: en['reason.delivery.render-timeout'], fix: en['reason.askAdministrator'] })
+    expect(notes[0]).toMatchObject({ cause: en['reason.delivery.render-timeout'], fix: en['reason.delivery.render-timeout.fix'] })
     expect(notes[0]).not.toHaveProperty('server')
     expect(JSON.stringify(notes)).not.toContain('renderTimeoutSeconds')
   })

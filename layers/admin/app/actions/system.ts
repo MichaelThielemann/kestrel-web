@@ -1,4 +1,5 @@
 import type { EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
+import { withFix } from '../utils/display-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
@@ -660,8 +661,9 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
         const refused = err.details?.keys?.length ?? 0
         const lead = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
         const message = refused === 0 ? lead : `${lead} ${ctx.input.deps.t('media.reconcile.keysRefused', { count: refused })}`
-        ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
-        toastFailure(ctx.input.deps, message, err)
+        const fix = refused === 0 ? undefined : ctx.input.deps.t('media.reconcile.keysRefused.fix')
+        ctx.input.ops.setError?.(withFix(failureDisplay(ctx.input.deps.t, message, err), fix))
+        toastFailure(ctx.input.deps, message, err, undefined, undefined, fix)
         ctx.fail(message)
       },
     }),

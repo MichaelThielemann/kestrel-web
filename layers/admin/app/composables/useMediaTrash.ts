@@ -130,7 +130,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   function setPage(p: number) { page.value = p; void load() }
   function setPerPage(n: number) { chosenPerPage.value = n; page.value = 1; void load() }
 
-  async function restore(ids: string[]) {
+  async function restore(ids: string[], leftOut = 0) {
     if (!ids.length || busy.value) return
     busy.value = true
     const names = new Map(items.value.map((item) => [item.id, item.filename]))
@@ -139,7 +139,8 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    undo.say(restoreMessages(t, report, (id) => names.get(id) ?? id), undefined, names)
+    const left = leftOut === 0 ? [] : [{ type: 'info' as const, message: countMessage(t, 'media.trash.leftOut', leftOut) }]
+    undo.say([...restoreMessages(t, report, (id) => names.get(id) ?? id), ...left], undefined, names)
     opts.onSettled?.()
   }
 

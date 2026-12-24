@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace } from '../../utils/api-failure'
-import { shownErrorId, withMessage, type DisplayText } from '../../utils/display-text'
+import { shownErrorId, withMessage, type DisplayText, withFix } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
@@ -128,8 +128,8 @@ export function withNote(text: string, note: string | undefined): string {
 export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => withMessage(text, (message) => withNote(message, note))
 
 /** Toasts `message` as `failureText` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
-export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string, idApart?: boolean): void {
-  toastOutcome(deps, withDisplayNote(failureDisplay(deps.t, message, trace, { idApart }), note), trace)
+export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string, idApart?: boolean, fix?: string): void {
+  toastOutcome(deps, withDisplayNote(withFix(failureDisplay(deps.t, message, trace, { idApart }), fix), note), trace)
 }
 
 export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {

@@ -4,7 +4,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '../i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { uploadMessage } from '../actions/media'
-import { plainText } from './display-text'
+import { fixOf, messageOf, plainText } from './display-text'
 import { exportLines } from './export-messages'
 import { transferRequestText } from './transfer'
 
@@ -36,5 +36,14 @@ describe('a refusal reaches its own sentence', () => {
     const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false })
 
     expect(line?.cause).toBe(en['reason.delivery.render-timeout'])
+  })
+})
+
+describe('the fix of a refused replacement', () => {
+  it('is handed over apart from the message', () => {
+    const said = uploadMessage(t, new ApiError(409, 'x', 'CONFLICT', false, undefined, 'media.replace', { reason: 'stale' }), new File(['x'], 'a.png'))
+
+    expect(fixOf(said)).toBe(en['reason.media.stale.fix'])
+    expect(messageOf(said)).not.toContain(en['reason.media.stale.fix'])
   })
 })

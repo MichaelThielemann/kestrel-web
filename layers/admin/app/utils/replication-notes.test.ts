@@ -242,7 +242,7 @@ describe('a failed write-back', () => {
   it('has a fix only while writing fails and where the cause says what helps', () => {
     expect(replicationNoteView('write-back-failed', '', { reason: 'storage-full', failing: true }).fixKey).toBe('replication.notes.write-back-failed.fix.storage-full')
     expect(replicationNoteView('write-back-failed', '', { reason: 'storage-full', failing: false }).fixKey).toBeUndefined()
-    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-io-failed', failing: true }).fixKey).toBeUndefined()
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-io-failed', failing: true }).fixKey).toBe('replication.notes.write-back-failed.fix.storage-io-failed')
   })
 
   const note = (facts: { reason: string, failing: boolean }) => replicationNoteView('write-back-failed', 'server text', facts)

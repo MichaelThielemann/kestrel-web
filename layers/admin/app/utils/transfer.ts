@@ -141,6 +141,7 @@ export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'm
 
 /** What to do about a stopped export, where its reason says so. */
 export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string): string | undefined {
+  if (seesServerDetail() && ['route', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.adminFix`)
   if (['limit', 'expired', 'model', 'route', 'plan', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
   if (refusal.reason !== 'forbidden') return undefined
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
@@ -173,7 +174,7 @@ export function transferFailureText(
 
 /** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
 export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string, phase?: string } = {}): { message: string, fix?: string } {
-  if (reason === 'phase' && details.phase === 'cancelled') return { message: t('transfer.phase.cancelled'), fix: t('transfer.phase.cancelled.fix') }
+  if (reason === 'phase' && details.phase === 'cancelled') return { message: t('transfer.phase.cancelled'), fix: t(`transfer.phase.cancelled.fix.${kind}`) }
   const limit = reason === 'limit' ? limitText(t, details.limit) : null
   if (limit !== null) return limit
   const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })

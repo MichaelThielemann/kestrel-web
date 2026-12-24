@@ -4,10 +4,11 @@ import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport } from
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
-import { plainText, shownErrorId, type DisplayText } from './display-text'
+import { plainText, shownErrorId, type DisplayText, withFix } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
+import { seesServerDetail } from './reason-text'
 import { mediaFailureReason } from './media-failure-reason'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
@@ -120,7 +121,8 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
-  return failureDisplay(t, answeredMessage(t, shown, lead), shown, { ...options, idApart: true })
+  const text = failureDisplay(t, answeredMessage(t, shown, lead), shown, { ...options, idApart: true })
+  return failure.code === PURGE_UNFINISHED ? withFix(text, t(`media.trash.deleteUnfinished.${seesServerDetail() ? 'adminFix' : 'fix'}`)) : text
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {

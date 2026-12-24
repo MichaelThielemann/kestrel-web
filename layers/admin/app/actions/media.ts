@@ -2,7 +2,7 @@ import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem
 import { hasReasonText, reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail } from '../utils/api-failure'
-import { withMessage, type DisplayText } from '../utils/display-text'
+import { withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
@@ -91,20 +91,21 @@ const warning = (on: boolean): [] | ['warning'] => (on ? ['warning'] : [])
 const isRefusal = (err: { status: number, reached: boolean }): boolean => err.reached && err.status >= 400 && err.status < 500
 const isConflict = (err: { code: string }): boolean => err.code === 'CONFLICT'
 
-function wordedRefusal(t: Translate, err: { step?: string, details?: ApiErrorDetails }): string | undefined {
+function wordedRefusal(t: Translate, err: { step?: string, details?: ApiErrorDetails }): FailureParts | undefined {
   const source = { step: err.step ?? 'media', details: err.details }
   const worded = hasReasonText(source) ? reasonText(t, source) : null
-  return worded === null ? undefined : [worded.message, worded.fix].filter((part) => part !== undefined).join(' ')
+  return worded ?? undefined
 }
 
-function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean, step?: string, details?: ApiErrorDetails }, lead: string): string {
-  if (err.code === 'NOT_FOUND') return t('media.folderNotFound')
-  if (isNameTaken(err)) return t('media.fileConflict')
+function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean, step?: string, details?: ApiErrorDetails }, lead: string): FailureParts {
+  if (err.code === 'NOT_FOUND') return { message: t('media.folderNotFound') }
+  if (isNameTaken(err)) return { message: t('media.fileConflict') }
   if (isConflict(err)) {
     const reason = err.details?.reason
-    return reason === undefined || reason === 'exists' ? t('media.folderConflict') : wordedRefusal(t, err) ?? t('media.folderConflict')
+    const worded = reason === undefined || reason === 'exists' ? undefined : wordedRefusal(t, err)
+    return worded ?? { message: t('media.folderConflict') }
   }
-  return answeredMessage(t, err, lead)
+  return { message: answeredMessage(t, err, lead) }
 }
 
 export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
@@ -116,8 +117,8 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        const message = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(failureDisplay(t, message, err, ID_APART), ...warning(isConflict(err)))
+        const { message, fix } = folderErrorMessage(t, err, t('media.folderCreateFailed'))
+        ctx.input.ops.setError?.(withFix(failureDisplay(t, message, err, ID_APART), fix), ...warning(isConflict(err)))
         ctx.fail(message)
       },
     }),
@@ -146,14 +147,14 @@ function movedNote(t: Translate, target: RenameOrMoveTarget, moved: number): str
   return moved === 1 ? t('media.movedBefore', { dest }) : t('media.movedBeforePlural', { n: moved, dest })
 }
 
-function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown): { err: ApiError, message: string } {
+function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown): { err: ApiError, message: string, fix?: string } {
   const folder = e instanceof FolderRequestError
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
   if (isScopeTimeout(err)) return { err, message: answeredMessage(t, err, lead) }
   if (err.retryable) return { err, message: retryableMessage(t, err.details) }
   if (!folder && isNameTaken(err)) return { err, message: t('media.fileConflict') }
-  return { err, message: folder ? folderErrorMessage(t, err, lead) : answeredMessage(t, err, lead) }
+  return folder ? { err, ...folderErrorMessage(t, err, lead) } : { err, message: answeredMessage(t, err, lead) }
 }
 
 const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.applyTargets', async (ctx) => {
@@ -201,7 +202,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.reached = err.reached
     result.note = movedNote(deps.t, target, result.moved)
     result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(failureDisplay(deps.t, message, err, ID_APART), result.note), ...warning(result.warned))
+    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(withFix(failureDisplay(deps.t, message, err, ID_APART), partial === undefined ? failure.fix : undefined), result.note), ...warning(result.warned))
     ctx.fail(message)
   }
 })
@@ -380,7 +381,7 @@ export function refusedByServer(e: unknown, code: string): boolean {
   return !(e instanceof UploadTransportError) && toApiError(e).reached && REFUSAL_CODES.has(code)
 }
 
-function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string {
+function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string | FailureParts {
   const pixels = pixelDetails(e)
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
@@ -397,8 +398,9 @@ export function uploadMessage(t: Translate, e: unknown, file: File, lang?: strin
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
   if (e instanceof UploadTransportError) return upstreamMessage(t, e)
   const err = toApiError(e)
-  if (err.reached && err.status === 409 && isNameTaken(err)) return kestrelMessage(t, err, file, lang)
-  return failureDisplay(t, kestrelMessage(t, err, file, lang), err, ID_APART)
+  const said = kestrelMessage(t, err, file, lang)
+  if (err.reached && err.status === 409 && isNameTaken(err)) return said
+  return withFix(failureDisplay(t, messageOf(said), err, ID_APART), fixOf(said))
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {

@@ -59,8 +59,9 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
   for (const output of listed) {
     const failure = refusedRender(t, output, reader)
     const said = failure ? {} : listedFailure(t, output, reader)
-    const key = JSON.stringify([output.what, failure ?? said])
+    const key = JSON.stringify([output.what, failure ?? (output.reason ? { ...said, server: undefined } : said)])
     const group = groups.get(key) ?? { outputs: [], failure, said }
+    if (group.outputs.every((other) => other.since <= output.since)) group.said = said
     group.outputs.push(output)
     groups.set(key, group)
   }
