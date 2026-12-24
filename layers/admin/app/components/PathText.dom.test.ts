@@ -11,6 +11,13 @@ describe('PathText', () => {
     wrapper.unmount()
   })
 
+  it('keeps the scheme and the host of an external address together', async () => {
+    const wrapper = await mountSuspended(PathText, { props: { path: 'https://example.org/shop/offers' } })
+    expect(wrapper.text()).toBe('https://example.org/shop/offers')
+    expect(wrapper.findAll('.path-text__part').map((part) => part.text())).toEqual(['https://example.org/', 'shop/', 'offers'])
+    wrapper.unmount()
+  })
+
   it('does not split the root path', async () => {
     const wrapper = await mountSuspended(PathText, { props: { path: '/' } })
     expect(wrapper.findAll('.path-text__part').map((part) => part.text())).toEqual(['/'])

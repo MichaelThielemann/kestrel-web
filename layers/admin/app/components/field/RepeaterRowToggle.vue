@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiIcon from '../ui/Icon.vue'
 import UiTooltip from '../ui/Tooltip.vue'
+import PathText from '../PathText.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -27,6 +28,8 @@ const titleEl = ref<HTMLElement | null>(null)
 const summaryEl = ref<HTMLElement | null>(null)
 const tipLines = ref<string[]>([])
 
+const isAddress = (text: string) => /^(?:\/|[a-z][a-z\d+.-]*:\/\/)\S*$/i.test(text)
+
 const overflows = (el: HTMLElement | null) => el !== null && el.clientWidth > 1 && el.scrollWidth > el.clientWidth
 
 function measureCut() {
@@ -47,9 +50,9 @@ function measureCut() {
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
       <span ref="lineEl" class="ui-repeater__line">
         <span v-if="heading" class="ui-repeater__position">{{ position }}</span>
-        <span ref="titleEl" class="ui-repeater__title">{{ title }}</span>
+        <span ref="titleEl" class="ui-repeater__title"><PathText v-if="isAddress(title)" :path="title" /><template v-else>{{ title }}</template></span>
         {{ ' ' }}
-        <span v-if="summary" ref="summaryEl" class="ui-repeater__summary">{{ summary }}</span>
+        <span v-if="summary" ref="summaryEl" class="ui-repeater__summary"><PathText v-if="isAddress(summary)" :path="summary" /><template v-else>{{ summary }}</template></span>
       </span>
       <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
         <UiIcon :name="noticeIcon.error" :size="16" /><span class="ui-repeater__marker-text">{{ problem || t('field.repeater.row_error') }}</span>
@@ -103,6 +106,8 @@ function measureCut() {
       flex: 1;
       min-inline-size: 0;
       white-space: nowrap;
+
+      .path-text__part { display: inline; }
     }
 
     &__title,
@@ -153,6 +158,8 @@ function measureCut() {
           white-space: normal;
           -webkit-box-orient: vertical;
           -webkit-line-clamp: 2;
+
+          .path-text__part { display: inline-block; }
         }
 
         .ui-repeater__line:has(.ui-repeater__summary) {

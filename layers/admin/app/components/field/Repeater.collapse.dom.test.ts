@@ -127,6 +127,15 @@ describe('Repeater rows that collapse', () => {
     expect(toggles(wrapper)[2]!.text()).toBe(label('field.repeater.item_label', { n: 3 }))
   })
 
+  it('breaks an address in the title and the summary only after a slash, and leaves other texts alone', async () => {
+    const rule: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text' }, to: { type: 'text' } } } }
+    const wrapper = await mount([{ from: '/old/page', to: 'https://example.com/new/page' }, { from: 'and/or here', to: 'plain' }], { field: rule })
+    const parts = (toggle: number) => toggles(wrapper)[toggle]!.findAll('.path-text__part').map((part) => part.text())
+    expect(parts(0)).toEqual(['/old/', 'page', 'https://example.com/', 'new/', 'page'])
+    expect(parts(1)).toEqual([])
+    expect(titles(wrapper)).toEqual(['/old/page', 'and/or here'])
+  })
+
   it('offers to expand and collapse all rows from the fourth row on', async () => {
     const three = await mount(rowsOf('One', 'Two', 'Three'))
     expect(byText(three, en['field.repeater.expand_all'])).toBeUndefined()

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{ path: string }>()
 
-const partsOf = (path: string): string[] => path.split(/(?<=[^/]\/)/)
+const partsOf = (path: string): string[] => path.split(/(?<=[^/:]\/)/)
 </script>
 
 <template>
