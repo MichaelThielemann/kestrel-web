@@ -1668,8 +1668,8 @@ When neither holds a value, `update prepare` warns, and `update deploy` asks `mi
 a bound service, answer `"missing-env": "accept"` in the file for `--answers`. The answer names no variable, so in a
 file that is kept it also accepts one that a later release starts to need: remove it after this update. Not checked is
 a site name read in another way, such as `envReplication()` given a map of its own or a call in another file than
-`kestrel.config.ts`. A written `siteId` next to `...envReplication()`, or after `envReplication().siteId ??`, counts as
-a fallback; another fallback is not seen, and the update then asks although the app starts.
+`kestrel.config.ts`. A `siteId` written directly at the spread `...envReplication()`, or after `envReplication().siteId ??`,
+counts as a fallback; another fallback is not seen, and the update then asks although the app starts.
 
 ## 10. Zero downtime, and why there is none
 

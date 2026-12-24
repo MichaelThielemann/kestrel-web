@@ -2591,6 +2591,7 @@ export const en = {
   'replication.detailsCopy': 'Copy technical details',
   'replication.dashLoadError': 'The replication status could not be loaded:',
   'replication.snapshotConfirmTitle': 'Create a snapshot of this server?',
+  'replication.snapshotArrived': 'A newer state has arrived in the backup in the meantime.',
   'replication.snapshotNewer.other-process': 'The backup holds a newer state than this server’s: from another server, last changed {at}.',
   'replication.snapshotNewer.placed-restore': 'A restore placed {at} is waiting in the backup. It is newer than the state of this server.',
   'replication.snapshotNewer.unknown': 'The backup holds a newer state, last changed {at}, that does not come from this server.',

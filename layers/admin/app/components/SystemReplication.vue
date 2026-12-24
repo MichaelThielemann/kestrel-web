@@ -75,6 +75,8 @@ await load()
 
 const confirmSnapshot = ref(false)
 const newer = ref<NewerGeneration | null>(null)
+const refusals = ref(0)
+const snapshotButton = ref<{ focus: () => void } | null>(null)
 
 async function askSnapshot() {
   if (snapshotChecking.value) return
@@ -86,6 +88,7 @@ async function askSnapshot() {
     if (document.activeElement === document.body) statusPanel.value?.focusTitle()
     return
   }
+  refusals.value = 0
   const seen = status.value?.newerGeneration
   if (status.value?.generation === null) await snapshotNow()
   else if (seen?.replicaChecked && seen.generation !== null) askAbout(seen)
@@ -97,21 +100,28 @@ function askAbout(found: NewerGeneration) {
   confirmSnapshot.value = true
 }
 
+async function askAnew(found: NewerGeneration) {
+  confirmSnapshot.value = false
+  await nextTick()
+  snapshotButton.value?.focus()
+  refusals.value += 1
+  askAbout(found)
+}
+
 async function snapshotNow(expected?: string | null) {
-  let refused = false
+  const refused: NewerGeneration[] = []
   const result = await runAction(replicationSnapshot, {
     deps,
     expected,
-    onNewer: (found) => {
-      refused = true
-      askAbout(found)
-    },
+    onNewer: (found) => { refused.push(found) },
     ops: { setBusy: (on) => { snapshotBusy.value = on }, busy: () => snapshotBusy.value },
     onNotFound: () => { notFound.value = true },
     refresh: load,
   })
   toastUnexpected(deps, result)
-  if (!refused) confirmSnapshot.value = false
+  const [found] = refused
+  if (found) await askAnew(found)
+  else confirmSnapshot.value = false
 }
 
 let revealTimer: ReturnType<typeof setTimeout> | undefined
@@ -237,7 +247,7 @@ useUnsavedInput(() => restoreAt.value !== null)
           <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canSnapshot" #actions>
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotChecking || snapshotBusy" @click="askSnapshot">
+          <KestrelUiButton ref="snapshotButton" type="button" variant="primary" size="sm" icon="upload" :loading="snapshotChecking || snapshotBusy" @click="askSnapshot">
             {{ t('replication.snapshotNow') }}
           </KestrelUiButton>
         </template>
@@ -348,7 +358,7 @@ useUnsavedInput(() => restoreAt.value !== null)
       </KestrelUiPanel>
     </template>
 
-    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :newer="newer" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow(newer?.generation)" />
+    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :newer="newer" :refusals="refusals" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow(newer?.generation ?? null)" />
     <KestrelUiDialog
       :open="confirmOpen"
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"

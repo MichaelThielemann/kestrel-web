@@ -619,6 +619,15 @@ describe('SystemReplication', () => {
 
     const dialogText = () => document.querySelector('.ui-dialog__content')?.textContent ?? ''
 
+    async function findUnlockedConfirm(): Promise<HTMLButtonElement> {
+      await vi.waitFor(() => expect(dialogText()).toContain(en['replication.snapshotArrived']))
+      return vi.waitFor(async () => {
+        const button = await findDialogButton(en['replication.snapshotNow'])
+        expect(button.disabled).toBe(false)
+        return button
+      }, { timeout: 3000 })
+    }
+
     it.each([
       ['other-process', 'replication.snapshotNewer.other-process', 'replication.snapshotCondition.other-process'],
       ['placed-restore', 'replication.snapshotNewer.placed-restore', 'replication.snapshotCondition.placed-restore'],
@@ -670,7 +679,7 @@ describe('SystemReplication', () => {
 
     it('asks with the facts of a refusal, shows no error and sends the newer name once confirmed', async () => {
       const { wrapper, sent } = await ask({ status: { newerGeneration: none }, refusals: [{ generation: 'g11', at, origin: 'placed-restore' }] })
-      const confirm = await findDialogButton(en['replication.snapshotNow'])
+      const confirm = await findUnlockedConfirm()
 
       expect(dialogText()).toContain(en['replication.snapshotCondition.placed-restore'])
       expect(document.body.textContent).not.toContain(en['replication.snapshotFailed'])
@@ -684,12 +693,28 @@ describe('SystemReplication', () => {
       const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') }, refusals: [{ generation: 'g12', at, origin: 'placed-restore' }] })
 
       const confirm = await findDialogButton(en['replication.snapshotNow'])
+      expect(dialogText()).not.toContain(en['replication.snapshotArrived'])
       confirm.click()
-      await vi.waitFor(() => expect(dialogText()).toContain(en['replication.snapshotCondition.placed-restore']))
-      const again = await findDialogButton(en['replication.snapshotNow'])
-      await vi.waitFor(() => expect(again.getAttribute('aria-busy')).not.toBe('true'))
+      const again = await findUnlockedConfirm()
       again.click()
       await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: 'g12' }]))
+      wrapper.unmount()
+    })
+
+    it('lets quick clicks confirm nothing that came with a refusal, and puts the focus on cancel', async () => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') }, refusals: [{ generation: 'g12', at, origin: 'other-process' }] })
+      const confirm = await findDialogButton(en['replication.snapshotNow'])
+
+      confirm.click()
+      await vi.waitFor(() => expect(dialogText()).toContain(en['replication.snapshotArrived']))
+      const again = await findDialogButton(en['replication.snapshotNow'])
+      again.click()
+      again.click()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }])
+      expect(again.disabled).toBe(true)
+      await vi.waitFor(async () => expect(document.activeElement).toBe(await findDialogButton(en['common.cancel'])))
       wrapper.unmount()
     })
 
