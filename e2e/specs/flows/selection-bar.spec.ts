@@ -140,8 +140,8 @@ test("the mark of a selected row is a straight stripe over its full height", asy
 
     await page.goto(`/admin/pages/${id}?locale=de`);
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Zweite Fassung");
-    await headerAction(page, "Versionsverlauf");
-    const history = page.getByRole("dialog", { name: "Versionsverlauf" });
+    await headerAction(page, "Versionen");
+    const history = page.getByRole("dialog", { name: "Versionen" });
     await history.getByRole("option").last().click();
     await expectStraight(history.locator(".history-tree__row--selected"), "history");
   } finally {

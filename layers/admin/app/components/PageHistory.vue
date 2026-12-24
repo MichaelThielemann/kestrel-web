@@ -130,10 +130,10 @@ async function onLabel(label: string | null): Promise<void> {
     :open="open"
     size="screen"
     :title="t('revisions.title')"
-    :description="statusHistory && tab === 'status' ? t('revisions.statusIntro') : t(intoCopy ? 'workingCopy.historyIntro' : 'revisions.intro')"
     :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
+    <template #help>{{ statusHistory && tab === 'status' ? t('revisions.statusIntro') : t(intoCopy ? 'workingCopy.historyIntro' : 'revisions.intro') }}</template>
     <KestrelUiTabList v-if="statusHistory" class="page-history__tabs" :tabs="tabs" :model-value="tab" id-prefix="history" :label="t('revisions.title')" @update:model-value="selectTab" />
     <div v-if="statusHistory" id="history-panel-status" role="tabpanel" aria-labelledby="history-tab-status" class="page-history__status" :hidden="tab !== 'status'">
       <KestrelWorkflowHistory :collection="statusHistory" :id="id" :locale="locale" :open="open && tab === 'status'" />

@@ -1968,7 +1968,7 @@ listed as not carried out, with its reason, until it is removed. The admin sends
 transition, so a document saved elsewhere meanwhile answers `409` and is reloaded. The bulk "Publish" and "Take
 offline" of the list run the transition of the definition that makes entries live or takes them back, for the
 language of the list; a definition without such a transition, or one that requires a comment, offers no bulk button.
-The version drawer has a "Status history" tab that lists who took which step when, with the comment, and shows a
+The version dialog has a "Status" tab that lists who took which step when, with the comment, and shows a
 transition run by the schedule as "Schedule"; the author of its revision reads "Schedule" too. The status field is
 read-only in the form, and the delete dialogs say that the history and the schedules are deleted with the entry and
 that a live translation has to be taken offline before it can be removed.

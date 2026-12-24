@@ -13,17 +13,17 @@ test("restoring the oldest version from the history shows its content in the edi
 
     await page.goto(`/admin/pages/${id}?locale=de`);
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Zweite Fassung");
-    await headerAction(page, "Versionsverlauf");
-    const history = page.getByRole("dialog", { name: "Versionsverlauf" });
+    await headerAction(page, "Versionen");
+    const history = page.getByRole("dialog", { name: "Versionen" });
     const versions = history.getByRole("listbox", { name: "Versionen, neueste zuerst" }).getByRole("option");
     await expect(versions).toHaveCount(2);
     await expect(versions.first()).toContainText("Aktuell");
     await versions.last().click();
-    await history.getByRole("button", { name: "Diese Version wiederherstellen" }).click();
+    await history.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
 
     const confirm = page.getByRole("dialog", { name: "Diese Version wiederherstellen?" });
     const restored = page.waitForResponse((response) => response.ok() && /\/restore$/.test(new URL(response.url()).pathname));
-    await confirm.getByRole("button", { name: "Diese Version wiederherstellen" }).click();
+    await confirm.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
     await restored;
 
     await expect(page.getByRole("dialog", { name: "Diese Version wiederherstellen?" })).toBeHidden();

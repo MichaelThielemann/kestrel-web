@@ -168,13 +168,13 @@ describe('PageHistoryTree', () => {
 
   it('offers older versions only while the server has more', async () => {
     const closed = await mountTree()
-    expect(closed.text()).not.toContain('Load older versions')
+    expect(closed.text()).not.toContain('Load older')
     closed.unmount()
 
     const open = await mountSuspended(PageHistoryTree, {
       props: { layout: layoutRevisions(ITEMS, 'd'), selectedId: 'd', hasMore: true, loadingMore: false, busy: false },
     })
-    expect(open.text()).toContain('Load older versions')
+    expect(open.text()).toContain('Load older')
     open.unmount()
   })
 })

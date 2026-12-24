@@ -221,7 +221,7 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   const more = page.locator(".record-actions__more");
   await expect(more).toBeFocused();
   await page.keyboard.press("Enter");
-  for (const name of ["Versionsverlauf", "Duplizieren", "Abbrechen", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  for (const name of ["Versionen", "Duplizieren", "Abbrechen", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
   const remove = page.getByRole("menuitem", { name: "Löschen", exact: true });
   await expect(remove).toHaveClass(/ui-menu__item--danger/);
   await remove.focus();
@@ -375,7 +375,7 @@ test("hands the focus of an action to More when the window shrinks to the phone 
   await page.setViewportSize({ width: 2400, height: 900 });
   await open(page, paths[2] ?? "");
   const actions = page.locator(".record-actions");
-  for (const name of ["Versionsverlauf", "Duplizieren", "Löschen", "Zurückziehen"]) {
+  for (const name of ["Versionen", "Duplizieren", "Löschen", "Zurückziehen"]) {
     await page.setViewportSize({ width: 2400, height: 900 });
     await actions.getByRole("button", { name, exact: true }).focus();
     await page.setViewportSize({ width: 600, height: 900 });
@@ -460,7 +460,7 @@ test("drops the published badge before the delivery word, and keeps the button l
 
 test("hands the focus to More when the window shrinks across 1100 px", async ({ page }) => {
   await signIn(page);
-  for (const name of ["Abbrechen", "Versionsverlauf"]) {
+  for (const name of ["Abbrechen", "Versionen"]) {
     await page.setViewportSize({ width: 1920, height: 900 });
     await open(page, paths[0] ?? "");
     await page.locator(".record-actions").getByRole("button", { name, exact: true }).focus();

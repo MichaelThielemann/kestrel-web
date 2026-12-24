@@ -126,8 +126,8 @@ const UNDERNEATH: { name: string; origin: string; open: (page: Page, origin: str
   {
     name: "the page history", origin: BASE_URL, open: async (page, origin, run) => {
       await openPage(page, origin, `history-${run}`);
-      await headerAction(page, "Versionsverlauf");
-      return page.getByRole("dialog", { name: "Versionsverlauf" });
+      await headerAction(page, "Versionen");
+      return page.getByRole("dialog", { name: "Versionen" });
     },
   },
   {

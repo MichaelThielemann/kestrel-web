@@ -122,8 +122,9 @@ function onKeydown(e: KeyboardEvent) {
         @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"
       >
-        <header class="ui-dialog__header">
+        <header class="ui-dialog__header" :class="{ 'ui-dialog__header--help': $slots.help }">
           <DialogTitle class="ui-dialog__title">{{ title }}</DialogTitle>
+          <KestrelUiFieldHelp v-if="$slots.help" :name="title" side="bottom"><slot name="help" /></KestrelUiFieldHelp>
           <slot name="status" />
           <DialogClose data-test="dialog-close" class="ui-dialog__close" :disabled="locked" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
         </header>
@@ -250,6 +251,12 @@ function onKeydown(e: KeyboardEvent) {
     justify-content: space-between;
     gap: var(--k-space-6);
     margin-bottom: var(--k-space-8);
+  }
+  .ui-dialog__header--help {
+    justify-content: flex-start;
+
+    .ui-dialog__title { flex-grow: 0; }
+    .ui-dialog__close { margin-inline-start: auto; }
   }
   .ui-dialog__title {
     flex: 1 1 auto;

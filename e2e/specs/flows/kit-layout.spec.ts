@@ -55,10 +55,10 @@ test("the history preview shows its loading text above the frame until the page 
       await route.continue();
     });
     await page.goto(`/admin/pages/${id}?locale=de`);
-    await headerAction(page, "Versionsverlauf");
-    const history = page.getByRole("dialog", { name: "Versionsverlauf" });
+    await headerAction(page, "Versionen");
+    const history = page.getByRole("dialog", { name: "Versionen" });
     await history.getByRole("listbox", { name: "Versionen, neueste zuerst" }).getByRole("option").last().click();
-    await history.getByRole("button", { name: "Version in der Vorschau ansehen" }).click();
+    await history.getByRole("button", { name: "Vorschau", exact: true }).click();
 
     const loading = page.locator(".history-preview__loading");
     await expect(page.locator(".history-preview__frame")).toBeAttached();

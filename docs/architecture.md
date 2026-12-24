@@ -2243,8 +2243,8 @@ site had when the version was stored.
 `composables/useRevisionComparison.ts` turns a snapshot and a second set of values (the editor's, or a second
 snapshot) into the changed fields and block entries; `usePageHistory` keeps `compareId`/`compareDetail` for the
 second version, read through the same `readRevision` endpoint. The details pane offers the target in a select
-("Compare with": the editor, or any loaded version), "Show differences" opens `PageHistoryCompare` in a nested
-dialog and "Preview this version" opens `PageHistoryPreview`. Added text is an `<ins>` (underlined, green tint) and
+("Compare with": the editor, or any loaded version), "Differences" opens `PageHistoryCompare` in a nested
+dialog and "Preview" opens `PageHistoryPreview`. Added text is an `<ins>` (underlined, green tint) and
 removed text a `<del>` (struck through, red tint), each with a screen-reader label, so colour never carries the
 meaning alone; a long unchanged stretch is folded to a few words of context behind a button. The preview publishes
 the snapshot to `sessionStorage` under the key `<documentId>~<revisionId>` (the editor's own preview key stays
