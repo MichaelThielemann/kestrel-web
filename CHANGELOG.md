@@ -1121,8 +1121,8 @@
 - Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
   collections, settings and, with their feature, redirects) shows a notice above the form while somebody else has the
   same record open ("Ada Lovelace also has this entry open."), when it is opened or later. The notice can be closed,
-  is announced to screen readers without interrupting, and names each person once; the header of the editor does not
-  change. The delete, remove-translation and restore confirmations name the others too.
+  is announced to screen readers without interrupting, and names each person once. The delete, remove-translation and
+  restore confirmations name the others too.
   Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
   `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The
   preset then composes `touch<Name>Presence` and `leave<Name>Presence` (`POST` and
@@ -1763,14 +1763,14 @@
 - The head of the record editor shows "Save" and "Publish" also for a live entry. The buttons are named "Save: to the
   working copy" and "Publish: working copy", their tooltips and the menu entry that discards the copy keep the full
   wording.
-- While a live entry has a working copy, the header shows "Changes not live" in an amber badge, and while such an entry
-  has unsaved input and no copy yet, "Saving won't go live". The status details say what saving a live entry does and
+- While a live entry has a working copy, or unsaved input that a save would put into one, the header shows "Changes not
+  live" in an amber badge. The status details say what saving a live entry does and
   what the copy is; the permanent notes about that above the editor are gone. In the phone menu, the entry that
   publishes the copy reads "Publish". The notes about changes of somebody else, four eyes, a leftover copy and a loaded
   copy that is not saved stay.
 - Admin texts, for a project that overrides them: `workingCopy.notice.live` and `workingCopy.notice.own` are gone;
-  `workingCopy.info.live`, `workingCopy.info.copy`, `workingCopy.saveName`, `workingCopy.applyName` and
-  `workingCopy.word.unsaved` are new; `workingCopy.word.saved` now reads "Changes not live".
+  `workingCopy.info.live`, `workingCopy.info.copy`, `workingCopy.saveName` and `workingCopy.applyName` are new;
+  `workingCopy.word.saved` now reads "Changes not live".
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.
@@ -2854,6 +2854,10 @@
   leaves an undo entry, so undo and redo cannot stage it again. The admin client API gains the optional `writeField` on `EditFormPort` and `previousStatus` on the input
   of `setStatus`, the step `form.restoreStatus`, and the strings `editor.publishFailedLead`,
   `editor.unpublishFailedLead` and `editor.statusFailedLead`.
+- A working copy that could not be published says why, as a refused publish of the entry does: empty required fields
+  are named and marked, a missing right is named, and without an answer from the server the result is called unknown.
+  A publish that went through but whose entry could not be read back says that it is published. A working copy that
+  could not be discarded says so in its dialog, with what to do.
 - An unexpected error while retrying failed events under System → Events, or while saving the framing of an
   image, is reported like every other admin action: retrying one event toasts "Retry failed. Unexpected error.",
   and retrying all of them shows the failure, unexpected or not, inside the confirmation instead of a toast. The
@@ -3301,8 +3305,11 @@
   of a failed save goes away once a later save succeeds, so it no longer stands next to "Saved". At widths up to
   1100 px the field pane of a block grows with its content instead of cutting its border off.
 - A field the form marked as invalid shows the focus ring when it takes the focus, also after a click on Save, in
-  addition to the error colour of its border. Leaving a block while one of its fields holds invalid JSON, by choosing
-  another block or removing it, says in a toast that the input of that field was discarded.
+  addition to the error colour of its border.
+- Input that is not a value yet, such as broken JSON or a half-typed time, stays when its field leaves the screen, as
+  when another block is chosen: the field shows it again, a save names it, and the copy kept in the browser holds it as
+  text. It is dropped with the row or block it belongs to, and when a condition hides its field.
+- The notice for blocks with problems says that nothing was saved ("Not saved: 1 block has problems.").
 - The inputs of localized fields carry `lang` of the translation being edited, so a screen reader pronounces and a
   spell checker checks the German admin's English text in English. This holds for text, slug and rich-text fields, for
   the text inputs of a repeater row of a localized field, the link text of a localized link field, the meta title and
