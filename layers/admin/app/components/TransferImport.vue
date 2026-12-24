@@ -15,7 +15,7 @@ const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading } = transfer
+const { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -48,6 +48,18 @@ const progressLabel = computed(() => {
 })
 const percent = computed(() => (progress.value === null || progress.value.total === 0 ? undefined : (progress.value.settled / progress.value.total) * 100))
 const failedCount = computed(() => summaryTotal(job.value?.summary ?? null, 'failed'))
+const reportColumns = computed(() => ['created', 'updated', 'unchanged', 'skipped', 'failed', ...(summaryTotal(job.value?.summary ?? null, 'cancelled') > 0 ? ['cancelled'] : [])])
+
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const recovered = ref('')
+async function readAgain() {
+  recovered.value = ''
+  await transfer.readNow()
+  if (unreachable.value !== null || job.value === null) return
+  recovered.value = t('common.reloaded')
+  await nextTick()
+  panel.value?.focusTitle()
+}
 const cancelKind = computed(() => (step.value === 'importing' ? 'import' : step.value === 'checking' ? 'check' : 'discard'))
 const cancelKey = (key: string) => (cancelKind.value === 'import' ? `transfer.cancel.${key}` : `transfer.cancel.${cancelKind.value}.${key}`)
 const discarded = computed(() => step.value === 'cancelled' && job.value?.conflictMode === null)
@@ -102,8 +114,9 @@ async function downloadReport() {
 </script>
 
 <template>
-  <KestrelUiPanel :title="t('transfer.import.title')">
+  <KestrelUiPanel ref="panel" :title="t('transfer.import.title')">
     <template #help>{{ t('transfer.import.help') }}</template>
+    <KestrelUiLiveStatus :message="recovered" />
     <template v-if="step === 'choose'">
       <p class="transfer-import__lead">{{ t('transfer.import.lead') }}</p>
       <div class="transfer-import__file">
@@ -147,7 +160,7 @@ async function downloadReport() {
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiAlert v-if="unreachable" variant="error">
         <KestrelUiMessageLines :text="unreachable" />
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="transfer-import__retry" :loading="reading" @click="transfer.readNow">{{ t('common.retry') }}</KestrelUiButton>
+        <KestrelUiButton v-if="!refused" type="button" variant="secondary" size="sm" icon="rotate-cw" class="transfer-import__retry" :loading="reading" @click="readAgain">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
       <div class="transfer-import__actions">
         <KestrelUiButton variant="secondary" :disabled="busy" @click="cancelling = true">{{ t(cancelKey('open')) }}</KestrelUiButton>
@@ -191,7 +204,7 @@ async function downloadReport() {
         <template v-if="step === 'cancelled'">{{ t('transfer.report.cancelledKept') }}</template>
         {{ job?.mode === 'migration' ? t('transfer.confirm.migrationDates') : t('transfer.report.kept') }}
       </KestrelUiAlert>
-      <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="['created', 'updated', 'unchanged', 'skipped', 'failed']" :area-of="areaOf" :label="t('transfer.report.summary')" />
+      <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="reportColumns" :area-of="areaOf" :label="t('transfer.report.summary')" />
       <template v-if="problems.length">
         <h3 class="transfer-import__heading">{{ t('transfer.report.problems') }}</h3>
         <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" />

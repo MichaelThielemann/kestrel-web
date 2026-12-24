@@ -510,7 +510,8 @@ describe('MediaTrash with a file in use whose delete has begun', () => {
     const wrapper = await mountTrash()
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fixInUse']))
-    expect(wrapper.text()).toContain(en['media.trash.keptInUse'])
+    expect(wrapper.text()).toContain(en['media.trash.deleteBegun'])
+    expect(wrapper.text()).not.toContain(en['media.trash.keptInUse'])
   })
 })
 
@@ -525,6 +526,6 @@ describe('MediaTrash bulk restore with an item whose delete has begun', () => {
     await button(wrapper, en['media.trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(posted).toContainEqual({ path: '/media/trash/restore', body: { ids: ['f2'] } }))
-    await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContain(en['media.trash.leftOut']))
+    await vi.waitFor(() => expect(useToast().items.map((item) => [item.type, item.message])).toContainEqual(['warning', en['media.trash.leftOut']]))
   })
 })

@@ -390,17 +390,41 @@ describe('SystemTransfer running import that cannot be read', () => {
     await useSchema().load()
     useTransferTracker().track('job-1')
     useTransferTracker().job.value = job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 1, total: 2 }, progress: { total: 10, settled: 4 } })
-    const importing = await mountSuspended(SystemTransfer)
-    await vi.waitFor(() => expect(importing.text()).toContain(en['transfer.error.load']), { timeout: 8000, interval: 100 })
+    const importing = await mountSuspended(SystemTransfer, { attachTo: document.body })
+    await vi.waitFor(() => expect(importing.text()).toContain(en['transfer.error.state']), { timeout: 8000, interval: 100 })
+    expect(importing.text()).toContain(en['transfer.error.retrying'])
 
     down = false
     const before = reads
     await importing.findAll('button').find((button) => button.text() === en['common.retry'])!.trigger('click')
 
-    await vi.waitFor(() => expect(importing.text()).not.toContain(en['transfer.error.load']))
+    await vi.waitFor(() => expect(importing.text()).not.toContain(en['transfer.error.state']))
     expect(reads).toBeGreaterThan(before)
+    await vi.waitFor(() => expect(importing.text()).toContain(en['common.reloaded']))
+    expect(document.activeElement?.textContent).toBe(en['transfer.import.title'])
     importing.unmount()
   }, 15_000)
+})
+
+describe('SystemTransfer report of a cancelled import', () => {
+  async function reported(current: TransferJob, items: TransferReportItem[]) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => current }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    return mountSuspended(SystemTransfer)
+  }
+
+  it.each([[{ cancelled: 20, failed: 4 }, true], [{ failed: 4 }, false]])('counts the cancelled entries in a column of their own only when there are some: %j', async (counts, shown) => {
+    const wrapper = await reported(job({ phase: 'cancelled', conflictMode: 'skip', summary: { 'content.pages': counts } }), [item(1, { outcome: 'failed' })])
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.problems']))
+    const headings = wrapper.findAll('th[scope="col"]').map((cell) => cell.text())
+    expect(headings.includes(en['transfer.status.cancelled'])).toBe(shown)
+    if (shown) expect(wrapper.findAll('tbody td').map((cell) => cell.text())).toContain('20')
+    wrapper.unmount()
+  })
 })
 
 describe('System tab for import and export', () => {

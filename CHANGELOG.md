@@ -2636,11 +2636,12 @@
 ### Fixed
 
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
-  whose run ended without a result says that it may have been written, also in the view of a cancelled import, or,
+  whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and
   less often, up to every 30 s, and offers to try again.
-- Admin: files a restore skips are said in one warning per reason, with up to three names. A file whose delete has
-  begun can be uploaded again; the admin no longer advises to delete it for good.
+- Admin: a restore counts the files whose delete has begun in one short warning; their rows say what to do, which is
+  to upload them again, not to delete them for good. Files skipped for another reason are named, up to three, in a
+  warning that stays until it is dismissed. The report of a cancelled import counts the cancelled entries.
 - Admin: errors and warnings say what failed and what to do, and only who manages the system reads settings and server
   texts. A refused import or export names the limit that was hit, and the area and line of an entry that is too large.
 - Admin: a file whose delete was begun and not finished says so and offers only to delete it, and a bulk restore says

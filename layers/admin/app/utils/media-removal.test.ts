@@ -68,7 +68,7 @@ describe('restoreMessages', () => {
     const messages = restoreMessages(t, report({ skipped: [{ id: 'a', reason: 'not_found' }], failed: [failure('b', 'boom', 500)] }), nameOf)
 
     expect(messages).toEqual([
-      { type: 'warning', message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
+      { type: 'warning', timeout: 0, message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
       { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"b.jpg"}', 500) },
     ])
   })
@@ -352,7 +352,7 @@ describe('a delete that has begun', () => {
   it('words the skip of a restore', () => {
     const [message] = restoreMessages((key, params) => `${key}${params ? JSON.stringify(params) : ''}`, report({ skipped: [{ id: 'a', reason: 'delete_started' }] }), () => 'a.png')
 
-    expect(plainText(message!.message)).toContain('media.trash.reason.deleteStarted')
+    expect(plainText(message!.message)).toContain('media.trash.leftOut')
   })
 
   it('says of an unfinished delete that it was not finished, not that the store refused the file', () => {
@@ -382,35 +382,24 @@ describe('what a restore skipped', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
   const skipped = (reason: string, ...ids: string[]) => ids.map((id) => ({ id, reason }))
   const nameOf = (id: string) => `${id}.png`
+  const begun = (n: number) => ({ type: 'warning', message: `media.trash.leftOut${n === 1 ? '' : 'Plural'}:{"n":${n}}` })
 
-  it('says for one file its name and reason, and that it can be uploaded again', () => {
-    const [message] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a') }), nameOf)
-
-    expect(message).toEqual({ type: 'warning', message: { message: 'media.trash.notRestored:{"names":"a.png (media.trash.reason.deleteStarted)"}', technical: [], fix: 'media.trash.deleteStarted.fix' } })
+  it.each([1, 3])('counts the files whose delete has begun in one short sentence, without names or advice: %i', (n) => {
+    expect(restoreMessages(t, report({ skipped: skipped('delete_started', ...['a', 'b', 'c'].slice(0, n)) }), nameOf)).toEqual([begun(n)])
   })
 
-  it('adds, for a file that is in use, to select the new upload again', () => {
-    const [message] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a', 'b') }), nameOf, (id) => id === 'b')
-
-    expect(plainText(message!.message)).toContain('media.trash.deleteStarted.fixInUse')
+  it('counts those found before the restore together with those found during it', () => {
+    expect(restoreMessages(t, report({ skipped: skipped('delete_started', 'a') }), nameOf, 2)).toEqual([begun(3)])
+    expect(restoreMessages(t, report({}), nameOf, 1)).toEqual([begun(1)])
   })
 
-  it('says a shared reason once, names three files and counts the rest', () => {
-    const [message, ...others] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a', 'b', 'c', 'd', 'e') }), nameOf)
+  it('names up to three files of another reason and keeps the message until it is dismissed', () => {
+    const messages = restoreMessages(t, report({ skipped: [...skipped('not_trashed', 'a', 'b', 'c', 'd', 'e'), ...skipped('not_found', 'f'), ...skipped('delete_started', 'g')] }), nameOf)
 
-    expect(others).toEqual([])
-    expect(message?.type).toBe('warning')
-    expect(message?.message).toEqual({
-      message: `media.trash.notRestoredMany:${JSON.stringify({ n: 5, reason: 'media.trash.reason.deleteStarted', names: 'media.trash.namesMore:{"names":"a.png, b.png, c.png","n":2}' })}`,
-      technical: [], fix: 'media.trash.deleteStarted.fix',
-    })
-  })
-
-  it('says each reason in a message of its own and gives the advice only where it holds', () => {
-    const messages = restoreMessages(t, report({ skipped: [...skipped('delete_started', 'a', 'b'), ...skipped('not_found', 'c')] }), nameOf)
-
-    expect(messages.map((m) => m.type)).toEqual(['warning', 'warning'])
-    expect(plainText(messages[0]!.message)).toContain('media.trash.deleteStarted.fix')
-    expect(messages[1]?.message).toBe('media.trash.notRestored:{"names":"c.png (media.trash.reason.notFound)"}')
+    expect(messages).toEqual([
+      { type: 'warning', timeout: 0, message: `media.trash.notRestoredMany:${JSON.stringify({ n: 5, reason: 'media.trash.reason.notTrashed', names: 'media.trash.namesMore:{"names":"a.png, b.png, c.png","n":2}' })}` },
+      { type: 'warning', timeout: 0, message: 'media.trash.notRestored:{"names":"f.png (media.trash.reason.notFound)"}' },
+      begun(1),
+    ])
   })
 })

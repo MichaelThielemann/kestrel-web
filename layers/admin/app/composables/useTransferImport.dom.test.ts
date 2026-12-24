@@ -6,7 +6,7 @@ import { setResponseStatus } from 'h3'
 import { en } from '../i18n/en'
 import { useSchema } from './useSchema'
 import { useTransferImport } from './useTransferImport'
-import { plainText } from '../utils/display-text'
+import { plainText, technicalOf } from '../utils/display-text'
 import { useTransferTracker } from './useTransferTracker'
 
 mockNuxtImport('useUploadTransport', () => () => () => Promise.resolve({}))
@@ -253,7 +253,7 @@ describe('useTransferImport that cannot read the state of a running import', () 
     await pass(1500)
     expect(api.unreachable.value).toBeNull()
     for (const delay of [3000, 6000, 12_000, 24_000, 30_000, 30_000]) await pass(delay)
-    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.load'])
+    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.state'])
 
     down = false
     await api.readNow()
@@ -268,12 +268,14 @@ describe('useTransferImport polling of a followed import', () => {
   let answer: 'running' | 'down' | 'gone' = 'running'
   let hidden = false
   let gate: Promise<null> | null = null
+  let status = 501
 
   beforeEach(() => {
     reads = 0
     answer = 'running'
     hidden = false
     gate = null
+    status = 501
     vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
     for (const id of ['job-1', 'job-2']) {
       unregister.push(registerEndpoint(`/api/admin/transfer/jobs/${id}`, {
@@ -282,7 +284,7 @@ describe('useTransferImport polling of a followed import', () => {
           reads += 1
           if (gate) await gate
           if (answer === 'running') return job({ id, phase: 'importing' })
-          setResponseStatus(event, answer === 'gone' ? 404 : 501)
+          setResponseStatus(event, answer === 'gone' ? 404 : status)
           return answer === 'gone' ? { code: 'NOT_FOUND', message: 'gone' } : {}
         },
       }))
@@ -390,5 +392,50 @@ describe('useTransferImport polling of a followed import', () => {
 
     expect(api.error.value).not.toBeNull()
     await next(1500)
+  })
+
+  it('shows the cause and error id of the latest failure', async () => {
+    answer = 'down'
+    const { api } = await mounted()
+    await next(1500)
+    await next(3000)
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull())
+    const first = technicalOf(api.unreachable.value!)
+
+    await next(6000)
+
+    await vi.waitFor(() => expect(technicalOf(api.unreachable.value!)).not.toEqual(first))
+  })
+
+  it('says a refusal at once, offers nothing and asks no more', async () => {
+    answer = 'down'
+    status = 403
+    const { api } = await mounted()
+
+    await next(1500)
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull())
+    expect(api.refused.value).toBe(true)
+    expect(plainText(api.unreachable.value!)).not.toContain(en['transfer.error.retrying'])
+    visibility(true)
+    visibility(false)
+    await vi.advanceTimersByTimeAsync(120_000)
+
+    expect(reads).toBe(1)
+  })
+
+  it('gives a read that hangs up after 30 s and goes on', async () => {
+    const never = held<null>()
+    gate = never.answer
+    const { api } = await mounted()
+    const hanging = api.readNow()
+    await vi.waitFor(() => expect(reads).toBe(1))
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    await hanging
+
+    expect(api.reading.value).toBe(false)
+    gate = null
+    await next(3000)
+    never.release(null)
   })
 })
