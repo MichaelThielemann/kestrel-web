@@ -2805,6 +2805,13 @@
 
 ### Fixed
 
+- Insights: the notifications and the account stay at the end of the header when the module list did not load or is
+  not available. The configuration table and the trigger tables say that they scroll sideways when they do, and the
+  header counts and the values of the configuration break between words, not inside them.
+- System: user names are shown whole and break after a separator; redirect addresses, and addresses in the titles of
+  repeater rows, break after a slash. The automatic redirects stack on a phone and their empty list shows the box of the other lists, the
+  "Entry" columns of the two reference tables are equally wide, the list of restore points has no empty space below
+  it, and the titles of empty boxes end without a period. The row menu of a user says "Delete" like the other lists.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The

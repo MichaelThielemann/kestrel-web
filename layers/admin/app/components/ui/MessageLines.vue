@@ -71,6 +71,11 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     align-items: center;
     overflow-wrap: normal;
     white-space: nowrap;
+
+    &:has(.ui-message-lines__copy) {
+      display: inline-flex;
+      align-items: center;
+    }
   }
 
   .ui-message-lines__copy {
