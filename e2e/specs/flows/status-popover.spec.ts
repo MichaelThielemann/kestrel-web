@@ -23,13 +23,23 @@ async function expectBeside(page: Page, trigger: Locator): Promise<void> {
   }).toPass({ timeout: 5000 });
 }
 
+const FAILED = /^Neu-Rendern fehlgeschlagen/;
+
+async function failRender(page: Page): Promise<void> {
+  await page.route(/\/publish-status\//, async (route) => {
+    const entries: unknown = await (await route.fetch()).json();
+    await route.fulfill({ json: Array.isArray(entries) ? entries.map((entry: object) => ({ ...entry, state: "live", stale: true, staleFailed: true })) : [] });
+  });
+}
+
 for (const width of [1440, 390]) {
   test(`the open delivery status lies in the viewport beside its lamp at ${width} px`, async ({ page, adminApi }) => {
     const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `lampe-${width}-${Date.now()}`, title: "Lampe", status: "published" }));
+    await failRender(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/admin/pages/${id}?locale=de`);
     const lamp = page.locator(".editor-status-live");
-    await expect(lamp).toHaveAccessibleName(/^Live/);
+    await expect(lamp).toHaveAccessibleName(FAILED);
 
     await lamp.click();
     await expectBeside(page, lamp);
@@ -45,12 +55,13 @@ for (const width of [1440, 390]) {
 
 test("a lamp folded to its icon keeps its tooltip and opens the status beside itself", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `lampe-gefaltet-${Date.now()}`, title: "Lampe", status: "published" }));
+  await failRender(page);
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto(`/admin/pages/${id}?locale=de`);
   const lamp = page.locator(".editor-status-live");
-  await expect(lamp).toHaveAccessibleName(/^Live/);
+  await expect(lamp).toHaveAccessibleName(FAILED);
   await page.addStyleTag({ content: "main header.admin-bar * { letter-spacing: 40px !important }" });
-  await expect(lamp.locator(".editor-status-live__word")).toHaveCount(0);
+  await expect(lamp.locator(".editor-status__word")).toHaveCount(0);
 
   await lamp.hover();
   await expect(page.locator(".ui-tooltip")).toBeVisible();

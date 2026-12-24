@@ -1,3 +1,4 @@
+import type { SaveButtonState } from './save-button-state'
 import type { FailedBlockText } from './render-failure'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -68,8 +69,8 @@ export interface EditorFormContext {
   saving: Ref<boolean>
   /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
   baselineGeneration: Ref<number>
-  /** What the page toolbar's save-state chip shows, for editors that repeat it elsewhere. */
-  saveState?: ComputedRef<{ dirty: boolean, behind: boolean, savedAt: number | null }>
+  /** What the form's save button shows, for editors that repeat it elsewhere; `formId` is the form it submits. */
+  saveState?: ComputedRef<{ state: SaveButtonState, off: boolean, behind: boolean, savedAt: number | null, formId: string }>
   /** Whether the signed-in role may change the record; the editor bodies stay read-only without it. */
   canWrite: Ref<boolean>
   mode: Ref<'multi' | 'single'>

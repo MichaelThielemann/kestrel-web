@@ -2,8 +2,8 @@
 import { repairStep, type FailedBlockName } from '../utils/render-failure'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import type { MenuItem } from './ui/Menu.vue'
-import { layoutTransitions, type TransitionView } from '../utils/workflow-transitions'
+import type { TransitionView } from '../utils/workflow-transitions'
+import { useRecordMenus } from '../composables/useRecordMenus'
 import type { WorkingCopyState } from '../utils/working-copy'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useKeptFocus } from '#kestrel-admin/composables/useKeptFocus'
@@ -36,6 +36,7 @@ const props = defineProps<{
   stateWord?: string
   savedAt?: number | null
   neverSaved?: boolean
+  notStored?: boolean
   deliveryEnabled: boolean
   delivery: DeliveryEntry[] | null
   deliveryLoading: boolean
@@ -73,12 +74,11 @@ const emit = defineEmits<{
 const { t } = useT()
 const isPhone = useIsPhone()
 const narrow = useMediaQuery('(max-width: 1099px)')
-const wraps = useMediaQuery('(max-width: 999px)')
 const root = ref<HTMLElement | null>(null)
 const { level } = useHeaderFold(
   root,
   computed(() => (!isPhone.value && narrow.value ? 5 : 0)),
-  computed(() => (isPhone.value || wraps.value ? 'wraps' : narrow.value ? 'own' : 'beside')),
+  computed(() => (isPhone.value || narrow.value ? 'wraps' : 'beside')),
 )
 const folded = computed(() => ({
   duplicate: level.value >= 1,
@@ -104,16 +104,20 @@ onUnmounted(stopCopyReserve)
 const blockReason = computed(() => (props.copy?.blocked === 'sameActor' ? t('workingCopy.blockedSameActor') : props.copy?.blocked === 'noRight' ? t('workingCopy.blockedNoRight') : undefined))
 const applies = computed(() => props.copy?.canApply === true || props.copy?.blocked === 'noRight')
 const awaitsCopy = computed(() => copyReserved.value && !applies.value && props.copy !== undefined)
-const statusAndButtons = computed(() => (wraps.value ? ['buttons', 'status'] as const : ['status', 'buttons'] as const))
-useKeptFocus(wraps)
-const offersApply = computed(() => applies.value || awaitsCopy.value && !wraps.value)
+const parts = computed(() => (narrow.value ? ['history', 'buttons', 'status'] as const : ['status', 'history', 'buttons'] as const))
+useKeptFocus(narrow)
+const offersApply = computed(() => applies.value || awaitsCopy.value)
 const applyBlock = computed(() => (applies.value ? blockReason.value : props.copy?.mayApply === false ? t('workingCopy.blockedNoRight') : t('workingCopy.noCopyYet')))
 const applyOff = computed(() => !applies.value || props.saving || props.gone === true || props.copy?.blocked !== null)
-const reservesApply = computed(() => !isPhone.value && !wraps.value && copyReserved.value && !applies.value)
+const reservesApply = computed(() => !isPhone.value && copyReserved.value && !applies.value)
+const copyWord = computed(() => {
+  if (props.copy?.pending === true && props.copy.live) return 'pending'
+  return props.dirty && props.savesCopy === true ? 'unsaved' : undefined
+})
 const recreates = computed(() => props.gone === true && props.canRecreate === true)
 const savesIntoCopy = computed(() => props.savesCopy === true && !recreates.value)
 const saveName = computed(() => (savesIntoCopy.value ? t('workingCopy.saveName') : undefined))
-const save = computed(() => saveButtonState({ saving: props.saving && !props.stepping, dirty: props.dirty, canSave: props.canSave, neverSaved: props.neverSaved === true, gone: props.gone === true }))
+const save = computed(() => saveButtonState({ saving: props.saving && !props.stepping, dirty: props.dirty, canSave: props.canSave, neverSaved: props.neverSaved === true, notStored: props.notStored === true, gone: props.gone === true }))
 const applyHint = computed(() => [t('workingCopy.apply'), applyBlock.value].filter(Boolean).join(' · '))
 const copyInfo = computed(() => {
   if (props.copy?.live !== true || !props.canWrite) return undefined
@@ -122,173 +126,58 @@ const copyInfo = computed(() => {
 
 const PUBLISH_BLOCKED_ID = 'record-editor-publish-blocked'
 
-const transitionLayout = computed(() => (props.transitions === undefined ? undefined : layoutTransitions(props.transitions, props.workflow?.live)))
-const stepsBusy = computed(() => props.saving || props.gone === true || props.running !== null && props.running !== undefined)
-
-const stepMenuItems = computed(() => [
-  ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
-  ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
-])
-const copyItems = computed(() => (props.copy?.canDiscard ? [{ label: t('workingCopy.discard'), value: 'discardCopy', disabled: props.saving || props.gone, danger: true, separatorBefore: true }] : []))
-const publishFirst = computed(() => props.transitions === undefined
-  ? props.workflow !== undefined && props.canPublish && !props.published
-  : props.transitions.some((view) => view.transition.to === props.workflow?.live && view.available))
-
-const secondaryStep = computed(() => {
-  const main = transitionLayout.value?.main
-  return main !== undefined && main.transition.from.includes(props.workflow?.live ?? '') ? main : undefined
-})
-const unpublishes = computed(() => props.transitions === undefined && props.workflow !== undefined && props.canPublish && !publishFirst.value)
-
-const historyItem = computed(() => (props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []))
-const duplicateItem = computed(() => (props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []))
-const deleteItem = computed(() => (props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true, separatorBefore: true }] : []))
-const cancelItem = computed(() => ({ label: props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: props.saving }))
-
-const cancelFolded = computed(() => !isPhone.value && folded.value.cancel && (props.showHistory || props.canDuplicate || props.canDelete))
-
-const foldedItems = computed(() => [
-  ...(folded.value.history ? historyItem.value : []),
-  ...(folded.value.steps && props.canWrite
-    ? [
-        { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
-        { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
-      ]
-    : []),
-  ...(folded.value.duplicate ? duplicateItem.value : []),
-  ...(folded.value.open && props.publicUrl && online.value ? [{ label: t('editorStatus.openPage'), value: 'openPage' }] : []),
-  ...(folded.value.secondary && secondaryStep.value ? [{ label: secondaryStep.value.label, value: `transition:${secondaryStep.value.transition.name}`, disabled: stepsBusy.value || !secondaryStep.value.available, ...(secondaryStep.value.available ? {} : { hint: secondaryStep.value.reason }) }] : []),
-  ...(folded.value.secondary && unpublishes.value ? [{ label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }] : []),
-  ...(cancelFolded.value ? [cancelItem.value] : []),
-  ...(folded.value.delete ? deleteItem.value : []),
-])
-
-const stepRunning = computed(() => {
-  const name = props.running
-  if (!name) return false
-  return stepMenuItems.value.some((item) => item.value === `transition:${name}`) || (folded.value.secondary && secondaryStep.value?.transition.name === name)
-})
-const moreBusy = computed(() => props.duplicating || props.deleting || stepRunning.value || (folded.value.secondary && !!props.stepping))
-
-const moreMenu = computed(() => {
-  if (isPhone.value) return []
-  const steps = stepMenuItems.value.map((item, index) => (index === 0 && foldedItems.value.length > 0 ? { ...item, separatorBefore: true } : item))
-  return [...foldedItems.value, ...steps, ...copyItems.value]
-})
-
-const online = computed(() => {
-  const entry = props.delivery?.find((d) => d.locale === props.locale)
-  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
-})
+const {
+  stepsBusy, publishFirst, secondaryStep, unpublishes, cancelFolded, moreMenu, moreBusy, overflowItems, historyOnly, onOverflowSelect,
+} = useRecordMenus({ props, emit, folded, applies, awaitsCopy, applyOff, applyBlock, isPhone })
 
 const inRow = (show: boolean, away: boolean): boolean => show && !isPhone.value && !(narrow.value && away)
 const hasLeading = computed(() => (props.showHistory && !folded.value.history) || (props.canDuplicate && !folded.value.duplicate) || (props.canDelete && !folded.value.delete))
-
-const transitionItems = computed(() => [
-  ...(props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
-  ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
-])
-
-const publishingValues = computed(() => new Set(['publish', 'applyCopy', ...(props.transitions ?? []).filter((view) => view.transition.to === props.workflow?.live).map((view) => `transition:${view.transition.name}`)]))
-
-function publishingFirst<T extends { value: string, disabled: boolean }>(items: T[]): T[] {
-  const first = items.find((item) => publishingValues.value.has(item.value) && !item.disabled)
-  return first === undefined ? items : [first, ...items.filter((item) => item !== first)]
-}
-
-const overflowItems = computed<MenuItem[]>(() => {
-  const items = [
-    ...(props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: props.saving }] : []),
-    ...(props.canWrite
-      ? [
-          { label: t('history.undo'), value: 'undo', disabled: props.saving || !props.canUndo },
-          { label: t('history.redo'), value: 'redo', disabled: props.saving || !props.canRedo },
-        ]
-      : []),
-    ...(props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.saving || props.duplicating }] : []),
-    ...transitionItems.value,
-    ...(props.transitions === undefined && props.workflow && props.canPublish
-      ? [
-          props.published
-            ? { label: t('common.unpublish'), value: 'unpublish', disabled: props.saving || props.gone }
-            : { label: t('common.publish'), value: 'publish', disabled: props.saving || props.publishBlocked || props.gone },
-        ]
-      : []),
-    ...((applies.value || awaitsCopy.value) ? [{ label: t('common.publish'), value: 'applyCopy', disabled: applyOff.value || props.copy?.applying === true, ...(applyBlock.value === undefined ? {} : { hint: applyBlock.value }) }] : []),
-    ...(props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: props.saving || props.gone || props.deleting, danger: true }] : []),
-    ...copyItems.value,
-  ]
-  return publishingFirst(items)
-})
-
-const overflowHandlers: Record<string, () => void> = {
-  history: () => emit('history'),
-  undo: () => emit('undo'),
-  redo: () => emit('redo'),
-  duplicate: () => emit('duplicate'),
-  cancel: () => emit('cancel'),
-  delete: () => emit('delete'),
-  publish: () => emit('publish'),
-  unpublish: () => emit('unpublish'),
-  applyCopy: () => emit('apply'),
-  openPage: () => { window.open(props.publicUrl, '_blank', 'noopener') },
-  discardCopy: () => emit('discard'),
-}
-
-const historyOnly = computed(() => props.showHistory && overflowItems.value.length === 1)
-
-function onOverflowSelect(value: string) {
-  if (value.startsWith('transition:')) emit('transition', value.slice('transition:'.length))
-  else if (value.startsWith('schedule:')) emit('schedule', value.slice('schedule:'.length))
-  else overflowHandlers[value]?.()
-}
 </script>
 
 <template>
   <div ref="root" class="record-actions">
     <KestrelUiLiveStatus :message="duplicating ? t('duplicate.running') : ''" />
-    <span v-if="inRow(showHistory, folded.history)" v-show="!folded.history" class="record-actions__fold">
-      <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="icon" size="md" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
-        <template #content>{{ t('revisions.open') }}</template>
-      </KestrelUiTooltip>
-    </span>
-    <span v-if="inRow(canDuplicate, folded.duplicate)" v-show="!folded.duplicate" class="record-actions__fold">
-      <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="icon" size="md" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
-        <template #content>{{ t('editor.duplicate') }}</template>
-      </KestrelUiTooltip>
-    </span>
-    <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
-      <KestrelUiButton variant="danger" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
-    </span>
-    <KestrelUiActionMenu
-      v-if="moreMenu.length"
-      :items="moreMenu"
-      :label="t('editor.moreActions')"
-      :busy="moreBusy"
-      @select="onOverflowSelect"
-    >
-      <template #trigger>
-        <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+    <template v-for="part in parts" :key="part">
+      <template v-if="part === 'history'">
+        <span v-if="inRow(showHistory, folded.history)" v-show="!folded.history" class="record-actions__fold">
+          <KestrelUiTooltip side="bottom">
+            <KestrelUiButton type="button" variant="icon" size="md" icon="history" :disabled="saving" :aria-label="t('revisions.open')" @click="emit('history')" />
+            <template #content>{{ t('revisions.open') }}</template>
+          </KestrelUiTooltip>
+        </span>
+        <span v-if="inRow(canDuplicate, folded.duplicate)" v-show="!folded.duplicate" class="record-actions__fold">
+          <KestrelUiTooltip side="bottom">
+            <KestrelUiButton type="button" variant="icon" size="md" icon="copy" :loading="duplicating" :disabled="saving" :aria-label="t('editor.duplicate')" @click="emit('duplicate')" />
+            <template #content>{{ t('editor.duplicate') }}</template>
+          </KestrelUiTooltip>
+        </span>
+        <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
+          <KestrelUiButton variant="danger" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+        </span>
+        <KestrelUiActionMenu
+          v-if="moreMenu.length"
+          :items="moreMenu"
+          :label="t('editor.moreActions')"
+          :busy="moreBusy"
+          @select="onOverflowSelect"
+        >
+          <template #trigger>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+          </template>
+        </KestrelUiActionMenu>
+        <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
+          <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+        </span>
+
+        <KestrelUiSeparator v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
+        <span v-if="!isPhone && canWrite" v-show="!folded.steps" class="record-actions__fold">
+          <KestrelEditHistoryButtons :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
+        </span>
+        <KestrelUiSeparator v-if="!isPhone && (canWrite || moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
       </template>
-    </KestrelUiActionMenu>
-    <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
-      <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
-    </span>
 
-    <KestrelUiSeparator v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
-    <span v-if="!isPhone && canWrite" v-show="!folded.steps" class="record-actions__fold">
-      <KestrelEditHistoryButtons :saving="saving" :can-undo="canUndo" :can-redo="canRedo" @undo="emit('undo')" @redo="emit('redo')" />
-    </span>
-    <KestrelUiSeparator v-if="!isPhone && (canWrite || moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />
-
-    <template v-for="part in statusAndButtons" :key="part">
-      <div v-if="part === 'status'" class="record-actions__status">
+      <div v-else-if="part === 'status'" class="record-actions__status">
         <KestrelEditorStatus
-          steady
-          beside-save
-          :reserve-working-copy="copyReserved"
           :dirty="dirty"
           :behind="behind"
           :saving="saving && !stepping"
@@ -296,12 +185,14 @@ function onOverflowSelect(value: string) {
           :status="status"
           :state-word="stateWord"
           :saved-at="savedAt"
-          :working-copy="copy?.pending === true && copy.live"
+          :absent="save.absent"
+          :never-saved="neverSaved"
+          :copy="copyWord"
+          :copy-slot="copy?.live === true && canWrite"
           :copy-info="copyInfo"
           :hide-open="folded.open"
           :hide-live-word="folded.quiet"
           :hide-live-badge="folded.badge"
-          :never-saved="neverSaved"
           :delivery-enabled="deliveryEnabled"
           :delivery="delivery"
           :delivery-loading="deliveryLoading"
@@ -437,7 +328,7 @@ function onOverflowSelect(value: string) {
       gap: var(--k-space-6) var(--k-space-8);
     }
 
-    @media (max-width: 359px) {
+    @media (max-width: 379px) {
       &__cancel {
         position: relative;
 
@@ -447,7 +338,7 @@ function onOverflowSelect(value: string) {
       }
     }
 
-    @media (max-width: 999px) {
+    @media (max-width: 1099px) {
       flex-wrap: wrap;
       row-gap: var(--k-space-4);
       margin-inline-start: 0;
@@ -455,10 +346,12 @@ function onOverflowSelect(value: string) {
       &__main {
         flex-wrap: wrap;
         flex-shrink: 1;
+        margin-inline-end: var(--k-space-4);
       }
 
       &__status {
         flex-shrink: 1;
+        margin-inline: 0;
         white-space: normal;
 
         .editor-status-group {
@@ -466,11 +359,20 @@ function onOverflowSelect(value: string) {
         }
       }
     }
+
+    &__sep[data-dangling] {
+      opacity: 0;
+    }
   }
 
-  @media (max-width: 999px) {
-    .record-actions__status .editor-status-room {
-      display: none;
+  @media (min-width: 1100px) {
+    .record-actions__status {
+      margin-inline-end: var(--k-space-8);
+
+      .editor-status-copy {
+        order: -1;
+        justify-items: end;
+      }
     }
   }
 
@@ -478,12 +380,6 @@ function onOverflowSelect(value: string) {
     .admin-bar:has(.record-actions) {
       row-gap: var(--k-space-4);
       padding-block: var(--k-space-4);
-    }
-  }
-
-  .admin-bar:has(.admin-bell) .record-actions {
-    &__status {
-      margin-inline-end: 0;
     }
   }
 }

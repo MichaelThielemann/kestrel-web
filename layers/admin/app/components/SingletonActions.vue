@@ -15,12 +15,12 @@ const { t } = useT()
 const saving = computed(() => props.editor?.saving ?? false)
 const canSave = computed(() => props.editor?.canSave ?? false)
 const canWrite = computed(() => props.editor?.canWrite ?? false)
-const save = computed(() => saveButtonState({ saving: saving.value, dirty: props.editor?.dirty ?? false, canSave: canSave.value, neverSaved: false, gone: props.editor?.gone ?? false }))
+const save = computed(() => saveButtonState({ saving: saving.value, dirty: props.editor?.dirty ?? false, canSave: canSave.value, neverSaved: false, notStored: props.editor?.notStored ?? false, gone: props.editor?.gone ?? false }))
 const recreates = computed(() => props.editor?.gone === true && props.editor.canRecreate === true)
 const isPhone = useIsPhone()
 const blocks = computed(() => (props.primaryFirst
   ? ['save', 'history', 'status', 'menu'] as const
-  : ['history', 'status', 'save', 'menu'] as const))
+  : ['status', 'history', 'save', 'menu'] as const))
 
 const historyItems = computed<MenuItem[]>(() => [
   { label: t('history.undo'), value: 'undo', disabled: saving.value || !props.editor?.canUndo },
@@ -43,7 +43,7 @@ function onHistorySelect(value: string) {
         </template>
       </template>
       <template v-else-if="block === 'status'">
-        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady beside-save :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" :absent="save.absent" />
       </template>
       <template v-else-if="block === 'save'">
         <KestrelUiSaveButton

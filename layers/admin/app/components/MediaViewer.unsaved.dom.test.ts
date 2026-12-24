@@ -50,7 +50,7 @@ const titleInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[1]
 const toolInput = () => qa<HTMLInputElement>('.media-viewer__provenance input')[0]
 const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
 const closeButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
-const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.save'])
+const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 
 async function type(input: HTMLInputElement | undefined, value: string) {
   if (!input) throw new Error('input not found')
@@ -150,7 +150,7 @@ describe('MediaViewer unsaved texts', () => {
       expect(altInput()?.value).toBe('')
       expect(titleInput()?.value).toBe('')
       expect(altInput()?.placeholder).toBe('')
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
       toolInput()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       await nextTick()
       expect(wrapper.emitted('save')).toBeUndefined()
@@ -173,7 +173,7 @@ describe('MediaViewer unsaved texts', () => {
       expect(altInput()?.disabled).toBe(true)
       expect(titleInput()?.disabled).toBe(true)
       expect(qa<HTMLTextAreaElement>('.media-viewer__meta textarea')[0]?.disabled).toBe(true)
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
 
       localeButton('EN')?.click()
       await vi.waitFor(() => expect(altInput()?.value).toBe('f1 alt'))

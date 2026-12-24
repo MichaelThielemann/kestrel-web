@@ -12,7 +12,7 @@ async function openWithTitle(page: import("@playwright/test").Page, adminApi: im
   await page.goto(`/admin/pages/${id}?locale=de`);
   const heading = page.locator(".record-title__heading");
   await expect(heading).toHaveText(title);
-  await expect(page.locator(".editor-status-live")).toBeVisible();
+  await expect(page.locator(".editor-status")).toBeVisible();
   return { id, heading };
 }
 
@@ -34,7 +34,7 @@ test("the record title shows in full when it fits and takes the free width of th
     expect(cut.client).toBeGreaterThanOrEqual(90);
     expect(cut.scroll).toBeGreaterThan(cut.client);
     const title = await long.heading.boundingBox();
-    const first = await page.locator(".record-actions button:visible").first().boundingBox();
+    const first = await page.locator(".record-actions .editor-status-pill").boundingBox();
     expect(title!.x + title!.width).toBeLessThanOrEqual(first!.x);
     expect(first!.x - (title!.x + title!.width)).toBeLessThan(48);
   } finally {

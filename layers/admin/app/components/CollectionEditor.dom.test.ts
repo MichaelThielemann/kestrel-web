@@ -428,11 +428,10 @@ describe('CollectionEditor', () => {
     const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1', actions: true } })
 
     const save = wrapper.get('button[type="submit"]')
-    expect(save.attributes('disabled')).toBeDefined()
+    expect(save.attributes('aria-disabled')).toBe('true')
+    expect(save.attributes('disabled')).toBeUndefined()
     expect(save.attributes('title')).toBeUndefined()
-    expect(save.element.parentElement?.getAttribute('tabindex')).toBe('0')
-    const describedBy = save.attributes('aria-describedby') ?? ''
-    expect(wrapper.get(`#${describedBy}`).text()).toBe(en['editor.noChangesToSave'])
+    expect(save.text()).toBe(en['editorStatus.word.saved'])
 
     await wrapper.get('form').trigger('submit')
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -453,17 +452,17 @@ describe('CollectionEditor', () => {
 
     const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
 
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
 
     await wrapper.get('input').setValue('Attempted edit')
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
   })
 
   it('offers no save for a new record without the create capability', async () => {
     const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'new', actions: true } })
 
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
   })
 
   it('keeps the singleton form read-only and its save disabled without the set capability', async () => {
@@ -474,7 +473,7 @@ describe('CollectionEditor', () => {
 
     const wrapper = await mountEditor( { props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
 
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
   })
 })

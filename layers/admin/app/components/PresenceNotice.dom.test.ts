@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import PresenceNotice from './PresenceNotice.vue'
 
@@ -52,6 +52,45 @@ describe('PresenceNotice', () => {
     await wrapper.setProps({ names: ['Ada Lovelace'] })
 
     expect(notice(wrapper).exists()).toBe(false)
+  })
+
+  it('has told a person once the notice showed them, closed or not', async () => {
+    const wrapper = await mount(['Ada Lovelace'])
+
+    await wrapper.setProps({ names: [] })
+    await wrapper.setProps({ names: ['Ada Lovelace'] })
+
+    expect(notice(wrapper).exists()).toBe(false)
+  })
+
+  it('tells about a second person of the same name', async () => {
+    const wrapper = await mount(['Ada Lovelace'])
+    await close(wrapper)
+
+    await wrapper.setProps({ names: ['Ada Lovelace', 'Ada Lovelace'] })
+
+    expect(notice(wrapper).text()).toContain(one('Ada Lovelace'))
+  })
+
+  it('is information, not a warning', async () => {
+    const wrapper = await mount(['Ada Lovelace'])
+
+    expect(notice(wrapper).classes()).toContain('ui-alert--info')
+  })
+
+  it('leaves the focus on the next control of the form once closed', async () => {
+    const Host = defineComponent({
+      render: () => h('form', [h('button', { type: 'button', id: 'before' }), h(PresenceNotice, { names: ['Ada Lovelace'] }), h('input', { id: 'gone', disabled: true }), h('input', { id: 'title' })]),
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const button = wrapper.get<HTMLButtonElement>(`button[aria-label="${en['common.close']}"]`)
+    button.element.focus()
+
+    await button.trigger('click')
+    await nextTick()
+
+    expect(document.activeElement?.id).toBe('title')
   })
 
   it('comes back for somebody new, naming only that person', async () => {

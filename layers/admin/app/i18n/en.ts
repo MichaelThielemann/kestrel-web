@@ -886,7 +886,6 @@ export const en = {
   'editor.publishDraft': 'A draft has no public page. Publish it by setting its status to Published.',
 
   'editorStatus.word.saving': 'Saving…',
-  'editorStatus.word.unsaved': 'Unsaved',
   'editorStatus.word.behind': 'Older version',
   'editorStatus.detail.behind': 'A newer version was saved elsewhere; the form still shows the one you opened.',
   'editorStatus.word.draft': 'Draft',
@@ -897,6 +896,7 @@ export const en = {
   'editorStatus.word.savedOn': 'Saved on {date}',
   'editorStatus.detail.saving': 'Saving your changes…',
   'editorStatus.detail.unsaved': 'You have unsaved local changes.',
+  'editorStatus.detail.gone': 'This entry was deleted elsewhere.',
   'editorStatus.detail.neverSaved': 'This entry has not been saved yet.',
   'editorStatus.detail.draft': 'Saved as a draft — not on the live site.',
   'editorStatus.detail.published': 'Saved and published.',
@@ -973,7 +973,7 @@ export const en = {
   'editorStatus.live.draft': 'Draft — not rendered. It stays off the live site until published.',
   'editorStatus.live.updatedAt': 'Last published {time}',
   'editorStatus.openPage': 'Open page',
-  'editorStatus.details': 'Save status',
+  'editorStatus.details': 'Status details',
 
   'editorStatus.delivery.failed': 'The page was saved, but rendering it failed.',
   'editorStatus.delivery.firstPending': 'The page appears once its delivery has run.',
@@ -3268,8 +3268,8 @@ export const en = {
   'presence.lists.shown': 'is shown',
   'presence.lists.hidden': 'is not shown',
   'presence.lists.configured': 'Set in the configuration of the website.',
-  'presence.notice_one': '{names} is editing this entry right now. If you both change the same field, you choose on saving which version stays.',
-  'presence.notice_other': '{names} are editing this entry right now. If you change the same field, you choose on saving which version stays.',
+  'presence.notice_one': '{names} also has this entry open.',
+  'presence.notice_other': '{names} also have this entry open.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
@@ -3804,6 +3804,7 @@ export const en = {
   'workingCopy.applyName': 'Publish: working copy',
   'workingCopy.discard': 'Discard working copy',
   'workingCopy.word.saved': 'Changes not live',
+  'workingCopy.word.unsaved': 'Saving won’t go live',
   'workingCopy.detail.saved': 'Saved as a working copy — the live page still shows the last published version.',
   'workingCopy.info.live': 'Live: saving changes only the working copy, not the website.',
   'workingCopy.info.copy': 'You are editing the working copy. The website still shows the published version.',

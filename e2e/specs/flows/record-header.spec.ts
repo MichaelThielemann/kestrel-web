@@ -92,8 +92,8 @@ async function header(page: Page): Promise<{ height: number; actions: string[]; 
     const items = Array.from(bar.querySelectorAll<HTMLElement>(".record-actions button, .record-actions a, .record-title__back, .record-title__heading, .admin-bar__tools"))
       .filter((element) => element.getBoundingClientRect().width > 1);
     const name = (element: HTMLElement): string => element.matches("[type=submit]") ? "save"
-      : element.matches(".editor-status") ? "status"
-        : element.matches(".editor-status-live") ? "live"
+      : element.matches(".editor-status-live") ? "live"
+        : element.matches(".editor-status") ? "status"
           : element.matches(".record-actions__more") ? "more"
               : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
     const overlaps: string[] = [];
@@ -129,13 +129,14 @@ async function settled(page: Page): ReturnType<typeof header> {
   return found;
 }
 
-async function oneRow(page: Page, state: string): Promise<string[]> {
+async function oneRow(page: Page, state: string, wayToDetails = true): Promise<string[]> {
   const found = await settled(page);
   expect(found.height, `${state}: one row`).toBeLessThanOrEqual(45);
   expect(found.overlaps, `${state}: overlapping controls`).toEqual([]);
   expect(found.outside, `${state}: controls beyond the bar`).toBeLessThanOrEqual(0);
   if (found.cut) expect(found.title, `${state}: room of the title`).toBeGreaterThanOrEqual(90);
-  expect(found.actions, `${state}: the save button and the status stay`).toEqual(expect.arrayContaining(["save", "status"]));
+  expect(found.actions, `${state}: the save button stays`).toContain("save");
+  if (wayToDetails) expect(found.actions.filter((action) => action === "status" || action === "live"), `${state}: one way to the status details`).toHaveLength(1);
   return found.actions;
 }
 
@@ -152,7 +153,7 @@ for (const locale of ["de-DE", "en-US", "fr-FR"]) {
         const rising: string[][] = [];
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
-          rising.push(await oneRow(page, `${entry.kind} at ${width}`));
+          rising.push(await oneRow(page, `${entry.kind} at ${width}`, entry.kind !== "new"));
         }
         for (const [step, width] of [...WIDTHS.entries()].reverse()) {
           await page.setViewportSize({ width, height: 900 });
@@ -161,7 +162,7 @@ for (const locale of ["de-DE", "en-US", "fr-FR"]) {
         for (const width of [1280, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           await open(page, path);
-          expect(await oneRow(page, `${entry.kind} loaded at ${width}`), `${entry.kind} loaded at ${width}`).toEqual(rising[WIDTHS.indexOf(width)]);
+          expect(await oneRow(page, `${entry.kind} loaded at ${width}`, entry.kind !== "new"), `${entry.kind} loaded at ${width}`).toEqual(rising[WIDTHS.indexOf(width)]);
         }
       });
     }
@@ -223,8 +224,10 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await page.setViewportSize({ width: 1100, height: 900 });
   const more = page.locator(".record-actions__more");
   await expect(more).toBeFocused();
+  await settled(page);
   await page.keyboard.press("Enter");
-  for (const name of ["Versionen", "Duplizieren", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  for (const name of ["Duplizieren", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  await expect(page.locator('.record-actions button[aria-label="Versionen"]')).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Abbrechen", exact: true })).toHaveCount(0);
   const remove = page.getByRole("menuitem", { name: "Löschen", exact: true });
   await expect(remove).toHaveClass(/ui-menu__item--danger/);
@@ -242,8 +245,8 @@ const NARROW = [1099, 1060, 1024, 1000, 999, 820, 700, 641, 490, 480, 440, 400, 
 const CEILING: Record<string, Partial<Record<Kind, number[]>>> = {
   "de-DE": {
     draft: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 105, 137],
-    published: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 129, 161, 169, 169],
-    live: [71, 71, 71, 71, 99, 99, 99, 99, 105, 129, 129, 161, 169, 169],
+    published: [71, 71, 71, 71, 99, 99, 99, 133, 105, 129, 129, 161, 169, 169],
+    live: [71, 71, 71, 71, 99, 99, 99, 133, 105, 129, 129, 161, 169, 169],
     review: [44, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 137, 137],
     copy: [71, 71, 71, 71, 99, 131, 131, 163, 105, 129, 129, 161, 169, 169],
     offline: [71, 71, 71, 71, 99, 99, 99, 99, 105, 105, 105, 105, 105, 137],
@@ -275,6 +278,9 @@ for (const locale of ["de-DE", "en-US"]) {
           const state = `${entry.kind} at ${width}`;
           expect.soft(found.outside, `${state}: controls beyond the bar`).toBeLessThanOrEqual(0);
           expect.soft(found.overlaps, `${state}: covered controls`).toEqual([]);
+          const dangling = await page.locator(".record-actions__sep:visible").evaluateAll((separators) => separators.filter((separator) => getComputedStyle(separator).opacity !== "0"
+            && (separator.nextElementSibling?.getBoundingClientRect().top ?? 0) >= separator.getBoundingClientRect().bottom).length);
+          expect.soft(dangling, `${state}: separators with nothing after them in their row`).toBe(0);
           const order = await seenOutOfOrder(page);
           expect.soft(order.document, `${state}: document order`).toEqual(order.shown);
           expect.soft(found.height, `${state}: height`).toBeLessThanOrEqual(CEILING[locale]?.[entry.kind]?.[step] ?? 0);
@@ -287,29 +293,44 @@ for (const locale of ["de-DE", "en-US"]) {
 async function positions(page: Page): Promise<Record<string, number>> {
   await settled(page);
   return page.locator(".record-actions").evaluate((root) => Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>("button, a"))
-    .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert]") === null && !element.matches(".editor-status, .editor-status-live"))
+    .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert]") === null && !element.matches(".editor-status"))
     .map((element) => [element.matches("[type=submit]") ? "save" : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "", Math.round(element.getBoundingClientRect().left)])));
 }
 
-test("moves no action when the first save of a live entry creates its working copy", async ({ page }) => {
-  await signIn(page);
-  for (const width of [1024, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await open(page, await create({ kind: "live", type: "blog", title: LONG }));
-    const apply = page.locator(".record-actions [data-test=working-copy-apply]");
-    await expect(apply).toBeDisabled();
-    await expect(apply).toHaveText("Veröffentlichen");
-    await apply.locator("..").focus();
-    await expect(page.getByRole("tooltip")).toContainText("Noch keine Arbeitskopie gespeichert");
-    await apply.locator("..").blur();
-    const before = await positions(page);
-    await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
-    await page.locator(".record-actions button[type=submit]").click();
-    await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^Änderungen nicht live — /);
-    const after = await positions(page);
-    expect(after, `${width}`).toEqual(before);
-  }
-});
+const SAVE_WIDTHS = [320, 390, 641, 700, 800, 999, 1000, 1040, 1100, 1440];
+
+async function places(page: Page): Promise<{ height: number; buttons: Record<string, string> }> {
+  await settled(page);
+  return page.locator("main header.admin-bar").first().evaluate((bar) => ({
+    height: Math.round(bar.getBoundingClientRect().height),
+    buttons: Object.fromEntries(Array.from(bar.querySelectorAll<HTMLElement>(".record-actions button, .record-actions a"))
+      .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert], .record-actions__status") === null)
+      .map((element) => {
+        const box = element.getBoundingClientRect();
+        const name = element.matches("[type=submit]") ? "save" : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
+        return [name, `${String(Math.round(box.left))},${String(Math.round(box.top))}`];
+      })),
+  }));
+}
+
+for (const [name, kind, type] of [["a live entry", "live", "blog"], ["a draft", "draft", "pages"], ["a published page", "published", "pages"]] as const) {
+  test(`moves no button and keeps the height of the head at the first save of ${name}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await signIn(page, []);
+    for (const width of SAVE_WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, await create({ kind, type, title: LONG }));
+      const before = await places(page);
+      const title = page.getByRole("textbox", { name: "Titel", exact: true });
+      if (!(await title.isVisible())) await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+      await title.fill(`${LONG} ${String(width)}`);
+      const save = page.locator(".record-actions button[type=submit]");
+      await save.click();
+      await expect(save).toHaveAttribute("data-state", "saved");
+      expect.soft(await places(page), `${kind} at ${String(width)}`).toEqual(before);
+    }
+  });
+}
 
 test("stays one row beside a navigation rail the person opened", async ({ page }) => {
   await signIn(page);
@@ -437,11 +458,14 @@ test("reaches the enabled Save and Publish in one tab stop each, with their full
 
 test("drops the published badge before the delivery word, and keeps the button labels", async ({ page }) => {
   await signIn(page);
+  await page.route(/\/publish-status\//, async (route) => {
+    const entries: unknown = await (await route.fetch()).json();
+    await route.fulfill({ json: Array.isArray(entries) ? entries.map((entry: object) => ({ ...entry, state: "live", stale: true, staleFailed: true })) : [] });
+  });
   await page.setViewportSize({ width: 1100, height: 900 });
   await open(page, paths[5] ?? "");
   const badge = page.locator(".record-actions .editor-status-pill");
-  await expect(page.locator(".record-actions .editor-status-live")).toHaveAccessibleName(/^Live/);
-  await expect(page.locator(".record-actions .editor-status-live__word").getByText("Live", { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".record-actions .editor-status-live")).toHaveAccessibleName(/^Neu-Rendern fehlgeschlagen/);
   for (const rail of [false, true]) {
     if (rail) await page.locator(".rail__toggle").click();
     for (const width of rail ? [1100, 1280] : [1100, 1200]) {
@@ -451,15 +475,11 @@ test("drops the published badge before the delivery word, and keeps the button l
       await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText("Veröffentlichen");
     }
   }
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.locator(".rail__toggle").click();
-  await expect(page.locator(".admin--rail-collapsed")).toHaveCount(0);
-  await settled(page);
-  await expect(badge).toBeHidden();
-  await expect(page.locator(".record-actions .editor-status-live__word").getByText("Live", { exact: true }).first()).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, paths[0] ?? "");
   await expect(badge).toHaveText("Entwurf");
+  await expect(page.locator(".record-actions .editor-status-live")).toHaveCount(0);
 });
 
 test("hands the focus to More when the window shrinks across 1100 px", async ({ page }) => {
@@ -493,7 +513,6 @@ test("says once that a save of a live entry went into the working copy, and then
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, await create({ kind: "live", type: "blog", title: "Gerade gespeichert" }));
-  const status = page.locator(".record-actions .editor-status");
   await page.locator(".record-actions .editor-status-sr").evaluate((region) => {
     new MutationObserver(() => {
       document.body.dataset.said = `${document.body.dataset.said ?? ""}${region.textContent ?? ""}\n`;
@@ -502,7 +521,7 @@ test("says once that a save of a live entry went into the working copy, and then
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Gerade gespeichert, neu");
   await page.locator(".record-actions button[type=submit]").click();
   await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Gespeichert");
-  await expect(status).toHaveAccessibleName(/^Änderungen nicht live — /);
+  await expect(page.locator(".record-actions .editor-status-copy:not([aria-hidden]) .editor-status-copy__badge")).toHaveText("Änderungen nicht live");
   const said = (await page.evaluate(() => document.body.dataset.said ?? "")).split("\n").filter(Boolean);
   expect(said.filter((text) => !/werden gespeichert|Ungespeichert|nicht gespeichert/i.test(text))).toEqual([expect.stringMatching(/^Als Arbeitskopie gespeichert/)]);
 });

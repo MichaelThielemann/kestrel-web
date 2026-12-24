@@ -6,8 +6,8 @@ export const FOLD_STEPS = 11
 
 const TIGHT_STEP = 8
 
-/** Which room a record header's actions have: beside the title, a row of their own, or one that wraps by itself. */
-export type FoldRoom = 'beside' | 'own' | 'wraps'
+/** Which room a record header's actions have: beside the title, or one that wraps by itself. */
+export type FoldRoom = 'beside' | 'wraps'
 
 const px = (value: string): number => Number.parseFloat(value) || 0
 
@@ -15,7 +15,7 @@ function widthOf(bar: Element, selector: string): number {
   return bar.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
 }
 
-function roomFor(bar: HTMLElement, room: FoldRoom): number {
+function roomFor(bar: HTMLElement): number {
   const style = getComputedStyle(bar)
   const text = bar.querySelector<HTMLElement>('.record-title__text')
   const title = bar.querySelector<HTMLElement>('.record-title')
@@ -27,7 +27,14 @@ function roomFor(bar: HTMLElement, room: FoldRoom): number {
   const endGap = end ? px(getComputedStyle(end).columnGap) : 0
   const line = widthOf(bar, '.admin-bar__divider')
   const whole = bar.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - widthOf(bar, '.admin-bar__tools') - endGap - (line > 0 ? line + endGap : 0)
-  return room === 'own' ? whole : whole - head - px(style.columnGap)
+  return whole - head - px(style.columnGap)
+}
+
+function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
+  for (const separator of root.querySelectorAll<HTMLElement>('.record-actions__sep')) {
+    const next = separator.nextElementSibling
+    separator.toggleAttribute('data-dangling', next !== null && next.getBoundingClientRect().top >= separator.getBoundingClientRect().bottom)
+  }
 }
 
 /**
@@ -56,7 +63,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
   function fits(): boolean {
     const bar = barOf()
     if (!root.value || !bar || bar.clientWidth === 0) return true
-    return !overflows(root.value.scrollWidth, roomFor(bar, room.value))
+    return !overflows(root.value.scrollWidth, roomFor(bar))
   }
 
   let held = false
@@ -100,6 +107,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
         again = false
         await measure()
         if (!disposed) focusMenuIfHidden()
+        if (!disposed && root.value) hideSeparatorsBeforeAWrap(root.value)
       } while (again && !disposed)
     }
     finally {

@@ -38,7 +38,7 @@ async function mount(props: Record<string, unknown> = {}) {
 }
 
 const save = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get('button[type="submit"]')
-const headWords = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('.editor-status__word').map((word) => word.text())
+const headWords = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('.editor-status-behind, .editor-status-copy:not([aria-hidden]) .editor-status-copy__badge, .editor-status__word').map((word) => word.text())
 
 describe('RecordHeaderActions save button', () => {
   beforeEach(() => {
@@ -112,12 +112,21 @@ describe('RecordHeaderActions save button', () => {
     expect(headWords(wrapper)).toEqual([en['workingCopy.word.saved']])
   })
 
+  it('says before the click that saving a live entry does not go live', async () => {
+    const wrapper = await mount({ copy: { live: true, pending: false, mayApply: true, canApply: false, canDiscard: false, blocked: null, applying: false }, savesCopy: true })
+    expect(headWords(wrapper)).toEqual([])
+
+    await wrapper.setProps({ dirty: true, canSave: true })
+
+    expect(headWords(wrapper)).toEqual([en['workingCopy.word.unsaved']])
+  })
+
   it('keeps the way to the status details as a button of its own', async () => {
     const wrapper = await mount({ savedAt: Date.now() - 120_000 })
     const details = wrapper.get('.editor-status')
 
     expect(details.element.tagName).toBe('BUTTON')
-    expect(details.attributes('aria-label')).toMatch(new RegExp(`^${en['editorStatus.details']} — `))
+    expect(details.attributes('aria-label')).toBe(en['editorStatus.details'])
 
     await details.trigger('click')
     await nextTick()

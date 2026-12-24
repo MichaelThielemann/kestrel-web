@@ -47,7 +47,7 @@ const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(doc
 const titleInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[1]
 const toolInput = () => qa<HTMLInputElement>('.media-viewer__provenance input')[0]
 const closeButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
-const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.save'])
+const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 
 async function type(input: HTMLInputElement | undefined, value: string) {
   if (!input) throw new Error('input not found')
@@ -78,8 +78,8 @@ describe('MediaViewer footer', () => {
 
       await type(titleInput(), 'Harbour')
 
-      expect(status()?.textContent).toContain(en['editorStatus.word.unsaved'])
       expect(status()?.textContent).toContain(en['editorStatus.detail.unsaved'])
+      expect(saveButton()?.getAttribute('data-state')).toBe('save')
       wrapper.unmount()
     })
 
@@ -87,10 +87,11 @@ describe('MediaViewer footer', () => {
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(toolInput(), 'Midjourney')
-      expect(status()?.textContent).toContain(en['editorStatus.word.unsaved'])
+      expect(status()?.textContent).toContain(en['editorStatus.detail.unsaved'])
 
       await type(toolInput(), '')
       expect(status()?.textContent?.trim()).toBe('')
+      expect(saveButton()?.textContent?.trim()).toBe(en['editorStatus.word.saved'])
       wrapper.unmount()
     })
   })
@@ -105,7 +106,6 @@ describe('MediaViewer footer', () => {
 
       expect(first()?.classList.contains('media-viewer__delete')).toBe(true)
       expect(first()?.nextElementSibling?.classList.contains('media-viewer__status')).toBe(true)
-      expect(status()?.tagName).not.toBe('P')
       wrapper.unmount()
     })
   })
@@ -118,13 +118,14 @@ describe('MediaViewer footer', () => {
       await wrapper.setProps({ busy: true })
       await nextTick()
 
-      expect(status()?.textContent).toContain(en['editorStatus.word.saving'])
-      expect(status()?.textContent).not.toContain(en['editorStatus.word.unsaved'])
+      expect(status()?.textContent).toContain(en['editorStatus.detail.saving'])
+      expect(status()?.textContent).not.toContain(en['editorStatus.detail.unsaved'])
+      expect(saveButton()?.getAttribute('data-state')).toBe('saving')
       expect(titleInput()?.disabled).toBe(true)
       expect(toolInput()?.disabled).toBe(true)
       expect(qa<HTMLButtonElement>('.media-viewer__meta-head button').every((b) => b.disabled)).toBe(true)
       expect(saveButton()?.classList.contains('ui-button--loading')).toBe(true)
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
       expect(q<HTMLButtonElement>('[data-test="dialog-close"]')?.disabled).toBe(true)
 
       pressEscape()

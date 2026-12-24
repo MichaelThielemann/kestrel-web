@@ -90,7 +90,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -217,7 +217,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   const dirty = computed(() => {
     void versions.revision.value
-    return [...new Set([...Object.keys(values), ...Object.keys(baseline.value)])].some(changed)
+    return [...new Set([...Object.keys(values), ...Object.keys(baseline.value)])].some(changed) || holdsInput.value
   })
   const dirtyKeys = computed(() => {
     void versions.revision.value
@@ -791,6 +791,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     currentStale,
     applyState,
     missingTranslation,
+    notStored: computed(() => !stored.value || missingTranslation.value),
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,

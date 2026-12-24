@@ -42,24 +42,26 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(en['workingCopy.applyName'].startsWith(en['common.publish'])).toBe(true)
   })
 
-  it('explains behind an i button what saving a live entry does, and what the copy is once there is one', async () => {
+  it('explains in the status details what saving a live entry does, and what the copy is once there is one', async () => {
     const wrapper = await mount({ savesCopy: true, copy: idle })
-    const open = () => wrapper.get(`[aria-label="${en['field.helpFor'].replace('{name}', en['workingCopy.badge'])}"]`).trigger('click')
-    await open()
-    await vi.waitFor(() => expect(document.querySelector('.ui-popover')?.textContent?.trim()).toBe(en['workingCopy.info.live']))
+    const said = () => document.querySelector('.editor-status-details__copy')?.textContent?.trim()
+    await wrapper.get('.editor-status').trigger('click')
+    await vi.waitFor(() => expect(said()).toBe(en['workingCopy.info.live']))
     await wrapper.setProps({ copy: { ...idle, pending: true, mine: true } })
-    await vi.waitFor(() => expect(document.querySelector('.ui-popover')?.textContent?.trim()).toBe(en['workingCopy.info.copy']))
+    await vi.waitFor(() => expect(said()).toBe(en['workingCopy.info.copy']))
   })
 
-  it('has no such button on an entry that is not live', async () => {
+  it('explains nothing of a copy on an entry that is not live', async () => {
     const wrapper = await mount({ copy: { ...idle, live: false, pending: true } })
-    expect(wrapper.find('.ui-field-help').exists()).toBe(false)
+    await wrapper.get('.editor-status').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.editor-status-detail__text')).not.toBeNull())
+    expect(document.querySelector('.editor-status-details__copy')).toBeNull()
   })
 
   it('says beside the button that the changes are not live, and nothing beside it for a draft with a leftover copy', async () => {
     for (const [live, words] of [[true, [en['workingCopy.word.saved']]], [false, []]] as const) {
       const wrapper = await mount({ copy: { ...idle, live, pending: true }, status: live ? 'published' : 'draft' })
-      expect(wrapper.findAll('.editor-status__word').map((word) => word.text())).toEqual(words)
+      expect(wrapper.findAll('.editor-status-copy:not([aria-hidden]) .editor-status-copy__badge').map((badge) => badge.text())).toEqual(words)
       wrapper.unmount()
     }
   })

@@ -19,6 +19,11 @@ const words = ref<number | null>(null)
 const counter = computed(() => (words.value === null ? undefined : t(words.value === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words.value })))
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
+const announced = computed(() => {
+  const state = form?.saveState?.value.state
+  if (state === 'saving') return t('editorStatus.detail.saving')
+  return state === 'saved' ? t('editorStatus.detail.saved') : ''
+})
 const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richtext') ? props.field.options : undefined))
 </script>
 
@@ -41,7 +46,9 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         @words="words = $event"
       >
         <template v-if="form?.saveState" #fullscreenStatus>
-          <KestrelEditorStatus steady compact :dirty="form.saveState.value.dirty" :behind="form.saveState.value.behind" :saving="form.saving.value" :saved-at="form.saveState.value.savedAt" />
+          <KestrelUiLiveStatus :message="announced" />
+          <KestrelUiBadge v-if="form.saveState.value.behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
+          <KestrelUiSaveButton :state="form.saveState.value.state" :off="form.saveState.value.off" :reason="t('editor.noChangesToSave')" :saved-at="form.saveState.value.savedAt" :form="form.saveState.value.formId" size="sm" />
         </template>
       </UiRichtext>
     </template>

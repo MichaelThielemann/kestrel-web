@@ -52,7 +52,7 @@ test("a live entry saved by an editor stays as published until another person ap
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && /\/working-copy$/.test(new URL(response.url()).pathname));
   await page.getByRole("button", { name: "Speichern: in die Arbeitskopie" }).click();
   expect((await saved).status()).toBe(200);
-  await expect(page.locator(".record-actions .editor-status")).toHaveAccessibleName(/^Änderungen nicht live — /);
+  await expect(page.locator(".record-actions .editor-status-copy:not([aria-hidden]) .editor-status-copy__badge")).toHaveText("Änderungen nicht live");
 
   const stored = await admin.call("GET", `/admin/blog/${id}?locale=de`);
   expect(isRecord(stored) ? stored.title : null).toBe("Veröffentlicht");

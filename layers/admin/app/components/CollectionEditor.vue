@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { saveButtonState } from '../utils/save-button-state'
 import { isLeavingForAccount } from '../utils/account-state'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { rowMemoryKey } from '../utils/row-memory'
@@ -52,7 +53,7 @@ const {
   conflict, storedChange, limitPlaces, limitBlocked,
 } = f
 
-const noChangesId = useId()
+const formId = props.formId ?? useId()
 const { marking, refusal, confirmCurrent } = useTranslationCurrent({
   collection: props.collection,
   id: props.id,
@@ -132,6 +133,8 @@ const deliveryEntry = computed(() => delivery.value?.find((entry) => entry.local
 const failedEntry = computed(() => (deliveryWait.value === 'pending' || deliveryEntry.value?.state === 'draft' ? null : deliveryEntry.value))
 const renderRights = useRenderRights(() => ({ collection: props.collection, id: props.id, step: repairStep({ canWrite: canWrite.value, savesCopy: f.writesWorkingCopy.value, copy: f.workingCopy.value }) }))
 
+const saveButton = computed(() => saveButtonState({ saving: saving.value, dirty: dirty.value, canSave: canSave.value, neverSaved: props.id === 'new', notStored: f.notStored.value, gone: f.gone.value }))
+
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
@@ -146,7 +149,7 @@ provide(editorFormContextKey, {
   followRetry: f.followRetry,
   invalidLabels: f.invalidLabels,
   keptBlocks: f.keptBlocks,
-  saveState: computed(() => ({ dirty: dirty.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value })),
+  saveState: computed(() => ({ ...saveButton.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value, formId })),
   translationSource,
   copyFromSource,
 })
@@ -171,6 +174,7 @@ defineExpose({
   expectedUpdatedAt: f.expectedUpdatedAt,
   checkFreshness: f.checkFreshness,
   gone: f.gone,
+  notStored: f.notStored,
   behind: f.behind,
   canRecreate: f.canRecreate,
   formId: toRef(props, 'formId'),
@@ -252,56 +256,46 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
 
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
-    <div ref="noticesEl" class="editor__notices">
-      <KestrelEditorLimitNotice :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" @jump="showLimit" />
-      <KestrelPresenceNotice :names="present" />
-      <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
-      <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
-      <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
-        <KestrelUiMessageLines class="editor__error-text" :text="formError" />
-        <KestrelUiButton v-if="blockErrors.size && revealMoves" type="button" variant="secondary" size="sm" class="editor__error-action" @click="revealError">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
-      </KestrelUiAlert>
-      <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
-      <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
-      <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
-      <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
-      <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
-      <KestrelTranslationSourceFailed v-if="f.sourceFailure.value" :text="f.sourceFailure.value" @retry="f.retrySource" />
-      <KestrelTranslationStaleBanner
-        v-if="f.currentStale.value"
-        :source-locale="primaryLocale"
-        :can-confirm="canConfirmCurrent"
-        :can-write="canWrite"
-        :dirty="dirty"
-        :busy="marking"
-        :refusal="refusal"
-        @confirm="confirmCurrent"
-      />
-      <KestrelTranslationCopyBanner
-        v-if="showCopyTranslation && canWrite"
-        :locale="locale"
-        :sources="copySourceLocales"
-        :default-source="copySourceDefault"
-        @copy="onCopyTranslation"
-      />
+    <div class="editor__notices">
+      <div ref="noticesEl" class="editor__refusals">
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="!heldNotice && formErrorTone !== 'warning' ? formError : ''" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
+      </div>
+      <div class="editor__rest">
+        <KestrelPresenceNotice :names="present" />
+        <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
+        <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
+        <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
+        <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
+        <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
+        <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
+        <KestrelTranslationSourceFailed v-if="f.sourceFailure.value" :text="f.sourceFailure.value" @retry="f.retrySource" />
+        <KestrelTranslationStaleBanner
+          v-if="f.currentStale.value"
+          :source-locale="primaryLocale"
+          :can-confirm="canConfirmCurrent"
+          :can-write="canWrite"
+          :dirty="dirty"
+          :busy="marking"
+          :refusal="refusal"
+          @confirm="confirmCurrent"
+        />
+        <KestrelTranslationCopyBanner
+          v-if="showCopyTranslation && canWrite"
+          :locale="locale"
+          :sources="copySourceLocales"
+          :default-source="copySourceDefault"
+          @copy="onCopyTranslation"
+        />
+      </div>
     </div>
 
     <component :is="bodyComponent" v-if="bodyComponent" />
     <KestrelEditorUnsupported v-else :editor="editorType" />
 
     <div v-if="actions" class="editor__actions">
-      <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
-        <KestrelUiButton
-          type="submit"
-          variant="primary"
-          icon="check"
-          :loading="saving"
-          :disabled="!canSave"
-          :aria-describedby="canSave ? undefined : noChangesId"
-        >{{ t('common.save') }}</KestrelUiButton>
-      </KestrelUiDisabledHint>
+      <KestrelUiSaveButton :state="saveButton.state" :off="saveButton.off" :reason="t('editor.noChangesToSave')" :saved-at="f.expectedUpdatedAt.value" />
       <KestrelUiButton type="button" variant="secondary" icon="x" :disabled="saving" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
-      <span :id="noChangesId" class="editor__hint">{{ t('editor.noChangesToSave') }}</span>
     </div>
     <KestrelWorkingCopyDialogs
       :discard-open="f.discardOpen.value"
@@ -365,35 +359,28 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       scroll-margin-block-start: var(--k-space-8);
       border-block-end: var(--k-line) solid var(--k-border);
 
-      > * {
+      > * > * {
         scroll-margin-block-start: var(--k-space-8);
       }
 
-      &:empty,
-      &:not(:has(> :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
+      &:not(:has(> * > :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
         display: none;
+      }
+    }
+
+    &__refusals,
+    &__rest {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-8);
+
+      &:not(:has(> :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
+        display: contents;
       }
     }
 
     &__limits:empty {
       display: none;
-    }
-    &__error .ui-alert__body {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      gap: var(--k-space-8);
-    }
-    &__error-text {
-      flex: 1 1 14rem;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    &__error-action {
-      margin-block: calc((var(--k-leading-md) - var(--k-h-control-sm)) / 2);
-      max-width: 100%;
-      white-space: normal;
-      text-align: start;
     }
     &__actions {
       display: flex;

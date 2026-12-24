@@ -44,7 +44,7 @@ const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(doc
 const altInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[0]
 const descriptionInput = () => q<HTMLTextAreaElement>('.media-viewer__meta textarea')
 const click = async (selector: string) => { q<HTMLButtonElement>(selector)?.click(); await nextTick() }
-const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.save'])
+const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
 
 async function type(input: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
@@ -193,7 +193,7 @@ describe('MediaViewer text suggestions', () => {
     it('fills an empty field as an unsaved edit, marks it and says it can be wrong', async () => {
       const calls = fakeProvider()
       const wrapper = await mountViewer()
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
 
       await click('[data-test="suggest-request"]')
       await vi.waitFor(() => expect(calls).toHaveLength(1))
@@ -204,7 +204,7 @@ describe('MediaViewer text suggestions', () => {
       expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.ai'], en['mediaSuggest.origin.ai']])
       expect(q('[data-test="suggest-note"]')?.textContent).toContain(en['mediaSuggest.note'])
       expect(q('[data-test="suggest-note"]')?.classList.contains('ui-alert--info')).toBe(true)
-      expect(saveButton()?.disabled).toBe(false)
+      expect(saveButton()?.getAttribute('aria-disabled')).toBeNull()
       wrapper.unmount()
     })
 
@@ -243,7 +243,7 @@ describe('MediaViewer text suggestions', () => {
       expect(descriptionInput()?.value).toBe('A small boat.')
       expect(q('[data-test="suggest-offer"]')?.textContent).toContain('A boat at the pier')
       expect(q('[data-test="suggest-offer"]')?.getAttribute('aria-label')).toBe('Suggestion for Alt text')
-      expect(saveButton()?.disabled).toBe(false)
+      expect(saveButton()?.getAttribute('aria-disabled')).toBeNull()
 
       await click('[data-test="suggest-accept"]')
       expect(altInput()?.value).toBe('A boat at the pier')
@@ -265,7 +265,7 @@ describe('MediaViewer text suggestions', () => {
       await click('[data-test="suggest-dismiss"]')
       expect(q('[data-test="suggest-offer"]')).toBeNull()
       expect(altInput()?.value).toBe('Harbour')
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
       wrapper.unmount()
     })
 
@@ -278,7 +278,7 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(q('[data-test="suggest-empty"]')).not.toBeNull())
       expect(q('[data-test="suggest-empty"]')?.textContent).toContain(en['mediaSuggest.empty'])
       expect(q('[data-test="suggest-request"]')).not.toBeNull()
-      expect(saveButton()?.disabled).toBe(true)
+      expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
       wrapper.unmount()
     })
 

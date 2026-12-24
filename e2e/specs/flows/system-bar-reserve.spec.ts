@@ -122,7 +122,7 @@ for (const variant of VARIANTS) {
         await expect(status).toHaveAttribute("data-state", "saving");
         await same("saving");
         release();
-        await expect(status).toHaveAttribute("data-state", "saved-now");
+        await expect(status).toHaveAttribute("data-state", "rest");
         await same("just saved");
         await page.unroute(SETTINGS);
 
@@ -148,7 +148,7 @@ for (const variant of VARIANTS) {
       await page.goto("/admin/system?tab=settings");
       await field.fill("");
       await save.click();
-      await expect(status).toHaveAttribute("data-state", "saved-now");
+      await expect(status).toHaveAttribute("data-state", "rest");
     });
 
     test("shows its sections once, without moving any between first paint and the loaded page", async ({ page }) => {

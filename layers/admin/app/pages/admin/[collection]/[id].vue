@@ -220,6 +220,7 @@ async function toList() {
         @retried="editorRef?.followRetry()"
         :public-url="publicUrl"
         :gone="editorRef?.gone ?? false"
+        :not-stored="editorRef?.notStored ?? false"
         :can-recreate="editorRef?.canRecreate ?? false"
         :transitions="steps.active.value ? steps.views.value : undefined"
         :running="steps.running.value"
@@ -382,10 +383,20 @@ async function toList() {
       }
 
       .editor__notices:has(.editor__limits-alert, .editor__error) {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        background: var(--k-bg-surface);
+        display: contents;
+
+        .editor__refusals,
+        .editor__rest:has(> :not(.presence-notice:not(:has(.ui-alert)))) {
+          padding: var(--k-space-8) var(--k-space-12);
+          border-block-end: var(--k-line) solid var(--k-border);
+        }
+
+        .editor__refusals {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          background: var(--k-bg-surface);
+        }
       }
 
       .editor3__switch {

@@ -67,6 +67,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   interface HeldInput { label?: string; message?: string }
   const invalidInputs = new Map<string, Map<symbol, HeldInput>>()
+  const holdsInput = ref(false)
 
   function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string) {
     const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
@@ -74,6 +75,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
+    holdsInput.value = invalidInputs.size > 0
   }
 
   const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
@@ -241,5 +243,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

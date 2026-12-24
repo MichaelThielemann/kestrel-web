@@ -93,9 +93,8 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).toContain(en['common.save'])
     expect(wrapper.text()).toContain(en['common.publish'])
 
-    const words = wrapper.findAll('.editor-status__word, .editor-status-live__word')
-    expect(words).toHaveLength(1)
-    for (const word of words) expect(word.text().length).toBeGreaterThan(0)
+    const badges = wrapper.findAll('.editor-status-group .ui-badge')
+    expect(badges.map((badge) => badge.text())).toEqual([en['editorStatus.word.draft']])
   })
 
   it('collapses history, undo, redo and the publish toggle into an overflow menu on a phone viewport', async () => {
@@ -113,12 +112,9 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.findAll('button').some((el) => el.text() === en['common.delete'])).toBe(false)
     expect(wrapper.text()).toContain(en['common.save'])
 
-    const words = wrapper.findAll('.editor-status__word, .editor-status-live__word')
-    expect(words).toHaveLength(1)
-    for (const word of words) {
-      expect(word.attributes('hidden')).toBeUndefined()
-      expect(word.attributes('aria-hidden')).toBeUndefined()
-    }
+    const badges = wrapper.findAll('.editor-status-group .ui-badge')
+    expect(badges.map((badge) => badge.text())).toEqual([en['editorStatus.word.draft']])
+    expect(badges[0]?.attributes('aria-hidden')).toBeUndefined()
 
     const trigger = wrapper.find(`[aria-label="${en['editor.moreActions']}"]`)
     expect(trigger.exists()).toBe(true)

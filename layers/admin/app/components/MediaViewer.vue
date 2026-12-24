@@ -177,12 +177,8 @@ watch(() => props.open, (o) => {
 watch(metaLocale, (loc) => { if (props.open) void loadMeta(loc) })
 
 const dirty = computed(() => provenanceDirty.value || metaDirty.value)
-const saveStatus = computed(() => {
-  if (!dirty.value) return null
-  return props.busy
-    ? { word: t('editorStatus.word.saving'), detail: t('editorStatus.detail.saving') }
-    : { word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.unsaved') }
-})
+const saveState = computed(() => (!dirty.value ? 'saved' : props.busy ? 'saving' : 'save'))
+const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
 const confirmDiscard = () => confirm(t('editor.discardConfirm'))
 
 function unsavedText(): string {
@@ -328,11 +324,9 @@ function save() {
     </div>
     <template v-if="file" #footer>
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
-      <span v-if="editable" class="media-viewer__status" role="status">
-        <template v-if="saveStatus"><KestrelUiStatusDot tone="warning" /><span><strong>{{ saveStatus.word }}</strong><span class="media-viewer__status-detail">{{ saveStatus.detail }}</span></span></template>
-      </span>
+      <span v-if="editable" class="media-viewer__status"><KestrelUiLiveStatus :message="announced" /></span>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
-      <KestrelUiButton v-if="editable" variant="primary" :loading="busy" :disabled="busy || !dirty || metaLoading" @click="save">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiSaveButton v-if="editable" type="button" :state="saveState" :off="busy || !dirty || metaLoading" :reason="t('editor.noChangesToSave')" @press="save" />
     </template>
     <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @gone="onGone" />
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />
@@ -395,20 +389,8 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 }
 .media-viewer__details > * { min-width: 0; }
 .media-viewer__delete { margin-right: auto; white-space: nowrap; }
-.media-viewer__status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
-.media-viewer__status {
-  display: flex;
-  flex: 1 1 0;
-  align-items: baseline;
-  gap: var(--k-space-8);
-  min-width: 0;
-  padding-inline: var(--k-space-4);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
-  color: var(--k-text);
-}
-.media-viewer__status strong { font-weight: var(--k-weight-semibold); }
-.media-viewer__status-detail { margin-inline-start: var(--k-space-8); color: var(--k-text-secondary); }
+.media-viewer__status { flex: 1 1 0; }
+@media (max-width: 40rem) { .media-viewer__status { display: contents; } }
 .media-viewer__provenance,
 .media-viewer__meta { display: flex; flex-direction: column; gap: var(--k-space-8); min-width: 0; }
 .media-viewer__meta-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-6); min-width: 0; }

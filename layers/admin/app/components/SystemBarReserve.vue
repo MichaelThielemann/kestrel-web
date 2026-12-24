@@ -20,7 +20,7 @@ const states = computed(() => {
 <template>
   <div class="system-bar-reserve">
     <div v-for="(state, index) in states" :key="index" class="singleton-actions">
-      <KestrelEditorStatus class="singleton-actions__ampel" steady beside-save dirty :workflow="state.workflow" :status="state.status" />
+      <KestrelEditorStatus class="singleton-actions__ampel" dirty :workflow="state.workflow" :status="state.status" />
       <KestrelUiSaveButton state="save" off :label="t('editor.conflictRecreate')" />
     </div>
     <KestrelUiButton v-if="create" to="#" disabled tabindex="-1" variant="primary" size="sm" icon="plus">{{ t('users.new') }}</KestrelUiButton>

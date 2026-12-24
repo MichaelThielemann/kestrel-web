@@ -58,7 +58,7 @@ describe('MediaViewer layout', () => {
     expect(deleteButton).toBeTruthy()
     expect(deleteButton?.classList.contains('ui-button--danger')).toBe(true)
     const footerLabels = Array.from(footer?.querySelectorAll('button') ?? []).map((b) => b.textContent?.trim())
-    expect(footerLabels).toContain(en['common.save'])
+    expect(footerLabels).toContain(en['editorStatus.word.saved'])
 
     wrapper.unmount()
   })

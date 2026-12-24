@@ -7,14 +7,34 @@ export interface SaveButtonForm {
   dirty: boolean
   canSave: boolean
   neverSaved: boolean
+  /** The entry is not stored in the edited language, though it is not new. */
+  notStored?: boolean
   gone: boolean
 }
 
-/** The word of a form's save button and whether pressing it does nothing. */
-export function saveButtonState(form: SaveButtonForm): { state: SaveButtonState, off: boolean } {
+/** Why there is nothing stored behind a form: it never was, or it was deleted. */
+export type FormAbsence = 'new' | 'gone'
+
+/** What a save button and the status beside it say of one form. */
+export interface SaveButtonWord {
+  state: SaveButtonState
+  /** Pressing the button does nothing. */
+  off: boolean
+  absent?: FormAbsence
+}
+
+function buttonOf(form: SaveButtonForm): Pick<SaveButtonWord, 'state' | 'off'> {
   if (form.saving) return { state: 'saving', off: true }
   if (form.gone) return { state: 'save', off: !form.canSave }
   if (form.neverSaved) return { state: 'save', off: !(form.canSave && form.dirty) }
+  if (form.notStored === true) return { state: 'save', off: !form.canSave }
   if (form.canSave) return { state: 'save', off: false }
   return form.dirty ? { state: 'save', off: true } : { state: 'saved', off: true }
+}
+
+/** The word of a form's save button, whether pressing it does nothing, and whether the form is stored at all. */
+export function saveButtonState(form: SaveButtonForm): SaveButtonWord {
+  const button = buttonOf(form)
+  if (form.gone) return { ...button, absent: 'gone' }
+  return form.neverSaved || form.notStored === true ? { ...button, absent: 'new' } : button
 }

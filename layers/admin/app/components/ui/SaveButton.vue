@@ -16,9 +16,11 @@ const props = withDefaults(defineProps<{
   savedAt?: number | null
   form?: string
   variant?: 'primary' | 'secondary'
+  type?: 'submit' | 'button'
   size?: 'sm' | 'md'
   iconOnly?: boolean
-}>(), { off: false, label: undefined, name: undefined, tip: undefined, reason: undefined, savedAt: null, form: undefined, variant: 'primary', size: 'md', iconOnly: false })
+}>(), { off: false, label: undefined, name: undefined, tip: undefined, reason: undefined, savedAt: null, form: undefined, variant: 'primary', size: 'md', iconOnly: false, type: 'submit' })
+const emit = defineEmits<{ press: [] }>()
 
 const CLOCK_TICK_MS = 30_000
 
@@ -58,7 +60,7 @@ const tooltip = computed(() => {
   <span class="ui-save-button">
     <KestrelUiTooltip side="bottom" :disabled="!tooltip" :touch="inactive">
       <KestrelUiButton
-        type="submit"
+        :type="type"
         :form="form"
         :variant="variant"
         :size="size"
@@ -69,6 +71,7 @@ const tooltip = computed(() => {
         :aria-disabled="inactive && state !== 'saving' ? true : undefined"
         :aria-describedby="description ? describedId : undefined"
         :aria-label="accessibleName"
+        @click="inactive || emit('press')"
       >
         <template v-if="!iconOnly" #default>
           <span class="ui-save-button__words">
@@ -133,6 +136,7 @@ const tooltip = computed(() => {
 
     &__button {
       --_mark: var(--k-icon-md);
+      flex: 1 0 auto;
 
       &.ui-button--sm {
         --_mark: var(--k-icon-sm);
@@ -144,6 +148,7 @@ const tooltip = computed(() => {
 
       &.ui-button--disabled[data-state='saved'] {
         color: var(--k-text-secondary);
+        cursor: default;
       }
     }
   }

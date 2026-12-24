@@ -888,7 +888,6 @@ export const de: Record<CatalogKey, string> = {
   'editor.publishDraft': 'Ein Entwurf hat keine öffentliche Seite. Zum Veröffentlichen den Status auf Veröffentlicht setzen.',
 
   'editorStatus.word.saving': 'Speichert…',
-  'editorStatus.word.unsaved': 'Ungespeichert',
   'editorStatus.word.behind': 'Ältere Fassung',
   'editorStatus.detail.behind': 'An anderer Stelle wurde eine neuere Fassung gespeichert; das Formular zeigt noch die, die Sie geöffnet haben.',
   'editorStatus.word.draft': 'Entwurf',
@@ -899,6 +898,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.savedOn': 'Gespeichert am {date}',
   'editorStatus.detail.saving': 'Änderungen werden gespeichert…',
   'editorStatus.detail.unsaved': 'Es gibt ungespeicherte lokale Änderungen.',
+  'editorStatus.detail.gone': 'Dieser Eintrag wurde an anderer Stelle gelöscht.',
   'editorStatus.detail.neverSaved': 'Dieser Eintrag ist noch nicht gespeichert.',
   'editorStatus.detail.draft': 'Als Entwurf gespeichert — nicht auf der Live-Seite.',
   'editorStatus.detail.published': 'Gespeichert und veröffentlicht.',
@@ -975,7 +975,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.live.draft': 'Entwurf — nicht gerendert. Erscheint erst nach Veröffentlichung auf der Live-Seite.',
   'editorStatus.live.updatedAt': 'Zuletzt veröffentlicht {time}',
   'editorStatus.openPage': 'Seite öffnen',
-  'editorStatus.details': 'Speicherstatus',
+  'editorStatus.details': 'Statusdetails',
 
   'editorStatus.delivery.failed': 'Die Seite wurde gespeichert, aber das Rendern ist fehlgeschlagen.',
   'editorStatus.delivery.firstPending': 'Die Seite erscheint, sobald ihre Auslieferung gelaufen ist.',
@@ -3270,8 +3270,8 @@ export const de: Record<CatalogKey, string> = {
   'presence.lists.shown': 'wird angezeigt',
   'presence.lists.hidden': 'wird nicht angezeigt',
   'presence.lists.configured': 'Einstellbar in der Konfiguration der Website.',
-  'presence.notice_one': '{names} bearbeitet diesen Eintrag gerade. Ändern Sie beide dasselbe Feld, wählen Sie beim Speichern, welche Fassung gilt.',
-  'presence.notice_other': '{names} bearbeiten diesen Eintrag gerade. Ändern Sie dasselbe Feld, wählen Sie beim Speichern, welche Fassung gilt.',
+  'presence.notice_one': '{names} hat diesen Eintrag auch geöffnet.',
+  'presence.notice_other': '{names} haben diesen Eintrag auch geöffnet.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
@@ -3806,6 +3806,7 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.applyName': 'Veröffentlichen: Arbeitskopie',
   'workingCopy.discard': 'Arbeitskopie verwerfen',
   'workingCopy.word.saved': 'Änderungen nicht live',
+  'workingCopy.word.unsaved': 'Speichern geht nicht live',
   'workingCopy.detail.saved': 'Als Arbeitskopie gespeichert — live steht noch die zuletzt veröffentlichte Fassung.',
   'workingCopy.info.live': 'Live: Speichern ändert nur die Arbeitskopie, nicht die Website.',
   'workingCopy.info.copy': 'Sie bearbeiten die Arbeitskopie. Die Website zeigt weiter die veröffentlichte Fassung.',

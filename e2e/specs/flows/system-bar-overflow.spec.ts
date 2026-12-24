@@ -72,14 +72,14 @@ test("a tab row that stays in the row keeps its keyboard: arrows move, Tab reach
   await expect(page.getByRole("button", { name: /^Weitere Bereiche/ })).toBeFocused();
 });
 
-const STATUS = /^Speicherstatus — /;
+const STATUS = "Statusdetails";
 
 test("at 1800 px the bar holds undo, redo, the status and Speichern, with no menu", async ({ page }) => {
   await open(page, 1800, "settings");
   const bar = page.locator("header.admin-bar");
   await expect(bar.getByRole("button", { name: "Rückgängig" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Wiederholen" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: STATUS })).toBeVisible();
+  await expect(bar.getByRole("button", { name: STATUS, exact: true })).toBeVisible();
   await expect(bar.locator(SAVE_BUTTON)).toBeVisible();
   await expect(bar.getByRole("button", { name: "Mehr Aktionen" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Weitere Bereiche", exact: true })).toHaveCount(0);
@@ -89,7 +89,7 @@ for (const width of [1440, 1100]) {
   test(`at ${width} px undo and redo wait in the More menu while the status and Speichern stay in view`, async ({ page }) => {
     await open(page, width, "settings");
     const bar = page.locator("header.admin-bar");
-    await expect(bar.getByRole("button", { name: STATUS })).toBeVisible();
+    await expect(bar.getByRole("button", { name: STATUS, exact: true })).toBeVisible();
     await expect(bar.locator(SAVE_BUTTON)).toBeVisible();
     await expect(bar.getByRole("button", { name: "Rückgängig" })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Wiederholen" })).toHaveCount(0);

@@ -117,12 +117,12 @@ describe('ui/Richtext full screen', () => {
 })
 
 describe('field/Richtext in full screen', () => {
-  it('shows the save-state chip of the page in the dialog header', async () => {
+  it('saves the page from the dialog header with the same save button', async () => {
     const dirty = ref(true)
     const context = boundaryCast<EditorFormContext>({
       baselineGeneration: ref(0),
       saving: ref(false),
-      saveState: computed(() => ({ dirty: dirty.value, behind: false, savedAt: null })),
+      saveState: computed(() => ({ state: dirty.value ? 'save' as const : 'saved' as const, off: !dirty.value, behind: false, savedAt: null, formId: 'entry-form' })),
     }, 'host')
     const wrapper = await mountSuspended(FieldRichtext, {
       props: { field: { type: 'richtext' }, name: 'Body', locale: 'en', modelValue: '<p>x</p>', id: 'body' },
@@ -131,11 +131,12 @@ describe('field/Richtext in full screen', () => {
     })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
-    expect(document.querySelector('.ui-dialog__header .editor-status')).toBeNull()
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')).toBeNull()
     document.querySelector<HTMLButtonElement>('[data-rt-fullscreen]')?.click()
-    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .editor-status')).not.toBeNull())
-    expect(document.querySelector('.ui-dialog__header .editor-status')?.getAttribute('data-state')).toBe('unsaved')
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')).not.toBeNull())
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe('save')
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('form')).toBe('entry-form')
     dirty.value = false
-    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .editor-status')?.getAttribute('data-state')).toBe('rest'))
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe('saved'))
   })
 })
