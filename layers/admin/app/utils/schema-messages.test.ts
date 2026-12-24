@@ -134,3 +134,13 @@ describe("the messages of kestrel's own input check", () => {
     expect(humanizeSchemaMessage(t, 'en', 'longer than maxLength 80')).toBe('Must be at most 80 characters.')
   })
 })
+
+describe('a minimum length of one', () => {
+  it.each(['must NOT have fewer than 1 characters', 'shorter than minLength 1'])('reads as any other empty required field: %s', (message) => {
+    expect(humanizeSchemaMessage(t, 'de', message)).toBe(humanizeSchemaMessage(t, 'de', 'is required'))
+  })
+
+  it('keeps naming a longer minimum', () => {
+    expect(humanizeSchemaMessage(t, 'de', 'shorter than minLength 2')).not.toBe(humanizeSchemaMessage(t, 'de', 'is required'))
+  })
+})

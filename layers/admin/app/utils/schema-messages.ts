@@ -2,12 +2,14 @@ import type { Translate } from '../actions/types'
 import { REQUIRED, type ValidationProblem } from './kestrel/field-validate'
 import { validationText } from './validation-text'
 
+const minLength = (min: number): ValidationProblem => (min === 1 ? REQUIRED : { key: 'validation.minLength', params: { min } })
+
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
   [/^must be (?:object|string|number|integer|boolean|array)$/, () => REQUIRED],
   [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minEntries', params: { count: Number(m[1]) } })],
   [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxEntries', params: { count: Number(m[1]) } })],
-  [/^must NOT have fewer than (\d+) characters$/, (m) => ({ key: 'validation.minLength', params: { min: Number(m[1]) } })],
+  [/^must NOT have fewer than (\d+) characters$/, (m) => minLength(Number(m[1]))],
   [/^must NOT have more than (\d+) characters$/, (m) => ({ key: 'validation.maxLength', params: { max: Number(m[1]) } })],
   [/^must be >= (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],
   [/^must be <= (-?[\d.]+)$/, (m) => ({ key: 'validation.max', params: { max: Number(m[1]) } })],
@@ -23,7 +25,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^expected (?:string|number|integer|boolean|array|object|null)(?: or (?:string|number|integer|boolean|array|object|null))*, got (?:string|number|boolean|array|object)$/, () => ({ key: 'validation.invalidFormat' })],
   [/^expected (?:one of )?(?:"|-?\d|true$|false$|null$|\{|\[)/, () => ({ key: 'validation.allowedValue' })],
   [/^does not match /, () => ({ key: 'validation.invalidFormat' })],
-  [/^shorter than minLength (\d+)$/, (m) => ({ key: 'validation.minLength', params: { min: Number(m[1]) } })],
+  [/^shorter than minLength (\d+)$/, (m) => minLength(Number(m[1]))],
   [/^longer than maxLength (\d+)$/, (m) => ({ key: 'validation.maxLength', params: { max: Number(m[1]) } })],
   [/^below minimum (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],
   [/^above maximum (-?[\d.]+)$/, (m) => ({ key: 'validation.max', params: { max: Number(m[1]) } })],

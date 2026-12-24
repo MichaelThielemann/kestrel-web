@@ -327,7 +327,7 @@ describe('formMapErrors', () => {
     })
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
     expect(state.fieldErrors).toEqual({ slug: taken })
-    expect(state.formError).toBe(referencedFailure(taken, 409))
+    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${taken}`, 409))
     expect(JSON.stringify(state)).not.toContain('is taken by')
   })
 
@@ -342,7 +342,7 @@ describe('formMapErrors', () => {
     })
     const text = 'field.slug.locale:{"slug":"en"}'
     expect(state.fieldErrors).toEqual({ slug: text })
-    expect(state.formError).toBe(referencedFailure(text, 400))
+    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${text}`, 400))
     expect(JSON.stringify(state)).not.toContain('is a locale code')
   })
 
@@ -358,7 +358,7 @@ describe('formMapErrors', () => {
     }, withoutBlog)
     const pathOnly = 'editor.pathTaken:{"path":"/team","locale":"DE"}'
     expect(state.fieldErrors).toEqual({ slug: pathOnly })
-    expect(state.formError).toBe(referencedFailure(pathOnly, 409))
+    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${pathOnly}`, 409))
     expect(JSON.stringify(state)).not.toContain('Unreleased')
   })
 
@@ -550,7 +550,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   })
 
   it('places the row problems of a repeater on their rows from the problems of the answer, not from the message', () => {
-    const rows = { 0: { fields: { label: 'validation.minLength:{"min":"1"}' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'validation.required' } } } } } } }
+    const rows = { 0: { fields: { label: 'validation.required' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'validation.required' } } } } } } }
     const options = { collection: 'settings', repeater: 'navigation' }
     expect(runMapErrors(reworded(answeredFailure('navigationRows')), fullAccessCapabilities, options).rowErrors).toEqual({ navigation: rows })
     const fromText = runMapErrors(withoutStructure(answeredFailure('navigationRows')), fullAccessCapabilities, options)
@@ -601,7 +601,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
   it('places a malformed redirect rule on its row from the problems of the schema check', () => {
     const state = runMapErrors(reworded(answeredFailure('redirectSchema')), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' })
-    expect(state.rowErrors).toEqual({ rules: { 0: { fields: { from: 'validation.minLength:{"min":"1"}' } } } })
+    expect(state.rowErrors).toEqual({ rules: { 0: { fields: { from: 'validation.required' } } } })
   })
 
   it('places a rejected redirect rule on its row from the details of the answer', () => {
@@ -759,7 +759,7 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
   it('names the marked rows and fields as places to lead to, as a block refusal does', () => {
     const state = onRows([emptyFrom])
     expect(state.formError).toEqual({
-      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/rules/5/from: validation.minLength:{"min":"1"}' })}`,
+      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/rules/5/from: validation.required' })}`,
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/rules/5/from', pointer: '/rules/5/from' }],
     })

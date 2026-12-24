@@ -307,10 +307,10 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({
-      blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.minLength:{"min":"1"}' } } } } } } },
+      blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.required' } } } } } } },
     })
     expect(state.formError).toEqual({
-      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/blocks/0/items/1/label: validation.minLength:{"min":"1"}' })}`,
+      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/blocks/0/items/1/label: validation.required' })}`,
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/blocks/0/items/1/label', pointer: '/blocks/0/items/1/label' }],
     })

@@ -14,12 +14,12 @@ describe('schema row errors from problems', () => {
   })
 
   it('maps a scalar field error one level deep', () => {
-    expect(rowsOf('sections.blocks', ['/0/heading', 'must NOT have fewer than 1 characters'])).toEqual({ 0: { fields: { heading: 'Must be at least 1 characters.' } } })
+    expect(rowsOf('sections.blocks', ['/0/heading', 'must NOT have fewer than 1 characters'])).toEqual({ 0: { fields: { heading: 'This field is required.' } } })
   })
 
   it('maps an arbitrarily nested repeater-in-repeater field error', () => {
     expect(rowsOf('sections.blocks', ['/2/items/0/label', 'must NOT have fewer than 1 characters'])).toEqual({
-      2: { fields: { items: { rows: { 0: { fields: { label: 'Must be at least 1 characters.' } } } } } },
+      2: { fields: { items: { rows: { 0: { fields: { label: 'This field is required.' } } } } } },
     })
   })
 
@@ -27,8 +27,8 @@ describe('schema row errors from problems', () => {
     expect(rowsOf('sections.blocks', ['/0/heading', 'must NOT have fewer than 1 characters'], ['/0/items/1/label', 'must NOT have fewer than 1 characters'], ['/3', "must have required property 'kind'"])).toEqual({
       0: {
         fields: {
-          heading: 'Must be at least 1 characters.',
-          items: { rows: { 1: { fields: { label: 'Must be at least 1 characters.' } } } },
+          heading: 'This field is required.',
+          items: { rows: { 1: { fields: { label: 'This field is required.' } } } },
         },
       },
       3: { fields: { kind: 'This field is required.' } },
@@ -41,7 +41,7 @@ describe('schema row errors from problems', () => {
         fields: {
           kids: {
             rows: {
-              1: { fields: { grandkids: { rows: { 2: { fields: { name: 'Must be at least 1 characters.' } } } } } },
+              1: { fields: { grandkids: { rows: { 2: { fields: { name: 'This field is required.' } } } } } },
             },
           },
         },
@@ -79,7 +79,7 @@ describe('row error accessors', () => {
 })
 
 describe('schemaRowErrorsOf', () => {
-  const rows = { 0: { fields: { label: 'Must be at least 1 characters.' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'This field is required.' } } } } } } }
+  const rows = { 0: { fields: { label: 'This field is required.' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'This field is required.' } } } } } } }
 
   it('reads the rows of a booted kestrel\'s answer from its problems and nothing from its message', () => {
     const failure = answeredFailure('navigationRows')
