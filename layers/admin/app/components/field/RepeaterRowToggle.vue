@@ -89,6 +89,8 @@ function measureCut() {
 
       @include mixins.focus-ring;
 
+      &[aria-expanded='true'] { font-weight: var(--k-weight-semibold); }
+
       > .ui-icon { flex: none; }
 
       @include mixins.hover {
@@ -143,33 +145,34 @@ function measureCut() {
     }
 
     @include mixins.sort-list-narrow {
-      &__line {
-        display: -webkit-box;
-        overflow: hidden;
-        overflow-wrap: anywhere;
-        white-space: normal;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-      }
+      &__toggle[aria-expanded='false'] {
+        .ui-repeater__line {
+          display: -webkit-box;
+          overflow: hidden;
+          overflow-wrap: anywhere;
+          white-space: normal;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+        }
 
-      &__line:has(.ui-repeater__summary) {
-        color: var(--k-text-muted);
-        font-weight: var(--k-weight-regular);
-      }
+        .ui-repeater__line:has(.ui-repeater__summary) {
+          color: var(--k-text-muted);
+          font-weight: var(--k-weight-regular);
+        }
 
-      &__title,
-      &__summary {
-        overflow: visible;
-      }
+        :is(.ui-repeater__title, .ui-repeater__summary) {
+          overflow: visible;
+        }
 
-      &__title {
-        margin-inline-end: var(--k-space-4);
-        color: var(--k-text);
-        font-weight: var(--k-weight-medium);
-      }
+        .ui-repeater__title {
+          margin-inline-end: var(--k-space-4);
+          color: var(--k-text);
+          font-weight: var(--k-weight-medium);
+        }
 
-      &__summary {
-        margin-inline-start: 0;
+        .ui-repeater__summary {
+          margin-inline-start: 0;
+        }
       }
     }
   }

@@ -160,11 +160,18 @@ test("Ctrl+Z in an untouched field takes back a change of the open panel only", 
   await expect(field(0)).toHaveValue("B1");
 });
 
-test("a wrapped row title starts its lines at one edge and cuts the summary in the summary's weight", async ({ page, adminApi }) => {
+test("an open row keeps its title on one line, and a closed one wraps it at one edge and cuts the summary in the summary's weight", async ({ page, adminApi }) => {
   await adminApi.write("PUT", "/redirects", { rules: [{ from: "/kontakt-und-anfahrt", to: "/neu/kontakt", status: "301" }, { from: "/a", to: "/neu/eine-sehr-lange-zieladresse-die-nicht-passt", status: "301" }] });
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/admin/system?tab=redirects");
-  await expect(page.locator(".ui-repeater__toggle")).toHaveCount(2);
+  const toggles = page.locator(".ui-repeater__toggle");
+  await expect(toggles).toHaveCount(2);
+  for (const toggle of await toggles.all()) {
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveCSS("font-weight", "600");
+    await expect(toggle.locator(".ui-repeater__line")).toHaveCSS("white-space", "nowrap");
+    await toggle.click();
+  }
   const lines = await page.locator(".ui-repeater__line").evaluateAll((all) => all.map((line) => {
     const title = line.querySelector(".ui-repeater__title")!;
     const summary = line.querySelector(".ui-repeater__summary")!;

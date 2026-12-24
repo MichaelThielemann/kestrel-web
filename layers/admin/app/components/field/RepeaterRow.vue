@@ -153,10 +153,6 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       &.ui-sort-row.is-invalid { @include mixins.invalid-frame; }
     }
 
-    &__row.is-open > .ui-sort-row__head > .ui-repeater__toggle {
-      font-weight: var(--k-weight-semibold);
-    }
-
     @include mixins.sort-list-narrow {
       &__row--marked > .ui-sort-row__head > :is([data-sort='up'], [data-sort='down']) {
         display: none;

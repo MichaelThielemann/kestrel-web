@@ -63,7 +63,7 @@ for (const deviceScaleFactor of [1, 2]) {
       }
       const last = (await page.locator(".ui-repeater__row").last().boundingBox())!;
       const add = (await page.locator(".ui-repeater__add").boundingBox())!;
-      expect(add.y - (last.y + last.height)).toBe(8);
+      expect(add.y - (last.y + last.height)).toBe(4);
       await expect(page.locator(".ui-insert-divider")).toHaveCount(3);
       await context.close();
     });

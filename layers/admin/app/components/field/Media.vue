@@ -311,7 +311,7 @@ async function onConfirm(picked: string[]) {
 <style lang="scss" scoped>
 @use '../../assets/scss/mixins';
 
-.field-media { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
+.field-media { display: flex; flex-direction: column; gap: var(--k-space-4); align-items: flex-start; }
 .field-media__list { align-self: stretch; }
 .field-media__read { align-self: stretch; }
 .field-media__upload { align-self: stretch; }

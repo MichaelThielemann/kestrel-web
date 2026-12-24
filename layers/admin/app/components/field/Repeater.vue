@@ -289,7 +289,6 @@ function insertRowAt(at: number) {
     <KestrelUiButton
       v-if="!viewOnly"
       ref="addEl"
-      size="sm"
       icon="plus"
       class="ui-repeater__add"
       :class="rows.length ? undefined : f.class"
@@ -310,10 +309,6 @@ function insertRowAt(at: number) {
 
 #{$root} {
   .ui-repeater {
-    &.ui-fieldset {
-      gap: var(--k-space-8);
-    }
-
     &__list {
       display: flex;
       flex-direction: column;

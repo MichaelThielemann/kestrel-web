@@ -49,13 +49,13 @@ function onDrop(event: DragEvent) {
     <p v-if="canUpload" class="field-media-zone__text">{{ multiple ? t('field.media.dropMany') : t('field.media.drop') }}</p>
     <div class="field-media-zone__actions">
       <KestrelUiButton
-        v-if="canLibrary" :id="controlId" size="sm" icon="folder" :aria-label="labelOf('field.media.library')" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
+        v-if="canLibrary" :id="controlId" icon="folder" :aria-label="labelOf('field.media.library')" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
         data-test="media-library-open" @click="emit('library')"
       >{{ t('field.media.library') }}</KestrelUiButton>
       <template v-if="canUpload">
         <KestrelUiFileInput ref="fileInput" :multiple="multiple" :accept="fileAccept" @select="(files) => emit('files', files)" />
         <KestrelUiButton
-          :id="firstUpload ? controlId : undefined" size="sm" icon="upload" :aria-label="labelOf('field.media.upload')" :aria-invalid="firstUpload && invalid ? 'true' : undefined" :aria-describedby="firstUpload ? describedby : undefined"
+          :id="firstUpload ? controlId : undefined" icon="upload" :aria-label="labelOf('field.media.upload')" :aria-invalid="firstUpload && invalid ? 'true' : undefined" :aria-describedby="firstUpload ? describedby : undefined"
           data-test="media-upload-open" @click="fileInput?.open()"
         >{{ t('field.media.upload') }}</KestrelUiButton>
       </template>

@@ -153,7 +153,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
 .field-choice-sort {
   display: flex;
   flex-direction: column;
-  gap: var(--k-space-6);
+  gap: var(--k-space-4);
 }
 .field-choice-sort__gone {
   flex: none;
