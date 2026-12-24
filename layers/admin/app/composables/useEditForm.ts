@@ -13,8 +13,8 @@ import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
 import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
-import { failureDisplay } from '../utils/api-failure'
-import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { errorIdOf, failureDisplay } from '../utils/api-failure'
+import { apiErrorCode, apiErrorReached, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { fieldLabel } from '../utils/field-label'
 import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
@@ -681,7 +681,16 @@ export function useEditForm(opts: UseEditFormOptions) {
       revealError()
       return false
     }
-    return workingCopy.apply()
+    try {
+      return await workingCopy.apply()
+    } catch (e) {
+      const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e), reached: apiErrorReached(e) }
+      const hint = [deps.t('editor.publishRetry'), ...(errorIdOf(trace) ? [deps.t('editor.errorIdHint')] : [])].join(' ')
+      formErrorTone.value = 'error'
+      formError.value = failureDisplay(deps.t, `${deps.t('workingCopy.applyFailed')} ${hint}`, trace, { idApart: true })
+      revealError()
+      return false
+    }
   }
 
   const copyEqual = computed(() => {

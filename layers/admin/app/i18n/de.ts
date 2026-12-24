@@ -3820,6 +3820,7 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.applied': 'Arbeitskopie veröffentlicht',
   'workingCopy.discarded': 'Arbeitskopie verworfen',
   'workingCopy.applyIncomplete': 'Die Arbeitskopie wurde nicht veröffentlicht: Pflichtfelder sind leer. Die bisherige Fassung bleibt live. Bitte die markierten Felder korrigieren.',
+  'workingCopy.applyFailed': 'Die Arbeitskopie wurde nicht veröffentlicht. Die bisherige Fassung bleibt live.',
   'workingCopy.applyCopyChanged': 'Die Arbeitskopie wurde inzwischen erneut gespeichert. Der Editor zeigt jetzt ihren aktuellen Stand; prüfen Sie ihn und veröffentlichen Sie erneut.',
   'workingCopy.applyPageChanged': 'Der veröffentlichte Eintrag hat sich geändert und ließ sich nicht mit der Arbeitskopie abgleichen. Laden Sie den Eintrag neu und prüfen Sie die Arbeitskopie.',
   'workingCopy.conflictTitle': 'Inzwischen geändert',

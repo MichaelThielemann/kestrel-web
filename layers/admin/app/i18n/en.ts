@@ -3818,6 +3818,7 @@ export const en = {
   'workingCopy.applied': 'Working copy published',
   'workingCopy.discarded': 'Working copy discarded',
   'workingCopy.applyIncomplete': 'The working copy was not published: required fields are empty. The previous version stays live. Please fix the highlighted fields.',
+  'workingCopy.applyFailed': 'The working copy was not published. The previous version stays live.',
   'workingCopy.applyCopyChanged': 'The working copy was saved again in the meantime. The editor now shows its current state; check it and publish again.',
   'workingCopy.applyPageChanged': 'The published entry changed and could not be compared with the working copy. Reload the entry and check the working copy.',
   'workingCopy.conflictTitle': 'Changed meanwhile',

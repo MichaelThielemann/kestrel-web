@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
+import { en } from '../i18n/en'
 import CollectionEditor from './CollectionEditor.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
 
@@ -123,6 +124,29 @@ describe('CollectionEditor applying a working copy', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(editor.deliveryWait).toBe('pending'))
+  })
+
+  it('says that a failed publish left the previous version live, and to publish again', async () => {
+    const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => record() }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copy }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+    await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title'))
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['workingCopy.applyFailed']))
+    expect(wrapper.text()).toContain(en['editor.publishRetry'])
   })
 
   it('follows nothing after discarding the copy, which renders nothing', async () => {
