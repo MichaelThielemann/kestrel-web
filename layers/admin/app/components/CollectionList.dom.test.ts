@@ -400,6 +400,18 @@ describe('CollectionList bulk bar', () => {
 
     const titles = (wrapper: { findAll: (selector: string) => { text: () => string }[] }): string[] => wrapper.findAll('tbody tr').map((row) => row.text())
 
+    it('names the search field by itself, so that its own clear button stays out of the name', async () => {
+      serve(() => news)
+      const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })
+      const search = wrapper.get('input[type="search"]')
+      await search.setValue('sommerfest')
+
+      expect(search.attributes('aria-label')).toBe(en['list.search'])
+      expect(search.element.closest('label')).toBeNull()
+      expect(wrapper.find(`button[aria-label="${en['input.clearSearch']}"]`).exists()).toBe(true)
+      wrapper.unmount()
+    })
+
     it('finds an entry on another page, hides the pager while searching and reads the pages with the list\'s sort', async () => {
       serve(() => news)
       const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection } })

@@ -200,10 +200,9 @@ await fetchRows()
 
         <KestrelUiButtonGroup v-if="hasTree" :model-value="view" :options="viewOptions" :aria-label="t('tree.viewLabel')" @update:model-value="setView" />
 
-        <label class="list__search">
-          <span class="list__vh">{{ t('list.search') }}</span>
-          <KestrelUiTextInput v-model="search" type="search" icon="search" :placeholder="t('list.searchPlaceholder')" />
-        </label>
+        <div class="list__search">
+          <KestrelUiTextInput v-model="search" type="search" icon="search" :aria-label="t('list.search')" :placeholder="t('list.searchPlaceholder')" />
+        </div>
 
         <KestrelListCopyFilter v-model="copiesOnly" :collection="collection" />
 
@@ -357,8 +356,7 @@ await fetchRows()
     margin-inline-start: var(--k-space-8);
   }
 
-  .list__sr-status,
-  .list__vh {
+  .list__sr-status {
     @include mixins.sr-only;
   }
 

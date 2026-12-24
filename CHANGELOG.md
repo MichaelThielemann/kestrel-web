@@ -11,8 +11,9 @@
   your own for one of the old keys is not shown any more; give it under the new key. An override of
   `combobox.selected_count` took the number as `{count}`; the new keys take it as `{n}`. Upgrade rule: none, by hand.
 - `KestrelUiActionMenu` has no `triggerClass` prop and no default slot any more: a button of your own around the three
-  dots goes into the `trigger` slot, with its own `class`, `aria-label` and content. Without that slot the menu draws
-  its own button, sized by `size`. Upgrade rule: none, by hand.
+  dots goes into the `trigger` slot, with its own `class`, `aria-label` and content. With that slot the menu's
+  `disabled` and `triggerTabindex` have no effect: set them on your own button. Without the slot the menu draws its own
+  button, sized by `size`. Upgrade rule: none, by hand.
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
   loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one

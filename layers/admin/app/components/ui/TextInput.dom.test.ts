@@ -17,6 +17,7 @@ describe('KestrelUiTextInput', () => {
   it.each([
     ['an empty search', { modelValue: '', type: 'search' }],
     ['a disabled search', { modelValue: 'fox', type: 'search', disabled: true }],
+    ['a read-only search', { modelValue: 'fox', type: 'search', readonly: true }],
     ['a text field', { modelValue: 'fox', type: 'text' }],
   ] as const)('offers no clearing for %s', async (_case, props) => {
     const wrapper = await mountSuspended(TextInput, { props })
