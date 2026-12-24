@@ -134,6 +134,25 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await lines(changes, 'skip', true)).toContain(filled('transfer.entry.incompleteWillBeOffline', { places }))
   })
 
+  it.each([
+    ['its document is not imported', { check: 'new' as const, overwrite: plan('skip', 'parent-not-imported') }, 'transfer.parentNotImported.willSkip' as const],
+    ['its document needs the links', { check: 'new' as const, overwrite: plan('write', null, ['includeBroken']) }, 'transfer.parentNotImported.willSkip' as const],
+    ['its address is taken', { check: 'new' as const, overwrite: plan('skip', 'path') }, 'transfer.reason.path' as const],
+  ])('gives a reason for an entry that stays out because %s', async (_case, changes, key) => {
+    expect(await lines({ outcome: null, ...changes }, 'skip')).toEqual([en[key]])
+  })
+
+  it('words a translation left out with its document after the import', async () => {
+    expect(await lines({ outcome: 'skipped', reason: 'parent-not-imported' })).toEqual([en['transfer.parentNotImported.skipped']])
+    expect(await lines({ outcome: 'skipped', reason: 'parent-not-imported', area: 'media' })).toEqual([en['transfer.reason.parent-not-imported']])
+  })
+
+  it('says first that the entry exists where the stored one stays for its empty fields', async () => {
+    const broken = [{ field: 'related', id: 'gone', target: 'pages', via: 'field' as const }]
+    const found = await lines({ outcome: null, check: 'changed', overwrite: plan('skip', 'incomplete'), problems: { ...problems('skip'), broken } }, 'skip')
+    expect(found[0]).toBe(en['transfer.reason.changed'])
+  })
+
   it('takes a planned skip for the gaps as not imported', async () => {
     const skipped = (check: 'new' | 'changed', mode: 'skip' | 'overwrite') => lines({ outcome: null, check, overwrite: plan('skip', 'incomplete'), problems: problems('skip') }, mode)
     expect((await skipped('new', 'skip')).at(-1)).toBe(filled('transfer.entry.incompleteWillSkip', { places }))

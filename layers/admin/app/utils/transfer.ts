@@ -153,6 +153,25 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
   return lines
 }
 
+/** The reason the check's plan gives for an entry that an import with this choice leaves out, where the entry names none of its own; its empty fields have a line of their own. */
+export function plannedOut(item: TransferReportItem, choice: ImportOptions | undefined): string | null {
+  const plan = item.overwrite
+  if (item.outcome !== null || item.check === 'invalid' || plan === null || choice === undefined) return null
+  const overwrite = choice.conflictMode === 'overwrite'
+  if (item.check !== 'new' && !overwrite) return null
+  if (plan.action === 'skip') return plan.reason === 'incomplete' ? null : plan.reason
+  if (plan.action !== 'write' && plan.action !== 'replace') return null
+  const off = plan.requires.filter((option) => !choice[option])
+  const own = (option: (typeof off)[number]) => (option === 'includeBroken' ? item.problems.broken : item.problems.hiddenBlocks)?.length
+  return off.length === 0 || off.some(own) ? null : 'parent-not-imported'
+}
+
+function entryReasonText(found: string, item: TransferReportItem, t: Translate, areaLabel: string, unknown: string): string {
+  if (found === 'parent-not-imported' && item.area === 'content') return t(item.outcome === null ? 'transfer.parentNotImported.willSkip' : 'transfer.parentNotImported.skipped')
+  const reason = found === 'differs' ? 'changed' : found
+  return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
+}
+
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
 export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, choice?: ImportOptions): string {
   if (lostItsRun(item)) {
@@ -168,11 +187,12 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
   const matches = item.problems.matches?.length ?? 0
   if (matches > 1) return t('transfer.reason.matches', { n: matches })
-  const kept = item.outcome === null && !replacing && choice !== undefined && choice.conflictMode !== 'overwrite' && item.overwrite?.action === 'replace'
-  if (item.reason !== null && !(kept && item.reason === 'broken-reference')) {
-    const reason = item.reason === 'differs' ? 'changed' : item.reason
-    return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
-  }
+  const plan = item.overwrite
+  const stored = plan?.action === 'replace' || (plan?.action === 'skip' && plan.reason === 'incomplete' && item.check !== 'new')
+  const kept = item.outcome === null && !replacing && choice !== undefined && choice.conflictMode !== 'overwrite' && stored
+  const out = plannedOut(item, choice)
+  if (out !== null) return entryReasonText(out, item, t, areaLabel, unknown)
+  if (item.reason !== null && !(kept && item.reason === 'broken-reference')) return entryReasonText(item.reason, item, t, areaLabel, unknown)
   if (item.check === 'conflict') return t('transfer.reason.conflict')
   if (!kept && (item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
   if (kept || item.check === 'changed') return t('transfer.reason.changed')

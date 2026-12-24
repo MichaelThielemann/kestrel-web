@@ -4,7 +4,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
+import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileLinking, plannedOut, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, choice?: ImportOptions }>()
@@ -47,7 +47,7 @@ function incomplete(item: TransferReportItem): string | null {
 function hasReason(item: TransferReportItem): boolean {
   if (item.reason === 'incomplete' && incomplete(item) !== null) return false
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
-  if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item)) return true
+  if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item) || plannedOut(item, props.replacing ? undefined : props.choice) !== null) return true
   return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
 }
 
