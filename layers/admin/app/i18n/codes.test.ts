@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { imageFailureKeys } from '../utils/image-failures'
+import { MISSING_DATA_CAUSE_KEYS } from '../utils/render-failure'
 import { redirectRuleError } from '../utils/redirect-rule-errors'
 import { replicationNoteView } from '../utils/replication-notes'
 import { serverReasonKeys, type ReasonArea } from '../utils/server-reasons'
@@ -13,7 +14,10 @@ import { de } from './de'
 import { en } from './en'
 
 const scope = fileURLToPath(new URL('../../../../node_modules/@michaelthielemann/', import.meta.url))
+const packages = fileURLToPath(new URL('../../../../packages/', import.meta.url))
 const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRANSFER_LIMITS)\b/g
+const SOURCE_EXPORT = /export const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRANSFER_LIMITS)\b/g
+const NOT_SOURCE = /(^|\/)(node_modules|dist|template|__[a-z_]+__)\/|\.(d|test)\.ts$/
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
 const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported'])
 const refusalKeys = (code: string) => [
@@ -99,6 +103,10 @@ const wordings: Record<string, Wording> = {
     },
     belongs: (key) => key.startsWith('replication.notes.') && key !== 'replication.notes.unknown' && !key.startsWith('replication.notes.write-back-failed.fix.'),
   },
+  MISSING_DATA_CODES: {
+    keysOf: (code) => Object.entries(MISSING_DATA_CAUSE_KEYS).filter(([known]) => known === code).map(([, key]) => key),
+    belongs: (key) => key.startsWith('editorStatus.failure.noData'),
+  },
   REDIRECT_RULE_REASONS: {
     keysOf: (code) => {
       const keys = (['from', 'to', 'status', undefined] as const).flatMap((field) => [{ path: '/a' }, {}].map((path) => redirectRuleError((key) => key, { reason: code, ...(field === undefined ? {} : { field }), ...path })?.text))
@@ -115,9 +123,25 @@ function declarations(dir: string): { list: string, file: string }[] {
     .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(DECLARATION)].map((match) => ({ list: match[1]!, file: join(dir, file.replace(/\.d\.ts$/, '.js')) })))
 }
 
-const lists = readdirSync(scope)
-  .filter((name) => name === 'kestrel' || name.startsWith('kestrel-'))
-  .flatMap((name) => declarations(join(scope, name, 'dist')).map((found) => ({ name, ...found })))
+function sourceLists(dir: string): { list: string, file: string }[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.ts') && !NOT_SOURCE.test(file))
+    .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(SOURCE_EXPORT)].map((match) => ({ list: match[1]!, file: join(dir, file) })))
+}
+
+const own = readdirSync(packages).map((dir) => {
+  const manifest: unknown = JSON.parse(readFileSync(join(packages, dir, 'package.json'), 'utf8'))
+  const name = typeof manifest === 'object' && manifest !== null && 'name' in manifest ? String(manifest.name) : dir
+  return { name: name.replace('@michaelthielemann/', ''), dir: join(packages, dir) }
+})
+
+const installed = readdirSync(scope)
+  .filter((name) => (name === 'kestrel' || name.startsWith('kestrel-')) && !own.some((pkg) => pkg.name === name))
+
+const lists = [
+  ...installed.flatMap((name) => declarations(join(scope, name, 'dist')).map((found) => ({ name, ...found }))),
+  ...own.flatMap(({ name, dir }) => sourceLists(dir).map((found) => ({ name, ...found }))),
+]
 
 async function codesOf(list: string, file: string): Promise<string[]> {
   const exports: unknown = await import(/* @vite-ignore */ file)

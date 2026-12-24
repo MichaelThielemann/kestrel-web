@@ -1,4 +1,4 @@
-import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type MissingDataCode, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
@@ -95,7 +95,16 @@ export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | nu
   return reason ? reasonText(t, { step: 'delivery.output', details: { reason } }) : null
 }
 
-const isMissingData = ({ code }: FailedRequest): boolean => MISSING_DATA_CODES.some((known) => known === code)
+/** The cause the editor reads for each code of data the website does not deliver. */
+export const MISSING_DATA_CAUSE_KEYS: Readonly<Record<MissingDataCode, string>> = {
+  ERR_DATA_ROUTE: 'editorStatus.failure.noData',
+  ERR_DATA_COLLECTION: 'editorStatus.failure.noData',
+  ERR_DATA_LOCALE: 'editorStatus.failure.noDataLocale',
+}
+
+const missingDataCode = (code: string | undefined): MissingDataCode | undefined => MISSING_DATA_CODES.find((known) => known === code)
+
+const isMissingData = ({ code }: FailedRequest): boolean => missingDataCode(code) !== undefined
 
 const requestKey = ({ subject, name }: FailedRequest): string => (subject === COLLECTION_DATA && name !== undefined ? `${subject} ${name}` : subject)
 
@@ -128,9 +137,10 @@ function sourceText(t: Translate, entry: FailedEntry, options: FailureOptions): 
 }
 
 function requestText(t: Translate, entry: FailedEntry, request: FailedRequest, options: FailureOptions): FailureText {
-  if (!isMissingData(request)) return sourceText(t, entry, options)
+  const code = missingDataCode(request.code)
+  if (code === undefined) return sourceText(t, entry, options)
   return {
-    cause: t(request.code === 'ERR_DATA_LOCALE' ? 'editorStatus.failure.noDataLocale' : 'editorStatus.failure.noData'),
+    cause: t(MISSING_DATA_CAUSE_KEYS[code]),
     fix: t(options.log ? 'editorStatus.failure.fixCode' : 'editorStatus.failure.adminRepairs'),
   }
 }
