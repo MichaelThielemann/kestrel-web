@@ -908,7 +908,9 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   status against `workflow.draft`/`workflow.done`/`workflow.live`, `pages/admin/[collection]/[id].vue`
   writes `workflow.live`/`workflow.draft` from publish/unpublish, `actions/list.ts`'s `bulkSetStatus`
   takes `{ workflow, live }` and writes `{ [workflow.field]: live ? workflow.live : workflow.draft }`, and
-  `CollectionListTable.vue` reads the status cell from `workflow.field`. `utils/workflow-status.ts` turns a
+  `CollectionListTable.vue` reads the status cell from `workflow.field`. Its first column is the name the header
+  of the editor shows (`utils/record-title.ts`), whichever field holds it; `RecordName.vue` draws it there, in the
+  tree and in the trash. `utils/workflow-status.ts` turns a
   status value into the choice label of the status field in the admin language (the list column and the
   picker hints share it), and `useRecordOptions` marks every option whose record is not live with that name, a
   missing status counting as `workflow.draft`. `useRecordOptions` lists a collection newest first
@@ -1188,7 +1190,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     drops the parameter; an id the library no longer holds ends in a "File not found" toast, and a failed lookup in an error toast with the error id.
   - Trash. The path bar links to `/admin/media?trash=1` as "Trash (n)" for roles with `listMediaTrash`;
     `pages/admin/media.vue` then renders `MediaTrash.vue` instead of the library. It lists one page of
-    trashed items (`MediaTrashTable.vue`: name, folder, trashed on, when it is deleted for good) with the
+    trashed items (`MediaTrashTable.vue`: name, folder, trashed on, when it is deleted for good) under
+    `TrashBar.vue`, which holds the text and "Empty trash" here and in the trash of a collection, with the
     list selection (`useListSelection`) and the kit `BulkBar`: "Restore" runs at once and reports renamed
     and skipped items in a toast, and failed ones by file name with the error id of
     their request in an error toast that stays until it is dismissed, "Delete permanently" and "Empty trash" go through `MediaDeleteDialog.vue`,
@@ -1285,7 +1288,9 @@ Kit inventory:
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
-  shorter label with an accessible name that contains it, which a very narrow bar shows. When an action leaves the bar
+  shorter label with an accessible name that contains it, which the bar shows where the labels do not fit two
+  lines. What still does not fit goes into the "More actions" menu, from the last action to the second and the
+  destructive one at the end; padding and gaps stay the same at every width. When an action leaves the bar
   after it has run, focus moves to the next one that is not destructive, else to the clear button, and a held Enter
   presses a button of the bar once. The tooltips of a two-line bar open below it. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status

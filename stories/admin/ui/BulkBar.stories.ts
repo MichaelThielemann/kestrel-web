@@ -13,7 +13,7 @@ const meta = {
     template: `
       <BulkBar v-bind="args">
         <Button size="sm" variant="secondary">Veröffentlichen</Button>
-        <Button size="sm" variant="danger">In den Papierkorb</Button>
+        <Button size="sm" variant="danger">Löschen</Button>
       </BulkBar>`,
   }),
 } satisfies Meta<typeof BulkBar>;
@@ -58,7 +58,7 @@ export const LongText: Story = {
       <div style="max-width: 24rem">
         <BulkBar v-bind="args">
           <Button size="sm" variant="secondary">Veröffentlichen</Button>
-          <Button size="sm" variant="danger">In den Papierkorb</Button>
+          <Button size="sm" variant="danger">Löschen</Button>
         </BulkBar>
       </div>`,
   }),
