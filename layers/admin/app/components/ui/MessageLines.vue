@@ -42,8 +42,12 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
   }
 
   .ui-message-lines__place {
-    color: inherit;
+    color: var(--k-accent);
     text-decoration: underline;
+
+    &:hover {
+      color: var(--k-accent-hover);
+    }
   }
 
   .ui-message-lines__technical {

@@ -67,7 +67,8 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   await nextTick()
   const held: Element | undefined = cell
   const control = held && await rendered(() => held.querySelector<HTMLElement>(CONTROLS))
-  const target = held?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
+  const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const target = invalid ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
   if (!target) return
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))

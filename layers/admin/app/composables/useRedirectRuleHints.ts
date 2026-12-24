@@ -63,7 +63,16 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
     notes.value = { rules: answered.length === answers.length ? found : uncheckedNotes(deps.t, drafts, found) }
   }
 
-  const stop = watch(() => JSON.stringify(draftRules(rules())), () => {
+  function forgetChanged(now: string, was: string | undefined): void {
+    const after = boundaryCast<unknown[]>(JSON.parse(now), 'json')
+    const before = boundaryCast<unknown[]>(JSON.parse(was ?? '[]'), 'json')
+    if (!notes.value.rules) return
+    const kept = Object.entries(notes.value.rules).filter(([row]) => JSON.stringify(after[Number(row)]) === JSON.stringify(before[Number(row)]))
+    notes.value = { rules: Object.fromEntries(kept) }
+  }
+
+  const stop = watch(() => JSON.stringify(draftRules(rules())), (now, was) => {
+    forgetChanged(now, was)
     clearTimeout(timer)
     if (!available) return
     timer = setTimeout(() => { void load() }, DEBOUNCE_MS)

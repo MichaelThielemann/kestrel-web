@@ -334,6 +334,15 @@ function onMenu(action: string): void {
     &__error-icon {
       color: var(--k-danger-text);
     }
+    &__error-icon,
+    &__limit-icon,
+    &__error-dot {
+      margin-inline-start: auto;
+    }
+    &__kept ~ &__error-icon,
+    &__hidden ~ &__error-icon {
+      margin-inline-start: 0;
+    }
     &__limit-icon {
       flex-shrink: 0;
       color: var(--k-warning-text);

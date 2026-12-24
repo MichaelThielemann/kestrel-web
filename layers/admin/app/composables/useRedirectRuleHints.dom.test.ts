@@ -55,6 +55,20 @@ describe('useRedirectRuleHints', () => {
     expect(s.notes().value.rules?.[0]?.text).toBe('redirects.rule.coversPageExact')
   })
 
+  it('drops what it said about a rule as soon as that rule is changed', async () => {
+    vi.useFakeTimers()
+    const s = setup()
+    await s.probe()
+    s.rules.value = [{ from: '/about', to: '/x', status: '301' }]
+    await vi.advanceTimersByTimeAsync(700)
+    expect(s.notes().value.rules?.[0]).toBeDefined()
+
+    s.rules.value = [{ from: '/about', to: '/y', status: '301' }]
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(s.notes().value.rules?.[0]).toBeUndefined()
+  })
+
   it('asks nothing without the match pipeline', async () => {
     vi.useFakeTimers()
     const s = setup({ match: false })

@@ -60,4 +60,15 @@ describe('going to a place a notice names', () => {
 
     expect(document.activeElement).toBe(form.querySelector('input'))
   })
+
+  it('goes to the first refused field of a block where the place names only the block', async () => {
+    const form = document.createElement('form')
+    form.innerHTML = '<div class="block-fields" data-history-panel="b1"><h3 class="block-fields__title" tabindex="-1">Hero</h3><input><input aria-invalid="true"></div>'
+    document.body.append(form)
+    unmount.push(() => form.remove())
+
+    await goToPlace(form, '/body/0', { blocksField: 'body', values: { body: [{ id: 'b1' }] }, showBlock: () => {} })
+
+    expect(document.activeElement).toBe(form.querySelector('[aria-invalid="true"]'))
+  })
 })
