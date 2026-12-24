@@ -269,6 +269,34 @@ describe('CollectionEditor when a working copy could not be published', () => {
     expect(fixLine(wrapper)).toContain(en['workingCopy.applyPageChanged.fix'])
   })
 
+  it('drops the notice about an old view once the entry read in the background has the values on screen, and keeps the input', async () => {
+    const state = { gone: false, unread: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.unread) return record(state.gone ? { title: 'Copy title', updatedAt: 40 } : {})
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      copy: { method: 'GET', handler: () => (state.gone ? null : { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title' }, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }) },
+      apply: { method: 'POST', handler: (event) => {
+        Object.assign(state, { gone: true, unread: true })
+        setResponseStatus(event, 404)
+        return { error: 'no working copy', code: 'NOT_FOUND', retryable: false }
+      } },
+    })
+    await editor.applyWorkingCopy()
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.viewUnread']))
+    await wrapper.get('input[type=text]').setValue('Typed after the refusal')
+
+    state.unread = false
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(false)
+    expect(notice(wrapper)).not.toContain(en['workingCopy.viewUnread'])
+    expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Typed after the refusal')
+  })
+
   it('marks the language it published when the entry cannot be read back', async () => {
     const state = { applied: false }
     const { editor } = await mountCopy({

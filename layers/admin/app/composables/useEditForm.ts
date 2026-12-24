@@ -783,7 +783,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
     adopt: (updatedAt) => {
       loadedUpdatedAt.value = updatedAt
-      if (lastSeen?.updatedAt === updatedAt) workingCopy.commit(lastSeen.row)
+      if (lastSeen?.updatedAt !== updatedAt) return
+      workingCopy.commit(lastSeen.row)
+      unreadView.value = ''
     },
     reload: async () => {
       formError.value = ''
