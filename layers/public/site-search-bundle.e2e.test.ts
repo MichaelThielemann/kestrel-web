@@ -11,7 +11,7 @@ const PLAYGROUND = join(REPO_ROOT, "playground");
 const LIBRARY_MARKER = "MiniSearch: ";
 const BUILD_TIMEOUT_MS = 600_000;
 const SKIPPED = new Set(["node_modules", ".nuxt", ".output", "data"]);
-const SEARCHING = new Set(["Search.vue", "search-link.vue"]);
+const SEARCHING = new Set(["Search.vue", "search-link.vue", "TeamList.vue"]);
 
 function productionEnv(): NodeJS.ProcessEnv {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("VITEST") && name !== "TEST" && name !== "NODE_ENV"));

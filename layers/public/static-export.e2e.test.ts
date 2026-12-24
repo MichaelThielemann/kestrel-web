@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -310,6 +310,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
           KESTREL_DATA_DIR: join(workDir, "data"),
           KESTREL_MIGRATIONS: "apply",
           KESTREL_E2E_FAULT_FILE: join(workDir, "source-down"),
+          KESTREL_E2E_DATA_FAULT_FILE: join(workDir, "data-down"),
           KESTREL_PLAYGROUND_EVENTS_QUEUE: mode === "queue" ? "1" : "0",
         }),
       });
@@ -636,26 +637,25 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       }, 180_000);
 
       it("keeps a page whose collection data cannot be read, names the data, and exports the page once it can be read", async () => {
-        const file = join(siteRoot(), "_data", "team", "de.json");
+        const down = join(workDir ?? "", "data-down");
         const list: Json = { id: "l", type: "team-list", props: { heading: "LISTED" } };
         const id = await create("fault-data", [prose("a", "<p>BEFORE</p>"), list]);
         await until("the first export", () => html("/fault-data").includes("BEFORE") && html("/fault-data").includes("Ada Beispiel"));
         await settled(admin(), mode);
         const kept = html("/fault-data");
 
-        renameSync(file, `${file}.kept`);
-        mkdirSync(file);
+        writeFileSync(down, "");
         await change(id, { body: [prose("a", "<p>AFTER</p>"), list] });
         const { error } = await inState(id, "error");
         expect(renderFailureOf(String(error))).toEqual({ blocks: [], requests: ["data"], others: 0 });
-        expect(error).not.toContain(workDir);
+        expect(error).toContain('Request for data "team" failed: HTTP 503');
+        expect(error).not.toContain("SECRETKEY");
         expect(html("/fault-data")).toBe(kept);
         const shown = await (await fetch(`${base}/fault-data`)).text();
         expect(shown).toContain("AFTER");
-        expect(shown).not.toContain("EISDIR");
+        expect(shown).not.toContain("SECRETKEY");
 
-        rmSync(file, { recursive: true });
-        renameSync(`${file}.kept`, file);
+        rmSync(down);
         await change(id, { body: [prose("a", "<p>AGAIN</p>"), list] });
         await until("the export with the entries", () => html("/fault-data").includes("AGAIN") && html("/fault-data").includes("Ada Beispiel"));
         expect(await inState(id, "live")).toMatchObject({ error: null });
