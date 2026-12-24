@@ -675,7 +675,7 @@
   it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard
   confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. The preset refuses a collection whose status field or live state the revisions module's one `statusField` and `liveStatuses` do not match. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
 - The page history compares two versions and previews one. The details pane has a "Compare with" select (the editor or
-  any other version), "Show differences" opens a dialog with the changed fields and blocks, and "Preview this version"
+  any other version), "Differences" opens a dialog with the changed fields and blocks, and "Preview"
   shows the stored content as the website renders it, without touching the editor. Text and richtext differ word by
   word (added text underlined, removed text struck through, both read out by screen readers), the rows of a repeater
   are compared row by row, nested repeaters included, and a long unchanged stretch is folded.
@@ -710,7 +710,7 @@
   Without the file the output is unchanged. Creating or deleting the file needs a dev restart.
 - System → Events: when "Retry all" leaves failed deliveries out because their abandoned run is still going, a warning above
   the list says how many; a refused retry of one delivery names its event in the same warning, which clears on
-  "Refresh". The reason column shows an abandoned and a crashed delivery in the editor's language, mapped from the
+  "Reload". The reason column shows an abandoned and a crashed delivery in the editor's language, mapped from the
   `reason` of `events.listDead`.
 
 - The admin account menu lists the account's active sessions ("Active sessions") and ends one or all others. The preset
@@ -915,11 +915,11 @@
   for the step that makes an entry live or the first step, the others and the phone's steps in the menu, a step the
   server blocks disabled with its reason (written under the entry in the menu), a comment dialog (required where the transition requires it) and the saving
   of unsaved changes first. A schedulable transition can be planned for a date and time in the browser's time zone, with
-  the zone and the result in words, a confirmation before an existing plan is replaced, "Cancel schedule", and a
+  the zone and the result in words, a confirmation before an existing plan is replaced, "Unschedule", and a
   schedule that was not carried out shown as a warning with its reason and a "Remove" button. The bulk publish and
   take-back of the list offer every step the selection supports, with one comment for the batch where the step asks for
   one, and count only the entries the step can change. A clock marker in the list shows an entry with a planned or missed
-  schedule. The version drawer gets a "Status history" tab with who took which step
+  schedule. The version dialog gets a "Status" tab with who took which step
   when, the comment and "Schedule" for a scheduled run, the author of a scheduled revision reads "Schedule", and the
   delete dialogs say that history and schedules go with the entry and that a live translation is taken offline first.
   New playground switches `KESTREL_PLAYGROUND_WORKFLOW=1` and, for the `review` template with a `review` status, `=review`. `create-kestrel` offers the feature and then gives the
@@ -1225,7 +1225,7 @@
   the unscoped step with `preset/transfer-unscoped-step`. The routes emit `transfer.started`, `transfer.confirmed`
   and `transfer.cancelled`, which the `audit` feature records, and the `auditFinishedTransfers` pipeline records
   `transfer.finished` with the user who started the job.
-  - The admin's System area has an **Import and export** tab for an account with either right. Export picks the
+  - The admin's System area has an **Import/Export** tab for an account with either right. Export picks the
     collections, the media library, the users and the languages, can leave hidden blocks out where the server says the
     choice allows it, shows its progress and
     downloads the file in parts. Import uploads a file in parts with its progress, says what it holds, checks it as a
@@ -1644,6 +1644,15 @@
 
 ### Changed
 
+- The labels, notices and hints of the admin are shorter in German and English: a button names its object only where
+  nothing next to it does ("Restore" instead of "Restore this version", "Use" instead of "Use selected"), and actions
+  that delete or discard keep it ("Discard working copy"). Where the visible text got shorter than the action needs, the
+  accessible name says the rest and starts with the visible text. One word stands for one thing: "Versionen" /
+  "versions" for the version history, "Block" / "block" for a content block, "defekt" for a broken link, "Ausschnitt"
+  for a crop, "Event" for an event, "Status" for the workflow column of a list, "Mehr anzeigen" / "Show more" for
+  loading more, "Retry" and "Language" in English.
+- Explanations that stood permanently in the version dialog, the restore panel, the trash, the import and export panels
+  and the start-up warnings of the Insights sit behind an "i" button. What can lose content stays visible.
 - The dialog of a workflow step of the admin's own words asks like publishing and withdrawing do ("Approve 2
   entries?"). Closing a workflow dialog that holds a typed comment or a chosen time asks first.
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and
@@ -2765,8 +2774,7 @@
 - The list footer counts the search hits while a search is active ("Page 1 of 1 · 2 matches") instead of the
   entries of the whole collection.
 - The status column of the page tree is headed "Live" when it shows whether a page is published and with the list's
-  workflow word when it shows the workflow state; the list names that column "Editing status" ("Bearbeitungsstand")
-  instead of "Status".
+  workflow word when it shows the workflow state.
 - Counts in admin messages use a singular and a plural form in German and English ("1 Datei gelöscht", "3 Dateien
   gelöscht") instead of endings in brackets such as "file(s)".
 - A loading plain or icon button dims text placed directly in its slot, and the focus ring of a loading filled button
@@ -3348,7 +3356,7 @@
   unknown key.
 - Admin strings, counts and labels: `list.untitled`, `editor.untitled` and `seo.untitled` are gone; one
   `common.untitled` serves the page tree, the list, the SEO preview, the editor heading and the reference lists.
-  `list.col.status` became `list.col.workflow` (now "Editing status" / "Bearbeitungsstand"), and the page tree's
+  `list.col.status` became `list.col.workflow`, and the page tree's
   status column uses the new `tree.col.live` where it shows whether a page is published. `images.orphaned` became
   `images.orphanedSummary` and `images.retryFailedDone` became `images.retryFailedQueued`; both take whole phrases
   (built from `images.orphanedSizes_one` / `_other`, `images.variantFiles_one` / `_other`, `images.variantCount_one` /
@@ -3362,6 +3370,15 @@
   for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
   `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
   `images.retryFailedDone` no longer takes effect.
+- Admin strings, shorter wording: no key of an earlier release was renamed or removed for it, and an override in
+  `shared/admin-i18n.ts` still applies, but some texts moved to a key of their own. The dialogs keep `users.edit`,
+  `paths.rebuild`, `images.retryFailed` and `replication.restoreToTime`; the row menu, the two panel buttons and the
+  field read `users.editShort`, `paths.rebuildShort`, `images.retryFailedShort` and `replication.restoreToTimeShort`. An
+  override of one of the four that should also change the short place sets both keys. The accessible names of shortened
+  buttons are new keys that start with the visible text, so an override of the button text changes them too:
+  `revisions.labelSave` with `revisions.labelSaveLabel`, and `blocks.pasteFromClipboard` with
+  `blocks.pasteFromClipboardLabel`, which takes the button text as `{action}`.
+  `insights.bootWarnings.help` holds the examples that were part of `insights.bootWarnings.hint`.
 - Check every role that saves a translated collection: removing a translation now needs `<name>.delete`.
   `kestrel upgrade check` lists the roles that grant `<name>.write` without it. Grant `<name>.delete` to a role whose
   accounts should keep removing translations, knowing that it also deletes whole entries. The other way round, a
