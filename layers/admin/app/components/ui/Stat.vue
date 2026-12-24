@@ -148,10 +148,10 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
     }
 
     &__ghost {
-      visibility: hidden;
+      opacity: 0;
 
       &::before {
-        content: attr(data-text);
+        content: attr(data-text) / '';
       }
 
       &--link {
