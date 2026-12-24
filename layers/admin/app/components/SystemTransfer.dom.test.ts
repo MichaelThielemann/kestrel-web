@@ -1,3 +1,4 @@
+import { boundaryCast } from '#kestrel/cast'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -44,6 +45,11 @@ function job(changes: Partial<TransferJob>): TransferJob {
 
 function item(entry: number, changes: Partial<TransferReportItem>): TransferReportItem {
   return { entry, area: 'content', collection: 'pages', locale: 'en', label: `Page ${entry}`, check: 'new', outcome: null, reason: null, failure: null, notes: [], problems: {}, attempts: 0, passes: ['check'], sourceId: null, targetId: null, overwrite: null, ...changes }
+}
+
+function brokenCounts(skipped: number, skippedOverwrite: number): TransferJob['broken'] {
+  const counts = { skipped, skippedOverwrite }
+  return boundaryCast<TransferJob['broken']>({ total: counts, areas: skippedOverwrite > 0 ? { 'content.pages': counts } : {} }, 'json')
 }
 
 const unregisterAll: (() => void)[] = []
@@ -346,6 +352,14 @@ describe('SystemTransfer overwrite and stop', () => {
     wrapper.unmount()
   })
 
+  it('counts the entries with broken links by the chosen conflict mode', async () => {
+    const wrapper = await checked(job({ broken: brokenCounts(0, 2) }), [item(1, {})])
+    expect(wrapper.text()).not.toContain(en['transfer.checked.includeBroken'])
+    await choose(wrapper, 'overwrite')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.checked.includeBroken']))
+    wrapper.unmount()
+  })
+
   it('blocks a stop only when the server says so and names how many entries block it', async () => {
     const free = await checked(job({ summary: { 'content.pages': { new: 1, changed: 2 } }, blocking: 0, stopBlocked: false }), [item(1, {})])
     await choose(free, 'stop')
@@ -526,13 +540,13 @@ describe('SystemTransfer offers what the server says', () => {
   }
 
   it('offers to import entries with broken links from the count of the check, not from the entries it lists', async () => {
-    const beyond = await opened(job({ broken: { total: 3, areas: { 'content.pages': 3 } } }), [item(1, {})])
+    const beyond = await opened(job({ broken: brokenCounts(3, 3) }), [item(1, {})])
     await vi.waitFor(() => expect(beyond.text()).toContain(en['transfer.checked.import']))
     expect(beyond.text()).toContain(en['transfer.checked.includeBroken'])
     beyond.unmount()
     reset()
 
-    const none = await opened(job({ broken: { total: 0, areas: {} } }), [item(1, { problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } })])
+    const none = await opened(job({ broken: brokenCounts(0, 0) }), [item(1, { problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } })])
     await vi.waitFor(() => expect(none.text()).toContain(en['transfer.checked.import']))
     expect(none.text()).not.toContain(en['transfer.checked.includeBroken'])
     none.unmount()

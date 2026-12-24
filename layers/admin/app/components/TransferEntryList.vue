@@ -29,7 +29,7 @@ function title(item: TransferReportItem): string {
 
 function reasonOf(item: TransferReportItem): string {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
-  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing)
+  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing, props.conflictMode)
 }
 
 function statusName(item: TransferReportItem, value: string): string {

@@ -121,6 +121,12 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await lines({ outcome: 'created', notes: [note], problems: {} })).toEqual([filled('transfer.note.incomplete', { value: 'published', written: 'draft' })])
   })
 
+  it('gives broken links as the reason only where the chosen conflict mode would replace the entry', async () => {
+    const found = async (mode: 'skip' | 'overwrite') => (await lines({ outcome: null, check: 'changed', reason: null, problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }, mode))[0]
+    expect(await found('overwrite')).toBe(en['transfer.reason.broken-reference'])
+    expect(await found('skip')).toBe(en['transfer.reason.changed'])
+  })
+
   it('says as which state it was imported instead of the one in the file', async () => {
     const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
     expect(await lines({ outcome: 'created', notes: [note], problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteImported', { value: 'published', written: 'draft', places })])

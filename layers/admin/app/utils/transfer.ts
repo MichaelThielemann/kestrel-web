@@ -98,6 +98,9 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
   return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
 }
 
+const leftAlone = (item: TransferReportItem, conflictMode: TransferConflictMode | undefined): boolean =>
+  item.outcome === null && conflictMode !== undefined && conflictMode !== 'overwrite' && (item.check === 'changed' || item.check === 'conflict')
+
 /** The line of an entry whose file leaves required fields of live content empty, naming the places; null when the report says nothing to add. `stateName` words a stored state value. */
 export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string, conflictMode: TransferConflictMode | undefined): string | null {
   const found = item.problems.incomplete
@@ -105,8 +108,7 @@ export function incompleteLine(item: TransferReportItem, t: Translate, lang: str
   const places = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t, item.locale ?? undefined)
   const skips = found.action === 'skip'
   if (item.outcome === null) {
-    const left = conflictMode !== undefined && conflictMode !== 'overwrite' && (item.check === 'changed' || item.check === 'conflict')
-    if (left) return t(skips ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })
+    if (leftAlone(item, conflictMode)) return t(skips ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })
     return t(skips ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
   }
   if (item.outcome === 'skipped' && item.reason === 'incomplete') return t(item.check === 'new' ? 'transfer.entry.incompleteSkipped' : 'transfer.entry.incompleteSkippedKept', { places })
@@ -129,7 +131,7 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 }
 
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
-export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false): string {
+export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, conflictMode?: TransferConflictMode): string {
   if (lostItsRun(item)) {
     if (item.outcome === null) return t('transfer.reason.no-outcome.check')
     return t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome' : 'transfer.reason.no-outcome')
@@ -143,6 +145,8 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
   const matches = item.problems.matches?.length ?? 0
   if (matches > 1) return t('transfer.reason.matches', { n: matches })
+  const brokenOnly = item.reason === null || item.reason === 'broken-reference'
+  if (brokenOnly && item.check === 'changed' && leftAlone(item, replacing ? 'overwrite' : conflictMode) && (item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.changed')
   if (item.reason !== null) {
     const reason = item.reason === 'differs' ? 'changed' : item.reason
     return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
