@@ -3375,9 +3375,8 @@
   `paths.rebuild`, `images.retryFailed` and `replication.restoreToTime`; the row menu, the two panel buttons and the
   field read `users.editShort`, `paths.rebuildShort`, `images.retryFailedShort` and `replication.restoreToTimeShort`. An
   override of one of the four that should also change the short place sets both keys. The accessible names of shortened
-  buttons are new keys that start with the visible text, so an override of the button text changes them too:
-  `revisions.labelSave` with `revisions.labelSaveLabel`, and `blocks.pasteFromClipboard` with
-  `blocks.pasteFromClipboardLabel`, which takes the button text as `{action}`.
+  buttons are new keys and start with the visible text: an override of `revisions.labelSave` also sets
+  `revisions.labelSaveLabel`, while `blocks.pasteFromClipboardLabel` takes the button text as `{action}` and follows it.
   `insights.bootWarnings.help` holds the examples that were part of `insights.bootWarnings.hint`.
 - Check every role that saves a translated collection: removing a translation now needs `<name>.delete`.
   `kestrel upgrade check` lists the roles that grant `<name>.write` without it. Grant `<name>.delete` to a role whose
