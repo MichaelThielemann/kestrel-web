@@ -25,9 +25,10 @@ describe('userRowMenu', () => {
     expect(items.map((i) => i.value)).toEqual(['edit', 'toggle'])
   })
 
-  it('offers delete with it', () => {
+  it('offers delete with it, named like the delete entry of every other list', () => {
     const items = userRowMenu(user, { self: false, capabilities: resolverWith(['updateUser', 'deactivateUser', 'deleteUser']), t })
     expect(items.map((i) => i.value)).toEqual(['edit', 'toggle', 'delete'])
+    expect(items.at(-1)?.label).toBe('common.delete')
   })
 
   it('disables delete and deactivate for the caller\'s own row', () => {

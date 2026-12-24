@@ -25,7 +25,7 @@ export function userRowMenu(user: User, ctx: UserRowMenuContext): UserRowMenuIte
     items.push({ value: 'resetFactor', label: ctx.secondFactor ? ctx.t('users.resetSecondFactor') : ctx.t('users.issueEnrollmentCode'), disabled: ctx.self })
   }
   if (ctx.capabilities.has('deleteUser')) {
-    items.push({ value: 'delete', label: ctx.t('users.delete'), danger: true, disabled: ctx.self })
+    items.push({ value: 'delete', label: ctx.t('common.delete'), danger: true, disabled: ctx.self })
   }
   return items
 }
