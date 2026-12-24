@@ -74,7 +74,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     </div>
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="collection-trash__retry" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton>
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiLoadingText v-else-if="loading && !items.length" class="collection-trash__loading">{{ t('trash.loading') }}</KestrelUiLoadingText>
     <KestrelUiEmptyState v-else-if="!items.length" icon="trash" :title="t('trash.empty')" />
@@ -119,7 +119,6 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 .collection-trash__bar {
   @include mixins.list-bar;
 }
-.collection-trash__retry { margin-inline-start: var(--k-space-8); }
 .collection-trash__loading {
   padding: var(--k-space-12) var(--k-space-10);
 }

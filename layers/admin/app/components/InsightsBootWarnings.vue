@@ -62,6 +62,10 @@ function keyOf(warning: InsightsBootWarning): string {
       color: var(--k-text);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
+
+      .ui-icon {
+        color: var(--k-warning-icon);
+      }
     }
 
     &__scroll {

@@ -45,6 +45,11 @@ const sources: Source[] = readdirSync(APP, { recursive: true, encoding: 'utf8' }
 
 const outsideKit = sources.filter((source) => !kit(source.name))
 
+const scripts: Source[] = readdirSync(APP, { recursive: true, encoding: 'utf8' })
+  .map((name) => name.replaceAll('\\', '/'))
+  .filter((name) => name.endsWith('.ts') && !/\.(test|d)\.ts$/.test(name) && !kit(name))
+  .map((name) => ({ name, source: readFileSync(join(APP, name), 'utf8') }))
+
 function elements(source: string): Node[] {
   const found: Node[] = []
   const visit = (node: Node): void => {
@@ -55,6 +60,8 @@ function elements(source: string): Node[] {
   if (ast) visit(boundaryCast<Node>(ast, 'json'))
   return found
 }
+
+const descendants = (node: Node): Node[] => (node.children ?? []).flatMap((child) => [...(child.type === ELEMENT ? [child] : []), ...descendants(child)])
 
 const TEXT_TAGS = ['span', 'strong', 'em', 'p']
 
@@ -140,17 +147,26 @@ function showsDash(element: Node): boolean {
     || (element.props ?? []).some((prop) => (prop.type === ATTRIBUTE && prop.value?.content === '—') || (prop.type === DIRECTIVE && DASH_STRING.test(prop.exp?.content ?? '')))
 }
 
-function scriptDashes(source: string): string[] {
-  const { script, scriptSetup } = parse(source).descriptor
+function codeDashes(code: string): string[] {
   let declared = 'script'
-  return [script?.content ?? '', scriptSetup?.content ?? ''].join('\n').split('\n').flatMap((line) => {
+  return code.split('\n').flatMap((line) => {
     declared = /^(?:export\s+)?(?:async\s+)?(?:function|const|let)\s+(\w+)/.exec(line)?.[1] ?? declared
     return DASH_STRING.test(line.replace(/\/\/.*$/, '')) ? [declared] : []
   })
 }
 
+function scriptDashes(source: string): string[] {
+  const { script, scriptSetup } = parse(source).descriptor
+  return codeDashes([script?.content ?? '', scriptSetup?.content ?? ''].join('\n'))
+}
+
 function dashesByHand(source: string): string[] {
   return [...elements(source).filter(showsDash).map(named), ...scriptDashes(source)]
+}
+
+function retryPlacedByHand(source: string): string[] {
+  return elements(source).filter((element) => element.tag === 'KestrelUiAlert')
+    .flatMap((alert) => descendants(alert).filter((element) => /__retry(?![\w-])/.test(attribute(element, 'class'))).map(named))
 }
 
 function selectionCountByHand(source: string): boolean {
@@ -262,8 +278,6 @@ const DASH_EXCEPTIONS: Exception[] = [
   { file: 'components/SystemReplication.vue', name: 'relative', reason: 'the figure of a stat tile and a time inside a sentence' },
   { file: 'components/SystemReplication.vue', name: 'absoluteWithZone', reason: 'a time inside a sentence' },
   { file: 'components/SystemReplication.vue', name: 'KestrelUiStat', reason: 'the figure of a stat tile, set in the size of the tile' },
-  { file: 'components/MediaViewer.vue', name: 'uploaded', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
-  { file: 'components/MediaViewer.vue', name: 'dimensions', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
 ]
 
 const NOTE_EXCEPTIONS: Exception[] = [
@@ -281,7 +295,10 @@ const NOTE_EXCEPTIONS: Exception[] = [
 
 const withNoteLine: Found[] = outsideKit.flatMap((source) => noteLinesByHand(source.source).map((name) => ({ file: source.name, name })))
 
-const withDash: Found[] = outsideKit.flatMap((source) => dashesByHand(source.source).map((name) => ({ file: source.name, name })))
+const withDash: Found[] = [
+  ...outsideKit.flatMap((source) => dashesByHand(source.source).map((name) => ({ file: source.name, name }))),
+  ...scripts.flatMap((source) => codeDashes(source.source).map((name) => ({ file: source.name, name }))),
+]
 
 function subjectOf(selector: string): string {
   const subject = selector.replace(/:(deep|where)\(([^)]*)\)$/, '$2').split(/\s*[\s>+~]\s*/).at(-1) ?? ''
@@ -337,6 +354,10 @@ describe('copies of kit parts in the admin', () => {
 
   it('writes a line with the icon of its tone as the note line', () => {
     expect(offenders(withNoteLine, NOTE_EXCEPTIONS)).toEqual([])
+  })
+
+  it('places a retry button of an alert box through its actions slot, not by a class of its own', () => {
+    expect(outsideKit.flatMap((source) => retryPlacedByHand(source.source).map((name) => `${source.name} ${name}`))).toEqual([])
   })
 
   it('writes how many are selected as the selection count', () => {
@@ -406,6 +427,16 @@ describe('copies of kit parts in the admin', () => {
     expect(noteLinesByHand('<template><p><KestrelUiIcon name="info" /></p></template>')).toEqual([])
     expect(selectionCountByHand('<template><span>{{ countMessage(t, \'selection.count\', n) }}</span></template>')).toBe(true)
     expect(selectionCountByHand('<template><KestrelUiSelectionCount>{{ countMessage(t, \'selection.count\', n) }}</KestrelUiSelectionCount></template>')).toBe(false)
+  })
+
+  it('finds a retry button or its wrapper placed by hand in an alert box, and none outside', () => {
+    expect(retryPlacedByHand('<template><KestrelUiAlert><div class="a__retry"><KestrelUiButton /></div></KestrelUiAlert></template>')).toEqual(['.a__retry'])
+    expect(retryPlacedByHand('<template><KestrelUiAlert><template #actions><KestrelUiButton class="b__retry" /></template></KestrelUiAlert></template>')).toEqual(['.b__retry'])
+    expect(retryPlacedByHand('<template><p class="a__retry" /><KestrelUiAlert><template #actions><KestrelUiButton /></template></KestrelUiAlert></template>')).toEqual([])
+  })
+
+  it('reads a dash in a script file by the name that declares it', () => {
+    expect(codeDashes("export function at(n: number | null): string {\n  return n === null ? '—' : String(n)\n}")).toEqual(['at'])
   })
 
   it('takes only a text or string that is exactly the dash for a missing value', () => {

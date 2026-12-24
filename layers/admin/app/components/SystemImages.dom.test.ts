@@ -200,7 +200,7 @@ describe('SystemImages retry of failed variants', () => {
     await vi.advanceTimersByTimeAsync(6000)
     await vi.waitFor(() => expect(calls.status).toBeGreaterThanOrEqual(3))
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
-    const retry = wrapper.get('[data-test="images-retry"]')
+    const retry = wrapper.get('.ui-alert__actions [data-test="images-retry"]')
     expect(retry.text()).toBe(en['common.retry'])
     answering.on = true
     await retry.trigger('click')

@@ -194,7 +194,7 @@ function clear() {
         :aria-required="required || undefined"
       >
         <span class="ui-datepicker__segments">
-          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span>
           <template v-else>
             <DatePickerInput
               v-for="item in segments"

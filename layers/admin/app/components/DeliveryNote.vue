@@ -8,7 +8,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 withDefaults(defineProps<{
   tone: 'failed' | 'info'
   text: string
-  cause?: string
+  cause?: string | null
   fix?: string
   server?: string
   failure?: RenderFailureView
@@ -25,7 +25,7 @@ const { t } = useT()
       <KestrelUiIcon :name="tone === 'failed' ? 'circle-x' : 'info'" :size="16" />
       <div class="delivery-note__text">
         <p>{{ text }} <slot /></p>
-        <KestrelUiFailureLines v-if="cause || fix || server" :cause="cause" :fix="fix" :server="server" />
+        <KestrelUiFailureLines v-if="cause || cause === null || fix || server" :cause="cause" :fix="fix" :server="server" />
         <RenderFailureList v-if="failure" :failure="failure" />
       </div>
     </div>

@@ -282,7 +282,7 @@ function returnFocus(event: Event) {
             @update:model-value="(v: DateValue | undefined) => onField(end, v)"
           >
             <span class="ui-datepicker__segments">
-              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('datePicker.empty') }}</span></span>
+              <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span>
               <template v-else>
                 <DateFieldInput v-for="item in segments" :key="item.part" :part="item.part" v-bind="segmentNames(item.part, item.value, t)" class="ui-datepicker__segment">{{ segmentText(item.part, item.value) }}</DateFieldInput>
               </template>

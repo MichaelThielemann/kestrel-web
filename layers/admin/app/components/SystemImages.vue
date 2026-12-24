@@ -192,7 +192,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     <KestrelUiPanel v-if="loadError" :title="t('images.title')">
       <KestrelUiAlert variant="error">
         <KestrelUiMessageLines :text="loadError" />
-        <div class="images__retry"><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="images-retry" @click="reload">{{ t('common.retry') }}</KestrelUiButton></div>
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="images-retry" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
     </KestrelUiPanel>
 
@@ -297,8 +297,6 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     min-height: 0;
     overflow: hidden auto;
     flex: 1 1 auto;
-
-    &__retry { margin-block-start: var(--k-space-6); }
 
     &__notes {
       display: flex;

@@ -295,7 +295,7 @@ describe('KestrelUiDateRangePicker states', () => {
     const empty = wrapper.findAll('.ui-datepicker__segment--empty')
     expect(empty).toHaveLength(1)
     expect(empty[0]!.get('[aria-hidden="true"]').text()).toBe('—')
-    expect(empty[0]!.get('.ui-datepicker__empty-text').text()).toBe('empty')
+    expect(empty[0]!.get('.ui-datepicker__empty-text').text()).toBe('no value')
     expect(wrapper.findAll('.ui-datepicker__trigger')).toHaveLength(1)
   })
 

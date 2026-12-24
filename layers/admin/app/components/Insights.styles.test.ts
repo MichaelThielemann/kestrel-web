@@ -28,4 +28,8 @@ describe('the muted texts of the insights pages', () => {
     expect(meta).toContain('font-size: var(--k-text-sm)')
     expect(meta).not.toContain('flex-direction')
   })
+
+  it('draws the icon of the boot warnings in the warning colour', () => {
+    expect(declarations(compiled('InsightsBootWarnings'), '.insights-warnings__summary-label .ui-icon')).toContain('color: var(--k-warning-icon)')
+  })
 })

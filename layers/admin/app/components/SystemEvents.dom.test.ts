@@ -356,7 +356,7 @@ describe('SystemEvents', () => {
 
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
     expect(wrapper.find('.ui-alert--error').exists()).toBe(true)
-    const retry = wrapper.get('[data-test="events-retry"]')
+    const retry = wrapper.get('.ui-alert__actions [data-test="events-retry"]')
     expect(retry.text()).toBe(en['common.retry'])
     answering.on = true
     await retry.trigger('click')

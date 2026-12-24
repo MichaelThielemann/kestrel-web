@@ -25,4 +25,10 @@ describe('FailureLines', () => {
     expect(wrapper.find('.ui-failure-lines__cause').exists()).toBe(false)
     expect(wrapper.find('details').exists()).toBe(false)
   })
+
+  it('draws the dash of a missing value for a cause that is not known', async () => {
+    const wrapper = await mountSuspended(FailureLines, { props: { cause: null } })
+
+    expect(wrapper.get('.ui-failure-lines__cause .ui-empty-text').get('[aria-hidden="true"]').text()).toBe('—')
+  })
 })

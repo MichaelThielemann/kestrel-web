@@ -27,7 +27,7 @@ const shownName = computed(() => props.item?.filename ?? props.trashedName ?? t(
 const meta = computed(() => {
   const item = props.item
   if (!item) return ''
-  const kind = item.width != null && item.height != null && item.contentType.startsWith('image/') ? dimensionsLabel(item) : typeLabel(item, t('media.typeFile'))
+  const kind = item.width != null && item.height != null && item.contentType.startsWith('image/') ? dimensionsLabel(item) ?? typeLabel(item, t('media.typeFile')) : typeLabel(item, t('media.typeFile'))
   return `${kind} · ${formatSize(item.size)}`
 })
 const altMissing = computed(() => props.item !== null && props.item.contentType.startsWith('image/') && !(props.item.alt ?? '').trim())

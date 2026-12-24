@@ -16,10 +16,10 @@ describe('KestrelUiEmptyText', () => {
     return copy.textContent.trim()
   }
 
-  it.each([undefined, null, '', '—'])('draws the muted dash for a missing value and says that it is not set (%j)', async (value) => {
+  it.each([undefined, null, '', '—'])('draws the muted dash for a missing value and says that there is no value (%j)', async (value) => {
     const wrapper = await mountSuspended(EmptyText, { props: { as: 'span', value } })
     expect(wrapper.get('span.ui-empty-text').get('[aria-hidden="true"]').text()).toBe('—')
-    expect(spoken(wrapper.get('.ui-empty-text').element)).toBe('not set')
+    expect(spoken(wrapper.get('.ui-empty-text').element)).toBe('no value')
   })
 
   it('says other words for the dash where the caller knows why it is missing', async () => {

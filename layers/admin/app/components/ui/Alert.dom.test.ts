@@ -35,4 +35,17 @@ describe('KestrelUiAlert', () => {
     expect(wrapper.get('.ui-alert__title').text()).toBe('Heads up')
     expect(wrapper.get('.ui-alert__body').text()).toBe('Body text')
   })
+
+  it('sets what can be done about it below the text, in one place for every box', async () => {
+    const wrapper = await mountSuspended(Alert, { props: { variant: 'error' }, slots: { default: 'It failed', actions: '<button>Retry</button>' } })
+
+    expect(wrapper.get('.ui-alert__actions button').text()).toBe('Retry')
+    expect(wrapper.get('.ui-alert__body').text()).toBe('It failed')
+  })
+
+  it('has no row of actions without any', async () => {
+    const wrapper = await mountSuspended(Alert, { slots: { default: 'Text' } })
+
+    expect(wrapper.find('.ui-alert__actions').exists()).toBe(false)
+  })
 })

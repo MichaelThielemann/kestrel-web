@@ -58,7 +58,7 @@ function onReplaced(item: MediaItem) {
 const ext = computed(() => (props.file ? typeLabel(props.file, t('media.typeFile')) : ''))
 const uploaded = computed(() => {
   const c = props.file?.createdAt
-  return c ? formatDateTime(c) : '—'
+  return c ? formatDateTime(c) : null
 })
 const updated = computed(() => {
   const { createdAt, updatedAt } = props.file ?? {}
@@ -66,7 +66,7 @@ const updated = computed(() => {
   const changed = formatDateTime(updatedAt)
   return changed === formatDateTime(createdAt) ? null : changed
 })
-const dimensions = computed(() => (props.file ? dimensionsLabel(props.file) : '—'))
+const dimensions = computed(() => (props.file ? dimensionsLabel(props.file) : null))
 
 const localeOptions = computed(() => locales.value.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
 const origin = ref<ProvenanceOrigin>('human')
@@ -246,9 +246,9 @@ function save() {
         <KestrelUiFactList class="media-viewer__info" values="end">
           <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
           <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
-          <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensions }}</dd></div>
+          <div><dt>{{ t('media.colDimensions') }}</dt><dd><KestrelUiEmptyText as="span" :value="dimensions" /></dd></div>
           <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd></div>
-          <div><dt>{{ t('mediaViewer.uploaded') }}</dt><dd>{{ uploaded }}</dd></div>
+          <div><dt>{{ t('mediaViewer.uploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
           <div v-if="updated" data-test="viewer-updated"><dt>{{ t('mediaViewer.updated') }}</dt><dd>{{ updated }}</dd></div>
         </KestrelUiFactList>
         <KestrelMediaUsageSection :file-id="file.id" :open="open" />

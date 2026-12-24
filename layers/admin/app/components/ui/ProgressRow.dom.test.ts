@@ -152,4 +152,17 @@ describe('KestrelUiProgressRow title without hover', () => {
     expect(wrapper.get('.ui-progress-row__main .ui-progress-row__details .extra').text()).toBe('Used on')
     expect(wrapper.classes()).toContain('ui-progress-row--truncate')
   })
+
+  it.each(['warning', 'danger'] as const)('writes a %s reason as plain words where the status already carries the icon', async (tone) => {
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'It could not be restored', tone, status: { text: 'Not restored', icon: 'triangle-alert' } } })
+
+    expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
+    expect(wrapper.get('.ui-progress-row__message').find('.ui-icon').exists()).toBe(false)
+  })
+
+  it('counts a status given by the slot as a status', async () => {
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'No connection', tone: 'danger' }, slots: { status: () => h('span', 'Failed') } })
+
+    expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
+  })
 })

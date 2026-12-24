@@ -1260,7 +1260,8 @@ Kit inventory:
   `single` and `multiple` as radios and checkboxes, `toggle` makes switches of the entries that carry `checked` and
   closes after a choice. An entry may carry an `icon`.
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
-  full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
+  full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body. The `actions`
+  slot holds what can be done about the message, below its text.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number, in the danger tone or, with `tone="accent"`, in the accent tint for a count that is no failure; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,
@@ -1381,7 +1382,8 @@ Kit inventory:
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
 - `Disclosure.vue` — a native `details` with a chevron before the `summary` slot; `label` names the summary for
   assistive technology where its text repeats. The content sits in a box, or without one with `plain`.
-- `FailureLines.vue` — one failure in three parts: the cause in the text colour, the fix as a "Fix" line (`FixLine.vue`) and, folded, the English message of the server (`ServerMessage.vue`). The font size is the one of its container.
+- `FailureLines.vue` — one failure in three parts: the cause in the text colour, the fix as a "Fix" line (`FixLine.vue`) and, folded, the English message of the server (`ServerMessage.vue`). A `cause` of `null` is one that is not known and
+  is drawn as the dash of a missing value. The font size is the one of its container.
 - `CopyBox.vue` — a text of the server or a technical detail in a box with a button that copies it.
 - `FactList.vue` — a `dl` of labels and values in two columns; each pair is a `div` with `dt` and `dd`.
   `values="end"` aligns the values to the end, `labels="secondary"` gives the labels the stronger text colour a
@@ -1416,7 +1418,8 @@ Kit inventory:
   `Alert.vue` with `variant="error"`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
   a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
-  `status` slot), a message line and an `actions` slot. A
+  `status` slot), a message line and an `actions` slot. The message of a warned or
+  failed row without a status is a note line. A
   row narrower than 28rem puts the status below the title and wraps the title instead of cutting it off;
   in a wider row a title cut off with an ellipsis joins the tab order (measured by `useOverflowing()`), so
   its tooltip with the full name opens on keyboard focus too. `truncate` keeps the title on one line, cut with

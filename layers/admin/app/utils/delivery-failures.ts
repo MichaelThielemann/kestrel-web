@@ -13,7 +13,7 @@ export interface DeliveryNote {
   key: string
   tone: 'failed' | 'info'
   text: string
-  cause?: string
+  cause?: string | null
   fix?: string
   /** The server's own English text about the cause, for who may manage the system. */
   server?: string

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { apiErrorDisplay } from './api-failure'
-import { holdSystemManager, readerFailure, reasonText } from './reason-text'
+import { holdSystemManager, readerFailure, reasonText, wordedFailure } from './reason-text'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { plainText } from './display-text'
 
@@ -67,5 +67,9 @@ describe('reasonText', () => {
     expect(reasonText(t, { step: 'images.render', details: { reason: 'unknown' } })).toBeNull()
     expect(reasonText(t, { details: { reason: 'exists' } })).toBeNull()
     expect(reasonText(t, { step: 'media.put', details: { reason: 'storage-full' } })?.message).toBe('reason.storage.storage-full')
+  })
+
+  it('states no cause where neither a reason nor a text of the server is known', () => {
+    expect(wordedFailure(t, null, undefined)).toEqual({ cause: null, server: null })
   })
 })

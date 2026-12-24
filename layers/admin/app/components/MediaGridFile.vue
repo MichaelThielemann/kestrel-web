@@ -26,7 +26,7 @@ const nameClipped = useTruncated(nameEl, () => props.file.filename)
 const isImage = computed(() => props.file.contentType.startsWith('image/'))
 const meta = computed(() => {
   const size = formatSize(props.file.size)
-  const lead = isImage.value && props.file.width != null && props.file.height != null ? dimensionsLabel(props.file) : ext.value
+  const lead = isImage.value && props.file.width != null && props.file.height != null ? dimensionsLabel(props.file) ?? ext.value : ext.value
   return `${lead} · ${size}`
 })
 const altMissing = computed(() => altTextMissing(props.file))

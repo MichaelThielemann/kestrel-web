@@ -211,7 +211,7 @@ await fetchRows()
 
       <KestrelUiAlert v-if="error" variant="error" band class="list__error">
         <KestrelUiMessageLines :text="error" />
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton>
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="fetchRows">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
 
       <KestrelCollectionTree
@@ -236,7 +236,7 @@ await fetchRows()
 
       <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" band class="list__error">
         {{ t('list.searchPageOnly') }}
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="list__retry" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton>
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
 
       <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">
@@ -352,10 +352,6 @@ await fetchRows()
 @use '../assets/scss/scope' as *;
 
 #{$root} {
-  .list__retry {
-    margin-inline-start: var(--k-space-8);
-  }
-
   .list__sr-status {
     @include mixins.sr-only;
   }

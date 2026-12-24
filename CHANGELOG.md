@@ -1757,16 +1757,17 @@
   `--ui-button-hover` to the fill it wants.
 - A search field has its own button to clear it, named "Clear search", in place of the browser's.
 - A line that says there is nothing and a missing value in a table or fact are muted in the same way everywhere, and
-  an empty table says so in its middle. The dash of a missing value is read as "not set". A line with a warning or
+  an empty table says so in its middle. The dash of a missing value is read as "no value". A line with a warning or
   success icon draws the icon in that colour and the words as text: the missing alternative text under a media field
-  and on a crop, the offline and restored lines of the trash dialog, the closed note of a repeater row and the reason
-  of a row that warns or failed. A failed save in the crop editor and a delivery status that could not load stand in
-  the tinted error box, and a failure has the crossed circle instead of the triangle. The media picker sets the number
-  of selected files in medium weight, like the bar above a list. A rule of your own on the classes
+  and on a crop, the offline and restored lines of the trash dialog, the closed note of a repeater row, the reason of
+  a warned or failed row that has no status of its own, and the boot warnings. A failed save in the crop editor and a
+  delivery status that could not load stand in the tinted error box, and a failure has the crossed circle instead of
+  the triangle. The button that retries what a message box reports stands below its text. The media picker sets the
+  number of selected files in medium weight, like the bar above a list. A rule of your own on the classes
   `insights-config__empty`, `insights-config-table__none`, `insights-graph-panel__none`, `insights-value--none`,
   `media-crop-status__icon`, `collection-publish__icon`, `collection-trash-dialog__done`,
-  `collection-trash-dialog__offline`, `field-media-row__warning` or `media-crop-tiles__warn-icon` does not apply any
-  more.
+  `collection-trash-dialog__offline`, `field-media-row__warning`, `media-crop-tiles__warn-icon`, `list__retry`,
+  `collection-trash__retry`, `images__retry` or `events__retry` does not apply any more.
 - Dialogs cancel with one borderless button (bordered where it is the only one), a notice is closed by one button, the
   marks of the module contracts are the same in the module list, on the module page and beside the graph, and
   "required" is drawn the same way in the configuration table and in a configuration schema.

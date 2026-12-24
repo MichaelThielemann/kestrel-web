@@ -17,7 +17,7 @@ export interface ExportLine {
   /** What follows from a failure, shown after the error. */
   hint: string | null
   /** Why the export failed and what to do, where the server names a reason the admin words. */
-  cause?: string
+  cause?: string | null
   fix?: string
 }
 
@@ -58,7 +58,7 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
     : t('delivery.exportSkippedMany', { at, files: format.list(kept) })
 }
 
-function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause: string, fix?: string } {
+function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause: string | null, fix?: string } {
   const { server, ...worded } = readerFailure(t, outcome.error, outcome.reason, 'delivery.export')
   return { ...worded, error: server }
 }

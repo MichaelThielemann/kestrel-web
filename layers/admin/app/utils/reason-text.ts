@@ -26,12 +26,12 @@ export function holdSystemManager(value: boolean): void {
 }
 
 /** A failure the server records: the cause in the admin's words, and the server's own text, which is English, to show apart from it. */
-export interface WordedFailure { cause: string, fix?: string, server: string | null }
+export interface WordedFailure { cause: string | null, fix?: string, server: string | null }
 
-/** The cause and fix of `reason`; without a worded one, the sentence that points to the text of the server. */
+/** The cause and fix of `reason`; without a worded one, the sentence that points to the text of the server, or `null` without that text. */
 export function wordedFailure(t: Translate, server: string | null, reason: string | null | undefined, step = ''): WordedFailure {
   const worded = reason ? reasonText(t, { step, details: { reason } }) : null
-  if (worded === null) return { cause: server === null ? '—' : t('reason.seeServerMessage'), server }
+  if (worded === null) return { cause: server === null ? null : t('reason.seeServerMessage'), server }
   return { cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }), server }
 }
 

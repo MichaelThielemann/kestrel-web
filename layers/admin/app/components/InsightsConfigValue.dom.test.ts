@@ -28,7 +28,7 @@ describe('InsightsConfigValue', () => {
   it('renders a dash when the backend sends no value', async () => {
     const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable() } })
 
-    expect(wrapper.text()).toBe('—not set')
+    expect(wrapper.text()).toBe('—no value')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 

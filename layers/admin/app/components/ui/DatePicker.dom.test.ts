@@ -37,7 +37,7 @@ describe('KestrelUiDatePicker warning', () => {
     expect(field.attributes('data-readonly')).toBeDefined()
     expect(field.attributes('data-disabled')).toBeUndefined()
     expect(field.find('.ui-datepicker__segment--empty [aria-hidden="true"]').text()).toBe('—')
-    expect(field.find('.ui-datepicker__empty-text').text()).toBe('empty')
+    expect(field.find('.ui-datepicker__empty-text').text()).toBe('no value')
     expect(wrapper.find('.ui-datepicker__trigger').exists()).toBe(false)
     expect(field.find('[data-reka-date-field-segment="day"]').exists()).toBe(false)
   })

@@ -514,6 +514,14 @@ describe('CollectionTrash', () => {
     expect(wrapper.findAll('button').some((b) => b.attributes('aria-label')?.startsWith('Delete'))).toBe(false)
   })
 
+  it('offers the retry of a trash that cannot be read below the text of the failure', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'down', code: 'INTERNAL', retryable: false } } }))
+    const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: schemaFor('plain') }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(wrapper.get('.ui-alert--error .ui-alert__actions').text()).toBe(en['common.retry']))
+  })
+
   it('says so when the trash is empty', async () => {
     items = []
     const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages' }, attachTo: document.body })

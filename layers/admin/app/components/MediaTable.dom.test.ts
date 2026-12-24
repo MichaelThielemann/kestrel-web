@@ -245,6 +245,15 @@ describe('MediaTable folder column', () => {
     for (const row of wrapper.findAll('tbody tr')) expect(row.findAll('td')).toHaveLength(headers)
   })
 
+  it('speaks no missing value in the columns that do not apply to a folder', async () => {
+    const folderItem: LibraryItem = { type: 'folder', folder: { path: 'brand', name: 'brand', count: 1 } }
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [folderItem], isSelected: () => false, showFolder: true, parentPath: '' } })
+    const dashes = wrapper.findAll('tbody .ui-empty-text')
+
+    expect(dashes.length).toBeGreaterThan(0)
+    expect(dashes.filter((dash) => dash.attributes('aria-hidden') !== 'true')).toHaveLength(0)
+  })
+
   it('has no folder column otherwise', async () => {
     const wrapper = await mountSuspended(MediaTable, { props: { items: [libraryItem(nested)], isSelected: () => false } })
 

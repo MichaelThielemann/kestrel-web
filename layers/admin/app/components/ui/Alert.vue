@@ -23,6 +23,7 @@ const role = computed(() => {
     <div class="ui-alert__content">
       <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>
       <div class="ui-alert__body"><slot /></div>
+      <div v-if="$slots.actions" class="ui-alert__actions"><slot name="actions" /></div>
     </div>
   </div>
 </template>
@@ -61,6 +62,13 @@ const role = computed(() => {
       margin-bottom: var(--k-space-4);
       color: var(--_text);
       font-weight: var(--k-weight-semibold);
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--k-space-6);
+      margin-block-start: var(--k-space-6);
     }
 
     &--band {

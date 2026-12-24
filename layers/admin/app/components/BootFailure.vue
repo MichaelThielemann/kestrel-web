@@ -12,7 +12,7 @@ const { t } = useT()
       <div class="boot-failure__panel" role="alert">
         <KestrelUiBrand />
         <h1 class="boot-failure__title">
-          <KestrelUiIcon name="triangle-alert" class="boot-failure__icon" :size="20" />
+          <KestrelUiIcon name="circle-x" class="boot-failure__icon" :size="20" />
           <span>{{ t('bootFailure.title') }}</span>
         </h1>
         <p class="boot-failure__message">{{ error }}</p>

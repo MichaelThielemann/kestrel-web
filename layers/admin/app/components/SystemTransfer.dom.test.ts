@@ -465,7 +465,9 @@ describe('SystemTransfer running import that cannot be read', () => {
 
     down = false
     const before = reads
-    await importing.findAll('button').find((button) => button.text() === en['common.retry'])!.trigger('click')
+    const retry = importing.findAll('button').find((button) => button.text() === en['common.retry'])!
+    expect(retry.element.parentElement?.className).toBe('ui-alert__actions')
+    await retry.trigger('click')
 
     await vi.waitFor(() => expect(importing.text()).not.toContain(en['transfer.error.state']))
     expect(reads).toBeGreaterThan(before)

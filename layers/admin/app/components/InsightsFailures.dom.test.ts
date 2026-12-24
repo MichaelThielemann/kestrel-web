@@ -37,8 +37,8 @@ describe('InsightsFailures', () => {
     const wrapper = await mountSuspended(InsightsFailures, { props: { failures } })
 
     const cells = wrapper.findAll('tbody tr')[1]!.findAll('td')
-    expect(cells[5]!.text()).toBe('—not set')
-    expect(cells[6]!.text()).toBe('—')
+    expect(cells[5]!.text()).toBe('—no value')
+    expect(cells[6]!.text()).toBe('—no value')
   })
 
   it('renders the empty state when the backend reports no failure', async () => {

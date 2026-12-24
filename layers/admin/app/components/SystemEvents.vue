@@ -152,7 +152,7 @@ async function retryOne(event: DeadEvent) {
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else variant="error">
         <KestrelUiMessageLines :text="loadError ?? ''" />
-        <div class="events__retry"><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="events-retry" @click="reloadView">{{ t('common.retry') }}</KestrelUiButton></div>
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="events-retry" @click="reloadView">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
     </KestrelUiPanel>
 
@@ -253,8 +253,6 @@ async function retryOne(event: DeadEvent) {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden auto;
-
-    &__retry { margin-block-start: var(--k-space-6); }
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);

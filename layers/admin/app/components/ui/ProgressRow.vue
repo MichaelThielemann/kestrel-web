@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import type { DisplayText } from '../../utils/display-text'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone } from '../../utils/progress-row'
 
@@ -13,7 +13,11 @@ const props = withDefaults(defineProps<{
   truncate?: boolean
 }>(), { tone: 'default', truncate: false })
 
-const reasonTone = computed(() => (props.tone === 'warning' ? 'warning' : props.tone === 'danger' ? 'error' : null))
+const slots = useSlots()
+const reasonTone = computed(() => {
+  if (props.status || slots.status) return null
+  return props.tone === 'warning' ? 'warning' : props.tone === 'danger' ? 'error' : null
+})
 </script>
 
 <template>
