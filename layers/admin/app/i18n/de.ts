@@ -2523,7 +2523,7 @@ export const de: Record<CatalogKey, string> = {
   'replication.notes.empty-start': 'Die Datenbank ist leer gestartet, weil die Sicherung keinen Snapshot enthielt. Beim allerersten Start ist das erwartet.',
   'replication.notes.sync-behind': 'Die Sicherung wurde seit mehreren Synchronisationsintervallen nicht aktualisiert.',
   'replication.notes.other-writer': 'Ein weiterer Server schreibt in dieselbe Sicherung. Nur ein Server darf in sie sichern.',
-  'replication.notes.superseded-generation': 'Beim Start wurde die Datenbank aus der Sicherung wiederhergestellt, und zwar mit dem Stand des Servers, der den neuesten Snapshot geschrieben hatte. Zwei Server hatten in dieselbe Sicherung geschrieben; was nur der andere, vorher beendete Server gespeichert hat, fehlt.',
+  'replication.notes.superseded-generation': 'Beim Start wurde die Datenbank aus der Sicherung wiederhergestellt. Zwei Server hatten in dieselbe Sicherung geschrieben: Übernommen ist der Stand des Servers, der den neuesten Snapshot geschrieben hatte; was nur der andere, vorher beendete Server gespeichert hat, fehlt.',
   'replication.notes.restore-elsewhere': 'Ein anderer Server schreibt in dieselbe Sicherung, und dort wurde eine Wiederherstellung bereitgestellt. Welcher Server bleiben soll, kann Kestrel nicht erkennen.',
   'replication.notes.database-size': 'Die Datenbankdatei ist größer als die eingestellte Warngrenze.',
   'replication.notes.lock-check-failed': 'Der Server konnte nicht prüfen, ob er die Datenbank noch allein hält.',

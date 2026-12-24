@@ -2521,7 +2521,7 @@ export const en = {
   'replication.notes.empty-start': 'The database started empty because the backup held no snapshot. That is expected on the very first start.',
   'replication.notes.sync-behind': 'The backup has not been updated for several sync intervals.',
   'replication.notes.other-writer': 'Another server writes to the same backup. Only one server may back up into it.',
-  'replication.notes.superseded-generation': 'At start, the database was restored from the backup, with the data of the server that had written the newest snapshot. Two servers had written to the same backup; what only the other server, which had ended before, saved is missing.',
+  'replication.notes.superseded-generation': 'At start, the database was restored from the backup. Two servers had written to the same backup: taken over is the data of the server that had written the newest snapshot; what only the other server, which had ended before, saved is missing.',
   'replication.notes.restore-elsewhere': 'Another server writes to the same backup, and a restore has been placed there. Kestrel cannot tell which server should stay.',
   'replication.notes.database-size': 'The database file is larger than the configured warning limit.',
   'replication.notes.lock-check-failed': 'The server could not check that it still holds the database alone.',
