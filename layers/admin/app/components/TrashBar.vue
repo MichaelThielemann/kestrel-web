@@ -21,6 +21,7 @@ const emit = defineEmits<{ empty: [] }>()
 
   &__text {
     flex: 1 1 14rem;
+    padding-inline-start: var(--k-space-4);
     color: var(--k-text-secondary);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);

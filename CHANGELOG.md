@@ -3644,6 +3644,7 @@
 - The record editor is as wide as its room. It was 4 px wider, so the whole view could shift sideways, for example while
   selecting text.
 - A search in the list of time zones no longer lets a name break inside the word in which the match ends.
+- Admin: the text over the entries of a trash starts under the title instead of 4 px left of it.
 
 ### Upgrading
 

@@ -101,6 +101,6 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 
 <style lang="scss" scoped>
 .collection-trash__loading {
-  padding: var(--k-space-12) var(--k-space-8);
+  padding: var(--k-space-12);
 }
 </style>
