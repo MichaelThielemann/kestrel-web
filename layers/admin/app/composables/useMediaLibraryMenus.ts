@@ -11,7 +11,6 @@ export interface UseMediaLibraryMenusOptions {
   items: () => LibraryItem[]
   selection: Pick<MediaSelection, 'isSelected' | 'select'>
   caps: ReturnType<typeof useMediaCapabilities>
-  trash: () => boolean
   onDelete: (targets: OpItem[]) => void
   onRename: (item: LibraryItem) => void
 }
@@ -25,7 +24,6 @@ export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
     select: (item) => { if (opts.mode === 'library') opts.selection.select(item) },
     onDelete: opts.onDelete,
     onRename: opts.onRename,
-    trash: opts.trash,
     canRename: (item) => opts.caps.canRenameTarget(item),
     canDelete: (targets) => opts.caps.canDeleteTargets(targets),
   })
@@ -34,7 +32,7 @@ export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
   })))
 
   const tileMenu = computed(() => (opts.mode === 'pick-single' && opts.caps.canDeleteFile.value
-    ? [{ label: t(opts.trash() ? 'media.menu.trash' : 'media.menu.delete'), value: 'delete', danger: true }]
+    ? [{ label: t('media.menu.delete'), value: 'delete', danger: true }]
     : null))
   function onTileMenu(item: LibraryItem, value: string) { if (value === 'delete') opts.onDelete([toOpItem(item)]) }
 

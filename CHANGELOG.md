@@ -611,6 +611,10 @@
   (`docs/migrations.md`). Upgrade rule: none, by hand.
 - `KestrelUiRelativeTime` has no `inline` prop any more: the time itself in brackets behind "2 hours ago". Without a
   prop it shows the time on hover, focus and tap, with `stacked` on a second line. Upgrade rule: none, by hand.
+- The admin texts `media.menu.trash`, `media.menu.trashN` and `media.selection.trash` are gone: the media library deletes
+  under the names it has without a trash, `media.menu.delete`, `media.menu.deleteN`, `media.selection.delete` and
+  `common.delete`. A text of your own for one of the old keys is not shown any more; give it under the new key. Upgrade
+  rule: none, by hand.
 
 ### Added
 
@@ -2752,6 +2756,8 @@
 - Admin: the selection bar under a list keeps its padding and gaps at every width. Where its actions do not fit, more of
   them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
   stays in the bar, and a bar with one action keeps it.
+- Admin: the media library says "Delete" where the lists of entries do: in the selection bar, the menus, the file details
+  and the large view. The dialog and the notice go on saying that the files go to the trash.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

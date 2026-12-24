@@ -18,7 +18,7 @@ import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composa
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; error?: DisplayText | null }>()
+const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; busy?: boolean; error?: DisplayText | null }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem]; replaced: [MediaItem]; gone: [] }>()
 const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -323,7 +323,7 @@ function save() {
       </aside>
     </div>
     <template v-if="file" #footer>
-      <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
       <span v-if="editable" class="media-viewer__status"><KestrelUiLiveStatus :message="announced" /></span>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
       <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t('editor.noChangesToSave')" @press="save" />

@@ -39,15 +39,14 @@ export function effectiveTargets(clicked: LibraryItem, isSelected: (i: LibraryIt
   return isSelected(clicked) ? selected : [clicked]
 }
 
-export function buildMenuItems(ctx: { targetCount: number; canRename: boolean; canDelete: boolean; trash?: boolean }): MenuItemSpec[] {
+export function buildMenuItems(ctx: { targetCount: number; canRename: boolean; canDelete: boolean }): MenuItemSpec[] {
   if (ctx.targetCount === 0) return []
   const items: MenuItemSpec[] = []
   if (ctx.targetCount === 1 && ctx.canRename) items.push({ labelKey: 'media.menu.rename', value: 'rename' })
   if (ctx.canDelete) {
-    const key = ctx.trash ? 'media.menu.trash' : 'media.menu.delete'
     items.push(ctx.targetCount === 1
-      ? { labelKey: key, value: 'delete', danger: true }
-      : { labelKey: `${key}N`, count: ctx.targetCount, value: 'delete', danger: true })
+      ? { labelKey: 'media.menu.delete', value: 'delete', danger: true }
+      : { labelKey: 'media.menu.deleteN', count: ctx.targetCount, value: 'delete', danger: true })
   }
   return items
 }

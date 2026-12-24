@@ -187,7 +187,7 @@ for (const setup of SETUPS) {
       await page.goto("/admin/media");
       await page.getByRole("checkbox", { name: `${FILE_MANY} auswählen` }).check();
       await page.getByRole("checkbox", { name: `${FILE_FREE} auswählen` }).check();
-      await page.getByRole("toolbar").getByRole("button", { name: "In den Papierkorb" }).click();
+      await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await settled(dialog);
       await shot(dialog, "trash-in-use");
@@ -200,7 +200,7 @@ for (const setup of SETUPS) {
       await page.goto("/admin/media");
       await page.getByRole("checkbox", { name: `${FILE_MANY} auswählen` }).check();
       await page.getByRole("checkbox", { name: `${FILE_FREE} auswählen` }).check();
-      await page.getByRole("toolbar").getByRole("button", { name: "In den Papierkorb" }).click();
+      await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await settled(dialog);
       await confirm(dialog);

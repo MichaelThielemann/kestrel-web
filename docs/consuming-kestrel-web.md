@@ -2221,13 +2221,14 @@ trash and is named in the answer's `skipped` with `reason: "referenced"`. `trash
 read a trashed or restored item. `schedules: { purgeExpiredMedia }` moves the nightly run; a schedule for it
 while the trash is off throws.
 
-In the admin, "Move to trash" in the media library and the media picker moves the selection to the trash
+In the admin, "Delete" in the media library and the media picker moves the selection to the trash
 without asking and offers "Undo" in a toast for 8 seconds (longer while the pointer or focus rests on it) to
-roles with `media.write`; when the move ends in a dialog that reports items left behind, the undo sits in
-that dialog. It asks first only when a file, or a file inside a selected folder, is used by a page, or when
-the site tracks references and the role may not look them up. The admin offers the delete to roles that may
-reach `trashMedia` (and `trashMediaFolder` for folders); a role that may only reach `deleteMedia` gets no
-delete while the trash is on, and `GET /api/admin/schema` says whether it is through `mediaTrash: true`.
+roles with `media.write`; the notice says that the files went to the trash. When the move ends in a dialog
+that reports items left behind, the undo sits in that dialog. It asks first only when a file, or a file inside
+a selected folder, is used by a page, or when the site tracks references and the role may not look them up.
+The admin offers the delete to roles that may reach `trashMedia` (and `trashMediaFolder` for folders); a role
+that may only reach `deleteMedia` gets no delete while the trash is on, and `GET /api/admin/schema` says
+whether it is through `mediaTrash: true`.
 "Trash (n)" next to the folder path opens the trash: restore, delete permanently and empty, each item with
 the date it is deleted for good, or, with `references`, "In use, stays" for an item a page still uses. A
 media field that holds a trashed item names it and says it is in the trash. Trashed files keep using storage

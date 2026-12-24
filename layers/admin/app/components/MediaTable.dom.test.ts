@@ -110,7 +110,7 @@ describe('MediaTable pick-mode gating', () => {
 describe('MediaTable row actions', () => {
   it('keeps the keys pressed on a row\'s "…" button away from the row and the listing', async () => {
     const wrapper = await mountSuspended(MediaTable, {
-      props: { items: [libraryItem(file())], isSelected: () => false, pick: true, tileMenu: [{ label: 'Move to trash', value: 'delete', danger: true }] },
+      props: { items: [libraryItem(file())], isSelected: () => false, pick: true, tileMenu: [{ label: 'Delete', value: 'delete', danger: true }] },
       attachTo: document.body,
     })
     const heard: string[] = []

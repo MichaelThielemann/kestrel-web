@@ -73,7 +73,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^teaser\.png/ }).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
+  await page.getByRole("menuitem", { name: "Löschen", exact: true }).click();
   const warning = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
   await expect(warning.getByText("Verwendet in")).toBeVisible();
   await expect(warning.getByRole("link", { name: "Aktuelles" })).toBeVisible();
@@ -117,7 +117,7 @@ test("a file used only by an image block inside a column warns before the trash 
 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^column\.png/ }).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
+  await page.getByRole("menuitem", { name: "Löschen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
   await expect(dialog.getByText("Verwendet in")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Spalten mit Bild" })).toBeVisible();
@@ -135,7 +135,7 @@ test("several unused files go to the trash at once without a dialog and come bac
   const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
   await expect(bar).toBeVisible();
   const trashed = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media/trash");
-  await bar.getByRole("button", { name: "In den Papierkorb" }).click();
+  await bar.getByRole("button", { name: "Löschen", exact: true }).click();
   expect((await trashed).status()).toBe(200);
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: /^erstes\.png/ })).toBeHidden();

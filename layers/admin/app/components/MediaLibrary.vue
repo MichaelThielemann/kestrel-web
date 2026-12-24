@@ -172,7 +172,7 @@ function onBarClear() {
 }
 const barProps = computed(() => ({
   label: selectionLabel(selection.count.value), pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value, busy: opsBusy.value,
-  canDelete: mediaCaps.canDeleteTargets(selection.selectedTargets()), trash: removal.trashing.value, canDetails: !detailWide.value && detail.selected.value !== null,
+  canDelete: mediaCaps.canDeleteTargets(selection.selectedTargets()), canDetails: !detailWide.value && detail.selected.value !== null,
   onDetails: () => { detailOpen.value = true }, onSelectAll: selection.selectAll, onClear: onBarClear, onKeydown: keyboard.onBarKeydown, onDelete: () => { void askRemove(selection.selectedTargets()) },
 }))
 
@@ -199,7 +199,7 @@ const { renameOpen, renameTarget, renameName, openRename, closeRename, onConfirm
 })
 
 const { contextMenu, onContextMenu, onMenuSelect, tileMenu, onTileMenu } = useMediaLibraryMenus({
-  mode, items: () => items.value, selection, caps: mediaCaps, trash: () => removal.trashing.value,
+  mode, items: () => items.value, selection, caps: mediaCaps,
   onDelete: (targets) => { void askRemove(targets) }, onRename: openRename,
 })
 
@@ -297,7 +297,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :error="folderFailure?.text" :tone="folderFailure?.tone" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
-      :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value" :busy="viewerBusy" :error="viewerError"
+      :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :busy="viewerBusy" :error="viewerError"
       @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed" @replaced="onReplaced" @gone="onGone"
     />
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
@@ -312,7 +312,7 @@ defineExpose({ clearSelection: selection.clearListed })
     </div>
     <KestrelMediaDetailColumn
       v-if="mode === 'library'"
-      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :trash="removal.trashing.value"
+      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
       :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :selection-count="selection.count.value" :draft="detail.draft.value"
       @save="detail.save" @discard="detail.discard" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
       @update:draft="detail.draft.value = $event"

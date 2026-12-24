@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { BulkAction } from '../utils/bulk-actions'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ label: string; pageCount: number; allSelected: boolean; canDelete: boolean; trash?: boolean; busy?: boolean; canDetails?: boolean }>()
+const props = defineProps<{ label: string; pageCount: number; allSelected: boolean; canDelete: boolean; busy?: boolean; canDetails?: boolean }>()
 const emit = defineEmits<{ selectAll: []; clear: []; delete: []; details: [] }>()
 const { t } = useT()
 
@@ -17,7 +17,7 @@ const actions = computed<BulkAction[]>(() => [
     ? []
     : [{ key: 'select-all', label: t('media.selection.selectAllOnPage', { n: props.pageCount }), short: { label: t('media.selection.selectAllShort'), name: t('media.selection.selectAllShortName', { n: props.pageCount }) }, shortcut: { keys: 'Control+A Meta+A', label: t('media.selection.keySelectAll') }, run: () => emit('selectAll') }]),
   ...(props.canDelete
-    ? [{ key: 'delete', label: props.trash ? t('media.selection.trash') : t('media.selection.delete'), icon: 'trash' as const, danger: true, shortcut: { keys: 'Delete Backspace', label: t('media.selection.keyDelete') }, run: () => emit('delete') }]
+    ? [{ key: 'delete', label: t('media.selection.delete'), icon: 'trash' as const, danger: true, shortcut: { keys: 'Delete Backspace', label: t('media.selection.keyDelete') }, run: () => emit('delete') }]
     : []),
 ])
 </script>

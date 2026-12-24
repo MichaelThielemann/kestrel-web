@@ -143,7 +143,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
     const delays = spyOnTimer('setTimeout')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1', 'f2'] } }])
@@ -165,7 +165,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
@@ -185,7 +185,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
     await select(wrapper, 'c.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.failureReason.generic']))
     await new Promise((resolve) => setTimeout(resolve, 400))
@@ -205,7 +205,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     const delays = spyOnTimer('setTimeout')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     const moved = useToast().items.find((item) => item.message === en['media.trash.moved'])
@@ -227,7 +227,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.moved'])).toBe(true))
     expect(useToast().items.find((item) => item.message === en['media.trash.moved'])?.action).toBeUndefined()
@@ -242,7 +242,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-removal-list__used')?.textContent).toContain(en['media.remove.usedOn']))
     expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
@@ -261,7 +261,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.unverified']))
     expect(posted).toEqual([])
@@ -283,7 +283,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['media.remove.unverified'].replace(/\.$/, '')))
     const shown = dialog()?.querySelector('.ui-alert')?.textContent ?? ''
@@ -322,7 +322,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'drafts')
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     expect(dialog()?.textContent).toContain('drafts')
@@ -343,7 +343,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.find((item) => item.message === en['media.trash.moved'])?.action).toBeDefined())
     expect(dialog()).toBeNull()
@@ -359,7 +359,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'drafts')
     await select(wrapper, 'b.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noneMoved']))
     expect(dialog()?.textContent).toContain(en['media.trash.reason.notFound'])
@@ -375,7 +375,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'drafts')
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     expect(dialog()?.textContent).toContain(en['media.trash.moved'])
@@ -396,7 +396,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
     await select(wrapper, 'drafts')
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(dialogButton(en['media.trash.undo'])).toBeDefined())
 
     dialogButton(en['media.trash.undo'])?.click()
@@ -419,7 +419,7 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'drafts')
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
     const what = text('media.remove.both', { files: en['media.remove.files'], folders: en['media.remove.folders'] })
@@ -441,7 +441,6 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    expect(barButton(wrapper, en['media.selection.trash'])).toBeUndefined()
     expect(barButton(wrapper, en['media.selection.delete'])).toBeUndefined()
   })
 
@@ -454,7 +453,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await select(wrapper, 'a.jpg')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1'] } }]))
   })
 
@@ -464,7 +463,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
     await wrapper.get('[data-test="file-f1"]').trigger('click')
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')
@@ -532,7 +531,7 @@ describe('MediaLibrary copy retry offer', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     if (props.pick) await wrapper.get('[data-test="file-f1"]').trigger('click')
     else for (const name of names) await select(wrapper, name)
-    await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     return wrapper
   }

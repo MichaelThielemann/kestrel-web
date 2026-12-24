@@ -1098,11 +1098,11 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     views. A focused tile shows a double ring inside its border, so focus stays visible on a selected tile.
   - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) sits at the bottom of the library above the pager while
     anything is selected: the count, "Details" where the file details are not in view, "Select all n on this page",
-    "Move to trash" ("Delete" without the trash) when the role may delete everything selected (not rendered
-    otherwise) and "Clear selection". The toolbar stays where it is, so nothing moves when the first item is
-    selected. A multi-pick counts the listed picks as "selected here" (the footer counts all picks), and "Clear
-    selection" drops only the listed picks. "Use" stays in the footer. A `LiveStatus` that stays mounted
-    announces the count and "Selection cleared".
+    "Delete" when the role may delete everything selected (not rendered otherwise), worded as in the lists of
+    entries, with the trash or without it, and "Clear selection". The toolbar stays where it is, so nothing
+    moves when the first item is selected. A multi-pick counts the listed picks as "selected here" (the footer
+    counts all picks), and "Clear selection" drops only the listed picks. "Use" stays in the footer. A
+    `LiveStatus` that stays mounted announces the count and "Selection cleared".
   - Keyboard (`useMediaKeyboard()`, one listener on the listing). The tiles or rows are one tab stop
     (roving `tabindex`); the arrow keys move it, Home and End to the ends. Up and down go to the tile in the
     same column of the next row, counting the cells of upload tiles, or to the nearest tile of that row when
@@ -1177,11 +1177,11 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     that was already open, focus moves to its "Undo", or to "Close" without one, and a status region in the
     dialog announces the outcome. While a removal runs, "Use" in the picker's footer is disabled,
     and the media field refuses a new pick that its own lookup no longer finds. The viewer's delete button
-    reads "Move to trash" while the trash is on, like the bar and the menu; and a
-    multi-pick forgets them, the files below a removed folder included. "Stop" aborts the run between two
-    requests, in the trash and in the final delete; the dialog then stays open and says what was not sent,
-    and the toast counts only the items that went. Without the trash the same dialog confirms the final
-    delete (`deleteItems`, with `signal` and `onProgress`).
+    reads "Delete", like the bar and the menu; the dialog and the notice say that the files go to the trash. A
+    multi-pick forgets the removed files, the files below a removed folder included. "Stop" aborts the run
+    between two requests, in the trash and in the final delete; the dialog then stays open and says what was
+    not sent, and the toast counts only the items that went. Without the trash the same dialog confirms the
+    final delete (`deleteItems`, with `signal` and `onProgress`).
   - Single pick. Without checkboxes, every file tile and row has a "…" menu (the kit `ActionMenu`) whose
     only entry deletes that file; the context menu stays.
   - One file. `/admin/media?file=<id>` opens that file's viewer over the library (`useMediaFileLink`) and

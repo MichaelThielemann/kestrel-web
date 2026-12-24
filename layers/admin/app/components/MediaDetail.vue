@@ -14,7 +14,6 @@ const props = defineProps<{
   dirty: boolean
   canSave: boolean
   canDelete: boolean
-  trash?: boolean
   busy?: boolean
   error?: DisplayText | null
   errorTone?: 'warning' | null
@@ -37,7 +36,6 @@ const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : null))
 const canSubmit = computed(() => props.canSave && props.dirty && !nameEmpty.value && !props.busy)
 const showDelete = computed(() => props.canDelete && !props.diverged)
-const deleteLabel = computed(() => (props.trash ? t('media.menu.trash') : t('common.delete')))
 
 function submit() {
   if (canSubmit.value) emit('save')
@@ -56,8 +54,8 @@ function submit() {
       </KestrelUiTooltip>
       <KestrelUiButton size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
       <KestrelUiTooltip v-if="showDelete">
-        <KestrelUiButton size="sm" variant="danger" icon="trash" class="media-detail__delete" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><span class="ui-button__hideable media-detail__delete-label">{{ deleteLabel }}</span></KestrelUiButton>
-        <template #content>{{ deleteLabel }}</template>
+        <KestrelUiButton size="sm" variant="danger" icon="trash" class="media-detail__delete" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><span class="ui-button__hideable media-detail__delete-label">{{ t('common.delete') }}</span></KestrelUiButton>
+        <template #content>{{ t('common.delete') }}</template>
       </KestrelUiTooltip>
     </div>
     <div class="media-detail__body">

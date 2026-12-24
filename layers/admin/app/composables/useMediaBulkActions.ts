@@ -252,5 +252,5 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     fromViewer = false
   }
 
-  return { state, open: computed(() => state.value !== null), trashing, askRemove, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
+  return { state, open: computed(() => state.value !== null), askRemove, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
 }

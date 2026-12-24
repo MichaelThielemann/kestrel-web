@@ -79,7 +79,7 @@ test("ticking files moves nothing in the library, its trash and the picker, and 
         await page.goto("/admin/media");
         await page.locator(".media-toolbar__actions").getByRole("radio", { name: view }).or(page.locator(".media-toolbar__actions").getByRole("button", { name: view })).first().click();
         const bar = await tickTwo(main, [".admin-bar", ".media-toolbar", ".media-library__items", `${FLOW}${ITEMS}`, ".list__pager"], boxes, where);
-        await expectLabelShown(bar, "In den Papierkorb", where);
+        await expectLabelShown(bar, "Löschen", where);
         expect(await covered(page.locator(ITEMS).last(), bar), where).toBeLessThanOrEqual(1);
         await bar.getByRole("button", { name: /auf dieser Seite auswählen|^Alle/ }).first().hover();
         const tip = page.locator(".ui-tooltip");
