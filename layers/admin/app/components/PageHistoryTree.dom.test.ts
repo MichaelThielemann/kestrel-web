@@ -115,6 +115,13 @@ describe('PageHistoryTree', () => {
     wrapper.unmount()
   })
 
+  it('marks a version with the status pills of the lists', async () => {
+    const wrapper = await mountTree()
+    const pill = (text: string) => wrapper.findAll('.ui-badge').find((badge) => badge.text() === text)?.attributes('data-variant')
+    expect([pill('Current'), pill('Published'), pill('Branch point'), pill('Restored')]).toEqual(['info', 'success', 'muted', 'muted'])
+    wrapper.unmount()
+  })
+
   it('lets a branch arm meet the node circle at its vertical centre', async () => {
     const wrapper = await mountTree()
     const fork = wrapper.findAll('[role="option"]')[3]

@@ -185,11 +185,11 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
           <span class="history-tree__line-1">
             <span class="history-tree__time">{{ timeOf(row) }}</span>
             <span class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
-            <KestrelUiBadge v-if="row.head" variant="outline" tone="accent" class="history-tree__badge">{{ t('revisions.headMarker') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.live" variant="outline" tone="success" class="history-tree__badge">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.fork" variant="outline" class="history-tree__badge">{{ t('revisions.forkMarker') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.kind === 'restore'" variant="outline" class="history-tree__badge">{{ t('revisions.kindRestore') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.skipped" variant="outline" tone="warning" class="history-tree__badge">{{ t('revisions.skippedMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.head" variant="info" dot class="history-tree__badge">{{ t('revisions.headMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.live" variant="success" class="history-tree__badge">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.fork" class="history-tree__badge">{{ t('revisions.forkMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.kind === 'restore'" class="history-tree__badge">{{ t('revisions.kindRestore') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.skipped" variant="warning" class="history-tree__badge">{{ t('revisions.skippedMarker') }}</KestrelUiBadge>
           </span>
           <span class="history-tree__line-2">
             <span>{{ authorOf(row) }}</span>

@@ -1873,6 +1873,8 @@
   ends in the middle of a row, which shows that it goes on.
 - The offset of a time zone stands as muted text behind the name of the zone, in the list and on the field, and is no
   badge any more. The `detail` of a chosen `FieldOption` shows on the field of every single choice.
+- The version history marks a version with the status pills of the lists, states its status once in the details, and the
+  section heads of the differences are smaller than the title of the dialog.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device

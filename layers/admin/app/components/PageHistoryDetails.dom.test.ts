@@ -46,6 +46,18 @@ describe('PageHistoryDetails', () => {
     expect(wrapper.text()).not.toContain('draft')
   })
 
+  it('states the status once, as a status pill', async () => {
+    const statusChoices = [{ value: 'published', label: { en: 'Published', de: 'Veröffentlicht' } }]
+    const live = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, status: 'published', live: true }, canRestore: false, statusChoices } })
+    const pills = live.findAll('dd .ui-badge')
+    expect(pills.map((pill) => [pill.text(), pill.attributes('data-variant')])).toEqual([['Published', 'success']])
+    expect(live.findAll('dd').filter((value) => value.text().includes('Published'))).toHaveLength(1)
+    const draft = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
+    expect(draft.get('dd .ui-badge').attributes('data-variant')).toBe('muted')
+    const unknown = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, status: null }, canRestore: false } })
+    expect(unknown.find('dd .ui-badge').exists()).toBe(false)
+  })
+
   it('offers a restore action with the restoreRevision capability', async () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: true } })
 
