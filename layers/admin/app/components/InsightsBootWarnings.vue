@@ -28,6 +28,7 @@ function keyOf(warning: InsightsBootWarning): string {
           <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
             <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
             <span class="insights-warnings__message">{{ warning.message }}</span>
+            <KestrelUiFixLine v-if="warning.hint" :fix="warning.hint" />
             <KestrelUiFactList v-if="contextFields(warning).length">
               <template v-for="field in contextFields(warning)" :key="field.key">
                 <dt>{{ field.label ? t(field.label) : field.key }}</dt>

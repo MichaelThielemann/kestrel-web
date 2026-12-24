@@ -27,6 +27,14 @@ describe('InsightsBootWarnings', () => {
     expect(wrapper.text()).toContain('thing')
   })
 
+  it('shows the hint as the fix of the warning, not as a field', async () => {
+    const warnings: InsightsBootWarning[] = [{ code: 'some-code', message: 'something is off', hint: 'set `store.path`' }]
+    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
+
+    expect(wrapper.get('.fix-line').text()).toBe('Fix: set store.path')
+    expect(wrapper.find('dt').exists()).toBe(false)
+  })
+
   it('is folded until asked for, and scrolls its warnings in a region the keyboard reaches', async () => {
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [{ code: 'x', message: 'y' }] } })
 
