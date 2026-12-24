@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- With a filesystem blobstore the preset names the prefixes of the replica and the transfer files in the
+  `privatePrefixes` of the store, so their new files and directories are for the owner only (`0600`, `0700`; the group
+  too where the directory above lets it write), and the backend creates new database files the same way. Pages, media
+  and variants are unchanged, existing files too. A program of another user that reads them has to run as the user of
+  the service. `definePreset()` warns with `preset/private-prefix-readable` for a private prefix the store does not
+  name, such as the `key` of a `backup-blobstore` entry you add yourself. See `docs/deployment.md` § Who can read the
+  files, also for the command that closes existing files. Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.

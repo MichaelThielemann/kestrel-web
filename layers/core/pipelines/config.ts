@@ -30,6 +30,7 @@ import type { Localized } from "../app/types/kestrel";
 import { hiddenBlockFields } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
+import { withPrivatePrefixes } from "./private-prefixes";
 import { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import { MFA_MODULE } from "./features/mfa";
 import type { Feature } from "./index";
@@ -1052,7 +1053,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
 
   if (transfer !== undefined) modules.push(preset(TRANSFER_MODULE, { ...transfer }));
 
-  const merged = applyModuleOverrides(modules, options.overrides);
+  const merged = withPrivatePrefixes(applyModuleOverrides(modules, options.overrides), PRESET_SOURCE);
   assertSvgSanitized(merged);
   return merged;
 }

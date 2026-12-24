@@ -178,6 +178,42 @@ needs a local disk. It is local to the machine and is never part of a replica, a
 `kestrel.db.instance*` file out of copies and backup jobs. With the process stopped it may be deleted; the next start
 creates it again.
 
+### Who can read the files
+
+The database holds the password hashes of the accounts, and so do its copies in the blobstore. Kestrel creates every
+new database file and copy for its owner only (`0600`). With a filesystem blobstore the preset names the prefixes of
+the replica and the transfer files in the `privatePrefixes` of that store (by default `replica/` and `transfer/`), whose
+new files and directories are for the owner only too (`0600`, `0700`). Pages, media and their variants follow the user
+mask as before. Prefixes you name in `privatePrefixes` of the blobstore entry are kept and the preset's added; an S3
+blobstore gets no such setting. A `backup-blobstore` entry you add yourself comes after the preset, so name its `key`
+there, or `definePreset()` warns with `preset/private-prefix-readable`:
+
+```ts
+const store = envBlobstore(dataDir);
+const blobstore = store.use.endsWith("blobstore-filesystem") ? { use: store.use, config: { ...store.config, privatePrefixes: ["backups/"] } } : store;
+```
+
+Where a directory lets its group write, the group gets the new files in it too, and a user you add to that group can
+read them. `UMask=0007` of §5 creates such directories, so set the two data directories yourself, once, before or after
+the first start:
+
+- Nothing but Kestrel reads below the data directory: `chmod 700 <dataDir>`.
+- nginx reads the published pages from `<dataDir>/blobs/site` (§7): add its user to the group of the service and run
+  `mkdir -p <dataDir>/blobs && chmod 750 <dataDir> <dataDir>/blobs`. Without group write on the two, the database and
+  the private prefixes stay with the service.
+
+Files that exist are never changed. Close them once, with the prefixes of your configuration:
+
+```sh
+chmod 600 <dataDir>/kestrel.db*
+chmod -R go-rwx <dataDir>/blobs/replica <dataDir>/blobs/transfer
+```
+
+Leave out a directory you do not have. A second process or a backup program that runs as another user can no longer read
+the new files: run it as the user of the service, or see "Permissions of the database files" in the operations guide of
+Kestrel. A start warns with `database-readable-by-others` while other users of the machine reach a database file.
+Windows has no such permissions.
+
 `.wal` and `.shm` belong to the database file. A file-level copy of `kestrel.db` alone, taken while
 the process runs, is not a consistent backup.
 
@@ -246,6 +282,9 @@ WantedBy=multi-user.target
 ```
 
 `KESTREL_ADMIN_PASSWORD_HASH` and the `KESTREL_S3_*` values go in `EnvironmentFile`, not in the unit.
+The database and its copies are for the service's user alone; "Who can read the files" (§3) says what to set on the
+data directories for this unit.
+
 `Restart=on-failure` is the right policy: a boot failure exits with code 1 after a JSON line on stderr naming
 the failing module and the reason, followed by a multi-line banner with a hint (§11), so the unit retries
 rather than sitting in a broken state.
@@ -618,7 +657,7 @@ Points that matter:
   in `presetModuleConfig()` a `public/robots.txt` or `public/sitemap.xml` of your own is what crawlers get.
   The regex location above is optional: nginx answers the four paths first, from the same files, and the
   request never reaches the Node server. The bytes are the same either way. nginx's user needs read access to
-  that directory. `charset utf-8` sends the charset the files are written in (without it nginx sends a bare
+  that directory ("Who can read the files", §3). `charset utf-8` sends the charset the files are written in (without it nginx sends a bare
   `text/plain`, and a client that follows the HTTP default reads the UTF-8 titles as Latin-1). `expires -1`
   sends `Cache-Control: no-cache`; an `add_header` there instead would drop the server's
   `Strict-Transport-Security` header from these four responses, since nginx inherits `add_header` only into a

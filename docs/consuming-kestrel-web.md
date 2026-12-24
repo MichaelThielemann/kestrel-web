@@ -4994,6 +4994,11 @@ stored version (`preset/write-without-precondition`): every content write of the
 `?expectedUpdatedAt=` since 4.0, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
+New database files and their copies are readable by their owner only since 4.0, and so are the replica and the transfer
+files of a filesystem blobstore. No rule reports it: check which other user reads them, such as a backup program, and
+follow "Who can read the files" in `docs/deployment.md` §3, which also closes the files that exist. A
+`backup-blobstore` entry of your own names its `key` in `privatePrefixes` of the blobstore.
+
 A project with the `replication` feature has to name each environment's replica: `replication-sqlite` 7 refuses to start
 without a `siteId`, and `preset/problem` reports `preset/replica-site-id-unset` for an entry without one, with the
 `replication` feature on and `KESTREL_REPLICA_SITE_ID` unset or empty, or with a hand-written entry that leaves it

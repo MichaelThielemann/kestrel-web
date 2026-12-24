@@ -148,6 +148,10 @@ Adding a block is one new `.vue` file under `app/blocks/`; adding a collection i
 `contentTypes` plus its entry in `shared/collections-ui.ts`. Data (SQLite database and blobs) lives
 under `./data/`, which is git-ignored.
 
+New database files are readable by their owner only. On a server, set who reaches `data/` as "Who can read the files"
+in [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md) says, above all when nginx reads
+the pages from `data/blobs/site`.
+
 ## Documentation
 
 - Consuming the layer, end to end: [`consuming-kestrel-web.md`](node_modules/@michaelthielemann/kestrel-web/docs/consuming-kestrel-web.md)

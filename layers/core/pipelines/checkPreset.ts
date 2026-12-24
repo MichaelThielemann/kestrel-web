@@ -33,6 +33,7 @@ import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { dataConfigured } from "./collection-data";
 import { checkCollectionData } from "./collection-data-check";
 import { checkExportPaths } from "./export-paths-check";
+import { privatePrefixSources, publicPrefixOverlapping, unprotectedPrefixes } from "./private-prefixes";
 import type { CollectionData } from "../collection-data/index";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
@@ -49,7 +50,7 @@ import mfa from "./features/mfa";
 import presence, { PRESENCE_MODULE, presencePeekAllowed, presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
-import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
+import { checkTransfer, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { unjudgedWrites, withLiveWritesJudged } from "./live-writes";
@@ -474,62 +475,19 @@ function notComposedNote(name: string): string {
   return hint === undefined ? "" : ` – ${hint}`;
 }
 
-function effectiveConfigOf(modules: readonly { use: string; config?: unknown }[], use: string): unknown {
-  const entry = modules.find((candidate) => candidate.use === use);
-  return entry === undefined ? undefined : effectiveModuleConfig(entry);
-}
-
-const PUBLIC_SITE_PREFIX = "site/";
-const PUBLIC_PREFIX_SOURCES: readonly { use: string; path: readonly string[] }[] = [
-  { use: DELIVERY_STATIC_MODULE, path: ["prefix"] },
-  { use: "@michaelthielemann/kestrel-redirects-default", path: ["prefix"] },
-  { use: "@michaelthielemann/kestrel-media-default", path: ["publicCopy", "prefix"] },
-  { use: "@michaelthielemann/kestrel-images-default", path: ["publicCopy", "prefix"] },
-];
-const REPLICATION_MODULE = "@michaelthielemann/kestrel-replication-sqlite";
-const BACKUP_MODULE = "@michaelthielemann/kestrel-backup-blobstore";
-
-function stringAt(value: unknown, path: readonly string[]): string | undefined {
-  let current = value;
-  for (const key of path) {
-    if (!isRecord(current)) return undefined;
-    current = current[key];
-  }
-  return typeof current === "string" ? current : undefined;
-}
-
-function privateReplicationPrefix(modules: readonly { use: string; config?: unknown }[]): string | undefined {
-  const config = parsedConfigOf(modules, REPLICATION_MODULE);
-  if (config === undefined) return undefined;
-  const prefix = valueOf(config, "prefix");
-  return typeof prefix === "string" ? prefix : undefined;
-}
-
-function transferPrefix(modules: readonly { use: string; config?: unknown }[]): string | undefined {
-  const config = parsedConfigOf(modules, TRANSFER_MODULE);
-  const prefix = config === undefined ? undefined : valueOf(config, "prefix");
-  return typeof prefix === "string" ? prefix : undefined;
-}
-
 function validatePrivatePrefixes(modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
-  const publicPrefixes = new Set([PUBLIC_SITE_PREFIX]);
-  for (const source of PUBLIC_PREFIX_SOURCES) {
-    const prefix = stringAt(effectiveConfigOf(modules, source.use), source.path);
-    if (prefix !== undefined && prefix !== "") publicPrefixes.add(prefix);
-  }
-  const privatePrefixes: { use: string; key: string; prefix: string | undefined; holds?: string }[] = [
-    { use: REPLICATION_MODULE, key: "prefix", prefix: privateReplicationPrefix(modules) },
-    { use: BACKUP_MODULE, key: "key", prefix: stringAt(effectiveConfigOf(modules, BACKUP_MODULE), ["key"]) },
-    { use: TRANSFER_MODULE, key: "prefix", prefix: transferPrefix(modules), holds: "uploaded transfer files and finished exports" },
-  ];
-  for (const source of privatePrefixes) {
-    if (source.prefix === undefined) continue;
-    const { prefix } = source;
-    const exposed = [...publicPrefixes].find((pub) => prefix.startsWith(pub) || pub.startsWith(prefix));
+  for (const source of privatePrefixSources(modules)) {
+    const exposed = publicPrefixOverlapping(modules, source.prefix);
     if (exposed === undefined) continue;
     sink.report({
       code: "preset/private-prefix-public",
-      message: `preset: ${source.use} keeps ${source.holds ?? "the database"} under "${prefix}", which overlaps the public prefix "${exposed}" a bucket or static host may serve – choose a ${source.key} outside every public prefix`,
+      message: `preset: ${source.use} keeps ${source.holds} under "${source.prefix}", which overlaps the public prefix "${exposed}" a bucket or static host may serve – choose a ${source.key} outside every public prefix`,
+    });
+  }
+  for (const source of unprotectedPrefixes(modules)) {
+    sink.warn({
+      code: "preset/private-prefix-readable",
+      message: `preset: ${source.use} keeps ${source.holds} under "${source.prefix}", which privatePrefixes of blobstore-filesystem does not name, so other users of the machine can read the new files (fix: add "${source.prefix}" to privatePrefixes of the blob store)`,
     });
   }
 }
