@@ -41,15 +41,17 @@ function setView(value: unknown) {
       <KestrelUiTextInput v-model="search" type="search" icon="search" slim :placeholder="t('insights.graph.searchPlaceholder')" :aria-label="t('insights.graph.searchLabel')" @keydown.enter.prevent="emit('submit')" />
       <p class="insights-graph-toolbar__found" role="status">{{ found }}</p>
     </div>
-    <ToggleGroupRoot type="multiple" class="ui-btngroup" :model-value="connections" :aria-label="t('insights.graph.show.label')" @update:model-value="setConnections">
-      <ToggleGroupItem v-for="o in connectionOptions" :key="o.value" :value="o.value" class="ui-btngroup__item">
-        <svg class="insights-graph-toolbar__line" :data-kind="o.value" width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
-          <path d="M1 4H23" :stroke-dasharray="LINE_DASHES[o.value]" />
-        </svg>
-        {{ o.label }}
-      </ToggleGroupItem>
-    </ToggleGroupRoot>
-    <KestrelUiFieldHelp :name="t('insights.tabs.graph')">{{ t('insights.graph.help') }}</KestrelUiFieldHelp>
+    <div class="insights-graph-toolbar__segment">
+      <ToggleGroupRoot type="multiple" class="ui-btngroup" :model-value="connections" :aria-label="t('insights.graph.show.label')" @update:model-value="setConnections">
+        <ToggleGroupItem v-for="o in connectionOptions" :key="o.value" :value="o.value" class="ui-btngroup__item">
+          <svg class="insights-graph-toolbar__line" :data-kind="o.value" width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
+            <path d="M1 4H23" :stroke-dasharray="LINE_DASHES[o.value]" />
+          </svg>
+          {{ o.label }}
+        </ToggleGroupItem>
+      </ToggleGroupRoot>
+      <KestrelUiFieldHelp :name="t('insights.tabs.graph')">{{ t('insights.graph.help') }}</KestrelUiFieldHelp>
+    </div>
     <span class="insights-graph-toolbar__spacer" />
     <KestrelUiButtonGroup v-if="!listOnly" :model-value="view" :options="viewOptions" :aria-label="t('insights.graph.view')" @update:model-value="setView" />
     <div v-if="!listOnly && view === 'graph' && zoom !== null" class="insights-graph-toolbar__zoom" role="group" :aria-label="t('insights.graph.zoom')">
@@ -81,9 +83,15 @@ function setView(value: unknown) {
     &__search {
       display: flex;
       align-items: center;
-      gap: var(--k-space-6);
       inline-size: 16rem;
       max-inline-size: 100%;
+    }
+
+    &__segment {
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-6);
+      min-inline-size: 0;
     }
 
     &__found {
@@ -93,6 +101,10 @@ function setView(value: unknown) {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       white-space: nowrap;
+
+      &:not(:empty) {
+        margin-inline-start: var(--k-space-6);
+      }
     }
 
     &__line {
@@ -131,6 +143,14 @@ function setView(value: unknown) {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 40rem) {
+      padding-inline-end: var(--k-space-8);
+
+      &__search {
+        inline-size: 100%;
+      }
     }
   }
 }
