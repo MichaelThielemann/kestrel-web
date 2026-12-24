@@ -2856,8 +2856,18 @@
   `editor.unpublishFailedLead` and `editor.statusFailedLead`.
 - A working copy that could not be published says why, as a refused publish of the entry does: empty required fields
   are named and marked, a missing right is named, and without an answer from the server the result is called unknown.
-  A publish that went through but whose entry could not be read back says that it is published. A working copy that
-  could not be discarded says so in its dialog, with what to do.
+  A copy that was published or discarded meanwhile is called gone, and the editor shows the current state. A working
+  copy that could not be discarded says so in its dialog; without an answer the result is called unknown and discarding
+  again is safe, and with an expired session the editor shows the sign-in notice.
+- After publishing or discarding a working copy the editor shows the new state even when the entry cannot be read
+  again. Where it cannot, such as after a refusal of a copy changed meanwhile, the notice says that the view is old and
+  offers "Reload page" until a later read succeeds. Discarding also takes input that is no value yet off the screen.
+- A publish or save the form refuses says what did not happen and names the fields. The way out of a failed publish or
+  discard stands on its own "Solution:" line.
+- The head of the record editor no longer cuts a record's title short while it still has actions to fold away: the
+  title keeps up to 16rem. A page whose first delivery is still owed reads "Delivery pending".
+- Admin texts, for a project that overrides them: `editor.notSaved`, `editor.invalidFields`,
+  `editor.invalidFields.fix`, `editor.reloadPage` and the `workingCopy.*` keys of these notices are new.
 - An unexpected error while retrying failed events under System → Events, or while saving the framing of an
   image, is reported like every other admin action: retrying one event toasts "Retry failed. Unexpected error.",
   and retrying all of them shows the failure, unexpected or not, inside the confirmation instead of a toast. The
