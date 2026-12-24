@@ -7,6 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { hasUnsavedChanges } from '#kestrel-admin/composables/useUnsavedGuard'
@@ -202,7 +203,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error').text()).toBe(en['editor.fixPageFields']))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['editor.invalidFields'], { fields: 'Title' })}`))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
 
@@ -261,7 +262,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error').text()).toBe(en['editor.fixPageFields']))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['editor.invalidFields'], { fields: 'Title' })}`))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
   })

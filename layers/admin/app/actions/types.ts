@@ -136,6 +136,10 @@ export interface EditFormPort {
   setSaving: (on: boolean) => void
   validateAll: () => boolean
   validateBlocks: () => number
+  /** Whether a working copy is being published, which the save before it is part of. */
+  applyingCopy?: () => boolean
+  /** The labels of the fields the form marks, to name them in a message. */
+  refusedFields?: () => string[]
   /** Whether the write carries a list above its maximum, which the server refuses. */
   limitsBlock: () => boolean
   /** Whether the form marks a field, a repeater row, a block or a list above its maximum with the reason of the last refused save. */

@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
-import { compactText, joinTexts, plainText, withFix, withMessage } from '../../utils/display-text'
+import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -198,7 +198,9 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     if (form.statusAlone?.() === true) return
 
     if (!form.validateAll()) {
-      form.setFormError(deps.t('editor.fixPageFields'))
+      form.validateBlocks()
+      const changesStatus = 'status' in ctx.input && ctx.input.status !== undefined
+      form.setFormError(invalidText(deps.t, form, changesStatus))
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
@@ -215,6 +217,13 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
       ctx.fail(deps.t('editor.limit.refused'))
     }
   })
+}
+
+function invalidText(t: Translate, form: EditFormPort, changesStatus: boolean): DisplayText {
+  const fields = form.refusedFields?.() ?? []
+  if (fields.length === 0) return t('editor.fixPageFields')
+  const lead = changesStatus ? [] : [t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved')]
+  return { message: [...lead, t('editor.invalidFields', { fields: fields.join(', ') })].join(' '), fix: t('editor.invalidFields.fix') }
 }
 
 export function formSetStatus<I extends { form: EditFormPort, status: string }, R = unknown>(): ActionStep<I, R> {
@@ -417,6 +426,11 @@ function showSaveFailure(
     return
   }
   const hasId = !!errorIdOf(failure)
+  if (change.applying) {
+    const again = [...(retry === undefined ? [] : [retry]), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
+    form.setFormError(withFix(failureDisplay(t, detail, failure, { idApart: true }), again))
+    return
+  }
   const hint = retry === undefined
     ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
     : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
@@ -440,13 +454,16 @@ export function showApplyFailure(deps: ActionDeps, form: EditFormPort, failure: 
   form.clearErrors()
   if (failure.reached === false || answerTimedOut(failure)) {
     const id = errorIdPart(deps.t, failure)
-    form.setFormError(compactText({ message: deps.t('workingCopy.applyUnknown'), technical: id ? [id] : [] }))
+    form.setFormError(compactText({ message: deps.t('workingCopy.applyUnknown'), fix: deps.t('workingCopy.applyUnknown.fix'), technical: id ? [id] : [] }), 'warning')
     return
   }
   const live = form.workflow()?.live
   showSaveFailure(deps, form, failure, { status: live, previousStatus: live, applying: true })
   const shown = form.formError()
-  if (shown) form.setFormError(joinTexts([deps.t('workingCopy.applyFailed'), shown]), form.formErrorTone?.())
+  if (!shown) return
+  const text = withMessage(joinTexts([deps.t('workingCopy.applyFailed'), shown]), (message) => message.trim())
+  if (failure.status === 403) form.setFormError(withFix(text, deps.t('workingCopy.discardFailedRight')), 'warning')
+  else form.setFormError(text, form.formErrorTone?.())
 }
 
 export function formRevealError<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {

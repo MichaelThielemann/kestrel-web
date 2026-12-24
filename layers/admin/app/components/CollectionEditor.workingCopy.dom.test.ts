@@ -8,6 +8,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { en } from '../i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
+import { useAuth } from '#kestrel-admin/composables/useAuth'
 import CollectionEditor from './CollectionEditor.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
 
@@ -108,6 +109,7 @@ const refusal = (status: number, code: string, details?: Record<string, unknown>
 
 describe('CollectionEditor when a working copy could not be published', () => {
   const notice = (wrapper: Awaited<ReturnType<typeof mountCopy>>['wrapper']) => wrapper.get('.editor__notices').text()
+  const fixLine = (wrapper: Awaited<ReturnType<typeof mountCopy>>['wrapper']) => wrapper.get('.editor__error .fix-line').text()
 
   it('says that it failed on the server, and to publish again', async () => {
     const { wrapper, editor } = await mountCopy({ apply: refusal(500, 'INTERNAL') })
@@ -115,19 +117,32 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
-    expect(notice(wrapper)).toContain(en['editor.publishRetry'])
+    expect(fixLine(wrapper)).toContain(en['editor.publishRetry'])
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).not.toContain(en['editor.publishRetry'])
   })
 
-  it('names the required fields the server refused it for, and marks them', async () => {
+  it.each([['the server refused it for', false], ['the form finds empty itself', true]])('names the required fields %s, as an expected refusal, and marks them', async (_name, client) => {
     const { wrapper, editor } = await mountCopy({ apply: refusal(422, 'VALIDATION', { reason: 'incomplete', gaps: [{ locale: 'en', paths: ['/title'] }], total: 1 }) })
+    if (client) await wrapper.get('input[type=text]').setValue('')
 
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
-    expect(notice(wrapper)).toContain(interpolate(en['workingCopy.emptyFields'], { fields: 'Title' }))
-    expect(notice(wrapper)).not.toContain('Nothing was saved')
-    expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['workingCopy.applyFailed']} ${interpolate(en['workingCopy.emptyFields'], { fields: 'Title' })}`)
+    expect(fixLine(wrapper)).toContain(en['reason.content.incomplete.fix'])
+    expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(wrapper.get('input[type=text]').attributes('aria-invalid')).toBe('true')
+  })
+
+  it.each([['publishing', true], ['saving', false]])('says what did not happen and which fields hold input that is no value when %s stops there', async (_name, publishing) => {
+    const { wrapper, editor } = await mountCopy({})
+    await wrapper.get('textarea').setValue('{ "a": ')
+
+    await (publishing ? editor.applyWorkingCopy() : editor.save())
+
+    const lead = publishing ? en['workingCopy.applyFailed'] : en['editor.notSaved']
+    await vi.waitFor(() => expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${lead} ${interpolate(en['editor.invalidFields'], { fields: 'Meta' })}`))
+    expect(fixLine(wrapper)).toContain(en['editor.invalidFields.fix'])
   })
 
   it('says that the right is missing, without asking to publish again', async () => {
@@ -138,6 +153,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['error.status.403']))
     expect(notice(wrapper)).toContain(en['workingCopy.applyFailed'])
     expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+    expect(fixLine(wrapper)).toContain(en['workingCopy.discardFailedRight'])
+    expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
   })
 
   it('calls the result unknown when the server gave no answer', async () => {
@@ -146,6 +163,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyUnknown']))
+    expect(fixLine(wrapper)).toContain(en['workingCopy.applyUnknown.fix'])
+    expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(notice(wrapper)).not.toContain(en['workingCopy.applyFailed'])
     expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
   })
@@ -322,6 +341,52 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     const { dialog } = await discard(500, 'INTERNAL')
 
     expect(dialog()).toContain(en['workingCopy.discardFailedRetry'])
+  })
+
+  it('calls the result unknown when the server gave no answer in time, and repeating safe', async () => {
+    const { wrapper, editor } = await mountCopy({ discard: answering(504, { message: 'gateway timeout' }, 'DELETE') })
+    editor.askDiscardWorkingCopy()
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="working-copy-discard-confirm"]')
+    await vi.waitFor(() => expect(confirm()).not.toBeNull())
+    confirm()!.click()
+    const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+
+    await vi.waitFor(() => expect(dialog()).toContain(en['workingCopy.discardUnknown']))
+    expect(dialog()).toContain(en['workingCopy.discardUnknown.fix'])
+    expect(dialog()).not.toContain(en['workingCopy.discardFailed'])
+    expect(wrapper.find('.editor__error').exists()).toBe(false)
+  })
+
+  it('says the copy no longer exists, and shows the entry, when there is none to discard', async () => {
+    const state = { gone: false }
+    const { wrapper, editor } = await mountCopy({
+      copy: { method: 'GET', handler: () => (state.gone ? null : { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title' }, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }) },
+      discard: { method: 'DELETE', handler: (event) => {
+        state.gone = true
+        setResponseStatus(event, 404)
+        return { error: 'no working copy', code: 'NOT_FOUND', retryable: false }
+      } },
+    })
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(wrapper.get('.editor__notices').text()).toContain(en['workingCopy.discardGone']))
+    expect(editor.workingCopy.pending).toBe(false)
+  })
+
+  it('shows the sign-in notice when the session has expired', async () => {
+    unregisterAll.push(registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }) }))
+    await useAuth().login('ada', 'secret')
+    onTestFinished(() => useAuth().reset())
+    const { wrapper, editor } = await mountCopy({ discard: answering(401, { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }, 'DELETE') })
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
+    expect(wrapper.get('.editor__session').text()).toContain(en['editor.sessionExpiredHelp'])
+    expect(wrapper.get('.editor__error').text()).toContain(en['workingCopy.discardFailed'])
+    expect(wrapper.get('.editor__notices').text()).not.toContain(en['workingCopy.discardFailedRetry'])
+    expect(document.body.querySelector('[data-test="working-copy-discard-confirm"]')).toBeNull()
   })
 })
 

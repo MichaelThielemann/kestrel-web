@@ -82,6 +82,8 @@ export interface UseEditFormActionsOptions {
   loadedUpdatedAt: Ref<number | null>
   readStored: () => Promise<StoredRecord | null>
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
+  applyingCopy?: EditFormPort['applyingCopy']
+  refusedFields?: EditFormPort['refusedFields']
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -134,6 +136,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.pageUpdatedAt === undefined ? {} : { pageUpdatedAt: opts.pageUpdatedAt }),
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
+      ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
+      ...(opts.refusedFields === undefined ? {} : { refusedFields: opts.refusedFields }),
       blocks: () => blocksOf(values, blocksField.value),
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,

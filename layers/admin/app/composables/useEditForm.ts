@@ -175,6 +175,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       warn(message)
       viewUnread.value = true
     },
+    signedOut: () => {
+      warn(deps.t('workingCopy.discardFailed'))
+      sessionExpired.value = true
+    },
     takeUnread: (entry) => {
       kept.clear()
       takeRow(entry, {})
@@ -398,6 +402,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const actions = useEditFormActions({
+    applyingCopy: () => workingCopy.view.value.applying,
+    refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,
     deps,
     statusShown: opts.statusShown === true,
@@ -696,9 +702,11 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   async function applyWorkingCopy(): Promise<boolean> {
+    actions.port().clearErrors()
     if (!refuseEmpty()) {
-      formErrorTone.value = 'error'
-      formError.value = deps.t('workingCopy.applyIncomplete')
+      const fields = refusedFields().join(', ')
+      formErrorTone.value = 'warning'
+      formError.value = { message: `${deps.t('workingCopy.applyFailed')} ${deps.t('workingCopy.emptyFields', { fields })}`, fix: deps.t('reason.content.incomplete.fix') }
       revealError()
       return false
     }

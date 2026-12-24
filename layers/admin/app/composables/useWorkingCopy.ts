@@ -1,10 +1,10 @@
 import type { Ref } from 'vue'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
-import { fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { compactText, fixOf, withFix, type DisplayText } from '../utils/display-text'
+import { answerTimedOut, apiErrorDisplay, errorIdOf, errorIdPart } from '../utils/api-failure'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -33,6 +33,8 @@ export interface UseWorkingCopyOptions {
   warn: (message: DisplayText) => void
   /** Warns that the view could not be read again, with a way to reload the page, until a later read succeeds. */
   warnUnread: (message: DisplayText) => void
+  /** Says that nothing was discarded and shows the sign-in notice. */
+  signedOut: () => void
   /** Takes `entry` as the stored one in place of what the form holds, without reading it. */
   takeUnread: (entry: Document) => void
   /** Whether applying a copy needs a person other than those who saved into it. */
@@ -210,30 +212,37 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discarding.value = true
     discardError.value = ''
     try {
-      let stale = false
+      let outcome: 'discarded' | 'stale' | 'gone' = 'discarded'
       try {
         await api(capabilities.verbRoute(collection, 'discardWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: current.updatedAt } })
       } catch (e) {
-        if (apiErrorCode(e) !== 'CONFLICT') {
+        const code = apiErrorCode(e)
+        if (code === 'UNAUTHENTICATED') {
+          discardOpen.value = false
+          opts.signedOut()
+          return
+        }
+        if (code !== 'CONFLICT' && code !== 'NOT_FOUND') {
           discardError.value = discardFailure(e)
           return
         }
-        stale = true
+        outcome = code === 'CONFLICT' ? 'stale' : 'gone'
       }
       discardOpen.value = false
-      if (!stale) deps.toast.success(t('workingCopy.discarded'))
+      if (outcome === 'discarded') deps.toast.success(t('workingCopy.discarded'))
+      const cause = outcome === 'discarded' ? null : t(outcome === 'stale' ? 'workingCopy.discardStale' : 'workingCopy.discardGone')
       try {
         await opts.reload()
       } catch {
-        if (stale) {
-          opts.warnUnread(unreadView(t('workingCopy.discardStale')))
+        if (cause !== null) {
+          opts.warnUnread(unreadView(cause))
           return
         }
         const entry = drop()
         if (entry !== null) opts.takeUnread(entry)
         return
       }
-      if (stale) opts.warn(currentView(t('workingCopy.discardStale'), t('workingCopy.discardStale.fix')))
+      if (cause !== null) opts.warn(currentView(cause, t(outcome === 'stale' ? 'workingCopy.discardStale.fix' : 'workingCopy.applyCopyGone.fix')))
     } finally {
       discarding.value = false
     }
@@ -248,9 +257,15 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   }
 
   function discardFailure(e: unknown): DisplayText {
+    const failure = toApiError(e)
+    if (failure.reached === false || answerTimedOut(failure)) {
+      const id = errorIdPart(t, failure)
+      return compactText({ message: t('workingCopy.discardUnknown'), fix: t('workingCopy.discardUnknown.fix'), technical: id ? [id] : [] })
+    }
     const shown = apiErrorDisplay(t, e, t('workingCopy.discardFailed'))
     if (fixOf(shown) !== undefined) return shown
-    return withFix(shown, t(apiErrorStatus(e) === 403 ? 'workingCopy.discardFailedRight' : 'workingCopy.discardFailedRetry'))
+    if (failure.status === 403) return withFix(shown, t('workingCopy.discardFailedRight'))
+    return withFix(shown, [t('workingCopy.discardFailedRetry'), ...(errorIdOf(failure) ? [t('editor.errorIdHint')] : [])].join(' '))
   }
 
   const view = computed<WorkingCopyState>(() => ({

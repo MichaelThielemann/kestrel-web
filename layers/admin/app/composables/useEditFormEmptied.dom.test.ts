@@ -9,6 +9,7 @@ import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { registerFieldEmpty } from '../utils/field-empty'
 import { en } from '../i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { restoreConsequences } from '../utils/revision-restore'
 import { useEditForm } from './useEditForm'
 import { useRestoreBaseline } from './useRestoreBaseline'
@@ -342,7 +343,8 @@ describe('a required field that is stored empty', () => {
     expect(await form.applyWorkingCopy()).toBe(false)
     expect(sent).toHaveLength(1)
     expect(form.errors.level).toBe(en['validation.required'])
-    expect(form.formError.value).toBe(en['workingCopy.applyIncomplete'])
+    expect(form.formError.value).toEqual({ message: `${en['workingCopy.applyFailed']} ${interpolate(en['workingCopy.emptyFields'], { fields: 'Level' })}`, fix: en['reason.content.incomplete.fix'] })
+    expect(form.formErrorTone.value).toBe('warning')
     form.setField('level', 'low')
     expect(await form.applyWorkingCopy()).toBe(true)
     expect(sent.map((entry) => entry.path)).toEqual(['copy', 'copy', 'apply'])
