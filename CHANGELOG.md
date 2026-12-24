@@ -3447,6 +3447,8 @@
   `clampPerPage()` gives the default for a number below 1, and `rememberedPerPage(stored, maxLimit)` reads a stored one.
 - In Insights at 641 to 860 px the version line gives way, so the title keeps clear of the sections and their names
   are not cut.
+- System, "Broken references": a file that no longer exists reads "File “harbour.jpg”, no longer exists" instead of
+  carrying the word "Media", which is no name of the admin.
 
 ### Upgrading
 

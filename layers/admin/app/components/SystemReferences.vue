@@ -102,8 +102,10 @@ function fieldText(r: { fromType: string, fromId: string, field: string }): stri
 const recordText = (type: string, id: string): string => displayOf({ type, id, fields: [] })
 
 function targetText(target: string, id: string): string {
-  const collection = collectionLabel(collectionOf(target), target, lang.value)
-  return isTechnicalId(id) ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { collection, name: id })
+  const unnamed = isTechnicalId(id)
+  const file = target === 'media' && !collectionOf(target)
+  const collection = file ? t(unnamed ? 'media.title' : 'media.typeFile') : collectionLabel(collectionOf(target), target, lang.value)
+  return unnamed ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { collection, name: id })
 }
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)

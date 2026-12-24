@@ -202,6 +202,27 @@ describe('SystemReferences', () => {
     wrapper.unmount()
   })
 
+  it('names a missing file by a word of the admin, never by the key of the media library', async () => {
+    const uuid = '1ee97b58-eb56-457a-aef5-5f1b1a35f36a'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, collections: [collection('news', 'multi', 'rail')] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: () => [
+        { fromType: 'news', fromId: 'n1', field: 'image', locale: null, toTarget: 'media', toId: 'harbour.jpg' },
+        { fromType: 'news', fromId: 'n1', field: 'image', locale: null, toTarget: 'media', toId: uuid },
+      ],
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+    expect(wrapper.findAll('.refs__target').map((cell) => cell.text())).toEqual([
+      en['refs.targetGone'].replace('{collection}', en['media.typeFile']).replace('{name}', 'harbour.jpg'),
+      en['refs.targetGoneUnnamed'].replace('{collection}', en['media.title']),
+    ])
+    wrapper.unmount()
+  })
+
   it.each<[AdminReports | undefined, readonly [keyof typeof en, keyof typeof en]]>([
     [{ references: true }, ['refs.empty.title.scoped', 'references.links.empty.title']],
     [{ links: true }, ['refs.empty.title', 'references.links.empty.title.scoped']],
