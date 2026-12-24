@@ -3,8 +3,11 @@ import type { MediaItem, ReferenceTo, ReferrersManyAnswer } from '#kestrel-admin
 import { inBlocks } from '../utils/in-blocks'
 import type { LibraryItem } from '../utils/library'
 import { uniquePages } from '../utils/media-removal'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from './useAdminApi'
 import { useCapabilities } from './useCapabilities'
+import { useT } from './useT'
 
 /** Which files the library shows by their use: every file, only those something uses, or only those nothing uses. */
 export type MediaUsageFilter = 'all' | 'used' | 'unused'
@@ -31,6 +34,8 @@ export type MediaUsageState = 'idle' | 'loading' | 'ready' | 'failed'
 export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
+  const { t } = useT()
+  const failure = ref<DisplayText>('')
   const available = computed(() => capabilities.has('mediaReferrersMany'))
   const refs = ref<ReadonlyMap<string, ReferenceTo[]>>(new Map())
   const filter = ref<MediaUsageFilter>('all')
@@ -51,8 +56,9 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
         const answer = (await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })).referrers
         for (const id of block) found.set(id, uniquePages(answer[id] ?? []))
       }
-    } catch {
+    } catch (e) {
       if (mine !== request) return
+      failure.value = apiErrorDisplay(t, e, t('media.usage.listFailed'))
       refs.value = new Map()
       state.value = 'failed'
       return
@@ -86,5 +92,5 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
     filter.value = value
   }
 
-  return { available, state, filter, countOf, keeps, setFilter, refresh }
+  return { available, state, failure, filter, countOf, keeps, setFilter, refresh }
 }

@@ -8,7 +8,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiAlert variant="info" class="translation-source-failed">
+  <KestrelUiAlert variant="warning" class="translation-source-failed">
     <KestrelUiMessageLines :text="text" />
     <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('retry')">{{ t('editor.translationSourceRetry') }}</KestrelUiButton></template>
   </KestrelUiAlert>

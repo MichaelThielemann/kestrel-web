@@ -246,7 +246,7 @@ async function toList() {
       :action-of="steps.actionOf"
       :can-cancel="steps.canCancel"
       :busy="steps.running.value !== null"
-      :failed="steps.statusFailed.value"
+      :failure="steps.statusFailure.value"
       :locale="def?.translatable ? steps.status.value?.locale : undefined"
       @cancel="steps.cancelSchedule"
     />

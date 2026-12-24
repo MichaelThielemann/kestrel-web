@@ -558,4 +558,28 @@ describe('SystemReplication', () => {
     expect(dialog.textContent).toMatch(/:00\.005/)
     wrapper.unmount()
   })
+
+  it('puts the focus on the panel when a retry ends in a replication that is not there', async () => {
+    let answer = 500
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = answer
+        return answer === 404 ? { error: 'not found', code: 'NOT_FOUND', retryable: false } : { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+
+    answer = 404
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['replication.notAvailable']))
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
+    wrapper.unmount()
+  })
 })

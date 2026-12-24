@@ -529,4 +529,28 @@ describe('MediaTrash bulk restore with an item whose delete has begun', () => {
     await vi.waitFor(() => expect(posted).toContainEqual({ path: '/media/trash/restore', body: { ids: ['f2'] } }))
     await vi.waitFor(() => expect(useToast().items.map((item) => [item.type, item.message])).toContainEqual(['warning', en['media.trash.leftOut']]))
   })
+
+  it('offers to try again when the trash could not be loaded, and shows it once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/media/trash', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return { items, total: items.length }
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    const wrapper = await mountSuspended(MediaTrash, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    failing = false
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('a.png'))
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+  })
 })

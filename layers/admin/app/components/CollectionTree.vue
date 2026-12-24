@@ -16,6 +16,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
 import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import type { MenuItem } from './ui/Menu.vue'
 
 const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; checkingId?: string; newLabel?: string }>()
@@ -131,6 +132,12 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
   event.preventDefault()
 }
 
+const { reloading, recovered, reload } = useLoadRetry(
+  () => Promise.all([load(), loadTitles()]),
+  () => !!error.value,
+  computed(() => ({ focusTitle: () => { void focusRow(activeId.value) } })),
+)
+
 onMounted(() => { void load() })
 onUnmounted(() => { items.clear() })
 defineExpose({
@@ -143,7 +150,11 @@ defineExpose({
 <template>
   <div class="collection-tree">
     <p class="collection-tree__vh" role="status" aria-live="polite">{{ matchStatus }}</p>
-    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    <KestrelUiLiveStatus :message="recovered" />
+    <KestrelUiAlert v-if="error" variant="error" band>
+      <KestrelUiMessageLines :text="error" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
     <KestrelUiEmptyState
       v-else-if="!loading && rows.length === 0 && filtering"
       icon="search"

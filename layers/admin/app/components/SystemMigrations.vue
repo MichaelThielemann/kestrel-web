@@ -8,6 +8,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
@@ -30,6 +31,8 @@ async function load() {
     loadError.value = apiErrorDisplay(t, e, t('migrations.loadError'))
   }
 }
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(load, () => loadError.value !== null, panel)
 await load()
 
 async function dryRun() {
@@ -60,12 +63,16 @@ function absolute(ms: number): string { return formatDateTime(ms) }
 
 <template>
   <section class="migrations">
+    <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiPanel v-if="loadError" :title="t('system.tabs.migrations')">
-      <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+      <KestrelUiAlert variant="error">
+        <KestrelUiMessageLines :text="loadError" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
     </KestrelUiPanel>
 
     <template v-else-if="list">
-      <KestrelUiPanel :title="t('migrations.pendingTitle')" flush>
+      <KestrelUiPanel ref="panel" :title="t('migrations.pendingTitle')" flush>
         <template #status>
           <KestrelUiBadge :variant="list.pending.length === 0 ? 'success' : 'warning'">{{ list.pending.length === 0 ? t('migrations.pillCurrent') : t('migrations.pillPending', { n: list.pending.length }) }}</KestrelUiBadge>
         </template>

@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import type { Document, TranslationState } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
+import { apiErrorDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 
 export interface UseEditFormLocaleOptions {
@@ -61,7 +61,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     } catch (error) {
       source.value = null
       const failure = toApiError(error)
-      if (!isAnsweredRefusal(failure)) sourceFailure.value = failureDisplay(deps.t, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }), failure)
+      if (!isAnsweredRefusal(failure)) sourceFailure.value = apiErrorDisplay(deps.t, error, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }))
     }
   }
 

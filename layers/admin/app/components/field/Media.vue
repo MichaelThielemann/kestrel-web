@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { fixOf, withFix, type DisplayText } from '#kestrel-admin/utils/display-text'
 import { ref, computed, inject, watch } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -49,7 +49,7 @@ const ids = computed<string[]>(() => {
 const meta = ref<Record<string, MediaItem | null>>({})
 const trashed = ref<Record<string, string>>({})
 const processingError = ref<DisplayText>('')
-const loadFailed = ref(false)
+const loadFailure = ref<DisplayText | null>(null)
 
 function removeId(id: string) {
   if (multiple.value) model.value = (Array.isArray(model.value) ? model.value : []).filter((x) => x !== id)
@@ -58,7 +58,7 @@ function removeId(id: string) {
 
 async function resolve(missing: string[]) {
   if (!missing.length) return
-  loadFailed.value = false
+  loadFailure.value = null
   for (const id of missing) meta.value[id] = null
   if (!capabilities.has('listMedia')) return
   try {
@@ -66,9 +66,9 @@ async function resolve(missing: string[]) {
     for (const item of page.items) meta.value[item.id] = item
     const unresolved = missing.filter((id) => !meta.value[id])
     for (const [id, filename] of await findTrashed(api, capabilities, unresolved)) trashed.value[id] = filename
-  } catch {
+  } catch (e) {
     meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
-    loadFailed.value = true
+    loadFailure.value = apiErrorDisplay(t, e, t('field.media.loadFailed'))
   }
 }
 
@@ -115,7 +115,7 @@ const altMissing = (id: string) => {
   const item = meta.value[id]
   return !!item && item.contentType.startsWith('image/') && !(item.alt ?? '').trim()
 }
-const listed = computed(() => (loadFailed.value ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
+const listed = computed(() => (loadFailure.value !== null ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
 async function refresh(id: string) {
   if (!ids.value.includes(id) || !capabilities.has('listMedia')) return
@@ -199,7 +199,8 @@ async function onConfirm(picked: string[]) {
     try {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
     } catch (e) {
-      processingError.value = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
+      const failure = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
+      processingError.value = withFix(failure, fixOf(failure) ?? t('field.media.lookupFailed.fix'))
       return
     }
     for (const [id, item] of found) meta.value[id] = item
@@ -235,8 +236,8 @@ async function onConfirm(picked: string[]) {
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{ uploadNotice }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="loadFailed" variant="warning">
-          {{ t('field.media.loadFailed') }}
+        <KestrelUiAlert v-if="loadFailure" variant="warning">
+          <KestrelUiMessageLines :text="loadFailure" />
           <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <KestrelUiSortList

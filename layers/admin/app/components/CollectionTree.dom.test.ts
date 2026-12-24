@@ -415,4 +415,30 @@ describe('CollectionTree', () => {
       wrapper.unmount()
     })
   })
+
+  it('offers to try again when the pages could not be loaded, shows them once it can and puts the focus on the first', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return tree
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    failing = false
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-level')).toBe('1'))
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

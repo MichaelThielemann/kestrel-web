@@ -2,6 +2,7 @@
 import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId } from '#kestrel-admin/utils/insights-tabs'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { useT } from '#kestrel-admin/composables/useT'
 import { configNotOkCount } from '#kestrel-admin/utils/insights-config'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -40,6 +41,12 @@ const manifestCounts = computed(() => {
   return `${moduleText} · ${pipelineText}`
 })
 
+const { reloading, recovered, reload } = useLoadRetry(
+  () => loadManifest(true),
+  () => view.value === 'error',
+  computed(() => ({ focusTitle: () => document.getElementById(`insights-tab-${activeTab.value}`)?.focus() })),
+)
+
 function onTabSelect(id: string) {
   if (isInsightsTab(id)) void setTab(id)
 }
@@ -65,12 +72,16 @@ function onTabSelect(id: string) {
     </KestrelAdminBar>
 
     <div class="insights__body">
+      <KestrelUiLiveStatus :message="recovered" />
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
       <p v-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
       <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="view === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="view === 'error'" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="view === 'error'" variant="error">
+        <KestrelUiMessageLines :text="error" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
 
       <div v-else-if="view === 'ready' && manifest" class="insights__tabs">
         <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">

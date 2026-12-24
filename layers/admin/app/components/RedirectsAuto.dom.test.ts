@@ -26,7 +26,7 @@ describe('RedirectsAuto', () => {
     useSchema().clear()
   })
 
-  it('offers to try again where the redirects could not be loaded, and shows them once it can', async () => {
+  it('reads the redirects again with the reload of its head, and puts no second button in the box of a failed load', async () => {
     let failing = true
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', {
@@ -40,10 +40,11 @@ describe('RedirectsAuto', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto)
-    const retry = await vi.waitFor(() => wrapper.get('.ui-alert--error .ui-alert__actions button'))
-    expect(retry.text()).toBe(en['common.retry'])
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+    expect(wrapper.find('.ui-alert--error button.ui-button--secondary').exists()).toBe(false)
+    expect(wrapper.find('.ui-alert--error .ui-alert__actions').exists()).toBe(false)
     failing = false
-    await retry.trigger('click')
+    await wrapper.get('.ui-panel__aside button').trigger('click')
 
     await vi.waitFor(() => expect(wrapper.findAll('tbody td').length).toBeGreaterThan(0))
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)

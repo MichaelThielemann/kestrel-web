@@ -6,6 +6,7 @@ import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
 const { t } = useT()
 const api = useAdminApi()
@@ -42,6 +43,8 @@ async function load(background = false) {
     inFlight = false
   }
 }
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(() => load(), () => loadError.value !== null, panel)
 await load()
 
 const POLL_MS = 5000
@@ -62,7 +65,8 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
 <template>
   <section class="events-inline">
-    <KestrelUiPanel :title="t('system.tabs.events')">
+    <KestrelUiLiveStatus :message="recovered" />
+    <KestrelUiPanel ref="panel" :title="t('system.tabs.events')">
       <template v-if="status" #help>{{ t('events.inlineNote') }}</template>
       <template v-if="status" #status>
         <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
@@ -71,7 +75,10 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{ t('events.refresh') }}</KestrelUiButton>
       </template>
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.deliveryNotAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="loadError" variant="error">
+        <KestrelUiMessageLines :text="loadError" />
+        <template v-if="!status" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
 
       <template v-else-if="status">
         <KestrelUiFactList class="events-inline__facts">

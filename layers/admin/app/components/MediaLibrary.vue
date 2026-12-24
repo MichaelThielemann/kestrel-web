@@ -87,7 +87,7 @@ const pickState = useMediaPick({
   pick: props.pick === true, initialSelected: props.initialSelected ?? [],
   files, selection, fresh: variantResults, track, busy: () => opsBusy.value, onConfirm: (ids) => emit('confirm', ids),
 })
-const { selectedFileIds, hasBlockedSelection, confirming, refusal } = pickState
+const { selectedFileIds, hasBlockedSelection, confirming, refusal, failed: pickFailed } = pickState
 
 function focusLibrary() { void nextTick(() => mediaLibraryRef.value?.focus()) }
 const retrying = ref(false)
@@ -251,7 +251,7 @@ defineExpose({ clearSelection: selection.clearListed })
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
-      {{ t('media.usage.listFailed') }}
+      <KestrelUiMessageLines :text="usage.failure.value" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
@@ -293,7 +293,7 @@ defineExpose({ clearSelection: selection.clearListed })
       @retry="mediaUploads.retry" @retry-failed="mediaUploads.retryFailed" @cancel="mediaUploads.cancel" @close="onCloseUploads"
     />
     <KestrelUiAlert v-if="limitError" variant="error"><KestrelUiMessageLines :text="limitError" /></KestrelUiAlert>
-    <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" @confirm="pickState.confirm" @cancel="emit('cancel')" />
+    <KestrelMediaPickBar v-if="pick" :count="selectedFileIds.length" :blocked="hasBlockedSelection" :busy="opsBusy" :confirming="confirming" :refusal="refusal" :failed="pickFailed" @confirm="pickState.confirm" @cancel="emit('cancel')" />
     <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :error="folderFailure?.text" :tone="folderFailure?.tone" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer

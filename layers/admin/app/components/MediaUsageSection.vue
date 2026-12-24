@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import type { ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { countMessage } from '../utils/count-message'
 import { uniquePages } from '../utils/media-removal'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -15,7 +17,7 @@ const capabilities = useCapabilities()
 const single = computed(() => capabilities.has('mediaReferrers'))
 const available = computed(() => single.value || capabilities.has('mediaReferrersMany'))
 const refs = ref<ReferenceTo[] | null>(null)
-const failed = ref(false)
+const failure = ref<DisplayText | null>(null)
 let request = 0
 
 async function lookUp(id: string): Promise<ReferenceTo[]> {
@@ -27,12 +29,12 @@ async function lookUp(id: string): Promise<ReferenceTo[]> {
 async function load(id: string): Promise<void> {
   const mine = ++request
   refs.value = null
-  failed.value = false
+  failure.value = null
   try {
     const found = await lookUp(id)
     if (mine === request) refs.value = found
-  } catch {
-    if (mine === request) failed.value = true
+  } catch (e) {
+    if (mine === request) failure.value = apiErrorDisplay(t, e, t('media.usage.failed'))
   }
 }
 
@@ -46,16 +48,16 @@ function retry(): void {
   if (props.fileId) void load(props.fileId)
 }
 const heading = computed(() => {
-  if (!refs.value || failed.value) return t('media.usage.column')
+  if (!refs.value || failure.value) return t('media.usage.column')
   return pages.value === 0 ? t('media.usage.none') : countMessage(t, 'media.usage.count', pages.value)
 })
 </script>
 
 <template>
-  <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failed) || undefined">
-    <h3 class="media-usage__title" :data-test="refs && !failed ? 'media-usage-count' : undefined">{{ heading }}</h3>
-    <KestrelUiAlert v-if="failed" variant="warning" data-test="media-usage-section-failed">
-      {{ t('media.usage.failed') }}
+  <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failure) || undefined">
+    <h3 class="media-usage__title" :data-test="refs && !failure ? 'media-usage-count' : undefined">{{ heading }}</h3>
+    <KestrelUiAlert v-if="failure" variant="warning" data-test="media-usage-section-failed">
+      <KestrelUiMessageLines :text="failure" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiLoadingText v-else-if="!refs">{{ t('media.usage.loading') }}</KestrelUiLoadingText>

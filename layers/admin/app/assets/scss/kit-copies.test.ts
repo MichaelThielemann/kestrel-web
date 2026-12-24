@@ -340,17 +340,44 @@ const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\
 
 const BARE_LEADS: Readonly<Record<string, string>> = {
   'actions/mediaReplace.ts': 'its lead is the cause itself: the file is gone',
-  'composables/useEditFormLocale.ts': 'its lead goes on to say that the translation stays editable, which no cause can follow',
-  'utils/login-errors.ts': 'the sign-in page says no more than that the sign-in failed',
+  'utils/login-errors.ts': 'before sign-in a stranger is told no cause, which could tell whether an account exists: only too many attempts, a server not reached and the error id',
 }
 
-const leadAlone = (code: string): boolean => /\bfailureDisplay\(\s*[\w.]*\bt,\s*[\w.]*\bt\(/.test(code)
+const BARE_FAILURE_BOXES: Readonly<Record<string, string>> = {
+  'pages/admin/login.vue': 'the box says that the backend did not answer the page before sign-in; there is no cause to name',
+}
+
+const bareFailureBox = (code: string): boolean => [...code.matchAll(/<KestrelUiAlert\b(?:[^>"]|"[^"]*")*>([\s\S]*?)<\/KestrelUiAlert>/g)]
+  .some(([, body = '']) => /^\{\{ t\('[\w.]*(?:fail|loadError|unreachable)[\w.]*'\) \}\}$/i.test(body.replace(/<template #actions>[\s\S]*?<\/template>/g, '').trim()))
+
+const TRANSLATED = String.raw`[\w.]*\bt\(`
+const CHOSEN = String.raw`[^,()?]+\?\s*${TRANSLATED}'[\w.]*'\)\s*:\s*${TRANSLATED}`
+const LEAD = String.raw`(?:${TRANSLATED}|${CHOSEN})`
+
+const leadAlone = (code: string): boolean => [...code.matchAll(new RegExp(String.raw`\bfailureDisplay\(\s*[\w.]*\bt,\s*(?:${LEAD}|(\w+)\s*,)`, 'g'))]
+  .some((call) => {
+    const name = call[1]
+    if (name === undefined) return true
+    const declared = [...code.slice(0, call.index).matchAll(new RegExp(String.raw`\bconst ${name}(?:: [\w<>]+)? = `, 'g'))].at(-1)
+    return declared !== undefined && new RegExp(`^${LEAD}`).test(code.slice(declared.index + declared[0].length))
+  })
 
 describe('copies of kit parts in the admin', () => {
   it('names the cause of a failure after its lead, as apiErrorDisplay words it', () => {
     expect([...sources, ...scripts].filter((source) => leadAlone(source.source)).map((source) => source.name).sort()).toEqual(Object.keys(BARE_LEADS).sort())
     expect(leadAlone("failureDisplay(deps.t, deps.t('a'), err)")).toBe(true)
     expect(leadAlone('failureDisplay(t, answeredMessage(t, err, t(\'a\')), err)')).toBe(false)
+    expect(leadAlone("const lead = t('a')\nfailureDisplay(t, lead, err)")).toBe(true)
+    expect(leadAlone("const lead = gone ? t('a') : t('b')\nfailureDisplay(t, lead, err)")).toBe(true)
+    expect(leadAlone("failureDisplay(t, gone ? t('a') : t('b'), err)")).toBe(true)
+    expect(leadAlone("const lead = t('a')\nfailureDisplay(t, answeredMessage(t, err, lead), err)")).toBe(false)
+    expect(leadAlone("const said = t('a')\nconst said = wordOf(err)\nfailureDisplay(t, said, err)")).toBe(false)
+  })
+
+  it('shows no failed load as a sentence without its error', () => {
+    expect([...sources, ...scripts].filter((source) => bareFailureBox(source.source)).map((source) => source.name).sort()).toEqual(Object.keys(BARE_FAILURE_BOXES).sort())
+    expect(bareFailureBox('<KestrelUiAlert v-if="failed" variant="warning">\n  {{ t(\'x.loadFailed\') }}\n  <template #actions><b /></template>\n</KestrelUiAlert>')).toBe(true)
+    expect(bareFailureBox('<KestrelUiAlert v-if="failed"><KestrelUiMessageLines :text="failed" /></KestrelUiAlert>')).toBe(false)
   })
 
   it('words a failure as one string only where the place takes nothing else, so every box sets cause, fix and error id apart', () => {

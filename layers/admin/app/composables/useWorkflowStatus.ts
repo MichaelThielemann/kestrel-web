@@ -1,7 +1,8 @@
 import type { Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { errorIdOf } from '../utils/api-failure'
+import { apiErrorDisplay, errorIdOf } from '../utils/api-failure'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import { routeFrom } from '../utils/capabilities'
 import type { HistoryItem, WorkflowStatus } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
@@ -13,6 +14,7 @@ export function useWorkflowStatus(collection: Ref<AdminCollection | null>, id: s
   const deps = useActionDeps()
   const status = shallowRef<WorkflowStatus | null>(null)
   const failed = ref(false)
+  const failure = shallowRef<DisplayText | null>(null)
   const loading = ref(false)
   let request = 0
 
@@ -31,16 +33,19 @@ export function useWorkflowStatus(collection: Ref<AdminCollection | null>, id: s
       if (mine !== request) return
       status.value = read
       failed.value = false
-    } catch {
+      failure.value = null
+    } catch (e) {
       if (mine !== request) return
       status.value = null
       failed.value = true
+      const said = apiErrorDisplay(deps.t, e, deps.t('workflow.statusFailed'))
+      failure.value = withFix(said, fixOf(said) ?? deps.t('workflow.statusFailed.fix'))
     } finally {
       if (mine === request) loading.value = false
     }
   }
 
-  return { status, failed, loading, active, reload }
+  return { status, failed, failure, loading, active, reload }
 }
 
 /** Reads the status history of one entry in one language, newest first, a page at a time. */

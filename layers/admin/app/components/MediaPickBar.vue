@@ -4,14 +4,14 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { countMessage } from '../utils/count-message'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ count: number; blocked: boolean; busy?: boolean; confirming: boolean; refusal: DisplayText }>()
+defineProps<{ count: number; blocked: boolean; busy?: boolean; confirming: boolean; refusal: DisplayText; failed?: boolean }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const { t } = useT()
 </script>
 
 <template>
   <div class="media-pick-bar">
-    <KestrelUiAlert v-if="messageOf(refusal)" variant="warning"><KestrelUiMessageLines :text="refusal" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="messageOf(refusal)" :variant="failed ? 'error' : 'warning'"><KestrelUiMessageLines :text="refusal" /></KestrelUiAlert>
     <div class="media-pick-bar__actions">
       <KestrelUiSelectionCount class="media-pick-bar__count">{{ countMessage(t, 'selection.count', count) }}</KestrelUiSelectionCount>
       <div class="media-pick-bar__buttons">

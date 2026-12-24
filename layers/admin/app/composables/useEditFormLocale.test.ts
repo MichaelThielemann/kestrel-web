@@ -142,7 +142,7 @@ describe('useEditFormLocale', () => {
   })
 
   it('says when the source could not be read and still has no source then', async () => {
-    const api = vi.fn().mockRejectedValue(new Error('offline'))
+    const api = vi.fn().mockRejectedValue(Object.assign(new Error('offline'), { statusCode: 500, data: { error: 'offline', code: 'INTERNAL', retryable: false } }))
     const form = useEditFormLocale({
       deps: deps({ api }),
       collection: 'articles',
@@ -158,6 +158,24 @@ describe('useEditFormLocale', () => {
 
     expect(form.source.value).toBeNull()
     expect(messageOf(form.sourceFailure.value)).toContain('editor.translationSourceFailed')
+  })
+
+  it('names the cause the server gives a failed read of the source after what failed', async () => {
+    const failed = Object.assign(new Error('boom'), { statusCode: 500, data: { error: 'boom', code: 'INTERNAL', retryable: false, step: 'persistence.load', details: { reason: 'storage-io-failed' } } })
+    const form = useEditFormLocale({
+      deps: deps({ api: vi.fn().mockRejectedValue(failed), t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key) }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(messageOf(form.sourceFailure.value)).toMatch(/editor\.translationSourceFailed.*reason\./)
   })
 
   it('keeps the error id of a failed read of the source apart from its sentence', async () => {

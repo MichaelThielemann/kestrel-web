@@ -8,6 +8,7 @@ import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscap
 import { useMediaTrash } from '#kestrel-admin/composables/useMediaTrash'
 import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
 const { t } = useT()
 const route = useRoute()
@@ -19,6 +20,7 @@ const trash = useMediaTrash({
 })
 const { items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse } = trash
 useMediaViewSwitch(root, () => heading.value)
+const { reloading, recovered, reload } = useLoadRetry(trash.load, () => error.value !== null, computed(() => ({ focusTitle: () => heading.value?.focus() })))
 
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 60_000)
@@ -64,7 +66,10 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <div v-if="total > 0 && trash.canEmpty.value" class="media-trash__bar">
       <KestrelUiButton size="sm" variant="danger-ghost" icon="trash" :disabled="busy" @click="trash.askEmpty()">{{ t('media.trash.emptyAll') }}</KestrelUiButton>
     </div>
-    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="error" variant="error" band>
+      <KestrelUiMessageLines :text="error" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="!loading && !items.length" icon="trash" :title="t('media.trash.empty')" />
     <KestrelUiTableScroll v-else class="media-trash__table" :label="t('media.trash.title')">
       <KestrelMediaTrashTable
@@ -76,6 +81,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <KestrelUiBulkBar v-if="selectedIds.length" :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy" :actions="actions" @clear="onClear" />
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
+    <KestrelUiLiveStatus :message="recovered" />
     <KestrelMediaDeleteDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
   </section>
 </template>

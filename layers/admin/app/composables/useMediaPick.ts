@@ -1,4 +1,4 @@
-import { joinTexts, type DisplayText } from '../utils/display-text'
+import { fixOf, joinTexts, withFix, type DisplayText } from '../utils/display-text'
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { lookUpMedia } from '../utils/media-lookup'
@@ -84,7 +84,8 @@ export function useMediaPick(options: UseMediaPickOptions) {
       }
       return bad.length === 0 && gone.length === 0
     } catch (e) {
-      checkFailed.value = apiErrorDisplay(t, e, t('media.pick.checkFailed'))
+      const failure = apiErrorDisplay(t, e, t('media.pick.checkFailed'))
+      checkFailed.value = withFix(failure, fixOf(failure) ?? t('media.pick.checkFailed.fix'))
       return false
     }
   }
@@ -114,5 +115,5 @@ export function useMediaPick(options: UseMediaPickOptions) {
     selection.forget(ids)
   }
 
-  return { storedIds: stored, resetNotice, forget, selectedFileIds, hasBlockedSelection, confirming, refusal, confirm }
+  return { storedIds: stored, resetNotice, forget, selectedFileIds, hasBlockedSelection, confirming, refusal, failed: computed(() => checkFailed.value !== null), confirm }
 }

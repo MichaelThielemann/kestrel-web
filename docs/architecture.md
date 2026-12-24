@@ -1261,7 +1261,10 @@ Kit inventory:
   closes after a choice. An entry may carry an `icon`.
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
   full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body. The `actions`
-  slot holds what can be done about the message, below its text.
+  slot holds what can be done about the message, below its text. A box that reports a list, tree or panel that did not
+  load shows the failure as `apiErrorDisplay` words it, in `MessageLines`, and offers "Try again" there; `useLoadRetry`
+  runs it, says that the content was read and moves the focus to it once the button is gone. A panel with a reload
+  button in its head gets none in the box.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
   to a name, `variant="counter"` shows a number, in the danger tone or, with `tone="accent"`, in the accent tint for a count that is no failure; neither announces itself, so a caller that wants a screen reader
   to hear it ties it to the control with `aria-describedby` or into the accessible name. `variant="info"`,

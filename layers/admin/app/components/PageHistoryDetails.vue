@@ -37,7 +37,7 @@ const props = defineProps<{
   compareError?: DisplayText | null
   canPreview?: boolean
 }>()
-const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; showDiff: []; preview: [] }>()
+const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; retryCompare: []; showDiff: []; preview: [] }>()
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -76,13 +76,16 @@ function onLabel(): void {
 }
 
 useUnsavedInput(() => labelDirty.value)
+
+const title = ref<HTMLElement | null>(null)
+defineExpose({ focusTitle: () => title.value?.focus() })
 </script>
 
 <template>
   <div class="history-details">
     <KestrelUiEmptyState v-if="!summary" :title="t('revisions.selectHint')" />
     <template v-else>
-      <h3 class="history-details__title">{{ formatDateTime(summary.createdAt) }}</h3>
+      <h3 ref="title" class="history-details__title" tabindex="-1">{{ formatDateTime(summary.createdAt) }}</h3>
       <KestrelUiFactList>
         <dt>{{ t('revisions.author') }}</dt>
         <dd>{{ revisionAuthorName(t, summary.author) }}</dd>
@@ -116,7 +119,10 @@ useUnsavedInput(() => labelDirty.value)
           </template>
         </KestrelUiField>
         <p v-if="loading || compareLoading" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
-        <KestrelUiAlert v-else-if="compareError" variant="error"><KestrelUiMessageLines :text="compareError" /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="compareError" variant="error">
+          <KestrelUiMessageLines :text="compareError" />
+          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('retryCompare')">{{ t('common.retry') }}</KestrelUiButton></template>
+        </KestrelUiAlert>
         <p v-else-if="!diff" class="history-details__muted">{{ t('revisions.noSnapshot') }}</p>
         <p v-else-if="equalButAbsent" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqualExcept' : 'revisions.diffEqualExcept') }}</p>
         <p v-else-if="diff.equal" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}</p>

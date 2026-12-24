@@ -4,6 +4,7 @@ import { stepSegments } from '#kestrel-admin/utils/insights-graph'
 import type { InsightsPipelineStep } from '#kestrel-admin/types/api'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -23,6 +24,8 @@ const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, nam
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
 useAdminTitle(() => (hasManifestCapability.value && module.value ? `${module.value.name} · ${t('insights.title')}` : t('insights.title')))
 const showModules = ref(false)
+const title = ref<{ element: HTMLElement | null } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(() => loadManifest(true), () => availability.value === 'error', computed(() => ({ focusTitle: () => title.value?.element?.focus() })))
 const hasAtomicGroup = computed(() => pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
 
 function segmentsOf(steps: InsightsPipelineStep[]) {
@@ -35,6 +38,8 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     <KestrelAdminBar>
       <template #title>
         <KestrelRecordTitle
+          ref="title"
+          focusable
           :heading="hasManifestCapability ? module?.name ?? name : t('insights.title')"
           :generic="hasManifestCapability && !module"
           :list-path="hasManifestCapability ? '/admin/insights?tab=modules' : '/admin'"
@@ -48,10 +53,14 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     </KestrelAdminBar>
 
     <div class="insights-module__body">
+      <KestrelUiLiveStatus :message="recovered" />
       <p v-if="!hasManifestCapability" class="insights-module__missing">{{ t('capability.unavailable') }}</p>
       <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="availability === 'error'" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="availability === 'error'" variant="error">
+        <KestrelUiMessageLines :text="error" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
 
       <KestrelUiEmptyState
         v-else-if="!module"

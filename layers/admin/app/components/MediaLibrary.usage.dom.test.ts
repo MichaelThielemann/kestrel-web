@@ -144,6 +144,7 @@ describe('MediaLibrary use of each file', () => {
     expect(wrapper.get('[data-test="media-usage-empty"]').text()).toContain(en['media.usage.filterUnknown'])
     expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-usage-failed"]').text()).toContain(en['media.usage.listFailed'])
+    expect(wrapper.get('[data-test="media-usage-failed"]').text()).toContain(en['error.idSegment'].split('{')[0])
     expect(wrapper.get<HTMLButtonElement>('[data-test="media-usage-filter"]').element.disabled).toBe(true)
     expect(wrapper.get('[data-test="media-usage-filter"]').attributes('aria-describedby')).toBe('media-usage-failed')
   })
@@ -327,8 +328,9 @@ describe('MediaViewer use section', () => {
     })
     expect(alert.classList).toContain('ui-alert--warning')
     expect(alert.textContent).toContain(en['media.usage.failed'])
+    expect(alert.textContent).toContain(en['error.idSegment'].split('{')[0])
     fail = false
-    alert.querySelector('button')?.click()
+    alert.querySelector<HTMLButtonElement>('.ui-alert__actions button')?.click()
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-usage-section"] [data-test="media-usage-count"]')?.textContent).toBe(en['media.usage.count']))
   })
 })

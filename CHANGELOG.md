@@ -1767,7 +1767,8 @@
   `insights-config__empty`, `insights-config-table__none`, `insights-graph-panel__none`, `insights-value--none`,
   `media-crop-status__icon`, `collection-publish__icon`, `collection-trash-dialog__done`,
   `collection-trash-dialog__offline`, `field-media-row__warning`, `media-crop-tiles__warn-icon`, `list__retry`,
-  `collection-trash__retry`, `images__retry` or `events__retry` does not apply any more.
+  `collection-trash__retry`, `images__retry`, `events__retry`, `translation-copy-banner__row` or
+  `translation-copy-banner__text` does not apply any more.
 - Dialogs cancel with one borderless button (bordered where it is the only one), a notice is closed by one button, the
   marks of the module contracts are the same in the module list, on the module page and beside the graph, and
   "required" is drawn the same way in the configuration table and in a configuration schema.
@@ -2667,8 +2668,12 @@
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The
-  buttons of a message box sit below its text, a list or panel that did not load offers to try again, and the failed
-  loads of the dashboard look like its other failures.
+  buttons of a message box sit below its text. A list, tree or panel that did not load offers to try again, in its box
+  or, where its head has a reload button, with that one; the failed loads of the dashboard look like its other failures.
+- Admin: the boxes that only said that something did not load, in a media field, at the filter by use, at the use of
+  a file, at the next steps of a workflow and at the second-factor state, name the cause and the error id too. The
+  media picker shows a selection it could not check as a failure and says what to press, and a translation source that
+  did not load is a warning instead of a note.
 - Admin: System, "Broken references", the media viewer, the media field, the media picker and the editor's load of a
   working copy name the cause of a failed request where the server gives one, not only what failed.
 - Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.

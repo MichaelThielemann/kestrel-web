@@ -240,7 +240,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   })
 
   return {
-    blocked, active, views, stateWord, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
+    blocked, active, views, stateWord, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailure: state.failure,
     reload: state.reload, actionOf, canCancel,
     run: (name: string) => ask('run', name),
     schedule: (name: string) => ask('schedule', name),

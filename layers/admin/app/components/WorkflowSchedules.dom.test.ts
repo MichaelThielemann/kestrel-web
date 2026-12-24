@@ -47,8 +47,9 @@ describe('WorkflowSchedules', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('warns when the status of the workflow could not be read', async () => {
-    const wrapper = await mount([], { failed: true })
+  it('warns when the status of the workflow could not be read, with what was said about it', async () => {
+    const wrapper = await mount([], { failure: { message: en['workflow.statusFailed'], fix: en['workflow.statusFailed.fix'] } })
     expect(wrapper.text()).toContain(en['workflow.statusFailed'])
+    expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en['workflow.statusFailed.fix']}`)
   })
 })

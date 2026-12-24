@@ -191,7 +191,7 @@ useUnsavedInput(() => restoreAt.value !== null)
 <template>
   <section class="replication">
     <KestrelUiLiveStatus :message="recovered" />
-    <KestrelUiPanel v-if="notFound || loadError" :title="t('replication.statusTitle')">
+    <KestrelUiPanel v-if="notFound || loadError" ref="statusPanel" :title="t('replication.statusTitle')">
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else variant="error">
         <KestrelUiMessageLines :text="loadError ?? ''" />

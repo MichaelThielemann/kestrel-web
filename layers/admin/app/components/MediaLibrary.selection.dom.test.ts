@@ -554,11 +554,27 @@ describe('MediaLibrary multi-pick selection', () => {
     await useSelectedButton(wrapper).trigger('click')
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(text('media.pick.missing', { names: 'gone.jpg' })))
+    expect(wrapper.get('.media-pick-bar .ui-alert').classes()).toContain('ui-alert--warning')
     expect(wrapper.emitted('confirm')).toBeUndefined()
     expect(wrapper.get('[data-test="file-f1"]').attributes('aria-pressed')).toBe('false')
 
     await useSelectedButton(wrapper).trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('confirm')).toEqual([[['f2']]]))
+  })
+
+  it('says that the media library could not be read and what to do, and confirms nothing, when the check of a pick fails', async () => {
+    const f1 = media('f1', 'a.jpg')
+    serve({ files: { '': [f1] } }, () => { throw new Error('store down') })
+    const wrapper = await mountLibrary({ pick: true, multiple: true })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+    await useSelectedButton(wrapper).trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.pick.checkFailed']))
+    expect(wrapper.text()).toContain(`${en['fix.label']}: ${en['media.pick.checkFailed.fix']}`)
+    expect(wrapper.get('.media-pick-bar .ui-alert').classes()).toContain('ui-alert--error')
+    expect(wrapper.emitted('confirm')).toBeUndefined()
   })
 
   it('checks the picks in blocks the server answers in full, so no pick past its id cap counts as gone', async () => {

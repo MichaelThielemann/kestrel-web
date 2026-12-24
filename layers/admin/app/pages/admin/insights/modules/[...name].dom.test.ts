@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import ModulePage from './[...name].vue'
+import { clearInsightsState } from '#kestrel-admin/composables/useInsights'
 
 const { rawSchemaState } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = {}
@@ -35,5 +36,35 @@ describe('the insights module page without the manifest capability', () => {
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(manifestRequest).not.toHaveBeenCalled()
     wrapper.unmount()
+  })
+})
+
+describe('the insights module page whose manifest could not be loaded', () => {
+  afterEach(() => {
+    schemaState.capabilities = {}
+    clearInsightsState()
+  })
+
+  it('offers to try again, and leaves the error behind once it can', async () => {
+    schemaState.capabilities = { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } }
+    let failing = true
+    const unregister = registerEndpoint('/api/admin/insights/manifest', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return { core: { version: '7.0.0' }, modules: [], pipelines: [], triggers: [], warnings: [] }
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    })
+    const wrapper = await mountSuspended(ModulePage, { route: { path: '/admin/insights/modules/authn/multi' } })
+    const retry = wrapper.get('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    failing = false
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    wrapper.unmount()
+    unregister()
   })
 })

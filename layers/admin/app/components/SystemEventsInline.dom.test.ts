@@ -157,4 +157,27 @@ describe('SystemEventsInline', () => {
     expect(secondAlert).toBe(firstAlert)
     wrapper.unmount()
   })
+
+  it('offers to try again when the delivery status was never loaded, and shows it once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return { dead: 0, scope: 'process', since: Date.UTC(2026, 8, 19), lastDeadAt: null }
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    const wrapper = await mountSuspended(SystemEventsInline, { attachTo: document.body })
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    failing = false
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.events-inline__facts').exists()).toBe(true))
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
+    wrapper.unmount()
+  })
 })

@@ -36,6 +36,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const loadingMore = ref(false)
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
+  const loadFailed = ref(false)
   const restoreError = ref<DisplayText | null>(null)
   const restoreRefused = ref(false)
   const restoreWarning = ref(false)
@@ -49,10 +50,15 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const compareLoading = ref(false)
   const compareError = ref<DisplayText | null>(null)
 
+  function showError(message: DisplayText | null, fromLoad: boolean): void {
+    error.value = message
+    loadFailed.value = fromLoad && message !== null
+  }
+
   const ops: BusyPort = {
     setBusy: (on) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message) => { error.value = message },
+    setError: (message) => { showError(message, false) },
   }
 
   const restoreOps: RestorePort = {
@@ -90,7 +96,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     toastUnexpected(deps, result)
     if (selectedId.value !== revisionId) return
     detail.value = result.ok ? (result.result ?? null) : null
-    if (!result.ok) error.value = result.error
+    if (!result.ok) showError(result.error, true)
     detailLoading.value = false
   }
 
@@ -113,7 +119,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     if (selectedId.value === revisionId) return
     selectedId.value = revisionId
     if (compareId.value === revisionId) void compareWith(null)
-    error.value = null
+    showError(null, false)
     await fetchDetail(revisionId)
   }
 
@@ -121,7 +127,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     const result = await runAction(loadRevisions, { ...scope(), limit: HISTORY_PAGE_SIZE, offset })
     toastUnexpected(deps, result)
     if (!result.ok || !result.result) {
-      error.value = result.ok ? deps.t('revisions.loadFailed') : result.error
+      showError(result.ok ? deps.t('revisions.loadFailed') : result.error, true)
       return false
     }
     items.value = offset === 0 ? result.result.items : [...items.value, ...result.result.items]
@@ -132,7 +138,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function reload(): Promise<void> {
     loading.value = true
-    error.value = null
+    showError(null, false)
     void compareWith(null)
     const loaded = await fetchPage(0)
     loading.value = false
@@ -190,5 +196,5 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, compareId, compareDetail, compareLoading, compareError, compareWith, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return { items, head, total, loading, loadingMore, busy, error, loadFailed, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, compareId, compareDetail, compareLoading, compareError, compareWith, layout, hasMore, reload, loadMore, select, restore, saveLabel }
 }

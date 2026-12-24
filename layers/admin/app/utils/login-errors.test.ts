@@ -13,6 +13,10 @@ describe('signInErrorMessage', () => {
     expect(signInErrorMessage(t, refused, '123456')).toBe('secondFactor.invalid')
   })
 
+  it('gives a stranger nothing of what the server said, which could tell whether an account exists', () => {
+    expect(signInErrorMessage(t, new ApiError(400, 'authn.verifyUser:id: user is not active', 'VALIDATION', false))).toBe('login.error')
+  })
+
   it('names too many attempts', () => {
     expect(signInErrorMessage(t, new ApiError(429, 'slow down', 'RATE_LIMITED'))).toBe('login.tooMany')
   })

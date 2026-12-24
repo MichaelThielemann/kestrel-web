@@ -20,7 +20,7 @@ const { identity } = useAuth()
 const users = ref<User[]>([])
 const factors = ref<ReadonlyMap<string, SecondFactorState> | null>(null)
 const factorsExact = ref(true)
-const factorsFailed = ref(false)
+const factorsFailure = ref<DisplayText | null>(null)
 const loadError = ref<DisplayText | null>(null)
 const busyId = ref<string | null>(null)
 
@@ -32,17 +32,23 @@ async function readEnrolled(): Promise<Map<string, SecondFactorState>> {
   return new Map((await deps.api<string[]>(deps.capabilities.route('secondFactorUsers'))).map((id): [string, SecondFactorState] => [id, 'confirmed']))
 }
 
-interface LoadedFactors { states: Map<string, SecondFactorState> | null, exact: boolean, failed: boolean }
+interface LoadedFactors { states: Map<string, SecondFactorState> | null, exact: boolean, failure: DisplayText | null }
 
 async function loadFactors(): Promise<LoadedFactors> {
   const hasStates = deps.capabilities.has('secondFactorStates')
-  if (hasStates) {
-    const states = await readStates().catch(() => null)
-    if (states !== null) return { states, exact: true, failed: false }
+  const hasUsers = deps.capabilities.has('secondFactorUsers')
+  let failure: DisplayText | null = null
+  const note = (e: unknown) => {
+    failure = apiErrorDisplay(t, e, t('users.secondFactorLoadFailed'))
+    return null
   }
-  if (!deps.capabilities.has('secondFactorUsers')) return { states: null, exact: true, failed: hasStates }
-  const enrolled = await readEnrolled().catch(() => null)
-  return { states: enrolled, exact: !hasStates, failed: enrolled === null }
+  if (hasStates) {
+    const states = await readStates().catch(note)
+    if (states !== null) return { states, exact: true, failure: null }
+  }
+  if (!hasUsers) return { states: null, exact: true, failure }
+  const enrolled = await readEnrolled().catch(note)
+  return { states: enrolled, exact: !hasStates, failure: enrolled === null ? failure : null }
 }
 
 async function load() {
@@ -51,7 +57,7 @@ async function load() {
     const loaded = await loadFactors()
     factors.value = loaded.states
     factorsExact.value = loaded.exact
-    factorsFailed.value = loaded.failed
+    factorsFailure.value = loaded.failure
     loadError.value = null
   } catch (e) { loadError.value = apiErrorDisplay(t, e, t('users.loadError')) }
 }
@@ -114,7 +120,7 @@ const { formatDateTime } = useAdminFormat()
       </KestrelUiAlert>
 
       <template v-else>
-      <KestrelUiAlert v-if="factorsFailed" variant="info" band>{{ t('users.secondFactorLoadFailed') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="factorsFailure" variant="info" band><KestrelUiMessageLines :text="factorsFailure" /></KestrelUiAlert>
       <KestrelUiTableScroll :label="t('system.tabs.users')">
         <KestrelUiTable stack class="users__table">
           <template #head>

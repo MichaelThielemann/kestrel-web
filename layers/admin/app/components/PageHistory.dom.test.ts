@@ -1,13 +1,14 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, type ComponentPublicInstance } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import fullAccessSchemaFixture from '#kestrel-core/server/__fixtures__/admin-schema.json'
 import type { RestoreBaseline } from '../utils/revision-restore'
 import PageHistory from './PageHistory.vue'
+import PageHistoryDetails from './PageHistoryDetails.vue'
 
 const schema = boundaryCast<AdminSchema>(fullAccessSchemaFixture, 'json')
 
@@ -235,5 +236,53 @@ describe('PageHistory restore confirmation', () => {
     await openConfirm()
 
     expect([...document.querySelectorAll('.page-history-consequences__path')].map((path) => path.textContent)).toEqual(['/team', '/old-team'])
+  })
+})
+
+describe('PageHistory whose load failed', () => {
+  const fail = (failing: () => boolean, answer: unknown) => (event: Parameters<typeof setResponseStatus>[0]) => {
+    if (!failing()) return answer
+    setResponseStatus(event, 500)
+    return { error: 'down', code: 'INTERNAL', retryable: false }
+  }
+
+  async function opened() {
+    const wrapper = await mountSuspended(PageHistory, {
+      props: { open: true, collection: 'pages', id: 'p1', locale: 'de', canLabel: false, canRestore: true, dirty: false, values: SAVED, restoreBaseline: baseline(), fieldKeys: FIELD_KEYS, fieldLabels: {}, blocksField: 'body', expectedUpdatedAt: 1 },
+    })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper
+  }
+
+  const retryButton = () => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')].find((button) => button.textContent?.trim() === en['common.retry'])
+
+  it('offers to read the versions again, and shows them once it can', async () => {
+    let failing = true
+    serveHistory(SAVED)
+    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions', { method: 'GET', handler: fail(() => failing, { items: [summary('r2', 2000)], total: 1, head: 'r2' }) }))
+    await opened()
+    await vi.waitFor(() => expect(retryButton()).toBeDefined())
+
+    failing = false
+    retryButton()?.click()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.page-history__tree .ui-alert--error')).toBeNull())
+    await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
+  })
+
+  it('offers to read the compared version again, and compares once it can', async () => {
+    let failing = true
+    serveHistory(SAVED)
+    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1', { method: 'GET', handler: fail(() => failing, { ...summary('r1', 1000), snapshot: SAVED }) }))
+    const wrapper = await opened()
+    await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
+    boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
+    await vi.waitFor(() => expect(retryButton()).toBeDefined())
+
+    failing = false
+    retryButton()?.click()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.history-details .ui-alert--error')).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('history-details__title')).toBe(true))
   })
 })

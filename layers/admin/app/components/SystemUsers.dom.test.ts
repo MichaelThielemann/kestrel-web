@@ -90,7 +90,8 @@ describe('SystemUsers status columns', () => {
 
     const wrapper = await mountSuspended(SystemUsers)
     expect(wrapper.findAll('tbody tr')).toHaveLength(3)
-    expect(wrapper.find('.ui-alert').text()).toBe(en['users.secondFactorLoadFailed'])
+    expect(wrapper.find('.ui-alert').text()).toContain(en['users.secondFactorLoadFailed'])
+    expect(wrapper.find('.ui-alert').text()).toContain(en['error.idSegment'].split('{')[0])
     expect(wrapper.text()).not.toContain(en['users.colSecondFactor'])
     wrapper.unmount()
   })

@@ -2,13 +2,14 @@
 import { missedReason, type ScheduleView } from '../utils/workflow-transitions'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '../utils/display-text'
 
 defineProps<{
   schedules: readonly ScheduleView[]
   actionOf: (transition: string) => string
   canCancel: (transition: string) => boolean
   busy: boolean
-  failed?: boolean
+  failure?: DisplayText | null
   locale?: string
 }>()
 const emit = defineEmits<{ cancel: [transition: string] }>()
@@ -18,7 +19,7 @@ const { formatMoment } = useAdminFormat()
 </script>
 
 <template>
-  <KestrelUiAlert v-if="failed" variant="warning" class="workflow-schedules__failed">{{ t('workflow.statusFailed') }}</KestrelUiAlert>
+  <KestrelUiAlert v-if="failure" variant="warning" class="workflow-schedules__failed"><KestrelUiMessageLines :text="failure" /></KestrelUiAlert>
   <ul v-if="schedules.length" class="workflow-schedules" role="list" :aria-label="t('workflow.scheduleListLabel')">
     <li v-for="schedule in schedules" :key="schedule.id" class="workflow-schedules__item">
       <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning">

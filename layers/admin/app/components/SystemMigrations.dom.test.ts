@@ -82,4 +82,29 @@ describe('SystemMigrations', () => {
     expect(wrapper.find('.ui-empty').text()).toContain(en['migrations.noPending'])
     wrapper.unmount()
   })
+
+  it('offers to try again when the migrations could not be loaded, and shows them once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return { pending: [], applied: [] }
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemMigrations, { attachTo: document.body })
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    failing = false
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
+    wrapper.unmount()
+  })
 })

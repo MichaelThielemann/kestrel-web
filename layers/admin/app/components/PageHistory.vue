@@ -4,6 +4,7 @@ import { statusChoices } from '../utils/workflow-status'
 import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -103,6 +104,11 @@ watch(
   { immediate: true },
 )
 
+const details = ref<{ focusTitle: () => void } | null>(null)
+const versionsRetry = useLoadRetry(history.reload, () => history.error.value !== null, details)
+const compareRetry = useLoadRetry(() => history.compareWith(history.compareId.value), () => history.compareError.value !== null, details)
+const recovered = computed(() => versionsRetry.recovered.value || compareRetry.recovered.value)
+
 async function onRestore(): Promise<void> {
   const revisionId = history.selectedId.value
   if (!revisionId) return
@@ -141,7 +147,10 @@ async function onLabel(label: string | null): Promise<void> {
     <div v-show="tab === 'versions'" id="history-panel-versions" class="page-history" :role="statusHistory ? 'tabpanel' : undefined" :aria-labelledby="statusHistory ? 'history-tab-versions' : undefined">
       <div class="page-history__tree">
         <p v-if="history.loading.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
-        <KestrelUiAlert v-else-if="history.error.value" variant="error"><KestrelUiMessageLines :text="history.error.value" /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="history.error.value" variant="error">
+          <KestrelUiMessageLines :text="history.error.value" />
+          <template v-if="history.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="versionsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        </KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="history.items.value.length === 0" icon="history" :title="t('revisions.empty')" :description="t('revisions.emptyHint')" />
         <KestrelPageHistoryTree
           v-else
@@ -155,7 +164,9 @@ async function onLabel(label: string | null): Promise<void> {
         />
       </div>
       <div class="page-history__details">
+        <KestrelUiLiveStatus :message="recovered" />
         <KestrelPageHistoryDetails
+          ref="details"
           :summary="history.selected.value"
           :detail="history.detail.value"
           :loading="history.detailLoading.value"
@@ -176,6 +187,7 @@ async function onLabel(label: string | null): Promise<void> {
           :compare-error="history.compareError.value"
           :can-preview="!!blocksField"
           @compare-to="history.compareWith"
+          @retry-compare="compareRetry.reload"
           @show-diff="differencesOpen = true"
           @preview="previewOpen = true"
           :field-keys="fieldKeys"
