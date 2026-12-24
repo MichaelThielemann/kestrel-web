@@ -2781,6 +2781,8 @@
   `field.link.label_placeholder` are only the example in the empty field now, so an override of them no longer names
   it.
 - The warnings below an address have the icon and the size of the other warnings below a field.
+- In the list of a picker the found letters are marked by the highlight colour instead of bold type, the badges of the
+  entries stand in one column at the end, and the focus ring of the search field lies inside the list.
 
 ### Deprecated
 

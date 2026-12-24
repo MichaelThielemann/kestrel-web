@@ -172,13 +172,15 @@
     &__content--anchored {
       inline-size: max(var(--reka-popper-anchor-width), 12rem);
     }
-    &__content--anchored .ui-combobox__option {
+    &__content--anchored .ui-combobox__option,
+    &__option:has(> .ui-badge:last-child) {
       flex-wrap: nowrap;
 
       > .ui-combobox__title { flex: 1; min-inline-size: 0; }
       > .ui-combobox__detail { flex: none; white-space: nowrap; }
     }
-    &__content--anchored .ui-combobox__item:not([data-state='checked']) {
+    &__content--anchored .ui-combobox__item:not([data-state='checked']),
+    &__item:not([data-state='checked'], .is-multiple):has(> .ui-combobox__option > .ui-badge:last-child) {
       padding-inline-end: calc(2 * var(--k-space-8) + var(--k-icon-sm));
     }
     &__panel {
@@ -205,6 +207,7 @@
       font-family: inherit;
 
       &::placeholder { color: var(--k-text-muted); }
+      &:focus-visible { outline-offset: calc(-1 * var(--k-focus-width)); }
     }
     &__list {
       display: flex;
@@ -279,9 +282,9 @@
       background: var(--k-accent);
     }
     &__match {
-      background: transparent;
+      border-radius: var(--k-space-2);
+      background: var(--k-highlight);
       color: inherit;
-      font-weight: var(--k-weight-semibold);
     }
     &__foot {
       display: flex;
