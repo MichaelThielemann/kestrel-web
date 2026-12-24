@@ -34,6 +34,7 @@ const overwrites = computed(() => choice.conflictMode === 'overwrite')
 const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
 const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
 const gapped = computed(() => problems.value.some(leavesGaps))
+const incomplete = computed(() => job.value?.incomplete?.total[overwriteCountKey(choice)] ?? null)
 const cut = computed(() => reportTotal.value > items.value.length)
 const broken = computed(() => job.value?.broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
@@ -230,7 +231,7 @@ async function downloadReport() {
       </div>
     </template>
 
-    <KestrelTransferImportConfirm :open="confirming" :mode="job?.mode ?? 'migration'" :choice="choice" :replaced="replaced" :replacements="replacements" :area-of="areaOf" :broken="broken" :hidden-blocks="hiddenBlocks" :incomplete="job?.incomplete?.total ?? null" :revisions="features.has('revisions')" :busy="busy" :error="confirming ? error : null" :stale="stale" @close="closeConfirm" @confirm="confirm" />
+    <KestrelTransferImportConfirm :open="confirming" :mode="job?.mode ?? 'migration'" :choice="choice" :replaced="replaced" :replacements="replacements" :area-of="areaOf" :broken="broken" :hidden-blocks="hiddenBlocks" :incomplete="incomplete" :revisions="features.has('revisions')" :busy="busy" :error="confirming ? error : null" :stale="stale" @close="closeConfirm" @confirm="confirm" />
     <KestrelUiDialog :open="cancelling" :title="t(cancelKey('title'))" :description="step === 'importing' ? t('transfer.cancel.importing') : t('transfer.cancel.checking')" :locked="busy" @update:open="(open) => { if (!open && !busy) cancelling = false }">
       <template #footer>
         <KestrelUiButton variant="ghost" :disabled="busy" @click="cancelling = false">{{ t('transfer.cancel.keep') }}</KestrelUiButton>

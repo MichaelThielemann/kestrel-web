@@ -61,10 +61,8 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="offline + skipped > 0" variant="warning" live="off">
         <KestrelUiFailureLines :cause="incompleteCause" :fix="t('transfer.confirm.incomplete.fix')" />
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">
-        <p class="transfer-confirm__text">{{ t('transfer.confirm.migrationStates') }}</p>
-        <p class="transfer-confirm__text">{{ t('transfer.confirm.migrationDates') }}</p>
-      </KestrelUiAlert>
+      <KestrelUiAlert v-if="mode === 'migration'" variant="warning" live="off">{{ t('transfer.confirm.migrationStates') }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">{{ t('transfer.confirm.migrationDates') }}</KestrelUiAlert>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
       <label v-if="overwrites" class="transfer-confirm__tick">
         <KestrelUiCheckbox v-model="understood" :disabled="busy" />

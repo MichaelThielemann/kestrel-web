@@ -323,7 +323,9 @@ describe('SystemTransfer overwrite and stop', () => {
     ['overwrite', 'overwrite' as const, { offline: 3, skipped: 4 }],
   ])('counts in one notice the entries with empty required fields, with the conflict mode %s', async (_name, mode, expected) => {
     const found = { skipped: 2, skippedOverwrite: 4, offline: 1, offlineOverwrite: 3 }
-    const wrapper = await checked(job({ incomplete: { total: found, areas: { 'content.pages': found } } }), [item(1, {})])
+    const none = { skipped: 0, skippedOverwrite: 0, offline: 0, offlineOverwrite: 0 }
+    const choices = { neither: found, includeBroken: none, removeHiddenBlocks: none, both: none }
+    const wrapper = await checked(job({ incomplete: { total: choices, areas: { 'content.pages': choices } } }), [item(1, {})])
     if (mode === 'overwrite') await choose(wrapper, mode)
     await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
     const part = (key: 'transfer.confirm.incompleteOfflinePart' | 'transfer.confirm.incompleteSkippedPart', n: number) => en[`${key}_${n === 1 ? 'one' : 'other'}`].replace('{n}', String(n))
@@ -333,6 +335,8 @@ describe('SystemTransfer overwrite and stop', () => {
       .replace('{skipped}', part('transfer.confirm.incompleteSkippedPart', expected.skipped))
     const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
     await vi.waitFor(() => expect(dialog()).toContain(cause))
+    const warned = [...document.body.querySelectorAll('.ui-alert--warning')].map((alert) => alert.textContent ?? '')
+    expect(warned.some((text) => text.includes(en['transfer.confirm.migrationStates']))).toBe(true)
     wrapper.unmount()
   })
 
