@@ -75,6 +75,7 @@ onUnmounted(() => {
 @use '../../assets/scss/scope' as *;
 
 #{$root} .ui-table-scroll {
+  container: table-scroll / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--k-space-4);

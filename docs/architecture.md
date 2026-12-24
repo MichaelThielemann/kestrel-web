@@ -1497,7 +1497,9 @@ Kit inventory:
 - `TableScroll.vue` — the scroll container around a table that may be wider than its column (`label` names it).
   While the table is wider it shows a visible hint above it, fades the clipped edge and becomes a focusable,
   labelled region, so the keyboard can scroll it; while the table fits it adds nothing. The collection list, the
-  users, events, migrations, replication points, paths, images and automatic redirects use it.
+  users, events, migrations, replication points, paths, images and automatic redirects use it. It is the size
+  container `table-scroll`: below 48rem of it the lists show the path, the trash of a collection the day of the
+  deletion and the media trash the folder under the name instead of in a column.
 - `Textarea.vue` — multi-line text input.
 - `TextInput.vue` — single-line input with optional leading icon and password reveal; a `search` field with text has
   a button of its own that clears it and leaves the focus in the field.

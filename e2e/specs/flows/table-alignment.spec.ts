@@ -190,7 +190,7 @@ test("a long word, path or file name leaves the actions in view, short values wh
     await adminApi.call("POST", "/media/trash", { ids: [idOf(await adminApi.upload(FILE.replace("Sued", "Nord"), image()))] });
 
     const found: string[] = [];
-    for (const width of [1440, 1100, 390, 320]) {
+    for (const width of [1440, 1100, 800, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [name, url, table, term] of [
         ["team", "/admin/team?locale=de", ".list-table", ""],
@@ -206,6 +206,15 @@ test("a long word, path or file name leaves the actions in view, short values wh
         if (term) await page.getByRole("searchbox").first().fill(term);
         await expect(page.locator(`${table} tbody tr`).first(), `${name} at ${width}`).toBeVisible();
         await quiet(page);
+        if (width === 800) {
+          const row = page.locator(`${table} tbody tr`).first();
+          if (name === "list") {
+            await expect(row.locator(".list-table__sub-path")).toBeVisible();
+            await expect(row.locator(".list-table__sub-status")).toBeHidden();
+          }
+          if (name === "trash") await expect(row.getByText("Gelöscht am:")).toBeVisible();
+          if (name === "media trash") await expect(row.getByText("Ordner:")).toBeVisible();
+        }
         const { outside, split, torn, name: room } = await fit(page, table);
         found.push(...outside.map((what) => `${name} ${width}: "${what}" lies out of view`), ...split.map((what) => `${name} ${width}: "${what}" is on two lines`), ...torn.map((what) => `${name} ${width}: "${what}" ends inside a word`));
         if (width > 768 && room < 128) found.push(`${name} ${width}: the name has ${Math.round(room)} px`);

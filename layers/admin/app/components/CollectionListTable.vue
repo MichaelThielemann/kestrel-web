@@ -232,6 +232,22 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     max-inline-size: clamp(10rem, 40vw - 14rem, 22rem);
   }
 
+  @container table-scroll (max-width: 48rem) {
+    .list-table__col--path {
+      display: none;
+    }
+
+    .list-table__sub:has(> .list-table__sub-path) {
+      @include mixins.folded-line;
+    }
+  }
+
+  @media (min-width: 48.0625rem) {
+    .list-table__sub > :not(.list-table__sub-path) {
+      display: none;
+    }
+  }
+
   @media (max-width: 48rem) {
     .list-table__col--path,
     .list-table__col--slug,

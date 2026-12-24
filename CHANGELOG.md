@@ -2759,6 +2759,9 @@
   kit: `folds="container"` of `KestrelUiTable` folds by the room of the table instead of the window, the class
   `ui-table__col--name` keeps 8rem for the names until the table folds, and `file` of `KestrelRecordName` breaks a name
   as a file name.
+- Admin: where a list has less than 48rem of room, as beside the open menu of a small window, the path of an entry, the
+  day it was deleted in the trash and the folder of a file in the media trash stand under the name, so that the list
+  does not scroll sideways. `KestrelUiTableScroll` is the size container `table-scroll`.
 - Admin: the selection bar under a list keeps its padding and gaps at every width. Where its actions do not fit, more of
   them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
   stays in the bar, and a bar with one action keeps it.
