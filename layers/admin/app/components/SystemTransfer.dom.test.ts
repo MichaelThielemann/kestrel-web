@@ -313,14 +313,21 @@ describe('SystemTransfer overwrite and stop', () => {
     wrapper.unmount()
   })
 
-  it('counts in the confirm dialog the entries with empty required fields, by the chosen conflict mode', async () => {
-    const found = { skipped: 2, offline: 1, offlineOverwrite: 3 }
+  it.each([
+    ['skip', 'skip' as const, { offline: 1, skipped: 2 }],
+    ['overwrite', 'overwrite' as const, { offline: 3, skipped: 4 }],
+  ])('counts in one notice the entries with empty required fields, with the conflict mode %s', async (_name, mode, expected) => {
+    const found = { skipped: 2, skippedOverwrite: 4, offline: 1, offlineOverwrite: 3 }
     const wrapper = await checked(job({ incomplete: { total: found, areas: { 'content.pages': found } } }), [item(1, {})])
-    await choose(wrapper, 'overwrite')
+    if (mode === 'overwrite') await choose(wrapper, mode)
     await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
+    const part = (key: 'transfer.confirm.incompleteOfflinePart' | 'transfer.confirm.incompleteSkippedPart', n: number) => en[`${key}_${n === 1 ? 'one' : 'other'}`].replace('{n}', String(n))
+    const cause = en['transfer.confirm.incompleteBoth']
+      .replace('{total}', String(expected.offline + expected.skipped))
+      .replace('{offline}', part('transfer.confirm.incompleteOfflinePart', expected.offline))
+      .replace('{skipped}', part('transfer.confirm.incompleteSkippedPart', expected.skipped))
     const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
-    await vi.waitFor(() => expect(dialog()).toContain(en['transfer.confirm.incompleteOffline_other'].replace('{n}', '3')))
-    expect(dialog()).toContain(en['transfer.confirm.incompleteSkipped_other'].replace('{n}', '2'))
+    await vi.waitFor(() => expect(dialog()).toContain(cause))
     wrapper.unmount()
   })
 

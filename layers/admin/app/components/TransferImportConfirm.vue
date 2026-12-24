@@ -13,7 +13,7 @@ const props = defineProps<{
   areaOf: (area: string) => string
   broken: number
   hiddenBlocks: number
-  incomplete?: { skipped: number, offline: number, offlineOverwrite: number } | null
+  incomplete?: { skipped: number, skippedOverwrite?: number, offline: number, offlineOverwrite: number } | null
   revisions: boolean
   busy: boolean
   error: DisplayText | null
@@ -25,8 +25,13 @@ const { t } = useT()
 const understood = ref(false)
 const overwrites = computed(() => props.choice.conflictMode === 'overwrite' && props.replaced > 0)
 const offline = computed(() => (props.choice.conflictMode === 'overwrite' ? props.incomplete?.offlineOverwrite : props.incomplete?.offline) ?? 0)
-const skipped = computed(() => props.incomplete?.skipped ?? 0)
+const skipped = computed(() => (props.choice.conflictMode === 'overwrite' ? props.incomplete?.skippedOverwrite ?? props.incomplete?.skipped : props.incomplete?.skipped) ?? 0)
 const plural = (key: string, n: number) => t(n === 1 ? `${key}_one` : `${key}_other`, { n })
+const incompleteCause = computed(() => {
+  if (offline.value === 0) return plural('transfer.confirm.incompleteSkipped', skipped.value)
+  if (skipped.value === 0) return plural('transfer.confirm.incompleteOffline', offline.value)
+  return t('transfer.confirm.incompleteBoth', { total: offline.value + skipped.value, offline: plural('transfer.confirm.incompleteOfflinePart', offline.value), skipped: plural('transfer.confirm.incompleteSkippedPart', skipped.value) })
+})
 
 watch(() => props.open, (open) => { if (open) understood.value = false })
 
@@ -53,14 +58,13 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="broken > 0" variant="warning" live="off">
         {{ choice.includeBroken ? plural('transfer.confirm.brokenIncluded', broken) : plural('transfer.confirm.brokenSkipped', broken) }}
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="offline > 0" variant="warning" live="off">
-        <KestrelUiFailureLines :cause="plural('transfer.confirm.incompleteOffline', offline)" :fix="t('transfer.confirm.incompleteOffline.fix')" />
+      <KestrelUiAlert v-if="offline + skipped > 0" variant="warning" live="off">
+        <KestrelUiFailureLines :cause="incompleteCause" :fix="t('transfer.confirm.incomplete.fix')" />
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="skipped > 0" variant="warning" live="off">
-        <KestrelUiFailureLines :cause="plural('transfer.confirm.incompleteSkipped', skipped)" :fix="t('transfer.confirm.incompleteSkipped.fix')" />
+      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">
+        <p class="transfer-confirm__text">{{ t('transfer.confirm.migrationStates') }}</p>
+        <p class="transfer-confirm__text">{{ t('transfer.confirm.migrationDates') }}</p>
       </KestrelUiAlert>
-      <KestrelUiAlert v-if="mode === 'migration'" variant="warning" live="off">{{ t('transfer.confirm.migrationStates') }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">{{ t('transfer.confirm.migrationDates') }}</KestrelUiAlert>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
       <label v-if="overwrites" class="transfer-confirm__tick">
         <KestrelUiCheckbox v-model="understood" :disabled="busy" />
