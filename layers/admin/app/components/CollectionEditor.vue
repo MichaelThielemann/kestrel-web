@@ -344,6 +344,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 </template>
 
 <style lang="scss">
+@use '../assets/scss/editor-frame';
 @use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
@@ -354,6 +355,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
     gap: var(--k-space-16);
     flex: 1 1 auto;
     min-height: 0;
+
+    &.editor--record { @include editor-frame.record-frame; }
 
     &__notices {
       display: flex;

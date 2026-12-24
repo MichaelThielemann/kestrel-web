@@ -251,7 +251,7 @@ async function toList() {
       @cancel="steps.cancelSchedule"
     />
     <Suspense>
-      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" :present="present" status-shown @saved="onSaved" @missing="missing = true" />
+      <KestrelCollectionEditor :id="id" ref="editorRef" class="editor--record" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" :present="present" status-shown @saved="onSaved" @missing="missing = true" />
       <template #fallback>
         <KestrelUiLoadingText class="record__loading">{{ t('editor.loading') }}</KestrelUiLoadingText>
       </template>
@@ -352,60 +352,6 @@ async function toList() {
       &[data-tight] .record-title__sep {
         @include mixins.sr-only;
       }
-    }
-
-    > .editor {
-      gap: 0;
-    }
-
-    .editor__notices {
-      padding: var(--k-space-8) var(--k-space-12);
-    }
-
-    .editor__flat {
-      padding: var(--k-space-8) var(--k-space-12) var(--k-space-16);
-    }
-
-    @media (max-width: 40rem) {
-      > .editor {
-        overflow-y: auto;
-      }
-
-      > .editor:has(.editor3__switch) {
-        scroll-padding-block-start: calc(var(--editor-notices-h, 0px) + 2 * var(--k-space-8) + var(--k-h-control) + var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
-      }
-
-      > .editor > .editor3,
-      > .editor > .editor__flat {
-        flex: none;
-        min-height: auto;
-        overflow: visible;
-      }
-
-      .editor__notices:has(.editor__limits-alert, .editor__error) {
-        display: contents;
-
-        .editor__refusals,
-        .editor__rest:has(> :not(.ui-live-status)) {
-          padding: var(--k-space-8) var(--k-space-12);
-          border-block-end: var(--k-line) solid var(--k-border);
-        }
-
-        .editor__refusals {
-          position: sticky;
-          top: 0;
-          z-index: 2;
-          background: var(--k-bg-surface);
-        }
-      }
-
-      .editor3__switch {
-        position: sticky;
-        top: var(--editor-notices-h, 0px);
-        z-index: 1;
-        background: var(--k-bg-surface);
-      }
-
     }
 
     @media (min-width: 40.0625rem) and (max-width: 999px) {
