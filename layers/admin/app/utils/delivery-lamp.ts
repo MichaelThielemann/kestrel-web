@@ -35,6 +35,11 @@ export interface RenderRights extends FailureOptions {
 
 type KnownFailure = Pick<DeliveryLamp, 'failure' | 'reference'>
 
+/** Whether visitors reach the page, which they also do while a later publish of it failed. */
+export function deliveredOnline(entry: DeliveryEntry | null | undefined): boolean {
+  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
+}
+
 /** What is known about a failed render: the parts it failed on, or the support reference of any other failure. */
 export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderRights, blockName?: FailedBlockName): KnownFailure {
   const failure = renderFailureView(t, entry, rights, blockName)

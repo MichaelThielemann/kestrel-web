@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { givenUpLamp, knownFailure, retryingLamp, withdrawalLamp, type DeliveryLamp, type LiveTone } from '../utils/delivery-lamp'
+import { deliveredOnline, givenUpLamp, knownFailure, retryingLamp, withdrawalLamp, type DeliveryLamp, type LiveTone } from '../utils/delivery-lamp'
 import { isRetrying } from '../utils/delivery-retry'
 import { overdueText } from '../actions/steps/delivery'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -43,7 +43,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   const { formatDateTime } = useAdminFormat()
 
   const entry = computed<DeliveryEntry | null>(() => source().delivery?.find((d) => d.locale === source().locale) ?? null)
-  const online = computed(() => entry.value?.state === 'live' || (entry.value?.state === 'error' && !!entry.value.publishedAt))
+  const online = computed(() => deliveredOnline(entry.value))
 
   const rights = useRenderRights(() => ({ collection: source().collection, id: source().recordId, step: source().repairStep ?? 'save' }))
   const known = (delivered: DeliveryEntry) => knownFailure(t, delivered, rights.value, source().blockName)

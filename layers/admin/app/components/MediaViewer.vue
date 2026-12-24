@@ -7,6 +7,7 @@ import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
+import { saveButtonState } from '../utils/save-button-state'
 import { failureText } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -177,7 +178,7 @@ watch(() => props.open, (o) => {
 watch(metaLocale, (loc) => { if (props.open) void loadMeta(loc) })
 
 const dirty = computed(() => provenanceDirty.value || metaDirty.value)
-const saveState = computed(() => (!dirty.value ? 'saved' : props.busy ? 'saving' : 'save'))
+const saveState = computed(() => saveButtonState({ saving: props.busy === true && dirty.value, dirty: dirty.value, canSave: dirty.value && !metaLoading.value, neverSaved: false, notStored: metaLocked.value, gone: gone.value }))
 const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
 const confirmDiscard = () => confirm(t('editor.discardConfirm'))
 
@@ -326,7 +327,7 @@ function save() {
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ trash ? t('media.menu.trash') : t('common.delete') }}</KestrelUiButton>
       <span v-if="editable" class="media-viewer__status"><KestrelUiLiveStatus :message="announced" /></span>
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
-      <KestrelUiSaveButton v-if="editable" type="button" :state="saveState" :off="busy || !dirty || metaLoading" :reason="t('editor.noChangesToSave')" @press="save" />
+      <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t('editor.noChangesToSave')" @press="save" />
     </template>
     <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @gone="onGone" />
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />

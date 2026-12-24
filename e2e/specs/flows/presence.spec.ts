@@ -30,9 +30,9 @@ test("an editor sees who else has the page open, until that person leaves the ed
     const firstAction = other.locator(".record-actions button:visible");
     await openRecord(other, "pages", id);
     const notice = other.locator(".presence-notice .ui-alert");
-    await expect(notice).toContainText("editor hat diesen Eintrag auch geöffnet.");
+    await expect(notice).toContainText("Wird gerade auch von editor bearbeitet.");
     const before = await firstAction.first().boundingBox();
-    await expect(other.getByRole("status").filter({ hasText: "editor hat diesen Eintrag auch geöffnet." })).toHaveCount(1);
+    await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von editor bearbeitet." })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
     const left = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().endsWith(`/api/pages/${id}/presence`));
@@ -53,7 +53,7 @@ test("the delete confirmation of a collection entry names the person who has it 
     await openRecord(page, "blog", id);
     await openRecord(other, "blog", id);
     const notice = other.locator(".presence-notice .ui-alert");
-    await expect(notice).toContainText("editor hat diesen Eintrag auch geöffnet.");
+    await expect(notice).toContainText("Wird gerade auch von editor bearbeitet.");
     await notice.getByRole("button", { name: "Schließen" }).click();
     await expect(notice).toHaveCount(0);
 
@@ -77,7 +77,7 @@ test("the System page names the person who has the redirects open", async ({ pag
     const second = touched(other);
     await other.goto("/admin/system?tab=redirects");
     expect((await second).status()).toBe(200);
-    await expect(other.locator(".presence-notice .ui-alert")).toContainText("editor hat diesen Eintrag auch geöffnet.");
+    await expect(other.locator(".presence-notice .ui-alert")).toContainText("Wird gerade auch von editor bearbeitet.");
   } finally {
     await other.context().close();
   }

@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { deliveredOnline } from '../utils/delivery-lamp'
 import type { ComputedRef, Ref } from 'vue'
 import type { MenuItem } from '../components/ui/Menu.vue'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
@@ -121,10 +122,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
     return [...foldedItems.value, ...steps, ...copyItems.value]
   })
 
-  const online = computed(() => {
-    const entry = source.props.delivery?.find((d) => d.locale === source.props.locale)
-    return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
-  })
+  const online = computed(() => deliveredOnline(source.props.delivery?.find((d) => d.locale === source.props.locale)))
 
   const transitionItems = computed(() => [
     ...(source.props.transitions ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),

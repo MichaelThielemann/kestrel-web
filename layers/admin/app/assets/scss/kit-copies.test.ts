@@ -194,14 +194,9 @@ const BADGE_EXCEPTIONS: Exception[] = [
   { file: 'components/InsightsGraphPanel.vue', name: '.insights-graph-panel__chip', reason: 'an event name set as tinted code, without the mark every toned badge carries' },
 ]
 
-const DOT_EXCEPTIONS: Exception[] = [
-  { file: 'components/EditorStatus.vue', name: '.editor-status__dot', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
-  { file: 'components/EditorStatus.vue', name: '.editor-status-live__dot', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
-]
+const DOT_EXCEPTIONS: Exception[] = []
 
-const PLACE_EXCEPTIONS: Exception[] = [
-  { file: 'components/EditorStatus.vue', name: '.editor-status-pill', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
-]
+const PLACE_EXCEPTIONS: Exception[] = []
 
 function subjectOf(selector: string): string {
   const subject = selector.replace(/:(deep|where)\(([^)]*)\)$/, '$2').split(/\s*[\s>+~]\s*/).at(-1) ?? ''

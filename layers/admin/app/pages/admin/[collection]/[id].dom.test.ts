@@ -378,7 +378,7 @@ describe('who else has the record open', () => {
     const seen = servePresence(['Ada'])
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.get('.editor__notices .presence-notice .ui-alert').text()).toContain(en['presence.notice_one'].replace('{names}', 'Ada')))
+    await vi.waitFor(() => expect(wrapper.get('.editor__notices .presence-notice .ui-alert').text()).toContain(en['presence.alsoEditing'].replace('{names}', 'Ada')))
     expect(wrapper.get('.admin-bar').text()).not.toContain('Ada')
     expect(seen.background).toEqual([true])
 

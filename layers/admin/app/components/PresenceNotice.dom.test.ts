@@ -3,9 +3,9 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import PresenceNotice from './PresenceNotice.vue'
+import DismissButton from './ui/DismissButton.vue'
 
-const one = (name: string) => en['presence.notice_one'].replace('{names}', name)
-const many = (names: string) => en['presence.notice_other'].replace('{names}', names)
+const sentence = (names: string) => `${en['presence.alsoEditing'].replace('{names}', names)}.`
 
 async function mount(names: string[] = []) {
   const wrapper = await mountSuspended(PresenceNotice, { props: { names }, attachTo: document.body })
@@ -15,13 +15,14 @@ async function mount(names: string[] = []) {
 
 const notice = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('.ui-alert')
 const spoken = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get('[role="status"]').text()
-const close = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get(`button[aria-label="${en['common.close']}"]`).trigger('click')
+const close = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get(`button[aria-label="${en['toast.dismiss']}"]`).trigger('click')
 
 describe('PresenceNotice', () => {
-  it('says nothing while nobody else is there, with the live region waiting', async () => {
+  it('says nothing while nobody else is there, with the live region waiting and no box around it', async () => {
     const wrapper = await mount()
 
     expect(notice(wrapper).exists()).toBe(false)
+    expect(wrapper.find('.presence-notice').exists()).toBe(false)
     expect(spoken(wrapper)).toBe('')
   })
 
@@ -29,9 +30,9 @@ describe('PresenceNotice', () => {
     const wrapper = await mount(['Ada Lovelace'])
     await nextTick()
 
-    expect(notice(wrapper).text()).toContain(one('Ada Lovelace'))
+    expect(notice(wrapper).text()).toContain(sentence('Ada Lovelace'))
     expect(notice(wrapper).attributes('role')).toBe('note')
-    expect(spoken(wrapper)).toBe(one('Ada Lovelace'))
+    expect(spoken(wrapper)).toBe(sentence('Ada Lovelace'))
   })
 
   it('tells about somebody who comes later', async () => {
@@ -39,7 +40,7 @@ describe('PresenceNotice', () => {
 
     await wrapper.setProps({ names: ['Ada Lovelace', 'Grace Hopper'] })
 
-    expect(notice(wrapper).text()).toContain(many('Ada Lovelace and Grace Hopper'))
+    expect(notice(wrapper).text()).toContain(sentence('Ada Lovelace and Grace Hopper'))
   })
 
   it('stays closed for the people it has told about, also when they leave and return', async () => {
@@ -69,7 +70,13 @@ describe('PresenceNotice', () => {
 
     await wrapper.setProps({ names: ['Ada Lovelace', 'Ada Lovelace'] })
 
-    expect(notice(wrapper).text()).toContain(one('Ada Lovelace'))
+    expect(notice(wrapper).text()).toContain(sentence('Ada Lovelace'))
+  })
+
+  it('is closed by the dismiss button of the kit', async () => {
+    const wrapper = await mount(['Ada Lovelace'])
+
+    expect(wrapper.findComponent(DismissButton).get('button').attributes('aria-label')).toBe(en['toast.dismiss'])
   })
 
   it('is information, not a warning', async () => {
@@ -84,7 +91,7 @@ describe('PresenceNotice', () => {
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    const button = wrapper.get<HTMLButtonElement>(`button[aria-label="${en['common.close']}"]`)
+    const button = wrapper.get<HTMLButtonElement>(`button[aria-label="${en['toast.dismiss']}"]`)
     button.element.focus()
 
     await button.trigger('click')
@@ -99,9 +106,9 @@ describe('PresenceNotice', () => {
 
     await wrapper.setProps({ names: ['Ada Lovelace', 'Grace Hopper'] })
 
-    expect(notice(wrapper).text()).toContain(one('Grace Hopper'))
+    expect(notice(wrapper).text()).toContain(sentence('Grace Hopper'))
     expect(notice(wrapper).text()).not.toContain('Ada Lovelace')
-    expect(spoken(wrapper)).toBe(one('Grace Hopper'))
+    expect(spoken(wrapper)).toBe(sentence('Grace Hopper'))
   })
 
   it('goes when the person leaves', async () => {

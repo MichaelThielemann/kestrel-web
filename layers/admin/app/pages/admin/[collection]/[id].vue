@@ -386,7 +386,7 @@ async function toList() {
         display: contents;
 
         .editor__refusals,
-        .editor__rest:has(> :not(.presence-notice:not(:has(.ui-alert)))) {
+        .editor__rest:has(> :not(.ui-live-status)) {
           padding: var(--k-space-8) var(--k-space-12);
           border-block-end: var(--k-line) solid var(--k-border);
         }

@@ -9,7 +9,7 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useKeptFocus } from '#kestrel-admin/composables/useKeptFocus'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useHeaderFold } from '#kestrel-admin/composables/useHeaderFold'
-import { saveButtonState } from '../utils/save-button-state'
+import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -75,10 +75,14 @@ const { t } = useT()
 const isPhone = useIsPhone()
 const narrow = useMediaQuery('(max-width: 1099px)')
 const root = ref<HTMLElement | null>(null)
+type Menu = { isOpen: () => boolean }
+const moreRef = shallowRef<Menu | null>(null)
+const phoneMoreRef = shallowRef<Menu | null>(null)
 const { level } = useHeaderFold(
   root,
   computed(() => (!isPhone.value && narrow.value ? 5 : 0)),
   computed(() => (isPhone.value || narrow.value ? 'wraps' : 'beside')),
+  computed(() => moreRef.value?.isOpen() === true || phoneMoreRef.value?.isOpen() === true),
 )
 const folded = computed(() => ({
   duplicate: level.value >= 1,
@@ -89,9 +93,8 @@ const folded = computed(() => ({
   secondary: level.value >= 6,
   steps: level.value >= 7,
   tight: level.value >= 8,
-  badge: level.value >= 9,
-  quiet: level.value >= 10,
-  icons: level.value >= 11,
+  quiet: level.value >= 9,
+  icons: level.value >= 10,
 }))
 
 const copyReserved = ref(false)
@@ -110,13 +113,8 @@ const offersApply = computed(() => applies.value || awaitsCopy.value)
 const applyBlock = computed(() => (applies.value ? blockReason.value : props.copy?.mayApply === false ? t('workingCopy.blockedNoRight') : t('workingCopy.noCopyYet')))
 const applyOff = computed(() => !applies.value || props.saving || props.gone === true || props.copy?.blocked !== null)
 const reservesApply = computed(() => !isPhone.value && copyReserved.value && !applies.value)
-const copyWord = computed(() => {
-  if (props.copy?.pending === true && props.copy.live) return 'pending'
-  return props.dirty && props.savesCopy === true ? 'unsaved' : undefined
-})
-const recreates = computed(() => props.gone === true && props.canRecreate === true)
-const savesIntoCopy = computed(() => props.savesCopy === true && !recreates.value)
-const saveName = computed(() => (savesIntoCopy.value ? t('workingCopy.saveName') : undefined))
+const changesNotLive = computed(() => (props.copy?.pending === true && props.copy.live) || (props.dirty && props.savesCopy === true))
+const saveWords = computed(() => saveButtonWords(t, { gone: props.gone === true, canRecreate: props.canRecreate === true, intoCopy: props.savesCopy === true }))
 const save = computed(() => saveButtonState({ saving: props.saving && !props.stepping, dirty: props.dirty, canSave: props.canSave, neverSaved: props.neverSaved === true, notStored: props.notStored === true, gone: props.gone === true }))
 const applyHint = computed(() => [t('workingCopy.apply'), applyBlock.value].filter(Boolean).join(' · '))
 const copyInfo = computed(() => {
@@ -156,6 +154,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
         </span>
         <KestrelUiActionMenu
           v-if="moreMenu.length"
+          :ref="(menu) => { moreRef = menu as Menu | null }"
           :items="moreMenu"
           :label="t('editor.moreActions')"
           :busy="moreBusy"
@@ -187,12 +186,11 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           :saved-at="savedAt"
           :absent="save.absent"
           :never-saved="neverSaved"
-          :copy="copyWord"
+          :copy="changesNotLive"
           :copy-slot="copy?.live === true && canWrite"
           :copy-info="copyInfo"
           :hide-open="folded.open"
           :hide-live-word="folded.quiet"
-          :hide-live-badge="folded.badge"
           :delivery-enabled="deliveryEnabled"
           :delivery="delivery"
           :delivery-loading="deliveryLoading"
@@ -217,8 +215,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           <KestrelUiSaveButton
             :state="save.state"
             :off="save.off || saving"
-            :label="recreates ? t('editor.conflictRecreate') : undefined"
-            :name="saveName"
+            v-bind="saveWords"
             :tip="savesCopy ? t('workingCopy.save') : undefined"
             :reason="saving ? undefined : t('editor.noChangesToSave')"
             :saved-at="savedAt"
@@ -252,6 +249,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           </KestrelUiTooltip>
           <span v-else-if="overflowItems.length" class="record-actions__menu-phone">
             <KestrelUiActionMenu
+              :ref="(menu) => { phoneMoreRef = menu as Menu | null }"
               :items="overflowItems"
               :label="t('editor.moreActions')"
               :busy="duplicating || deleting || !!stepping"
@@ -369,9 +367,16 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
     .record-actions__status {
       margin-inline-end: var(--k-space-8);
 
+      .editor-status-group {
+        position: relative;
+      }
+
       .editor-status-copy {
         order: -1;
-        justify-items: end;
+      }
+
+      .editor-status-copy--empty {
+        position: absolute;
       }
     }
   }

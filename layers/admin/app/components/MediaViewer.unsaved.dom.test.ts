@@ -81,6 +81,22 @@ describe('MediaViewer unsaved texts', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['load', () => new Promise<never>(() => {})],
+    ['have failed to load', () => Promise.reject(new Error('boom'))],
+  ])('does not say saved while the texts %s', async (_state, answer) => {
+    api.answer = answer
+    const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+    expect(saveButton()?.textContent?.trim()).toBe(en['editorStatus.word.saved'])
+    localeButton('DE')?.click()
+    await vi.waitFor(() => expect(api.calls.length).toBeGreaterThan(0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(saveButton()?.textContent?.trim()).not.toBe(en['editorStatus.word.saved'])
+    expect(saveButton()?.getAttribute('aria-disabled') ?? (saveButton()?.disabled ? 'true' : null)).toBe('true')
+    wrapper.unmount()
+  })
+
   describe('switching the content language', () => {
     it('asks before a typed text is dropped and keeps language, text and dialog when declined', async () => {
       const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)

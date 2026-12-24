@@ -2,7 +2,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { overflows } from '../utils/row-fit'
 
 /** The number of steps the record header can give way in, from nothing folded to the tightest form. */
-export const FOLD_STEPS = 11
+export const FOLD_STEPS = 10
 
 const TIGHT_STEP = 8
 
@@ -30,6 +30,12 @@ function roomFor(bar: HTMLElement): number {
   return whole - head - px(style.columnGap)
 }
 
+function reservedWidth(root: HTMLElement): number {
+  const slot = root.querySelector<HTMLElement>('.editor-status-copy--empty')
+  if (!slot?.parentElement || getComputedStyle(slot).position !== 'absolute') return 0
+  return slot.offsetWidth + px(getComputedStyle(slot.parentElement).columnGap)
+}
+
 function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
   for (const separator of root.querySelectorAll<HTMLElement>('.record-actions__sep')) {
     const next = separator.nextElementSibling
@@ -41,14 +47,16 @@ function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
  * The fold step of a record header: the lowest one from `floor` up at which the actions, at their natural width, fit
  * their `room`; `floor` itself where the row wraps. Beside the title, the bar first carries `data-short-back`, for which the way back
  * to the list is an arrow without its text. The bar carries `data-tight` from step 8 on, and focus on an
- * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger.
+ * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. While
+ * `open` is true, as for an open menu whose entries follow the fold, nothing is measured; it happens once it is false.
  */
-export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>) {
+export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>) {
   const level = ref(floor.value)
   let observer: ResizeObserver | null = null
   let running = false
   let again = false
   let disposed = false
+  let postponed = false
 
   function barOf(): HTMLElement | null {
     return root.value?.closest<HTMLElement>('.admin-bar') ?? null
@@ -63,7 +71,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
   function fits(): boolean {
     const bar = barOf()
     if (!root.value || !bar || bar.clientWidth === 0) return true
-    return !overflows(root.value.scrollWidth, roomFor(bar))
+    return !overflows(root.value.scrollWidth + reservedWidth(root.value), roomFor(bar))
   }
 
   let held = false
@@ -97,6 +105,10 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
   }
 
   async function fit(): Promise<void> {
+    if (open?.value) {
+      postponed = true
+      return
+    }
     if (running) {
       again = true
       return
@@ -115,6 +127,11 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     }
   }
 
+  const stopResume = open === undefined ? undefined : watch(open, (now) => {
+    if (now || !postponed) return
+    postponed = false
+    void fit()
+  }, { flush: 'post' })
   const stopHold = watch([floor, room], () => {
     held = root.value?.contains(document.activeElement) === true
   }, { flush: 'sync' })
@@ -134,6 +151,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
   onUnmounted(() => {
     disposed = true
     stopHold()
+    stopResume?.()
     stop()
     observer?.disconnect()
     observer = null

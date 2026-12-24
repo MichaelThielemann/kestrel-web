@@ -118,7 +118,7 @@ describe('RecordHeaderActions save button', () => {
 
     await wrapper.setProps({ dirty: true, canSave: true })
 
-    expect(headWords(wrapper)).toEqual([en['workingCopy.word.unsaved']])
+    expect(headWords(wrapper)).toEqual([en['workingCopy.word.saved']])
   })
 
   it('keeps the way to the status details as a button of its own', async () => {

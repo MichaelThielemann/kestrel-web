@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import { presenceText } from '../utils/presence-text'
 
 const props = defineProps<{ names: readonly string[] }>()
 
@@ -23,11 +24,7 @@ const stopTelling = watch(() => props.names, (names) => {
   })
 }, { immediate: true })
 
-const text = computed(() => {
-  if (shown.value.length === 0) return ''
-  const names = new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(shown.value)
-  return t(shown.value.length === 1 ? 'presence.notice_one' : 'presence.notice_other', { names })
-})
+const text = computed(() => (shown.value.length === 0 ? '' : `${presenceText(t, lang.value, shown.value)}.`))
 
 const message = ref('')
 const stopAnnouncing = watch(text, (next) => { message.value = next }, { flush: 'post' })
@@ -41,11 +38,13 @@ const root = ref<HTMLElement | null>(null)
 
 async function close(): Promise<void> {
   const self = root.value
+  if (!self) return
+  const following = [...self.closest('form')?.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex="0"], [contenteditable="true"]') ?? []]
+    .filter((control) => !self.contains(control) && self.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING)
   shown.value = []
   await nextTick()
-  const controls = self?.closest('form')?.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex="0"], [contenteditable="true"]') ?? []
-  for (const control of controls) {
-    if (!(self!.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) || control.matches(':disabled') || control.closest('[inert], [hidden]')) continue
+  for (const control of following) {
+    if (control.matches(':disabled') || control.closest('[inert], [hidden]')) continue
     control.focus()
     if (document.activeElement === control) return
   }
@@ -53,12 +52,12 @@ async function close(): Promise<void> {
 </script>
 
 <template>
-  <div ref="root" class="presence-notice">
-    <KestrelUiLiveStatus :message="message" />
-    <KestrelUiAlert v-if="text" variant="info" live="off">
+  <KestrelUiLiveStatus :message="message" />
+  <div v-if="text" ref="root" class="presence-notice">
+    <KestrelUiAlert variant="info" live="off">
       <div class="presence-notice__row">
         <span class="presence-notice__text">{{ text }}</span>
-        <KestrelUiButton variant="icon" size="sm" icon="x" :aria-label="t('common.close')" class="presence-notice__close" @click="close" />
+        <KestrelUiDismissButton class="presence-notice__close" @dismiss="close" />
       </div>
     </KestrelUiAlert>
   </div>
@@ -86,30 +85,6 @@ async function close(): Promise<void> {
     &__close {
       flex: none;
       margin-block: calc((var(--k-leading-md) - var(--k-h-control-sm)) / 2);
-    }
-
-    @media (max-width: 640px) {
-      .ui-alert {
-        padding-inline: var(--k-space-8);
-      }
-
-      .ui-alert__icon {
-        display: none;
-      }
-    }
-
-    @media (max-width: 359px) {
-      .ui-alert {
-        margin-inline: calc(-1 * var(--k-space-12));
-        border-inline-width: 0;
-        border-radius: 0;
-        font-size: var(--k-text-sm);
-        line-height: var(--k-leading-sm);
-      }
-
-      &__row {
-        gap: var(--k-space-4);
-      }
     }
   }
 }

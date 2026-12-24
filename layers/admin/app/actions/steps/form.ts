@@ -227,6 +227,13 @@ export function formSetStatus<I extends { form: EditFormPort, status: string }, 
   })
 }
 
+function statusRetry(t: Translate, form: EditFormPort, status: string | undefined, previous: string | undefined): string | undefined {
+  const live = form.workflow()?.live
+  if (live === undefined || status === undefined || previous === undefined) return undefined
+  if (status === live) return t('editor.publishRetry')
+  return t(previous === live ? 'editor.unpublishRetry' : 'editor.statusRetry')
+}
+
 /** What a status change that was not saved says first: not published, not taken back, or the status not changed; `undefined` when the form has no workflow or no status change ran. */
 export function statusFailedLead(t: Translate, form: EditFormPort, status: string, previous: string | undefined): string | undefined {
   const live = form.workflow()?.live
@@ -302,7 +309,7 @@ function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPor
   form.setFormError({ message, fix: t('reason.content.incomplete.fix') }, 'warning')
 }
 
-export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
+export function formMapErrors<I extends WithDeps & { form: EditFormPort, status?: string, previousStatus?: string }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.mapErrors', (ctx) => {
     const { deps, form } = ctx.input
     const failure = saveOutcome(ctx, 'form.mapErrors').failure
@@ -311,8 +318,10 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     const { code, retryable, details } = failure
     const { t } = deps
     let fix: string | undefined
-    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: true, idApart: true }), fix), tone)
-    const answered = (leadKey: string) => answeredMessage(t, failure, t(leadKey))
+    const retry = statusRetry(t, form, ctx.input.status, ctx.input.previousStatus)
+    const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
+    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: retry === undefined, idApart: true }), fix), tone)
+    const answered = (lead: string) => answeredMessage(t, failure, lead)
 
     if (code === 'UNAUTHENTICATED') return
 
@@ -331,7 +340,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (code === 'VALIDATION' || code === 'DANGLING_REF') {
       const problems = localizedPathProblems(deps, details)
       fix = problems.fix
-      const shown = problems.text || answered('editor.saveFailed')
+      const shown = problems.text || answered(saveFailed)
       if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
       if (mapBodyError(t, deps.lang?.(), form, failure)) return
       if (mapAliasError(t, deps.lang?.(), form, failure)) return
@@ -339,7 +348,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       if (rows) {
         if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
           if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-          else setFormError(withDetail(t, t('editor.saveFailed'), rows.unmapped.join('; ')))
+          else setFormError(withDetail(t, saveFailed, rows.unmapped.join('; ')))
         } else setFormError(shown, problems.text ? 'warning' : undefined)
         return
       }
@@ -348,7 +357,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && (mappedFields.length || hasOtherLocaleProblem(details, form))) {
         const unmapped = unmappedProblems(problems.details, mappedFields, form)
         if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-        else setFormError(withDetail(t, t('editor.saveFailed'), unmapped.join('; ')))
+        else setFormError(withDetail(t, saveFailed, unmapped.join('; ')))
         return
       }
       if (hasAdditionalPropertiesProblem(details)) {
@@ -364,7 +373,8 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
     }
 
     if (isStaleConflict(failure)) {
-      form.setFormError(t(ctx.result?.conflict === 'overlap' ? 'editor.conflictOverlap' : 'editor.conflictStale'), 'warning')
+      const stale = retry === undefined ? t('editor.conflictStale') : `${t('editor.conflictElsewhere')} ${retry}`
+      form.setFormError(ctx.result?.conflict === 'overlap' ? t('editor.conflictOverlap') : stale, 'warning')
       return
     }
 
@@ -378,7 +388,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       const problems = localizedPathProblems(deps, details)
       fix = problems.fix
       mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      setFormError(problems.text || answered('editor.saveConflict'), problems.text ? 'warning' : undefined)
+      setFormError(problems.text || answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
       return
     }
 
@@ -397,13 +407,17 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort }>(): Ac
       return
     }
 
+    const detail = answered(saveFailed)
     if (failure.status < 500 || failure.reached === false) {
-      form.setFormError(failureDisplay(t, answered('editor.saveFailed'), failure, { idApart: true }))
+      form.setFormError(failureDisplay(t, detail, failure, { idApart: true }))
       return
     }
-    const hint = errorIdOf(failure) ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint'
-    const text = failureDisplay(t, answered('editor.saveFailed'), failure, { idApart: true })
-    form.setFormError(withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint: t(hint) })))
+    const hasId = !!errorIdOf(failure)
+    const hint = retry === undefined
+      ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
+      : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
+    const text = failureDisplay(t, detail || hint, failure, { idApart: true })
+    form.setFormError(detail ? withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint })) : text)
   })
 }
 

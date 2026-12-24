@@ -112,7 +112,8 @@ const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId :
 
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
 
-const { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, onFullscreenEscape, onHostEscape } = useRichtextFullscreen(root, toolbar, editor)
+const { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, leaveFullscreen, onFullscreenEscape, onHostEscape } = useRichtextFullscreen(root, toolbar, editor)
+defineExpose({ leaveFullscreen })
 
 function setAttr(el: HTMLElement, name: string, value?: string) {
   if (value) el.setAttribute(name, value)

@@ -1875,8 +1875,7 @@ a copy: `presetModuleConfig()` takes the lock off the live state of every collec
 module list with such a lock is reported as `preset/working-copy-locked-live`. The workflow guard stays in the apply
 pipeline.
 
-The editor saves into the copy while the language is live, shows "Changes not live" in its header (before the first
-save "Saving won't go live") and an apply button, explains the copy in the status details, offers
+The editor saves into the copy while the language is live, shows "Changes not live" in its header from the first input on and an apply button, explains the copy in the status details, offers
 discarding behind a confirmation, loads a history version into the form instead of restoring it, and the list shows a
 badge and a filter for entries with a copy. No editor names are stored or shown. The admin schema carries the verbs
 `workingCopy`, `saveWorkingCopy`, `applyWorkingCopy`, `discardWorkingCopy` and `listWorkingCopies`.
@@ -2032,8 +2031,8 @@ state is not the default, as `preset/route-live-state-differs`.
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your
 dependencies; `presetModuleConfig()` adds the module. It covers every collection with an editor: pages, the entries
 of every collection, every single collection, `settings`, and `redirects` while their feature is on. While an editor
-has a record open, its editor shows a notice above the form while others have the same record open ("Ada Lovelace
-also has this entry open."), whether they were there when it was opened or arrived later. The notice can be closed,
+has a record open, its editor shows a notice above the form while others have the same record open ("Also being
+edited by Ada Lovelace."), whether they were there when it was opened or arrived later. The notice can be closed,
 is announced to screen readers without interrupting, and names each person once; the header
 of the editor does not change. The confirmations to delete the record, to remove a translation and to restore a version
 name the others as well. It is a notice, not a lock: everyone can keep editing, and a save over a newer version is

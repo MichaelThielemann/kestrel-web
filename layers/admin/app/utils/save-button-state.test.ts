@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { saveButtonState } from './save-button-state'
+import { saveButtonState, saveButtonWords } from './save-button-state'
 
 const stored = { saving: false, dirty: false, canSave: false, neverSaved: false, gone: false }
 
@@ -26,5 +26,18 @@ describe('saveButtonState', () => {
     ['a deleted entry', { gone: true, notStored: true }, 'gone'],
   ])('says what is stored behind %s', (_name, form, absent) => {
     expect(saveButtonState({ ...stored, ...form }).absent).toBe(absent)
+  })
+})
+
+describe('saveButtonWords', () => {
+  const t = (key: string) => key
+
+  it.each([
+    ['a plain save', { gone: false, canRecreate: false, intoCopy: false }, {}],
+    ['a save into the working copy', { gone: false, canRecreate: false, intoCopy: true }, { name: 'workingCopy.saveName' }],
+    ['a deleted entry that can be created again, whatever it saved into', { gone: true, canRecreate: true, intoCopy: true }, { label: 'editor.conflictRecreate' }],
+    ['a deleted entry that cannot', { gone: true, canRecreate: false, intoCopy: false }, {}],
+  ])('words %s', (_name, form, words) => {
+    expect(saveButtonWords(t, form)).toEqual(words)
   })
 })

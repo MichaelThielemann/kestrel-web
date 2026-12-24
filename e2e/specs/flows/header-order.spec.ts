@@ -106,7 +106,7 @@ test("the record head settles at every width for a person who asked for less mot
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1380, height: 800 });
   await page.goto(`/admin/pages/${id}?locale=de`);
-  await expect(page.locator(".editor-status-live")).toHaveAccessibleName(/^Neu-Rendern fehlgeschlagen/, { timeout: 20_000 });
+  await expect(page.locator(".editor-status-live")).toHaveText("Neu-Rendern fehlgeschlagen", { timeout: 20_000 });
   const unsettled: number[] = [];
   for (let width = 1380; width <= 1520; width += 4) {
     await page.setViewportSize({ width, height: 800 });

@@ -47,8 +47,11 @@ describe('RecordHeaderActions with a working copy', () => {
     const said = () => document.querySelector('.editor-status-details__copy')?.textContent?.trim()
     await wrapper.get('.editor-status').trigger('click')
     await vi.waitFor(() => expect(said()).toBe(en['workingCopy.info.live']))
-    await wrapper.setProps({ copy: { ...idle, pending: true, mine: true } })
+    await wrapper.setProps({ copy: { ...idle, pending: true, mine: true }, dirty: true })
     await vi.waitFor(() => expect(said()).toBe(en['workingCopy.info.copy']))
+    await wrapper.setProps({ dirty: false })
+    await vi.waitFor(() => expect(said()).toBeUndefined())
+    expect(document.querySelector('.editor-status-details')?.textContent).toContain(en['workingCopy.detail.saved'])
   })
 
   it('explains nothing of a copy on an entry that is not live', async () => {

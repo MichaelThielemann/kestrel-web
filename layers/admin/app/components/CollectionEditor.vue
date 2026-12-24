@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { saveButtonState } from '../utils/save-button-state'
+import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
+import { refusalExits } from '../utils/refusal-exits'
 import { isLeavingForAccount } from '../utils/account-state'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { rowMemoryKey } from '../utils/row-memory'
@@ -133,7 +134,11 @@ const deliveryEntry = computed(() => delivery.value?.find((entry) => entry.local
 const failedEntry = computed(() => (deliveryWait.value === 'pending' || deliveryEntry.value?.state === 'draft' ? null : deliveryEntry.value))
 const renderRights = useRenderRights(() => ({ collection: props.collection, id: props.id, step: repairStep({ canWrite: canWrite.value, savesCopy: f.writesWorkingCopy.value, copy: f.workingCopy.value }) }))
 
-const saveButton = computed(() => saveButtonState({ saving: saving.value, dirty: dirty.value, canSave: canSave.value, neverSaved: props.id === 'new', notStored: f.notStored.value, gone: f.gone.value }))
+const saveButton = computed(() => ({
+  ...saveButtonState({ saving: saving.value, dirty: dirty.value, canSave: canSave.value, neverSaved: props.id === 'new', notStored: f.notStored.value, gone: f.gone.value }),
+  ...saveButtonWords(t, { gone: f.gone.value, canRecreate: f.canRecreate.value, intoCopy: f.writesWorkingCopy.value }),
+}))
+const { onRefusedSave, leaveForRefusal } = refusalExits()
 
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
@@ -148,6 +153,7 @@ provide(editorFormContextKey, {
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),
   followRetry: f.followRetry,
   invalidLabels: f.invalidLabels,
+  onRefusedSave,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ ...saveButton.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value, formId })),
   translationSource,
@@ -205,8 +211,9 @@ const { formEl, noticesEl, showLimit, focusFirstInvalid } = useEditorNotices({ p
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 async function settle(r: Awaited<ReturnType<typeof submit>>) {
-  if (r.ok) emit('saved', r.record)
-  else await focusFirstInvalid()
+  if (r.ok) return emit('saved', r.record)
+  await leaveForRefusal()
+  await focusFirstInvalid()
 }
 
 async function onSave(): Promise<boolean> {
@@ -254,7 +261,6 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 </script>
 
 <template>
-
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <div ref="noticesEl" class="editor__refusals">
@@ -363,8 +369,8 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         scroll-margin-block-start: var(--k-space-8);
       }
 
-      &:not(:has(> * > :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
-        display: none;
+      &:not(:has(> * > :not(.editor__limits:empty, .ui-live-status))) {
+        display: contents;
       }
     }
 
@@ -374,7 +380,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       flex-direction: column;
       gap: var(--k-space-8);
 
-      &:not(:has(> :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
+      &:not(:has(> :not(.editor__limits:empty, .ui-live-status))) {
         display: contents;
       }
     }

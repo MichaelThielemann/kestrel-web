@@ -610,6 +610,23 @@ describe('setStatus', () => {
     expect(messageOf(state.formError)).toMatch(/^editor\.statusFailedLead /)
   })
 
+  it.each([
+    ['published', 'draft', 'editor.publishRetry'],
+    ['draft', 'published', 'editor.unpublishRetry'],
+    ['finished', 'draft', 'editor.statusRetry'],
+  ])('asks to repeat the step after a server fault on the way from %s, not to save', async (status, previousStatus, retry) => {
+    const { deps } = fakeDeps([new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), doc()])
+    const { form, state } = restoringForm()
+    state.values.status = previousStatus
+
+    await runAction(setStatus, { deps, form, status, previousStatus })
+
+    const shown = messageOf(state.formError)
+    expect(shown).toContain(retry)
+    expect(shown).toContain('editor.errorIdHint')
+    expect(shown).not.toMatch(/editor\.saveFailed/)
+  })
+
   it('keeps the new status once the write is saved', async () => {
     const { deps } = fakeDeps([doc({ status: 'published' })])
     const { form, state, written } = restoringForm()
@@ -1487,6 +1504,16 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(state.formError).toBe('editor.conflictStale')
     expect(state.formErrorTone).toBe('warning')
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('asks to publish again, not to save, when a status change keeps meeting other saves', async () => {
+    const { deps } = fakeDeps([stale(9), stale(10), stale(11)])
+    const { form, state } = conflictForm({ kind: 'merge', keep: {} }, [stored(9), stored(10)])
+    form.writeField = (name, value) => { state.values[name] = value }
+
+    await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
+
+    expect(messageOf(state.formError)).toBe('editor.publishFailedLead editor.conflictElsewhere editor.publishRetry')
   })
 
   it('keeps the message of a path conflict, which is no version conflict', async () => {

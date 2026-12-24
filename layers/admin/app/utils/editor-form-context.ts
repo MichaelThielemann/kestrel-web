@@ -70,7 +70,9 @@ export interface EditorFormContext {
   /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
   baselineGeneration: Ref<number>
   /** What the form's save button shows, for editors that repeat it elsewhere; `formId` is the form it submits. */
-  saveState?: ComputedRef<{ state: SaveButtonState, off: boolean, behind: boolean, savedAt: number | null, formId: string }>
+  saveState?: ComputedRef<{ state: SaveButtonState, off: boolean, behind: boolean, savedAt: number | null, formId: string, label?: string, name?: string }>
+  /** Registers what has to give way when a save is refused, so that the reason and the field are to be seen; the return value withdraws it. */
+  onRefusedSave?: (leave: () => Promise<void>) => () => void
   /** Whether the signed-in role may change the record; the editor bodies stay read-only without it. */
   canWrite: Ref<boolean>
   mode: Ref<'multi' | 'single'>

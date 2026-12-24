@@ -268,7 +268,8 @@ for (const locale of ["de-DE", "en-US"]) {
     test.use({ locale });
 
     for (const [index, entry] of ENTRIES.entries()) {
-      test(`keeps every control of ${entry.name} in the bar and uncovered below 1100 px, without growing it`, async ({ page }) => {
+      const extra = locale === "de-DE" && (entry.kind === "published" || entry.kind === "live") ? ", except at 641 px, where the published badge with its details and page link takes one line more" : "";
+      test(`keeps every control of ${entry.name} in the bar and uncovered below 1100 px, without growing it${extra}`, async ({ page }) => {
         await signIn(page);
         await page.setViewportSize({ width: NARROW[0] ?? 1099, height: 900 });
         await open(page, paths[index] ?? "");
@@ -320,6 +321,14 @@ for (const [name, kind, type] of [["a live entry", "live", "blog"], ["a draft", 
     for (const width of SAVE_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await open(page, await create({ kind, type, title: LONG }));
+      if (kind === "live" && width > 640) {
+        const apply = page.locator(".record-actions [data-test=working-copy-apply]");
+        await expect(apply).toBeDisabled();
+        await apply.locator("..").focus();
+        await expect(page.getByRole("tooltip")).toContainText("Noch keine Arbeitskopie gespeichert");
+        await apply.locator("..").blur();
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
+      }
       const before = await places(page);
       const title = page.getByRole("textbox", { name: "Titel", exact: true });
       if (!(await title.isVisible())) await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
@@ -357,7 +366,7 @@ for (const [word, change] of [["Noch nicht ausgeliefert", null], ["Neu-Rendern f
     for (const index of [2, 5]) {
       await page.setViewportSize({ width: 1100, height: 900 });
       await open(page, paths[index] ?? "");
-      await expect(page.locator(".editor-status-live")).toHaveAccessibleName(new RegExp(word === "Noch nicht ausgeliefert" ? "^Noch nicht ausgeliefert" : "^Neu-Rendern fehlgeschlagen"));
+      await expect(page.locator(".editor-status-live")).toHaveText(word);
       for (const width of [1100, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 });
         await oneRow(page, `${word}, ${ENTRIES[index]?.kind ?? ""} at ${width}`);
@@ -456,7 +465,7 @@ test("reaches the enabled Save and Publish in one tab stop each, with their full
   expect(Math.min(back?.width ?? 0, back?.height ?? 0)).toBeGreaterThanOrEqual(24);
 });
 
-test("drops the published badge before the delivery word, and keeps the button labels", async ({ page }) => {
+test("keeps the state badge while the delivery word folds, and the button labels except at 1100 px beside the open rail", async ({ page }) => {
   await signIn(page);
   await page.route(/\/publish-status\//, async (route) => {
     const entries: unknown = await (await route.fetch()).json();
@@ -465,16 +474,25 @@ test("drops the published badge before the delivery word, and keeps the button l
   await page.setViewportSize({ width: 1100, height: 900 });
   await open(page, paths[5] ?? "");
   const badge = page.locator(".record-actions .editor-status-pill");
-  await expect(page.locator(".record-actions .editor-status-live")).toHaveAccessibleName(/^Neu-Rendern fehlgeschlagen/);
+  const word = page.locator(".record-actions .editor-status__word");
+  await expect(word).toHaveText("Neu-Rendern fehlgeschlagen");
   for (const rail of [false, true]) {
     if (rail) await page.locator(".rail__toggle").click();
     for (const width of rail ? [1100, 1280] : [1100, 1200]) {
       await page.setViewportSize({ width, height: 900 });
       await settled(page);
-      await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Gespeichert");
-      await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText("Veröffentlichen");
+      await expect(badge).toHaveText("Veröffentlicht");
+      await expect(badge).toBeVisible();
+      const short = rail && width === 1100;
+      await expect(page.locator(".record-actions button[type=submit]")).toHaveText(short ? "" : "Gespeichert");
+      await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText(short ? "" : "Veröffentlichen");
     }
   }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.addStyleTag({ content: "main header.admin-bar .record-actions * { letter-spacing: 6px !important }" });
+  await page.setViewportSize({ width: 1101, height: 900 });
+  await expect(word).toHaveClass(/editor-status__word--quiet/);
+  await expect(badge).toBeVisible();
   await page.unrouteAll({ behavior: "wait" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, paths[0] ?? "");
@@ -638,5 +656,95 @@ test("leaves room for the focus ring of the last control in each column of the e
       return (scroller?.getBoundingClientRect().bottom ?? 0) - control.getBoundingClientRect().bottom - ring;
     }, column);
     expect(room, column).toBeGreaterThanOrEqual(0);
+  }
+});
+
+async function headRows(page: Page): Promise<{ title: number; tools: number }> {
+  await settled(page);
+  return page.locator("main header.admin-bar").first().evaluate((bar) => {
+    const middle = (selector: string): number => {
+      const box = bar.querySelector(selector)?.getBoundingClientRect();
+      return box === undefined ? 0 : box.top + box.height / 2;
+    };
+    return { title: middle(".record-title__heading"), tools: middle(".admin-bell") };
+  });
+}
+
+test("keeps the bell and the account on the line of the title between 999 and 1099 px", async ({ page }) => {
+  await signIn(page, []);
+  for (const index of [2, 5, 7]) {
+    await page.setViewportSize({ width: 1099, height: 900 });
+    await open(page, paths[index] ?? "");
+    for (const width of [1099, 1040, 1000, 999]) {
+      await page.setViewportSize({ width, height: 900 });
+      const found = await headRows(page);
+      expect.soft(Math.abs(found.title - found.tools), `${ENTRIES[index]?.kind ?? ""} at ${String(width)}: title against bell`).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("takes no room for notices where there is none", async ({ page }) => {
+  await signIn(page, []);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, paths[0] ?? "");
+    await settled(page);
+    const strip = await page.locator(".editor__notices").evaluate((element) => element.getBoundingClientRect().height);
+    expect(strip, String(width)).toBe(0);
+  }
+});
+
+test("gives the title the room of the change badge until that badge is there, without moving a button", async ({ page }) => {
+  await signIn(page, []);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, await create({ kind: "live", type: "blog", title: LONG }));
+  await settled(page);
+  const slot = page.locator(".record-actions .editor-status-copy");
+  await expect(slot).toHaveAttribute("aria-hidden", "true");
+  await expect(slot).toHaveCSS("position", "absolute");
+  const before = await settled(page);
+  const buttons = await positions(page);
+  const badge = await page.locator(".record-actions .editor-status-pill").boundingBox();
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} neu`);
+  await expect(slot).not.toHaveAttribute("aria-hidden", "true");
+  const after = await settled(page);
+  expect(await positions(page)).toEqual(buttons);
+  expect(after.actions).toEqual(before.actions);
+  expect((await page.locator(".record-actions .editor-status-pill").boundingBox())?.x).toBe(badge?.x);
+  expect(after.title, "the title gives way").toBeLessThan(before.title);
+});
+
+test("keeps the open menu as it is while the window changes, and folds once it is closed", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, paths[0] ?? "");
+  await settled(page);
+  const more = page.locator(".record-actions__more");
+  await more.click();
+  const items = page.getByRole("menuitem");
+  const shown = await items.allInnerTexts();
+  await items.last().focus();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await items.allInnerTexts()).toEqual(shown);
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await more.click();
+  await expect.poll(async () => (await items.allInnerTexts()).length).toBeGreaterThan(shown.length);
+});
+
+test("leaves full screen to show why a save was refused, and goes to the field", async ({ page }) => {
+  await signIn(page, []);
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/admin/team/new?locale=de");
+    await page.locator("[data-rt-fullscreen]").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator(".ProseMirror").click();
+    await page.keyboard.type("Text ohne Namen");
+    await dialog.locator("button[type=submit]").click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("input[aria-invalid=true]")).toBeFocused();
+    page.once("dialog", (question) => void question.accept());
   }
 });

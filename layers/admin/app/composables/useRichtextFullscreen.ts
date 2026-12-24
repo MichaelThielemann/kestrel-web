@@ -27,6 +27,13 @@ export function useRichtextFullscreen(root: Ref<HTMLElement | null>, toolbar: Re
     fullscreen.value = !fullscreen.value
   }
 
+  async function leaveFullscreen(): Promise<void> {
+    if (!fullscreen.value) return
+    fullscreen.value = false
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+
   function onFullscreenEscape(event: KeyboardEvent) {
     if (!toolbar.value?.panelOpen) return
     event.preventDefault()
@@ -50,5 +57,5 @@ export function useRichtextFullscreen(root: Ref<HTMLElement | null>, toolbar: Re
   }, { flush: 'post' })
   onUnmounted(stop)
 
-  return { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, onFullscreenEscape, onHostEscape }
+  return { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, leaveFullscreen, onFullscreenEscape, onHostEscape }
 }

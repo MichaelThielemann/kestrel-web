@@ -2016,7 +2016,7 @@ request:
   stays in the relay, so a deleted page is gone before the response. Withdrawing a page by a status change or by
   removing a translation is `publishPage` as well and takes effect only when the lane has run; until then
   `_events` reports `pending`. The admin then shows one info toast that the page goes live in a few seconds
-  and the amber "Waiting" lamp in place of "Live", and reloads the delivery status until the page differs from
+  and the amber "Delivery pending" lamp in place of "Live", and reloads the delivery status until the page differs from
   before the save; a later failure of the render ends in the error toast and the red lamp.
 
   The trade-off: a save no longer waits for its render, but the render is not cheaper. A burst of saves keeps the

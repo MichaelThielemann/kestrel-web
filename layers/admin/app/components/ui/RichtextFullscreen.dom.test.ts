@@ -117,6 +117,19 @@ describe('ui/Richtext full screen', () => {
 })
 
 describe('field/Richtext in full screen', () => {
+  async function fullscreen(context: EditorFormContext) {
+    const wrapper = await mountSuspended(FieldRichtext, {
+      props: { field: { type: 'richtext' }, name: 'Body', locale: 'en', modelValue: '<p>x</p>', id: 'body' },
+      attachTo: document.body,
+      global: { provide: { [editorFormContextKey as symbol]: context } },
+    })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+    document.querySelector<HTMLButtonElement>('[data-rt-fullscreen]')?.click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')).not.toBeNull())
+    return wrapper
+  }
+
   it('saves the page from the dialog header with the same save button', async () => {
     const dirty = ref(true)
     const context = boundaryCast<EditorFormContext>({
@@ -138,5 +151,32 @@ describe('field/Richtext in full screen', () => {
     expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('form')).toBe('entry-form')
     dirty.value = false
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe('saved'))
+  })
+  it('goes by the name the header gives the button', async () => {
+    const context = boundaryCast<EditorFormContext>({
+      baselineGeneration: ref(0),
+      saving: ref(false),
+      saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form', label: 'Create again', name: undefined })),
+    }, 'host')
+    await fullscreen(context)
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.textContent).toContain('Create again')
+  })
+
+  it('gives way to the form when a save is refused, so the reason and the field are to be seen', async () => {
+    const exits: Array<() => Promise<void>> = []
+    const context = boundaryCast<EditorFormContext>({
+      baselineGeneration: ref(0),
+      saving: ref(false),
+      saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form' })),
+      onRefusedSave: (leave: () => Promise<void>) => { exits.push(leave); return () => { exits.splice(exits.indexOf(leave), 1) } },
+    }, 'host')
+    const wrapper = await fullscreen(context)
+
+    await Promise.all(exits.map((leave) => leave()))
+
+    expect(exits).toHaveLength(1)
+    expect(document.querySelector('.ui-dialog__header')).toBeNull()
+    wrapper.unmount()
+    expect(exits).toHaveLength(0)
   })
 })

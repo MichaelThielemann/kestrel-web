@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onUnmounted, useTemplateRef } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -24,6 +24,9 @@ const announced = computed(() => {
   if (state === 'saving') return t('editorStatus.detail.saving')
   return state === 'saved' ? t('editorStatus.detail.saved') : ''
 })
+const richtext = useTemplateRef<{ leaveFullscreen: () => Promise<void> }>('richtext')
+const stopGivingWay = form?.onRefusedSave?.(async () => { await richtext.value?.leaveFullscreen() })
+onUnmounted(() => stopGivingWay?.())
 const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richtext') ? props.field.options : undefined))
 </script>
 
@@ -31,6 +34,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
   <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter">
     <template #default="f">
       <UiRichtext
+        ref="richtext"
         v-model="model"
         :disabled="disabled"
         :readonly="viewOnly"
@@ -48,7 +52,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         <template v-if="form?.saveState" #fullscreenStatus>
           <KestrelUiLiveStatus :message="announced" />
           <KestrelUiBadge v-if="form.saveState.value.behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
-          <KestrelUiSaveButton :state="form.saveState.value.state" :off="form.saveState.value.off" :reason="t('editor.noChangesToSave')" :saved-at="form.saveState.value.savedAt" :form="form.saveState.value.formId" size="sm" />
+          <KestrelUiSaveButton :state="form.saveState.value.state" :off="form.saveState.value.off" :label="form.saveState.value.label" :name="form.saveState.value.name" :reason="t('editor.noChangesToSave')" :saved-at="form.saveState.value.savedAt" :form="form.saveState.value.formId" size="sm" />
         </template>
       </UiRichtext>
     </template>
