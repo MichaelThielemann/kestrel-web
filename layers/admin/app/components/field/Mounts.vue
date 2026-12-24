@@ -114,14 +114,12 @@ const describedBy = (name: string, own: string | undefined) => [intro.value ? in
 </template>
 
 <style lang="scss" scoped>
-.field-mounts {
-  margin-block-start: var(--k-space-24);
-}
 .field-mounts > :deep(.ui-fieldset__legend) {
   margin-block-end: var(--k-space-4);
+  color: var(--k-text);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
-  font-weight: var(--k-weight-medium);
+  font-weight: var(--k-weight-semibold);
 }
 .field-mounts__intro {
   margin-block-end: var(--k-space-8);

@@ -145,7 +145,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
-          <th scope="col">{{ t('refs.colReferrer') }}</th>
+          <th scope="col" class="refs__col-entry">{{ t('refs.colReferrer') }}</th>
           <th scope="col">{{ t('refs.colField') }}</th>
           <th scope="col">{{ t('refs.colTarget') }}</th>
         </template>
@@ -173,7 +173,7 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="emptyText.linksTitle" :description="emptyText.linksDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
-          <th scope="col">{{ t('refs.colReferrer') }}</th>
+          <th scope="col" class="refs__col-entry">{{ t('refs.colReferrer') }}</th>
           <th scope="col">{{ t('references.links.colUrl') }}</th>
           <th scope="col">{{ t('references.links.colStatus') }}</th>
         </template>
@@ -200,6 +200,9 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
     overflow: hidden auto;
     flex: 1 1 auto;
 
+    &__col-entry {
+      width: 25%;
+    }
     &__link {
       color: var(--k-accent);
       text-decoration: none;

@@ -161,6 +161,10 @@ async function onRetry() {
       display: flex;
       justify-content: flex-start;
     }
+
+    > .delivery-stale__actions {
+      margin-block: var(--k-space-4);
+    }
   }
 }
 </style>

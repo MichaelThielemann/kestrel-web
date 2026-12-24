@@ -280,7 +280,7 @@ useUnsavedInput(() => restoreAt.value !== null)
         </div>
 
         <KestrelUiStatStrip :label="t('replication.statusTitle')">
-          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain mono />
+          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain :mono="status.generation !== null" />
           <KestrelUiStat :label="t('replication.lastSync')" :value="relative(status.lastSyncAt)" :hint="absolute(status.lastSyncAt)" plain />
           <KestrelUiStat :label="t('replication.lastSnapshot')" :value="relative(status.lastSnapshotAt)" :hint="absolute(status.lastSnapshotAt)" plain />
           <KestrelUiStat :label="t('replication.lastCheckpoint')" :value="relative(status.lastCheckpointAt)" :hint="absolute(status.lastCheckpointAt)" plain />
@@ -396,10 +396,6 @@ useUnsavedInput(() => restoreAt.value !== null)
 
     &__announce {
       @include mixins.sr-only;
-    }
-
-    &__points {
-      min-height: 12rem;
     }
 
     &__notes {
