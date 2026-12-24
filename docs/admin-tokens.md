@@ -42,6 +42,8 @@ More contrast changes six tokens only (`text-secondary`, `text-muted`, `accent`,
   `--k-h-control-sm` (26), `--k-h-target-min` (24, the smallest click target), `--k-h-row`, `--k-h-row-lg`,
   `--k-h-nav`, `--k-h-bar`, `--k-h-panel-head`, `--k-h-status`, icon sizes `--k-icon-xs|sm|md|lg`. Every value is
   an even pixel count, except the 1 px `--k-line`.
+- Controls in one row have the same top and bottom edge. `KestrelUiControlRow`, or `@include mixins.control-line` on a
+  row of your own, sets `--ui-control-h` to `--k-h-control`; small buttons with text and slim fields in it follow.
 - Type: `--k-font`, sizes `--k-text-sm|md|lg|xl` with the matching `--k-leading-*`, weights
   `--k-weight-regular|medium|semibold|bold`. The admin root sets `text-md` on `leading-md` in regular weight.
   A rule that sets `font-size: var(--k-text-lg)` sets `line-height: var(--k-leading-lg)` in the same rule (or `1`

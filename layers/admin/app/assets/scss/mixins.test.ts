@@ -27,3 +27,10 @@ describe('input-base', () => {
     expect(css).toMatch(/\.field\[aria-invalid=true\]\s*\{[^}]*border-color: var\(--k-danger\)/)
   })
 })
+
+describe('control-line', () => {
+  it('hands the height of a field to the small controls in the row', () => {
+    expect(compiled("@use 'mixins'; .row { @include mixins.control-line; }")).toMatch(/\.row\s*\{\s*--ui-control-h: var\(--k-h-control\);\s*\}/)
+    expect(compiled("@use 'mixins'; .field { @include mixins.input-slim; }")).toMatch(/min-block-size: var\(--ui-control-h, var\(--k-h-control-sm\)\)/)
+  })
+})

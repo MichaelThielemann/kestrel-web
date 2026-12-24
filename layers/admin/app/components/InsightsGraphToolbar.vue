@@ -63,10 +63,12 @@ function setView(value: unknown) {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .insights-graph-toolbar {
+    @include mixins.control-line;
     display: flex;
     flex: none;
     flex-wrap: wrap;

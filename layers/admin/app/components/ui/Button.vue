@@ -149,7 +149,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
       color var(--k-duration) var(--k-ease);
 
     &--sm {
-      min-block-size: var(--k-h-control-sm);
+      min-block-size: var(--ui-control-h, var(--k-h-control-sm));
       padding: var(--k-space-2) var(--k-space-8);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
@@ -175,7 +175,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
       min-inline-size: var(--k-h-control);
     }
     &--sm:not(:has(.ui-button__label)) {
-      min-inline-size: var(--k-h-control-sm);
+      min-inline-size: var(--ui-control-h, var(--k-h-control-sm));
     }
 
     &--wrap {

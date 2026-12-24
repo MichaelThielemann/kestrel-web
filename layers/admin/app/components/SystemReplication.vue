@@ -297,7 +297,7 @@ useUnsavedInput(() => restoreAt.value !== null)
         <p class="replication__effect">{{ t('replication.restoreScope') }}</p>
         <div class="replication__restore-time">
           <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTimeShort') }}</span>
-          <div class="replication__restore-row">
+          <KestrelUiControlRow class="replication__restore-row">
             <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
             <KestrelUiButton
               class="replication__restore"
@@ -311,7 +311,7 @@ useUnsavedInput(() => restoreAt.value !== null)
             >
               {{ t('replication.restore') }}
             </KestrelUiButton>
-          </div>
+          </KestrelUiControlRow>
         </div>
         <KestrelUiAlert class="replication__restore-hint" variant="info">
           <p>{{ t('replication.restoreHintCommand') }}</p>
@@ -414,12 +414,6 @@ useUnsavedInput(() => restoreAt.value !== null)
       display: flex;
       flex-direction: column;
       gap: var(--k-space-4);
-    }
-    &__restore-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--k-space-8);
     }
     &__restore-time-label {
       font-size: var(--k-text-sm);

@@ -1760,6 +1760,12 @@
   copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
   with a gap says at its mark which fields are missing, and on a narrow screen such a row shows its delete button beside
   the mark. A repeater reports under its list only problems of the list itself.
+- Controls in one row of the admin have the same height, and what stands beside them sits on their centre line. A small
+  button, a slim field and a slim select take their height from the new custom property `--ui-control-h`; without it
+  they stay 26 px. The date and time field, the bars above lists, media, trash and Insights, the toolbar of the preview
+  and the link row of the rich text field set it to the 30 px of a field, so a `size="sm"` button of your own inside one
+  of them is 30 px high now. The new `KestrelUiControlRow` does it for a field and its buttons in a view of your own.
+  The undocumented `--ui-select-slim-height` is gone.
 - A restore from the trash that brings back entries with empty required fields says so in a warning that stays until it is
   closed: the entries or the empty places, whether they are offline now, and what to do. When the restore also reports
   refused entries, the warning is part of that dialog.

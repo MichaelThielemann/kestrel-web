@@ -80,6 +80,8 @@ const usageDescribedBy = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-toolbar__filter {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -87,7 +89,7 @@ const usageDescribedBy = computed(() => {
 }
 .media-toolbar__usage,
 .media-toolbar__sort {
-  --ui-select-slim-height: var(--k-h-row);
+  @include mixins.control-line;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;

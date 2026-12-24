@@ -1285,6 +1285,8 @@ Kit inventory:
   The fill of an icon button under the pointer, or with its menu or popover open, is `--ui-button-hover`; a row
   that fills itself sets it one step stronger than its own ground (the `row-hover`, `selected-row` and
   `selected-accent` mixins do).
+  A `sm` button with text, a slim text or number field and a slim select take their height from `--ui-control-h` and
+  are 26 px without it; an icon button keeps the height of its `size`.
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
@@ -1316,6 +1318,9 @@ Kit inventory:
 - `Code.vue` — a value or a name as monospace text in a `code` element. In a sentence it has a surface tinted
   from the text colour; `plain` is for a value that stands on its own (a table cell, a list of codes, a key, a
   command on its own line).
+- `ControlRow.vue` — a wrapping row for a field and the buttons that belong to it. It sets `--ui-control-h` to the
+  height of a field, so a `sm` button in it has the edges of the field. The bars of the admin do the same through the
+  `control-line` mixin.
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the

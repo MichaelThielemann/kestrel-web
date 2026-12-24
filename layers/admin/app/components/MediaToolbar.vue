@@ -253,9 +253,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
     max-width: 10.625rem;
 
     :deep(.ui-input) {
-      block-size: var(--k-h-row);
-      min-block-size: var(--k-h-row);
-      padding-block: 0;
       text-overflow: ellipsis;
     }
   }
@@ -294,10 +291,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
     align-items: center;
     gap: var(--ui-bar-gap);
     min-inline-size: 0;
-
-    :deep(.ui-button--sm) {
-      min-block-size: var(--k-h-row);
-    }
 
     :deep(.media-toolbar__filters) {
       position: relative;

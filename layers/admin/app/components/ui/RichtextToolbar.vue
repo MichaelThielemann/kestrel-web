@@ -329,6 +329,7 @@ function onMenuClosed(event: Event) {
     }
 
     &__link {
+      @include mixins.control-line;
       display: flex;
       flex-wrap: wrap;
       gap: var(--k-space-6);

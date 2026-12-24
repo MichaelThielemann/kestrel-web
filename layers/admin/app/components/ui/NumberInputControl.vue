@@ -134,11 +134,10 @@ function onKeydown(e: KeyboardEvent) {
   }
 
   .ui-number-wrap--slim {
-    min-block-size: var(--k-h-control-sm);
+    min-block-size: var(--ui-control-h, var(--k-h-control-sm));
 
     .ui-number-wrap__input {
-      @include mixins.input-slim;
-      border: 0;
+      padding: var(--k-space-2) var(--k-space-6);
     }
     .ui-number-wrap__suffix {
       padding-inline: var(--k-space-6);

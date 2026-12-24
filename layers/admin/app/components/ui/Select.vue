@@ -153,7 +153,6 @@ function onCloseAutoFocus(event: Event) {
   }
   .ui-select--slim .ui-select__field {
     @include mixins.input-slim;
-    min-block-size: var(--ui-select-slim-height, var(--k-h-control-sm));
     width: auto;
   }
   .ui-select__icon {

@@ -77,7 +77,12 @@
   }
 }
 
+@mixin control-line {
+  --ui-control-h: var(--k-h-control);
+}
+
 @mixin list-bar {
+  @include control-line;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
@@ -272,7 +277,7 @@
 }
 
 @mixin input-slim {
-  min-block-size: var(--k-h-control-sm);
+  min-block-size: var(--ui-control-h, var(--k-h-control-sm));
   padding: var(--k-space-2) var(--k-space-6);
 }
 

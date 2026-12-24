@@ -100,10 +100,12 @@ function onMode(next: string | string[] | null | undefined): void {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .block-preview-bar {
+    @include mixins.control-line;
     flex: 0 0 auto;
     min-height: var(--k-h-panel-head);
     padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-10);
