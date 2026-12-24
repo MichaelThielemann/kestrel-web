@@ -62,6 +62,24 @@ test("tabs that do not fit move into their own menu, whose entry shows the open 
   await expect(page.getByRole("menuitemradio", { name: "Bilder" })).toBeChecked();
 });
 
+test("the open tab has its line over its text and 10 px at both sides, in the row and in the menu entry", async ({ page }) => {
+  await open(page, 1440, "users");
+  const tab = await page.getByRole("tab", { selected: true }).evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    const box = element.getBoundingClientRect();
+    return { before: Math.round(text.getBoundingClientRect().left - box.left), after: Math.round(box.right - text.getBoundingClientRect().right) };
+  });
+  expect(tab).toEqual({ before: 10, after: 10 });
+
+  await open(page, 1440, "images");
+  const entry = await page.locator(".ui-tabs__more-fit").evaluate((element) => {
+    const line = getComputedStyle(element, "::after");
+    return { before: -Number.parseFloat(line.left), after: -Number.parseFloat(line.right) };
+  });
+  expect(entry).toEqual({ before: 10, after: 10 });
+});
+
 test("a tab row that stays in the row keeps its keyboard: arrows move, Tab reaches the menu entry", async ({ page }) => {
   await open(page, 1280, "settings");
   const tabs = page.getByRole("tablist", { name: TABLIST });

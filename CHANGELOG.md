@@ -2649,6 +2649,15 @@
   is as high as one with a status pill, 31 px with its line instead of 29. Runs, failures and snapshots show how long
   ago they were on one line, with the time itself on hover, focus and tap; "Live" and the failed renditions of System,
   "Images" took two lines for it. The last row of the user list has its closing line.
+- Insights: the bars over "Modules" and "Pipelines" are the one of "Config": one row, a search 288 px wide that says
+  what it looks for, and the count at the end. All three are one component, so the classes `.insights-modules__bar`,
+  `__filter` and `__count`, `.insights-pipelines__bar`, `__filter`, `__count` and `__switch` and
+  `.insights-config-tab__bar`, `__filter` and `__count` are gone; it has `.insights-bar`, `.insights-bar__search` and
+  `.insights-bar__count`. The text `insights.filterPlaceholder` is replaced by `insights.modulesSearchPlaceholder` and
+  `insights.pipelinesSearchPlaceholder`.
+- Admin: the line before the bell stands in every page head, also without actions before it, and always 8 px before
+  the bell; in the editor it was 2 px. The line under an open tab in "More areas" of System is as much wider than its
+  text as under every other tab.
 
 ### Deprecated
 

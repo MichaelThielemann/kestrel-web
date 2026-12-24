@@ -246,7 +246,7 @@
 
   @media (min-width: 1000px) and (max-width: 1099px) {
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit) {
-      --admin-bar-tools-room: calc(var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) - var(--k-space-6) + var(--k-space-8));
+      --admin-bar-tools-room: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control) + var(--k-space-8));
       position: relative;
       padding-inline-end: var(--admin-bar-tools-room);
 
@@ -263,10 +263,6 @@
         position: absolute;
         inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
         inset-inline-end: var(--k-space-8);
-      }
-
-      .admin-bell {
-        margin-inline-start: calc(-1 * var(--k-space-6));
       }
     }
 
@@ -288,7 +284,7 @@
       }
     }
 
-    .admin-bar.admin-bar:has(.record-actions):not(:has(.editor-status-copy)) {
+    .admin-bar.admin-bar:has(.record-actions, .record-title--fit):not(:has(.editor-status-copy)) {
       padding-inline-end: calc(var(--admin-bar-tools-room) + var(--k-line) + var(--k-space-8));
 
       .admin-bar__tools::before {
@@ -308,14 +304,6 @@
 
       .admin-bar__actions > .record-actions {
         margin-inline-start: 0;
-      }
-    }
-  }
-
-  @media (min-width: 1100px) {
-    .admin-bar:has(.record-actions, .record-title--fit) {
-      .admin-bell {
-        margin-inline-start: calc(-1 * var(--k-space-6));
       }
     }
   }

@@ -214,6 +214,6 @@ describe('InsightsConfig', () => {
 
     const single = { ...manifest, modules: [moduleWith('only', [{ path: 'a', type: 'string', required: false, secret: false, set: true, status: 'set', value: 'x' }])] }
     const counted = await mountSuspended(InsightsConfig, { props: { manifest: single } })
-    expect(counted.get('.insights-config-tab__count').text()).toBe('1 of 1 variable')
+    expect(counted.get('.insights-bar__count').text()).toBe('1 of 1 variable')
   })
 })

@@ -447,6 +447,7 @@ export type { TabListItem } from '../../utils/tab-list'
   .ui-tabs__more {
     @include segmented-tab;
 
+    --_pad: var(--k-space-10);
     position: absolute;
     inset-block: 0;
 
@@ -461,7 +462,7 @@ export type { TabListItem } from '../../utils/tab-list'
       .ui-tabs__more-fit::after {
         content: '';
         position: absolute;
-        inset-inline: 0;
+        inset-inline: calc(-1 * var(--_pad));
         inset-block-end: calc(-1 * var(--k-line-strong));
         block-size: var(--k-line-strong);
         background: var(--k-accent);
@@ -523,7 +524,8 @@ export type { TabListItem } from '../../utils/tab-list'
   inline-size: max-content;
   max-inline-size: var(--_room);
   min-inline-size: 0;
-  padding-inline: clamp(0px, calc((var(--_room) - var(--k-icon-md)) / 2), var(--k-space-10));
+  --_pad: clamp(0px, calc((var(--_room) - var(--k-icon-md)) / 2), var(--k-space-10));
+  padding-inline: var(--_pad);
   overflow-x: clip;
 }
 

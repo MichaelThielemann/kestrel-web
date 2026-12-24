@@ -38,20 +38,24 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
 
 <template>
   <section class="insights-config-tab">
-    <div v-if="rows.length > 0" class="insights-config-tab__bar">
-      <div class="insights-config-tab__segment">
-        <KestrelUiButtonGroup :model-value="filter" :options="filterOptions" :aria-label="t('insights.config.statusFilter')" @update:model-value="setFilter" />
-        <KestrelUiFieldHelp :name="t('insights.config.statusFilter')">{{ t('insights.config.statusFilterHelp') }}</KestrelUiFieldHelp>
-      </div>
-      <div class="insights-config-tab__filter">
-        <KestrelUiTextInput v-model="query" :placeholder="t('insights.config.searchPlaceholder')" :aria-label="t('insights.configFilterLabel')" icon="search" slim />
-      </div>
+    <KestrelInsightsListBar
+      v-if="rows.length > 0"
+      v-model="query"
+      :label="t('insights.configFilterLabel')"
+      :placeholder="t('insights.config.searchPlaceholder')"
+      :count="t(countKey, { shown: visible.length, total: rows.length })"
+    >
+      <template #lead>
+        <div class="insights-config-tab__segment">
+          <KestrelUiButtonGroup :model-value="filter" :options="filterOptions" :aria-label="t('insights.config.statusFilter')" @update:model-value="setFilter" />
+          <KestrelUiFieldHelp :name="t('insights.config.statusFilter')">{{ t('insights.config.statusFilterHelp') }}</KestrelUiFieldHelp>
+        </div>
+      </template>
       <div class="insights-config-tab__module-filter">
         <span id="insights-config-module-label" class="insights-config-tab__module-label">{{ t('insights.config.module') }}</span>
         <KestrelUiSelect v-model="module" :options="moduleOptions" slim aria-labelledby="insights-config-module-label" />
       </div>
-      <p class="insights-config-tab__count" role="status">{{ t(countKey, { shown: visible.length, total: rows.length }) }}</p>
-    </div>
+    </KestrelInsightsListBar>
 
     <div class="u-scroll insights-config-tab__body">
       <KestrelUiTable v-if="visible.length > 0" class="insights-table insights-config-table" stack>
@@ -109,7 +113,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -120,10 +123,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     flex: 1 1 auto;
     overflow: hidden;
 
-    &__bar {
-      @include mixins.list-bar;
-    }
-
     &__segment,
     &__module-filter {
       display: flex;
@@ -132,23 +131,10 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       min-inline-size: 0;
     }
 
-    &__filter {
-      width: 18rem;
-      max-width: 100%;
-    }
-
     &__module-label {
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-    }
-
-    &__count {
-      margin-inline-start: auto;
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-variant-numeric: tabular-nums;
     }
 
     &__body {

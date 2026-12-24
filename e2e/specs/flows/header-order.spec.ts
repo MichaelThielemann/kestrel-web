@@ -41,6 +41,26 @@ test("the line before the header tools stands 8 px after the last button, in the
   }
 });
 
+test("the line before the header tools stands 8 px before the bell in every page head, with and without actions before it", async ({ page, seed }) => {
+  for (const path of ["/admin", "/admin/pages", "/admin/insights?tab=config", "/admin/system?tab=users", `/admin/pages/${seed.home}?locale=de`]) {
+    for (const width of [1440, 1100, 1050]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(async () => {
+        const gap = await page.locator("main header.admin-bar").first().evaluate((bar) => {
+          const tools = bar.querySelector<HTMLElement>(".admin-bar__tools");
+          const bell = bar.querySelector(".admin-bell")?.getBoundingClientRect();
+          const divider = bar.querySelector(".admin-bar__divider")?.getBoundingClientRect();
+          const drawn = tools && getComputedStyle(tools, "::before").borderInlineStartWidth === "1px" ? tools.getBoundingClientRect() : undefined;
+          const line = divider && divider.height > 0 ? divider : drawn;
+          return line && bell ? Math.round(bell.left - line.left) : null;
+        });
+        expect(gap, `${path} at ${width} px`).toBe(9);
+      }).toPass({ timeout: 5_000 });
+    }
+  }
+});
+
 test("a focused control of a page head keeps the focus while the head changes its order", async ({ page, seed }) => {
   const editor = `/admin/pages/${seed.home}?locale=de`;
   const held = [

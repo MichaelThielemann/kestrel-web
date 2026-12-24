@@ -26,10 +26,12 @@ const filtered = computed(() => {
 
 <template>
   <section class="insights-modules">
-    <div class="insights-modules__bar">
-      <KestrelUiTextInput v-model="filter" class="insights-modules__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-modules__count" role="status">{{ t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, { shown: filtered.length, total: modules.length }) }}</p>
-    </div>
+    <KestrelInsightsListBar
+      v-model="filter"
+      :label="t('insights.filterLabel')"
+      :placeholder="t('insights.modulesSearchPlaceholder')"
+      :count="t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, { shown: filtered.length, total: modules.length })"
+    />
 
     <KestrelUiTableScroll :label="t('insights.tabs.modules')">
       <KestrelUiTable class="insights-table" stack>
@@ -83,7 +85,6 @@ const filtered = computed(() => {
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -93,20 +94,6 @@ const filtered = computed(() => {
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
-
-    &__bar {
-      @include mixins.list-bar;
-    }
-
-    &__count {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-    }
-
-    &__filter {
-      max-width: 20rem;
-    }
 
     &__empty {
       padding: var(--k-space-10);

@@ -33,12 +33,15 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 
 <template>
   <section class="insights-pipelines">
-    <div class="insights-pipelines__bar">
-      <KestrelUiTextInput v-model="filter" class="insights-pipelines__filter" :placeholder="t('insights.filterPlaceholder')" :aria-label="t('insights.filterLabel')" icon="search" slim />
-      <p class="insights-pipelines__count" role="status">{{ t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length }) }}</p>
+    <KestrelInsightsListBar
+      v-model="filter"
+      :label="t('insights.filterLabel')"
+      :placeholder="t('insights.pipelinesSearchPlaceholder')"
+      :count="t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length })"
+    >
+      <KestrelUiSwitch v-model="showModules" :label="t('insights.showModules')" />
       <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
-      <KestrelUiSwitch v-model="showModules" class="insights-pipelines__switch" :label="t('insights.showModules')" />
-    </div>
+    </KestrelInsightsListBar>
 
     <KestrelUiTableScroll :label="t('insights.tabs.pipelines')">
       <KestrelUiTable class="insights-table insights-pipelines__table" stack>
@@ -82,7 +85,6 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -92,24 +94,6 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden;
-
-    &__bar {
-      @include mixins.list-bar;
-    }
-
-    &__count {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-    }
-
-    &__switch {
-      margin-inline-start: auto;
-    }
-
-    &__filter {
-      max-width: 20rem;
-    }
 
     &__name {
       @media (min-width: 64rem) {

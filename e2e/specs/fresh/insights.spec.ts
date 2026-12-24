@@ -51,7 +51,7 @@ test("the insights config tab filters its one table by status, with the counts o
   expect(await rows.count()).toBe(counts[2]);
   const statuses = await rows.locator("td:last-child").allTextContents();
   expect(statuses.every((text) => text.startsWith("Standard aktiv"))).toBe(true);
-  await expect(page.locator(".insights-config-tab__count")).toHaveText(new RegExp(`^${counts[2]} von ${counts[0]} Variablen$`));
+  await expect(page.locator(".insights-config-tab .insights-bar__count")).toHaveText(new RegExp(`^${counts[2]} von ${counts[0]} Variablen$`));
 
   await segments.nth(3).click();
   expect((await rows.locator("td:last-child").allTextContents()).every((text) => text.startsWith("OK") || text.startsWith("Nicht gesetzt"))).toBe(true);

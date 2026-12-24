@@ -44,6 +44,13 @@ describe('KestrelAdminBar', () => {
     wrapper.unmount()
   })
 
+  it.each(['Übersicht', 'Insights'])('sets the tools off in a head without actions too (%s)', async (title) => {
+    const wrapper = await mountSuspended(AdminBar, { props: { title, tabbed: title === 'Insights' } })
+
+    expect(Array.from(wrapper.get('.admin-bar__end').element.children, (child) => child.className.split(' ')[0])).toEqual(['ui-separator', 'admin-bar__tools'])
+    wrapper.unmount()
+  })
+
   it('sets the tools off from the actions with the shared separator, which screen readers skip', async () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
 
