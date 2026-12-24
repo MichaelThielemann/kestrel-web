@@ -35,7 +35,6 @@
   before the write, in its atomic group; without it the server warns at boot. A required repeater row field with a
   `condition` the schema cannot state now stops the start: use a condition it can state, or make the field optional.
   Upgrade rule: `preset/problem`.
-
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
   loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one
