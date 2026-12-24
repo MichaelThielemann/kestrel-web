@@ -155,7 +155,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.saveFailedServerHint': 'Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler‑ID an den Support.',
   'editor.saveFailedRetryHint': 'Speichern Sie erneut.',
   'editor.saveFailed': 'Speichern fehlgeschlagen.',
-  'editor.incomplete': 'Nicht gespeichert. Pflichtfelder eines veröffentlichten Eintrags wären leer: {fields}.',
+  'editor.incomplete': 'Nicht gespeichert. Pflichtfelder sind leer: {fields}.',
   'editor.incompleteMore': '{fields} und {n} weitere',
   'editor.sessionExpiredHelp': 'Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut versuchen.',
   'editor.deleteFailed': '„{id}“ konnte nicht gelöscht werden.',

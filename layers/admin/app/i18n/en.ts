@@ -153,7 +153,7 @@ export const en = {
   'editor.saveFailedServerHint': 'Save again. If the error stays, give the error ID to support.',
   'editor.saveFailedRetryHint': 'Save again.',
   'editor.saveFailed': 'Save failed.',
-  'editor.incomplete': 'Nothing was saved. Required fields of a live entry would be empty: {fields}.',
+  'editor.incomplete': 'Nothing was saved. Required fields are empty: {fields}.',
   'editor.incompleteMore': '{fields} and {n} more',
   'editor.sessionExpiredHelp': 'Session expired — sign in again in another tab, then try again.',
   'editor.deleteFailed': 'Deleting “{id}” failed.',

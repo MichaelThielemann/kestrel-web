@@ -1,3 +1,5 @@
+import { de } from '#kestrel-admin/i18n/de'
+import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it, vi } from 'vitest'
@@ -120,5 +122,11 @@ describe('formMapErrors on a save that would empty a required field of a live en
     expect(state.tone).toBe('warning')
     expect(state.formError).toEqual({ message: 'editor.incomplete:{"fields":"title"}', fix: 'reason.content.incomplete.fix' })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+  })
+})
+
+describe('the wording of a refused save', () => {
+  it('states the empty required fields as the other notices do', () => {
+    expect([en['editor.incomplete'], de['editor.incomplete']]).toEqual(['Nothing was saved. Required fields are empty: {fields}.', 'Nicht gespeichert. Pflichtfelder sind leer: {fields}.'])
   })
 })
