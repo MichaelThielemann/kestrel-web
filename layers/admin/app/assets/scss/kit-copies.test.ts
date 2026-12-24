@@ -292,7 +292,6 @@ const NOTE_EXCEPTIONS: Exception[] = [
 ]
 
 const BUTTON_EXCEPTIONS: Exception[] = [
-  { file: 'components/EditorLimitNotice.vue', name: 'KestrelUiButton', reason: 'each button is one place in the list the message gives, not an action on the box' },
   { file: 'components/SystemEventsBlocked.vue', name: 'KestrelUiButton', reason: 'one button per listed run, it acts on that entry and not on the box' },
 ]
 

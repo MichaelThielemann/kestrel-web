@@ -35,7 +35,7 @@ onUnmounted(() => {
       <p class="editor__limits-lead">{{ lead }}</p>
       <ul class="editor__limits-places">
         <li v-for="place in shown" :key="place.key">
-          <KestrelUiButton type="button" variant="ghost" size="sm" icon="chevron-right" @click="emit('jump', place)">{{ place.where }}</KestrelUiButton>
+          <KestrelUiPlaceLink @go="emit('jump', place)">{{ place.where }}</KestrelUiPlaceLink>
         </li>
       </ul>
     </KestrelUiAlert>

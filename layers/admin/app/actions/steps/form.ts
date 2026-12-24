@@ -34,7 +34,8 @@ function refusedLead(t: Translate, change: Change): string | undefined {
 
 function blocksProblemText(t: Translate, lang: string | undefined, form: EditFormPort, n: number, lead?: string): DisplayText {
   const said = t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n, blocks: form.markedBlockPlaces?.() ?? '' })
-  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t('editor.invalidFields.fix'), places: form.markedBlockLinks?.() }
+  const places = form.markedBlockLinks?.()
+  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t(places?.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix'), places }
 }
 
 function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change): boolean {
@@ -243,7 +244,7 @@ function invalidText(t: Translate, form: EditFormPort, changesStatus: boolean): 
   const fields = form.refusedFields?.() ?? []
   if (fields.length === 0) return t('editor.fixPageFields')
   const lead = changesStatus ? [] : [t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved')]
-  return { message: [...lead, t('editor.invalidFields', { fields: fields.join(', ') })].join(' '), fix: t('editor.invalidFields.fix') }
+  return { message: [...lead, t('editor.invalidFields', { fields: fields.join(', ') })].join(' '), fix: t(fields.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix') }
 }
 
 export function formSetStatus<I extends { form: EditFormPort, status: string }, R = unknown>(): ActionStep<I, R> {

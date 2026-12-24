@@ -17,7 +17,7 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 <template>
   <span class="ui-message-lines">
     <span class="ui-message-lines__message">
-      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><a v-if="part.pointer" href="#" class="ui-message-lines__place" @click.prevent="emit('place', part.pointer)">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></template>
+      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
       <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>
@@ -39,15 +39,6 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     display: inline-block;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
-  }
-
-  .ui-message-lines__place {
-    color: var(--k-accent);
-    text-decoration: underline;
-
-    &:hover {
-      color: var(--k-accent-hover);
-    }
   }
 
   .ui-message-lines__technical {

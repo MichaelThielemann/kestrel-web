@@ -3911,6 +3911,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.notApplied': 'Nicht veröffentlicht.',
   'editor.notSaved': 'Nicht gespeichert.',
   'editor.invalidFields': 'Fehlerhafte Felder: {fields}.',
+  'editor.invalidFields.fix_one': 'Das markierte Feld korrigieren.',
   'editor.invalidFields.fix': 'Die markierten Felder korrigieren.',
   'workingCopy.applyCopyChanged.fix': 'Den Stand prüfen und erneut veröffentlichen.',
   'workingCopy.applyPageChanged.fix': 'Den Eintrag neu laden und die Arbeitskopie prüfen.',

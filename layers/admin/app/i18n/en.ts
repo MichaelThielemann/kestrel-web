@@ -3909,6 +3909,7 @@ export const en = {
   'editor.notApplied': 'Not published.',
   'editor.notSaved': 'Not saved.',
   'editor.invalidFields': 'Fields with errors: {fields}.',
+  'editor.invalidFields.fix_one': 'Fix the highlighted field.',
   'editor.invalidFields.fix': 'Fix the highlighted fields.',
   'workingCopy.applyCopyChanged.fix': 'Check the current state and publish again.',
   'workingCopy.applyPageChanged.fix': 'Reload the entry and check the working copy.',

@@ -31,7 +31,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
-      formEl.value?.querySelector<HTMLElement>('.editor__limits-places button')?.focus()
+      formEl.value?.querySelector<HTMLElement>('.editor__limits-places a')?.focus()
       return
     }
     const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')

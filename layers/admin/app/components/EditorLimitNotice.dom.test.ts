@@ -20,4 +20,13 @@ describe('EditorLimitNotice', () => {
     expect(wrapper.text()).not.toContain(en['editor.limit.cleared'])
     wrapper.unmount()
   })
+
+  it('leads to a place by a link, as the notice of a refused save does', async () => {
+    const wrapper = await mountSuspended(EditorLimitNotice, { props: { places: [place], blocked: false } })
+    const link = wrapper.get('.editor__limits-places a.ui-place-link')
+    expect(link.text()).toBe('Title')
+    await link.trigger('click')
+    expect(wrapper.emitted('jump')).toEqual([[place]])
+    wrapper.unmount()
+  })
 })
