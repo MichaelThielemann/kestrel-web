@@ -1878,9 +1878,9 @@
 - A field whose time zone stands elsewhere in the layout, and a hidden field, leave no empty row behind: the distance
   between two fields is 8 px everywhere, also among the search engine fields and under the kind of a link. The language
   buttons of the inspector have the corners of the other controls and the label of a field.
-- The add buttons of repeater, gallery and sortable choice are 30 px high and 4 px under the last row, as the rows are
-  among each other, and so are "Media library" and "Upload" of a media field. The title of an open repeater row stays
-  semibold on one line in a narrow list; a closed row still wraps to two.
+- The add buttons of repeater, gallery and sortable choice are 30 px high, and so are "Media library" and "Upload" of a
+  media field. The rows of a repeater and of a gallery stand 4 px under the label, 4 px apart and 4 px over the add
+  button. The title of an open repeater row stays semibold on one line in a narrow list; a closed row still wraps to two.
 - The buttons that move a block in the inspector have the arrows of every other row, the entries of the "More" menu of
   the record editor have the icons of the buttons they replace, and from 1100 px on the separators in its header stand
   8 px from the buttons beside them.

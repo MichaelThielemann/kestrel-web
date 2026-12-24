@@ -317,6 +317,9 @@ function insertRowAt(at: number) {
       container: sort-list / inline-size;
     }
 
+    &:not(.ui-repeater--readonly) > .ui-repeater__list > .ui-repeater__rows {
+      margin-block-start: calc(var(--k-space-4) * -1);
+    }
     &--readonly > .ui-repeater__list > .ui-repeater__rows {
       gap: var(--k-space-4);
     }
