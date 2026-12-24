@@ -115,6 +115,8 @@ export interface EditFormPort {
   blocks: () => BlockRow[]
   /** The definitions the places of empty required fields are named from. */
   gapSchema?: () => GapSchema
+  /** The names of the blocks that are marked, as places. */
+  markedBlockPlaces?: () => string
   /** The values of the open form. */
   values?: () => Record<string, unknown>
   /** The empty required places for which the form refused this save, as JSON Pointers. */

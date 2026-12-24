@@ -1,3 +1,4 @@
+import { boundaryCast } from '#kestrel/cast'
 import { formGaps, type FormDefinitions } from '#kestrel-core/app/utils/form-gaps'
 import { blockErrorFromPointer } from './edit-form'
 import { insert, type RowErrorMap } from './row-errors'
@@ -42,4 +43,13 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
 
 export function nestedGaps(form: FormDefinitions, values: Record<string, unknown>, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
   return gapMarks(formGaps(form, values).paths.filter((path) => path.split('/').length > 2), form, blocks, t, lang)
+}
+
+/** The JSON Pointers of the blocks `ids`, from the list of blocks down. */
+export function blockPointers(blocks: BlockRow[], ids: ReadonlySet<string>, base = ''): string[] {
+  return blocks.flatMap((block, index) => {
+    const at = `${base}/${index}`
+    const nested = Object.entries(block.slots ?? {}).flatMap(([slot, children]) => (Array.isArray(children) ? blockPointers(boundaryCast<BlockRow[]>(children, 'json'), ids, `${at}/slots/${slot}`) : []))
+    return ids.has(block.id) ? [at, ...nested] : nested
+  })
 }

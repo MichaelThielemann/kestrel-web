@@ -26,11 +26,18 @@ export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string)
   return ctx.result
 }
 
-function blocksProblemText(t: Translate, lang: string | undefined, n: number): string {
-  return t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n })
+interface Change { status?: string, previousStatus?: string, applying?: boolean }
+
+function refusedLead(t: Translate, change: Change): string | undefined {
+  return change.applying || change.status !== undefined ? undefined : t('editor.notSaved')
 }
 
-function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
+function blocksProblemText(t: Translate, lang: string | undefined, form: EditFormPort, n: number, lead?: string): DisplayText {
+  const said = t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n, blocks: form.markedBlockPlaces?.() ?? '' })
+  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t('editor.invalidFields.fix') }
+}
+
+function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change): boolean {
   const blocksField = form.blocksField()
   if (!blocksField) return false
   const bodyErrors = bodyErrorsOf(failure, `${form.collection}.${blocksField}`)
@@ -51,11 +58,11 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
   if (!map.size) return false
 
   form.setBlockErrors(map)
-  form.setFormError(blocksProblemText(t, lang, map.size))
+  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)))
   return true
 }
 
-function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined): boolean {
+function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined, change: Change): boolean {
   const refs = (details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
   const blocksField = form.blocksField()
   const blockErrors: BlockErrors = new Map()
@@ -73,7 +80,7 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
   }
   if (blockErrors.size) {
     form.setBlockErrors(blockErrors)
-    form.setFormError(blocksProblemText(t, lang, blockErrors.size))
+    form.setFormError(blocksProblemText(t, lang, form, blockErrors.size, refusedLead(t, change)))
   } else if (fieldMapped) form.setFormError(t('editor.fixPageFields'))
   return blockErrors.size > 0 || fieldMapped
 }
@@ -89,7 +96,7 @@ function aliasRefusals(failure: SaveFailure, collection: string): { blockId: str
   }))
 }
 
-function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure): boolean {
+function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change): boolean {
   if (!form.fieldKeys().includes(BLOCK_ALIASES_FIELD)) return false
   const refusals = aliasRefusals(failure, form.collection)
   const map: BlockErrors = new Map()
@@ -106,7 +113,7 @@ function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPor
   if (map.size) form.setBlockErrors(map)
   if (unmapped || !map.size) return false
 
-  form.setFormError(blocksProblemText(t, lang, map.size))
+  form.setFormError(blocksProblemText(t, lang, form, map.size, refusedLead(t, change)))
   return true
 }
 
@@ -219,7 +226,8 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
 
     const n = form.validateBlocks()
     if (n > 0) {
-      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
+      const lead = status === undefined ? deps.t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved') : undefined
+      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), form, n, lead))
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
@@ -300,7 +308,6 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
   })
 }
 
-interface Change { status?: string, previousStatus?: string, applying?: boolean }
 
 function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
   const live = form.workflow()?.live
@@ -350,7 +357,7 @@ function showSaveFailure(
 
   if (code === 'UNAUTHENTICATED') return
 
-  if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details)) return
+  if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details, change)) return
 
   if (code === 'VALIDATION' && details?.reason === 'tooLarge') {
     setFormError(t('editor.tooLarge'), 'warning')
@@ -367,8 +374,8 @@ function showSaveFailure(
     fix = problems.fix
     const shown = problems.text || answered(saveFailed)
     if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
-    if (mapBodyError(t, deps.lang?.(), form, failure)) return
-    if (mapAliasError(t, deps.lang?.(), form, failure)) return
+    if (mapBodyError(t, deps.lang?.(), form, failure, change)) return
+    if (mapAliasError(t, deps.lang?.(), form, failure, change)) return
     const rows = mapRows(t, deps.lang?.(), form, failure)
     if (rows) {
       if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {

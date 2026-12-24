@@ -12,7 +12,7 @@ import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
-import { formMapErrors, formReset } from './form'
+import { formMapErrors, formReset, showApplyFailure } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
@@ -27,12 +27,13 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void> }
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
+    markedBlockPlaces: () => options.blockPlaces ?? '',
     id: 'p1',
     mode: 'multi',
     deliveryEnabled: true,
@@ -517,7 +518,17 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   it('places the block problems of the schema check on their blocks, from the problems of the answer whatever its message says', () => {
     const state = runMapErrors(reworded(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
     expect(blockErrorsOf(state)).toEqual(expectedBlocks)
-    expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":3}')
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":3,"blocks":""}', fix: 'editor.invalidFields.fix' })
+  })
+
+  it('names the blocks and says only once that a working copy was not published', () => {
+    const { form, state } = fakeForm({ ...onBlocks, blockPlaces: 'Hero (position 1)' })
+    const t = vi.fn((key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key))
+    const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+
+    showApplyFailure(deps, form, reworded(answeredFailure('blockSchema')))
+
+    expect(state.formError).toEqual({ message: 'workingCopy.applyFailed editor.blocksHaveProblems_other:{"n":3,"blocks":"Hero (position 1)"}', fix: 'editor.invalidFields.fix', technical: [] })
   })
 
   it('places no block problem from the message when the answer carries neither step nor problems', () => {
@@ -565,7 +576,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
     const block = runMapErrors(refusal({ field: 'body', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] })
     expect([...(block.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field }) => field)])).toEqual([['b1', ['image']]])
-    expect(block.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
+    expect(block.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
   })
 
   it('names the types a media field takes and the type of the file in the admin language', () => {

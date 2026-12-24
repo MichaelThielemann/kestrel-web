@@ -1,3 +1,5 @@
+import { blockPointers } from '../utils/gap-marks'
+import { gapPlaces } from '../utils/gap-places'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -143,6 +145,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       blocks: () => blocksOf(values, blocksField.value),
       gapSchema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
       values: () => values,
+      markedBlockPlaces: () => {
+        const paths = blockPointers(blocksOf(values, blocksField.value), new Set(blockErrors.value.keys())).map((path) => `/${blocksField.value}${path}`)
+        return gapPlaces([{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
+      },
       refusedGaps,
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,

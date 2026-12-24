@@ -179,7 +179,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toBe('editor.blocksHaveProblems_other:{"n":2}')
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":2,"blocks":""}', fix: 'editor.invalidFields.fix' })
     expect(state.revealed).toBe(1)
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -192,7 +192,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
   })
 
   it('sends nothing while the write carries a list above its maximum, and says so in a warning beside the notice of the form', async () => {
@@ -228,7 +228,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect([...boundaryCast<Map<string, unknown[]>>(state.blockErrors, 'json').keys()]).toEqual(['b1'])
-    expect(state.formError).toBe('editor.blocksHaveProblems_one:{"n":1}')
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
   })
 
   it('raises no toast for a refusal the form marks at a block, and points a toast to the notice for one it cannot mark', async () => {

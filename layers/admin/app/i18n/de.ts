@@ -2623,8 +2623,8 @@ export const de: Record<CatalogKey, string> = {
   'replication.fix.replica-unused': 'Diese Generation wiederherstellen, nicht den neuesten Punkt.',
   'replication.replicaUnused.same0': 'Generation, Frist und diese Schritte notieren oder ausdrucken.',
 
-  'editor.blocksHaveProblems_other': 'Nicht gespeichert: {n} Blöcke haben Probleme.',
-  'editor.blocksHaveProblems_one': 'Nicht gespeichert: {n} Block hat Probleme.',
+  'editor.blocksHaveProblems_other': '{n} Blöcke haben fehlerhafte Felder: {blocks}.',
+  'editor.blocksHaveProblems_one': '{n} Block hat fehlerhafte Felder: {blocks}.',
   'editor.blocksJumpToFirst': 'Zum ersten fehlerhaften Block springen',
   'editor.limit.saveable_one': '{count} Stelle verletzt die Regeln ihres Felds. Änderungen an dieser Stelle lassen sich erst speichern, wenn sie korrigiert ist:',
   'editor.limit.saveable_other': '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Stellen lassen sich erst speichern, wenn sie korrigiert sind:',
