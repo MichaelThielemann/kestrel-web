@@ -50,7 +50,7 @@ function onOpenChange(open: boolean) {
       </KestrelUiAlert>
       <section v-if="overwrites && replacements.length" class="transfer-confirm__list" tabindex="0" :aria-label="t('transfer.confirm.replacedList')">
         <h3 class="transfer-confirm__heading">{{ t('transfer.confirm.replacedList') }}</h3>
-        <KestrelTransferEntryList :items="replacements" :total="replaced" :area-of="areaOf" replacing />
+        <KestrelTransferEntryList :items="replacements" :total="replaced" :area-of="areaOf" :choice="choice" replacing />
       </section>
       <KestrelUiAlert v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" variant="warning" live="off">
         {{ choice.removeHiddenBlocks ? plural('transfer.confirm.hiddenBlocksRemoved', hiddenBlocks) : plural('transfer.confirm.hiddenBlocksSkipped', hiddenBlocks) }}

@@ -7,7 +7,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferImport, type ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { TransferMode } from '#kestrel-admin/types/api'
-import { fileSummary, isExpectedRefusal, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
+import { fileSummary, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -33,7 +33,7 @@ const offersOmit = computed(() => Object.keys(job.value?.omittableBlockFields ??
 const overwrites = computed(() => choice.conflictMode === 'overwrite')
 const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
 const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
-const gapped = computed(() => problems.value.some((item) => item.problems.incomplete !== undefined || item.notes.some((note) => note.reason === 'incomplete')))
+const gapped = computed(() => problems.value.some(leavesGaps))
 const cut = computed(() => reportTotal.value > items.value.length)
 const broken = computed(() => job.value?.broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
@@ -173,7 +173,7 @@ async function downloadReport() {
       <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="['new', 'unchanged', 'changed', 'conflict', 'invalid']" :area-of="areaOf" :label="t('transfer.checked.summary')" />
       <template v-if="problems.length">
         <h3 class="transfer-import__heading">{{ t('transfer.checked.problems') }}</h3>
-        <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" :conflict-mode="choice.conflictMode" />
+        <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" :choice="choice" />
         <p v-if="cut" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       </template>
       <KestrelUiField :label="t('transfer.conflict.label')" :hint="t(`transfer.conflict.${choice.conflictMode}Hint`)" hint-visible>

@@ -58,12 +58,19 @@ export const lostWhileLinking = (item: TransferReportItem): boolean => item.reas
 /** Whether a run of the entry ended and recorded no result. */
 export const lostItsRun = (item: TransferReportItem): boolean => item.reason === 'no-outcome' || item.failure?.reason === 'no-outcome' || lostWhileLinking(item)
 
+const concerns = (item: TransferReportItem, reason: 'incomplete' | 'broken-reference'): boolean =>
+  item.outcome === null || item.outcome === 'created' || item.outcome === 'updated' || (item.outcome === 'skipped' && item.reason === reason)
+
+/** Whether empty required fields of the entry are still something to fill in. */
+export const leavesGaps = (item: TransferReportItem): boolean =>
+  item.notes.some((note) => note.reason === 'incomplete') || (item.problems.incomplete !== undefined && concerns(item, 'incomplete'))
+
 /** Whether an entry of the report needs the editor's attention: refused by the check, failed or skipped for a reason other than being unchanged. */
 export function isTransferProblem(item: TransferReportItem): boolean {
   if (item.outcome === 'failed' || lostItsRun(item)) return true
   if (item.outcome === 'skipped' && item.reason !== 'changed' && item.reason !== 'conflict') return true
   if (item.outcome === null && (item.check === 'invalid' || item.check === 'conflict')) return true
-  return item.notes.length > 0 || item.problems.incomplete !== undefined || (item.problems.broken?.length ?? 0) > 0
+  return item.notes.length > 0 || leavesGaps(item) || ((item.problems.broken?.length ?? 0) > 0 && concerns(item, 'broken-reference'))
 }
 
 /** The options of an overwrite import that decide which entries it replaces. */
@@ -72,7 +79,7 @@ export interface OverwriteOptions {
   removeHiddenBlocks: boolean
 }
 
-/** The key of `overwrite.total` and `overwrite.areas` that counts the entries replaced under these options. */
+/** The key under which the per-choice counts of a job (`overwrite`, `incomplete`) hold these options. */
 export function overwriteCountKey(options: OverwriteOptions): keyof TransferOverwriteCounts {
   if (options.includeBroken && options.removeHiddenBlocks) return 'both'
   if (options.includeBroken) return 'includeBroken'
@@ -98,18 +105,34 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
   return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
 }
 
-const leftAlone = (item: TransferReportItem, conflictMode: TransferConflictMode | undefined): boolean =>
-  item.outcome === null && conflictMode !== undefined && conflictMode !== 'overwrite' && (item.check === 'changed' || item.check === 'conflict')
+/** What an import is confirmed with: the conflict mode and the options of an overwrite. */
+export interface ImportOptions extends OverwriteOptions {
+  conflictMode: TransferConflictMode
+}
+
+function planned(item: TransferReportItem, choice: ImportOptions | undefined): 'will' | 'ifReplaced' | null {
+  const plan = item.overwrite
+  if (plan === null || choice === undefined) return null
+  const overwrite = choice.conflictMode === 'overwrite'
+  if (plan.action === 'skip') return plan.reason !== 'incomplete' ? null : item.check === 'new' || overwrite ? 'will' : 'ifReplaced'
+  if (!plan.requires.every((option) => choice[option])) return null
+  if (plan.action === 'write') return 'will'
+  if (plan.action !== 'replace') return null
+  return overwrite ? 'will' : 'ifReplaced'
+}
 
 /** The line of an entry whose file leaves required fields of live content empty, naming the places; null when the report says nothing to add. `stateName` words a stored state value. */
-export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, schema: GapSchema, stateName: (value: string) => string, conflictMode: TransferConflictMode | undefined): string | null {
+export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, schema: GapSchema, stateName: (value: string) => string, choice: ImportOptions | undefined): string | null {
   const found = item.problems.incomplete
   if (found === undefined) return null
   const places = gapPlaces(found.gaps, {}, schema, lang, t, item.locale ?? undefined)
   const skips = found.action === 'skip'
   if (item.outcome === null) {
-    if (leftAlone(item, conflictMode)) return t(skips ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })
-    return t(skips ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
+    const when = planned(item, choice)
+    if (when === null) return null
+    const skipped = skips || item.overwrite?.action === 'skip'
+    if (when === 'will') return t(skipped ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
+    return t(skipped ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })
   }
   if (item.outcome === 'skipped' && item.reason === 'incomplete') return t(item.check === 'new' ? 'transfer.entry.incompleteSkipped' : 'transfer.entry.incompleteSkippedKept', { places })
   if (found.action !== 'offline' || (item.outcome !== 'created' && item.outcome !== 'updated')) return null
@@ -131,7 +154,7 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 }
 
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
-export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, conflictMode?: TransferConflictMode): string {
+export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, choice?: ImportOptions): string {
   if (lostItsRun(item)) {
     if (item.outcome === null) return t('transfer.reason.no-outcome.check')
     return t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome' : 'transfer.reason.no-outcome')
@@ -145,15 +168,14 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
   const matches = item.problems.matches?.length ?? 0
   if (matches > 1) return t('transfer.reason.matches', { n: matches })
-  const brokenOnly = item.reason === null || item.reason === 'broken-reference'
-  if (brokenOnly && item.check === 'changed' && leftAlone(item, replacing ? 'overwrite' : conflictMode) && (item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.changed')
-  if (item.reason !== null) {
+  const kept = item.outcome === null && !replacing && choice !== undefined && choice.conflictMode !== 'overwrite' && item.overwrite?.action === 'replace'
+  if (item.reason !== null && !(kept && item.reason === 'broken-reference')) {
     const reason = item.reason === 'differs' ? 'changed' : item.reason
     return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
   }
   if (item.check === 'conflict') return t('transfer.reason.conflict')
-  if ((item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
-  if (item.check === 'changed') return t('transfer.reason.changed')
+  if (!kept && (item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
+  if (kept || item.check === 'changed') return t('transfer.reason.changed')
   return t(unknown)
 }
 

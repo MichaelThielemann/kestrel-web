@@ -95,8 +95,10 @@ describe('TransferEntryList for an entry whose run ended without a result', () =
 
 describe('TransferEntryList for entries with empty required fields', () => {
   const problems = (action: 'offline' | 'skip') => ({ incomplete: { action, total: 2, gaps: [{ locale: 'en', paths: ['/title', '/body/0/props/heading'], total: 2 }] } })
-  const lines = async (changes: Partial<TransferReportItem>, conflictMode?: 'skip' | 'overwrite') => {
-    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item(changes)], total: 1, areaOf, conflictMode } })
+  const plan = (action: 'write' | 'replace' | 'skip', reason: string | null = null, requires: ('includeBroken' | 'removeHiddenBlocks')[] = []) => ({ action, reason, requires })
+  const lines = async (changes: Partial<TransferReportItem>, conflictMode: 'skip' | 'overwrite' = 'skip', includeBroken = false) => {
+    const overwrite = plan(changes.check === 'new' ? 'write' : 'replace')
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ overwrite, ...changes })], total: 1, areaOf, choice: { conflictMode, includeBroken, removeHiddenBlocks: false } } })
     const found = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
     wrapper.unmount()
     return found
@@ -116,13 +118,36 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await found('skip', 'skip')).toBe(filled('transfer.entry.incompleteIfReplacedSkip', { places }))
   })
 
+  it.each([
+    ['its address is taken', { check: 'conflict' as const, overwrite: plan('skip', 'path') }],
+    ['its document is not imported', { check: 'new' as const, overwrite: plan('skip', 'parent-not-imported') }],
+    ['the check gives no plan', { check: 'invalid' as const, overwrite: null }],
+  ])('says nothing about empty fields where %s', async (_case, changes) => {
+    for (const mode of ['skip', 'overwrite'] as const) {
+      expect((await lines({ outcome: null, problems: problems('offline'), ...changes }, mode)).join(' ')).not.toContain(places)
+    }
+  })
+
+  it('says what happens to an entry with a dead link and a gap only once the links are included', async () => {
+    const changes = { outcome: null, check: 'new' as const, overwrite: plan('write', null, ['includeBroken']), problems: { ...problems('offline'), broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' as const }] } }
+    expect((await lines(changes, 'skip', false)).join(' ')).not.toContain(places)
+    expect(await lines(changes, 'skip', true)).toContain(filled('transfer.entry.incompleteWillBeOffline', { places }))
+  })
+
+  it('takes a planned skip for the gaps as not imported', async () => {
+    const skipped = (check: 'new' | 'changed', mode: 'skip' | 'overwrite') => lines({ outcome: null, check, overwrite: plan('skip', 'incomplete'), problems: problems('skip') }, mode)
+    expect((await skipped('new', 'skip')).at(-1)).toBe(filled('transfer.entry.incompleteWillSkip', { places }))
+    expect((await skipped('changed', 'overwrite')).at(-1)).toBe(filled('transfer.entry.incompleteWillSkip', { places }))
+    expect((await skipped('changed', 'skip')).at(-1)).toBe(filled('transfer.entry.incompleteIfReplacedSkip', { places }))
+  })
+
   it('names both states of an entry written offline whose gaps the check did not name', async () => {
     const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
     expect(await lines({ outcome: 'created', notes: [note], problems: {} })).toEqual([filled('transfer.note.incomplete', { value: 'published', written: 'draft' })])
   })
 
   it('gives broken links as the reason only where the chosen conflict mode would replace the entry', async () => {
-    const found = async (mode: 'skip' | 'overwrite') => (await lines({ outcome: null, check: 'changed', reason: null, problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }, mode))[0]
+    const found = async (mode: 'skip' | 'overwrite') => (await lines({ outcome: null, check: 'changed', reason: 'broken-reference', overwrite: plan('replace', null, ['includeBroken']), problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }, mode))[0]
     expect(await found('overwrite')).toBe(en['transfer.reason.broken-reference'])
     expect(await found('skip')).toBe(en['transfer.reason.changed'])
   })

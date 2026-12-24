@@ -71,6 +71,17 @@ describe('transfer texts', () => {
     expect(isTransferProblem(item({ outcome: null, check: 'conflict' }))).toBe(true)
     expect(isTransferProblem(item({ notes: [{ document: 'about', reason: 'state-not-kept', value: 'published', written: 'draft' }] }))).toBe(true)
   })
+
+  it('counts a dead link or a gap after the import only where the entry was written or left out for it', () => {
+    const broken = { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' as const }] }
+    const incomplete = { incomplete: { action: 'skip' as const, total: 1, gaps: [{ paths: ['/title'], total: 1 }] } }
+    expect(isTransferProblem(item({ outcome: 'unchanged', problems: broken }))).toBe(false)
+    expect(isTransferProblem(item({ outcome: 'skipped', reason: 'changed', problems: incomplete }))).toBe(false)
+    expect(isTransferProblem(item({ outcome: 'created', problems: broken }))).toBe(true)
+    expect(isTransferProblem(item({ outcome: 'updated', problems: incomplete }))).toBe(true)
+    expect(isTransferProblem(item({ outcome: 'skipped', reason: 'incomplete', problems: incomplete }))).toBe(true)
+    expect(isTransferProblem(item({ outcome: null, problems: incomplete }))).toBe(true)
+  })
 })
 
 describe('transfer counts', () => {
