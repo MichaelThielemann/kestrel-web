@@ -23,7 +23,8 @@ export interface LineReport {
 /**
  * Compares what stands next to each other on one line in every row of the page. Controls (a field, a select, a
  * button, an icon button, a segmented switch) have the same top and bottom edge; one that matches an exception has the
- * height the exception allows and the same centre. A line of text, a badge, an icon or a checkbox next to a control has
+ * height the exception allows and the same centre. A control that lies on another one, as the buttons of a tree row lie
+ * on the row, has its centre to a quarter of a pixel. A line of text, a badge, an icon or a checkbox next to a control has
  * the centre of the control, and so do the icon and the text inside a button, a menu item and an option; a count on the
  * corner of a button is not part of its line. The icon of a notice has the centre of the first line of its text. A
  * dialog and a popover are looked at on their own, never against what lies behind them.
@@ -36,6 +37,7 @@ export async function controlLines(page: Page, exceptions: readonly LineExceptio
     const MARK = ".ui-badge, .ui-kbd, .ui-checkbox, .ui-switch__track, input[type=radio], svg";
     const EDGE = 0.5;
     const CENTRE = 0.75;
+    const ON_TOP = 0.25;
     const LINE = 44;
 
     interface Atom { kind: "control" | "mark" | "text"; el: Element; top: number; bottom: number; left: number; right: number }
@@ -156,6 +158,16 @@ export async function controlLines(page: Page, exceptions: readonly LineExceptio
       const atoms = collect(root, [], true);
       const controls = atoms.filter((atom) => atom.kind === "control");
       neighbours(controls, compare);
+      for (const under of controls.filter((control) => height(control) <= LINE)) {
+        for (const over of controls) {
+          if (over === under || over.left < under.left || over.right > under.right || over.top < under.top || over.bottom > under.bottom) continue;
+          const row = rowOf(over.el, under.el);
+          if (!row || height(row.getBoundingClientRect()) > LINE) continue;
+          compared += 1;
+          const off = round(middle(over) - middle(under));
+          if (Math.abs(off) > ON_TOP) broken.add(`${labelOf(over)} on ${labelOf(under)} differs in centre by ${off}`);
+        }
+      }
       neighbours(atoms, (a, b) => {
         if (a.kind === "control" && b.kind === "control") return;
         if (a.kind === "text" && b.kind === "text") return;

@@ -83,7 +83,7 @@ function pasteFromPicker(): void {
 #{$root} {
   .block-tree {
     &__add {
-      position: relative;
+      display: flex;
       flex-shrink: 0;
     }
   }

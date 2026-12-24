@@ -3659,6 +3659,8 @@
   selecting text.
 - A search in the list of time zones no longer lets a name break inside the word in which the match ends.
 - Admin: the text over the entries of a trash starts under the title instead of 4 px left of it.
+- Admin: the plus and the three dots of a row in the block tree stand on the centre line of the row, not half a pixel
+  above it.
 
 ### Upgrading
 

@@ -412,6 +412,7 @@ function onMenu(action: string): void {
     }
     &__row-add,
     &__row-more {
+      display: flex;
       pointer-events: auto;
     }
     &__row-more {
