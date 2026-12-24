@@ -3,6 +3,11 @@ import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
 import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import { boundaryCast } from '#kestrel/cast'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { answeredPlaces } from '../utils/gap-notice'
+import { gapGroups } from '../utils/gap-places'
+import { withMessage } from '../utils/display-text'
 import type { EachItemResult, EachReport } from '../actions/types'
 import { isAnsweredRefusal } from '../utils/api-failure'
 import { liveProbe } from '../utils/live-probe'
@@ -212,6 +217,16 @@ export function useListBatchActions(
     openDialog(changeable, locale)
   }
 
+  function publishReason(item: EachItemResult<unknown>): DisplayText {
+    const reason = itemReasonDisplay(deps.t, item)
+    const { gaps } = item.details?.reason === 'incomplete' ? boundaryCast<{ gaps?: unknown }>(item.details, 'json') : { gaps: undefined }
+    const fields = def.value?.fields ?? {}
+    const places = answeredPlaces(gaps, Object.keys(fields), {}, { fields, blocks: useBlocks().blocks.value }, lang.value, deps.t, publishLocale.value)
+    if (!places) return reason
+    const count = gapGroups(gaps).reduce((sum, group) => sum + group.total, 0)
+    return withMessage(reason, () => deps.t(count === 1 ? 'gaps.empty_one' : 'gaps.empty', { places }))
+  }
+
   async function confirmPublish(comment = '') {
     const refused = publishFailures.value.filter((failure) => failure.refused)
     const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
@@ -223,7 +238,7 @@ export function useListBatchActions(
       .filter((item) => !item.ok)
       .map((item) => (item.code === 'NOT_FOUND'
         ? { id: item.id, reason: t('list.entryGone'), refused: true, gone: true }
-        : { id: item.id, reason: itemReasonDisplay(deps.t, item), refused: isRefused(item) }))
+        : { id: item.id, reason: publishReason(item), refused: isRefused(item) }))
     if (!failed.length && !refused.length) {
       publishOpen.value = false
       return

@@ -4,6 +4,7 @@ import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
 import { isParentCode, isTreeReason, parentReasonText, treeReasonText, type UneditableRecord } from '../utils/path-reasons'
 import { humanizeFieldName } from '../utils/humanize'
 import { seesServerDetail } from '../utils/reason-text'
+import { languageRefusal } from '../utils/language-refusal'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -60,8 +61,9 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   if (details === undefined) return { details, text: '', texts: [], rest: [] }
   const texts: string[] = []
   const rest: ApiFieldError[] = []
+  const language = languageRefusal(deps.t, details)
   const fields = (details.fields ?? []).map((field) => {
-    const text = pathProblemText(deps, field, conflicts, record)
+    const text = field.reason === 'ownSlugMissing' || field.reason === 'translationIncomplete' ? language?.message : pathProblemText(deps, field, conflicts, record)
     if (text === undefined) {
       rest.push(field)
       return field
@@ -78,6 +80,7 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   const cascade = (details.fields ?? []).some((field) => field.reason === 'cascadeTooLarge')
   return {
     ...(cascade ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') } : {}),
+    ...(language ? { fix: language.fix } : {}),
     details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },
     text: [...new Set(fields.map((field) => field.message))].join('; '),
     texts,

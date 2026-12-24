@@ -3,6 +3,7 @@ import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/
 import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
 import { compactText, fixOf, messageOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
+import { languageRefusal } from '../../utils/language-refusal'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
@@ -105,6 +106,8 @@ export function itemReason(t: Translate, item: EachItemResult<unknown>): Display
   const partial = accountPartialText(t, item.code)
   if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
   if (isStaleConflict(item)) return t('list.statusStale')
+  const language = languageRefusal(t, item.details)
+  if (language) return withFix(language.message, language.fix)
   if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })
