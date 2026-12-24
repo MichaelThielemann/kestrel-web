@@ -241,8 +241,13 @@ test("the desktop toolbar and file details take the measures of the design", asy
     await page.getByRole("button", { name: /^Layout-Details\.png/ }).click();
     const details = page.locator(".media-detail");
     const remove = details.locator('[data-test="media-detail-delete"]');
-    await expect(remove).toContainText(/Papierkorb|Löschen/);
+    await expect(remove.getByText("Löschen", { exact: true })).toBeInViewport({ ratio: 1 });
     const [download, button] = [await box(details.locator('[data-test="media-detail-download"]')), await box(remove)];
     expect(Math.round(button.y + button.height / 2)).toBe(Math.round(download.y + download.height / 2));
+    const actions = await details.locator(".media-detail__actions").evaluate((bar) => {
+      const [frame, buttons, style] = [bar.getBoundingClientRect(), Array.from(bar.querySelectorAll("a, button"), (item) => item.getBoundingClientRect()), getComputedStyle(bar)];
+      return { start: Math.round((buttons[0]?.left ?? 0) - frame.left), end: Math.round(frame.right - (buttons.at(-1)?.right ?? 0)), gap: Math.round((buttons[1]?.left ?? 0) - (buttons[0]?.right ?? 0)), below: style.paddingBottom };
+    });
+    expect(actions).toEqual({ start: 10, end: 6, gap: 2, below: "6px" });
   });
 });
